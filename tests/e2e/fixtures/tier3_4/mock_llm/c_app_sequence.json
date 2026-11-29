@@ -1,0 +1,59 @@
+{
+  "role_map": {
+    "planificateur|planner": {
+      "prompt_tokens": 170,
+      "completion_tokens": 88,
+      "content": {
+        "summary": "Build a C CLI byte/checksum counter compiled with gcc",
+        "hypothesis": "Standard C11 program using stdio only",
+        "optional_question": "",
+        "final_criteria": ["chk-c-build", "program_runs"],
+        "steps": [
+          {
+            "id": "impl_c_cli",
+            "title": "Implement C CLI checksum tool in src/main.c",
+            "depends_on": [],
+            "postconditions": ["gcc compiles src/main.c without warnings"]
+          }
+        ],
+        "mandate_sketch": {
+          "goal": "Deliver compiled C checksum CLI",
+          "constraints": ["ISO C11 stdlib only"],
+          "files_likely": ["src/main.c"]
+        }
+      }
+    },
+    "réalisation|implementer": {
+      "prompt_tokens": 210,
+      "completion_tokens": 125,
+      "content": {
+        "schema_version": "nimfactory.changeset/0.2",
+        "step_id": "impl_c_cli",
+        "target_file": "src/main.c",
+        "decision": "implement_c_checksum_cli",
+        "rationale": "Compute byte length and unsigned sum dynamically from argv[1]",
+        "postconditions": ["gcc compiles src/main.c without warnings"],
+        "ops": [
+          {
+            "kind": "foReplace",
+            "path": "src/main.c",
+            "content": "#include <stdio.h>\n#include <string.h>\n\nint main(int argc, char **argv) {\n    const char *input = (argc > 1) ? argv[1] : \"nimfactory\";\n    unsigned long sum = 0;\n    size_t len = strlen(input);\n    for (size_t i = 0; i < len; ++i) {\n        sum = (sum + (unsigned char)input[i]) & 0xFFFFFFFFUL;\n    }\n    printf(\"LEN=%zu SUM=%lu\\n\", len, sum);\n    return 0;\n}\n"
+          }
+        ],
+        "changes": [
+          {
+            "path": "src/main.c",
+            "content": "#include <stdio.h>\n#include <string.h>\n\nint main(int argc, char **argv) {\n    const char *input = (argc > 1) ? argv[1] : \"nimfactory\";\n    unsigned long sum = 0;\n    size_t len = strlen(input);\n    for (size_t i = 0; i < len; ++i) {\n        sum = (sum + (unsigned char)input[i]) & 0xFFFFFFFFUL;\n    }\n    printf(\"LEN=%zu SUM=%lu\\n\", len, sum);\n    return 0;\n}\n"
+          }
+        ],
+        "edits": [
+          {
+            "oldText": "/* PLACEHOLDER_C_MAIN */",
+            "newText": "#include <stdio.h>\n#include <string.h>\n\nint main(int argc, char **argv) {\n    const char *input = (argc > 1) ? argv[1] : \"nimfactory\";\n    unsigned long sum = 0;\n    size_t len = strlen(input);\n    for (size_t i = 0; i < len; ++i) {\n        sum = (sum + (unsigned char)input[i]) & 0xFFFFFFFFUL;\n    }\n    printf(\"LEN=%zu SUM=%lu\\n\", len, sum);\n    return 0;\n}\n"
+          }
+        ]
+      }
+    }
+  },
+  "queue": []
+}

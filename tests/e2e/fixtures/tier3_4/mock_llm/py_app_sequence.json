@@ -1,0 +1,68 @@
+{
+  "role_map": {
+    "planificateur|planner": {
+      "prompt_tokens": 180,
+      "completion_tokens": 95,
+      "content": {
+        "summary": "Build a Python CLI JSON stats utility with unit tests",
+        "hypothesis": "Single-package Python 3 stdlib CLI with unittest suite",
+        "optional_question": "",
+        "final_criteria": ["file_exists:src/main.py", "program_runs", "chk-py-unittest"],
+        "steps": [
+          {
+            "id": "impl_py_cli",
+            "title": "Implement JSON stats CLI in src/main.py and tests/test_main.py",
+            "depends_on": [],
+            "postconditions": ["python3 -m unittest discover -s tests exits 0"]
+          }
+        ],
+        "mandate_sketch": {
+          "goal": "Deliver working Python JSON stats CLI",
+          "constraints": ["Use Python stdlib only", "Pass unittest checks"],
+          "files_likely": ["src/main.py", "tests/test_main.py"]
+        }
+      }
+    },
+    "réalisation|implementer": {
+      "prompt_tokens": 240,
+      "completion_tokens": 160,
+      "content": {
+        "schema_version": "nimfactory.changeset/0.2",
+        "step_id": "impl_py_cli",
+        "target_file": "src/main.py",
+        "decision": "implement_py_stats_cli",
+        "rationale": "Implement JSON stats computation and comprehensive unittest coverage",
+        "postconditions": ["python3 -m unittest discover -s tests exits 0"],
+        "ops": [
+          {
+            "kind": "foReplace",
+            "path": "src/main.py",
+            "content": "import json\nimport sys\n\ndef compute_stats(nums):\n    if not nums:\n        return {\"count\": 0, \"sum\": 0, \"min\": None, \"max\": None}\n    return {\"count\": len(nums), \"sum\": sum(nums), \"min\": min(nums), \"max\": max(nums)}\n\ndef main():\n    data = json.loads(sys.argv[1]) if len(sys.argv) > 1 else [1, 2, 3]\n    print(json.dumps(compute_stats(data), sort_keys=True))\n\nif __name__ == \"__main__\":\n    main()\n"
+          },
+          {
+            "kind": "foReplace",
+            "path": "tests/test_main.py",
+            "content": "import unittest\nfrom src.main import compute_stats\n\nclass TestStats(unittest.TestCase):\n    def test_basic(self):\n        self.assertEqual(compute_stats([2, 4, 6]), {\"count\": 3, \"sum\": 12, \"min\": 2, \"max\": 6})\n\n    def test_two_elements(self):\n        self.assertEqual(compute_stats([10, 20]), {\"count\": 2, \"sum\": 30, \"min\": 10, \"max\": 20})\n\n    def test_empty(self):\n        self.assertEqual(compute_stats([]), {\"count\": 0, \"sum\": 0, \"min\": None, \"max\": None})\n\nif __name__ == \"__main__\":\n    unittest.main()\n"
+          }
+        ],
+        "changes": [
+          {
+            "path": "src/main.py",
+            "content": "import json\nimport sys\n\ndef compute_stats(nums):\n    if not nums:\n        return {\"count\": 0, \"sum\": 0, \"min\": None, \"max\": None}\n    return {\"count\": len(nums), \"sum\": sum(nums), \"min\": min(nums), \"max\": max(nums)}\n\ndef main():\n    data = json.loads(sys.argv[1]) if len(sys.argv) > 1 else [1, 2, 3]\n    print(json.dumps(compute_stats(data), sort_keys=True))\n\nif __name__ == \"__main__\":\n    main()\n"
+          },
+          {
+            "path": "tests/test_main.py",
+            "content": "import unittest\nfrom src.main import compute_stats\n\nclass TestStats(unittest.TestCase):\n    def test_basic(self):\n        self.assertEqual(compute_stats([2, 4, 6]), {\"count\": 3, \"sum\": 12, \"min\": 2, \"max\": 6})\n\n    def test_two_elements(self):\n        self.assertEqual(compute_stats([10, 20]), {\"count\": 2, \"sum\": 30, \"min\": 10, \"max\": 20})\n\n    def test_empty(self):\n        self.assertEqual(compute_stats([]), {\"count\": 0, \"sum\": 0, \"min\": None, \"max\": None})\n\nif __name__ == \"__main__\":\n    unittest.main()\n"
+          }
+        ],
+        "edits": [
+          {
+            "oldText": "# PLACEHOLDER_PY_MAIN",
+            "newText": "import json\nimport sys\n\ndef compute_stats(nums):\n    if not nums:\n        return {\"count\": 0, \"sum\": 0, \"min\": None, \"max\": None}\n    return {\"count\": len(nums), \"sum\": sum(nums), \"min\": min(nums), \"max\": max(nums)}\n\ndef main():\n    data = json.loads(sys.argv[1]) if len(sys.argv) > 1 else [1, 2, 3]\n    print(json.dumps(compute_stats(data), sort_keys=True))\n\nif __name__ == \"__main__\":\n    main()\n"
+          }
+        ]
+      }
+    }
+  },
+  "queue": []
+}

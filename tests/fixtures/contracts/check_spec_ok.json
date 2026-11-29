@@ -1,0 +1,20 @@
+{
+  "schema": "nimfactory.check-spec/0.2",
+  "check_id": "chk-unit-tests",
+  "kind": "command",
+  "cmd": ["python3", "-m", "unittest", "discover"],
+  "oracle_ref": "",
+  "structural_rule": "",
+  "expect": {
+    "has_exit_code": true,
+    "exit_code": 0,
+    "stdout_contains": ["OK"],
+    "stdout_absent": ["FAIL"],
+    "stderr_contains": [],
+    "stderr_absent": ["Traceback"],
+    "expected_artifacts": [],
+    "custom_rule": ""
+  },
+  "mandatory": true,
+  "timeout_ms": 10000
+}

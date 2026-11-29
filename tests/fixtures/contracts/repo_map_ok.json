@@ -1,0 +1,17 @@
+{
+  "schema": "nimfactory.repo-map/0.2",
+  "root_ref": "snap-sha256-001",
+  "budget_tokens": 2000,
+  "used_tokens": 120,
+  "truncated": false,
+  "entries": [
+    {
+      "path": "src/main.py",
+      "language": "python",
+      "symbols": ["compute_stats", "main"],
+      "byte_size": 412,
+      "est_tokens": 120,
+      "score": 1.0
+    }
+  ]
+}

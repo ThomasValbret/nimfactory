@@ -1,7 +1,9 @@
 ## Offline qualification of recovery (no-op + functional-fail), ceiling of 2 calls.
 
 import std/[os, strutils, json]
+import nimfactory/application/compose
 import nimfactory/mission
+import ../helpers/mock_openai_server
 
 let root = getCurrentDir()
 let fix = root / "fixtures" / "e2e_intervention"
@@ -13,16 +15,24 @@ let inj = fix / "inject"
 proc freshWt(tag: string): string =
   getTempDir() / ("nf_rec_" & tag & "_" & $getCurrentProcessId())
 
+proc runMockMission(firstFile, wt: string; secondFile = ""): MissionReport =
+  let srv = startMockOpenAiServer()
+  defer: srv.stop()
+  srv.enqueue(ruleFile(@[], firstFile))
+  if secondFile.len > 0:
+    srv.enqueue(ruleFile(@[], secondFile))
+  withMockOpenAiEnv(srv):
+    var req = defaultMissionRequest()
+    req.repoRoot = repoA
+    req.symptomPath = symptom
+    req.oracleDir = oracle
+    req.worktreeRoot = wt
+    req.route = "api"
+    return runMission(req)
+
 block noopTriggersRecoveryThenPass:
-  var req = defaultMissionRequest()
-  req.repoRoot = repoA
-  req.symptomPath = symptom
-  req.oracleDir = oracle
-  req.worktreeRoot = freshWt("rec_ok")
-  req.route = "inject"
-  req.injectPath = inj / "noop_labels_a.json"
-  req.injectRecoveryPath = inj / "recovery_textutil_a.json"
-  let r = runMission(req)
+  let r = runMockMission(inj / "noop_labels_a.json", freshWt("rec_ok"),
+                         inj / "recovery_textutil_a.json")
   doAssert r.recoveryTriggered
   doAssert r.recoveryAttempted
   doAssert r.recoveryReason == "noop"
@@ -36,15 +46,8 @@ block noopTriggersRecoveryThenPass:
   echo "noopTriggersRecoveryThenPass: ok"
 
 block functionalFailTriggersRecovery:
-  var req = defaultMissionRequest()
-  req.repoRoot = repoA
-  req.symptomPath = symptom
-  req.oracleDir = oracle
-  req.worktreeRoot = freshWt("rec_func")
-  req.route = "inject"
-  req.injectPath = inj / "historical_a_20261119T110158Z.json"
-  req.injectRecoveryPath = inj / "recovery_textutil_a.json"
-  let r = runMission(req)
+  let r = runMockMission(inj / "historical_a_20261119T110158Z.json", freshWt("rec_func"),
+                         inj / "recovery_textutil_a.json")
   doAssert r.providerCalls == 2, $r.providerCalls
   doAssert r.recoveryTriggered
   doAssert r.recoveryReason == "functional_fail"
@@ -64,15 +67,8 @@ block functionalFailTriggersRecovery:
   echo "functionalFailTriggersRecovery: ok"
 
 block compileErrorNoRecovery:
-  var req = defaultMissionRequest()
-  req.repoRoot = repoA
-  req.symptomPath = symptom
-  req.oracleDir = oracle
-  req.worktreeRoot = freshWt("rec_compile")
-  req.route = "inject"
-  req.injectPath = inj / "compile_break_labels.json"
-  req.injectRecoveryPath = inj / "recovery_textutil_a.json"
-  let r = runMission(req)
+  let r = runMockMission(inj / "compile_break_labels.json", freshWt("rec_compile"),
+                         inj / "recovery_textutil_a.json")
   doAssert r.providerCalls == 1, $r.providerCalls
   doAssert not r.recoveryAttempted
   doAssert r.verdict == "compile_failed"
@@ -80,62 +76,45 @@ block compileErrorNoRecovery:
   echo "compileErrorNoRecovery: ok"
 
 block stopsAfterSecondAttemptCannotFix:
-  var req = defaultMissionRequest()
-  req.repoRoot = repoA
-  req.symptomPath = symptom
-  req.oracleDir = oracle
-  req.worktreeRoot = freshWt("rec_cannot")
-  req.route = "inject"
-  req.injectPath = inj / "noop_labels_a.json"
-  req.injectRecoveryPath = inj / "recovery_cannot.json"
-  let r = runMission(req)
+  let r = runMockMission(inj / "noop_labels_a.json", freshWt("rec_cannot"),
+                         inj / "recovery_cannot.json")
   doAssert r.providerCalls == 2
   doAssert r.verdict == "model_cannot_fix"
   doAssert r.attempts[1].cannotFix
   echo "stopsAfterSecondAttemptCannotFix: ok"
 
 block stopsAfterSecondNoop:
-  var req = defaultMissionRequest()
-  req.repoRoot = repoA
-  req.symptomPath = symptom
-  req.oracleDir = oracle
-  req.worktreeRoot = freshWt("rec_noop2")
-  req.route = "inject"
-  req.injectPath = inj / "noop_labels_a.json"
-  req.injectRecoveryPath = inj / "noop_labels_a.json"
-  let r = runMission(req)
+  let r = runMockMission(inj / "noop_labels_a.json", freshWt("rec_noop2"),
+                         inj / "noop_labels_a.json")
   doAssert r.providerCalls == 2
   doAssert r.verdict == "apply_failed"
   echo "stopsAfterSecondNoop: ok"
 
 block noRecoveryCallAfterInitialSuccess:
-  var req = defaultMissionRequest()
-  req.repoRoot = repoA
-  req.symptomPath = symptom
-  req.oracleDir = oracle
-  req.worktreeRoot = freshWt("rec_success")
-  req.route = "inject"
-  req.injectPath = inj / "ref_fix_a.json"
-  req.injectRecoveryPath = inj / "recovery_textutil_a.json"
-  let r = runMission(req)
+  let r = runMockMission(inj / "ref_fix_a.json", freshWt("rec_success"),
+                         inj / "recovery_textutil_a.json")
   doAssert r.ok and r.verdict == "pass"
   doAssert r.providerCalls == 1, $r.providerCalls
   doAssert not r.recoveryTriggered
   doAssert r.attempts.len == 1
   echo "noRecoveryCallAfterInitialSuccess: ok"
 
-block noRecoveryWithoutPathOnInject:
-  var req = defaultMissionRequest()
-  req.repoRoot = repoA
-  req.symptomPath = symptom
-  req.oracleDir = oracle
-  req.worktreeRoot = freshWt("rec_nopath")
-  req.route = "inject"
-  req.injectPath = inj / "noop_labels_a.json"
-  let r = runMission(req)
-  doAssert r.providerCalls == 1
-  doAssert not r.recoveryAttempted
-  doAssert r.verdict == "apply_failed"
-  echo "noRecoveryWithoutPathOnInject: ok"
+block recoveryProviderFailureReportsModelFailed:
+  let srv = startMockOpenAiServer()
+  defer: srv.stop()
+  srv.enqueue(ruleFile(@[], inj / "noop_labels_a.json"))
+  srv.enqueue(ruleRaw(@[], "503 Service Unavailable", """{"error":{"message":"recovery outage"}}"""))
+  withMockOpenAiEnv(srv):
+    var req = defaultMissionRequest()
+    req.repoRoot = repoA
+    req.symptomPath = symptom
+    req.oracleDir = oracle
+    req.worktreeRoot = freshWt("rec_nopath")
+    req.route = "api"
+    let r = runMission(req)
+    doAssert r.providerCalls == 2
+    doAssert r.recoveryAttempted
+    doAssert r.verdict == "model_failed"
+  echo "recoveryProviderFailureReportsModelFailed: ok"
 
 echo "ALL recovery offline tests passed"

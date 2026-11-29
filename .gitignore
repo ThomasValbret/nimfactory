@@ -12,6 +12,7 @@ nimcache/
 *.dll
 
 # Nimble
+nimble.paths
 nimble.paths.bak
 *.nimble.lock
 
@@ -26,6 +27,8 @@ tests/f0/test_message_roundtrip
 tests/f0/test_message_codec_fidelity
 tests/f0/test_validation_strict
 tests/f0/test_a1_r5
+tests/f0/test_contracts_v02
+tests/f0/test_contracts_purity
 tests/f1/test_artifacts
 tests/f1/snapshot_cold_reload
 tests/f3/test_journal
@@ -81,4 +84,21 @@ tests/mission/test_intervention_bench
 tests/studio/test_project_command
 tests/studio/test_project_view
 tests/project/test_project_run_regressions
+tests/project/test_witnesses_t1_t2_t3
+tests/project/test_check_runner
+tests/project/test_step_contract
+tests/project/test_atomic_step_attribution
+tests/service/test_command_envelope_events
+tests/studio/test_studio_command
 __pycache__/
+tests/e2e/run_e2e
+tests/e2e/.e2e_budget_ledger.json
+tests/e2e/.e2e_budget_ledger.json.lock
+tests/service/test_broker_gemini_pricing
+tests/service/test_agent_builder_safety
+tests/context/test_frugal_context_bench
+tests/f5/test_nimgraph_executor_adapter
+tests/mission/test_changeset_proposal
+tests/project/test_recipe_v02
+tests/project/test_reflection_loop
+tests/project/test_repomap

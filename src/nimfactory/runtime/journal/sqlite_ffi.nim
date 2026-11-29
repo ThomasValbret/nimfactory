@@ -8,6 +8,7 @@ const
     else: "libsqlite3.so.0"
 
   SQLITE_OK* = 0'i32
+  SQLITE_BUSY* = 5'i32
   SQLITE_ROW* = 100'i32
   SQLITE_DONE* = 101'i32
 
@@ -53,6 +54,9 @@ proc sqlite3_finalize*(stmt: SqliteStmt): int32 {.cdecl, dynlib: SqliteLib, impo
 proc sqlite3_column_text*(stmt: SqliteStmt, iCol: int32): cstring {.cdecl, dynlib: SqliteLib, importc.}
 proc sqlite3_column_int64*(stmt: SqliteStmt, iCol: int32): int64 {.cdecl, dynlib: SqliteLib, importc.}
 proc sqlite3_changes*(db: SqliteDb): int32 {.cdecl, dynlib: SqliteLib, importc.}
+proc sqlite3_busy_timeout*(db: SqliteDb, ms: int32): int32 {.cdecl, dynlib: SqliteLib, importc.}
+proc sqlite3_column_count*(stmt: SqliteStmt): int32 {.cdecl, dynlib: SqliteLib, importc.}
+proc sqlite3_errcode*(db: SqliteDb): int32 {.cdecl, dynlib: SqliteLib, importc.}
 
 type JournalStorageError* = object of CatchableError
 
@@ -106,3 +110,37 @@ proc queryAll*(db: SqliteDb, sql: string, params: openArray[string]): seq[string
       break
     else:
       raise newException(JournalStorageError, sqliteErr(db, "SQLite query step failed"))
+
+proc queryRows*(db: SqliteDb, sql: string, params: openArray[string]): seq[seq[string]] =
+  var stmt: SqliteStmt = nil
+  let prepRc = sqlite3_prepare_v2(db, sql.cstring, int32(sql.len), addr stmt, nil)
+  if prepRc != SQLITE_OK:
+    raise newException(JournalStorageError, sqliteErr(db, "SQLite query prepare failed"))
+  defer:
+    discard sqlite3_finalize(stmt)
+  for i, p in params:
+    let bindRc = sqlite3_bind_text(stmt, int32(i + 1), p.cstring, int32(p.len), SQLITE_TRANSIENT)
+    if bindRc != SQLITE_OK:
+      raise newException(JournalStorageError, sqliteErr(db, "SQLite query bind failed"))
+  let ncols = int(sqlite3_column_count(stmt))
+  while true:
+    let stepRc = sqlite3_step(stmt)
+    if stepRc == SQLITE_ROW:
+      var row = newSeq[string](ncols)
+      for c in 0 ..< ncols:
+        let colPtr = sqlite3_column_text(stmt, int32(c))
+        if colPtr != nil:
+          row[c] = $colPtr
+        else:
+          row[c] = ""
+      result.add(row)
+    elif stepRc == SQLITE_DONE:
+      break
+    else:
+      raise newException(JournalStorageError, sqliteErr(db, "SQLite query step failed"))
+
+proc queryRow*(db: SqliteDb, sql: string, params: openArray[string]): tuple[found: bool, cols: seq[string]] =
+  let rows = queryRows(db, sql, params)
+  if rows.len == 0:
+    return (false, @[])
+  (true, rows[0])

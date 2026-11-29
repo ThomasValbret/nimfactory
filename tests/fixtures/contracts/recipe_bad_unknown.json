@@ -1,0 +1,14 @@
+{
+  "schema": "nimfactory.recipe/0.2",
+  "recipe_id": "stack.nim.cli",
+  "detect": {
+    "files": ["src/app.nim"],
+    "language": "nim"
+  },
+  "scaffold": null,
+  "build": [],
+  "run": [],
+  "checks": [],
+  "env": {},
+  "unexpected_extra": true
+}

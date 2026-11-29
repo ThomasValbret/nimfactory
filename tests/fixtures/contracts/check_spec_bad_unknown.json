@@ -1,0 +1,13 @@
+{
+  "schema": "nimfactory.check-spec/0.2",
+  "check_id": "chk-bad-unknown",
+  "kind": "command",
+  "cmd": ["echo", "hi"],
+  "expect": {
+    "has_exit_code": true,
+    "exit_code": 0
+  },
+  "mandatory": true,
+  "timeout_ms": 5000,
+  "extra_forbidden_field": 123
+}

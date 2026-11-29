@@ -1,0 +1,12 @@
+{
+  "schema": "nimfactory.check-result/0.2",
+  "check_id": "chk-unit-tests",
+  "kind": "command",
+  "status": "executed",
+  "outcome": "pass",
+  "tree_ref": "tree-sha256-abcdef0123456789",
+  "observation": "art-obs-001",
+  "exit_code": 0,
+  "ran_at": 1732809600000,
+  "diagnostic": ""
+}

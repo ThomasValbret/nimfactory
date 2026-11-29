@@ -1,47 +1,66 @@
-## Transport envelope: factory meta + nimagent Message (codec form).
-## In memory: FactoryEnvelope holds typed Message + FactoryMeta.
-## On the wire / fixtures: JSON with "factory" and "message" fields.
+## Pure JSON transport envelope: factory meta + pure JSON message object (zero SDK imports).
+## SDK Message-typed FactoryEnvelope lives in adapters/ directory.
 
 import std/json
-import nimagent/messages
 import ./meta
 import ./errors
 import ./validate
 import ./result
-import ../adapters/nimagent/message_codec
+
+const
+  ContractMessageRoles* = ["System", "User", "Assistant", "Tool"]
 
 type
-  FactoryEnvelope* = object
+  ContractEnvelope* = object
     factory*: FactoryMeta
-    message*: Message
-    payload*: JsonNode   ## optional typed business payload (not Message content)
+    message*: JsonNode
+    payload*: JsonNode
 
-proc envelopeToJson*(e: FactoryEnvelope): JsonNode =
+proc validatePureMessageNode*(msg: JsonNode; path = "envelope.message") =
+  requireObject(msg, path)
+  let role = requireNonEmptyString(msg, "role", path)
+  if role notin ContractMessageRoles:
+    raise newFactoryError(fecValidationFailed,
+      "unknown role at " & path & ".role: " & role, phase = "envelope")
+  if msg.hasKey("content") and msg["content"].kind != JString:
+    raise newFactoryError(fecValidationFailed,
+      path & ".content must be string", phase = "envelope")
+  if msg.hasKey("images") and msg["images"].kind != JArray:
+    raise newFactoryError(fecValidationFailed,
+      path & ".images must be array", phase = "envelope")
+  if msg.hasKey("toolCalls") and msg["toolCalls"].kind != JArray:
+    raise newFactoryError(fecValidationFailed,
+      path & ".toolCalls must be array", phase = "envelope")
+  if msg.hasKey("usage") and msg["usage"].kind != JObject:
+    raise newFactoryError(fecValidationFailed,
+      path & ".usage must be object", phase = "envelope")
+
+proc contractEnvelopeToJson*(e: ContractEnvelope): JsonNode =
   result = newJObject()
   result["factory"] = metaToJson(e.factory)
-  result["message"] = messageToFactoryJson(e.message)
+  result["message"] = if e.message.isNil: newJObject() else: e.message
   if not e.payload.isNil:
     result["payload"] = e.payload
 
-proc envelopeFromJson*(node: JsonNode): FactoryEnvelope =
+proc contractEnvelopeFromJson*(node: JsonNode): ContractEnvelope =
   requireObject(node, "envelope")
   rejectUnknownKeys(node, ["factory", "message", "payload"], "envelope")
   if not node.hasKey("factory") or not node.hasKey("message"):
     raise newFactoryError(fecMissingRequiredInput,
       "envelope requires factory and message", phase = "envelope")
   result.factory = metaFromJson(node["factory"])
-  result.message = messageFromFactoryJson(node["message"])
+  validatePureMessageNode(node["message"], "envelope.message")
+  result.message = node["message"]
   if node.hasKey("payload"):
     result.payload = node["payload"]
-    # If payload claims result schema, validate it fully.
     if result.payload.kind == JObject and
        result.payload{"schema"}.getStr("") == ResultSchema:
       discard resultFromJson(result.payload)
   else:
     result.payload = nil
 
-proc envelopeFromJsonStrict*(raw: string): FactoryEnvelope =
-  envelopeFromJson(parseJsonStrict(raw))
+proc contractEnvelopeFromJsonStrict*(raw: string): ContractEnvelope =
+  contractEnvelopeFromJson(parseJsonStrict(raw))
 
-proc ndjsonLine*(e: FactoryEnvelope): string =
-  $envelopeToJson(e)
+proc contractNdjsonLine*(e: ContractEnvelope): string =
+  $contractEnvelopeToJson(e)

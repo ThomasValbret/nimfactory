@@ -1,0 +1,485 @@
+## Bounded ReflectionLoop helpers: RevisionProposal normalization, anti-equivalence
+## & bounds guard, fixed-point selective proof retention, failure receipt summary,
+## and compile-vs-test failure classification.
+## Pure domain module (zero NimAgentLibrary, nimgraph, sqlite_ffi, or HTTP imports).
+
+import std/[json, strutils, sequtils, algorithm, tables]
+import ../contracts/[ids, planning, checks]
+import ../artifacts/sha256
+import ../mission/apply
+import ./[types, verify]
+
+type
+  ParsedRevisionInput* = object
+    ok*: bool
+    err*: string
+    isCanonical*: bool
+    isRevisionSchema*: bool
+    proposal*: RevisionProposal
+    planNode*: JsonNode
+    invalidates*: seq[string]
+    motivation*: string
+    progressClaim*: string
+
+  ReflectionGuardOutcome* = object
+    allowed*: bool
+    verdict*: string
+    reason*: string
+    structFp*: string
+    semanticFp*: string
+    nextIdenticalCount*: int
+
+proc planStepsFingerprintReflect*(steps: seq[ProjectStep]): string =
+  ## Structural identity (id, sorted depends_on, sorted criteria).
+  var parts: seq[string] = @[]
+  for s in steps:
+    var deps = s.dependsOn
+    deps.sort()
+    var crit = s.criteria
+    crit.sort()
+    parts.add(s.id & "|" & deps.join(",") & "|" & crit.join(","))
+  parts.join(";")
+
+proc stepSpecToPlanJson(spec: PlanStepSpec): JsonNode =
+  var deps = newJArray()
+  for d in spec.dependsOn:
+    deps.add(%($d))
+  %*{
+    "id": $spec.id,
+    "title": spec.title,
+    "depends_on": deps,
+    "postconditions": spec.postconditions
+  }
+
+proc existingStepToPlanJson(s: ProjectStep; priorRaw: JsonNode): JsonNode =
+  var rawPost: seq[string] = @[]
+  if not priorRaw.isNil and priorRaw.kind == JObject:
+    let arr = priorRaw{"steps"}
+    if not arr.isNil and arr.kind == JArray:
+      for item in arr:
+        if item.kind == JObject and item{"id"}.getStr("") == s.id:
+          let p = item{"postconditions"}
+          if not p.isNil and p.kind == JArray:
+            for c in p:
+              rawPost.add(c.getStr(""))
+          break
+  if rawPost.len == 0:
+    rawPost = s.criteria
+  %*{
+    "id": s.id,
+    "title": s.title,
+    "depends_on": s.dependsOn,
+    "postconditions": rawPost
+  }
+
+proc applyPlanDeltaToJson(prop: RevisionProposal; doc: ProjectDoc): JsonNode =
+  let prior = currentPlan(doc)
+  let priorRaw = if prior.raw.isNil: newJObject() else: prior.raw
+
+  var removedSet = initTable[string, bool]()
+  for rid in prop.planDelta.removed:
+    removedSet[$rid] = true
+
+  var modMap = initTable[string, PlanStepSpec]()
+  for ms in prop.planDelta.modified:
+    modMap[$ms.id] = ms
+
+  var stepsArr = newJArray()
+  var seenIds = initTable[string, bool]()
+  for s in doc.steps:
+    if s.id in removedSet:
+      continue
+    seenIds[s.id] = true
+    if s.id in modMap:
+      stepsArr.add(stepSpecToPlanJson(modMap[s.id]))
+    else:
+      stepsArr.add(existingStepToPlanJson(s, priorRaw))
+
+  for ms in prop.planDelta.modified:
+    let mid = $ms.id
+    if mid notin seenIds and mid notin removedSet:
+      seenIds[mid] = true
+      stepsArr.add(stepSpecToPlanJson(ms))
+
+  for added in prop.planDelta.added:
+    let aid = $added.id
+    if aid notin seenIds:
+      seenIds[aid] = true
+      stepsArr.add(stepSpecToPlanJson(added))
+
+  var finalCrit = newJArray()
+  let priorFc = priorRaw{"final_criteria"}
+  if not priorFc.isNil and priorFc.kind == JArray:
+    finalCrit = priorFc.copy()
+
+  var mandateSketch =
+    if not priorRaw{"mandate_sketch"}.isNil and priorRaw{"mandate_sketch"}.kind == JObject:
+      priorRaw{"mandate_sketch"}.copy()
+    else:
+      newJObject()
+  if mandateSketch{"goal"}.getStr("").strip().len == 0:
+    let g =
+      if prop.motivation.strip().len > 0: prop.motivation.strip()
+      elif doc.objective.strip().len > 0: doc.objective.strip()
+      else: "Revised project plan"
+    mandateSketch["goal"] = %g
+  if not mandateSketch.hasKey("constraints"):
+    mandateSketch["constraints"] = newJArray()
+  if not mandateSketch.hasKey("files_likely"):
+    mandateSketch["files_likely"] = newJArray()
+
+  %*{
+    "schema": RevisionProposalSchema,
+    "revision_id": $prop.revisionId,
+    "summary": prop.motivation,
+    "hypothesis": prop.progressClaim,
+    "optional_question": "",
+    "change_notes": prop.motivation & " (" & prop.progressClaim & ")",
+    "final_criteria": finalCrit,
+    "steps": stepsArr,
+    "mandate_sketch": mandateSketch,
+    "invalidates": prop.invalidates.mapIt($it),
+    "motivation": prop.motivation,
+    "progress_claim": prop.progressClaim
+  }
+
+proc parseRevisionInput*(rawText: string; doc: ProjectDoc): ParsedRevisionInput =
+  ## Normalizes all 3 revision formats:
+  ## 1. Canonical `nimfactory.revision-proposal/0.2` (`plan_delta` + `revision_id`)
+  ## 2. Hybrid `"schema": "nimfactory.revision-proposal/0.2"` + `"steps"`
+  ## 3. Legacy full-plan revision JSON (`summary`, `steps`, `mandate_sketch`)
+  let extracted = extractJsonObject(rawText)
+  var node: JsonNode
+  try:
+    node = parseJson(extracted)
+  except CatchableError as e:
+    return ParsedRevisionInput(ok: false, err: "invalid revision JSON: " & e.msg)
+  if node.isNil or node.kind != JObject:
+    return ParsedRevisionInput(ok: false, err: "revision payload must be a JSON object")
+
+  if node.hasKey("plan_delta") and node.hasKey("revision_id"):
+    try:
+      let prop = revisionProposalFromJson(node)
+      let planNode = applyPlanDeltaToJson(prop, doc)
+      return ParsedRevisionInput(
+        ok: true,
+        isCanonical: true,
+        isRevisionSchema: true,
+        proposal: prop,
+        planNode: planNode,
+        invalidates: prop.invalidates.mapIt($it),
+        motivation: prop.motivation,
+        progressClaim: prop.progressClaim
+      )
+    except CatchableError as e:
+      return ParsedRevisionInput(ok: false, err: "invalid RevisionProposal: " & e.msg)
+
+  let schemaStr = node{"schema"}.getStr(node{"schema_version"}.getStr(""))
+  let isRevSchema = schemaStr == RevisionProposalSchema
+  var inv: seq[string] = @[]
+  let invNode = node{"invalidates"}
+  if not invNode.isNil and invNode.kind == JArray:
+    for item in invNode:
+      let s = item.getStr("").strip()
+      if s.len > 0 and s notin inv:
+        inv.add(s)
+  let mot = node{"motivation"}.getStr(
+    node{"change_notes"}.getStr(node{"summary"}.getStr("")))
+  let claim = node{"progress_claim"}.getStr(node{"change_notes"}.getStr(""))
+  ParsedRevisionInput(
+    ok: true,
+    isCanonical: false,
+    isRevisionSchema: isRevSchema,
+    planNode: node,
+    invalidates: inv,
+    motivation: mot,
+    progressClaim: claim
+  )
+
+proc computePlanProgressFingerprints*(
+    steps: seq[ProjectStep]; rawNode: JsonNode): tuple[
+    structFp, stepSemanticFp, fullSemanticFp: string] =
+  result.structFp = planStepsFingerprintReflect(steps)
+  var rawPosts = initTable[string, seq[string]]()
+  if not rawNode.isNil and rawNode.kind == JObject:
+    let arr = rawNode{"steps"}
+    if not arr.isNil and arr.kind == JArray:
+      for item in arr:
+        if item.kind == JObject:
+          let sid = item{"id"}.getStr("")
+          var posts: seq[string] = @[]
+          let pn = item{"postconditions"}
+          if not pn.isNil and pn.kind == JArray:
+            for p in pn:
+              posts.add(p.getStr(""))
+          rawPosts[sid] = posts
+  var stepParts: seq[string] = @[result.structFp]
+  for s in steps:
+    let posts = if s.id in rawPosts: rawPosts[s.id] else: s.criteria
+    stepParts.add(s.id & "::" & s.title.strip() & "::" & posts.join("|"))
+  if not rawNode.isNil and rawNode.kind == JObject:
+    let ms = rawNode{"mandate_sketch"}
+    if not ms.isNil and ms.kind == JObject:
+      stepParts.add("goal=" & ms{"goal"}.getStr("").strip())
+      let fl = ms{"files_likely"}
+      if not fl.isNil and fl.kind == JArray:
+        var files: seq[string] = @[]
+        for f in fl: files.add(f.getStr("").strip())
+        files.sort()
+        stepParts.add("files=" & files.join(","))
+  result.stepSemanticFp = sha256Hex(stepParts.join("\n"))
+
+  var fullParts = stepParts
+  if not rawNode.isNil and rawNode.kind == JObject:
+    fullParts.add("summary=" & rawNode{"summary"}.getStr("").strip())
+    fullParts.add("hypothesis=" & rawNode{"hypothesis"}.getStr("").strip())
+    fullParts.add("change_notes=" & rawNode{"change_notes"}.getStr("").strip())
+    fullParts.add("progress_claim=" & rawNode{"progress_claim"}.getStr("").strip())
+  result.fullSemanticFp = sha256Hex(fullParts.join("\n"))
+
+proc checkReflectionExhausted*(doc: ProjectDoc): ReflectionGuardOutcome =
+  let policy = ensureReflectionPolicy(doc.reflectionPolicy)
+  if (doc.revisePlanPending or doc.recoveryExhausted) and
+     doc.reflectionAttempts >= policy.maxAttempts:
+    let v =
+      if policy.onExhausted == reaBlock: "reflection_exhausted"
+      else: "revise_plan_needed"
+    return ReflectionGuardOutcome(
+      allowed: false,
+      verdict: v,
+      reason: "reflection attempts exhausted (" & $doc.reflectionAttempts &
+              "/" & $policy.maxAttempts & "): " & doc.revisePlanReason,
+      nextIdenticalCount: doc.identicalReviseCount
+    )
+  ReflectionGuardOutcome(
+    allowed: true,
+    verdict: "ok",
+    nextIdenticalCount: doc.identicalReviseCount
+  )
+
+proc checkEquivalenceAndBounds*(
+    doc: ProjectDoc;
+    isRevisionSchema: bool;
+    oldSteps, nextSteps: seq[ProjectStep];
+    priorRaw, nextRaw: JsonNode): ReflectionGuardOutcome =
+  let priorFps = computePlanProgressFingerprints(oldSteps, priorRaw)
+  let nextFps = computePlanProgressFingerprints(nextSteps, nextRaw)
+  let policy = ensureReflectionPolicy(doc.reflectionPolicy)
+
+  result.structFp = nextFps.structFp
+  result.semanticFp = nextFps.stepSemanticFp
+
+  if (doc.revisePlanPending or doc.recoveryExhausted) and
+     doc.reflectionAttempts >= policy.maxAttempts:
+    result.allowed = false
+    result.verdict =
+      if policy.onExhausted == reaBlock: "reflection_exhausted"
+      else: "revise_plan_needed"
+    result.reason = "reflection attempts exhausted (" & $doc.reflectionAttempts &
+      "/" & $policy.maxAttempts & ")"
+    result.nextIdenticalCount = doc.identicalReviseCount
+    return
+
+  if priorFps.structFp.len > 0 and priorFps.structFp == nextFps.structFp:
+    if doc.revisePlanPending or doc.recoveryExhausted:
+      if (not isRevisionSchema) or
+         (nextFps.stepSemanticFp == priorFps.stepSemanticFp) or
+         (doc.identicalReviseCount >= policy.maxIdenticalRevises):
+        result.allowed = false
+        result.verdict = "revise_equivalent"
+        result.reason = "revision equivalent; motif preserved: " & doc.revisePlanReason
+        result.nextIdenticalCount = doc.identicalReviseCount
+        return
+      result.allowed = true
+      result.verdict = "ok"
+      result.nextIdenticalCount = doc.identicalReviseCount + 1
+      return
+
+    # revisePlanPending == false: block repeated equivalent revisions under ReflectionPolicy,
+    # while allowing a single semantic-changing revise (e.g. industrial_multi_wf).
+    if doc.identicalReviseCount >= policy.maxIdenticalRevises:
+      result.allowed = false
+      result.verdict = "revise_equivalent"
+      result.reason = "repeated structurally equivalent revision blocked by ReflectionPolicy"
+      result.nextIdenticalCount = doc.identicalReviseCount
+      return
+    result.allowed = true
+    result.verdict = "ok"
+    result.nextIdenticalCount = doc.identicalReviseCount + 1
+    return
+
+  result.allowed = true
+  result.verdict = "ok"
+  result.nextIdenticalCount = 0
+
+proc applySelectiveProofRetention*(
+    oldSteps: seq[ProjectStep];
+    nextSteps: var seq[ProjectStep];
+    invalidates: seq[string]): tuple[kept, dropped: JsonNode] =
+  ## Fixed-point selective proof retention:
+  ## - Honors RevisionProposal.invalidates, dependency changes, and criteria coverage.
+  ## - Runs fixed-point closure over dependsOn regardless of step slice ordering.
+  ## - Guarantees proof_kept and proof_dropped are strictly disjoint.
+  var doneById = initTable[string, ProjectStep]()
+  for s in oldSteps:
+    if s.status == ssDone:
+      doneById[s.id] = s
+
+  var invSet = initTable[string, bool]()
+  for sid in invalidates:
+    let k = sid.strip()
+    if k.len > 0:
+      invSet[k] = true
+
+  var droppedMap = initTable[string, JsonNode]()
+  var nextIdSet = initTable[string, bool]()
+  for i in 0 ..< nextSteps.len:
+    let sid = nextSteps[i].id
+    nextIdSet[sid] = true
+    if sid in doneById:
+      let old = doneById[sid]
+      if sid in invSet:
+        droppedMap[sid] = %*{
+          "id": sid,
+          "reason": "invalidated_by_revision",
+          "criteria": nextSteps[i].criteria
+        }
+      elif old.dependsOn != nextSteps[i].dependsOn:
+        droppedMap[sid] = %*{
+          "id": sid,
+          "reason": "dependencies_changed",
+          "criteria": nextSteps[i].criteria
+        }
+      else:
+        let verifyNode = if old.result.isNil: newJObject() else: old.result{"verify"}
+        if proofCoversCriteria(verifyNode, nextSteps[i].criteria):
+          nextSteps[i].status = ssDone
+          nextSteps[i].result = old.result
+        else:
+          droppedMap[sid] = %*{
+            "id": sid,
+            "reason": "proof_does_not_cover_criteria",
+            "criteria": nextSteps[i].criteria
+          }
+
+  # Fixed-point dependency closure: handles arbitrary step ordering (e.g. [C, B, A]).
+  var changed = true
+  while changed:
+    changed = false
+    var doneNow = initTable[string, bool]()
+    for st in nextSteps:
+      if st.status == ssDone:
+        doneNow[st.id] = true
+    for i in 0 ..< nextSteps.len:
+      if nextSteps[i].status != ssDone:
+        continue
+      for d in nextSteps[i].dependsOn:
+        if d notin doneNow:
+          nextSteps[i].status = ssPending
+          nextSteps[i].result = newJObject()
+          droppedMap[nextSteps[i].id] = %*{
+            "id": nextSteps[i].id,
+            "reason": "dependency_not_covered",
+            "missing_dep": d
+          }
+          changed = true
+          break
+
+  result.kept = newJArray()
+  result.dropped = newJArray()
+  for s in nextSteps:
+    if s.status == ssDone:
+      result.kept.add(%*{"id": s.id, "criteria": s.criteria})
+    elif s.id in droppedMap:
+      result.dropped.add(droppedMap[s.id])
+  for oldId, _ in doneById:
+    if oldId notin nextIdSet:
+      result.dropped.add(%*{"id": oldId, "reason": "step_removed"})
+
+proc buildFailureReceiptSummary*(doc: ProjectDoc; maxBytes = 4_000): string =
+  var lines: seq[string] = @[]
+  for s in doc.steps:
+    if s.status == ssDone or s.result.isNil or s.result.kind != JObject:
+      continue
+    let vNode = s.result{"verify"}
+    let refCode = s.result{"refuse_code"}.getStr("")
+    let cdiag = s.result{"compile_diagnosis"}.getStr("")
+    let diff = s.result{"readable_diff"}.getStr("")
+    var hasDetail = false
+    var sec: seq[string] = @["Step " & s.id & " (" & $s.status & "):"]
+    if refCode.len > 0:
+      sec.add("  refuse_code: " & refCode)
+      hasDetail = true
+    if not vNode.isNil and vNode.kind == JObject:
+      let msg = vNode{"message"}.getStr("")
+      if msg.len > 0:
+        sec.add("  verify_message: " & msg)
+        hasDetail = true
+      let crs = vNode{"check_results"}
+      if not crs.isNil and crs.kind == JArray:
+        for cr in crs:
+          let outcome = cr{"outcome"}.getStr("")
+          let status = cr{"status"}.getStr("")
+          if outcome != "pass" or status != "executed":
+            let cid = cr{"check_id"}.getStr("")
+            let ec = cr{"exit_code"}.getInt(-1)
+            let diag = cr{"diagnostic"}.getStr("")
+            sec.add("  failed_check: " & cid & " status=" & status &
+              " outcome=" & outcome & " exit=" & $ec &
+              (if diag.len > 0: " diag=" & diag else: ""))
+            hasDetail = true
+    if cdiag.len > 0:
+      sec.add("  diagnosis:\n" & cdiag)
+      hasDetail = true
+    if diff.len > 0:
+      let clippedDiff =
+        if diff.len > 1200: diff[0 ..< 1200] & "\n... (diff truncated)"
+        else: diff
+      sec.add("  diff:\n" & clippedDiff)
+      hasDetail = true
+    if hasDetail:
+      lines.add(sec.join("\n"))
+  var joined = lines.join("\n")
+  if joined.len > maxBytes:
+    joined = joined[0 ..< maxBytes] & "\n... (failure receipts truncated)"
+  joined
+
+proc classifyVerifyFailure*(
+    v: ProjectVerifyResult; worktree, targetFile: string): tuple[
+    isBuildFailure, isTestFailure: bool; loc: LocalizedCompileHit] =
+  let compileOut =
+    if v.details.isNil: ""
+    else: v.details{"compile_out"}.getStr("")
+  result.loc = localizeCompileDiagnosis(compileOut, worktree, targetFile)
+
+  var hasBuildCheck = false
+  var buildCheckFailed = false
+  var nonBuildCheckFailed = false
+  for cr in v.checkResults:
+    let cidLow = ($cr.checkId).toLowerAscii
+    let passed = cr.status == csExecuted and cr.outcome == coPass
+    if cidLow in ["build", "compile"] or "compile" in cidLow or "build" in cidLow:
+      hasBuildCheck = true
+      if not passed:
+        buildCheckFailed = true
+    elif not passed:
+      nonBuildCheckFailed = true
+
+  let lowOut = compileOut.toLowerAscii
+  let isPyTestOut =
+    ("assertionerror" in lowOut or "\nfail:" in lowOut or lowOut.startsWith("fail:") or
+     "ran " in lowOut) and
+    ("syntaxerror:" notin lowOut and "indentationerror:" notin lowOut)
+
+  if buildCheckFailed:
+    result.isBuildFailure = true
+    result.isTestFailure = false
+  elif hasBuildCheck and not buildCheckFailed:
+    result.isBuildFailure = false
+    result.isTestFailure = nonBuildCheckFailed or (not v.ok and compileOut.len > 0)
+  elif isPyTestOut:
+    result.isBuildFailure = false
+    result.isTestFailure = true
+  else:
+    result.isBuildFailure = result.loc.hit
+    result.isTestFailure = not result.loc.hit and nonBuildCheckFailed and compileOut.len > 0

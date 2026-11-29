@@ -1,6 +1,9 @@
 ## Context constructors for project plan / revise (French pilot requests).
 
-import std/[os, strutils, sequtils, algorithm, json]
+import std/[os, strutils, sequtils, json, options]
+import ../contracts/[ids, context, planning, canonical]
+import ../context/[repomap, assembler, cache]
+import ./[recipe, types]
 
 type
   ProjectSource* = object
@@ -15,14 +18,18 @@ type
     systemPrompt*: string
     userPrompt*: string
     sourceIds*: seq[string]
+    repoMap*: RepoMap
+    taskIntent*: TaskIntent
+    seed*: Seed
 
 const
   PlanSystemPrompt* = """
 Tu es le planificateur NimFactory pour un petit projet logiciel.
 Lis les consignes locales (AGENTS.md), la recette (recipe.json) et les
-sources fournies sous budget. Propose un plan d'étapes bornées.
-Une étape = un fichier (un target_file). Un dépôt vide peut recevoir ses
-premiers fichiers ; un dépôt existant peut être dans un autre langage.
+sources/RepoMap fournis sous budget. Propose un plan d'étapes bornées.
+Chaque étape peut créer ou modifier un ou plusieurs fichiers cohérents selon
+son TaskIntent. Un dépôt vide peut recevoir ses premiers fichiers ; un dépôt
+existant peut être dans un autre langage.
 Distingue clairement:
   - final_criteria: critères d'acceptation du livrable final,
   - postconditions: ce que chaque étape doit laisser vrai (tokens exécutables
@@ -39,41 +46,47 @@ Ne code pas. Réponds UNIQUEMENT en JSON avec les clés:
 
   ReviseSystemPrompt* = """
 Tu es le planificateur NimFactory en révision de plan.
-Le pilote a précisé sa demande, ou un motif d'implémenteur bloque l'étape.
-Mets à jour le plan et le mandat. Si le motif décrit un collage de tokens ou
-une insertion textuelle fautive, change la façon de traiter le blocage
-(étapes/postconditions/contraintes), pas seulement le libellé.
+Le pilote a précisé sa demande, ou un motif/reçu d'échec bloque l'étape.
+Mets à jour le plan et le mandat. Si le motif décrit un collage de tokens,
+une insertion textuelle fautive ou un échec de test/vérification, change la
+façon de traiter le blocage (étapes/postconditions/contraintes), pas seulement
+le libellé.
 Distingue final_criteria (livrable) et postconditions (par étape).
 Ne code pas. Réponds UNIQUEMENT en JSON avec les clés:
   summary, hypothesis, optional_question, final_criteria,
   steps (array de {id, title, depends_on, postconditions}),
   mandate_sketch ({goal, constraints, files_likely}),
-  change_notes (string: ce qui change dans le traitement du blocage).
+  change_notes (string: ce qui change dans le traitement du blocage),
+  invalidates (string[], optionnel: étapes done à ré-exécuter).
 """.strip()
 
   ImplementSystemPrompt* = """
 Tu es l'agent de réalisation NimFactory pour une étape bornée.
-Contrat plan↔exécution: chaque étape doit laisser un arbre cohérent.
-UNE seule proposition JSON (un target_file). Toutes les ancres doivent
-appartenir à CE fichier ; un prérequis hors fichier → revise_plan.
+Contrat plan↔exécution: chaque étape doit laisser un arbre cohérent et peut
+modifier plusieurs fichiers interdépendants en une seule proposition atomique.
 Si un prérequis hors mandat impose de revoir le plan, retourne:
   {"revise_plan": true, "decision": "<motif>"}.
-Sinon:
-  - fichier existant: edits {oldText,newText} | insertBefore/After |
-    insertLineBefore/After (jamais insertLineAfter sur un seul en-tête
-    `proc/def … =` / `:` — sauter le corps indenté),
-  - fichier absent: {"target_file","decision","patched_content": "<corps complet>"}.
+Sinon, retourne UNE seule proposition JSON (ChangeSetProposal):
+  - format canonique (mono ou multifichiers):
+    {"schema": "nimfactory.changeset/0.2", "step_id": "<id>",
+     "ops": [{"kind": "create"|"replace"|"patch", "path": "<rel>",
+              "content": "...", "search": "...", "replace": "..."}],
+     "postconditions": [...], "rationale": "..."}
+  - ou format compatible mono-fichier:
+    {"target_file": "<rel>", "decision": "...",
+     "edits": [{"oldText": "...", "newText": "..."}] | "patched_content": "..."}.
+Pour insertLineBefore/After, ne jamais couper un en-tête `proc/def … =` / `:`
+(sauter le corps indenté).
 Respecte les postconditions exécutables de l'étape et les contraintes
-de la recette (ex. stdout si export CSV). Ancres = sous-chaînes EXACTES
-des Sources. JSON strict: target_file, decision, edits ou patched_content.
+de la recette. Ancres = sous-chaînes EXACTES des Sources.
 """.strip()
 
   ProjectRecoverySystemPrompt* = """
 Tu récupères une proposition d'édition refusée avant écriture.
 Le diagnostic indique pour chaque ancre le fichier où elle a été trouvée
-(found_in_file). Si une ancre est dans un autre fichier que target_file,
-reformule UNE proposition pour ce fichier-là, ou revise_plan pour
-séparer les fichiers. Une seule proposition JSON (un target_file).
+(found_in_file). Formule UNE seule proposition JSON valide (ChangeSetProposal
+avec ops/changes ou format target_file avec edits/patched_content), ou retourne
+{"revise_plan": true, "decision": "<motif>"} pour revoir le plan.
 Sinon: oldText/newText, insertBefore/After, ou insertLineBefore/After.
 """.strip()
 
@@ -82,94 +95,114 @@ Tu répares un candidat déjà appliqué qui a échoué à la compilation.
 On t'a donné: le candidat rejeté (proposition exacte), son diff lisible,
 et un diagnostic localisé (chemin/ligne/colonne + extrait) — formats
 compilateur variés, reste sur du texte.
-Si l'identifiant manquant appartient à un autre fichier du plan,
-retourne revise_plan plutôt que de le redéfinir ici.
+Si l'identifiant manquant impose une révision du plan,
+retourne {"revise_plan": true, "decision": "<motif>"}.
 Corrige sans recommencer tout le plan. Une seule proposition JSON
-(un target_file). Si le prérequis impose de réviser le plan:
-  {"revise_plan": true, "decision": "<motif>"}.
+(ChangeSetProposal ops ou target_file).
 """.strip()
 
-const SourceExts = [
-  ".nim", ".py", ".rs", ".go", ".ts", ".js", ".tsx", ".jsx",
-  ".c", ".h", ".cpp", ".hpp", ".java", ".kt", ".sql", ".md",
-  ".json", ".toml", ".yaml", ".yml"
-]
+const
+  MaxAgentsPromptBytes = 8_000
+  MaxDataSourceBytes = 2_048
 
 proc fenceForPath(rel: string): string =
   let ext = splitFile(rel).ext.toLowerAscii
   case ext
+  of ".nim", ".nims": "nim"
   of ".py": "python"
   of ".rs": "rust"
   of ".go": "go"
   of ".ts", ".tsx": "typescript"
-  of ".js", ".jsx": "javascript"
+  of ".js", ".mjs", ".cjs", ".jsx": "javascript"
   of ".sql": "sql"
   of ".md": "markdown"
   of ".json": "json"
   of ".toml": "toml"
   of ".yaml", ".yml": "yaml"
   of ".c", ".h": "c"
-  of ".cpp", ".hpp": "cpp"
+  of ".cpp", ".hpp", ".cc": "cpp"
   of ".java": "java"
   of ".kt": "kotlin"
+  of ".sh", ".bash": "bash"
   else: "text"
 
-proc pathLooksRelevant(rel: string): bool =
-  let low = rel.toLowerAscii
-  if low.startsWith(".git/") or "/.git/" in low: return false
-  if "/nimcache/" in low or low.endsWith(".o") or low.endsWith(".pyc"):
-    return false
-  if low.startsWith("build/") or low.startsWith("node_modules/"): return false
-  let ext = splitFile(rel).ext.toLowerAscii
-  if ext in SourceExts: return true
-  # Keep recipe / agents at roots even without extension match already covered.
-  extractFilename(rel) in ["AGENTS.md", "recipe.json", "RECIPE.md"]
-
-proc collectProjectSources*(cwd: string; maxFiles = 12; maxBytes = 80_000): seq[ProjectSource] =
-  ## Budget-capped discovery: AGENTS/recipe first, then source trees (any language).
+proc collectProjectSourcesWithMap*(
+    cwd: string;
+    maxFiles = 16;
+    maxBytes = 28_000;
+    maxFileBytes = 16_000;
+    budgetTokens = 2_000;
+    intent: Option[TaskIntent] = none(TaskIntent);
+    recipe: Option[ProjectRecipe] = none(ProjectRecipe);
+    focusPaths: openArray[string] = @[];
+    keywords: openArray[string] = @[]): tuple[sources: seq[ProjectSource]; repoMap: RepoMap] =
+  ## RepoMap-prioritized, budget-bounded source discovery (language-agnostic).
+  ## Never reads oversized (> maxFileBytes), binary, or large data files.
+  let repoMap = buildRepoMap(
+    cwd,
+    budgetTokens = budgetTokens,
+    intent = intent,
+    recipe = recipe,
+    focusPaths = focusPaths,
+    keywords = keywords
+  )
+  var sources: seq[ProjectSource] = @[]
   if not dirExists(cwd):
-    return @[]
-  var paths: seq[string] = @[]
-  for name in ["AGENTS.md", "recipe.json", "RECIPE.md"]:
-    let p = cwd / name
-    if fileExists(p): paths.add(p)
-  for rootName in ["src", "skeleton", "lib", "app"]:
-    let root = cwd / rootName
-    if not dirExists(root): continue
-    for path in walkDirRec(root):
-      if fileExists(path):
-        let rel = relativePath(path, cwd).replace('\\', '/')
-        if pathLooksRelevant(rel):
-          paths.add(path)
-  # Also shallow files under cwd (e.g. main.py) when no src/.
-  if not dirExists(cwd / "src") and not dirExists(cwd / "skeleton"):
-    for kind, path in walkDir(cwd):
-      if kind == pcFile:
-        let rel = relativePath(path, cwd).replace('\\', '/')
-        if pathLooksRelevant(rel) and '/' notin rel:
-          paths.add(path)
-  paths.sort()
-  var seen: seq[string] = @[]
+    return (sources, repoMap)
   var total = 0
-  for p in paths:
-    let rel = relativePath(p, cwd).replace('\\', '/')
-    if rel in seen: continue
-    if result.len >= maxFiles: break
-    let body = readFile(p)
-    if total + body.len > maxBytes: break
-    seen.add(rel)
-    result.add(ProjectSource(relPath: rel, content: body))
-    total += body.len
+  for entry in repoMap.entries:
+    if sources.len >= maxFiles:
+      break
+    if entry.byteSize <= 0 or entry.byteSize > int64(maxFileBytes):
+      continue
+    if entry.language == "binary" or
+       ((entry.language == "data" or isDataOrBinaryFile(entry.path)) and
+        entry.byteSize > int64(MaxDataSourceBytes)):
+      continue
+    let absPath = cwd / entry.path
+    if not fileExists(absPath) or symlinkExists(absPath):
+      continue
+    try:
+      let sz = getFileSize(absPath)
+      if sz > int64(maxFileBytes):
+        continue
+      let body = readFile(absPath)
+      if total + body.len > maxBytes:
+        continue
+      sources.add(ProjectSource(relPath: entry.path, content: body))
+      total += body.len
+    except CatchableError:
+      continue
+  (sources, repoMap)
+
+proc collectProjectSources*(
+    cwd: string; maxFiles = 16; maxBytes = 28_000;
+    maxFileBytes = 16_000): seq[ProjectSource] =
+  collectProjectSourcesWithMap(
+    cwd, maxFiles = maxFiles, maxBytes = maxBytes, maxFileBytes = maxFileBytes
+  ).sources
 
 proc loadAgentsMd*(cwd: string): string =
   let p = cwd / "AGENTS.md"
-  if fileExists(p): readFile(p) else: ""
+  if not fileExists(p) or symlinkExists(p):
+    return ""
+  try:
+    let sz = getFileSize(p)
+    let raw = readFile(p)
+    if sz > int64(MaxAgentsPromptBytes) or raw.len > MaxAgentsPromptBytes:
+      return raw[0 ..< min(raw.len, MaxAgentsPromptBytes)] & "\n... (AGENTS.md truncated)"
+    raw
+  except CatchableError:
+    ""
 
-proc loadRecipeExcerpt*(cwd: string; maxBytes = 4_000): string =
-  let p = cwd / "recipe.json"
-  if not fileExists(p): return ""
-  let body = readFile(p)
-  if body.len <= maxBytes: body else: body[0 ..< maxBytes] & "\n…"
+proc loadRecipePromptSummary(cwd: string; maxBytes = 4_000): tuple[
+    ok: bool; text, error: string; recipe: Option[ProjectRecipe]] =
+  let loaded = tryLoadProjectRecipe(cwd)
+  if loaded.error.len > 0:
+    return (false, "", "invalid recipe.json: " & loaded.error, none(ProjectRecipe))
+  if not loaded.found:
+    return (true, "", "", none(ProjectRecipe))
+  (true, recipeToSummaryPrompt(loaded.recipe, maxBytes), "", some(loaded.recipe))
 
 proc renderSources(sources: seq[ProjectSource]): string =
   var parts: seq[string] = @[]
@@ -178,11 +211,138 @@ proc renderSources(sources: seq[ProjectSource]): string =
     parts.add("### FILE " & s.relPath & "\n```" & fence & "\n" & s.content & "\n```")
   parts.join("\n\n")
 
+proc extractMandatePaths(mandate: JsonNode): seq[string] =
+  result = @[]
+  if mandate.isNil or mandate.kind != JObject:
+    return
+  let fl = mandate{"files_likely"}
+  if not fl.isNil and fl.kind == JArray:
+    for item in fl:
+      let p = item.getStr("").strip().replace('\\', '/')
+      if p.len > 0 and not isUnsafeRelativePath(p) and p notin result:
+        result.add(p)
+
+proc buildAskTaskIntent*(
+    cwd, objective: string;
+    finalCriteria: seq[string] = @[];
+    sourceIds: seq[string] = @[]): TaskIntent =
+  let goalText =
+    if objective.strip().len > 0: objective.strip()
+    else: "Establish bounded project plan"
+  var reqs = @[RequirementItem(
+    id: requirementId("req-objective"),
+    text: goalText,
+    required: true
+  )]
+  var outs: seq[ExpectedOutput] = @[]
+  let recLoaded = tryLoadProjectRecipe(cwd)
+  if recLoaded.found:
+    for df in recLoaded.recipe.detect.files:
+      let p = df.strip().replace('\\', '/')
+      if p.len > 0 and not isUnsafeRelativePath(p):
+        outs.add(ExpectedOutput(
+          path: p,
+          channel: "workspace",
+          description: "Recipe target file"
+        ))
+  var checks: seq[CheckId] = @[]
+  for c in finalCriteria:
+    let cs = c.strip()
+    if cs.len > 0:
+      checks.add(checkId(cs))
+  var refs: seq[ArtifactRef] = @[]
+  for sr in sourceIds:
+    let ss = sr.strip()
+    if ss.len > 0:
+      refs.add(artifactRef(ss))
+  result = TaskIntent(
+    schema: TaskIntentSchema,
+    taskId: taskId("ask-plan"),
+    goal: goalText,
+    requirements: reqs,
+    expectedOutputs: outs,
+    acceptanceChecks: checks,
+    sourceRefs: refs
+  )
+  validateTaskIntent(result)
+
+proc buildStepTaskIntent*(
+    doc: ProjectDoc; step: ProjectStep;
+    mandate: JsonNode; sourceRoot: string): TaskIntent =
+  let tid = if step.id.strip().len > 0: step.id.strip() else: "step-1"
+  let goalText =
+    if step.title.strip().len > 0: step.title.strip()
+    elif doc.objective.strip().len > 0: doc.objective.strip()
+    else: "Execute step " & tid
+  var reqs: seq[RequirementItem] = @[]
+  for idx, c in step.criteria:
+    let cs = c.strip()
+    if cs.len > 0:
+      reqs.add(RequirementItem(
+        id: requirementId("crit-" & $(idx + 1)),
+        text: cs,
+        required: true
+      ))
+  if not mandate.isNil and mandate.kind == JObject:
+    let cons = mandate{"constraints"}
+    if not cons.isNil and cons.kind == JArray:
+      for idx, item in cons.getElems():
+        let ct = item.getStr("").strip()
+        if ct.len > 0:
+          reqs.add(RequirementItem(
+            id: requirementId("constraint-" & $(idx + 1)),
+            text: ct,
+            required: false
+          ))
+  var outs: seq[ExpectedOutput] = @[]
+  for p in extractMandatePaths(mandate):
+    outs.add(ExpectedOutput(
+      path: p,
+      channel: "workspace",
+      description: "Target workspace file for step " & tid
+    ))
+  var checks: seq[CheckId] = @[]
+  for c in step.criteria:
+    let cs = c.strip()
+    if cs.len > 0:
+      checks.add(checkId(cs))
+  var refs: seq[ArtifactRef] = @[]
+  if not mandate.isNil and mandate.kind == JObject:
+    let sids = mandate{"source_ids"}
+    if not sids.isNil and sids.kind == JArray:
+      for item in sids:
+        let ss = item.getStr("").strip()
+        if ss.len > 0:
+          refs.add(artifactRef(ss))
+  if refs.len == 0 and sourceRoot.strip().len > 0:
+    refs.add(artifactRef(sourceRoot.strip()))
+  result = TaskIntent(
+    schema: TaskIntentSchema,
+    taskId: taskId(tid),
+    goal: goalText,
+    requirements: reqs,
+    expectedOutputs: outs,
+    acceptanceChecks: checks,
+    sourceRefs: refs
+  )
+  validateTaskIntent(result)
+
 proc buildAskContext*(cwd, objective: string): PlanContext =
+  let rec = loadRecipePromptSummary(cwd)
+  if not rec.ok:
+    return PlanContext(ok: false, error: rec.error)
   result.agentsMd = loadAgentsMd(cwd)
-  result.sources = collectProjectSources(cwd)
+  let initIntent = buildAskTaskIntent(cwd, objective)
+  let disc = collectProjectSourcesWithMap(
+    cwd,
+    intent = some(initIntent),
+    recipe = rec.recipe
+  )
+  result.sources = disc.sources
+  result.repoMap = disc.repoMap
   result.sourceIds = result.sources.mapIt(it.relPath)
-  let recipe = loadRecipeExcerpt(cwd)
+  result.taskIntent = buildAskTaskIntent(cwd, objective, sourceIds = result.sourceIds)
+  let recipe = rec.text
   # Empty cwd is allowed: bootstrap first files from objective alone.
   if result.sources.len == 0 and result.agentsMd.len == 0 and recipe.len == 0:
     result.ok = true
@@ -199,16 +359,56 @@ proc buildAskContext*(cwd, objective: string): PlanContext =
     "Demande du pilote:\n" & objective.strip() & "\n\n" &
     "AGENTS.md:\n" & (if result.agentsMd.len > 0: result.agentsMd else: "(absent)") &
     "\n\nrecipe.json:\n" & (if recipe.len > 0: recipe else: "(absent)") &
+    "\n\nRepoMap:\n" & renderRepoMapPrompt(result.repoMap, maxBytes = 6_000) &
     "\n\nSources:\n\n" &
     (if result.sources.len > 0: renderSources(result.sources) else: "(aucune)") &
     "\n\nProduis le JSON du plan maintenant."
+  block seedPopulate:
+    let order = PrepOrder(
+      schema: PrepOrderSchema,
+      stage: "ask_plan",
+      purpose: "plan",
+      maxInputTokens: 128_000,
+      outputReserveTokens: 4096
+    )
+    var frags = @[
+      Fragment(fragmentId: fragmentId("instr-plan"), kind: fkInstruction,
+        content: result.systemPrompt, derivation: "exact", required: true),
+      Fragment(fragmentId: fragmentId("task-objective"), kind: fkTask,
+        content: objective.strip(), derivation: "exact", required: true),
+      Fragment(fragmentId: fragmentId("ev-repomap"), kind: fkEvidence,
+        content: renderRepoMapPrompt(result.repoMap, maxBytes = 6_000),
+        derivation: "repomap", required: false)
+    ]
+    for src in result.sources:
+      frags.add(Fragment(
+        fragmentId: fragmentId("src-" & src.relPath),
+        kind: fkEvidence,
+        content: src.content,
+        derivation: "slice",
+        required: false
+      ))
+    result.seed = assembleSeed(order, ModelBinding(provider: "default", model: "default"),
+      frags, budgetScope = "plan")
 
 proc buildReviseContext*(
     cwd, objective: string; refinements: seq[string];
-    priorPlanJson: string; implementerReason = ""): PlanContext =
+    priorPlanJson: string; implementerReason = "";
+    failureReceipts = ""): PlanContext =
+  let rec = loadRecipePromptSummary(cwd)
+  if not rec.ok:
+    return PlanContext(ok: false, error: rec.error)
   result.agentsMd = loadAgentsMd(cwd)
-  result.sources = collectProjectSources(cwd)
+  let revIntent = buildAskTaskIntent(cwd, objective & " " & implementerReason)
+  let disc = collectProjectSourcesWithMap(
+    cwd,
+    intent = some(revIntent),
+    recipe = rec.recipe
+  )
+  result.sources = disc.sources
+  result.repoMap = disc.repoMap
   result.sourceIds = result.sources.mapIt(it.relPath)
+  result.taskIntent = revIntent
   result.ok = true
   result.systemPrompt = ReviseSystemPrompt
   let implBlock =
@@ -217,15 +417,22 @@ proc buildReviseContext*(
       implementerReason.strip() & "\n\n"
     else:
       ""
-  let recipe = loadRecipeExcerpt(cwd)
+  let failBlock =
+    if failureReceipts.strip().len > 0:
+      "Reçus d'échec récents:\n" & failureReceipts.strip() & "\n\n"
+    else:
+      ""
+  let recipe = rec.text
   result.userPrompt =
     "Demande initiale:\n" & objective.strip() & "\n\n" &
     implBlock &
+    failBlock &
     "Précisions du pilote:\n- " &
     (if refinements.len > 0: refinements.join("\n- ") else: "(aucune)") & "\n\n" &
     "Plan précédent (JSON):\n```json\n" & priorPlanJson & "\n```\n\n" &
     "AGENTS.md:\n" & (if result.agentsMd.len > 0: result.agentsMd else: "(absent)") &
     "\n\nrecipe.json:\n" & (if recipe.len > 0: recipe else: "(absent)") &
+    "\n\nRepoMap:\n" & renderRepoMapPrompt(result.repoMap, maxBytes = 6_000) &
     "\n\nSources:\n\n" &
     (if result.sources.len > 0: renderSources(result.sources) else: "(aucune)") &
     "\n\nProduis le JSON du plan révisé maintenant."
@@ -235,9 +442,29 @@ proc buildImplementContext*(
     postconditions: seq[string] = @[];
     stdoutConstraint = ""): PlanContext =
   ## postconditions = executable step checks; stdoutConstraint = optional recipe rule.
+  let rec = loadRecipePromptSummary(cwd)
+  if not rec.ok:
+    return PlanContext(ok: false, error: rec.error)
   result.agentsMd = loadAgentsMd(cwd)
-  result.sources = collectProjectSources(cwd)
+  let focus = extractMandatePaths(mandate)
+  let dummyStep = ProjectStep(
+    id: if not mandate.isNil: mandate{"step_id"}.getStr("step-1") else: "step-1",
+    title: stepTitle,
+    criteria: postconditions
+  )
+  let stepIntent = buildStepTaskIntent(
+    ProjectDoc(objective: if not mandate.isNil: mandate{"goal"}.getStr("") else: ""),
+    dummyStep, mandate, cwd)
+  let disc = collectProjectSourcesWithMap(
+    cwd,
+    intent = some(stepIntent),
+    recipe = rec.recipe,
+    focusPaths = focus
+  )
+  result.sources = disc.sources
+  result.repoMap = disc.repoMap
   result.sourceIds = result.sources.mapIt(it.relPath)
+  result.taskIntent = stepIntent
   result.ok = true
   result.systemPrompt = ImplementSystemPrompt
   var postBlock = ""
@@ -248,28 +475,37 @@ proc buildImplementContext*(
   let stdoutBlock =
     if stdoutConstraint.len > 0: stdoutConstraint.strip() & "\n\n"
     else: ""
-  let recipe = loadRecipeExcerpt(cwd)
+  let recipe = rec.text
+  let mandateJson = if mandate.isNil: "{}" else: pretty(mandate)
   result.userPrompt =
     "Étape: " & stepTitle & "\n\n" &
     postBlock &
     stdoutBlock &
-    "Mandat borné (JSON):\n```json\n" & pretty(mandate) & "\n```\n\n" &
+    "TaskIntent (JSON):\n```json\n" & pretty(taskIntentToJson(stepIntent)) & "\n```\n\n" &
+    "Mandat borné (JSON):\n```json\n" & mandateJson & "\n```\n\n" &
     "Extraits AGENTS.md utiles:\n" &
     (if result.agentsMd.len > 0: result.agentsMd else: "(absent)") &
     "\n\nrecipe.json:\n" & (if recipe.len > 0: recipe else: "(absent)") &
+    "\n\nRepoMap:\n" & renderRepoMapPrompt(result.repoMap, maxBytes = 6_000) &
     "\n\nSources autorisées:\n\n" &
     (if result.sources.len > 0: renderSources(result.sources) else: "(aucune — fichier à créer)") &
-    "\n\nProduis les edits JSON maintenant (un seul target_file)."
+    "\n\nProduis UNE proposition JSON (ChangeSetProposal ops/changes ou edits) maintenant."
 
 proc buildProjectRecoveryContext*(
     cwd: string; mandate: JsonNode; stepTitle: string;
     priorTarget, priorDecision, finding, rawFaithful: string): PlanContext =
   ## Bounded recovery: faithful raw (one copy) + read-only diagnosis finding.
   result.agentsMd = loadAgentsMd(cwd)
-  result.sources = collectProjectSources(cwd)
+  var focus = extractMandatePaths(mandate)
+  if priorTarget.strip().len > 0 and not isUnsafeRelativePath(priorTarget.strip()):
+    focus.add(priorTarget.strip())
+  let disc = collectProjectSourcesWithMap(cwd, focusPaths = focus)
+  result.sources = disc.sources
+  result.repoMap = disc.repoMap
   result.sourceIds = result.sources.mapIt(it.relPath)
   result.ok = true
   result.systemPrompt = ProjectRecoverySystemPrompt
+  let mandateJson = if mandate.isNil: "{}" else: pretty(mandate)
   result.userPrompt =
     "Tour de récupération (un seul autorisé).\n" &
     "Étape: " & stepTitle & "\n" &
@@ -277,7 +513,8 @@ proc buildProjectRecoveryContext*(
     "Décision précédente: " & priorDecision & "\n\n" &
     "Diagnostic produit (sans écriture):\n" & finding & "\n\n" &
     "Réponse brute fidèle (une seule copie):\n```\n" & rawFaithful & "\n```\n\n" &
-    "Mandat borné (JSON):\n```json\n" & pretty(mandate) & "\n```\n\n" &
+    "Mandat borné (JSON):\n```json\n" & mandateJson & "\n```\n\n" &
+    "RepoMap:\n" & renderRepoMapPrompt(result.repoMap, maxBytes = 4_000) & "\n\n" &
     "Sources autorisées (arbre courant):\n\n" & renderSources(result.sources) &
     "\n\nProduis UNE proposition JSON (ou revise_plan) maintenant."
 
@@ -289,10 +526,14 @@ proc buildCompileRepairContext*(
   result.agentsMd = loadAgentsMd(rejectedTree)
   if result.agentsMd.len == 0:
     result.agentsMd = loadAgentsMd(rejectedTree / "..")
-  result.sources = collectProjectSources(rejectedTree)
+  let focus = extractMandatePaths(mandate)
+  let disc = collectProjectSourcesWithMap(rejectedTree, focusPaths = focus)
+  result.sources = disc.sources
+  result.repoMap = disc.repoMap
   result.sourceIds = result.sources.mapIt(it.relPath)
   result.ok = true
   result.systemPrompt = ProjectCompileRepairSystemPrompt
+  let mandateJson = if mandate.isNil: "{}" else: pretty(mandate)
   result.userPrompt =
     "Tour de réparation post-compilation (un seul autorisé).\n" &
     "Étape: " & stepTitle & "\n\n" &
@@ -300,6 +541,153 @@ proc buildCompileRepairContext*(
     rejectedCandidate & "\n```\n\n" &
     "Diff du candidat:\n```\n" & readableDiff & "\n```\n\n" &
     "Diagnostic localisé:\n" & localizedFinding & "\n\n" &
-    "Mandat borné (JSON):\n```json\n" & pretty(mandate) & "\n```\n\n" &
+    "Mandat borné (JSON):\n```json\n" & mandateJson & "\n```\n\n" &
+    "RepoMap:\n" & renderRepoMapPrompt(result.repoMap, maxBytes = 4_000) & "\n\n" &
     "Sources du candidat rejeté:\n\n" & renderSources(result.sources) &
     "\n\nProduis UNE proposition JSON de réparation (ou revise_plan)."
+
+proc buildSeedReadSets(cwd: string; sourceIds: seq[string]): tuple[readPaths: seq[string], negPaths: seq[string]] =
+  for sp in sourceIds:
+    result.readPaths.add(sp)
+  for optRel in ["AGENTS.md", "recipe.json"]:
+    if fileExists(cwd / optRel):
+      result.readPaths.add(optRel)
+    else:
+      result.negPaths.add(optRel)
+
+proc assemblePlanSeed*(
+    cwd, objective: string;
+    maxInputTokens = 16_000;
+    outputReserveTokens = 2048;
+    cache: PreparationCache = nil;
+    binding = ModelBinding(provider: "default", model: "default")
+): tuple[ctx: PlanContext, seed: Seed] =
+  ## Assemble a budget-bounded Seed for planning, using PreparationCache with read-set
+  ## and negative dependency verification when `cache` is provided.
+  let ctx = buildAskContext(cwd, objective)
+  result.ctx = ctx
+  if not ctx.ok:
+    return
+  let order = PrepOrder(
+    schema: PrepOrderSchema,
+    stage: "ask_plan",
+    purpose: "plan",
+    maxInputTokens: maxInputTokens,
+    outputReserveTokens: outputReserveTokens
+  )
+  let orderHash = orderFingerprint(order, binding)
+  let cacheKey = "plan:" & sha256Hex(canonicalJson(%*{"cwd": cwd, "objective": objective.strip()}))
+  if not cache.isNil:
+    let hit = cache.get(cwd, cacheKey, orderHash)
+    if hit.isSome:
+      result.seed = hit.get()
+      result.ctx.seed = result.seed
+      return
+
+  var candidates = @[
+    Fragment(
+      fragmentId: fragmentId("instr-plan"),
+      kind: fkInstruction,
+      content: ctx.systemPrompt,
+      derivation: "exact",
+      required: true
+    ),
+    Fragment(
+      fragmentId: fragmentId("task-objective"),
+      kind: fkTask,
+      content: objective.strip(),
+      derivation: "exact",
+      required: true
+    ),
+    Fragment(
+      fragmentId: fragmentId("ev-repomap"),
+      kind: fkEvidence,
+      content: renderRepoMapPrompt(ctx.repoMap, maxBytes = 6_000),
+      derivation: "repomap",
+      required: false
+    )
+  ]
+  for src in ctx.sources:
+    candidates.add(Fragment(
+      fragmentId: fragmentId("src-" & src.relPath),
+      kind: fkEvidence,
+      content: src.content,
+      derivation: "slice",
+      required: false
+    ))
+
+  result.seed = assembleSeed(order, binding, candidates, budgetScope = "plan")
+  result.ctx.seed = result.seed
+  if not cache.isNil:
+    let (reads, negs) = buildSeedReadSets(cwd, ctx.sourceIds)
+    cache.put(cwd, cacheKey, orderHash, result.seed, reads, negs)
+
+proc assembleStepSeed*(
+    cwd, title, userTaskPrompt: string;
+    mandate: JsonNode = nil;
+    maxInputTokens = 16_000;
+    outputReserveTokens = 2048;
+    cache: PreparationCache = nil;
+    binding = ModelBinding(provider: "default", model: "default")
+): Seed =
+  ## Assemble a budget-bounded Seed for a bounded implementation step with read-set caching.
+  let order = PrepOrder(
+    schema: PrepOrderSchema,
+    stage: "step",
+    purpose: "implement",
+    maxInputTokens: maxInputTokens,
+    outputReserveTokens: outputReserveTokens
+  )
+  let orderHash = orderFingerprint(order, binding)
+  let cacheKey = "step:" & title & ":" & sha256Hex(canonicalJson(%*{"cwd": cwd, "task": userTaskPrompt}))
+  if not cache.isNil:
+    let hit = cache.get(cwd, cacheKey, orderHash)
+    if hit.isSome:
+      return hit.get()
+
+  let focus = extractMandatePaths(mandate)
+  let disc = collectProjectSourcesWithMap(cwd, focusPaths = focus)
+  var selectedSources: seq[ProjectSource] = @[]
+  if focus.len > 0:
+    for src in disc.sources:
+      if src.relPath in focus:
+        selectedSources.add(src)
+  elif disc.sources.len > 0:
+    selectedSources.add(disc.sources[0])
+  let sourceIds = selectedSources.mapIt(it.relPath)
+  var candidates = @[
+    Fragment(
+      fragmentId: fragmentId("instr-step"),
+      kind: fkInstruction,
+      content: ImplementSystemPrompt,
+      derivation: "exact",
+      required: true
+    ),
+    Fragment(
+      fragmentId: fragmentId("task-step"),
+      kind: fkTask,
+      content: userTaskPrompt,
+      derivation: "exact",
+      required: true
+    ),
+    Fragment(
+      fragmentId: fragmentId("ev-repomap"),
+      kind: fkEvidence,
+      content: renderRepoMapPrompt(disc.repoMap, maxBytes = 2_400),
+      derivation: "repomap",
+      required: false
+    )
+  ]
+  for src in selectedSources:
+    candidates.add(Fragment(
+      fragmentId: fragmentId("src-" & src.relPath),
+      kind: fkEvidence,
+      content: src.content,
+      derivation: "slice",
+      required: false
+    ))
+
+  result = assembleSeed(order, binding, candidates, budgetScope = "step")
+  if not cache.isNil:
+    let (reads, negs) = buildSeedReadSets(cwd, sourceIds)
+    cache.put(cwd, cacheKey, orderHash, result, reads, negs)

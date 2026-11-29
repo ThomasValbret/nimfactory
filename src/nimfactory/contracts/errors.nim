@@ -14,6 +14,11 @@ type
     fecDuplicateKey = "duplicate_key"
     fecNonFiniteNumber = "non_finite_number"
     fecInvalidJson = "invalid_json"
+    fecCheckFailed = "check_failed"
+    fecLeaseConflict = "lease_conflict"
+    fecPlanVersionConflict = "plan_version_conflict"
+    fecOracleBoundaryViolation = "oracle_boundary_violation"
+    fecSafetyGateDenied = "safety_gate_denied"
 
   FactoryError* = object of CatchableError
     code*: FactoryErrorCode

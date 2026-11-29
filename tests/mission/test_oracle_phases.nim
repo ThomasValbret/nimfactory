@@ -1,7 +1,9 @@
 ## Before/after classification: quit(1) vs static doAssert; recovery gating.
 
 import std/[os, json]
+import nimfactory/application/compose
 import nimfactory/mission
+import ../helpers/mock_openai_server
 
 let root = getCurrentDir()
 let fix = root / "fixtures" / "e2e_intervention"
@@ -12,17 +14,26 @@ let inj = fix / "inject"
 proc freshWt(tag: string): string =
   getTempDir() / ("nf_phase_" & tag & "_" & $getCurrentProcessId())
 
+proc runPhaseMock(oracleDir, wt, firstFile, secondFile: string): MissionReport =
+  let srv = startMockOpenAiServer()
+  defer: srv.stop()
+  srv.enqueue(ruleFile(@[], firstFile))
+  srv.enqueue(ruleFile(@[], secondFile))
+  withMockOpenAiEnv(srv):
+    var req = defaultMissionRequest()
+    req.repoRoot = repoA
+    req.symptomPath = symptom
+    req.oracleDir = oracleDir
+    req.worktreeRoot = wt
+    req.route = "api"
+    return runMission(req)
+
 block quit1IsFunctionalFailAllowsRecovery:
   ## Apply a real fix so sources compile; oracle then quit(1) at run phase.
-  var req = defaultMissionRequest()
-  req.repoRoot = repoA
-  req.symptomPath = symptom
-  req.oracleDir = fix / "oracle_quit1"
-  req.worktreeRoot = freshWt("quit1")
-  req.route = "inject"
-  req.injectPath = inj / "ref_fix_a.json"
-  req.injectRecoveryPath = inj / "recovery_cannot.json"
-  let r = runMission(req)
+  let r = runPhaseMock(
+    fix / "oracle_quit1", freshWt("quit1"),
+    inj / "ref_fix_a.json", inj / "recovery_cannot.json"
+  )
   doAssert r.attempts.len >= 1
   let v0 = r.attempts[0].verify
   doAssert v0.phase == vpRun, $v0.phase
@@ -32,19 +43,14 @@ block quit1IsFunctionalFailAllowsRecovery:
   doAssert r.recoveryTriggered
   doAssert r.recoveryReason == "functional_fail"
   doAssert r.providerCalls == 2
-  doAssert r.verdict == "model_cannot_fix"  # recovery inject cannot_fix
+  doAssert r.verdict == "model_cannot_fix"  # recovery response cannot_fix
   echo "quit1IsFunctionalFailAllowsRecovery: ok"
 
 block staticAssertIsCompileFailedNoRecovery:
-  var req = defaultMissionRequest()
-  req.repoRoot = repoA
-  req.symptomPath = symptom
-  req.oracleDir = fix / "oracle_static_fail"
-  req.worktreeRoot = freshWt("static")
-  req.route = "inject"
-  req.injectPath = inj / "ref_fix_a.json"
-  req.injectRecoveryPath = inj / "recovery_textutil_a.json"
-  let r = runMission(req)
+  let r = runPhaseMock(
+    fix / "oracle_static_fail", freshWt("static"),
+    inj / "ref_fix_a.json", inj / "recovery_textutil_a.json"
+  )
   doAssert r.providerCalls == 1, $r.providerCalls
   doAssert not r.recoveryAttempted
   doAssert r.verdict == "compile_failed"
@@ -56,15 +62,10 @@ block staticAssertIsCompileFailedNoRecovery:
   echo "staticAssertIsCompileFailedNoRecovery: ok"
 
 block successStillOneCall:
-  var req = defaultMissionRequest()
-  req.repoRoot = repoA
-  req.symptomPath = symptom
-  req.oracleDir = fix / "oracle"
-  req.worktreeRoot = freshWt("ok")
-  req.route = "inject"
-  req.injectPath = inj / "ref_fix_a.json"
-  req.injectRecoveryPath = inj / "recovery_cannot.json"
-  let r = runMission(req)
+  let r = runPhaseMock(
+    fix / "oracle", freshWt("ok"),
+    inj / "ref_fix_a.json", inj / "recovery_cannot.json"
+  )
   doAssert r.ok and r.verdict == "pass"
   doAssert r.providerCalls == 1
   doAssert r.attempts[0].verify.phase == vpRun

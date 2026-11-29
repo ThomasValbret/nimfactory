@@ -1,0 +1,19 @@
+{
+  "schema": "nimfactory.revision-proposal/0.2",
+  "revision_id": "rev-001",
+  "motivation": "Add missing unit test step before final verification",
+  "plan_delta": {
+    "added": [
+      {
+        "id": "step-unit-test",
+        "title": "Add unit tests for stats calculation",
+        "depends_on": ["step-impl-1"],
+        "postconditions": ["chk-py-unittest"]
+      }
+    ],
+    "modified": [],
+    "removed": []
+  },
+  "invalidates": ["step-verify"],
+  "progress_claim": "Splits untested implementation from test coverage so chk-py-unittest passes"
+}

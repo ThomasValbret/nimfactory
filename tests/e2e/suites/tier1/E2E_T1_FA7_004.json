@@ -1,0 +1,16 @@
+{
+  "schema": "nimfactory.e2e-case/0.1",
+  "id": "E2E-T1-FA7-004",
+  "tier": 1,
+  "feature_area": "E2E-FA7",
+  "covered_features": ["F-02", "F-09"],
+  "title": "Security audit verifies zero inject/ filesystem paths in src/",
+  "mode": "offline",
+  "requires_toolchains": [],
+  "runner_kind": "security_audit",
+  "timeout_sec": 30,
+  "expected": {
+    "checks": ["no_inject_in_production"],
+    "scan_source_refs": true
+  }
+}

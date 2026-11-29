@@ -1,0 +1,8 @@
+{
+  "schema": "nimfactory.event/0.2",
+  "seq": 1,
+  "run_id": "project:demo",
+  "kind": "command.completed",
+  "ts": "2026-11-28T20:00:00Z",
+  "unexpected_field": true
+}

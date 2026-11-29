@@ -1,0 +1,53 @@
+{
+  "schema": "nimfactory.e2e-case/0.1",
+  "id": "E2E-T2-FA3-002",
+  "tier": 2,
+  "feature_area": "E2E-FA3",
+  "covered_features": ["F-17"],
+  "title": "Read-only Studio returns 503 writes_disabled, 405 on PUT, 404 unknown route, 400/404 on /api/command",
+  "mode": "requires_studio",
+  "requires_toolchains": [],
+  "runner_kind": "studio_e2e",
+  "timeout_sec": 30,
+  "steps": [
+    {
+      "kind": "probe_raw",
+      "method": "POST",
+      "path": "/api/command",
+      "headers": {"Content-Type": "application/json"},
+      "body": "{\"command\":\"ask_plan\",\"command_id\":\"c1\",\"objective\":\"x\"}",
+      "expected_status": 503,
+      "json_assertions": [
+        {"path": "verdict", "equals": "writes_disabled"}
+      ]
+    },
+    {
+      "kind": "probe_raw",
+      "method": "PUT",
+      "path": "/api/command",
+      "expected_status": 405
+    },
+    {
+      "kind": "probe_raw",
+      "method": "GET",
+      "path": "/nonexistent",
+      "expected_status": 404
+    },
+    {
+      "kind": "probe_raw",
+      "method": "GET",
+      "path": "/api/command",
+      "expected_status": 400
+    },
+    {
+      "kind": "probe_raw",
+      "method": "GET",
+      "path": "/api/command?id=missing_cmd",
+      "expected_status": 404,
+      "json_assertions": [
+        {"path": "verdict", "equals": "missing"}
+      ]
+    }
+  ],
+  "expected": {}
+}

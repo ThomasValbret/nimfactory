@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "nimfactory.command-envelope/0.2",
+  "title": "CommandEnvelope",
+  "type": "object",
+  "required": ["schema", "command_id", "kind", "project_id"],
+  "properties": {
+    "schema": { "const": "nimfactory.command-envelope/0.2" },
+    "command_id": { "type": "string", "minLength": 1 },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "create_project",
+        "ask_plan",
+        "revise_plan",
+        "step",
+        "run",
+        "pause",
+        "pause_after_step",
+        "resume",
+        "abort",
+        "reassign_step",
+        "confirm_response"
+      ]
+    },
+    "project_id": { "type": "string", "minLength": 1 },
+    "expected_plan_version": { "type": "integer", "minimum": 0 },
+    "payload": { "type": "object" }
+  },
+  "additionalProperties": false
+}

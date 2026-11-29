@@ -1,19 +1,17 @@
 ## Project CLI journey: ask → revise → step → status/resume.
 
-import std/[os, json, tables, sequtils, strutils, times, algorithm, posix]
+import std/[os, json, tables, sequtils, strutils, times, algorithm]
 import nimfactory/mission/[provider, apply, context]
-import nimfactory/runtime/journal/run_store
+import nimfactory/contracts/[ports, checks, ids, errors, events, planning]
 import ./types
 import ./store
+import ./recipe
 import ./plan_context
 import ./verify
 import ./tree_id
+import ./reflection
 
 type
-  ProjectRoute* = enum
-    prApi = "api"
-    prInject = "inject"
-
   ProjectCommand* = enum
     pcAsk = "ask"
     pcRevise = "revise"
@@ -27,11 +25,7 @@ type
     cwd*: string
     objective*: string
     refinement*: string
-    route*: string              ## api | inject
-    injectPath*: string
-    injectRecoveryPath*: string ## offline second inject (one recovery turn)
-    injectCompileRepairPath*: string ## offline post-compile repair inject
-    injectDir*: string          ## ask/revise/step injects for project run
+    route*: string              ## api | local
     replayFirstPath*: string    ## historical first raw; no new ask/revise/step bill
     historicalProvenance*: string ## note / path preserved in report
     worktree*: string
@@ -43,6 +37,24 @@ type
     maxSteps*: int              ## project run safety ceiling (0 → 8)
     pauseAfterStep*: bool       ## stop after one successful step (Studio « Pause »)
     maxAutoRevises*: int        ## run may request motivated revise after exhaustion (0 → 1)
+    runOwnerToken*: string      ## internal caller token propagated by projectRun
+    stepLeaseTtlMs*: int64      ## optional per-request step lease TTL override (0 -> default)
+    resumeAndRun*: bool         ## used by Studio / executeCommand resume
+    abortReason*: string        ## reason for project abort
+    targetStepId*: string       ## target step_id for reassign_step / confirm_response
+    reassignMandateKey*: string ## new mandate_key for reassign_step
+    reassignRole*: string       ## new assigned_role for reassign_step
+    reassignOwner*: string      ## new assigned_to for reassign_step
+    resetStepStatus*: bool      ## reset blocked/interrupted step to pending on reassign
+    confirmApproved*: bool      ## approval decision for confirm_response
+    hasConfirmApproved*: bool   ## explicit presence flag for confirmApproved
+    confirmReason*: string      ## reason for confirm_response
+    confirmRequestId*: string   ## optional request_id for confirm_response
+    confirmToolName*: string    ## optional tool_name for confirm_response
+    checkRunner*: CheckRunnerPort   ## optional per-request check runner
+    artifactStore*: ArtifactStore   ## optional per-request artifact store
+    budgetLedger*: BudgetLedger     ## optional per-request budget ledger
+    agentBuilder*: AgentBuilderPort ## optional per-request agent builder
 
   ProjectReport* = object
     ok*: bool
@@ -70,7 +82,7 @@ type
 
 proc defaultProjectRequest*(): ProjectRequest =
   result.route = "api"
-  result.projectId = "demo_tasks_cli"
+  result.projectId = "default"
   result.expectedPlanVersion = -1
   result.expectPlanVersion = false
 
@@ -79,38 +91,83 @@ proc ensureUsage(doc: var ProjectDoc; role: string) =
     doc.usageByRole[role] = emptyUsage()
 
 proc recordUsage(doc: var ProjectDoc; role: string; p: ProviderCallResult) =
+  if p.code in ["provider_unavailable", "broker_not_configured"]:
+    return
   ensureUsage(doc, role)
-  if p.route == "inject":
-    discard
-  elif p.usageReported:
-    addUsage(doc.usageByRole[role], p.promptTokens, p.completionTokens, p.model)
+  let pCostKnown = p.costKnown and p.accountingKind != "unknown"
+  if p.usageReported:
+    addUsage(doc.usageByRole[role], p.promptTokens, p.completionTokens, p.model,
+      provider = p.providerKind, cachedTokens = p.cachedTokens,
+      costKnown = pCostKnown, reasoningTokens = p.reasoningTokens)
   else:
     var u = doc.usageByRole[role]
     u.calls += 1
     if p.model.len > 0: u.model = p.model
+    if p.providerKind.len > 0:
+      if u.provider.len == 0: u.provider = p.providerKind
+      elif u.provider != p.providerKind: u.provider = "mixed"
+    if not pCostKnown or not p.ok:
+      u.costKnown = false
+      u.accountingKind = "unknown"
+    elif u.calls == 1:
+      u.accountingKind = if p.accountingKind.len > 0: p.accountingKind else: "reported"
     doc.usageByRole[role] = u
 
 proc canProjectRecovery(req: ProjectRequest): bool =
-  req.injectRecoveryPath.len > 0 or req.route == "api"
+  req.route == "api"
+
+proc callPlannedWithLedger(req: ProjectRequest; roleHint, systemPrompt, userPrompt: string): ProviderCallResult =
+  var ctx = MissionContext(
+    route: "api",
+    systemPrompt: systemPrompt,
+    userPrompt: userPrompt,
+    ok: true
+  )
+  if req.budgetLedger.isNil:
+    return callPlannedApi(ctx)
+
+  let scope =
+    if req.projectId.strip().len > 0: "default/" & req.projectId.strip()
+    else: "default"
+  let attId = "proj-" & roleHint & "-" & $int64(epochTime() * 1000.0) & "-" & $req.commandId
+  let resNode = req.budgetLedger.reserve(scope, attId, 1, "50000")
+  let resId = resNode{"reservation_id"}.getStr("")
+  try:
+    result = callPlannedApi(ctx)
+  except CatchableError as e:
+    if resId.len > 0:
+      try: req.budgetLedger.markUnknown(resId, "provider_exception:" & e.msg)
+      except CatchableError: discard
+    raise
+  if resId.len == 0:
+    return
+  if not result.ok:
+    if result.code in ["provider_unavailable", "broker_not_configured", "budget_exhausted"]:
+      try: req.budgetLedger.releaseBeforeSend(resId)
+      except CatchableError: discard
+    else:
+      try: req.budgetLedger.markUnknown(resId, if result.message.len > 0: result.message else: result.code)
+      except CatchableError: discard
+  elif result.costKnown and result.costMicroUsd.len > 0 and result.accountingKind in ["reported", "estimated"]:
+    let usageJson = %*{
+      "schema": "nimfactory.usage-receipt/0.1",
+      "inference_attempt_id": attId,
+      "reservation_id": resId,
+      "accounting_kind": result.accountingKind,
+      "input_tokens": result.promptTokens,
+      "output_tokens": result.completionTokens,
+      "cached_tokens": result.cachedTokens,
+      "cost_microusd": result.costMicroUsd,
+      "role": roleHint
+    }
+    req.budgetLedger.settle(resId, usageJson)
+  else:
+    req.budgetLedger.markUnknown(resId, if result.costNote.len > 0: result.costNote else: "cost_unknown_after_send")
 
 proc invokeProjectModel(req: ProjectRequest; systemPrompt, userPrompt: string): ProviderCallResult =
   case req.route
   of "api":
-    var ctx = MissionContext(
-      route: "api",
-      systemPrompt: systemPrompt,
-      userPrompt: userPrompt,
-      ok: true
-    )
-    result = callPlannedApi(ctx)
-  of "inject":
-    if req.injectPath.len == 0:
-      result.ok = false
-      result.available = false
-      result.message = "inject route requires --inject"
-      result.status = "failed"
-      return
-    result = callFromInject(req.injectPath)
+    result = callPlannedWithLedger(req, "project", systemPrompt, userPrompt)
   else:
     result.ok = false
     result.available = false
@@ -118,43 +175,22 @@ proc invokeProjectModel(req: ProjectRequest; systemPrompt, userPrompt: string): 
     result.status = "failed"
 
 proc invokeProjectRecovery(req: ProjectRequest; systemPrompt, userPrompt: string): ProviderCallResult =
-  ## Prefer explicit recovery inject (offline); else same API route as step.
-  if req.injectRecoveryPath.len > 0:
-    return callFromInject(req.injectRecoveryPath)
   if req.route == "api":
-    var ctx = MissionContext(
-      route: "api",
-      systemPrompt: systemPrompt,
-      userPrompt: userPrompt,
-      ok: true
-    )
-    return callPlannedApi(ctx)
+    return callPlannedWithLedger(req, "recovery", systemPrompt, userPrompt)
   result.ok = false
   result.available = false
   result.message = "no recovery provider configured"
   result.status = "failed"
 
 proc invokeCompileRepair(req: ProjectRequest; systemPrompt, userPrompt: string): ProviderCallResult =
-  ## Prefer explicit compile-repair inject; else API; else fall back to recovery inject.
-  if req.injectCompileRepairPath.len > 0:
-    return callFromInject(req.injectCompileRepairPath)
-  if req.injectRecoveryPath.len > 0:
-    return callFromInject(req.injectRecoveryPath)
   if req.route == "api":
-    var ctx = MissionContext(
-      route: "api",
-      systemPrompt: systemPrompt,
-      userPrompt: userPrompt,
-      ok: true
-    )
-    return callPlannedApi(ctx)
+    return callPlannedWithLedger(req, "repair", systemPrompt, userPrompt)
   result.ok = false
   result.available = false
   result.message = "no compile-repair provider configured"
   result.status = "failed"
 
 proc canCompileRepair(req: ProjectRequest): bool =
-  req.injectCompileRepairPath.len > 0 or req.injectRecoveryPath.len > 0 or
   req.route == "api"
 
 proc parsePlanPayload(raw: string): tuple[ok: bool; node: JsonNode; err: string] =
@@ -187,77 +223,34 @@ proc validatePlanNode(node: JsonNode): tuple[ok: bool; err: string] =
     return (false, "empty_plan: mandate_sketch.goal required")
   (true, "")
 
-proc recipeDefaultCriteria(cwd: string): seq[string] =
-  ## Defaults follow the bound recipe only. No recipe ⇒ no CSV inheritance.
-  let recipe = loadProjectRecipe(cwd)
+proc recipeDefaultCriteria(cwd: string; finalStep = true): seq[string] =
+  ## Defaults derive purely from declarative nimfactory.recipe/0.2 when present,
+  ## otherwise generic language-agnostic file/run tokens.
+  let loaded = tryLoadProjectRecipe(cwd)
   result = @[]
-  if not recipe.raw.isNil and recipe.raw.hasKey("criteria"):
-    let arr = recipe.raw{"criteria"}
-    if arr.kind == JArray:
-      for c in arr: result.add(c.getStr)
-  if result.len > 0:
-    return
-  case recipe.verify
-  of "csv_journey":
-    result = @["compile", "list_intact"]
-  of "loan_notebook":
-    result = @["server_starts", "schema_ok"]
-  of "generic_program", "run_stdout":
-    result = @["file_exists", "program_runs"]
+  if loaded.found:
+    let r = loaded.recipe
+    if finalStep:
+      result = recipeMandatoryCheckIds(r)
+      if result.len == 0:
+        result = recipeCheckIds(r)
+      if r.build.len > 0 and "build" notin result and "compile" notin result:
+        result.insert("build", 0)
+      if r.run.len > 0 and "program_runs" notin result:
+        result.add("program_runs")
+    else:
+      if r.build.len > 0:
+        result.add("build")
+      elif r.checks.len > 0:
+        result.add($r.checks[0].checkId)
+      elif r.detect.files.len > 0:
+        result.add("file_exists:" & r.detect.files[0])
+      else:
+        result.add("file_exists")
   else:
-    # Empty / unknown recipe: generic tokens — never invent export_command.
-    result = @["file_exists", "program_runs"]
-
-proc recipeExportCriteria(cwd: string): seq[string] =
-  let recipe = loadProjectRecipe(cwd)
-  result = @[]
-  if not recipe.raw.isNil and recipe.raw.hasKey("export_criteria"):
-    let arr = recipe.raw{"export_criteria"}
-    if arr.kind == JArray:
-      for c in arr: result.add(c.getStr)
-  if result.len > 0:
-    return
-  if recipe.verify != "csv_journey":
-    # Non-CSV recipes must not inherit export_command from demo_tasks defaults.
-    return recipeDefaultCriteria(cwd)
-  result = recipeDefaultCriteria(cwd)
-  if "export_command" notin result:
-    result.add("export_command")
-
-proc stepLooksLikeHelper(st: ProjectStep): bool =
-  ## "helpers pour l'export CSV" is still a helper step (one file: tasks.nim).
-  let t = st.title.toLowerAscii
-  let id = st.id.toLowerAscii
-  let compact = t.replace(" ", "")
-  if "wire" in t or "wire" in id or "câbl" in t or "cabl" in t:
-    return false
-  if "demo_tasks" in t and "helper" notin t and "helpers" notin t:
-    return false
-  "helper" in t or "helpers" in t or "helper" in id or "helpers" in id or
-    "csvquote" in compact or "formatcsv" in compact or
-    ("tasks.nim" in t and "export-csv" notin t)
-
-proc stepObjectiveImpliesExport(st: ProjectStep; index, total: int;
-                                objective = ""; hasFinalCriteria = false;
-                                cwd = ""): bool =
-  ## When the plan declares final_criteria, do not push export onto helpers.
-  ## Bare "csv" in a helper title (csvQuote/formatCsv) is not an export wire.
-  ## Without a csv_journey recipe, never imply export from objective prose.
-  let recipe = loadProjectRecipe(cwd)
-  if recipe.verify != "csv_journey":
-    return false
-  let t = st.title.toLowerAscii
-  let id = st.id.toLowerAscii
-  let obj = objective.toLowerAscii
-  if stepLooksLikeHelper(st):
-    return false
-  let exportish =
-    "export" in t or "export" in id or "exporte" in t or "wire" in t or
-    "wire" in id or "câbl" in t or "cabl" in t or "csv" in t or "csv" in id
-  if hasFinalCriteria:
-    return exportish or index == total
-  exportish or index == total or "export" in obj or "exporte" in obj or
-    "csv" in obj
+    result =
+      if finalStep: @["file_exists", "program_runs"]
+      else: @["file_exists"]
 
 proc planFinalCriteria*(node: JsonNode): seq[string] =
   result = @[]
@@ -272,15 +265,14 @@ proc inferStepCriteria*(st: ProjectStep; index, total: int;
 proc coerceExecutableCriteria*(raw: seq[string]; st: ProjectStep;
                                index, total: int; cwd, objective: string;
                                finalCriteria: seq[string]): seq[string] =
-  ## Map prose / free-form postconditions onto executable oracle tokens.
-  ## Explicit executable tokens win; final_criteria enrich the last step only.
-  ## CSV tokens only apply when the recipe is csv_journey.
-  let recipe = loadProjectRecipe(cwd)
-  let csvBound = recipe.verify == "csv_journey"
-  const csvKnown = ["compile", "list_intact", "export_command", "csv_helpers"]
-  const genericKnown = ["file_exists", "file_created", "program_runs",
-                        "stdout_bonjour", "run_stdout"]
-  const loanKnown = ["server_starts", "schema_ok", "mark_returned"]
+  ## Map prose / free-form postconditions onto executable check IDs and generic tokens.
+  ## Explicit recipe.checks check_ids are always preserved.
+  let loaded = tryLoadProjectRecipe(cwd)
+  let recipeIds = if loaded.found: recipeCheckIds(loaded.recipe) else: @[]
+  const genericKnown = [
+    "build", "compile", "file_exists", "file_created", "program_runs",
+    "stdout_bonjour", "run_stdout"
+  ]
   var kept: seq[string] = @[]
   template addUnique(tok: string) =
     if tok notin kept: kept.add(tok)
@@ -299,11 +291,10 @@ proc coerceExecutableCriteria*(raw: seq[string]; st: ProjectStep;
   for c in raw:
     let cl = c.toLowerAscii.strip()
     let rawStrip = c.strip()
-    for k in csvKnown:
-      if cl == k and (csvBound or k == "compile"): addUnique(k)
+    for rid in recipeIds:
+      if rawStrip == rid or cl == rid.toLowerAscii:
+        addUnique(rid)
     for k in genericKnown:
-      if cl == k: addUnique(k)
-    for k in loanKnown:
       if cl == k: addUnique(k)
     if cl.startsWith("stdout_exact:"):
       addUnique("stdout_exact:" & rawStrip[rawStrip.find(':')+1 .. ^1].strip())
@@ -317,6 +308,9 @@ proc coerceExecutableCriteria*(raw: seq[string]; st: ProjectStep;
       addUnique("file_exists:" & rawStrip[rawStrip.find(':')+1 .. ^1].strip())
     elif cl.startsWith("file_created:"):
       addUnique("file_created:" & rawStrip[rawStrip.find(':')+1 .. ^1].strip())
+    elif cl.startsWith("non_empty_file:") or cl.startsWith("non_comment_code:") or
+         cl.startsWith("code_defines:"):
+      addUnique(rawStrip)
     if cl == "file_exists" or ("fichier" in cl and "cré" in cl):
       addUnique("file_exists")
     if cl == "file_created" or "crée" in cl or "creer" in cl or "create" in cl or
@@ -324,13 +318,10 @@ proc coerceExecutableCriteria*(raw: seq[string]; st: ProjectStep;
       addUnique("file_exists")
     if "program_runs" in cl or "exécut" in cl or "execut" in cl:
       addUnique("program_runs")
-    # File-argument CLI tools: keep program_runs + recipe/plan cli_cases.
     if ("argument" in cl or "argv" in cl) and
        ("fichier" in cl or "file" in cl or "passé" in cl or "passe" in cl):
       addUnique("program_runs")
       addUnique("cli_cases")
-    # "affiche exactement bonjour" → exact stdout + program_runs (exit).
-    # Ignore filler after "exactement" (le/la/nombre/…) — that is not a literal.
     if ("exactement" in cl or "exactly" in cl) and
        ("affiche" in cl or "stdout" in cl or "sortie" in cl or "print" in cl):
       var exp = expectedAfterMarker(cl, "exactement ")
@@ -340,7 +331,7 @@ proc coerceExecutableCriteria*(raw: seq[string]; st: ProjectStep;
       if exp.len > 0 and exp.toLowerAscii notin fillers:
         addUnique("program_runs")
         addUnique("stdout_exact:" & exp)
-      elif ("argument" in cl or "fichier" in cl) and recipe.verify != "csv_journey":
+      elif ("argument" in cl or "fichier" in cl) and not loaded.found:
         addUnique("program_runs")
         addUnique("cli_cases")
     elif "affiche" in cl or "bonjour" in cl or "hello" in cl:
@@ -349,110 +340,67 @@ proc coerceExecutableCriteria*(raw: seq[string]; st: ProjectStep;
         addUnique("stdout_contains:bonjour")
       elif "hello" in cl and "exact" notin cl:
         addUnique("stdout_contains:hello")
-    if csvBound:
-      if "compile" == cl or cl.startsWith("compile ") or " compil" in cl or
-         cl.startsWith("compil"): addUnique("compile")
-      if "list_intact" in cl or "list intact" in cl: addUnique("list_intact")
-      if "export_command" in cl or "export-csv" in cl or "export_csv" in cl:
-        addUnique("export_command")
-      elif "exporte" in cl or "exportation" in cl:
-        addUnique("export_command")
-      elif "export" in cl and
-           ("stdout" in cl or "sortie" in cl or "commande" in cl or
-            "command" in cl or "csv" in cl or "drapeau" in cl or
-            "opt-in" in cl or "optin" in cl):
-        addUnique("export_command")
-      elif "csv" in cl and
-           ("stdout" in cl or "sortie" in cl or "commande" in cl or
-            "command" in cl or "export" in cl or "exporte" in cl):
-        addUnique("export_command")
-      if ("list_intact" in cl or "list intact" in cl or
-          (cl.contains("list") and ("intact" in cl or "inchang" in cl or
-           "défaut" in cl or "defaut" in cl or "default" in cl or
-           "affichage" in cl))):
-        addUnique("list_intact")
-      elif ("affichage" in cl or "défaut" in cl or "defaut" in cl) and
-           "csv" notin cl:
-        addUnique("list_intact")
   if kept.len == 0:
     var tmp = st
     tmp.criteria = @[]
     return inferStepCriteria(tmp, index, total, cwd, objective, finalCriteria)
-  if csvBound:
-    if "compile" notin kept:
-      kept.insert("compile", 0)
-    if stepLooksLikeHelper(st) and "export_command" notin kept:
-      addUnique("csv_helpers")
   if index == total and finalCriteria.len > 0:
     let mapped = coerceExecutableCriteria(
       finalCriteria, st, index, total, cwd, objective, @[])
     for f in mapped:
       addUnique(f)
-  elif csvBound and "export_command" notin kept and
-       stepObjectiveImpliesExport(st, index, total, objective,
-                                  finalCriteria.len > 0, cwd):
-    addUnique("export_command")
-  # Expand recipe.cli_cases into concrete cli_case:INPUT::EXPECTED tokens.
-  if "cli_cases" in kept:
-    for tok in recipeCliCaseTokens(recipe):
-      addUnique(tok)
+  if "cli_cases" in kept and loaded.found:
+    for rid in recipeIds:
+      if rid.startsWith("cli_case:"):
+        addUnique(rid)
   # Bind bare file_exists / file_created to the path named by the step/plan.
-  # Never invent a file gate when the step did not request one.
-  if not csvBound and recipe.verify != "loan_notebook":
-    var wantsFile = false
-    for c in kept:
-      if c == "file_exists" or c == "file_created" or
-         c.startsWith("file_exists:") or c.startsWith("file_created:"):
-        wantsFile = true
-    if wantsFile:
-      var target = extractLikelyFilename(st.title)
-      if target.len == 0: target = extractLikelyFilename(objective)
-      if target.len == 0:
-        for c in raw:
-          let g = extractLikelyFilename(c)
-          if g.len > 0: target = g; break
-      if target.len == 0:
-        for c in kept:
-          if c.startsWith("file_exists:"):
-            target = c[c.find(':')+1 .. ^1].strip(); break
-          if c.startsWith("file_created:"):
-            target = c[c.find(':')+1 .. ^1].strip(); break
-      if target.len > 0:
-        var next: seq[string] = @[]
-        var sawBound = false
-        for c in kept:
-          if c == "file_exists" or c == "file_created":
-            continue
-          if c.startsWith("file_exists:") or c.startsWith("file_created:"):
-            if sawBound: continue
-            next.add(c)
-            sawBound = true
-          else:
-            next.add(c)
-        if not sawBound:
-          next.add("file_exists:" & target)
-        kept = next
+  var wantsFile = false
+  for c in kept:
+    if c == "file_exists" or c == "file_created" or
+       c.startsWith("file_exists:") or c.startsWith("file_created:"):
+      wantsFile = true
+  if wantsFile:
+    var target = extractLikelyFilename(st.title)
+    if target.len == 0: target = extractLikelyFilename(objective)
+    if target.len == 0:
+      for c in raw:
+        let g = extractLikelyFilename(c)
+        if g.len > 0: target = g; break
+    if target.len == 0:
+      for c in kept:
+        if c.startsWith("file_exists:"):
+          target = c[c.find(':')+1 .. ^1].strip(); break
+        if c.startsWith("file_created:"):
+          target = c[c.find(':')+1 .. ^1].strip(); break
+    if target.len > 0:
+      var next: seq[string] = @[]
+      var sawBound = false
+      for c in kept:
+        if c == "file_exists" or c == "file_created":
+          continue
+        if c.startsWith("file_exists:") or c.startsWith("file_created:"):
+          if sawBound: continue
+          next.add(c)
+          sawBound = true
+        else:
+          next.add(c)
+      if not sawBound:
+        next.add("file_exists:" & target)
+      kept = next
   kept
 
 proc inferStepCriteria*(st: ProjectStep; index, total: int;
                         cwd = ""; objective = "";
                         finalCriteria: seq[string] = @[]): seq[string] =
-  ## Prefer explicit step criteria/postconditions; else recipe + step objective.
-  ## final_criteria belong to the delivered binary, not every intermediate step.
+  ## Prefer explicit step criteria/postconditions; else final_criteria on last step,
+  ## else recipe defaults.
   if st.criteria.len > 0:
     return coerceExecutableCriteria(
       st.criteria, st, index, total, cwd, objective, finalCriteria)
-  let hasFinal = finalCriteria.len > 0
-  if stepObjectiveImpliesExport(st, index, total, objective, hasFinal, cwd):
-    if hasFinal and index == total:
-      return coerceExecutableCriteria(
-        finalCriteria, st, index, total, cwd, objective, @[])
-    return recipeExportCriteria(cwd)
-  result = recipeDefaultCriteria(cwd)
-  let recipe = loadProjectRecipe(cwd)
-  if recipe.verify == "csv_journey" and stepLooksLikeHelper(st) and
-     "csv_helpers" notin result:
-    result.add("csv_helpers")
+  if index == total and finalCriteria.len > 0:
+    return coerceExecutableCriteria(
+      finalCriteria, st, index, total, cwd, objective, @[])
+  recipeDefaultCriteria(cwd, finalStep = (index == total))
 
 proc stepsFromPlanNode*(node: JsonNode; mandateKey: string;
                        cwd = ""; objective = ""): seq[ProjectStep] =
@@ -495,16 +443,57 @@ proc writeArtifact(dir, name, body: string): string =
   writeFile(path, body)
   path
 
+proc mergeAcctKind(a, b: string): string =
+  if a == "unknown" or b == "unknown": return "unknown"
+  if a == "estimated" or b == "estimated": return "estimated"
+  if a == "reported" or b == "reported": return "reported"
+  "reported"
+
 proc usageTableJson(doc: ProjectDoc): JsonNode =
   result = newJObject()
+  var totalCalls = 0
+  var totalPrompt = 0
+  var totalCompletion = 0
+  var totalCached = 0
+  var totalReasoning = 0
+  var totalMicro = 0'i64
+  var hasUnknown = false
+  var totalKind = "reported"
+  var roleCount = 0
   for k, v in doc.usageByRole:
-    result[k] = usageToJson(v)
+    if k == "_total":
+      continue
+    inc roleCount
+    let row = usageToJson(v)
+    result[k] = row
+    totalCalls += v.calls
+    totalPrompt += v.promptTokens
+    totalCompletion += v.completionTokens
+    totalCached += v.cachedTokens
+    totalReasoning += v.reasoningTokens
+    if (v.calls > 0 and not v.costKnown) or v.accountingKind == "unknown":
+      hasUnknown = true
+      totalKind = "unknown"
+    else:
+      totalMicro += v.costMicroUsd
+      totalKind = mergeAcctKind(totalKind, row{"accounting_kind"}.getStr("reported"))
+  if roleCount > 0:
+    result["_total"] = %*{
+      "calls": totalCalls,
+      "prompt_tokens": totalPrompt,
+      "completion_tokens": totalCompletion,
+      "cached_tokens": totalCached,
+      "reasoning_tokens": totalReasoning,
+      "total_tokens": totalPrompt + totalCompletion,
+      "estimated_usd": float(totalMicro) / 1_000_000.0,
+      "cost_microusd": (if hasUnknown: "unknown" else: $totalMicro),
+      "accounting_kind": totalKind
+    }
 
 proc inferDiffOrigin(doc: ProjectDoc): string =
   for step in doc.steps:
     if step.result.isNil: continue
     let r = step.result{"provider_attempt", "route"}.getStr
-    if r == "inject": return "inject"
     if r == "api": return "model"
     if r.len > 0: return r
   if doc.lastVerdict == "historical_replay": return "historical_replay"
@@ -642,6 +631,12 @@ proc reportBase(cmd: string; doc: ProjectDoc): JsonNode =
     "last_verdict": doc.lastVerdict,
     "last_diff": doc.lastDiff,
     "blocked_reason": doc.blockedReason,
+    "paused": doc.paused,
+    "pause_requested": doc.pauseRequested,
+    "aborted": doc.aborted,
+    "abort_reason": doc.abortReason,
+    "confirmations": doc.confirmations.mapIt(confirmRecordToJson(it)),
+    "pending_confirmations": doc.pendingConfirmations,
     "revise_plan_pending": doc.revisePlanPending,
     "revise_plan_reason": doc.revisePlanReason,
     "revise_plan_step_id": doc.revisePlanStepId,
@@ -649,6 +644,9 @@ proc reportBase(cmd: string; doc: ProjectDoc): JsonNode =
     "recovery_exhausted": doc.recoveryExhausted,
     "recovery_exhausted_step_id": doc.recoveryExhaustedStepId,
     "recovery_exhausted_reason": doc.recoveryExhaustedReason,
+    "reflection_attempts": doc.reflectionAttempts,
+    "identical_revise_count": doc.identicalReviseCount,
+    "reflection_policy": reflectionPolicyToJson(ensureReflectionPolicy(doc.reflectionPolicy)),
     "usage_by_role": usageTableJson(doc),
     "steps": doc.steps.mapIt(stepToJson(it)),
     "plan_versions": doc.planVersions.mapIt(planToJson(it)),
@@ -666,8 +664,9 @@ proc reportBase(cmd: string; doc: ProjectDoc): JsonNode =
   }
 
 proc finishStepRefuse*(
-    report: var ProjectReport; doc: var ProjectDoc; store: SqliteRunStore;
-    req: ProjectRequest; stepId, sourceRoot, attemptStarted: string;
+    report: var ProjectReport; doc: var ProjectDoc; store: RunStore;
+    req: ProjectRequest; stepKey: ActivationKey; lease: Lease;
+    stepId, sourceRoot, attemptStarted: string;
     refuseCode, verdictText, messageText: string; applyNode: JsonNode) =
   ## Persist a pre-write or apply refuse; no further recovery after this call.
   report.ok = false
@@ -686,7 +685,10 @@ proc finishStepRefuse*(
           "status": "completed",
           "started_at": attemptStarted,
           "route": report.provider.route,
-          "source_tree": sourceRoot
+          "source_tree": sourceRoot,
+          "attempt_id": lease.attemptId,
+          "epoch": lease.epoch,
+          "owner": lease.owner
         }
       }
   doc.blockedReason = messageText
@@ -716,15 +718,15 @@ proc finishStepRefuse*(
     doc.nextAction = "revise"
   else:
     doc.nextAction = "step"
-  saveProject(store, doc)
-  emitProjectEvent(store, doc.projectId, "project.step_refused", %*{
-    "step_id": stepId,
-    "refuse_code": refuseCode,
-    "verdict": report.verdict,
-    "recovery_attempted": report.recoveryAttempted,
-    "revise_plan_pending": doc.revisePlanPending,
-    "recovery_exhausted": doc.recoveryExhausted
-  })
+  commitProjectDoc(store, doc, stepKey, lease, doc.currentPlanVersion,
+    "project.step_refused", %*{
+      "step_id": stepId,
+      "refuse_code": refuseCode,
+      "verdict": report.verdict,
+      "recovery_attempted": report.recoveryAttempted,
+      "revise_plan_pending": doc.revisePlanPending,
+      "recovery_exhausted": doc.recoveryExhausted
+    })
   report.doc = doc
   report.report = reportBase("step", doc)
   report.report["provider"] = providerToJson(report.provider)
@@ -762,12 +764,9 @@ proc runOneRecoveryTurn*(
     req, rctx.systemPrompt, rctx.userPrompt)
   report.recoveryAttempted = true
   inc report.providerCallsThisCommand
-  if report.recoveryProvider.route == "api" or
-     (req.injectRecoveryPath.len == 0 and req.route == "api"):
+  if report.recoveryProvider.route == "api" or req.route == "api":
     inc report.apiCallsThisCommand
     recordUsage(doc, "implementer_recovery", report.recoveryProvider)
-  if req.injectRecoveryPath.len > 0:
-    report.untested.add("recovery via inject")
   if not report.recoveryProvider.ok:
     return false
   rawText = report.recoveryProvider.rawText
@@ -817,12 +816,53 @@ proc tipStepCriteria(doc: ProjectDoc): seq[string] =
   if result.len == 0:
     result = recipeDefaultCriteria(doc.cwd)
 
-proc recheckDeliveredTree*(doc: ProjectDoc): ProjectVerifyResult =
+proc recheckDeliveredTree*(doc: ProjectDoc; runner: CheckRunnerPort = nil;
+                           artifactStore: ArtifactStore = nil): ProjectVerifyResult =
   ## Re-run the tip step oracle on the current files of the accepted tree.
-  let recipe = loadProjectRecipe(doc.cwd)
+  let recipe = tryLoadProjectRecipe(doc.cwd)
   let criteria = tipStepCriteria(doc)
   verifyStepCriteria(
-    recipe, doc.acceptedTreeRef, doc.cwd, criteria, finalStep = true)
+    recipe, doc.acceptedTreeRef, doc.cwd, criteria, finalStep = true,
+    runner = runner, artifactStore = artifactStore)
+
+proc recordVerifyVerdicts(store: RunStore; projectId: string;
+                          treeIdVal: TreeId; checkResults: seq[CheckResult]) =
+  if store.isNil or ($treeIdVal).strip().len == 0:
+    return
+  let rid = projectRunId(projectId)
+  for cr in checkResults:
+    var item = cr
+    item.treeRef = treeIdVal
+    if ($item.observation).strip().len == 0:
+      continue
+    store.recordVerdict(rid, item)
+
+proc collectMandatoryCheckIds(doc: ProjectDoc;
+                              recheckVerify: ptr ProjectVerifyResult = nil): seq[string] =
+  if recheckVerify != nil:
+    for cr in recheckVerify[].checkResults:
+      let cid = $cr.checkId
+      if cid.len > 0 and cid notin result:
+        result.add(cid)
+    if result.len > 0:
+      return
+  for s in doc.steps:
+    if s.id == doc.acceptedStepId and not s.result.isNil:
+      let crs = s.result{"verify"}{"check_results"}
+      if not crs.isNil and crs.kind == JArray:
+        for item in crs:
+          let cid = item{"check_id"}.getStr("")
+          if cid.len > 0 and cid notin result:
+            result.add(cid)
+  if result.len == 0:
+    for s in doc.steps:
+      if s.status == ssDone and not s.result.isNil:
+        let crs = s.result{"verify"}{"check_results"}
+        if not crs.isNil and crs.kind == JArray:
+          for item in crs:
+            let cid = item{"check_id"}.getStr("")
+            if cid.len > 0 and cid notin result:
+              result.add(cid)
 
 proc incompletePlanReason*(doc: ProjectDoc): string =
   ## Called only after the scheduler has no further actionable step.
@@ -868,7 +908,7 @@ proc copyTree(src, dest: string) =
   createDir(dest)
   for kind, path in walkDir(src):
     let name = path.extractFilename
-    if name in ["nimcache", "build", ".git", "inject", ".nimfactory"]:
+    if name in SkipTreeNames or name == "oracle":
       continue
     let target = dest / name
     if kind == pcDir:
@@ -909,6 +949,69 @@ proc buildReadableDiff(sourceRoot, worktree, targetFile: string): string =
     return "unchanged: " & rel
   readableFileDiff(before, after, rel)
 
+proc buildReadableMultiDiff(sourceRoot, worktree: string;
+                            changedFiles: seq[string];
+                            fallbackTarget = ""): string =
+  var files = changedFiles
+  if files.len == 0 and fallbackTarget.len > 0:
+    files = @[fallbackTarget]
+  var parts: seq[string] = @[]
+  for f in files:
+    if f.len == 0: continue
+    parts.add(buildReadableDiff(sourceRoot, worktree, f))
+  parts.join("\n")
+
+proc isChangeSetJson(raw: string): bool =
+  try:
+    let node = parseJson(extractJsonObject(raw))
+    if node.kind != JObject:
+      return false
+    let hasOps = node.hasKey("ops") and node["ops"].kind == JArray and node["ops"].len > 0
+    let hasChanges = node.hasKey("changes") and node["changes"].kind == JArray and node["changes"].len > 0
+    hasOps or hasChanges
+  except CatchableError:
+    false
+
+proc applyStepProposal(
+    sourceRoot, worktreeRoot, rawText, stepId: string;
+    freshChild: bool): tuple[apply: ApplyResult; decision: FixDecision; proposalJson: string] =
+  if isChangeSetJson(rawText):
+    try:
+      let node = parseJson(extractJsonObject(rawText))
+      let cs = normalizeProposalInput(node, stepId)
+      let decStr = node{"decision"}.getStr(cs.rationale)
+      let baseTid = treeIdForDir(sourceRoot)
+      let app = applyChangeSet(
+        sourceRoot, worktreeRoot, cs,
+        decision = decStr,
+        freshChild = freshChild,
+        expectedBase = baseTid
+      )
+      let propJson = pretty(changeSetProposalToJson(cs))
+      let dec = FixDecision(
+        targetFile: app.targetFile,
+        decision: decStr,
+        parseOk: true,
+        mode: "changeset",
+        exactProposalJson: propJson
+      )
+      return (app, dec, propJson)
+    except CatchableError as e:
+      let app = ApplyResult(
+        ok: false,
+        refuseCode: if ".." in e.msg or "unsafe" in e.msg: "unsafe_target" else: "parse_error",
+        message: "changeset parse failed: " & e.msg
+      )
+      let dec = FixDecision(
+        parseOk: false,
+        parseError: e.msg,
+        refuseCode: app.refuseCode
+      )
+      return (app, dec, "")
+  let dec = parseFixDecision(rawText)
+  let app = applyDecision(sourceRoot, worktreeRoot, dec, freshChild)
+  (app, dec, dec.exactProposalJson)
+
 proc snapshotAcceptedTree(
     artifactDir, stepId, worktree: string): tuple[path, hash, diffPath: string] =
   let base =
@@ -931,52 +1034,631 @@ proc maybePauseForInterruptTest() =
   except ValueError:
     discard
 
+proc maybePauseAfterProviderForTest() =
+  ## Deterministic post-provider pause for testing stale-epoch commit rejection.
+  let raw = getEnv("NF_PROJECT_STEP_POST_PROVIDER_PAUSE_MS")
+  if raw.len == 0: return
+  try:
+    let ms = parseInt(raw)
+    if ms > 0:
+      sleep(ms)
+  except ValueError:
+    discard
+
 proc providerAttemptUnknown(step: ProjectStep): bool =
   let pa = step.result{"provider_attempt"}
   if pa.isNil or pa.kind != JObject: return false
   pa{"status"}.getStr == "unknown"
 
-proc providerOwnerPid(step: ProjectStep): int =
-  let pa = step.result{"provider_attempt"}
-  if pa.isNil or pa.kind != JObject: return 0
-  pa{"owner_pid"}.getInt
+proc mergeExternalControlState(dst: var ProjectDoc; latest: ProjectDoc) =
+  dst.paused = latest.paused
+  dst.pauseRequested = latest.pauseRequested
+  dst.aborted = latest.aborted
+  dst.abortReason = latest.abortReason
+  dst.confirmations = latest.confirmations
+  dst.pendingConfirmations = latest.pendingConfirmations
+  for i, s in dst.steps.mpairs:
+    for ls in latest.steps:
+      if ls.id == s.id:
+        if ls.assignedRole.len > 0:
+          dst.steps[i].assignedRole = ls.assignedRole
+        if ls.assignedTo.len > 0:
+          dst.steps[i].assignedTo = ls.assignedTo
+        break
 
-proc processAlive*(pid: int): bool =
-  ## True if `pid` still exists (including if we lack permission to signal it).
-  if pid <= 0:
-    return false
-  let rc = posix.kill(Pid(pid), cint(0))
-  if rc == 0:
-    return true
-  # ESRCH = no such process; EPERM = exists but not signalable → still alive.
-  errno == EPERM
+proc createProject*(store: RunStore; req: ProjectRequest): ProjectReport =
+  result.command = "create_project"
+  result.projectId = req.projectId
+  result.untested = @[]
+  if store.isNil or req.projectId.strip().len == 0:
+    result.ok = false
+    result.verdict = "invalid"
+    result.message = "create_project requires --store and --project-id"
+    return
+  var cwd = ""
+  if req.cwd.strip().len > 0:
+    cwd = absolutePath(req.cwd.strip())
+    if not dirExists(cwd):
+      result.ok = false
+      result.verdict = "invalid"
+      result.message = "cwd not found: " & cwd
+      return
+  let ttlMs = defaultStepLeaseTtlMs()
+  let key = controlActivationKey(req.projectId, "create")
+  let acq = store.acquire(key, ttlMs, makeLeaseOwner("create"))
+  if acq.kind == aqBusy:
+    result.ok = false
+    result.verdict = "already_running"
+    result.message = "create_project already active owner=" & acq.lease.owner
+    return
+  var held = true
+  var outcome = aoReleased
+  defer:
+    if held:
+      try: store.release(key, acq.lease, outcome)
+      except CatchableError: discard
+  let existing = loadProject(store, req.projectId)
+  if existing.ok:
+    result.ok = false
+    result.verdict = "already_exists"
+    result.message = "project already exists: " & req.projectId
+    result.doc = existing.doc
+    result.report = reportBase("create_project", existing.doc)
+    return
+  var doc = newProjectDoc(req.projectId, cwd, req.objective)
+  doc.lastVerdict = "created"
+  doc.nextAction = if req.objective.len > 0: "ask" else: "create"
+  let expVer = if req.expectPlanVersion: req.expectedPlanVersion else: 0
+  try:
+    commitProjectDoc(store, doc, key, acq.lease, expectedPlanVersion = expVer,
+      eventKind = "project.created", eventPayload = %*{
+        "plan_version": 0,
+        "cwd": doc.cwd,
+        "objective": doc.objective,
+        "command_id": req.commandId
+      })
+    outcome = aoSucceeded
+  except FactoryError as e:
+    if e.code == fecPlanVersionConflict:
+      outcome = aoFailed
+      result.ok = false
+      result.verdict = "stale_plan_version"
+      result.message = e.msg
+      result.doc = doc
+      return
+    elif e.code == fecLeaseConflict:
+      held = false
+      result.ok = false
+      result.verdict = "lease_conflict"
+      result.message = e.msg
+      result.doc = doc
+      return
+    raise
+  result.doc = doc
+  result.ok = true
+  result.verdict = "project_created"
+  result.message = "project created"
+  result.report = reportBase("create_project", doc)
+  result.report["provider_calls_this_command"] = %0
+  result.report["api_calls_this_command"] = %0
 
-proc stepOwnerAlive(step: ProjectStep): bool =
-  processAlive(providerOwnerPid(step))
+proc projectPause*(store: RunStore; req: ProjectRequest): ProjectReport =
+  result.command = "pause"
+  result.projectId = req.projectId
+  result.untested = @[]
+  if store.isNil or req.projectId.strip().len == 0:
+    result.ok = false
+    result.verdict = "invalid"
+    result.message = "pause requires --store and --project-id"
+    return
+  let initial = loadProject(store, req.projectId)
+  if not initial.ok:
+    result.ok = false
+    result.verdict = "missing"
+    result.message = initial.err
+    return
+  let ttlMs = defaultStepLeaseTtlMs()
+  let key = controlActivationKey(req.projectId, "pause")
+  let acq = store.acquire(key, ttlMs, makeLeaseOwner("pause"))
+  if acq.kind == aqBusy:
+    result.ok = false
+    result.verdict = "already_running"
+    result.message = "pause already active owner=" & acq.lease.owner
+    return
+  var held = true
+  var outcome = aoReleased
+  defer:
+    if held:
+      try: store.release(key, acq.lease, outcome)
+      except CatchableError: discard
+  let loaded = loadProject(store, req.projectId)
+  if not loaded.ok:
+    result.ok = false
+    result.verdict = "missing"
+    result.message = loaded.err
+    return
+  var doc = loaded.doc
+  if doc.aborted:
+    result.ok = false
+    result.verdict = "aborted"
+    result.message = "project already aborted: " & doc.abortReason
+    result.doc = doc
+    result.report = reportBase("pause", doc)
+    return
+  if req.expectPlanVersion and doc.currentPlanVersion != req.expectedPlanVersion:
+    result.ok = false
+    result.verdict = "stale_plan_version"
+    result.message = "expected plan v" & $req.expectedPlanVersion & " but project is at v" & $doc.currentPlanVersion
+    result.doc = doc
+    return
+  doc.paused = true
+  doc.pauseRequested = true
+  doc.lastVerdict = "paused"
+  doc.nextAction = "resume"
+  let expVer = if req.expectPlanVersion: req.expectedPlanVersion else: doc.currentPlanVersion
+  try:
+    commitProjectDoc(store, doc, key, acq.lease, expectedPlanVersion = expVer,
+      eventKind = "project.paused", eventPayload = %*{
+        "plan_version": doc.currentPlanVersion,
+        "command_id": req.commandId,
+        "verdict": "paused"
+      })
+    outcome = aoSucceeded
+  except FactoryError as e:
+    if e.code == fecPlanVersionConflict:
+      outcome = aoFailed
+      result.ok = false
+      result.verdict = "stale_plan_version"
+      result.message = e.msg
+      result.doc = doc
+      return
+    elif e.code == fecLeaseConflict:
+      held = false
+      result.ok = false
+      result.verdict = "lease_conflict"
+      result.message = e.msg
+      result.doc = doc
+      return
+    raise
+  result.doc = doc
+  result.ok = true
+  result.verdict = "paused"
+  result.message = "project paused"
+  result.report = reportBase("pause", doc)
+  result.report["provider_calls_this_command"] = %0
+  result.report["api_calls_this_command"] = %0
 
-proc projectAsk*(req: ProjectRequest): ProjectReport =
+proc projectAbort*(store: RunStore; req: ProjectRequest): ProjectReport =
+  result.command = "abort"
+  result.projectId = req.projectId
+  result.untested = @[]
+  if store.isNil or req.projectId.strip().len == 0:
+    result.ok = false
+    result.verdict = "invalid"
+    result.message = "abort requires --store and --project-id"
+    return
+  let initial = loadProject(store, req.projectId)
+  if not initial.ok:
+    result.ok = false
+    result.verdict = "missing"
+    result.message = initial.err
+    return
+  let ttlMs = defaultStepLeaseTtlMs()
+  let key = controlActivationKey(req.projectId, "abort")
+  let acq = store.acquire(key, ttlMs, makeLeaseOwner("abort"))
+  if acq.kind == aqBusy:
+    result.ok = false
+    result.verdict = "already_running"
+    result.message = "abort already active owner=" & acq.lease.owner
+    return
+  var held = true
+  var outcome = aoReleased
+  defer:
+    if held:
+      try: store.release(key, acq.lease, outcome)
+      except CatchableError: discard
+  let loaded = loadProject(store, req.projectId)
+  if not loaded.ok:
+    result.ok = false
+    result.verdict = "missing"
+    result.message = loaded.err
+    return
+  var doc = loaded.doc
+  if doc.aborted:
+    result.ok = false
+    result.verdict = "aborted"
+    result.message = "project is aborted: " & doc.abortReason
+    result.doc = doc
+    result.providerCallsThisCommand = 0
+    result.apiCallsThisCommand = 0
+    return
+  if req.expectPlanVersion and doc.currentPlanVersion != req.expectedPlanVersion:
+    result.ok = false
+    result.verdict = "stale_plan_version"
+    result.message = "expected plan v" & $req.expectedPlanVersion & " but project is at v" & $doc.currentPlanVersion
+    result.doc = doc
+    return
+  let reason =
+    if req.abortReason.strip().len > 0: req.abortReason.strip()
+    elif req.refinement.strip().len > 0: req.refinement.strip()
+    elif doc.abortReason.len > 0: doc.abortReason
+    else: "aborted by operator"
+  doc.aborted = true
+  doc.abortReason = reason
+  doc.paused = false
+  doc.pauseRequested = false
+  doc.lastVerdict = "aborted"
+  doc.nextAction = "aborted"
+  doc.blockedReason = reason
+  for i, s in doc.steps.mpairs:
+    if s.status == ssRunning:
+      doc.steps[i].status = ssInterrupted
+  let expVer = if req.expectPlanVersion: req.expectedPlanVersion else: doc.currentPlanVersion
+  try:
+    commitProjectDoc(store, doc, key, acq.lease, expectedPlanVersion = expVer,
+      eventKind = "project.aborted", eventPayload = %*{
+        "plan_version": doc.currentPlanVersion,
+        "command_id": req.commandId,
+        "verdict": "aborted",
+        "reason": reason
+      })
+    outcome = aoSucceeded
+  except FactoryError as e:
+    if e.code == fecPlanVersionConflict:
+      outcome = aoFailed
+      result.ok = false
+      result.verdict = "stale_plan_version"
+      result.message = e.msg
+      result.doc = doc
+      return
+    elif e.code == fecLeaseConflict:
+      held = false
+      result.ok = false
+      result.verdict = "lease_conflict"
+      result.message = e.msg
+      result.doc = doc
+      return
+    raise
+  result.doc = doc
+  result.ok = true
+  result.verdict = "aborted"
+  result.message = reason
+  result.report = reportBase("abort", doc)
+  result.report["provider_calls_this_command"] = %0
+  result.report["api_calls_this_command"] = %0
+
+proc projectReassignStep*(store: RunStore; req: ProjectRequest): ProjectReport =
+  result.command = "reassign_step"
+  result.projectId = req.projectId
+  result.untested = @[]
+  if store.isNil or req.projectId.strip().len == 0 or req.targetStepId.strip().len == 0:
+    result.ok = false
+    result.verdict = "invalid"
+    result.message = "reassign_step requires --store, --project-id, and --step-id"
+    return
+  if req.reassignMandateKey.strip().len == 0 and req.reassignRole.strip().len == 0 and
+     req.reassignOwner.strip().len == 0 and not req.resetStepStatus:
+    result.ok = false
+    result.verdict = "invalid"
+    result.message = "reassign_step requires assignee, role, mandate_key, or reset"
+    return
+  let initial = loadProject(store, req.projectId)
+  if not initial.ok:
+    result.ok = false
+    result.verdict = "missing"
+    result.message = initial.err
+    return
+  if initial.doc.aborted:
+    result.ok = false
+    result.verdict = "aborted"
+    result.message = "project is aborted: " & initial.doc.abortReason
+    result.doc = initial.doc
+    return
+  let stepId = req.targetStepId.strip()
+  let stepKey = stepActivationKey(initial.doc.projectId, initial.doc.currentPlanVersion, stepId)
+  let snap = store.peekLease(stepKey)
+  if snap.found and snap.active:
+    result.ok = false
+    result.verdict = "already_running"
+    result.message = "step " & stepId & " has active lease owner=" & snap.lease.owner
+    result.doc = initial.doc
+    return
+  let ttlMs = defaultStepLeaseTtlMs()
+  let acq = store.acquire(stepKey, ttlMs, makeLeaseOwner("reassign"))
+  if acq.kind == aqBusy:
+    result.ok = false
+    result.verdict = "already_running"
+    result.message = "step " & stepId & " lease busy owner=" & acq.lease.owner
+    result.doc = initial.doc
+    return
+  var held = true
+  var outcome = aoReleased
+  defer:
+    if held:
+      try: store.release(stepKey, acq.lease, outcome)
+      except CatchableError: discard
+  let loaded = loadProject(store, req.projectId)
+  if not loaded.ok:
+    result.ok = false
+    result.verdict = "missing"
+    result.message = loaded.err
+    return
+  var doc = loaded.doc
+  if doc.aborted:
+    result.ok = false
+    result.verdict = "aborted"
+    result.message = "project is aborted: " & doc.abortReason
+    result.doc = doc
+    return
+  if req.expectPlanVersion and doc.currentPlanVersion != req.expectedPlanVersion:
+    result.ok = false
+    result.verdict = "stale_plan_version"
+    result.message = "expected plan v" & $req.expectedPlanVersion & " but project is at v" & $doc.currentPlanVersion
+    result.doc = doc
+    return
+  if doc.currentPlanVersion != stepKey.planVersion:
+    result.ok = false
+    result.verdict = "stale_plan_version"
+    result.message = "plan version moved while acquiring step " & stepId
+    result.doc = doc
+    return
+  var idx = -1
+  for i, s in doc.steps:
+    if s.id == stepId:
+      idx = i
+      break
+  if idx < 0:
+    result.ok = false
+    result.verdict = "missing"
+    result.message = "unknown step_id: " & stepId
+    result.doc = doc
+    return
+  if req.reassignMandateKey.strip().len > 0:
+    doc.steps[idx].mandateKey = req.reassignMandateKey.strip()
+  if req.reassignRole.strip().len > 0:
+    doc.steps[idx].assignedRole = req.reassignRole.strip()
+  if req.reassignOwner.strip().len > 0:
+    doc.steps[idx].assignedTo = req.reassignOwner.strip()
+  if req.resetStepStatus or doc.steps[idx].status in {ssBlocked, ssInterrupted}:
+    if doc.steps[idx].status != ssDone:
+      doc.steps[idx].status = ssPending
+  doc.lastVerdict = "step_reassigned"
+  let updatedStep = doc.steps[idx]
+  let expVer = if req.expectPlanVersion: req.expectedPlanVersion else: doc.currentPlanVersion
+  try:
+    commitProjectDoc(store, doc, stepKey, acq.lease, expectedPlanVersion = expVer,
+      eventKind = "step.reassigned", eventPayload = %*{
+        "step_id": stepId,
+        "plan_version": doc.currentPlanVersion,
+        "command_id": req.commandId,
+        "mandate_key": updatedStep.mandateKey,
+        "assigned_role": updatedStep.assignedRole,
+        "assigned_to": updatedStep.assignedTo,
+        "status": $updatedStep.status
+      })
+    outcome = aoSucceeded
+  except FactoryError as e:
+    if e.code == fecPlanVersionConflict:
+      outcome = aoFailed
+      result.ok = false
+      result.verdict = "stale_plan_version"
+      result.message = e.msg
+      result.doc = doc
+      return
+    elif e.code == fecLeaseConflict:
+      held = false
+      result.ok = false
+      result.verdict = "lease_conflict"
+      result.message = e.msg
+      result.doc = doc
+      return
+    raise
+  result.doc = doc
+  result.ok = true
+  result.verdict = "step_reassigned"
+  result.message = "step " & stepId & " reassigned"
+  result.report = reportBase("reassign_step", doc)
+  result.report["reassigned_step"] = stepToJson(updatedStep)
+  result.report["provider_calls_this_command"] = %0
+  result.report["api_calls_this_command"] = %0
+
+proc projectConfirmResponse*(store: RunStore; req: ProjectRequest): ProjectReport =
+  result.command = "confirm_response"
+  result.projectId = req.projectId
+  result.untested = @[]
+  if store.isNil or req.projectId.strip().len == 0 or not req.hasConfirmApproved:
+    result.ok = false
+    result.verdict = "invalid"
+    result.message = "confirm_response requires --store, --project-id, and --approved|--deny"
+    return
+  let initial = loadProject(store, req.projectId)
+  if not initial.ok:
+    result.ok = false
+    result.verdict = "missing"
+    result.message = initial.err
+    return
+  let ttlMs = defaultStepLeaseTtlMs()
+  let key = confirmActivationKey(req.projectId)
+  let acq = store.acquire(key, ttlMs, makeLeaseOwner("confirm"))
+  if acq.kind == aqBusy:
+    result.ok = false
+    result.verdict = "already_running"
+    result.message = "confirm_response already active owner=" & acq.lease.owner
+    return
+  var held = true
+  var outcome = aoReleased
+  defer:
+    if held:
+      try: store.release(key, acq.lease, outcome)
+      except CatchableError: discard
+  let loaded = loadProject(store, req.projectId)
+  if not loaded.ok:
+    result.ok = false
+    result.verdict = "missing"
+    result.message = loaded.err
+    return
+  var doc = loaded.doc
+  if doc.aborted:
+    result.ok = false
+    result.verdict = "aborted"
+    result.message = "project is aborted: " & doc.abortReason
+    result.doc = doc
+    return
+  if req.expectPlanVersion and doc.currentPlanVersion != req.expectedPlanVersion:
+    result.ok = false
+    result.verdict = "stale_plan_version"
+    result.message = "expected plan v" & $req.expectedPlanVersion & " but project is at v" & $doc.currentPlanVersion
+    result.doc = doc
+    return
+  let rec = ConfirmRecord(
+    commandId: req.commandId,
+    requestId: req.confirmRequestId,
+    stepId: req.targetStepId,
+    toolName: req.confirmToolName,
+    approved: req.confirmApproved,
+    reason: req.confirmReason,
+    respondedAt: utcIsoNow(),
+    planVersion: doc.currentPlanVersion
+  )
+  var alreadyRecorded = false
+  if rec.commandId.len > 0:
+    for existingRec in doc.confirmations:
+      if existingRec.commandId == rec.commandId:
+        alreadyRecorded = true
+        break
+  if not alreadyRecorded:
+    doc.confirmations.add(rec)
+  var remaining: seq[JsonNode] = @[]
+  for item in doc.pendingConfirmations:
+    let matchCmd = rec.commandId.len > 0 and item{"command_id"}.getStr("") == rec.commandId
+    let matchReq = rec.requestId.len > 0 and item{"request_id"}.getStr("") == rec.requestId
+    if not matchCmd and not matchReq:
+      remaining.add(item)
+  doc.pendingConfirmations = remaining
+  doc.lastVerdict = if req.confirmApproved: "confirmed" else: "denied"
+  let expVer = if req.expectPlanVersion: req.expectedPlanVersion else: doc.currentPlanVersion
+  var evPayload = %*{
+    "plan_version": doc.currentPlanVersion,
+    "command_id": req.commandId,
+    "approved": req.confirmApproved,
+    "reason": req.confirmReason,
+    "request_id": req.confirmRequestId,
+    "tool_name": req.confirmToolName,
+    "verdict": doc.lastVerdict
+  }
+  if req.targetStepId.strip().len > 0:
+    evPayload["step_id"] = %req.targetStepId.strip()
+  try:
+    commitProjectDoc(store, doc, key, acq.lease, expectedPlanVersion = expVer,
+      eventKind = "confirm.responded", eventPayload = evPayload)
+    outcome = aoSucceeded
+  except FactoryError as e:
+    if e.code == fecPlanVersionConflict:
+      outcome = aoFailed
+      result.ok = false
+      result.verdict = "stale_plan_version"
+      result.message = e.msg
+      result.doc = doc
+      return
+    elif e.code == fecLeaseConflict:
+      held = false
+      result.ok = false
+      result.verdict = "lease_conflict"
+      result.message = e.msg
+      result.doc = doc
+      return
+    raise
+  result.doc = doc
+  result.ok = true
+  result.verdict = doc.lastVerdict
+  result.message = if req.confirmApproved: "confirmation approved" else: "confirmation denied"
+  result.report = reportBase("confirm_response", doc)
+  result.report["confirmation"] = confirmRecordToJson(rec)
+  result.report["provider_calls_this_command"] = %0
+  result.report["api_calls_this_command"] = %0
+
+proc projectAsk*(store: RunStore; req: ProjectRequest): ProjectReport =
   result.command = "ask"
   result.projectId = req.projectId
   result.untested = @[]
-  if req.storePath.len == 0 or req.cwd.len == 0:
+  if store.isNil:
+    result.ok = false
+    result.verdict = "invalid"
+    result.message = "ask requires --store"
+    return
+  let preExisting = loadProject(store, req.projectId)
+  if preExisting.ok and preExisting.doc.aborted:
+    result.ok = false
+    result.verdict = "aborted"
+    result.message = "project is aborted: " & preExisting.doc.abortReason
+    result.doc = preExisting.doc
+    return
+  if preExisting.ok and req.expectPlanVersion and preExisting.doc.currentPlanVersion != req.expectedPlanVersion:
+    result.ok = false
+    result.verdict = "stale_plan_version"
+    result.message = "expected plan v" & $req.expectedPlanVersion & " but project is at v" & $preExisting.doc.currentPlanVersion
+    result.doc = preExisting.doc
+    return
+  let effectiveCwdRaw =
+    if req.cwd.strip().len > 0: req.cwd.strip()
+    elif preExisting.ok: preExisting.doc.cwd
+    else: ""
+  let effectiveObj =
+    if req.objective.strip().len > 0: req.objective.strip()
+    elif preExisting.ok: preExisting.doc.objective
+    else: ""
+  if effectiveCwdRaw.len == 0:
     result.ok = false
     result.verdict = "invalid"
     result.message = "ask requires --store and --cwd"
     return
-  if req.objective.len == 0:
+  if effectiveObj.len == 0:
     result.ok = false
     result.verdict = "invalid"
     result.message = "ask requires --objective (or positional text)"
     return
-  let cwd = absolutePath(req.cwd)
+  let cwd = absolutePath(effectiveCwdRaw)
   if not dirExists(cwd):
     result.ok = false
     result.verdict = "invalid"
     result.message = "cwd not found: " & cwd
     return
 
-  var doc = newProjectDoc(req.projectId, cwd, req.objective)
-  let ctx = buildAskContext(cwd, req.objective)
+  let runPeek = store.peekLease(runActivationKey(req.projectId))
+  if runPeek.active and (req.runOwnerToken.len == 0 or runPeek.lease.owner != req.runOwnerToken):
+    result.ok = false
+    result.verdict = "already_running"
+    result.message = "project run lease held by owner=" & runPeek.lease.owner & "; ask refused"
+    result.providerCallsThisCommand = 0
+    result.apiCallsThisCommand = 0
+    return
+
+  let askTtlMs = defaultStepLeaseTtlMs()
+  let askKey = askActivationKey(req.projectId)
+  let askAcq = store.acquire(askKey, askTtlMs, makeLeaseOwner("ask"))
+  if askAcq.kind == aqBusy:
+    result.ok = false
+    result.verdict = "already_running"
+    result.message = "project ask already active owner=" & askAcq.lease.owner
+    result.providerCallsThisCommand = 0
+    result.apiCallsThisCommand = 0
+    return
+  var askHeld = true
+  var askOutcome = aoReleased
+  defer:
+    if askHeld:
+      try: store.release(askKey, askAcq.lease, askOutcome)
+      except CatchableError: discard
+
+  var doc =
+    if preExisting.ok and preExisting.doc.currentPlanVersion == 0:
+      var d = preExisting.doc
+      d.cwd = cwd
+      d.objective = effectiveObj
+      d
+    else:
+      newProjectDoc(req.projectId, cwd, effectiveObj)
+  let ctx = buildAskContext(cwd, effectiveObj)
   if not ctx.ok:
     result.ok = false
     result.verdict = "context_failed"
@@ -988,9 +1670,8 @@ proc projectAsk*(req: ProjectRequest): ProjectReport =
   result.providerCallsThisCommand = 1
   if req.route == "api" or result.provider.route == "api":
     result.apiCallsThisCommand = 1
-  if req.route == "inject":
-    result.untested.add("planner model decision (inject)")
   if not result.provider.ok:
+    recordUsage(doc, "planner", result.provider)
     result.ok = false
     result.verdict = if not result.provider.available: "api_unavailable" else: "model_failed"
     result.message = result.provider.message
@@ -1059,16 +1740,49 @@ proc projectAsk*(req: ProjectRequest): ProjectReport =
   doc.nextAction = "revise_or_step"
   doc.lastVerdict = "plan_v1"
 
-  let store = openProjectStore(req.storePath)
-  defer: closeProjectStore(store)
-  saveProject(store, doc)
-  emitProjectEvent(store, doc.projectId, "project.ask", %*{
-    "plan_version": 1,
-    "summary": plan.summary,
-    "steps": plan.steps.len,
-    "route": result.provider.route,
-    "model": result.provider.model
-  })
+  if not store.heartbeat(askKey, askAcq.lease, askTtlMs):
+    askHeld = false
+    result.ok = false
+    result.verdict = "lease_conflict"
+    result.message = "ask lease expired or fenced before commit"
+    result.doc = doc
+    return
+  let latestAsk = loadProject(store, req.projectId)
+  if latestAsk.ok:
+    mergeExternalControlState(doc, latestAsk.doc)
+    if doc.aborted:
+      result.ok = false
+      result.verdict = "aborted"
+      result.message = "project is aborted: " & doc.abortReason
+      result.doc = doc
+      return
+  let askExpVer = if req.expectPlanVersion: req.expectedPlanVersion else: -1
+  try:
+    commitProjectDoc(store, doc, askKey, askAcq.lease, expectedPlanVersion = askExpVer,
+      eventKind = "project.ask", eventPayload = %*{
+        "plan_version": 1,
+        "summary": plan.summary,
+        "steps": plan.steps.len,
+        "route": result.provider.route,
+        "model": result.provider.model
+      })
+    askOutcome = aoSucceeded
+  except FactoryError as e:
+    if e.code == fecPlanVersionConflict:
+      askOutcome = aoFailed
+      result.ok = false
+      result.verdict = "stale_plan_version"
+      result.message = e.msg
+      result.doc = doc
+      return
+    elif e.code == fecLeaseConflict:
+      askHeld = false
+      result.ok = false
+      result.verdict = "lease_conflict"
+      result.message = e.msg
+      result.doc = doc
+      return
+    raise
 
   let planPath = writeArtifact(req.artifactDir, "plan_v1.json", pretty(parsed.node))
   let manPath = writeArtifact(req.artifactDir, "mandate_v1.json", pretty(mandate))
@@ -1085,18 +1799,25 @@ proc projectAsk*(req: ProjectRequest): ProjectReport =
   if result.untested.len > 0:
     result.report["untested"] = %result.untested
 
-proc projectRevise*(req: ProjectRequest): ProjectReport =
+proc projectRevise*(store: RunStore; req: ProjectRequest): ProjectReport =
   result.command = "revise"
   result.projectId = req.projectId
   result.untested = @[]
-  if req.storePath.len == 0:
+  if store.isNil:
     result.ok = false
     result.verdict = "invalid"
     result.message = "revise requires --store"
     return
 
-  let store = openProjectStore(req.storePath)
-  defer: closeProjectStore(store)
+  let runPeek = store.peekLease(runActivationKey(req.projectId))
+  if runPeek.active and (req.runOwnerToken.len == 0 or runPeek.lease.owner != req.runOwnerToken):
+    result.ok = false
+    result.verdict = "already_running"
+    result.message = "project run lease held by owner=" & runPeek.lease.owner & "; revise refused"
+    result.providerCallsThisCommand = 0
+    result.apiCallsThisCommand = 0
+    return
+
   let loaded = loadProject(store, req.projectId)
   if not loaded.ok:
     result.ok = false
@@ -1104,10 +1825,38 @@ proc projectRevise*(req: ProjectRequest): ProjectReport =
     result.message = loaded.err
     return
   var doc = loaded.doc
-  let implementerReason = doc.revisePlanReason
+  if doc.aborted:
+    result.ok = false
+    result.verdict = "aborted"
+    result.message = "project is aborted: " & doc.abortReason
+    result.doc = doc
+    result.providerCallsThisCommand = 0
+    result.apiCallsThisCommand = 0
+    return
+  if req.expectPlanVersion and doc.currentPlanVersion != req.expectedPlanVersion:
+    result.ok = false
+    result.verdict = "stale_plan_version"
+    result.message = "expected plan v" & $req.expectedPlanVersion &
+      " but project is at v" & $doc.currentPlanVersion
+    result.doc = doc
+    result.providerCallsThisCommand = 0
+    result.apiCallsThisCommand = 0
+    return
+  for s in doc.steps:
+    if s.status == ssRunning:
+      let stepPeek = store.peekLease(stepActivationKey(doc.projectId, doc.currentPlanVersion, s.id))
+      if stepPeek.active:
+        result.ok = false
+        result.verdict = "already_running"
+        result.message = "step " & s.id & " is active (owner=" & stepPeek.lease.owner & "); revise refused"
+        result.doc = doc
+        result.providerCallsThisCommand = 0
+        result.apiCallsThisCommand = 0
+        return
+
+  var implementerReason = doc.revisePlanReason
   var refinement = req.refinement
   if refinement.len == 0 and doc.revisePlanPending and implementerReason.len > 0:
-    ## Motif implémenteur suffit pour enclencher la révision demandée.
     refinement = "Prérequis implémenteur: " & implementerReason
   if refinement.len == 0:
     result.ok = false
@@ -1115,216 +1864,336 @@ proc projectRevise*(req: ProjectRequest): ProjectReport =
     result.message = "revise requires --refinement (or a pending revise_plan motif)"
     result.doc = doc
     return
-  doc.refinements.add(refinement)
 
-  let prior = currentPlan(doc)
-  let priorJson = pretty(if prior.raw.isNil: newJObject() else: prior.raw)
-  let ctx = buildReviseContext(
-    doc.cwd, doc.objective, doc.refinements, priorJson, implementerReason)
-  result.provider = invokeProjectModel(req, ctx.systemPrompt, ctx.userPrompt)
-  result.providerCallsThisCommand = 1
-  if result.provider.route == "api":
-    result.apiCallsThisCommand = 1
-  if req.route == "inject":
-    result.untested.add("reviser model decision (inject)")
-  if not result.provider.ok:
+  let revTtlMs = defaultStepLeaseTtlMs()
+  let reviseKey = reviseActivationKey(doc.projectId, doc.currentPlanVersion)
+  let revAcq = store.acquire(reviseKey, revTtlMs, makeLeaseOwner("revise"))
+  if revAcq.kind == aqBusy:
     result.ok = false
-    result.verdict = if not result.provider.available: "api_unavailable" else: "model_failed"
-    result.message = result.provider.message
+    result.verdict = "already_running"
+    result.message = "revise already active (owner=" & revAcq.lease.owner & ")"
     result.doc = doc
-    saveProject(store, doc)
+    result.providerCallsThisCommand = 0
+    result.apiCallsThisCommand = 0
     return
+  var revHeld = true
+  var revOutcome = aoReleased
+  defer:
+    if revHeld:
+      try: store.release(reviseKey, revAcq.lease, revOutcome)
+      except CatchableError: discard
 
-  let parsed = parsePlanPayload(result.provider.rawText)
-  if not parsed.ok:
-    result.ok = false
-    result.verdict = "parse_failed"
-    result.message = parsed.err
-    result.doc = doc
-    saveProject(store, doc)
-    return
+  try:
+    let reloaded = loadProject(store, req.projectId)
+    if not reloaded.ok:
+      result.ok = false
+      result.verdict = "missing"
+      result.message = reloaded.err
+      return
+    doc = reloaded.doc
+    if req.expectPlanVersion and doc.currentPlanVersion != req.expectedPlanVersion:
+      result.ok = false
+      result.verdict = "stale_plan_version"
+      result.message = "expected plan v" & $req.expectedPlanVersion &
+        " but project moved to v" & $doc.currentPlanVersion
+      result.doc = doc
+      return
+    for s in doc.steps:
+      if s.status == ssRunning:
+        let stepPeek = store.peekLease(stepActivationKey(doc.projectId, doc.currentPlanVersion, s.id))
+        if stepPeek.active:
+          result.ok = false
+          result.verdict = "already_running"
+          result.message = "step " & s.id & " is active (owner=" & stepPeek.lease.owner & "); revise refused"
+          result.doc = doc
+          return
+    let lockedPlanVersion = doc.currentPlanVersion
+    implementerReason = doc.revisePlanReason
+    refinement = req.refinement
+    if refinement.len == 0 and doc.revisePlanPending and implementerReason.len > 0:
+      ## Motif implémenteur suffit pour enclencher la révision demandée.
+      refinement = "Prérequis implémenteur: " & implementerReason
+    if refinement.len == 0:
+      result.ok = false
+      result.verdict = "invalid"
+      result.message = "revise requires --refinement (or a pending revise_plan motif)"
+      result.doc = doc
+      return
+    # Bounded ReflectionLoop guard before spending an LLM call.
+    let preGuard = checkReflectionExhausted(doc)
+    if not preGuard.allowed:
+      doc.lastVerdict = preGuard.verdict
+      doc.blockedReason = preGuard.reason
+      doc.nextAction =
+        if preGuard.verdict == "reflection_exhausted": "blocked"
+        else: "revise"
+      revOutcome = aoFailed
+      commitProjectDoc(store, doc, reviseKey, revAcq.lease,
+        expectedPlanVersion = lockedPlanVersion,
+        eventKind = "project.reflection_exhausted",
+        eventPayload = %*{
+          "plan_version": doc.currentPlanVersion,
+          "reflection_attempts": doc.reflectionAttempts,
+          "reason": preGuard.reason,
+          "verdict": preGuard.verdict
+        })
+      result.doc = doc
+      result.ok = false
+      result.verdict = preGuard.verdict
+      result.message = preGuard.reason
+      result.providerCallsThisCommand = 0
+      result.apiCallsThisCommand = 0
+      result.report = reportBase("revise", doc)
+      result.report["reflection_exhausted"] = %(preGuard.verdict == "reflection_exhausted")
+      result.report["reflection_attempts"] = %doc.reflectionAttempts
+      result.report["provider_calls_this_command"] = %0
+      result.report["api_calls_this_command"] = %0
+      return
 
-  let validated = validatePlanNode(parsed.node)
-  if not validated.ok:
-    result.ok = false
-    result.verdict = "plan_failed"
-    result.message = validated.err
-    result.doc = doc
-    saveProject(store, doc)
-    result.report = reportBase("revise", doc)
-    result.report["provider"] = providerToJson(result.provider)
-    result.report["plan_payload"] = parsed.node
-    return
+    if doc.revisePlanPending or doc.recoveryExhausted:
+      inc doc.reflectionAttempts
 
-  let newVersion = doc.currentPlanVersion + 1
-  let mandateKey = "mandate_v" & $newVersion
-  var plan = PlanVersion(
-    version: newVersion,
-    summary: parsed.node{"summary"}.getStr,
-    hypothesis: parsed.node{"hypothesis"}.getStr,
-    raw: parsed.node,
-    steps: stepsFromPlanNode(parsed.node, mandateKey, doc.cwd, doc.objective)
-  )
-  if plan.steps.len == 0:
-    result.ok = false
-    result.verdict = "plan_failed"
-    result.message = "empty_plan: no steps after parse"
-    result.doc = doc
-    saveProject(store, doc)
-    return
+    doc.refinements.add(refinement)
 
-  # Equivalent revision: same structure → hand back with motif preserved.
-  let priorFp = planStepsFingerprint(doc.steps)
-  let newFp = planStepsFingerprint(plan.steps)
-  if priorFp.len > 0 and priorFp == newFp and doc.revisePlanPending:
+    let prior = currentPlan(doc)
+    let priorJson = pretty(if prior.raw.isNil: newJObject() else: prior.raw)
+    let failureReceipts = buildFailureReceiptSummary(doc)
+    let ctx = buildReviseContext(
+      doc.cwd, doc.objective, doc.refinements, priorJson,
+      implementerReason, failureReceipts)
+    if not store.heartbeat(reviseKey, revAcq.lease, revTtlMs):
+      revHeld = false
+      result.ok = false
+      result.verdict = "lease_conflict"
+      result.message = "revise lease expired or fenced before provider call"
+      result.doc = doc
+      return
+    result.provider = invokeProjectModel(req, ctx.systemPrompt, ctx.userPrompt)
+    result.providerCallsThisCommand = 1
+    if result.provider.route == "api":
+      result.apiCallsThisCommand = 1
+    if not store.heartbeat(reviseKey, revAcq.lease, revTtlMs):
+      commitProjectDoc(store, doc, reviseKey, revAcq.lease, expectedPlanVersion = lockedPlanVersion)
+      return
+    if not result.provider.ok:
+      recordUsage(doc, "reviser", result.provider)
+      result.ok = false
+      result.verdict = if not result.provider.available: "api_unavailable" else: "model_failed"
+      result.message = result.provider.message
+      result.doc = doc
+      revOutcome = aoFailed
+      commitProjectDoc(store, doc, reviseKey, revAcq.lease, expectedPlanVersion = lockedPlanVersion)
+      return
+
+    let parsedRev = parseRevisionInput(result.provider.rawText, doc)
+    if not parsedRev.ok:
+      result.ok = false
+      result.verdict = "parse_failed"
+      result.message = parsedRev.err
+      result.doc = doc
+      revOutcome = aoFailed
+      commitProjectDoc(store, doc, reviseKey, revAcq.lease, expectedPlanVersion = lockedPlanVersion)
+      return
+
+    let planNode = parsedRev.planNode
+    let validated = validatePlanNode(planNode)
+    if not validated.ok:
+      result.ok = false
+      result.verdict = "plan_failed"
+      result.message = validated.err
+      result.doc = doc
+      revOutcome = aoFailed
+      commitProjectDoc(store, doc, reviseKey, revAcq.lease, expectedPlanVersion = lockedPlanVersion)
+      result.report = reportBase("revise", doc)
+      result.report["provider"] = providerToJson(result.provider)
+      result.report["plan_payload"] = planNode
+      return
+
+    let newVersion = doc.currentPlanVersion + 1
+    let mandateKey = "mandate_v" & $newVersion
+    var plan = PlanVersion(
+      version: newVersion,
+      summary: planNode{"summary"}.getStr,
+      hypothesis: planNode{"hypothesis"}.getStr,
+      raw: planNode,
+      steps: stepsFromPlanNode(planNode, mandateKey, doc.cwd, doc.objective)
+    )
+    if plan.steps.len == 0:
+      result.ok = false
+      result.verdict = "plan_failed"
+      result.message = "empty_plan: no steps after parse"
+      result.doc = doc
+      revOutcome = aoFailed
+      commitProjectDoc(store, doc, reviseKey, revAcq.lease, expectedPlanVersion = lockedPlanVersion)
+      return
+
+    let guard = checkEquivalenceAndBounds(
+      doc, parsedRev.isRevisionSchema, doc.steps, plan.steps, prior.raw, planNode)
+    if not guard.allowed:
+      recordUsage(doc, "reviser", result.provider)
+      if guard.verdict == "reflection_exhausted":
+        doc.lastVerdict = "reflection_exhausted"
+        doc.blockedReason = guard.reason
+        doc.nextAction = "blocked"
+      else:
+        if doc.revisePlanReason.len == 0 and implementerReason.len > 0:
+          doc.revisePlanReason = implementerReason
+        doc.nextAction = "revise"
+        doc.lastVerdict = "revise_equivalent"
+      revOutcome = aoFailed
+      commitProjectDoc(store, doc, reviseKey, revAcq.lease,
+        expectedPlanVersion = lockedPlanVersion,
+        eventKind = "project." & guard.verdict,
+        eventPayload = %*{
+          "plan_version": doc.currentPlanVersion,
+          "motif": doc.revisePlanReason,
+          "fingerprint": guard.structFp,
+          "reflection_attempts": doc.reflectionAttempts
+        })
+      result.doc = doc
+      result.ok = false
+      result.verdict = guard.verdict
+      result.message = guard.reason
+      result.report = reportBase("revise", doc)
+      result.report["provider"] = providerToJson(result.provider)
+      result.report["motif_preserved"] = %doc.revisePlanReason
+      result.report["equivalent_fingerprint"] = %guard.structFp
+      result.report["reflection_exhausted"] = %(guard.verdict == "reflection_exhausted")
+      result.report["reflection_attempts"] = %doc.reflectionAttempts
+      result.report["provider_calls_this_command"] = %result.providerCallsThisCommand
+      result.report["api_calls_this_command"] = %result.apiCallsThisCommand
+      return
+
+    doc.identicalReviseCount = guard.nextIdenticalCount
+    doc.lastRevisionFingerprint = guard.structFp
+
+    let retention = applySelectiveProofRetention(
+      doc.steps, plan.steps, parsedRev.invalidates)
+    let keptProof = retention.kept
+    let droppedProof = retention.dropped
+
+    doc.planVersions.add(plan)
+    doc.currentPlanVersion = newVersion
+    doc.steps = plan.steps
+    # Tip accepted tree: preserve if acceptedStepId stayed done, else fallback to
+    # latest remaining done step with an accepted tree snapshot.
+    if doc.acceptedStepId.len > 0:
+      var tipOk = false
+      for s in doc.steps:
+        if s.id == doc.acceptedStepId and s.status == ssDone:
+          tipOk = true
+          break
+      if not tipOk:
+        var fallbackStep = ""
+        var fallbackTree = ""
+        var fallbackHash = ""
+        for s in doc.steps:
+          if s.status == ssDone and not s.result.isNil:
+            let tr = s.result{"accepted_tree_ref"}.getStr("")
+            let th = s.result{"accepted_tree_hash"}.getStr("")
+            if tr.len > 0 and dirExists(tr) and th.len > 0:
+              fallbackStep = s.id
+              fallbackTree = tr
+              fallbackHash = th
+        doc.acceptedStepId = fallbackStep
+        doc.acceptedTreeRef = fallbackTree
+        doc.acceptedTreeHash = fallbackHash
+    var mandate = planNode{"mandate_sketch"}.copy()
+    mandate["plan_version"] = %newVersion
+    mandate["change_notes"] = %planNode{"change_notes"}.getStr(parsedRev.motivation)
+    mandate["agents_md_excerpt"] = %ctx.agentsMd
+    mandate["source_ids"] = %ctx.sourceIds
+    mandate["refinement"] = %refinement
+    if implementerReason.len > 0:
+      mandate["implementer_revise_reason"] = %implementerReason
+    let fcR = planFinalCriteria(planNode)
+    if fcR.len > 0:
+      var arr = newJArray()
+      for c in fcR: arr.add(%c)
+      mandate["final_criteria"] = arr
+    if doc.mandates.isNil: doc.mandates = newJObject()
+    doc.mandates[mandateKey] = mandate
     recordUsage(doc, "reviser", result.provider)
-    # Motif conserved; do not clear revisePlanPending / recoveryExhausted.
-    if doc.revisePlanReason.len == 0 and implementerReason.len > 0:
-      doc.revisePlanReason = implementerReason
-    doc.nextAction = "revise"
-    doc.lastVerdict = "revise_equivalent"
-    saveProject(store, doc)
-    emitProjectEvent(store, doc.projectId, "project.revise_equivalent", %*{
-      "plan_version": doc.currentPlanVersion,
-      "motif": doc.revisePlanReason,
-      "fingerprint": priorFp
-    })
+    # Accepted revision clears implementer + exhausted-recovery blocks.
+    doc.revisePlanPending = false
+    doc.revisePlanReason = ""
+    doc.revisePlanStepId = ""
+    doc.revisePlanAtVersion = 0
+    doc.recoveryExhausted = false
+    doc.recoveryExhaustedStepId = ""
+    doc.recoveryExhaustedReason = ""
+    doc.recoveryExhaustedFingerprint = ""
+    doc.blockedReason = ""
+    doc.nextAction = "step"
+    doc.lastVerdict = "plan_v" & $newVersion
+    let latestRev = loadProject(store, req.projectId)
+    if latestRev.ok:
+      mergeExternalControlState(doc, latestRev.doc)
+      if doc.aborted:
+        revOutcome = aoFailed
+        result.ok = false
+        result.verdict = "aborted"
+        result.message = "project is aborted: " & doc.abortReason
+        result.doc = doc
+        return
+
+    commitProjectDoc(store, doc, reviseKey, revAcq.lease,
+      expectedPlanVersion = lockedPlanVersion,
+      eventKind = "project.revise",
+      eventPayload = %*{
+        "plan_version": newVersion,
+        "summary": plan.summary,
+        "refinement": refinement,
+        "implementer_revise_reason": implementerReason,
+        "route": result.provider.route,
+        "proof_kept": keptProof,
+        "proof_dropped": droppedProof
+      })
+    revOutcome = aoSucceeded
+
+    let planPath = writeArtifact(req.artifactDir, "plan_v" & $newVersion & ".json", pretty(planNode))
+    let manPath = writeArtifact(req.artifactDir, "mandate_v" & $newVersion & ".json", pretty(mandate))
+    result.mandatePath = manPath
     result.doc = doc
-    result.ok = false
-    result.verdict = "revise_equivalent"
-    result.message =
-      "revision equivalent; motif preserved: " & doc.revisePlanReason
+    result.ok = true
+    result.verdict = "plan_revised"
+    result.message = "plan v" & $newVersion & " persisted"
     result.report = reportBase("revise", doc)
     result.report["provider"] = providerToJson(result.provider)
-    result.report["motif_preserved"] = %doc.revisePlanReason
-    result.report["equivalent_fingerprint"] = %priorFp
+    result.report["artifacts"] = %*{"plan": planPath, "mandate": manPath}
+    result.report["proof_kept"] = keptProof
+    result.report["proof_dropped"] = droppedProof
     result.report["provider_calls_this_command"] = %result.providerCallsThisCommand
     result.report["api_calls_this_command"] = %result.apiCallsThisCommand
-    return
+    if result.untested.len > 0:
+      result.report["untested"] = %result.untested
+  except FactoryError as e:
+    if e.code == fecPlanVersionConflict:
+      revOutcome = aoFailed
+      result.ok = false
+      result.verdict = "stale_plan_version"
+      result.message = e.msg
+      result.doc = doc
+      return
+    elif e.code == fecLeaseConflict:
+      revHeld = false
+      result.ok = false
+      result.verdict = "lease_conflict"
+      result.message = e.msg
+      result.doc = doc
+      return
+    raise
 
-  var doneIds = initTable[string, ProjectStep]()
-  for s in doc.steps:
-    if s.status == ssDone:
-      doneIds[s.id] = s
-  var keptProof = newJArray()
-  var droppedProof = newJArray()
-  # First mark candidates; deps checked after statuses assigned.
-  for i, s in plan.steps.mpairs:
-    if s.id in doneIds:
-      let old = doneIds[s.id]
-      let verifyNode = if old.result.isNil: newJObject() else: old.result{"verify"}
-      if proofCoversCriteria(verifyNode, s.criteria):
-        plan.steps[i].status = ssDone
-        plan.steps[i].result = old.result
-        keptProof.add(%*{"id": s.id, "criteria": s.criteria})
-      else:
-        droppedProof.add(%*{
-          "id": s.id,
-          "reason": "proof_does_not_cover_criteria",
-          "criteria": s.criteria
-        })
-  # Drop proofs whose dependencies are no longer done in the revised plan.
-  for i, s in plan.steps.mpairs:
-    if s.status != ssDone: continue
-    for d in s.dependsOn:
-      var depOk = false
-      for t in plan.steps:
-        if t.id == d and t.status == ssDone:
-          depOk = true
-          break
-      if not depOk:
-        plan.steps[i].status = ssPending
-        plan.steps[i].result = newJObject()
-        droppedProof.add(%*{
-          "id": s.id,
-          "reason": "dependency_not_covered",
-          "missing_dep": d
-        })
-        break
-
-  doc.planVersions.add(plan)
-  doc.currentPlanVersion = newVersion
-  doc.steps = plan.steps
-  # Tip accepted tree only if that step remains done.
-  if doc.acceptedStepId.len > 0:
-    var tipOk = false
-    for s in doc.steps:
-      if s.id == doc.acceptedStepId and s.status == ssDone:
-        tipOk = true
-        break
-    if not tipOk:
-      doc.acceptedTreeRef = ""
-      doc.acceptedTreeHash = ""
-      doc.acceptedStepId = ""
-  var mandate = parsed.node{"mandate_sketch"}.copy()
-  mandate["plan_version"] = %newVersion
-  mandate["change_notes"] = %parsed.node{"change_notes"}.getStr
-  mandate["agents_md_excerpt"] = %ctx.agentsMd
-  mandate["source_ids"] = %ctx.sourceIds
-  mandate["refinement"] = %refinement
-  if implementerReason.len > 0:
-    mandate["implementer_revise_reason"] = %implementerReason
-  let fcR = planFinalCriteria(parsed.node)
-  if fcR.len > 0:
-    var arr = newJArray()
-    for c in fcR: arr.add(%c)
-    mandate["final_criteria"] = arr
-  if doc.mandates.isNil: doc.mandates = newJObject()
-  doc.mandates[mandateKey] = mandate
-  recordUsage(doc, "reviser", result.provider)
-  # Accepted revision clears implementer + exhausted-recovery blocks.
-  doc.revisePlanPending = false
-  doc.revisePlanReason = ""
-  doc.revisePlanStepId = ""
-  doc.revisePlanAtVersion = 0
-  doc.recoveryExhausted = false
-  doc.recoveryExhaustedStepId = ""
-  doc.recoveryExhaustedReason = ""
-  doc.recoveryExhaustedFingerprint = ""
-  doc.blockedReason = ""
-  doc.nextAction = "step"
-  doc.lastVerdict = "plan_v" & $newVersion
-
-  saveProject(store, doc)
-  emitProjectEvent(store, doc.projectId, "project.revise", %*{
-    "plan_version": newVersion,
-    "summary": plan.summary,
-    "refinement": refinement,
-    "implementer_revise_reason": implementerReason,
-    "route": result.provider.route,
-    "proof_kept": keptProof,
-    "proof_dropped": droppedProof
-  })
-
-  let planPath = writeArtifact(req.artifactDir, "plan_v" & $newVersion & ".json", pretty(parsed.node))
-  let manPath = writeArtifact(req.artifactDir, "mandate_v" & $newVersion & ".json", pretty(mandate))
-  result.mandatePath = manPath
-  result.doc = doc
-  result.ok = true
-  result.verdict = "plan_revised"
-  result.message = "plan v" & $newVersion & " persisted"
-  result.report = reportBase("revise", doc)
-  result.report["provider"] = providerToJson(result.provider)
-  result.report["artifacts"] = %*{"plan": planPath, "mandate": manPath}
-  result.report["proof_kept"] = keptProof
-  result.report["proof_dropped"] = droppedProof
-  result.report["provider_calls_this_command"] = %result.providerCallsThisCommand
-  result.report["api_calls_this_command"] = %result.apiCallsThisCommand
-  if result.untested.len > 0:
-    result.report["untested"] = %result.untested
-
-proc projectStep*(req: ProjectRequest): ProjectReport =
+proc projectStep*(store: RunStore; req: ProjectRequest): ProjectReport =
   result.command = "step"
   result.projectId = req.projectId
   result.untested = @[]
-  if req.storePath.len == 0:
+  if store.isNil:
     result.ok = false
     result.verdict = "invalid"
     result.message = "step requires --store"
     return
 
-  let store = openProjectStore(req.storePath)
-  defer: closeProjectStore(store)
   let loaded = loadProject(store, req.projectId)
   if not loaded.ok:
     result.ok = false
@@ -1332,6 +2201,15 @@ proc projectStep*(req: ProjectRequest): ProjectReport =
     result.message = loaded.err
     return
   var doc = loaded.doc
+  if doc.aborted:
+    result.ok = false
+    result.verdict = "aborted"
+    result.message = "project is aborted: " & doc.abortReason
+    result.providerCallsThisCommand = 0
+    result.apiCallsThisCommand = 0
+    result.doc = doc
+    result.report = reportBase("step", doc)
+    return
 
   # Implementer prerequisite: hand back to reviser without a provider call.
   if doc.revisePlanPending:
@@ -1354,21 +2232,26 @@ proc projectStep*(req: ProjectRequest): ProjectReport =
     }
     return
 
-  # Concurrent run held by another live process must not double-spend.
-  let runLease = peekProjectRunLease(store, req.projectId)
-  if runLease.active and runLease.holderPid != getCurrentProcessId():
+  # Concurrent run held by another caller must not double-spend.
+  let runPeek = store.peekLease(runActivationKey(req.projectId))
+  if runPeek.active and (req.runOwnerToken.len == 0 or runPeek.lease.owner != req.runOwnerToken):
     result.ok = false
     result.verdict = "already_running"
     result.message =
-      "project run lease held by pid=" & $runLease.holderPid &
+      "project run lease held by owner=" & runPeek.lease.owner &
       "; no provider call from concurrent step"
+    result.providerCallsThisCommand = 0
+    result.apiCallsThisCommand = 0
     result.doc = doc
     result.report = reportBase("step", doc)
     result.report["provider_calls_this_command"] = %0
     result.report["api_calls_this_command"] = %0
     result.report["already_running"] = %*{
       "kind": "run_lease",
-      "holder_pid": runLease.holderPid,
+      "owner": runPeek.lease.owner,
+      "attempt_id": runPeek.lease.attemptId,
+      "epoch": runPeek.lease.epoch,
+      "expires_at": runPeek.lease.expiresAt,
       "action": "wait_or_status"
     }
     return
@@ -1389,563 +2272,780 @@ proc projectStep*(req: ProjectRequest): ProjectReport =
     result.report = reportBase("step", doc)
     return
 
-  var step = actionable.step
-
-  # Concurrent guard: a live owner waiting on the provider must not be
-  # double-entered by a second `project step` (no silent rebill / no call).
-  if step.status == ssRunning and stepOwnerAlive(step):
+  let ttlMs = if req.stepLeaseTtlMs > 0: req.stepLeaseTtlMs else: defaultStepLeaseTtlMs()
+  let stepKey = stepActivationKey(doc.projectId, doc.currentPlanVersion, actionable.step.id)
+  let ownerToken = makeLeaseOwner("step:" & actionable.step.id)
+  let acq = store.acquire(stepKey, ttlMs, ownerToken)
+  if acq.kind == aqBusy:
     result.ok = false
     result.verdict = "already_running"
     result.message =
-      "step " & step.id & " is already running (owner_pid=" &
-      $providerOwnerPid(step) & "); no provider call"
+      "step " & actionable.step.id & " is already running (owner=" &
+      acq.lease.owner & "); no provider call"
+    result.providerCallsThisCommand = 0
+    result.apiCallsThisCommand = 0
     result.doc = doc
     result.report = reportBase("step", doc)
     result.report["provider_calls_this_command"] = %0
+    result.report["api_calls_this_command"] = %0
     result.report["already_running"] = %*{
-      "step_id": step.id,
-      "owner_pid": providerOwnerPid(step),
-      "provider_attempt_unknown": providerAttemptUnknown(step),
+      "step_id": actionable.step.id,
+      "owner": acq.lease.owner,
+      "attempt_id": acq.lease.attemptId,
+      "epoch": acq.lease.epoch,
+      "expires_at": acq.lease.expiresAt,
+      "provider_attempt_unknown": providerAttemptUnknown(actionable.step),
       "action": "wait_or_status"
     }
     return
 
-  # Stale running (owner dead) → treat as interrupted before explicit retry.
-  if step.status == ssRunning and not stepOwnerAlive(step):
-    for i, s in doc.steps.mpairs:
-      if s.id == step.id:
-        doc.steps[i].status = ssInterrupted
-        step.status = ssInterrupted
-    saveProject(store, doc)
+  var leaseHeld = true
+  var leaseOutcome = aoReleased
+  defer:
+    if leaseHeld:
+      try: store.release(stepKey, acq.lease, leaseOutcome)
+      except CatchableError: discard
 
-  if actionable.kind == "retry" and providerAttemptUnknown(step):
-    ## Explicit retry after interrupt: prior provider outcome stayed unknown —
-    ## do not treat it as a completed billable success; proceed only because
-    ## the user invoked `step` again.
-    discard writeArtifact(req.artifactDir, "provider_unknown_retry.txt",
-      "retrying step " & step.id &
-      " after unknown provider outcome; prior attempt not assumed successful\n")
-
-  if not depsSatisfied(doc, step):
-    result.ok = false
-    result.verdict = "blocked"
-    result.message = "dependencies not satisfied for " & step.id
-    doc.blockedReason = result.message
-    doc.lastVerdict = "blocked"
-    doc.nextAction = "revise"
-    for i, s in doc.steps.mpairs:
-      if s.id == step.id: doc.steps[i].status = ssBlocked
-    saveProject(store, doc)
-    result.doc = doc
-    result.report = reportBase("step", doc)
-    return
-
-  let sourceRoot = sourceRootForStep(doc)
-  # Wire step without formatCsv in the accepted tree → revise, don't invent helpers.
-  if not stepLooksLikeHelper(step) and
-     stepObjectiveImpliesExport(step, 2, 2, doc.objective, true, doc.cwd):
-    let tasksSrc = sourceRoot / "src" / "tasks.nim"
-    if fileExists(tasksSrc) and "formatCsv" notin readFile(tasksSrc):
-      let motif =
-        "formatCsv missing in src/tasks.nim on accepted tree; " &
-        "complete csv helpers before CLI wire"
-      for i, s in doc.steps.mpairs:
-        if s.id == step.id: doc.steps[i].status = ssBlocked
-      doc.revisePlanPending = true
-      doc.revisePlanReason = motif
-      doc.revisePlanStepId = step.id
-      doc.revisePlanAtVersion = doc.currentPlanVersion
-      doc.nextAction = "revise"
-      doc.lastVerdict = "revise_plan_needed"
-      doc.blockedReason = motif
-      saveProject(store, doc)
+  try:
+    # Post-acquire reload & TOCTOU re-validation.
+    let reloaded = loadProject(store, req.projectId)
+    if not reloaded.ok:
       result.ok = false
-      result.verdict = "revise_plan_needed"
-      result.message = motif
+      result.verdict = "missing"
+      result.message = reloaded.err
+      return
+    doc = reloaded.doc
+    if doc.aborted:
+      result.ok = false
+      result.verdict = "aborted"
+      result.message = "project is aborted: " & doc.abortReason
+      result.providerCallsThisCommand = 0
+      result.apiCallsThisCommand = 0
       result.doc = doc
       result.report = reportBase("step", doc)
-      result.report["blocked"] = %*{
-        "kind": "missing_csv_helpers", "step_id": step.id, "message": motif
+      return
+    if doc.revisePlanPending:
+      result.ok = false
+      result.verdict = "revise_plan_needed"
+      result.message = doc.revisePlanReason
+      result.providerCallsThisCommand = 0
+      result.apiCallsThisCommand = 0
+      result.doc = doc
+      result.report = reportBase("step", doc)
+      result.report["provider_calls_this_command"] = %0
+      result.report["api_calls_this_command"] = %0
+      result.report["revise_plan"] = %*{
+        "pending": true,
+        "reason": doc.revisePlanReason,
+        "step_id": doc.revisePlanStepId,
+        "at_version": doc.revisePlanAtVersion,
+        "action": "revise",
+        "action_note": "No provider call; run project revise with the persisted motif."
       }
       return
+    if doc.currentPlanVersion != stepKey.planVersion:
+      result.ok = false
+      result.verdict = "stale_plan_version"
+      result.message = "plan version changed while acquiring step " & actionable.step.id
+      result.doc = doc
+      result.report = reportBase("step", doc)
+      result.report["provider_calls_this_command"] = %0
+      result.report["api_calls_this_command"] = %0
+      return
 
-  let attemptStarted = now().utc.format("yyyy-MM-dd'T'HH:mm:ss'Z'")
-  let ownerPid = getCurrentProcessId()
+    var stepFound = false
+    var step = ProjectStep()
+    for s in doc.steps:
+      if s.id == actionable.step.id:
+        step = s
+        stepFound = true
+        break
+    if not stepFound:
+      result.ok = false
+      result.verdict = "stale_plan_version"
+      result.message = "step " & actionable.step.id & " no longer present in plan"
+      result.doc = doc
+      result.report = reportBase("step", doc)
+      result.report["provider_calls_this_command"] = %0
+      result.report["api_calls_this_command"] = %0
+      return
+    if step.status notin {ssPending, ssRunning, ssInterrupted}:
+      result.ok = false
+      result.verdict = "already_running"
+      result.message = "step " & step.id & " is already " & $step.status & "; no provider call"
+      result.providerCallsThisCommand = 0
+      result.apiCallsThisCommand = 0
+      result.doc = doc
+      result.report = reportBase("step", doc)
+      result.report["provider_calls_this_command"] = %0
+      result.report["api_calls_this_command"] = %0
+      return
 
-  # Mark running + provider_attempt unknown BEFORE the provider call so a
-  # killed process leaves a recoverable interrupted state (not a silent miss).
-  # owner_pid lets resume/step distinguish a live waiter from a dead process.
-  for i, s in doc.steps.mpairs:
-    if s.id == step.id:
-      doc.steps[i].status = ssRunning
-      doc.steps[i].result = %*{
-        "provider_attempt": {
-          "status": "unknown",
-          "started_at": attemptStarted,
-          "route": req.route,
-          "source_tree": sourceRoot,
-          "owner_pid": ownerPid
-        }
-      }
-  doc.nextAction = "step"
-  saveProject(store, doc)
-  emitProjectEvent(store, doc.projectId, "project.step_running", %*{
-    "step_id": step.id,
-    "provider_attempt": "unknown",
-    "owner_pid": ownerPid,
-    "source_tree": sourceRoot
-  })
+    if acq.kind == aqRecovered or step.status == ssRunning or
+       ((actionable.kind == "retry" or step.status == ssInterrupted) and
+        providerAttemptUnknown(step)):
+      ## Explicit retry or lease recovery after interrupt: prior provider outcome stayed unknown —
+      ## do not treat it as a completed billable success.
+      discard writeArtifact(req.artifactDir, "provider_unknown_retry.txt",
+        "retrying step " & step.id &
+        " after unknown provider outcome; prior attempt not assumed successful\n")
 
-  maybePauseForInterruptTest()
+    if not depsSatisfied(doc, step):
+      result.ok = false
+      result.verdict = "blocked"
+      result.message = "dependencies not satisfied for " & step.id
+      doc.blockedReason = result.message
+      doc.lastVerdict = "blocked"
+      doc.nextAction = "revise"
+      for i, s in doc.steps.mpairs:
+        if s.id == step.id: doc.steps[i].status = ssBlocked
+      commitProjectDoc(store, doc, stepKey, acq.lease, doc.currentPlanVersion)
+      leaseOutcome = aoFailed
+      result.doc = doc
+      result.report = reportBase("step", doc)
+      return
 
-  var mandate = doc.mandates{step.mandateKey}
-  if mandate.isNil or mandate.kind != JObject:
-    result.ok = false
-    result.verdict = "blocked"
-    result.message = "mandate missing for step " & step.id & " (no fabricated mandate)"
+    let sourceRoot = sourceRootForStep(doc)
+    let attemptStarted = now().utc.format("yyyy-MM-dd'T'HH:mm:ss'Z'")
+
+    # Mark running + provider_attempt unknown BEFORE the provider call so a
+    # killed process leaves an interrupted/recoverable state (TTL-based, no PID).
     for i, s in doc.steps.mpairs:
       if s.id == step.id:
-        doc.steps[i].status = ssPending
-        doc.steps[i].result = %*{"error": result.message}
-    saveProject(store, doc)
-    result.doc = doc
-    result.report = reportBase("step", doc)
-    return
-  mandate = mandate.copy()
-  mandate["step_id"] = %step.id
-  mandate["step_title"] = %step.title
-  mandate["source_tree"] = %sourceRoot
-  var postArr = newJArray()
-  for c in step.criteria: postArr.add(%c)
-  mandate["postconditions"] = postArr
-  if not mandate.hasKey("stdout_constraint"):
-    let stepRecipe = loadProjectRecipe(doc.cwd)
-    if stepRecipe.verify == "csv_journey":
-      mandate["stdout_constraint"] =
-        %"CSV export must write to stdout (not a file); keep default list intact"
-    else:
-      mandate["stdout_constraint"] = %""
-  if doc.acceptedStepId.len > 0:
-    mandate["prior_accepted_step"] = %doc.acceptedStepId
-    mandate["prior_accepted_tree"] = %doc.acceptedTreeRef
-
-  let manPath = writeArtifact(
-    if req.artifactDir.len > 0: req.artifactDir else: doc.cwd / ".nimfactory",
-    "mandate.json", pretty(mandate))
-  result.mandatePath = manPath
-  emitProjectEvent(store, doc.projectId, "project.mandate", %*{
-    "step_id": step.id,
-    "mandate_key": step.mandateKey,
-    "path": manPath
-  })
-
-  # Context from the accepted tree (or original cwd), not a stale pristine copy.
-  let stdoutConstraint = mandate{"stdout_constraint"}.getStr
-  let ctx = buildImplementContext(
-    sourceRoot, mandate, step.title, step.criteria, stdoutConstraint)
-  result.providerCallsThisCommand = 0
-  result.apiCallsThisCommand = 0
-  let historicalFirst = req.replayFirstPath.len > 0
-  if historicalFirst:
-    result.provider = callFromInject(req.replayFirstPath)
-    result.provider.route = "historical_replay"
-    result.providerCallsThisCommand = 0
-    result.untested.add("first attempt = historical replay (no new bill)")
-  else:
-    result.provider = invokeProjectModel(req, ctx.systemPrompt, ctx.userPrompt)
-    result.providerCallsThisCommand = 1
-    if req.route == "api":
-      result.apiCallsThisCommand = 1
-    if req.route == "inject":
-      result.untested.add("implementer model decision (inject)")
-
-  let attemptStatus =
-    if result.provider.ok: "completed"
-    elif not result.provider.available: "unknown"
-    else: "failed"
-
-  if not result.provider.ok:
-    result.ok = false
-    result.verdict = if not result.provider.available: "api_unavailable" else: "model_failed"
-    result.message = result.provider.message
-    for i, s in doc.steps.mpairs:
-      if s.id == step.id:
-        if attemptStatus == "unknown":
-          doc.steps[i].status = ssInterrupted
-        else:
-          doc.steps[i].status = ssPending
+        doc.steps[i].status = ssRunning
         doc.steps[i].result = %*{
-          "error": result.message,
           "provider_attempt": {
-            "status": attemptStatus,
+            "status": "unknown",
             "started_at": attemptStarted,
-            "route": result.provider.route,
+            "route": req.route,
             "source_tree": sourceRoot,
-            "finished_at": now().utc.format("yyyy-MM-dd'T'HH:mm:ss'Z'")
+            "attempt_id": acq.lease.attemptId,
+            "epoch": acq.lease.epoch,
+            "owner": acq.lease.owner,
+            "expires_at": acq.lease.expiresAt
           }
         }
-    if attemptStatus != "unknown" and not historicalFirst:
-      recordUsage(doc, "implementer", result.provider)
     doc.nextAction = "step"
-    saveProject(store, doc)
+    let latestStepStartDoc = loadProject(store, req.projectId)
+    if latestStepStartDoc.ok:
+      mergeExternalControlState(doc, latestStepStartDoc.doc)
+      if doc.aborted:
+        for i, s in doc.steps.mpairs:
+          if s.id == step.id and s.status == ssRunning:
+            doc.steps[i].status = ssInterrupted
+        leaseOutcome = aoFailed
+        result.ok = false
+        result.verdict = "aborted"
+        result.message = "project is aborted: " & doc.abortReason
+        result.doc = doc
+        result.report = reportBase("step", doc)
+        result.report["provider_calls_this_command"] = %result.providerCallsThisCommand
+        result.report["api_calls_this_command"] = %result.apiCallsThisCommand
+        return
+
+    commitProjectDoc(store, doc, stepKey, acq.lease, doc.currentPlanVersion,
+      "project.step_running", %*{
+        "step_id": step.id,
+        "provider_attempt": "unknown",
+        "attempt_id": acq.lease.attemptId,
+        "epoch": acq.lease.epoch,
+        "owner": acq.lease.owner,
+        "expires_at": acq.lease.expiresAt,
+        "source_tree": sourceRoot
+      })
+
+    maybePauseForInterruptTest()
+
+    var mandate = doc.mandates{step.mandateKey}
+    if mandate.isNil or mandate.kind != JObject:
+      result.ok = false
+      result.verdict = "blocked"
+      result.message = "mandate missing for step " & step.id & " (no fabricated mandate)"
+      for i, s in doc.steps.mpairs:
+        if s.id == step.id:
+          doc.steps[i].status = ssPending
+          doc.steps[i].result = %*{"error": result.message}
+      commitProjectDoc(store, doc, stepKey, acq.lease, doc.currentPlanVersion)
+      leaseOutcome = aoFailed
+      result.doc = doc
+      result.report = reportBase("step", doc)
+      return
+    mandate = mandate.copy()
+    mandate["step_id"] = %step.id
+    mandate["step_title"] = %step.title
+    mandate["source_tree"] = %sourceRoot
+    var postArr = newJArray()
+    for c in step.criteria: postArr.add(%c)
+    mandate["postconditions"] = postArr
+    if not mandate.hasKey("stdout_constraint"):
+      mandate["stdout_constraint"] = %""
+    if doc.acceptedStepId.len > 0:
+      mandate["prior_accepted_step"] = %doc.acceptedStepId
+      mandate["prior_accepted_tree"] = %doc.acceptedTreeRef
+    let stepIntent = buildStepTaskIntent(doc, step, mandate, sourceRoot)
+    mandate["task_intent"] = taskIntentToJson(stepIntent)
+
+    let manPath = writeArtifact(
+      if req.artifactDir.len > 0: req.artifactDir else: doc.cwd / ".nimfactory",
+      "mandate.json", pretty(mandate))
+    result.mandatePath = manPath
+    emitProjectEvent(store, doc.projectId, "project.mandate", %*{
+      "step_id": step.id,
+      "mandate_key": step.mandateKey,
+      "path": manPath
+    })
+
+    # Context from the accepted tree (or original cwd), not a stale pristine copy.
+    let stdoutConstraint = mandate{"stdout_constraint"}.getStr
+    let ctx = buildImplementContext(
+      sourceRoot, mandate, step.title, step.criteria, stdoutConstraint)
+    result.providerCallsThisCommand = 0
+    result.apiCallsThisCommand = 0
+    let historicalFirst = req.replayFirstPath.len > 0
+    if historicalFirst:
+      let rawReplay =
+        if fileExists(req.replayFirstPath): readFile(req.replayFirstPath) else: ""
+      result.provider = ProviderCallResult(
+        ok: rawReplay.len > 0,
+        available: true,
+        route: "historical_replay",
+        providerKind: "historical_replay",
+        model: "historical_replay",
+        rawText: rawReplay,
+        status: (if rawReplay.len > 0: "rsCompleted" else: "failed"),
+        message: (if rawReplay.len > 0: "historical replay" else: "empty replay file"),
+        costKnown: true,
+        costMicroUsd: "0",
+        accountingKind: "reported",
+        costNote: "historical replay"
+      )
+      result.providerCallsThisCommand = 0
+      result.untested.add("first attempt = historical replay (no new bill)")
+    else:
+      if not store.heartbeat(stepKey, acq.lease, ttlMs):
+        leaseHeld = false
+        result.ok = false
+        result.verdict = "lease_conflict"
+        result.message = "step lease expired or fenced before provider call"
+        result.providerCallsThisCommand = 0
+        result.apiCallsThisCommand = 0
+        result.doc = doc
+        result.report = reportBase("step", doc)
+        result.report["lease_conflict"] = %true
+        result.report["provider_calls_this_command"] = %0
+        result.report["api_calls_this_command"] = %0
+        return
+      result.provider = invokeProjectModel(req, ctx.systemPrompt, ctx.userPrompt)
+      result.providerCallsThisCommand = 1
+      if req.route == "api":
+        result.apiCallsThisCommand = 1
+      maybePauseAfterProviderForTest()
+
+    # Fence post-provider before mutating any worktree/artifacts/verdicts;
+    # if expired or stolen, commitProjectDoc logs lease.stale_rejected & raises fecLeaseConflict.
+    if not store.heartbeat(stepKey, acq.lease, ttlMs):
+      commitProjectDoc(store, doc, stepKey, acq.lease, doc.currentPlanVersion)
+      return
+
+    let attemptStatus =
+      if result.provider.ok: "completed"
+      elif not result.provider.available: "unknown"
+      else: "failed"
+
+    if not result.provider.ok:
+      result.ok = false
+      result.verdict = if not result.provider.available: "api_unavailable" else: "model_failed"
+      result.message = result.provider.message
+      for i, s in doc.steps.mpairs:
+        if s.id == step.id:
+          if attemptStatus == "unknown":
+            doc.steps[i].status = ssInterrupted
+          else:
+            doc.steps[i].status = ssPending
+          doc.steps[i].result = %*{
+            "error": result.message,
+            "provider_attempt": {
+              "status": attemptStatus,
+              "started_at": attemptStarted,
+              "route": result.provider.route,
+              "source_tree": sourceRoot,
+              "attempt_id": acq.lease.attemptId,
+              "epoch": acq.lease.epoch,
+              "owner": acq.lease.owner,
+              "finished_at": now().utc.format("yyyy-MM-dd'T'HH:mm:ss'Z'")
+            }
+          }
+      if not historicalFirst:
+        recordUsage(doc, "implementer", result.provider)
+      doc.nextAction = "step"
+      commitProjectDoc(store, doc, stepKey, acq.lease, doc.currentPlanVersion)
+      leaseOutcome = if attemptStatus == "unknown": aoUnknown else: aoFailed
+      result.doc = doc
+      result.report = reportBase("step", doc)
+      result.report["provider"] = providerToJson(result.provider)
+      result.report["provider_attempt_status"] = %attemptStatus
+      result.report["provider_calls_this_command"] = %result.providerCallsThisCommand
+      result.report["api_calls_this_command"] = %result.apiCallsThisCommand
+      return
+
+    if not historicalFirst:
+      recordUsage(doc, "implementer", result.provider)
+
+    # --- Plan↔exec contract gates (before any write) ---
+    var rawText = result.provider.rawText
+    var decision = FixDecision()
+    var usedRecovery = false
+    var recoveryRound = 0  # at most one
+    var readable = ""
+
+    template refuseNow(refuseCode, verdictText, messageText: string; applyNode: JsonNode) =
+      finishStepRefuse(result, doc, store, req, stepKey, acq.lease,
+                       step.id, sourceRoot, attemptStarted,
+                       refuseCode, verdictText, messageText, applyNode)
+      leaseOutcome = aoFailed
+
+    template tryRecovery(reason, finding, priorTarget, priorDecision,
+                         rawFaithful: string): bool =
+      block recoveryBlock:
+        if not store.heartbeat(stepKey, acq.lease, ttlMs):
+          commitProjectDoc(store, doc, stepKey, acq.lease, doc.currentPlanVersion)
+          false
+        else:
+          runOneRecoveryTurn(result, doc, req, sourceRoot, mandate, step.title,
+                             reason, finding, priorTarget, priorDecision, rawFaithful,
+                             recoveryRound, rawText, usedRecovery)
+
+    proc gateSignals(raw: string): tuple[reviseHit: bool; reviseDecision: string;
+                                         cannotHit: bool; cannotDecision: string] =
+      let r = parseRevisePlan(raw)
+      let c = parseCannotFix(raw)
+      var revHit = r.hit
+      var revDec = r.decision
+      if not revHit:
+        try:
+          let node = parseJson(extractJsonObject(raw))
+          if node.kind == JObject:
+            let sch = node{"schema"}.getStr(node{"schema_version"}.getStr(""))
+            if sch == RevisionProposalSchema or
+               (node.hasKey("plan_delta") and node.hasKey("revision_id")):
+              revHit = true
+              revDec = node{"motivation"}.getStr(
+                node{"change_notes"}.getStr(node{"summary"}.getStr("revision_proposal")))
+        except CatchableError:
+          discard
+      (revHit, revDec, c.hit, c.decision)
+
+    block applyGate:
+      # 1) Explicit plan revision / cannot_fix (no write).
+      let sig0 = gateSignals(rawText)
+      if sig0.reviseHit:
+        refuseNow("revise_plan", "revise_plan_needed", sig0.reviseDecision,
+          %*{"ok": false, "refuse_code": "revise_plan", "message": sig0.reviseDecision,
+             "wrote": false})
+        return
+      if sig0.cannotHit:
+        refuseNow("cannot_fix", "model_cannot_fix", sig0.cannotDecision,
+          %*{"ok": false, "refuse_code": "cannot_fix", "message": sig0.cannotDecision,
+             "wrote": false})
+        return
+
+      # 2) Read-only diagnosis against current tree (faithful raw, no write).
+      #    Unreadable JSON (parse_error) must enter bounded recovery — not skip it.
+      var diag = diagnoseRawAgainstTree(sourceRoot, rawText)
+      if not diag.needsRefuse:
+        if isChangeSetJson(rawText):
+          try:
+            let csNode = parseJson(extractJsonObject(rawText))
+            discard normalizeProposalInput(csNode, step.id)
+          except CatchableError as e:
+            diag.needsRefuse = true
+            diag.refuseCode =
+              if ".." in e.msg or "unsafe" in e.msg: "unsafe_target"
+              else: "parse_error"
+            diag.finding =
+              "ChangeSetProposal refused before write: " & e.msg & "\n" & diag.finding
+        else:
+          let probe = parseFixDecision(rawText)
+          if not probe.parseOk:
+            diag.needsRefuse = true
+            diag.refuseCode =
+              if probe.refuseCode.len > 0: probe.refuseCode else: "parse_error"
+            diag.finding =
+              "Parse refused before write: " & probe.parseError & "\n" &
+              "Prefer insertBefore/insertAfter on a unique anchor, or strict JSON.\n" &
+              diag.finding
+      if diag.needsRefuse:
+        let reason =
+          if diag.refuseCode.len > 0: diag.refuseCode else: "apply_refused"
+        let priorTarget = if diag.targets.len > 0: diag.targets[0] else: ""
+        result.apply.ok = false
+        result.apply.refuseCode = reason
+        result.apply.message = reason & "; diagnosed without write"
+        result.apply.editDetails = diag.targets
+        if tryRecovery(reason, diag.finding, priorTarget, reason, diag.rawFaithful):
+          let sig1 = gateSignals(rawText)
+          if sig1.reviseHit:
+            refuseNow("revise_plan", "revise_plan_needed", sig1.reviseDecision,
+              %*{"ok": false, "refuse_code": "revise_plan", "message": sig1.reviseDecision,
+                 "wrote": false, "prior_refuse": reason})
+            return
+          if sig1.cannotHit:
+            refuseNow("cannot_fix", "model_cannot_fix", sig1.cannotDecision,
+              %*{"ok": false, "refuse_code": "cannot_fix", "message": sig1.cannotDecision,
+                 "wrote": false, "prior_refuse": reason})
+            return
+          let diag2 = diagnoseRawAgainstTree(sourceRoot, rawText)
+          if diag2.needsRefuse:
+            refuseNow(diag2.refuseCode,
+              if diag2.refuseCode == "multi_proposal": "multi_proposal_refused"
+              else: "apply_failed",
+              "recovery still refused (" & diag2.refuseCode & "); no write",
+              %*{"ok": false, "refuse_code": diag2.refuseCode, "wrote": false,
+                 "targets": diag2.targets, "recovery_exhausted": true,
+                 "prior_refuse": reason})
+            return
+          # Unique anchors after recovery — fall through to apply.
+        else:
+          let verdict =
+            if reason == "multi_proposal": "multi_proposal_refused"
+            elif reason == "revise_plan": "revise_plan_needed"
+            else: "apply_failed"
+          refuseNow(reason, verdict, result.apply.message,
+            %*{"ok": false, "refuse_code": reason, "wrote": false,
+               "targets": diag.targets, "message": result.apply.message})
+          return
+
+      let appliedProp = applyStepProposal(
+        sourceRoot, req.worktree, rawText, step.id, req.worktreeIsParent)
+      decision = appliedProp.decision
+      result.apply = appliedProp.apply
+      if not result.apply.ok:
+        # Diagnosis should have caught anchors; residual refuse after write attempt.
+        refuseNow(result.apply.refuseCode, "apply_failed",
+          result.apply.message, applyToJson(result.apply))
+        return
+
+    # Applied successfully (first or recovery).
+    doc.worktree = result.apply.worktree
+    readable = buildReadableMultiDiff(
+      sourceRoot, result.apply.worktree,
+      result.apply.changedFiles, result.apply.targetFile)
+    doc.lastDiff = readable
+    discard writeArtifact(req.artifactDir, "last_diff.txt", readable & "\n" &
+                          "before_hash=" & result.apply.beforeHash &
+                          " after_hash=" & result.apply.afterHash & "\n" &
+                          "source_tree=" & sourceRoot & "\n" &
+                          "via_recovery=" & $usedRecovery & "\n")
+
+    let recipe = tryLoadProjectRecipe(doc.cwd)
+    var otherPending = 0
+    for s in doc.steps:
+      if s.id != step.id and s.status in {ssPending, ssInterrupted, ssRunning, ssBlocked}:
+        inc otherPending
+    let finalStep = otherPending == 0
+    let stepCriteria = if step.criteria.len > 0: step.criteria
+                       else: inferStepCriteria(step, 1, if finalStep: 1 else: 2, doc.cwd, doc.objective)
+    result.verify = verifyStepCriteria(
+      recipe, result.apply.worktree, doc.cwd, stepCriteria, finalStep = finalStep,
+      runner = req.checkRunner, artifactStore = req.artifactStore)
+    if result.verify.ok:
+      enforceNonCommentDiff(result.verify, sourceRoot, result.apply.worktree,
+        result.apply.changedFiles, result.apply.targetFile, req.artifactStore)
+
+    var usedCompileRepair = false
+    var compileRepairRound = 0
+
+    if result.verify.ok:
+      discard
+    else:
+      # Post-compile repair: ONLY for build/compile failures (never test-assertion tracebacks).
+      let vclass = classifyVerifyFailure(
+        result.verify, result.apply.worktree, result.apply.targetFile)
+      let loc = vclass.loc
+      if vclass.isBuildFailure and loc.hit and compileRepairRound < 1 and canCompileRepair(req):
+        if not store.heartbeat(stepKey, acq.lease, ttlMs):
+          commitProjectDoc(store, doc, stepKey, acq.lease, doc.currentPlanVersion)
+          return
+        inc compileRepairRound
+        result.repairTriggered = true
+        result.repairReason = "compile_failed"
+        let rejectedCandidate =
+          if decision.exactProposalJson.len > 0: decision.exactProposalJson
+          else: rawText
+        let repairCtx = buildCompileRepairContext(
+          result.apply.worktree, mandate, step.title,
+          rejectedCandidate, readable, loc.finding)
+        result.repairProvider = invokeCompileRepair(
+          req, repairCtx.systemPrompt, repairCtx.userPrompt)
+        result.repairAttempted = true
+        inc result.providerCallsThisCommand
+        if result.repairProvider.route == "api":
+          inc result.apiCallsThisCommand
+          recordUsage(doc, "implementer_compile_repair", result.repairProvider)
+        if result.repairProvider.ok:
+          let sigR = gateSignals(result.repairProvider.rawText)
+          if sigR.reviseHit:
+            doc.revisePlanPending = true
+            doc.revisePlanReason = sigR.reviseDecision
+            doc.revisePlanStepId = step.id
+            doc.revisePlanAtVersion = doc.currentPlanVersion
+            doc.nextAction = "revise"
+            doc.lastVerdict = "revise_plan_needed"
+            for i, s in doc.steps.mpairs:
+              if s.id == step.id:
+                doc.steps[i].status = ssPending
+                doc.steps[i].result = %*{
+                  "verify": verifyToJson(result.verify),
+                  "apply": applyToJson(result.apply),
+                  "readable_diff": readable,
+                  "compile_diagnosis": loc.finding,
+                  "repair_revise_plan": sigR.reviseDecision,
+                  "provider_attempt": {
+                    "status": "completed",
+                    "started_at": attemptStarted,
+                    "route": result.provider.route,
+                    "attempt_id": acq.lease.attemptId,
+                    "epoch": acq.lease.epoch,
+                    "owner": acq.lease.owner
+                  }
+                }
+            commitProjectDoc(store, doc, stepKey, acq.lease, doc.currentPlanVersion)
+            leaseOutcome = aoFailed
+            result.ok = false
+            result.verdict = "revise_plan_needed"
+            result.message = sigR.reviseDecision
+            result.doc = doc
+            result.report = reportBase("step", doc)
+            result.report["provider"] = providerToJson(result.provider)
+            result.report["repair_provider"] = providerToJson(result.repairProvider)
+            result.report["verify"] = verifyToJson(result.verify)
+            result.report["compile_diagnosis"] = %loc.finding
+            result.report["readable_diff"] = %readable
+            result.report["rejected_candidate"] = %rejectedCandidate
+            result.report["repair_triggered"] = %true
+            result.report["repair_attempted"] = %true
+            result.report["provider_calls_this_command"] = %result.providerCallsThisCommand
+            result.report["api_calls_this_command"] = %result.apiCallsThisCommand
+            return
+          let repairWt =
+            if req.worktreeIsParent or req.worktree.len == 0: req.worktree
+            else: req.worktree & "_repair"
+          # Repair edits the rejected candidate tree (not pristine source).
+          let repairedProp = applyStepProposal(
+            result.apply.worktree, repairWt, result.repairProvider.rawText,
+            step.id, req.worktreeIsParent)
+          let repaired = repairedProp.apply
+          if repaired.ok:
+            usedCompileRepair = true
+            result.apply = repaired
+            doc.worktree = repaired.worktree
+            readable = buildReadableMultiDiff(
+              sourceRoot, repaired.worktree,
+              repaired.changedFiles, repaired.targetFile)
+            doc.lastDiff = readable
+            result.verify = verifyStepCriteria(
+              recipe, repaired.worktree, doc.cwd, stepCriteria,
+              finalStep = finalStep,
+              runner = req.checkRunner, artifactStore = req.artifactStore)
+            if result.verify.ok:
+              enforceNonCommentDiff(result.verify, sourceRoot, repaired.worktree,
+                repaired.changedFiles, repaired.targetFile, req.artifactStore)
+            discard writeArtifact(req.artifactDir, "compile_repair_diff.txt",
+              readable & "\n" & loc.finding & "\n")
+
+    if not store.heartbeat(stepKey, acq.lease, ttlMs):
+      commitProjectDoc(store, doc, stepKey, acq.lease, doc.currentPlanVersion)
+      return
+
+    if result.verify.ok:
+      let snap = snapshotAcceptedTree(req.artifactDir, step.id, result.apply.worktree)
+      let snapTreeId = treeId("tree-sha256-" & snap.hash)
+      result.verify.treeId = snapTreeId
+      recordVerifyVerdicts(store, doc.projectId, snapTreeId, result.verify.checkResults)
+      doc.acceptedTreeRef = snap.path
+      doc.acceptedTreeHash = snap.hash
+      doc.acceptedStepId = step.id
+      let diffPath = writeArtifact(req.artifactDir, "accepted_diff_" & step.id & ".txt", readable)
+      for i, s in doc.steps.mpairs:
+        if s.id == step.id:
+          doc.steps[i].status = ssDone
+          doc.steps[i].criteria = stepCriteria
+          doc.steps[i].result = %*{
+            "verify": verifyToJson(result.verify),
+            "apply": applyToJson(result.apply),
+            "criteria": stepCriteria,
+            "accepted_tree_ref": snap.path,
+            "accepted_tree_hash": snap.hash,
+            "accepted_diff_path": diffPath,
+            "readable_diff": readable,
+            "source_tree": sourceRoot,
+            "via_recovery": usedRecovery,
+            "via_compile_repair": usedCompileRepair,
+            "recovery_reason": result.recoveryReason,
+            "provider_attempt": {
+              "status": "completed",
+              "started_at": attemptStarted,
+              "route": result.provider.route,
+              "source_tree": sourceRoot,
+              "attempt_id": acq.lease.attemptId,
+              "epoch": acq.lease.epoch,
+              "owner": acq.lease.owner
+            }
+          }
+      doc.lastVerdict = "step_pass"
+      let more = nextPendingStep(doc)
+      doc.nextAction =
+        if more.found: "step"
+        elif incompletePlanReason(doc).len > 0: "revise"
+        else: "verify_done"
+      doc.blockedReason = ""
+      doc.recoveryExhausted = false
+      doc.recoveryExhaustedStepId = ""
+      doc.recoveryExhaustedReason = ""
+      doc.recoveryExhaustedFingerprint = ""
+      doc.reflectionAttempts = 0
+      doc.identicalReviseCount = 0
+      doc.lastRevisionFingerprint = ""
+      result.ok = true
+      result.verdict = "pass"
+      result.message = result.verify.message
+      leaseOutcome = aoSucceeded
+    else:
+      if ($result.verify.treeId).len > 0:
+        recordVerifyVerdicts(store, doc.projectId, result.verify.treeId, result.verify.checkResults)
+      let vclassAfter = classifyVerifyFailure(
+        result.verify, result.apply.worktree, result.apply.targetFile)
+      let loc = vclassAfter.loc
+      for i, s in doc.steps.mpairs:
+        if s.id == step.id:
+          doc.steps[i].status = ssPending
+          doc.steps[i].result = %*{
+            "verify": verifyToJson(result.verify),
+            "apply": applyToJson(result.apply),
+            "readable_diff": readable,
+            "source_tree": sourceRoot,
+            "via_recovery": usedRecovery,
+            "via_compile_repair": usedCompileRepair,
+            "compile_diagnosis": loc.finding,
+            "provider_attempt": {
+              "status": "completed",
+              "started_at": attemptStarted,
+              "route": result.provider.route,
+              "source_tree": sourceRoot,
+              "attempt_id": acq.lease.attemptId,
+              "epoch": acq.lease.epoch,
+              "owner": acq.lease.owner
+            }
+          }
+      # Motivated revise: compile still broken after repair, OR test check failed with diagnostics.
+      if (vclassAfter.isBuildFailure and (result.repairAttempted or not canCompileRepair(req))) or
+         vclassAfter.isTestFailure:
+        doc.revisePlanPending = true
+        doc.revisePlanReason =
+          if vclassAfter.isTestFailure:
+            "verification failed on step " & step.id & ": " & result.verify.message
+          else:
+            "compile failed on step " & step.id & ": " & loc.message &
+            "; change how the blockage is treated (prefer insertLine* / different split)"
+        doc.revisePlanStepId = step.id
+        doc.revisePlanAtVersion = doc.currentPlanVersion
+        doc.nextAction = "revise"
+      else:
+        doc.nextAction = "step"
+      doc.lastVerdict = "verify_failed"
+      doc.blockedReason = result.verify.message
+      result.ok = false
+      result.verdict = "verify_failed"
+      result.message = result.verify.message
+      leaseOutcome = aoFailed
+
+    let latestStepDoc = loadProject(store, req.projectId)
+    if latestStepDoc.ok:
+      mergeExternalControlState(doc, latestStepDoc.doc)
+      if doc.aborted:
+        for i, s in doc.steps.mpairs:
+          if s.id == step.id and s.status == ssRunning:
+            doc.steps[i].status = ssInterrupted
+        leaseOutcome = aoFailed
+        result.ok = false
+        result.verdict = "aborted"
+        result.message = "project is aborted: " & doc.abortReason
+        result.doc = doc
+        result.report = reportBase("step", doc)
+        result.report["provider_calls_this_command"] = %result.providerCallsThisCommand
+        result.report["api_calls_this_command"] = %result.apiCallsThisCommand
+        return
+
+    commitProjectDoc(store, doc, stepKey, acq.lease, doc.currentPlanVersion,
+      "project.step", %*{
+        "step_id": step.id,
+        "verdict": result.verdict,
+        "worktree": doc.worktree,
+        "accepted_tree_ref": doc.acceptedTreeRef,
+        "accepted_tree_hash": doc.acceptedTreeHash,
+        "via_recovery": usedRecovery,
+        "via_compile_repair": usedCompileRepair,
+        "verify": verifyToJson(result.verify)
+      })
+    discard writeArtifact(req.artifactDir, "verify.json", pretty(verifyToJson(result.verify)))
+
     result.doc = doc
     result.report = reportBase("step", doc)
     result.report["provider"] = providerToJson(result.provider)
-    result.report["provider_attempt_status"] = %attemptStatus
+    result.report["apply"] = applyToJson(result.apply)
+    result.report["verify"] = verifyToJson(result.verify)
+    result.report["mandate_path"] = %manPath
+    result.report["source_tree"] = %sourceRoot
+    result.report["readable_diff"] = %readable
+    result.report["via_recovery"] = %usedRecovery
+    result.report["via_compile_repair"] = %usedCompileRepair
+    result.report["recovery_triggered"] = %result.recoveryTriggered
+    result.report["recovery_attempted"] = %result.recoveryAttempted
+    result.report["recovery_reason"] = %result.recoveryReason
+    result.report["repair_triggered"] = %result.repairTriggered
+    result.report["repair_attempted"] = %result.repairAttempted
+    result.report["repair_reason"] = %result.repairReason
     result.report["provider_calls_this_command"] = %result.providerCallsThisCommand
     result.report["api_calls_this_command"] = %result.apiCallsThisCommand
-    return
-
-  if not historicalFirst:
-    recordUsage(doc, "implementer", result.provider)
-
-  # --- Plan↔exec contract gates (before any write) ---
-  var rawText = result.provider.rawText
-  var decision = FixDecision()
-  var usedRecovery = false
-  var recoveryRound = 0  # at most one
-  var readable = ""
-
-  template refuseNow(refuseCode, verdictText, messageText: string; applyNode: JsonNode) =
-    finishStepRefuse(result, doc, store, req, step.id, sourceRoot, attemptStarted,
-                     refuseCode, verdictText, messageText, applyNode)
-
-  template tryRecovery(reason, finding, priorTarget, priorDecision,
-                       rawFaithful: string): bool =
-    runOneRecoveryTurn(result, doc, req, sourceRoot, mandate, step.title,
-                       reason, finding, priorTarget, priorDecision, rawFaithful,
-                       recoveryRound, rawText, usedRecovery)
-
-  proc gateSignals(raw: string): tuple[reviseHit: bool; reviseDecision: string;
-                                       cannotHit: bool; cannotDecision: string] =
-    let r = parseRevisePlan(raw)
-    let c = parseCannotFix(raw)
-    (r.hit, r.decision, c.hit, c.decision)
-
-  block applyGate:
-    # 1) Explicit plan revision / cannot_fix (no write).
-    let sig0 = gateSignals(rawText)
-    if sig0.reviseHit:
-      refuseNow("revise_plan", "revise_plan_needed", sig0.reviseDecision,
-        %*{"ok": false, "refuse_code": "revise_plan", "message": sig0.reviseDecision,
-           "wrote": false})
-      return
-    if sig0.cannotHit:
-      refuseNow("cannot_fix", "model_cannot_fix", sig0.cannotDecision,
-        %*{"ok": false, "refuse_code": "cannot_fix", "message": sig0.cannotDecision,
-           "wrote": false})
-      return
-
-    # 2) Read-only diagnosis against current tree (faithful raw, no write).
-    #    Unreadable JSON (parse_error) must enter bounded recovery — not skip it.
-    var diag = diagnoseRawAgainstTree(sourceRoot, rawText)
-    if not diag.needsRefuse:
-      let probe = parseFixDecision(rawText)
-      if not probe.parseOk:
-        diag.needsRefuse = true
-        diag.refuseCode =
-          if probe.refuseCode.len > 0: probe.refuseCode else: "parse_error"
-        diag.finding =
-          "Parse refused before write: " & probe.parseError & "\n" &
-          "Prefer insertBefore/insertAfter on a unique anchor, or strict JSON.\n" &
-          diag.finding
-    if diag.needsRefuse:
-      let reason =
-        if diag.refuseCode.len > 0: diag.refuseCode else: "apply_refused"
-      let priorTarget = if diag.targets.len > 0: diag.targets[0] else: ""
-      result.apply.ok = false
-      result.apply.refuseCode = reason
-      result.apply.message = reason & "; diagnosed without write"
-      result.apply.editDetails = diag.targets
-      if tryRecovery(reason, diag.finding, priorTarget, reason, diag.rawFaithful):
-        let sig1 = gateSignals(rawText)
-        if sig1.reviseHit:
-          refuseNow("revise_plan", "revise_plan_needed", sig1.reviseDecision,
-            %*{"ok": false, "refuse_code": "revise_plan", "message": sig1.reviseDecision,
-               "wrote": false, "prior_refuse": reason})
-          return
-        if sig1.cannotHit:
-          refuseNow("cannot_fix", "model_cannot_fix", sig1.cannotDecision,
-            %*{"ok": false, "refuse_code": "cannot_fix", "message": sig1.cannotDecision,
-               "wrote": false, "prior_refuse": reason})
-          return
-        let diag2 = diagnoseRawAgainstTree(sourceRoot, rawText)
-        if diag2.needsRefuse:
-          refuseNow(diag2.refuseCode,
-            if diag2.refuseCode == "multi_proposal": "multi_proposal_refused"
-            else: "apply_failed",
-            "recovery still refused (" & diag2.refuseCode & "); no write",
-            %*{"ok": false, "refuse_code": diag2.refuseCode, "wrote": false,
-               "targets": diag2.targets, "recovery_exhausted": true,
-               "prior_refuse": reason})
-          return
-        # Unique anchors after recovery — fall through to apply.
+    if result.recoveryAttempted:
+      result.report["recovery_provider"] = providerToJson(result.recoveryProvider)
+    if result.repairAttempted:
+      result.report["repair_provider"] = providerToJson(result.repairProvider)
+    if req.historicalProvenance.len > 0:
+      result.report["historical_provenance"] = %req.historicalProvenance
+    if result.untested.len > 0:
+      result.report["untested"] = %result.untested
+  except FactoryError as e:
+    if e.code in {fecLeaseConflict, fecPlanVersionConflict}:
+      if e.code == fecLeaseConflict:
+        leaseHeld = false
       else:
-        let verdict =
-          if reason == "multi_proposal": "multi_proposal_refused"
-          elif reason == "revise_plan": "revise_plan_needed"
-          else: "apply_failed"
-        refuseNow(reason, verdict, result.apply.message,
-          %*{"ok": false, "refuse_code": reason, "wrote": false,
-             "targets": diag.targets, "message": result.apply.message})
-        return
-
-    decision = parseFixDecision(rawText)
-    result.apply = applyDecision(sourceRoot, req.worktree, decision, req.worktreeIsParent)
-    if not result.apply.ok:
-      # Diagnosis should have caught anchors; residual refuse after write attempt.
-      refuseNow(result.apply.refuseCode, "apply_failed",
-        result.apply.message, applyToJson(result.apply))
+        leaseOutcome = aoFailed
+      result.ok = false
+      result.verdict =
+        if e.code == fecLeaseConflict: "lease_conflict"
+        else: "stale_plan_version"
+      result.message = e.msg
+      result.doc = doc
+      result.report = reportBase("step", doc)
+      result.report["lease_conflict"] = %(e.code == fecLeaseConflict)
+      result.report["provider_calls_this_command"] = %result.providerCallsThisCommand
+      result.report["api_calls_this_command"] = %result.apiCallsThisCommand
       return
+    leaseOutcome = aoUnknown
+    raise
+  except CatchableError:
+    leaseOutcome = aoUnknown
+    raise
 
-  # Applied successfully (first or recovery).
-  doc.worktree = result.apply.worktree
-  readable = buildReadableDiff(sourceRoot, result.apply.worktree, result.apply.targetFile)
-  doc.lastDiff = readable
-  discard writeArtifact(req.artifactDir, "last_diff.txt", readable & "\n" &
-                        "before_hash=" & result.apply.beforeHash &
-                        " after_hash=" & result.apply.afterHash & "\n" &
-                        "source_tree=" & sourceRoot & "\n" &
-                        "via_recovery=" & $usedRecovery & "\n")
-
-  let recipe = loadProjectRecipe(doc.cwd)
-  # Criteria attached to the step drive the oracle (export_command ⇒ CSV check).
-  var otherPending = 0
-  for s in doc.steps:
-    if s.id != step.id and s.status in {ssPending, ssInterrupted, ssRunning, ssBlocked}:
-      inc otherPending
-  let finalStep = otherPending == 0
-  let stepCriteria = if step.criteria.len > 0: step.criteria
-                     else: inferStepCriteria(step, 1, if finalStep: 1 else: 2)
-  result.verify = verifyStepCriteria(
-    recipe, result.apply.worktree, doc.cwd, stepCriteria, finalStep = finalStep)
-
-  var usedCompileRepair = false
-  var compileRepairRound = 0
-
-  if result.verify.ok:
-    discard
-  else:
-    # Post-compile repair: rejected candidate + diff + localized diagnosis.
-    let compileOut =
-      if result.verify.details.isNil: ""
-      else: result.verify.details{"compile_out"}.getStr
-    let loc = localizeCompileDiagnosis(
-      compileOut, result.apply.worktree, result.apply.targetFile)
-    if loc.hit and compileRepairRound < 1 and canCompileRepair(req):
-      inc compileRepairRound
-      result.repairTriggered = true
-      result.repairReason = "compile_failed"
-      let rejectedCandidate =
-        if decision.exactProposalJson.len > 0: decision.exactProposalJson
-        else: rawText
-      let repairCtx = buildCompileRepairContext(
-        result.apply.worktree, mandate, step.title,
-        rejectedCandidate, readable, loc.finding)
-      result.repairProvider = invokeCompileRepair(
-        req, repairCtx.systemPrompt, repairCtx.userPrompt)
-      result.repairAttempted = true
-      inc result.providerCallsThisCommand
-      if result.repairProvider.route == "api":
-        inc result.apiCallsThisCommand
-        recordUsage(doc, "implementer_compile_repair", result.repairProvider)
-      else:
-        result.untested.add("compile repair via inject")
-      if result.repairProvider.ok:
-        let sigR = gateSignals(result.repairProvider.rawText)
-        if sigR.reviseHit:
-          doc.revisePlanPending = true
-          doc.revisePlanReason = sigR.reviseDecision
-          doc.revisePlanStepId = step.id
-          doc.revisePlanAtVersion = doc.currentPlanVersion
-          doc.nextAction = "revise"
-          doc.lastVerdict = "revise_plan_needed"
-          for i, s in doc.steps.mpairs:
-            if s.id == step.id:
-              doc.steps[i].status = ssPending
-              doc.steps[i].result = %*{
-                "verify": verifyToJson(result.verify),
-                "apply": applyToJson(result.apply),
-                "readable_diff": readable,
-                "compile_diagnosis": loc.finding,
-                "repair_revise_plan": sigR.reviseDecision,
-                "provider_attempt": {
-                  "status": "completed",
-                  "started_at": attemptStarted,
-                  "route": result.provider.route
-                }
-              }
-          saveProject(store, doc)
-          result.ok = false
-          result.verdict = "revise_plan_needed"
-          result.message = sigR.reviseDecision
-          result.doc = doc
-          result.report = reportBase("step", doc)
-          result.report["provider"] = providerToJson(result.provider)
-          result.report["repair_provider"] = providerToJson(result.repairProvider)
-          result.report["verify"] = verifyToJson(result.verify)
-          result.report["compile_diagnosis"] = %loc.finding
-          result.report["readable_diff"] = %readable
-          result.report["rejected_candidate"] = %rejectedCandidate
-          result.report["repair_triggered"] = %true
-          result.report["repair_attempted"] = %true
-          result.report["provider_calls_this_command"] = %result.providerCallsThisCommand
-          result.report["api_calls_this_command"] = %result.apiCallsThisCommand
-          return
-        let repairDec = parseFixDecision(result.repairProvider.rawText)
-        let repairWt =
-          if req.worktreeIsParent or req.worktree.len == 0: req.worktree
-          else: req.worktree & "_repair"
-        # Repair edits the rejected candidate tree (not pristine source).
-        let repaired = applyDecision(result.apply.worktree, repairWt, repairDec,
-                                     req.worktreeIsParent)
-        if repaired.ok:
-          usedCompileRepair = true
-          result.apply = repaired
-          doc.worktree = repaired.worktree
-          readable = buildReadableDiff(
-            sourceRoot, repaired.worktree, repaired.targetFile)
-          doc.lastDiff = readable
-          result.verify = verifyStepCriteria(
-            recipe, repaired.worktree, doc.cwd, stepCriteria,
-            finalStep = finalStep)
-          discard writeArtifact(req.artifactDir, "compile_repair_diff.txt",
-            readable & "\n" & loc.finding & "\n")
-
-  if result.verify.ok:
-    let snap = snapshotAcceptedTree(req.artifactDir, step.id, result.apply.worktree)
-    doc.acceptedTreeRef = snap.path
-    doc.acceptedTreeHash = snap.hash
-    doc.acceptedStepId = step.id
-    let diffPath = writeArtifact(req.artifactDir, "accepted_diff_" & step.id & ".txt", readable)
-    for i, s in doc.steps.mpairs:
-      if s.id == step.id:
-        doc.steps[i].status = ssDone
-        doc.steps[i].criteria = stepCriteria
-        doc.steps[i].result = %*{
-          "verify": verifyToJson(result.verify),
-          "apply": applyToJson(result.apply),
-          "criteria": stepCriteria,
-          "accepted_tree_ref": snap.path,
-          "accepted_tree_hash": snap.hash,
-          "accepted_diff_path": diffPath,
-          "readable_diff": readable,
-          "source_tree": sourceRoot,
-          "via_recovery": usedRecovery,
-          "via_compile_repair": usedCompileRepair,
-          "recovery_reason": result.recoveryReason,
-          "provider_attempt": {
-            "status": "completed",
-            "started_at": attemptStarted,
-            "route": result.provider.route,
-            "source_tree": sourceRoot
-          }
-        }
-    doc.lastVerdict = "step_pass"
-    let more = nextPendingStep(doc)
-    doc.nextAction =
-      if more.found: "step"
-      elif incompletePlanReason(doc).len > 0: "revise"
-      else: "done"
-    doc.blockedReason = ""
-    doc.recoveryExhausted = false
-    doc.recoveryExhaustedStepId = ""
-    doc.recoveryExhaustedReason = ""
-    doc.recoveryExhaustedFingerprint = ""
-    result.ok = true
-    result.verdict = "pass"
-    result.message = result.verify.message
-  else:
-    let compileOut =
-      if result.verify.details.isNil: ""
-      else: result.verify.details{"compile_out"}.getStr
-    let loc = localizeCompileDiagnosis(
-      compileOut, result.apply.worktree, result.apply.targetFile)
-    for i, s in doc.steps.mpairs:
-      if s.id == step.id:
-        doc.steps[i].status = ssPending
-        doc.steps[i].result = %*{
-          "verify": verifyToJson(result.verify),
-          "apply": applyToJson(result.apply),
-          "readable_diff": readable,
-          "source_tree": sourceRoot,
-          "via_recovery": usedRecovery,
-          "via_compile_repair": usedCompileRepair,
-          "compile_diagnosis": loc.finding,
-          "provider_attempt": {
-            "status": "completed",
-            "started_at": attemptStarted,
-            "route": result.provider.route,
-            "source_tree": sourceRoot
-          }
-        }
-    # Motivated revise: compile still broken after repair → change treatment.
-    if loc.hit and (result.repairAttempted or not canCompileRepair(req)):
-      doc.revisePlanPending = true
-      doc.revisePlanReason =
-        "compile failed on step " & step.id & ": " & loc.message &
-        "; change how the blockage is treated (prefer insertLine* / different split)"
-      doc.revisePlanStepId = step.id
-      doc.revisePlanAtVersion = doc.currentPlanVersion
-      doc.nextAction = "revise"
-    else:
-      doc.nextAction = "step"
-    doc.lastVerdict = "verify_failed"
-    doc.blockedReason = result.verify.message
-    result.ok = false
-    result.verdict = "verify_failed"
-    result.message = result.verify.message
-
-  saveProject(store, doc)
-  emitProjectEvent(store, doc.projectId, "project.step", %*{
-    "step_id": step.id,
-    "verdict": result.verdict,
-    "worktree": doc.worktree,
-    "accepted_tree_ref": doc.acceptedTreeRef,
-    "accepted_tree_hash": doc.acceptedTreeHash,
-    "via_recovery": usedRecovery,
-    "via_compile_repair": usedCompileRepair,
-    "verify": verifyToJson(result.verify)
-  })
-  discard writeArtifact(req.artifactDir, "verify.json", pretty(verifyToJson(result.verify)))
-
-  result.doc = doc
-  result.report = reportBase("step", doc)
-  result.report["provider"] = providerToJson(result.provider)
-  result.report["apply"] = applyToJson(result.apply)
-  result.report["verify"] = verifyToJson(result.verify)
-  result.report["mandate_path"] = %manPath
-  result.report["source_tree"] = %sourceRoot
-  result.report["readable_diff"] = %readable
-  result.report["via_recovery"] = %usedRecovery
-  result.report["via_compile_repair"] = %usedCompileRepair
-  result.report["recovery_triggered"] = %result.recoveryTriggered
-  result.report["recovery_attempted"] = %result.recoveryAttempted
-  result.report["recovery_reason"] = %result.recoveryReason
-  result.report["repair_triggered"] = %result.repairTriggered
-  result.report["repair_attempted"] = %result.repairAttempted
-  result.report["repair_reason"] = %result.repairReason
-  result.report["provider_calls_this_command"] = %result.providerCallsThisCommand
-  result.report["api_calls_this_command"] = %result.apiCallsThisCommand
-  if result.recoveryAttempted:
-    result.report["recovery_provider"] = providerToJson(result.recoveryProvider)
-  if result.repairAttempted:
-    result.report["repair_provider"] = providerToJson(result.repairProvider)
-  if req.historicalProvenance.len > 0:
-    result.report["historical_provenance"] = %req.historicalProvenance
-  if result.untested.len > 0:
-    result.report["untested"] = %result.untested
-
-proc projectStatus*(req: ProjectRequest): ProjectReport =
+proc projectStatus*(store: RunStore; req: ProjectRequest): ProjectReport =
   result.command = "status"
   result.projectId = req.projectId
-  if req.storePath.len == 0:
+  if store.isNil:
     result.ok = false
     result.verdict = "invalid"
     result.message = "status requires --store"
     return
-  let store = openProjectStore(req.storePath)
-  defer: closeProjectStore(store)
   let loaded = loadProject(store, req.projectId)
   if not loaded.ok:
     result.ok = false
@@ -1987,17 +3087,26 @@ proc projectStatus*(req: ProjectRequest): ProjectReport =
       "action": "revise"
     }
 
-proc projectResume*(req: ProjectRequest): ProjectReport =
+proc projectResume*(store: RunStore; req: ProjectRequest): ProjectReport =
   ## Rehydrate after process death: no planner/reviser calls.
-  ## Live owner waiting on provider → active (do not flip to interrupted).
-  ## Dead owner / interrupted → explicit retry_step; keep provider unknown.
+  ## Live lease on running step → active (do not flip to interrupted).
+  ## Expired/missing lease on running step → acquire short recovery lease,
+  ## reload doc, commit ssInterrupted + unknown, release aoUnknown.
   ## Pending revise_plan → action=revise (no step/provider).
-  result = projectStatus(req)
+  result = projectStatus(store, req)
   result.command = "resume"
   if not result.ok:
     return
 
   var doc = result.doc
+  if doc.aborted:
+    result.ok = false
+    result.verdict = "aborted"
+    result.message = "project is aborted: " & doc.abortReason
+    result.report = reportBase("resume", doc)
+    result.report["sub"] = %"resume"
+    result.doc = doc
+    return
   if doc.revisePlanPending:
     result.verdict = "revise_plan_needed"
     result.message = "resumed; revise pending: " & doc.revisePlanReason
@@ -2019,28 +3128,89 @@ proc projectResume*(req: ProjectRequest): ProjectReport =
     return
 
   var activeId = ""
-  var activePid = 0
+  var activeLease = Lease()
   var interruptedId = ""
   var interruptedUnknown = false
-  for i, s in doc.steps.mpairs:
+  var committedResumeEvent = false
+
+  let initialSteps = doc.steps
+  for s in initialSteps:
+    let stepId = s.id
     if s.status == ssRunning:
-      if stepOwnerAlive(s):
-        activeId = s.id
-        activePid = providerOwnerPid(s)
-      else:
-        doc.steps[i].status = ssInterrupted
-        interruptedId = s.id
-        interruptedUnknown = providerAttemptUnknown(s) or
-          (s.result{"provider_attempt"}{"status"}.getStr == "unknown")
-        if doc.steps[i].result.isNil: doc.steps[i].result = newJObject()
-        var pa = doc.steps[i].result{"provider_attempt"}
+      let stepKey = stepActivationKey(doc.projectId, doc.currentPlanVersion, stepId)
+      let snap = store.peekLease(stepKey)
+      if snap.found and snap.active:
+        activeId = stepId
+        activeLease = snap.lease
+        break
+      let recAcq = store.acquire(stepKey, 5_000'i64, makeLeaseOwner("resume"))
+      if recAcq.kind == aqBusy:
+        activeId = stepId
+        activeLease = recAcq.lease
+        break
+      var recHeld = true
+      var recOutcome = aoReleased
+      defer:
+        if recHeld:
+          try: store.release(stepKey, recAcq.lease, recOutcome)
+          except CatchableError: discard
+      let reloaded = loadProject(store, req.projectId)
+      if reloaded.ok:
+        doc = reloaded.doc
+      var idxFound = -1
+      for j, rs in doc.steps:
+        if rs.id == stepId:
+          idxFound = j
+          break
+      if idxFound >= 0 and doc.steps[idxFound].status == ssRunning:
+        interruptedUnknown = providerAttemptUnknown(doc.steps[idxFound]) or
+          (doc.steps[idxFound].result{"provider_attempt"}{"status"}.getStr == "unknown") or
+          true
+        doc.steps[idxFound].status = ssInterrupted
+        if doc.steps[idxFound].result.isNil:
+          doc.steps[idxFound].result = newJObject()
+        var pa = doc.steps[idxFound].result{"provider_attempt"}
         if pa.isNil or pa.kind != JObject:
           pa = newJObject()
-          doc.steps[i].result["provider_attempt"] = pa
+        else:
+          pa = pa.copy()
         pa["status"] = %"unknown"
-        pa["note"] = %"owner process dead while step was running; outcome unknown"
+        pa["note"] = %"lease expired or missing while step was running; outcome unknown"
+        doc.steps[idxFound].result["provider_attempt"] = pa
+        doc.nextAction = "retry_step"
+        interruptedId = stepId
+        let resumeNode = %*{
+          "rehydrated": true,
+          "planner_calls_this_command": 0,
+          "reviser_calls_this_command": 0,
+          "billable_plan_calls": 0,
+          "interrupted_step": interruptedId,
+          "step_state": "interrupted",
+          "provider_attempt_unknown": interruptedUnknown,
+          "action": "retry_step",
+          "action_note":
+            "Prior provider call outcome is unknown; do not assume success or silently rebill. Re-run `project step` explicitly to retry."
+        }
+        try:
+          commitProjectDoc(store, doc, stepKey, recAcq.lease, doc.currentPlanVersion,
+            "project.resume", resumeNode)
+          committedResumeEvent = true
+          recOutcome = aoUnknown
+        except FactoryError as e:
+          if e.code == fecLeaseConflict:
+            recHeld = false
+            let nowSnap = store.peekLease(stepKey)
+            if nowSnap.found and nowSnap.active:
+              activeId = stepId
+              activeLease = nowSnap.lease
+          else:
+            raise
+      elif idxFound >= 0 and doc.steps[idxFound].status == ssInterrupted:
+        interruptedId = stepId
+        interruptedUnknown = providerAttemptUnknown(doc.steps[idxFound])
+        recOutcome = aoUnknown
     elif s.status == ssInterrupted:
-      interruptedId = s.id
+      interruptedId = stepId
       interruptedUnknown = providerAttemptUnknown(s)
 
   if activeId.len > 0:
@@ -2054,7 +3224,10 @@ proc projectResume*(req: ProjectRequest): ProjectReport =
       "reviser_calls_this_command": 0,
       "billable_plan_calls": 0,
       "active_step": activeId,
-      "owner_pid": activePid,
+      "owner": activeLease.owner,
+      "attempt_id": activeLease.attemptId,
+      "epoch": activeLease.epoch,
+      "expires_at": activeLease.expiresAt,
       "step_state": "running",
       "provider_attempt_unknown": true,
       "action": "wait",
@@ -2062,17 +3235,31 @@ proc projectResume*(req: ProjectRequest): ProjectReport =
         "Step is still active and waiting on the provider; do not start another step for it."
     }
     result.verdict = "active"
-    result.message = "resumed; active step=" & activeId & " owner_pid=" & $activePid
-    let store = openProjectStore(req.storePath)
-    defer: closeProjectStore(store)
+    result.message = "resumed; active step=" & activeId & " owner=" & activeLease.owner
     emitProjectEvent(store, doc.projectId, "project.resume", result.report["resume"])
     return
 
   if interruptedId.len > 0:
-    let store = openProjectStore(req.storePath)
-    defer: closeProjectStore(store)
-    doc.nextAction = "retry_step"
-    saveProject(store, doc)
+    if not committedResumeEvent and doc.nextAction != "retry_step":
+      let stepKey = stepActivationKey(doc.projectId, doc.currentPlanVersion, interruptedId)
+      let recAcq = store.acquire(stepKey, 5_000'i64, makeLeaseOwner("resume"))
+      if recAcq.kind != aqBusy:
+        var recHeld = true
+        defer:
+          if recHeld:
+            try: store.release(stepKey, recAcq.lease, aoUnknown)
+            except CatchableError: discard
+        let reloaded = loadProject(store, req.projectId)
+        if reloaded.ok:
+          doc = reloaded.doc
+        doc.nextAction = "retry_step"
+        try:
+          commitProjectDoc(store, doc, stepKey, recAcq.lease, doc.currentPlanVersion)
+        except FactoryError as e:
+          if e.code == fecLeaseConflict:
+            recHeld = false
+          else:
+            raise
     result.doc = doc
     result.report = reportBase("resume", doc)
     result.report["sub"] = %"resume"
@@ -2093,16 +3280,56 @@ proc projectResume*(req: ProjectRequest): ProjectReport =
     }
     result.verdict = "interrupted"
     result.message = "resumed; interrupted step=" & interruptedId & "; action=retry_step"
-    emitProjectEvent(store, doc.projectId, "project.resume", result.report["resume"])
+    if not committedResumeEvent:
+      emitProjectEvent(store, doc.projectId, "project.resume", result.report["resume"])
     return
+
+  if doc.paused or doc.pauseRequested:
+    let resKey = controlActivationKey(doc.projectId, "resume")
+    let resAcq = store.acquire(resKey, 5_000'i64, makeLeaseOwner("resume"))
+    if resAcq.kind != aqBusy:
+      var resHeld = true
+      var resOutcome = aoReleased
+      defer:
+        if resHeld:
+          try: store.release(resKey, resAcq.lease, resOutcome)
+          except CatchableError: discard
+      let latestRes = loadProject(store, req.projectId)
+      if latestRes.ok:
+        doc = latestRes.doc
+      if doc.aborted:
+        result.ok = false
+        result.verdict = "aborted"
+        result.message = "project is aborted: " & doc.abortReason
+        result.doc = doc
+        return
+      doc.paused = false
+      doc.pauseRequested = false
+      doc.lastVerdict = "resumed"
+      let nextStep = nextActionableStep(doc)
+      if doc.revisePlanPending:
+        doc.nextAction = "revise"
+      elif nextStep.found:
+        doc.nextAction = if nextStep.kind == "retry": "retry_step" else: "step"
+      else:
+        doc.nextAction = "verify_done"
+      try:
+        commitProjectDoc(store, doc, resKey, resAcq.lease, doc.currentPlanVersion,
+          "project.resumed", %*{"plan_version": doc.currentPlanVersion, "command_id": req.commandId})
+        resOutcome = aoSucceeded
+      except FactoryError as e:
+        if e.code == fecLeaseConflict:
+          resHeld = false
+        else:
+          raise
+      result.doc = doc
+      result.report = reportBase("resume", doc)
 
   let pending = nextPendingStep(doc)
   var doneCount = 0
   for s in doc.steps:
     if s.status == ssDone: inc doneCount
 
-  let store = openProjectStore(req.storePath)
-  defer: closeProjectStore(store)
   result.report["sub"] = %"resume"
   let completionIssue = if pending.found: "" else: incompletePlanReason(doc)
   if pending.found:
@@ -2143,15 +3370,7 @@ proc projectResume*(req: ProjectRequest): ProjectReport =
     result.message = "resumed; no pending steps"
   emitProjectEvent(store, result.doc.projectId, "project.resume", result.report["resume"])
 
-proc resolveInject(req: ProjectRequest; name: string): string =
-  if req.injectDir.len > 0:
-    let p = req.injectDir / name
-    if fileExists(p): return p
-  if req.injectPath.len > 0 and name.len == 0:
-    return req.injectPath
-  ""
-
-proc projectRun*(req: ProjectRequest): ProjectReport =
+proc projectRun*(store: RunStore; req: ProjectRequest): ProjectReport =
   ## Pilot walk through ask → (revise) → step* until binary accepted or explainable block.
   ## Reuses project services + journal lease (M1 transition serialization).
   result.command = "run"
@@ -2159,38 +3378,56 @@ proc projectRun*(req: ProjectRequest): ProjectReport =
   result.untested = @[]
   result.providerCallsThisCommand = 0
   result.apiCallsThisCommand = 0
-  if req.storePath.len == 0:
+  if store.isNil:
     result.ok = false
     result.verdict = "invalid"
     result.message = "run requires --store"
     return
-  if req.cwd.len == 0 and req.objective.len == 0:
+  let preCheckRun = loadProject(store, req.projectId)
+  if preCheckRun.ok and preCheckRun.doc.aborted:
+    result.ok = false
+    result.verdict = "aborted"
+    result.message = "project is aborted: " & preCheckRun.doc.abortReason
+    result.doc = preCheckRun.doc
+    result.report = reportBase("run", preCheckRun.doc)
+    return
+  if not preCheckRun.ok and req.cwd.len == 0 and req.objective.len == 0:
     result.ok = false
     result.verdict = "invalid"
     result.message = "run requires --cwd and --objective (or existing project)"
     return
 
-  let store = openProjectStore(req.storePath)
-  defer: closeProjectStore(store)
-  let lease = claimProjectRunLease(store, req.projectId)
-  if not lease.ok:
+  let runKey = runActivationKey(req.projectId)
+  let runTtlMs = defaultRunLeaseTtlMs()
+  let runOwner = makeLeaseOwner("run")
+  let runAcq = store.acquire(runKey, runTtlMs, runOwner)
+  if runAcq.kind == aqBusy:
     result.ok = false
     result.verdict = "already_running"
-    result.message = lease.message
+    result.message = "project run already active owner=" & runAcq.lease.owner
     result.providerCallsThisCommand = 0
     result.apiCallsThisCommand = 0
     result.report = %*{
       "command": "project", "sub": "run", "ok": false,
-      "verdict": "already_running", "message": lease.message,
-      "holder_pid": lease.holderPid,
+      "verdict": "already_running", "message": result.message,
+      "owner": runAcq.lease.owner,
+      "attempt_id": runAcq.lease.attemptId,
+      "epoch": runAcq.lease.epoch,
+      "expires_at": runAcq.lease.expiresAt,
       "provider_calls_this_command": 0,
       "api_calls_this_command": 0
     }
     return
-  defer: releaseProjectRunLease(store, req.projectId)
+  var runLeaseHeld = true
+  var runOutcome = aoReleased
+  defer:
+    if runLeaseHeld:
+      try: store.release(runKey, runAcq.lease, runOutcome)
+      except CatchableError: discard
 
   var interventions = newJArray()
   var reqMut = req
+  reqMut.runOwnerToken = runOwner
   let maxSteps = if req.maxSteps > 0: req.maxSteps else: 8
   let maxAutoRevises = if req.maxAutoRevises > 0: req.maxAutoRevises else: 2
   var autoRevises = 0
@@ -2215,39 +3452,47 @@ proc projectRun*(req: ProjectRequest): ProjectReport =
       firstFaultyRaw = prep.provider.rawText
       firstFaultyDecision = prep.verdict
 
-  # Refuse if a live step owner already spends the attempt (run↔step mutex).
+  # Refuse if a live step lease already spends the attempt (run↔step mutex).
   block checkLiveStep:
     let existingLive = loadProject(store, req.projectId)
     if existingLive.ok:
       for s in existingLive.doc.steps:
-        if s.status == ssRunning and stepOwnerAlive(s) and
-           providerOwnerPid(s) != getCurrentProcessId():
-          result.ok = false
-          result.verdict = "already_running"
-          result.message =
-            "step " & s.id & " already running owner_pid=" &
-            $providerOwnerPid(s) & "; run will not double-spend"
-          result.providerCallsThisCommand = 0
-          result.apiCallsThisCommand = 0
-          result.report = %*{
-            "command": "project", "sub": "run", "ok": false,
-            "verdict": "already_running", "message": result.message,
-            "provider_calls_this_command": 0,
-            "api_calls_this_command": 0
-          }
-          return
+        if s.status == ssRunning:
+          let stepSnap = store.peekLease(
+            stepActivationKey(existingLive.doc.projectId, existingLive.doc.currentPlanVersion, s.id))
+          if stepSnap.active:
+            result.ok = false
+            result.verdict = "already_running"
+            result.message =
+              "step " & s.id & " already running owner=" & stepSnap.lease.owner &
+              "; run will not double-spend"
+            result.providerCallsThisCommand = 0
+            result.apiCallsThisCommand = 0
+            result.report = %*{
+              "command": "project", "sub": "run", "ok": false,
+              "verdict": "already_running", "message": result.message,
+              "owner": stepSnap.lease.owner,
+              "attempt_id": stepSnap.lease.attemptId,
+              "epoch": stepSnap.lease.epoch,
+              "expires_at": stepSnap.lease.expiresAt,
+              "provider_calls_this_command": 0,
+              "api_calls_this_command": 0
+            }
+            return
 
   let existing = loadProject(store, req.projectId)
-  if not existing.ok:
-    if req.objective.len == 0:
+  if not existing.ok or existing.doc.currentPlanVersion == 0:
+    let askObj =
+      if req.objective.len > 0: req.objective
+      elif existing.ok: existing.doc.objective
+      else: ""
+    if askObj.len == 0:
       result.ok = false
       result.verdict = "missing"
-      result.message = existing.err
+      result.message = if existing.ok: "objective required for ask_plan" else: existing.err
       return
-    var askReq = reqMut
-    askReq.injectPath = resolveInject(reqMut, "plan_v1.json")
-    if askReq.injectPath.len == 0: askReq.injectPath = reqMut.injectPath
-    let asked = projectAsk(askReq)
+    let askReq = reqMut
+    let asked = projectAsk(store, askReq)
     recordIntervention("ask", asked)
     if not asked.ok:
       result = asked
@@ -2259,6 +3504,8 @@ proc projectRun*(req: ProjectRequest): ProjectReport =
       result.report["interventions"] = interventions
       return
     result.doc = asked.doc
+    if reqMut.expectPlanVersion:
+      reqMut.expectedPlanVersion = asked.doc.currentPlanVersion
 
   var loaded = loadProject(store, req.projectId)
   if not loaded.ok:
@@ -2267,18 +3514,22 @@ proc projectRun*(req: ProjectRequest): ProjectReport =
     result.message = loaded.err
     return
   result.doc = loaded.doc
+  if result.doc.aborted:
+    result.ok = false
+    result.verdict = "aborted"
+    result.message = "project is aborted: " & result.doc.abortReason
+    result.report = reportBase("run", result.doc)
+    return
+  if result.doc.paused or result.doc.pauseRequested:
+    result.doc.paused = false
+    result.doc.pauseRequested = false
+    commitProjectDoc(store, result.doc, runKey, runAcq.lease, result.doc.currentPlanVersion)
 
   ## Apply an explicit refinement once; resume/relaunch must not re-bump the plan.
   if req.refinement.len > 0 and result.doc.currentPlanVersion >= 1 and
      req.refinement notin result.doc.refinements:
-    var revReq = reqMut
-    let nextPlan = resolveInject(reqMut, "plan_v" & $(result.doc.currentPlanVersion + 1) & ".json")
-    let v2 = resolveInject(reqMut, "plan_v2.json")
-    revReq.injectPath =
-      if nextPlan.len > 0: nextPlan
-      elif v2.len > 0: v2
-      else: reqMut.injectPath
-    let revised = projectRevise(revReq)
+    let revReq = reqMut
+    let revised = projectRevise(store, revReq)
     recordIntervention("revise", revised)
     if not revised.ok:
       result = revised
@@ -2290,10 +3541,24 @@ proc projectRun*(req: ProjectRequest): ProjectReport =
       result.report["interventions"] = interventions
       return
     result.doc = revised.doc
+    if reqMut.expectPlanVersion:
+      reqMut.expectedPlanVersion = revised.doc.currentPlanVersion
 
   var stepIdx = 0
   while stepIdx < maxSteps:
     inc stepIdx
+    if not store.heartbeat(runKey, runAcq.lease, runTtlMs):
+      runLeaseHeld = false
+      result.ok = false
+      result.verdict = "lease_conflict"
+      result.message = "project run lease expired or fenced"
+      result.providerCallsThisCommand = totalProvider
+      result.apiCallsThisCommand = totalApi
+      result.report = reportBase("run", result.doc)
+      result.report["sub"] = %"run"
+      result.report["lease_conflict"] = %true
+      result.report["interventions"] = interventions
+      return
     loaded = loadProject(store, req.projectId)
     if not loaded.ok:
       result.ok = false
@@ -2301,21 +3566,44 @@ proc projectRun*(req: ProjectRequest): ProjectReport =
       result.message = loaded.err
       break
     result.doc = loaded.doc
+    if result.doc.aborted:
+      result.ok = false
+      result.verdict = "aborted"
+      result.message = "project is aborted: " & result.doc.abortReason
+      result.providerCallsThisCommand = totalProvider
+      result.apiCallsThisCommand = totalApi
+      result.report = reportBase("run", result.doc)
+      result.report["sub"] = %"run"
+      result.report["interventions"] = interventions
+      return
+    if result.doc.pauseRequested:
+      result.doc.paused = true
+      result.doc.pauseRequested = false
+      result.doc.lastVerdict = "paused"
+      result.doc.nextAction = "resume"
+      commitProjectDoc(store, result.doc, runKey, runAcq.lease, result.doc.currentPlanVersion,
+        "project.paused", %*{"plan_version": result.doc.currentPlanVersion, "command_id": req.commandId})
+      result.ok = true
+      result.verdict = "paused"
+      result.message = "project paused"
+      result.providerCallsThisCommand = totalProvider
+      result.apiCallsThisCommand = totalApi
+      result.report = reportBase("run", result.doc)
+      result.report["sub"] = %"run"
+      result.report["interventions"] = interventions
+      return
 
     if result.doc.revisePlanPending or result.doc.recoveryExhausted:
       if autoRevises < maxAutoRevises:
         inc autoRevises
         var revReq = reqMut
         revReq.refinement = ""  # motif implémenteur suffit
-        let postInj = resolveInject(reqMut, "plan_revise_postconditions.json")
-        let autoInj = resolveInject(reqMut, "plan_v3_after_revise.json")
-        if postInj.len > 0: revReq.injectPath = postInj
-        elif autoInj.len > 0: revReq.injectPath = autoInj
-        elif reqMut.injectPath.len > 0: revReq.injectPath = reqMut.injectPath
-        let revised = projectRevise(revReq)
+        let revised = projectRevise(store, revReq)
         recordIntervention("revise:auto", revised)
         if revised.ok:
           result.doc = revised.doc
+          if reqMut.expectPlanVersion:
+            reqMut.expectedPlanVersion = revised.doc.currentPlanVersion
           continue
         # Auto-revise failed → surface that block.
         result.ok = false
@@ -2367,34 +3655,8 @@ proc projectRun*(req: ProjectRequest): ProjectReport =
       break
 
     var stepReq = reqMut
-    let byId = resolveInject(reqMut, "step_" & actionable.step.id & ".json")
-    let helpers = resolveInject(reqMut, "step_helpers.json")
-    let exportInj = resolveInject(reqMut, "step_export.json")
-    let markRet = resolveInject(reqMut, "step_mark_returned.json")
-    let helloInj = resolveInject(reqMut, "step_hello.json")
-    if byId.len > 0:
-      stepReq.injectPath = byId
-    elif actionable.step.id == "add_csv_helpers" and helpers.len > 0:
-      stepReq.injectPath = helpers
-    elif actionable.step.id == "mark_returned" and markRet.len > 0:
-      stepReq.injectPath = markRet
-    elif actionable.step.id == "create_hello" and helloInj.len > 0:
-      stepReq.injectPath = helloInj
-    elif ("export" in actionable.step.id.toLowerAscii or
-          "export" in actionable.step.title.toLowerAscii) and exportInj.len > 0:
-      stepReq.injectPath = exportInj
-    elif helpers.len > 0 and stepIdx == 1:
-      stepReq.injectPath = helpers
-    elif exportInj.len > 0:
-      stepReq.injectPath = exportInj
-    elif markRet.len > 0 and "return" in actionable.step.id.toLowerAscii:
-      stepReq.injectPath = markRet
-    elif helloInj.len > 0 and "hello" in actionable.step.id.toLowerAscii:
-      stepReq.injectPath = helloInj
-    elif reqMut.injectPath.len > 0:
-      stepReq.injectPath = reqMut.injectPath
     stepReq.worktreeIsParent = true
-    let stepped = projectStep(stepReq)
+    let stepped = projectStep(store, stepReq)
     recordIntervention("step:" & actionable.step.id, stepped)
     result.apply = stepped.apply
     result.verify = stepped.verify
@@ -2445,6 +3707,35 @@ proc projectRun*(req: ProjectRequest): ProjectReport =
       result.report["api_calls_this_command"] = %totalApi
       result.report["paused_after_step"] = %actionable.step.id
       return
+    let afterStepLoad = loadProject(store, req.projectId)
+    if afterStepLoad.ok:
+      result.doc = afterStepLoad.doc
+      if result.doc.aborted:
+        result.ok = false
+        result.verdict = "aborted"
+        result.message = "project is aborted: " & result.doc.abortReason
+        result.providerCallsThisCommand = totalProvider
+        result.apiCallsThisCommand = totalApi
+        result.report = reportBase("run", result.doc)
+        result.report["sub"] = %"run"
+        result.report["interventions"] = interventions
+        return
+      if result.doc.pauseRequested:
+        result.doc.paused = true
+        result.doc.pauseRequested = false
+        result.doc.lastVerdict = "paused"
+        result.doc.nextAction = "resume"
+        commitProjectDoc(store, result.doc, runKey, runAcq.lease, result.doc.currentPlanVersion,
+          "project.paused", %*{"plan_version": result.doc.currentPlanVersion, "command_id": req.commandId})
+        result.ok = true
+        result.verdict = "paused"
+        result.message = "project paused after step " & actionable.step.id
+        result.providerCallsThisCommand = totalProvider
+        result.apiCallsThisCommand = totalApi
+        result.report = reportBase("run", result.doc)
+        result.report["sub"] = %"run"
+        result.report["interventions"] = interventions
+        return
 
   loaded = loadProject(store, req.projectId)
   if loaded.ok: result.doc = loaded.doc
@@ -2453,50 +3744,122 @@ proc projectRun*(req: ProjectRequest): ProjectReport =
   result.apiCallsThisCommand = totalApi
   var recheckNode: JsonNode = nil
   if result.verdict.len == 0:
-    if pending.found:
-      result.ok = false
-      result.verdict = "step_ceiling"
-      result.message = "max steps reached with pending work"
-    else:
-      let freshness = deliveredTreeFreshness(result.doc)
-      if not freshness.fresh and freshness.motif.startsWith("proof stale"):
-        ## New command on a completed plan: re-verify current files; never
-        ## inherit done from an obsolete tree hash.
-        let v = recheckDeliveredTree(result.doc)
-        recheckNode = verifyToJson(v)
-        recheckNode["proof_freshness"] = %"stale"
-        recheckNode["files_current_hash"] = %freshness.live
-        recheckNode["proof_tree_hash"] = %freshness.proof
-        if v.ok:
-          ## Observed current files still satisfy criteria — refresh proof hash.
-          result.doc.acceptedTreeHash = freshness.live
-          saveProject(store, result.doc)
-          result.ok = true
-          result.verdict = "done"
-          result.message =
-            "project run complete; proof refreshed after recheck on current files"
-          result.doc.nextAction = "done"
-          result.doc.lastVerdict = "done"
-          saveProject(store, result.doc)
-        else:
-          result.ok = false
-          result.verdict = "proof_stale"
-          result.message = freshness.motif & "; recheck: " & v.message
-          result.doc.nextAction = "revise"
-          result.doc.lastVerdict = "proof_stale"
-          result.doc.blockedReason = result.message
-          saveProject(store, result.doc)
+    try:
+      if not store.heartbeat(runKey, runAcq.lease, runTtlMs):
+        commitProjectDoc(store, result.doc, runKey, runAcq.lease, result.doc.currentPlanVersion)
+      if pending.found:
+        result.ok = false
+        result.verdict = "step_ceiling"
+        result.message = "max steps reached with pending work"
       else:
-        let reason = incompletePlanReason(result.doc)
-        result.ok = reason.len == 0
-        result.verdict = if result.ok: "done" else: "blocked"
-        result.message =
-          if result.ok: "project run complete; accepted tree ready" else: reason
-        if not result.ok:
-          result.doc.nextAction = "revise"
-          result.doc.lastVerdict = "blocked"
-          result.doc.blockedReason = reason
-          saveProject(store, result.doc)
+        let freshness = deliveredTreeFreshness(result.doc)
+        if not freshness.fresh and freshness.motif.startsWith("proof stale"):
+          ## New command on a completed plan: re-verify current files; never
+          ## inherit done from an obsolete tree hash.
+          let v = recheckDeliveredTree(result.doc, runner = req.checkRunner,
+            artifactStore = req.artifactStore)
+          recheckNode = verifyToJson(v)
+          recheckNode["proof_freshness"] = %"stale"
+          recheckNode["files_current_hash"] = %freshness.live
+          recheckNode["proof_tree_hash"] = %freshness.proof
+          if v.ok:
+            ## Observed current files still satisfy criteria — refresh proof hash
+            ## and seal done transactionally via RunStore.tryMarkDone.
+            result.doc.acceptedTreeHash = freshness.live
+            let finalTid = treeId("tree-sha256-" & freshness.live)
+            recordVerifyVerdicts(store, result.doc.projectId, finalTid, v.checkResults)
+            let mandatoryIds = collectMandatoryCheckIds(result.doc, addr v)
+            result.doc.nextAction = "verify_done"
+            result.doc.lastVerdict = "verified"
+            commitProjectDoc(store, result.doc, runKey, runAcq.lease, result.doc.currentPlanVersion)
+            let doneRes = store.tryMarkDone(
+              projectRunId(result.doc.projectId), $finalTid, mandatoryIds)
+            if doneRes.ok:
+              result.ok = true
+              result.verdict = "done"
+              result.message =
+                "project run complete; proof refreshed after recheck on current files"
+              result.doc.nextAction = "done"
+              result.doc.lastVerdict = "done"
+              runOutcome = aoSucceeded
+            else:
+              result.ok = false
+              result.verdict = "blocked"
+              result.message = doneRes.reason
+              result.doc.nextAction = "revise"
+              result.doc.lastVerdict = "blocked"
+              result.doc.blockedReason = doneRes.reason
+              commitProjectDoc(store, result.doc, runKey, runAcq.lease, result.doc.currentPlanVersion)
+              runOutcome = aoFailed
+          else:
+            result.ok = false
+            result.verdict = "proof_stale"
+            result.message = freshness.motif & "; recheck: " & v.message
+            result.doc.nextAction = "revise"
+            result.doc.lastVerdict = "proof_stale"
+            result.doc.blockedReason = result.message
+            commitProjectDoc(store, result.doc, runKey, runAcq.lease, result.doc.currentPlanVersion)
+            runOutcome = aoFailed
+        else:
+          let reason = incompletePlanReason(result.doc)
+          if reason.len > 0:
+            result.ok = false
+            result.verdict = "blocked"
+            result.message = reason
+            result.doc.nextAction = "revise"
+            result.doc.lastVerdict = "blocked"
+            result.doc.blockedReason = reason
+            commitProjectDoc(store, result.doc, runKey, runAcq.lease, result.doc.currentPlanVersion)
+            runOutcome = aoFailed
+          else:
+            let finalTid = treeIdForDir(result.doc.acceptedTreeRef)
+            var mandatoryIds = collectMandatoryCheckIds(result.doc)
+            var recheckForDone: ProjectVerifyResult
+            var hasRecheck = false
+            if mandatoryIds.len == 0:
+              recheckForDone = recheckDeliveredTree(result.doc, runner = req.checkRunner,
+                artifactStore = req.artifactStore)
+              hasRecheck = true
+              if recheckForDone.ok:
+                recordVerifyVerdicts(store, result.doc.projectId, finalTid, recheckForDone.checkResults)
+                mandatoryIds = collectMandatoryCheckIds(result.doc, addr recheckForDone)
+            result.doc.nextAction = "verify_done"
+            result.doc.lastVerdict = "verified"
+            commitProjectDoc(store, result.doc, runKey, runAcq.lease, result.doc.currentPlanVersion)
+            let doneRes =
+              if hasRecheck and not recheckForDone.ok:
+                DoneResult(ok: false, reason: recheckForDone.message, finalTree: $finalTid)
+              else:
+                store.tryMarkDone(projectRunId(result.doc.projectId), $finalTid, mandatoryIds)
+            if doneRes.ok:
+              result.ok = true
+              result.verdict = "done"
+              result.message = "project run complete; accepted tree ready"
+              result.doc.nextAction = "done"
+              result.doc.lastVerdict = "done"
+              runOutcome = aoSucceeded
+            else:
+              result.ok = false
+              result.verdict = "blocked"
+              result.message = doneRes.reason
+              result.doc.nextAction = "revise"
+              result.doc.lastVerdict = "blocked"
+              result.doc.blockedReason = doneRes.reason
+              commitProjectDoc(store, result.doc, runKey, runAcq.lease, result.doc.currentPlanVersion)
+              runOutcome = aoFailed
+    except FactoryError as e:
+      if e.code in {fecLeaseConflict, fecPlanVersionConflict}:
+        if e.code == fecLeaseConflict:
+          runLeaseHeld = false
+        else:
+          runOutcome = aoFailed
+        result.ok = false
+        result.verdict =
+          if e.code == fecLeaseConflict: "lease_conflict"
+          else: "stale_plan_version"
+        result.message = e.msg
+      else:
+        raise
   result.report = reportBase("run", result.doc)
   result.report["sub"] = %"run"
   result.report["interventions"] = interventions

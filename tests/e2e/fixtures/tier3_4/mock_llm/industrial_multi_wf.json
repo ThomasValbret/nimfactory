@@ -1,0 +1,122 @@
+{
+  "role_map": {
+    "étape: initialize order schema contract": {
+      "prompt_tokens": 210,
+      "completion_tokens": 110,
+      "content": {
+        "schema_version": "nimfactory.changeset/0.2",
+        "step_id": "schema_init",
+        "target_file": "svc_core/schema.py",
+        "decision": "pin_order_schema_version",
+        "rationale": "Record schema version metadata in validate_order without breaking existing order validation",
+        "postconditions": ["Schema file present"],
+        "ops": [
+          {
+            "kind": "foPatch",
+            "path": "svc_core/schema.py",
+            "search": "def validate_order(order: dict) -> dict:",
+            "replace": "SCHEMA_VERSION = \"0.2\"\n\ndef validate_order(order: dict) -> dict:"
+          }
+        ],
+        "changes": [
+          {
+            "path": "svc_core/schema.py",
+            "content": "SCHEMA_VERSION = \"0.2\"\n\ndef validate_order(order: dict) -> dict:\n    if not isinstance(order, dict) or \"order_id\" not in order:\n        raise ValueError(\"order_id required\")\n    items = order.get(\"items\", [])\n    if not isinstance(items, list):\n        raise ValueError(\"items must be a list\")\n    for item in items:\n        if int(item[\"qty\"]) < 0 or int(item[\"unit_cents\"]) < 0:\n            raise ValueError(\"negative quantity or price\")\n    return order\n"
+          }
+        ],
+        "edits": [
+          {
+            "oldText": "def validate_order(order: dict) -> dict:",
+            "newText": "SCHEMA_VERSION = \"0.2\"\n\ndef validate_order(order: dict) -> dict:"
+          }
+        ]
+      }
+    },
+    "étape: implement order ingest": {
+      "prompt_tokens": 240,
+      "completion_tokens": 140,
+      "content": {
+        "schema_version": "nimfactory.changeset/0.2",
+        "step_id": "ingest_parser",
+        "target_file": "svc_gateway/gateway.py",
+        "decision": "wire_order_pipeline",
+        "rationale": "Enable tax computation in gateway order processing",
+        "postconditions": ["Out-of-tree industrial oracle passes"],
+        "ops": [
+          {
+            "kind": "foPatch",
+            "path": "svc_gateway/gateway.py",
+            "search": "TAX_ENABLED = False",
+            "replace": "TAX_ENABLED = True"
+          }
+        ],
+        "edits": [
+          {
+            "oldText": "TAX_ENABLED = False",
+            "newText": "TAX_ENABLED = True"
+          }
+        ]
+      }
+    },
+    "en révision de plan": {
+      "prompt_tokens": 210,
+      "completion_tokens": 115,
+      "content": {
+        "summary": "Refined downstream ingest parser while keeping schema_init intact",
+        "hypothesis": "Only ingest_parser needs revision",
+        "optional_question": "",
+        "change_notes": "Update ingest_parser tax validation",
+        "final_criteria": ["schema_ok", "pricing_ok", "gateway_oracle_ok"],
+        "steps": [
+          {
+            "id": "schema_init",
+            "title": "Initialize order schema contract",
+            "depends_on": [],
+            "postconditions": ["Schema file present"]
+          },
+          {
+            "id": "ingest_parser",
+            "title": "Implement order ingest with tax validation",
+            "depends_on": ["schema_init"],
+            "postconditions": ["Tax calculation validated by oracle"]
+          }
+        ],
+        "mandate_sketch": {
+          "goal": "Preserve schema_init and refine ingest_parser",
+          "constraints": ["Selective proof retention"],
+          "files_likely": ["svc_gateway/gateway.py"]
+        }
+      }
+    },
+    "demande du pilote:": {
+      "prompt_tokens": 220,
+      "completion_tokens": 120,
+      "content": {
+        "summary": "Industrial multi-step order pipeline plan",
+        "hypothesis": "Two-phase pipeline with independent schema init and dependent parser",
+        "optional_question": "",
+        "final_criteria": ["schema_ok", "pricing_ok", "gateway_oracle_ok"],
+        "steps": [
+          {
+            "id": "schema_init",
+            "title": "Initialize order schema contract",
+            "depends_on": [],
+            "postconditions": ["Schema file present"]
+          },
+          {
+            "id": "ingest_parser",
+            "title": "Implement order ingest and gateway formatting",
+            "depends_on": ["schema_init"],
+            "postconditions": ["Out-of-tree industrial oracle passes"]
+          }
+        ],
+        "mandate_sketch": {
+          "goal": "Complete multi-workflow order pipeline",
+          "constraints": ["Preserve schema_init proof during downstream revise"],
+          "files_likely": ["svc_core/schema.py", "svc_gateway/gateway.py"]
+        }
+      }
+    }
+  },
+  "queue": []
+}

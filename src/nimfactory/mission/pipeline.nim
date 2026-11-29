@@ -15,10 +15,7 @@ type
     symptomPath*: string
     oracleDir*: string
     worktreeRoot*: string
-    route*: string          ## api | local | inject
-    injectPath*: string
-    injectRecoveryPath*: string ## offline second inject
-    recoveryViaApi*: bool   ## after inject first turn, recovery calls planned API
+    route*: string          ## api | local
     localModel*: string
     targetFile*: string
     diagnosis*: string
@@ -70,18 +67,12 @@ proc attemptToJson(a: AttemptRecord): JsonNode =
     "effective_change": a.effectiveChange
   }
 
-proc invokeModel(req: MissionRequest; ctx: MissionContext;
-                 recoveryInject: bool): ProviderCallResult =
+proc invokeModel(req: MissionRequest; ctx: MissionContext): ProviderCallResult =
   case req.route
   of "api":
     result = callPlannedApi(ctx)
   of "local":
     result = callLocalMicroPatch(ctx, model = req.localModel)
-  of "inject":
-    let path =
-      if recoveryInject: req.injectRecoveryPath
-      else: req.injectPath
-    result = callFromInject(path)
   else:
     result.ok = false
     result.available = false
@@ -89,10 +80,8 @@ proc invokeModel(req: MissionRequest; ctx: MissionContext;
     result.status = "failed"
 
 proc invokeRecovery(req: MissionRequest; ctx: MissionContext): ProviderCallResult =
-  if req.route == "api" or req.recoveryViaApi:
+  if req.route == "api":
     result = callPlannedApi(ctx)
-  elif req.route == "inject" and req.injectRecoveryPath.len > 0:
-    result = callFromInject(req.injectRecoveryPath)
   else:
     result.ok = false
     result.available = false
@@ -100,8 +89,7 @@ proc invokeRecovery(req: MissionRequest; ctx: MissionContext): ProviderCallResul
     result.status = "failed"
 
 proc canUseRecoveryProvider(req: MissionRequest): bool =
-  req.route == "api" or req.recoveryViaApi or
-    (req.route == "inject" and req.injectRecoveryPath.len > 0)
+  req.route == "api"
 
 proc priorProposalForRecovery(prior: AttemptRecord): string =
   ## Exact proposal JSON when available; otherwise a textual fallback.
@@ -146,10 +134,10 @@ proc runRecovery(report: var MissionReport; req: MissionRequest;
     # Preserve provider truncation motif when present.
     if recovery.provider.code == "output_truncated":
       report.warning = recovery.provider.message
-    if req.recoveryViaApi and not recovery.provider.available:
+    if not recovery.provider.available:
       report.verdict = "api_unavailable"
       report.warning =
-        "Quentin: planned OpenAI API unavailable on recovery (" &
+        "Planned API unavailable on recovery (" &
         recovery.provider.message & "). Live recovery untested."
       report.untested.add("noop_or_verify recovery via API")
     report.attempts.add(recovery)
@@ -242,18 +230,13 @@ proc runMission*(req: MissionRequest): MissionReport =
     result.componentAttribution["model"] = %*(PlannedApiProvider & "/" & PlannedApiModel)
   of "local":
     result.componentAttribution["model"] = %*("ollama/" & req.localModel)
-  of "inject":
-    result.componentAttribution["model"] = %*"inject (non-qualifying for LLM)"
-    if req.recoveryViaApi:
-      result.componentAttribution["recovery_model"] =
-        %*(PlannedApiProvider & "/" & PlannedApiModel)
   else:
     result.ok = false
     result.verdict = "invalid_route"
     result.warning = "unknown route: " & req.route
     return
 
-  attempt.provider = invokeModel(req, result.context, recoveryInject = false)
+  attempt.provider = invokeModel(req, result.context)
   result.providerCalls += 1
   result.provider = attempt.provider
   result.componentAttribution["provider_adapter"] = %*"nimfactory.mission.provider"

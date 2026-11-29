@@ -1,0 +1,12 @@
+{
+  "schema": "nimfactory.revision-proposal/0.2",
+  "revision_id": "rev-002",
+  "motivation": "Retry without concrete change",
+  "plan_delta": {
+    "added": [],
+    "modified": [],
+    "removed": []
+  },
+  "invalidates": [],
+  "progress_claim": "   "
+}

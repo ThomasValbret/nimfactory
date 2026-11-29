@@ -1,0 +1,72 @@
+{
+  "role_map": {
+    "planificateur|planner": {
+      "prompt_tokens": 185,
+      "completion_tokens": 96,
+      "content": {
+        "summary": "Build a Node.js ESM slugify CLI utility with unit tests",
+        "hypothesis": "Zero-dependency Node.js ESM CLI tested with node --test",
+        "optional_question": "",
+        "final_criteria": ["chk-node-test", "program_runs"],
+        "steps": [
+          {
+            "id": "impl_node_cli",
+            "title": "Implement Node.js ESM slugify CLI in src/index.mjs and tests/index.test.mjs",
+            "depends_on": [],
+            "postconditions": ["node --test tests/index.test.mjs passes"]
+          }
+        ],
+        "mandate_sketch": {
+          "goal": "Deliver tested Node.js ESM slugify CLI",
+          "constraints": ["Zero third-party dependencies"],
+          "files_likely": ["package.json", "src/index.mjs", "tests/index.test.mjs"]
+        }
+      }
+    },
+    "réalisation|implementer": {
+      "prompt_tokens": 225,
+      "completion_tokens": 135,
+      "content": {
+        "schema_version": "nimfactory.changeset/0.2",
+        "step_id": "impl_node_cli",
+        "target_file": "src/index.mjs",
+        "decision": "implement_node_slugify_cli",
+        "rationale": "Implement slugify ESM CLI and node:test suite",
+        "postconditions": ["node --test tests/index.test.mjs passes"],
+        "ops": [
+          {
+            "kind": "foReplace",
+            "path": "src/index.mjs",
+            "content": "import { pathToFileURL } from \"node:url\";\n\nexport function slugify(s) {\n  return String(s).trim().toLowerCase().replace(/[^a-z0-9]+/g, \"-\").replace(/^-|-$/g, \"\");\n}\n\nif (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {\n  console.log(\"SLUG=\" + slugify(process.argv[2] ?? \"NimFactory Demo\"));\n}\n"
+          },
+          {
+            "kind": "foCreate",
+            "path": "tests/index.test.mjs",
+            "content": "import test from \"node:test\";\nimport assert from \"node:assert/strict\";\nimport { slugify } from \"../src/index.mjs\";\n\ntest(\"slugify normalizes text\", () => {\n  assert.equal(slugify(\"Hello NimFactory 2026!\"), \"hello-nimfactory-2026\");\n  assert.equal(slugify(\"Test 42\"), \"test-42\");\n});\n"
+          }
+        ],
+        "changes": [
+          {
+            "path": "package.json",
+            "content": "{\"name\":\"nf-node-cli\",\"version\":\"1.0.0\",\"type\":\"module\"}\n"
+          },
+          {
+            "path": "src/index.mjs",
+            "content": "import { pathToFileURL } from \"node:url\";\n\nexport function slugify(s) {\n  return String(s).trim().toLowerCase().replace(/[^a-z0-9]+/g, \"-\").replace(/^-|-$/g, \"\");\n}\n\nif (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {\n  console.log(\"SLUG=\" + slugify(process.argv[2] ?? \"NimFactory Demo\"));\n}\n"
+          },
+          {
+            "path": "tests/index.test.mjs",
+            "content": "import test from \"node:test\";\nimport assert from \"node:assert/strict\";\nimport { slugify } from \"../src/index.mjs\";\n\ntest(\"slugify normalizes text\", () => {\n  assert.equal(slugify(\"Hello NimFactory 2026!\"), \"hello-nimfactory-2026\");\n  assert.equal(slugify(\"Test 42\"), \"test-42\");\n});\n"
+          }
+        ],
+        "edits": [
+          {
+            "oldText": "// PLACEHOLDER",
+            "newText": "import { pathToFileURL } from \"node:url\";\n\nexport function slugify(s) {\n  return String(s).trim().toLowerCase().replace(/[^a-z0-9]+/g, \"-\").replace(/^-|-$/g, \"\");\n}\n\nif (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {\n  console.log(\"SLUG=\" + slugify(process.argv[2] ?? \"NimFactory Demo\"));\n}\n"
+          }
+        ]
+      }
+    }
+  },
+  "queue": []
+}

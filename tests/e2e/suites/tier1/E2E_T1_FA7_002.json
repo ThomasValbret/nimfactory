@@ -1,0 +1,15 @@
+{
+  "schema": "nimfactory.e2e-case/0.1",
+  "id": "E2E-T1-FA7-002",
+  "tier": 1,
+  "feature_area": "E2E-FA7",
+  "covered_features": ["F-01", "F-02"],
+  "title": "Security audit verifies NimAgentLibrary and nimgraph are unmodified and match SOURCE_REVISION",
+  "mode": "offline",
+  "requires_toolchains": ["git"],
+  "runner_kind": "security_audit",
+  "timeout_sec": 30,
+  "expected": {
+    "checks": ["sdk_readonly"]
+  }
+}

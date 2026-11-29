@@ -1,0 +1,54 @@
+{
+  "schema": "nimfactory.e2e-case/0.1",
+  "id": "E2E-T3-FA3-FA7-009",
+  "tier": 3,
+  "feature_area": "E2E-FA3",
+  "covered_features": ["F-02", "F-17"],
+  "title": "Pairwise FA3xFA7: Studio SPA assets, Host/Origin 403 rejection, and /api/source path traversal 404",
+  "mode": "requires_studio",
+  "requires_toolchains": [],
+  "runner_kind": "studio_e2e",
+  "timeout_sec": 30,
+  "steps": [
+    {
+      "kind": "spa_shell",
+      "expected_status": 200,
+      "expected_css_status": 200,
+      "expected_js_status": 200
+    },
+    {
+      "kind": "get_snapshot",
+      "expected_schema": "nimfactory.studio/v1",
+      "json_assertions": [
+        {"path": "schema", "equals": "nimfactory.studio/v1"}
+      ]
+    },
+    {
+      "kind": "probe_raw",
+      "method": "GET",
+      "path": "/api/snapshot",
+      "headers": {"Host": "evil.example:8085"},
+      "expected_status": 403
+    },
+    {
+      "kind": "probe_raw",
+      "method": "POST",
+      "path": "/api/command",
+      "headers": {"Origin": "http://evil.example", "Content-Type": "application/json"},
+      "body": "{\"command\":\"ask_plan\",\"command_id\":\"evil-1\",\"objective\":\"blocked\"}",
+      "expected_status": 403
+    },
+    {
+      "kind": "get_source",
+      "step_id": "../../etc/passwd",
+      "tree_hash": "deadbeef",
+      "expected_status": 404
+    }
+  ],
+  "expected": {
+    "http_status": 200,
+    "snapshot_schema": "nimfactory.studio/v1",
+    "bad_host_status": 403
+  },
+  "description": "Declarative Studio security contract test verifying SPA assets, Host/Origin 403 enforcement, and path traversal 404 blocking."
+}

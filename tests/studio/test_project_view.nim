@@ -1,4 +1,5 @@
 import std/[json, os, tempfiles, unittest]
+import nimfactory/application/compose
 import nimfactory/application/project_view
 import nimfactory/runtime/journal/[sqlite_ffi, schema]
 import nimfactory/studio/sources

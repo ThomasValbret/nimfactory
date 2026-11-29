@@ -1,0 +1,4 @@
+{"accounting_kind":"reported","cost_microusd":"unknown","usage":{"prompt_tokens":10,"completion_tokens":5}}
+{"cost_microusd":"NONE"}
+{"cost_microusd":"bad_value"}
+{"estimated_usd":-1.5}

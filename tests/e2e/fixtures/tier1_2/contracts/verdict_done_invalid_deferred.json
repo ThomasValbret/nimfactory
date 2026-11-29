@@ -1,0 +1,23 @@
+{
+  "schema": "nimfactory.verdict-ledger/0.2",
+  "mission_id": "e2e-mission-bad-001",
+  "plan_version": 1,
+  "final_tree": "tree-1",
+  "mandatory_check_ids": ["chk-1"],
+  "results": [
+    {
+      "schema": "nimfactory.check-result/0.2",
+      "check_id": "chk-1",
+      "kind": "command",
+      "status": "deferred",
+      "outcome": "fail",
+      "tree_ref": "tree-1",
+      "observation": "deferred",
+      "exit_code": 1,
+      "ran_at": 1732809600000,
+      "diagnostic": "not run"
+    }
+  ],
+  "verdict": "done",
+  "recorded_at": 1732809601000
+}

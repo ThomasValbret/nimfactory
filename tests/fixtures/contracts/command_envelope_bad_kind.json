@@ -1,0 +1,7 @@
+{
+  "schema": "nimfactory.command-envelope/0.2",
+  "command_id": "cmd-bad-kind",
+  "kind": "deploy_to_prod",
+  "project_id": "demo",
+  "payload": {}
+}

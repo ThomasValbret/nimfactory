@@ -1,6 +1,5 @@
 import std/[os, json, strutils]
 import nimfactory
-import nimagent/messages
 
 proc fixtureDir(): string =
   if dirExists("tests/fixtures/contracts"):

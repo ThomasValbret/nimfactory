@@ -1,129 +1,72 @@
-# NimFactory — cadre de travail des agents
+# AGENTS.md — nimfactory
 
-Version 0.2 de travail · 17 novembre 2026  
-Statut : architecture proposée pour fonder le dépôt ; aucun lot n'est déclaré implémenté par ce document.
+Règles de travail pour tout agent intervenant sur ce dépôt. Le document de travail de référence est `docs/WORKING_DOCUMENT.md` (v0.2). En cas de divergence entre ce fichier et le document de travail, le document de travail prime ; signale la divergence, ne la corrige pas silencieusement.
 
-## 1. Mission du projet
+## Objet
 
-NimFactory est un moteur local de production logicielle, écrit en Nim, qui compose des traitements déterministes et des agents. Les agents de la factory sont en Nim ; les logiciels qu'ils produisent peuvent utiliser d'autres langages.
+NimFactory conduit des projets logiciels de la demande en langage naturel jusqu'au livrable exécutable (plan, agents, implémentation, vérification, révision, livraison), dans plusieurs langages, avec deux surfaces sur un même moteur : un builder autonome et un IDE de contrôle de workflow (Studio). L'économie de tokens est une contrainte d'architecture : préparée, mesurée, jamais alléguée.
 
-La priorité initiale est la plomberie : contrats, communication, artefacts, chambres de contexte, graphes, tuyaux, boucles, préparation des inférences, reprise et CLI. Le responsable du projet conserve la conception fine des workflows métier.
+## Environnement
 
-NimAgent fournit les primitives réutilisables d'agent. La factory apporte la coordination et la préparation des travaux. Elle réutilise le type `Message` existant et ses mécanismes compatibles. Elle ne crée pas un deuxième SDK d'agents.
+- Nim &gt;= 2.4.0, Nimble. Vérifié : Linux x86\_64, Nim 2.4.0, GCC 13.3.0.
+- La dépendance `nimagent` est un checkout figé à un SHA exact, consigné dans `SOURCE_REVISION` ; installer par chemin Nimble, jamais depuis un index public.
+- Interdiction d'ajouter une dépendance sans motif écrit et sans inscription dans le document de travail.
 
-Le dépôt doit permettre de demander simplement : **« Occupe-toi de F1. »** Cette instruction désigne le lot F1 de [docs/WORK_PACKAGES.md](docs/WORK_PACKAGES.md), dans le cadre décrit ici et dans [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+## Commandes
 
-## 2. Comment prendre un lot
+```bash
+nimble build         # compiler les binaires
+nimble test          # suite hors ligne (Wave A + vecteurs d'acceptation)
+nimble testf0        # contrats F0 uniquement
+nimble studio        # serveur Studio + client navigateur embarqué
+```
 
-1. Lire ce fichier et l'architecture. Dans le catalogue, lire les contrats communs, le lot demandé, sa ligne dans la table des responsabilités et les critères de livraison. Charger ensuite les seuls voisins utiles.
-2. Inspecter le dépôt réel : consignes locales, état Git, outils de compilation, implémentation existante et éventuel reçu `docs/deliveries/F<n>.md`. Le document décrit une cible, pas l'état du code.
-3. Identifier les interfaces consommées et les chemins possédés. Réutiliser ce qui existe et compléter le lot sans réécrire les autres composants.
-4. Si F0 est livré, utiliser ses contrats et fixtures. Sinon, relever l'écart et préparer les cas, interfaces proposées et doublures du lot ; ne pas créer silencieusement un protocole concurrent.
-5. Implémenter la portion demandée, vérifier ses critères observables et raccorder les dépendances réellement disponibles. Les doublures doivent être signalées.
-6. Livrer un reçu de réalisation et les limites restantes. Un lot accepté avec doublures n'est pas une intégration complète.
+Tout test payant (fournisseur réel) exige une enveloppe explicite accordée par le propriétaire : montant, objectif, SHA du candidat. Hors enveloppe : fournisseurs simulés, fixtures et rejeu de réponses enregistrées uniquement.
 
-Les décisions techniques locales, correctifs nécessaires et vérifications réversibles font partie du travail. Ne pas multiplier les demandes de confirmation sur des détails déjà couverts. Une décision modifiant un contrat partagé doit être explicite et examinable, avec ses conséquences pour les consommateurs.
+## Invariants d'architecture (non négociables)
 
-Une dépendance absente ne justifie ni d'arrêter toute activité utile ni d'implémenter à la place de son propriétaire un autre sous-système. Utiliser le port convenu et une doublure ; expliquer ce qui reste à intégrer. Si une ambiguïté empêche de définir correctement le contrat, isoler ce point et poursuivre ce qui n'en dépend pas.
+1. Preuve avant verdict. `done` exige des contrôles exécutés et réussis sur l'arbre livré (règle transactionnelle du RunStore). Une sortie de modèle n'est jamais une preuve. Une sortie de contrôle non vide n'est jamais un succès sans expectation satisfaite. Un oracle vérifiant un livrable vit hors de l'arbre que le builder peut modifier.
+2. Ports et adaptateurs. Les modules métier n'importent que `contracts/`. Tout import direct de `NimAgentLibrary`, `nimgraph`, SQLite ou HTTP dans un module métier est un défaut à corriger avant revue.
+3. Autorité unique. Un seul `BudgetLedger`, un seul `RunStore`, un seul chemin d'appel modèle (`BrokerPort`), une seule couche d'outils par exécution. Pas de doublon, même fonctionnel.
+4. Idempotence et attribution. Toute commande mutante porte un `command_id` ; tout effet passe par une acquisition atomique (`lease` + `epoch`) ; le rejeu ne re-dépense pas et ne duplique aucun effet.
+5. Économie mesurée. Réservation avant chaque envoi ; une tentative d'issue inconnue reste `unknown`, jamais zéro. Aucune allégation d'économie sans chiffre du banc de mesure.
+6. Frontends minces. CLI, API et Studio consomment les mêmes commandes et projettent les mêmes reçus. La projection ne calcule jamais un verdict ; un contrôle non exécuté s'affiche comme tel.
+7. Anti-érosion. Une correction passe par le contrat et son vecteur d'acceptation, jamais par un correctif empilé sur le parcours de démonstration. Les parcours CSV et carnet de prêts sont un corpus de régression figé : `inject/` n'est jamais sur la route de production.
+8. Pas de métier câblé. Aucun nom de fichier, seuil, vocabulaire ou critère propre à un métier dans le moteur ; les recettes et les missions les portent.
 
-## 3. Sources de vérité et changements
+## Interdits absolus
 
-Les instructions actuelles du responsable du projet priment. Les contraintes métier de ce fichier s'appliquent à tous les lots. L'architecture précise les frontières ; le catalogue précise les obligations de chaque lot. Les schémas validés et leurs fixtures deviennent la définition exécutable des échanges.
+- Appeler `registry.callTool` du SDK directement : la porte de sécurité vit dans la boucle d'exécution de l'agent. Passer par l'adaptateur `agents/` uniquement.
+- Appeler un fournisseur LLM hors `BrokerPort`, y compris dans les préparateurs, les vérificateurs ou un script de diagnostic.
+- Déclarer une capacité livrée sans reçu : SHA source, empreinte du binaire, commandes de reproduction, tests ajoutés, limites connues.
+- Ignorer un champ de contrat inconnu, changer une version de schéma sans fixtures positives et négatives, ou forker le `Message` du SDK.
+- Fusionner une branche sans CI verte sur la suite hors ligne.
+- Pousser, publier, fusionner ou engager une dépense fournisseur sans mandat explicite de la session ; un agent n'ouvre pas de PR vers main de sa propre initiative.
 
-Une divergence entre ces documents et le code doit être rapportée et résolue explicitement. Le code existant n'autorise pas à abandonner discrètement une exigence ; une proposition documentaire ne prouve pas qu'une API existe.
+## Ce qu'on attend de toute intervention
 
-Les documents sont révisables. Une évolution locale compatible est accompagnée d'une mise à jour ciblée. Une évolution incompatible décrit migration, consommateurs touchés et changement de version ; elle ne se glisse pas dans un correctif sans rapport.
+1. Lire la section pertinente du document de travail et le contrat concerné.
+2. Écrire d'abord le vecteur d'acceptation : le défaut ou l'exigence devient un test rouge (référence : chaque défaut de la vague A est devenu un test).
+3. Implémenter au plus près du contrat ; ne pas élargir le périmètre ; consigner tout écart dans le reçu de livraison.
+4. Exécuter la suite hors ligne complète ; rejouer le corpus de régression ; les trois témoins défectueux (T1 route en commentaire, T2 HTTP 200 sans effet, T3 done sans arbre) doivent rester bloqués.
+5. Livrer le reçu dans `docs/deliveries/` ou `docs/qa/` au format des reçus existants ; un pair ou l'évaluateur vérifie avant fusion : une capacité revendiquée est vérifiée par quelqu'un d'autre que son auteur.
 
-Ne pas affirmer avoir inspecté une version de NimAgent, exécuté un test, intégré un lot ou mesuré un coût sans preuve. L'état initial de tous les lots est **à vérifier**.
+## Conventions du dépôt
 
-## 4. F0 — socle préalable et rôle d'intégration
+- Messages de commit : `feat:` / `fix:` / `docs:` / `chore:` + sujet impératif.
+- Sortie machine : NDJSON sur stdout uniquement ; diagnostics humains sur stderr ; codes de sortie 0 / 2 / 3 / 4 / 130.
+- Montants : chaînes d'entiers en micro-USD ; durées : ms entières ; dates UTC ISO 8601 ; identifiants opaques ; canonicalisation JCS (RFC 8785) + SHA-256.
+- Reçus et documents en français ; identifiants et schémas en anglais si existants.
+- Travailler dans un worktree dédié par mandat ; ne jamais modifier les artefacts non suivis d'un autre mandat.
 
-F0 est un lot à part entière, confié à un responsable d'intégration. Il ne constitue pas une invitation pour chaque codeur à refaire le socle.
+## Politique par défaut pour /swarm
+- Sauf instruction contraire dans mon prompt, exécute tous les workers d'implémentation sur **Gemini 4 Hydrogen**.
+- Épingle systématiquement **@verifier** sur **Gemini 4 Carbon** (ou **Gemini 4 Neon** si Carbon est indisponible).
+- Alloue une copie de travail isolée (working copy) à chaque worker dès que plus d'un agent modifie du code compilé.
+- Interdiction stricte pour un worker de supprimer ou assouplir une assertion de test existante ; @verifier doit inspecter les diffs de tests en premier.
+## État courant (section à maintenir à jour à chaque phase)
 
-F0 doit :
-
-- relever la révision exacte de NimAgent utilisée et les API publiques utiles : `Message`, codec, agent, outils, erreurs, usage, journal, stockage, annulation et asynchronisme ;
-- consigner une matrice « besoin factory → API existante → adaptation ou manque », avec les chemins et symboles observés ;
-- choisir la version de Nim et le profil de dépendances à partir du dépôt réellement utilisé ; documenter la commande de compilation ;
-- fixer le mapping de `Message`, les métadonnées communes, les résultats, les identifiants et les contrats de ports nécessaires aux lots ;
-- publier codecs, validations réellement exécutées et fixtures positives/négatives ; préciser les champs obligatoires, les extensions et les règles de compatibilité ;
-- établir une façade publique minimale, un consommateur de test et des doublures contractuelles ;
-- fixer le format de reçu de livraison, les commandes de contrôle et la responsabilité des fichiers communs.
-
-F0 n'implémente pas le graphe, les chambres, le broker et tous les fournisseurs. Il stabilise leurs frontières. Les contrats sans besoin d'intégration immédiat peuvent rester documentés, tant que leur statut est explicite et que personne ne les importe comme des types disponibles.
-
-Après livraison de F0, ses fichiers partagés ont un seul propriétaire à la fois. Les autres lots proposent des modifications ciblées, accompagnées de fixtures de compatibilité. Une petite adaptation au SDK est attendue ; une duplication du SDK ne l'est pas.
-
-## 5. Invariants métier
-
-### Contexte et instructions
-
-- Chaque inférence reçoit un `InferenceSeed` explicite, issu d'une préparation inspectable.
-- Les chambres restent externes à l'appel tant que leur projection n'est pas sélectionnée. Des titres dans un prompt ne constituent pas un cloisonnement.
-- Une règle obligatoire applicable et ses exceptions ne disparaissent pas pour respecter une taille cible. Si elles ne tiennent pas, la préparation signale l'insuffisance.
-- Le rôle système/métier vient d'une autorité configurée et d'une portée validée. Une source, un résultat outil ou une synthèse ne gagne pas cette autorité par son contenu.
-- Les instructions, skills et outils sont sélectionnés pour l'étape. Aucun chargement automatique de tout le catalogue.
-- L'ancienneté n'annule pas une contrainte ; la récence n'établit pas la pertinence.
-- La reformulation sépare les exigences explicites, hypothèses et questions ouvertes. La demande originale reste accessible par référence.
-- Les transformations conservent sources, versions et dépendances. Une synthèse ne remplace pas irréversiblement les preuves.
-
-### Déterminisme et petits modèles
-
-- Privilégier le code déterministe pour filtrer, valider, fermer les dépendances, réserver un budget, appliquer un changement et ordonnancer.
-- Confier au modèle local une mission bornée et qualifiée, par exemple un micro-patch, un classement contextuel, une objection intermédiaire ou un choix parmi quelques candidats. Préparer pour lui un contexte dédié à la mission. Le rôle chargé de la synthèse finale conserve cette responsabilité.
-- Valider une sortie sur son schéma **et** sur ses références et critères de domaine. Une confiance déclarée ou un JSON valide ne démontre pas la justesse.
-- Les préparateurs assistés utilisent le même outillage, avec recette de démarrage déterministe, parentage, limites de profondeur, d'itérations et de dépenses.
-- Les recettes d'un run restent figées. L'amélioration automatique du système n'appartient pas au premier périmètre.
-- Un cache de sortie LLM est une réutilisation, pas une garantie de reproductibilité du modèle.
-
-### Exécution et coûts
-
-- Le graphe décrit dépendances et contrôle ; le choix séquentiel/concurrent appartient à l'exécuteur.
-- Les échanges passent par `Message` et les contrats communs ; les gros contenus sont des artefacts référencés.
-- Les mutations partagées passent par des transitions validées ou des commits avec révision attendue.
-- Reprise, retransmission et nouvelle tentative sont des situations distinctes.
-- Une opération externe d'issue inconnue reste inconnue jusqu'à réconciliation. Ne pas la convertir en succès ou en retry automatique.
-- Chaque envoi fournisseur, y compris réparation, relecture et repli, consomme le budget commun.
-- Les coûts des préparateurs et évaluateurs comptent dans le bilan. Un compteur absent ne vaut pas zéro.
-- Les appels payants utilisent les budgets explicitement accordés. Si l’API requise est inaccessible ou si le budget manque, le signaler à Quentin, nommer les fonctions dépendantes restées non testées et poursuivre les travaux indépendants.
-
-## 6. Organisation du travail
-
-Les chemins proposés figurent dans le catalogue. Les lots dépendent de ports ; les adaptateurs concrets sont assemblés à l'entrée de l'application.
-
-En travail parallèle, isoler les branches ou worktrees, ainsi que les sorties de build lorsque nécessaire. Ne pas effacer, déplacer ou réécrire le travail d'un autre agent. Ne pas modifier les contrats, la façade publique et la composition globale à plusieurs sans coordination.
-
-Éviter les dépendances optionnelles dans le noyau. Ne pas ajouter de framework d'agents, base vectorielle, service distant ou deuxième boucle événementielle pour remplacer une primitive déjà disponible.
-
-Ne pas coder d'interface graphique, de worker distribué, d'auto-modification de recette ou de compilateur embarqué dans ces lots. Le packaging autonome est une étape ultérieure ; il exigera l'inventaire réel des toolchains et dépendances des langages produits.
-
-Ne pas lancer un déploiement, publication, changement de licence ou nettoyage destructif sans instruction correspondante. Cela ne suspend pas les corrections et contrôles ordinaires du lot.
-
-## 7. Vérification et compte rendu
-
-Vérifier les exigences observables avec des cas discriminants. Un test recopiant le résultat du code testé n'est pas un oracle. Les cas de panne, de reprise et de concurrence sont nécessaires lorsqu'ils portent la garantie du lot.
-
-Employer les commandes du dépôt ; ne pas inventer une CI « verte ». Un test déterministe atteste la fonction exercée (contrat, ordonnanceur, reprise, contrôle d’une sortie). Pour qualifier une décision confiée à un LLM, exécuter le parcours du produit avec son constructeur de contexte et le modèle prévu, puis vérifier comment le produit exploite sa réponse. Un pilote peut fournir l’entrée du scénario. Lui faire fournir la décision, la coder en dur ou injecter une réponse préparée laisse la fonction LLM non testée.
-
-Créer ou mettre à jour `docs/deliveries/F<n>.md` avec :
-
-- lot, périmètre réalisé, base inspectée et révision testée si Git les fournit ;
-- contrats consommés et modifiés, version du SDK effectivement vérifiée ;
-- fichiers principaux, interfaces publiques et exemple d'utilisation ;
-- commandes exécutées et résultats observés ;
-- distinction entre doublures, intégrations réelles et campagne LLM éventuelle ;
-- coûts mesurés, estimés ou inconnus, y compris zéro appel réel si c'est le cas ;
-- limites, dépendances restantes et adaptations nécessaires ;
-- état séparé de la conformité du composant, de son intégration et du parcours complet.
-
-Ne pas annoncer un commit inexistant. Si des modifications restent non commitées, le préciser et identifier le diff contrôlé. Ne pas livrer un lot comme terminé si une obligation essentielle manque ; indiquer précisément ce qui est déjà utilisable.
-
-## 8. Navigation
-
-- [Architecture et frontières](docs/ARCHITECTURE.md)
-- [Contrats, lots F0–F17 et critères de réception](docs/WORK_PACKAGES.md)
-- `docs/deliveries/` : reçus à créer pendant le développement, pas résultats supposés.
-- `docs/decisions/` : décisions transversales utiles, courtes, datées et motivées.
-
-Les identifiants F0–F17 correspondent respectivement aux anciens J00–J17 de la note de conception. Ne pas créer deux séries de lots.
-
+Pointe de livraison finale M6 au 29 novembre 2026 (`HEAD=72dbd5ba6943f9b6d2dc82396ef280900904995a`, livraison M0–M6 sur base `72dbd5b`, `NimAgentLibrary=bf22665ece77d7149dbe61df959a6024bf6b26f3`, `nimgraph=436d079f1a172d6732a9be5f2cf93b32d309e608` strictement en lecture seule) :
+- Contrats v0.2 purs (`contracts.nim` compilable sans `NimAgentLibrary`), séparation Ports & Adapters, règle transactionnelle `done` (`CheckRunner` + `SqliteRunStore`), attribution atomique par bail/époque sans `kill(pid, 0)`, témoins T1/T2/T3 bloqués (`WITNESSES_GREEN`), moteur multi-langages généralisé via `BrokerPort` (incluant clés `AQ.` et tarification `gemini-3.8-flash` / `gemini-3-flash`), assembleur frugal (`5719 -> 2642` jetons, `53.8 %` d'économie mesurée), porte de sûreté `NimagentAgentBuilder` (`0` appel direct `.callTool`), IDE Studio multi-projets/multi-workflows avec SPA pure en Nim/JS.
+- Vérifications vertes après dernière édition : `contracts.nim` (`73982 lines [SuccessX]`), `nimble testf0` (`8/8`), `nimble test` (`WAVE_A_TESTS_OK count=17`), `scripts/test_wave_b_m1.sh` (`WAVE_B_M1_OK count=10`), 12/12 suites autonomes, `build/run_e2e --self-test --json` (`46/46 [OK]`), suite E2E hors ligne 4 niveaux (`97 PASS`, `1 SKIP_BROWSER_MISSING`, `2 SKIP_REAL_API_DISABLED`, `0 FAIL`, `0 ERROR`), suite E2E API réelle sur `gemini-3.8-flash` (`2/2 PASS`, `26415` jetons, `31658` micro-USD estimés ; total engagé dans `tests/e2e/.e2e_budget_ledger.json` : ~`3.83 EUR` <= `10.00 EUR`). Reçu complet : [M6_FINAL_DELIVERY.md](docs/deliveries/M6_FINAL_DELIVERY.md).
+- Limites connues : `E2E-T1-FA3-006` ignoré (`SKIP_BROWSER_MISSING`, navigateur headless absent de l'hôte) ; `DefaultGeminiModel` conservé à `gemini-2.5-flash` pour compatibilité des tests hors ligne tandis que les appels live courants ciblent `NIMFACTORY_MODEL=gemini-3.8-flash` sur `generativelanguage.googleapis.com/v1beta`.

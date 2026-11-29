@@ -1,48 +1,34 @@
 ## Shared project write commands (Studio + CLI). Idempotent by command_id.
-import std/[json, tables, times, os, sequtils, strutils]
+import std/[json, tables, os, sequtils, strutils]
+import nimfactory/contracts/[ports, errors]
 import nimfactory/project/[pipeline, types, store, tree_id]
-import nimfactory/runtime/journal/[run_store, sqlite_ffi]
+
+export ports.CommandPhase, ports.CommandRecord, ports.CommandEnvelope, ports.CommandEnvelopeSchema
 
 const
-  CommandSchema* = "nimfactory.project_command/v1"
+  CommandSchema* = CommandEnvelopeSchema
+  CreateProjectCommand* = "create_project"
   AskPlanCommand* = "ask_plan"
   RevisePlanCommand* = "revise_plan"
+  StepCommand* = "step"
   RunCommand* = "run"
-  ResumeCommand* = "resume"
+  PauseCommand* = "pause"
   PauseAfterStepCommand* = "pause_after_step"
-
-type
-  CommandPhase* = enum
-    cpFresh
-    cpActive
-    cpDone
-    cpAbsent
-
-  CommandRecord* = object
-    phase*: CommandPhase
-    body*: JsonNode
+  ResumeCommand* = "resume"
+  AbortCommand* = "abort"
+  ReassignStepCommand* = "reassign_step"
+  ConfirmResponseCommand* = "confirm_response"
 
 proc commandTransitionId*(commandId: string): string =
   "project.cmd:" & commandId
 
-proc loadCommandRecord*(store: SqliteRunStore; projectId, commandId: string): CommandRecord =
-  result.phase = cpAbsent
-  result.body = newJNull()
-  if commandId.len == 0:
-    return
-  let rows = store.db.queryAll(
-    "SELECT transition_json FROM nf_transitions WHERE run_id = ? AND transition_id = ?",
-    [projectRunId(projectId), commandTransitionId(commandId)])
-  if rows.len == 0:
-    return
-  let body = parseJson(rows[0])
-  result.body = body
-  result.phase = if body{"status"}.getStr == "done": cpDone else: cpActive
+proc loadCommandRecord*(store: RunStore; projectId, commandId: string): CommandRecord =
+  if store.isNil:
+    return CommandRecord(phase: cpAbsent, body: newJNull())
+  store.loadCommand(projectId, commandId)
 
-proc loadCommandReceipt*(storePath, projectId, commandId: string): JsonNode =
+proc loadCommandReceipt*(store: RunStore; projectId, commandId: string): JsonNode =
   ## Readonly-friendly receipt lookup for Studio GET.
-  let store = openProjectStore(storePath)
-  defer: closeProjectStore(store)
   let rec = loadCommandRecord(store, projectId, commandId)
   if rec.phase == cpAbsent:
     return newJNull()
@@ -50,74 +36,40 @@ proc loadCommandReceipt*(storePath, projectId, commandId: string): JsonNode =
   result["phase"] = %($rec.phase)
 
 proc claimCommandActive*(
-    store: SqliteRunStore; projectId, commandId, command: string;
+    store: RunStore; projectId, commandId, command: string;
     expectedPlanVersion: int; refinement: string): CommandRecord =
-  result.phase = cpAbsent
-  result.body = newJNull()
-  if commandId.len == 0:
-    return
-  let rid = projectRunId(projectId)
-  store.ensureRunId(rid)
-  store.db.execSql("BEGIN IMMEDIATE")
-  try:
-    let rows = store.db.queryAll(
-      "SELECT transition_json FROM nf_transitions WHERE run_id = ? AND transition_id = ?",
-      [rid, commandTransitionId(commandId)])
-    if rows.len > 0:
-      let body = parseJson(rows[0])
-      result.body = body
-      result.phase = if body{"status"}.getStr == "done": cpDone else: cpActive
-      store.db.execSql("COMMIT")
-      return
-    let body = %*{
-      "schema": CommandSchema,
-      "status": "active",
-      "command": command,
-      "command_id": commandId,
-      "project_id": projectId,
-      "expected_plan_version": expectedPlanVersion,
-      "refinement": refinement,
-      "holder_pid": getCurrentProcessId(),
-      "started_ts": $epochTime()
-    }
-    store.db.runPrepared(
-      "INSERT INTO nf_transitions(run_id, transition_id, transition_json) VALUES(?, ?, ?)",
-      [rid, commandTransitionId(commandId), $body])
-    store.db.execSql("COMMIT")
-    result.phase = cpFresh
-    result.body = body
-  except CatchableError:
-    store.db.execSql("ROLLBACK")
-    raise
+  if store.isNil or commandId.len == 0:
+    return CommandRecord(phase: cpAbsent, body: newJNull())
+  let env = CommandEnvelope(
+    schema: CommandSchema,
+    commandId: commandId,
+    kind: command,
+    projectId: projectId,
+    expectedPlanVersion: expectedPlanVersion,
+    hasExpectedPlanVersion: expectedPlanVersion >= 0,
+    payload: %*{"refinement": refinement}
+  )
+  store.beginCommand(env)
 
 proc finishCommandRecord*(
-    store: SqliteRunStore; projectId, commandId: string; receipt: JsonNode) =
-  if commandId.len == 0:
+    store: RunStore; env: CommandEnvelope; receipt: JsonNode) =
+  if store.isNil or env.commandId.len == 0:
     return
-  var body = if receipt.isNil: newJObject() else: receipt.copy()
-  body["schema"] = %CommandSchema
-  body["status"] = %"done"
-  body["command_id"] = %commandId
-  body["project_id"] = %projectId
-  body["finished_ts"] = %($epochTime())
-  let rid = projectRunId(projectId)
-  store.db.execSql("BEGIN IMMEDIATE")
-  try:
-    let existing = store.db.queryAll(
-      "SELECT 1 FROM nf_transitions WHERE run_id = ? AND transition_id = ?",
-      [rid, commandTransitionId(commandId)])
-    if existing.len == 0:
-      store.db.runPrepared(
-        "INSERT INTO nf_transitions(run_id, transition_id, transition_json) VALUES(?, ?, ?)",
-        [rid, commandTransitionId(commandId), $body])
-    else:
-      store.db.runPrepared(
-        "UPDATE nf_transitions SET transition_json = ? WHERE run_id = ? AND transition_id = ?",
-        [$body, rid, commandTransitionId(commandId)])
-    store.db.execSql("COMMIT")
-  except CatchableError:
-    store.db.execSql("ROLLBACK")
-    raise
+  store.finishCommand(env, receipt)
+
+proc finishCommandRecord*(
+    store: RunStore; projectId, commandId: string; receipt: JsonNode) =
+  if store.isNil or commandId.len == 0:
+    return
+  let env = CommandEnvelope(
+    schema: CommandSchema,
+    commandId: commandId,
+    projectId: projectId
+  )
+  store.finishCommand(env, receipt)
+
+proc executeCommand*(store: RunStore; env: CommandEnvelope;
+                     baseReq: ProjectRequest = defaultProjectRequest()): ProjectReport
 
 proc planDelta*(before, after: seq[ProjectStep]): JsonNode =
   var beforeSet = initTable[string, ProjectStep]()
@@ -254,9 +206,13 @@ proc buildReviseReceipt*(
     "revise_plan_pending": prep.doc.revisePlanPending
   }
   annotateSpend(result, prep.providerCallsThisCommand, prep.apiCallsThisCommand, replayed)
+  if prep.verdict == "stale_plan_version":
+    result["code"] = %($fecPlanVersionConflict)
   if prep.report != nil:
     for key in ["provider", "artifacts", "untested", "usage_by_role", "steps",
-                "plan_versions", "refinements", "proof_kept", "proof_dropped"]:
+                "plan_versions", "refinements", "proof_kept", "proof_dropped", "code",
+                "reflection_exhausted", "reflection_attempts", "identical_revise_count",
+                "reflection_policy"]:
       if prep.report.hasKey(key):
         result[key] = prep.report[key]
 
@@ -277,6 +233,8 @@ proc buildGenericReceipt*(
     "pause_after_step": req.pauseAfterStep
   }
   annotateSpend(result, prep.providerCallsThisCommand, prep.apiCallsThisCommand, replayed)
+  if prep.verdict == "stale_plan_version":
+    result["code"] = %($fecPlanVersionConflict)
   if prep.report != nil:
     for key in ["provider", "artifacts", "untested", "usage_by_role", "steps",
                 "plan_versions", "refinements", "interventions", "blocked",
@@ -286,12 +244,27 @@ proc buildGenericReceipt*(
                 "controls_executed", "observations", "delivered_tree",
                 "delivered_hash", "proof_tree_ref", "proof_tree_hash",
                 "files_current_hash", "proof_matches_files", "proof_freshness",
-                "proof_freshness_motif", "verify_recheck"]:
+                "proof_freshness_motif", "verify_recheck",
+                "source_tree", "readable_diff", "verify", "apply", "mandate_path",
+                "accepted_tree_ref", "accepted_tree_hash", "accepted_step_id",
+                "last_diff", "lease_conflict", "owner", "attempt_id", "epoch",
+                "expires_at", "code", "via_recovery", "via_compile_repair",
+                "recovery_triggered", "recovery_attempted", "recovery_reason",
+                "repair_triggered", "repair_attempted", "repair_reason",
+                "recovery_provider", "repair_provider", "historical_provenance",
+                "already_running", "revise_plan", "confirmation", "reassigned_step",
+                "preview", "paused", "pause_requested", "aborted", "abort_reason",
+                "confirmations", "pending_confirmations", "cwd", "objective",
+                "worktree", "sub", "provider_attempt_status", "refuse_code",
+                "compile_diagnosis", "rejected_candidate", "first_faulty_raw",
+                "first_faulty_decision", "reflection_exhausted",
+                "reflection_attempts", "identical_revise_count",
+                "reflection_policy"]:
       if prep.report.hasKey(key):
         result[key] = prep.report[key]
 
 proc beginOrReplay(
-    store: SqliteRunStore; req: ProjectRequest; command: string): tuple[
+    store: RunStore; req: ProjectRequest; command: string): tuple[
     early: bool; report: ProjectReport] =
   result.early = false
   if req.commandId.len == 0:
@@ -319,23 +292,8 @@ proc beginOrReplay(
   of cpFresh, cpAbsent:
     discard
 
-proc bindReviseInject*(req: var ProjectRequest; fromVersion: int) =
-  ## When Studio/CLI only has --inject-dir, pick the next plan fixture.
-  if req.injectPath.len > 0 or req.injectDir.len == 0:
-    return
-  let candidates = @[
-    "plan_v" & $(fromVersion + 1) & ".json",
-    "plan_v3_after_revise.json",
-    "plan_v2.json"
-  ]
-  for name in candidates:
-    let p = req.injectDir / name
-    if fileExists(p):
-      req.injectPath = p
-      return
-
-proc executeRevisePlan*(req: ProjectRequest): ProjectReport =
-  if req.storePath.len == 0:
+proc executeRevisePlan*(store: RunStore; req: ProjectRequest): ProjectReport =
+  if store.isNil:
     result.ok = false
     result.command = "revise"
     result.verdict = "invalid"
@@ -345,9 +303,23 @@ proc executeRevisePlan*(req: ProjectRequest): ProjectReport =
       "verdict": "invalid", "message": result.message
     }
     return
+  if req.commandId.len > 0:
+    var p = newJObject()
+    if req.refinement.len > 0: p["refinement"] = %req.refinement
+    if req.route.len > 0: p["route"] = %req.route
+    if req.artifactDir.len > 0: p["artifact_dir"] = %req.artifactDir
+    if req.cwd.len > 0: p["cwd"] = %req.cwd
+    let env = CommandEnvelope(
+      schema: CommandEnvelopeSchema,
+      commandId: req.commandId,
+      kind: RevisePlanCommand,
+      projectId: req.projectId,
+      expectedPlanVersion: req.expectedPlanVersion,
+      hasExpectedPlanVersion: req.expectPlanVersion,
+      payload: p
+    )
+    return executeCommand(store, env, req)
 
-  let store = openProjectStore(req.storePath)
-  defer: closeProjectStore(store)
   let gate = beginOrReplay(store, req, RevisePlanCommand)
   if gate.early: return gate.report
 
@@ -385,23 +357,16 @@ proc executeRevisePlan*(req: ProjectRequest): ProjectReport =
       finishCommandRecord(store, req.projectId, req.commandId, result.report)
     return
 
-  var work = req
-  bindReviseInject(work, fromVersion)
-  result = projectRevise(work)
+  let work = req
+  result = projectRevise(store, work)
   let receipt = buildReviseReceipt(work, result, fromVersion, beforeSteps, false)
   result.report = receipt
   if work.commandId.len > 0:
     finishCommandRecord(store, work.projectId, work.commandId, receipt)
 
-proc bindAskInject*(req: var ProjectRequest) =
-  if req.injectPath.len > 0: return
-  if req.injectDir.len == 0: return
-  let p = req.injectDir / "plan_v1.json"
-  if fileExists(p): req.injectPath = p
-
-proc executeAskPlan*(req: ProjectRequest): ProjectReport =
+proc executeAskPlan*(store: RunStore; req: ProjectRequest): ProjectReport =
   ## Nouveau projet → demande → aperçu local (plan v1, sans step).
-  if req.storePath.len == 0 or req.projectId.len == 0:
+  if store.isNil or req.projectId.len == 0:
     result.ok = false
     result.command = AskPlanCommand
     result.verdict = "invalid"
@@ -421,13 +386,25 @@ proc executeAskPlan*(req: ProjectRequest): ProjectReport =
       "verdict": "invalid", "message": result.message
     }
     return
-  let store = openProjectStore(req.storePath)
-  defer: closeProjectStore(store)
+  if req.commandId.len > 0:
+    var p = %*{"objective": req.objective}
+    if req.cwd.len > 0: p["cwd"] = %req.cwd
+    if req.route.len > 0: p["route"] = %req.route
+    if req.artifactDir.len > 0: p["artifact_dir"] = %req.artifactDir
+    let env = CommandEnvelope(
+      schema: CommandEnvelopeSchema,
+      commandId: req.commandId,
+      kind: AskPlanCommand,
+      projectId: req.projectId,
+      expectedPlanVersion: req.expectedPlanVersion,
+      hasExpectedPlanVersion: req.expectPlanVersion,
+      payload: p
+    )
+    return executeCommand(store, env, req)
   let gate = beginOrReplay(store, req, AskPlanCommand)
   if gate.early: return gate.report
-  var work = req
-  bindAskInject(work)
-  result = projectAsk(work)
+  let work = req
+  result = projectAsk(store, work)
   result.command = AskPlanCommand
   let receipt = buildGenericReceipt(AskPlanCommand, work, result, false)
   if result.ok:
@@ -446,7 +423,7 @@ proc executeAskPlan*(req: ProjectRequest): ProjectReport =
   if work.commandId.len > 0:
     finishCommandRecord(store, work.projectId, work.commandId, receipt)
 
-proc performProjectCommand*(command: string; req: ProjectRequest): ProjectReport =
+proc performProjectCommand*(store: RunStore; command: string; req: ProjectRequest): ProjectReport =
   ## Engine work only — caller owns claim/finish for command_id.
   var work = req
   if command == PauseAfterStepCommand:
@@ -454,18 +431,17 @@ proc performProjectCommand*(command: string; req: ProjectRequest): ProjectReport
     if work.maxSteps == 0: work.maxSteps = 1
   case command
   of AskPlanCommand:
-    bindAskInject(work)
-    result = projectAsk(work)
+    result = projectAsk(store, work)
     result.command = command
   of ResumeCommand:
-    result = projectResume(work)
+    result = projectResume(store, work)
     if result.doc.nextAction in ["step", "revise_or_step", "retry_step"] or
        result.verdict in ["ok", "ready", "interrupted", ""]:
       ## Continue the walk after resume when the engine points back to step work.
       if result.doc.nextAction in ["step", "revise_or_step", "retry_step"]:
         var cont = work
         cont.pauseAfterStep = work.pauseAfterStep
-        let continued = projectRun(cont)
+        let continued = projectRun(store, cont)
         let priorProvider = result.providerCallsThisCommand
         let priorApi = result.apiCallsThisCommand
         result = continued
@@ -473,15 +449,21 @@ proc performProjectCommand*(command: string; req: ProjectRequest): ProjectReport
         result.apiCallsThisCommand = priorApi + continued.apiCallsThisCommand
     result.command = command
   of RunCommand, PauseAfterStepCommand:
-    result = projectRun(work)
+    result = projectRun(store, work)
     result.command = command
   of RevisePlanCommand:
-    block:
-      let st = openProjectStore(work.storePath)
-      defer: closeProjectStore(st)
-      let cur = loadProject(st, work.projectId)
-      if cur.ok: bindReviseInject(work, cur.doc.currentPlanVersion)
-    result = projectRevise(work)
+    let cur = loadProject(store, work.projectId)
+    if cur.ok:
+      if work.expectPlanVersion and cur.doc.currentPlanVersion != work.expectedPlanVersion:
+        result.ok = false
+        result.command = command
+        result.projectId = work.projectId
+        result.verdict = "stale_plan_version"
+        result.message = "expected plan v" & $work.expectedPlanVersion &
+          " but project is at v" & $cur.doc.currentPlanVersion
+        result.doc = cur.doc
+        return
+    result = projectRevise(store, work)
     result.command = command
   else:
     result.ok = false
@@ -498,12 +480,12 @@ proc finishPerformedCommand*(
   else:
     result = buildGenericReceipt(command, req, prep, false)
 
-proc executeProjectCommand*(command: string; req: ProjectRequest): ProjectReport =
+proc executeProjectCommand*(store: RunStore; command: string; req: ProjectRequest): ProjectReport =
   ## Studio/CLI entry for ask_plan, run, resume, pause_after_step, revise_plan.
   if command == RevisePlanCommand:
-    return executeRevisePlan(req)
+    return executeRevisePlan(store, req)
   if command == AskPlanCommand:
-    return executeAskPlan(req)
+    return executeAskPlan(store, req)
   if command notin [RunCommand, PauseAfterStepCommand, ResumeCommand]:
     result.ok = false
     result.command = command
@@ -515,7 +497,7 @@ proc executeProjectCommand*(command: string; req: ProjectRequest): ProjectReport
     }
     return
 
-  if req.storePath.len == 0:
+  if store.isNil:
     result.ok = false
     result.command = command
     result.verdict = "invalid"
@@ -531,31 +513,394 @@ proc executeProjectCommand*(command: string; req: ProjectRequest): ProjectReport
     work.pauseAfterStep = true
     work.maxSteps = 1
 
-  let store = openProjectStore(work.storePath)
-  defer: closeProjectStore(store)
+  if work.commandId.len > 0:
+    var p = newJObject()
+    if command == ResumeCommand:
+      p["execute"] = %true
+    if work.pauseAfterStep:
+      p["pause_after_step"] = %true
+    if work.maxSteps > 0:
+      p["max_steps"] = %work.maxSteps
+    if work.refinement.len > 0:
+      p["refinement"] = %work.refinement
+    let env = CommandEnvelope(
+      schema: CommandEnvelopeSchema,
+      commandId: work.commandId,
+      kind: command,
+      projectId: work.projectId,
+      expectedPlanVersion: work.expectedPlanVersion,
+      hasExpectedPlanVersion: work.expectPlanVersion,
+      payload: p
+    )
+    return executeCommand(store, env, work)
+
   let gate = beginOrReplay(store, work, command)
   if gate.early: return gate.report
 
-  result = performProjectCommand(command, work)
+  result = performProjectCommand(store, command, work)
   let receipt = finishPerformedCommand(command, work, result)
   result.report = receipt
   if work.commandId.len > 0:
     finishCommandRecord(store, work.projectId, work.commandId, receipt)
 
-proc parseStudioCommand*(body: JsonNode; base: ProjectRequest): ProjectRequest =
+proc applyEnvelopePayload*(env: CommandEnvelope; base: ProjectRequest): ProjectRequest =
   result = base
-  result.commandId = body{"command_id"}.getStr
-  if body{"refinement"}.getStr.len > 0:
-    result.refinement = body{"refinement"}.getStr
-  if body{"objective"}.getStr.len > 0:
-    result.objective = body{"objective"}.getStr
-  if body.hasKey("expected_plan_version"):
-    result.expectedPlanVersion = body{"expected_plan_version"}.getInt
+  if env.commandId.len > 0:
+    result.commandId = env.commandId
+  if env.projectId.len > 0:
+    result.projectId = env.projectId
+  if env.hasExpectedPlanVersion:
+    result.expectedPlanVersion = env.expectedPlanVersion
     result.expectPlanVersion = true
-  if body{"project_id"}.getStr.len > 0:
-    result.projectId = body{"project_id"}.getStr
-  if body{"pause_after_step"}.getBool:
-    result.pauseAfterStep = true
-    result.maxSteps = 1
-  if body{"max_steps"}.getInt > 0:
-    result.maxSteps = body{"max_steps"}.getInt
+  let p = env.payload
+  if not p.isNil and p.kind == JObject:
+    if p{"cwd"}.getStr("").len > 0: result.cwd = p{"cwd"}.getStr
+    if p{"objective"}.getStr("").len > 0: result.objective = p{"objective"}.getStr
+    if p{"refinement"}.getStr("").len > 0: result.refinement = p{"refinement"}.getStr
+    if p{"route"}.getStr("").len > 0: result.route = p{"route"}.getStr
+    if p{"replay_first_path"}.getStr("").len > 0:
+      result.replayFirstPath = p{"replay_first_path"}.getStr
+    elif p{"replay_first"}.getStr("").len > 0:
+      result.replayFirstPath = p{"replay_first"}.getStr
+    if p{"historical_provenance"}.getStr("").len > 0:
+      result.historicalProvenance = p{"historical_provenance"}.getStr
+    if p{"worktree"}.getStr("").len > 0: result.worktree = p{"worktree"}.getStr
+    if p{"artifact_dir"}.getStr("").len > 0: result.artifactDir = p{"artifact_dir"}.getStr
+    if p{"pause_after_step"}.getBool(false):
+      result.pauseAfterStep = true
+      if result.maxSteps == 0: result.maxSteps = 1
+    if p{"max_steps"}.getInt(0) > 0:
+      result.maxSteps = p{"max_steps"}.getInt
+    if p.hasKey("execute") and p["execute"].kind == JBool:
+      result.resumeAndRun = p["execute"].getBool()
+    elif env.kind == ResumeCommand:
+      result.resumeAndRun = true
+    if p{"reason"}.getStr("").len > 0:
+      result.abortReason = p{"reason"}.getStr
+      result.confirmReason = p{"reason"}.getStr
+    if p{"step_id"}.getStr("").len > 0:
+      result.targetStepId = p{"step_id"}.getStr
+    if p{"mandate_key"}.getStr("").len > 0:
+      result.reassignMandateKey = p{"mandate_key"}.getStr
+    if p{"role"}.getStr("").len > 0:
+      result.reassignRole = p{"role"}.getStr
+    elif p{"assigned_role"}.getStr("").len > 0:
+      result.reassignRole = p{"assigned_role"}.getStr
+    if p{"assignee"}.getStr("").len > 0:
+      result.reassignOwner = p{"assignee"}.getStr
+    elif p{"assigned_to"}.getStr("").len > 0:
+      result.reassignOwner = p{"assigned_to"}.getStr
+    elif p{"owner"}.getStr("").len > 0:
+      result.reassignOwner = p{"owner"}.getStr
+    if p{"reset_status"}.getBool(false) or p{"reset"}.getBool(false):
+      result.resetStepStatus = true
+    if p.hasKey("approved") and p["approved"].kind == JBool:
+      result.confirmApproved = p["approved"].getBool()
+      result.hasConfirmApproved = true
+    if p{"request_id"}.getStr("").len > 0:
+      result.confirmRequestId = p{"request_id"}.getStr
+    elif p{"confirm_id"}.getStr("").len > 0:
+      result.confirmRequestId = p{"confirm_id"}.getStr
+    if p{"tool_name"}.getStr("").len > 0:
+      result.confirmToolName = p{"tool_name"}.getStr
+  elif env.kind == ResumeCommand:
+    result.resumeAndRun = true
+
+proc checkExpectedPlanVersionGate*(store: RunStore; env: CommandEnvelope): tuple[
+    blocked: bool; report: ProjectReport; fromVersion: int; beforeSteps: seq[ProjectStep]] =
+  result.blocked = false
+  result.fromVersion = 0
+  result.beforeSteps = @[]
+  let cur = loadProject(store, env.projectId)
+  if cur.ok:
+    result.fromVersion = cur.doc.currentPlanVersion
+    result.beforeSteps = cur.doc.steps
+    if env.hasExpectedPlanVersion and cur.doc.currentPlanVersion != env.expectedPlanVersion:
+      result.blocked = true
+      result.report.ok = false
+      result.report.command = env.kind
+      result.report.projectId = env.projectId
+      result.report.verdict = "stale_plan_version"
+      result.report.message = "expected plan v" & $env.expectedPlanVersion &
+        " but project is at v" & $cur.doc.currentPlanVersion
+      result.report.doc = cur.doc
+      result.report.providerCallsThisCommand = 0
+      result.report.apiCallsThisCommand = 0
+      var work = defaultProjectRequest()
+      work.commandId = env.commandId
+      work.projectId = env.projectId
+      work.expectedPlanVersion = env.expectedPlanVersion
+      work.expectPlanVersion = true
+      if env.kind == RevisePlanCommand:
+        result.report.report = buildReviseReceipt(
+          work, result.report, cur.doc.currentPlanVersion, cur.doc.steps, false)
+      else:
+        result.report.report = buildGenericReceipt(env.kind, work, result.report, false)
+      result.report.report["expected_plan_version"] = %env.expectedPlanVersion
+      result.report.report["code"] = %($fecPlanVersionConflict)
+      return
+  elif env.hasExpectedPlanVersion:
+    if env.kind in [CreateProjectCommand, AskPlanCommand, RunCommand, PauseAfterStepCommand]:
+      if env.expectedPlanVersion != 0:
+        result.blocked = true
+        result.report.ok = false
+        result.report.command = env.kind
+        result.report.projectId = env.projectId
+        result.report.verdict = "stale_plan_version"
+        result.report.message = "expected plan v" & $env.expectedPlanVersion &
+          " but project is at v0"
+        result.report.providerCallsThisCommand = 0
+        result.report.apiCallsThisCommand = 0
+        var work = defaultProjectRequest()
+        work.commandId = env.commandId
+        work.projectId = env.projectId
+        work.expectedPlanVersion = env.expectedPlanVersion
+        work.expectPlanVersion = true
+        result.report.report = buildGenericReceipt(env.kind, work, result.report, false)
+        result.report.report["expected_plan_version"] = %env.expectedPlanVersion
+        result.report.report["code"] = %($fecPlanVersionConflict)
+        return
+    else:
+      result.blocked = true
+      result.report.ok = false
+      result.report.command = env.kind
+      result.report.projectId = env.projectId
+      result.report.verdict = "missing"
+      result.report.message = cur.err
+      result.report.providerCallsThisCommand = 0
+      result.report.apiCallsThisCommand = 0
+      var work = defaultProjectRequest()
+      work.commandId = env.commandId
+      work.projectId = env.projectId
+      work.expectedPlanVersion = env.expectedPlanVersion
+      work.expectPlanVersion = true
+      result.report.report = buildGenericReceipt(env.kind, work, result.report, false)
+      return
+
+proc executeCommandWork*(store: RunStore; env: CommandEnvelope;
+                         baseReq: ProjectRequest = defaultProjectRequest()): ProjectReport =
+  ## Executes a claimed CommandEnvelope and populates result.report (caller owns begin/finishCommand).
+  let gate = checkExpectedPlanVersionGate(store, env)
+  if gate.blocked:
+    return gate.report
+  var work = applyEnvelopePayload(env, baseReq)
+  case env.kind
+  of CreateProjectCommand:
+    result = createProject(store, work)
+    result.command = env.kind
+    result.report = buildGenericReceipt(env.kind, work, result, false)
+  of AskPlanCommand:
+    result = projectAsk(store, work)
+    result.command = env.kind
+    let receipt = buildGenericReceipt(env.kind, work, result, false)
+    if result.ok:
+      receipt["preview"] = %*{
+        "plan_version": result.doc.currentPlanVersion,
+        "steps": result.doc.steps.mapIt(%*{
+          "id": it.id, "title": it.title, "depends_on": it.dependsOn,
+          "criteria": it.criteria
+        }),
+        "next_action": result.doc.nextAction,
+        "summary":
+          if result.doc.planVersions.len > 0: result.doc.planVersions[^1].summary
+          else: ""
+      }
+    result.report = receipt
+  of RevisePlanCommand:
+    result = projectRevise(store, work)
+    result.command = env.kind
+    result.report = buildReviseReceipt(work, result, gate.fromVersion, gate.beforeSteps, false)
+  of StepCommand:
+    result = projectStep(store, work)
+    result.command = env.kind
+    result.report = buildGenericReceipt(env.kind, work, result, false)
+  of RunCommand:
+    result = projectRun(store, work)
+    result.command = env.kind
+    result.report = buildGenericReceipt(env.kind, work, result, false)
+  of PauseAfterStepCommand:
+    work.pauseAfterStep = true
+    if work.maxSteps == 0: work.maxSteps = 1
+    result = projectRun(store, work)
+    result.command = env.kind
+    result.report = buildGenericReceipt(env.kind, work, result, false)
+  of PauseCommand:
+    result = projectPause(store, work)
+    result.command = env.kind
+    result.report = buildGenericReceipt(env.kind, work, result, false)
+  of ResumeCommand:
+    result = projectResume(store, work)
+    let resAction =
+      if result.report != nil: result.report{"resume"}{"action"}.getStr("")
+      else: ""
+    if work.resumeAndRun and result.ok and not result.doc.aborted and not result.doc.paused and
+       (result.doc.nextAction in ["step", "revise_or_step", "retry_step", "verify_done"] or
+        resAction in ["run_step", "retry_step"]) and
+       result.verdict in ["ok", "ready", "interrupted", "resumed", ""]:
+      var cont = work
+      cont.pauseAfterStep = work.pauseAfterStep
+      let continued = projectRun(store, cont)
+      let priorProvider = result.providerCallsThisCommand
+      let priorApi = result.apiCallsThisCommand
+      result = continued
+      result.providerCallsThisCommand = priorProvider + continued.providerCallsThisCommand
+      result.apiCallsThisCommand = priorApi + continued.apiCallsThisCommand
+    result.command = env.kind
+    result.report = buildGenericReceipt(env.kind, work, result, false)
+  of AbortCommand:
+    result = projectAbort(store, work)
+    result.command = env.kind
+    result.report = buildGenericReceipt(env.kind, work, result, false)
+  of ReassignStepCommand:
+    result = projectReassignStep(store, work)
+    result.command = env.kind
+    result.report = buildGenericReceipt(env.kind, work, result, false)
+  of ConfirmResponseCommand:
+    result = projectConfirmResponse(store, work)
+    result.command = env.kind
+    result.report = buildGenericReceipt(env.kind, work, result, false)
+  else:
+    result.ok = false
+    result.command = env.kind
+    result.projectId = env.projectId
+    result.verdict = "unsupported_command"
+    result.message = "unsupported command: " & env.kind
+    result.report = buildGenericReceipt(env.kind, work, result, false)
+
+proc executeCommand*(store: RunStore; env: CommandEnvelope;
+                     baseReq: ProjectRequest = defaultProjectRequest()): ProjectReport =
+  ## Unified idempotent CommandEnvelope entrypoint covering all 10+1 commands.
+  if store.isNil or env.commandId.strip().len == 0 or env.projectId.strip().len == 0:
+    result.ok = false
+    result.command = env.kind
+    result.projectId = env.projectId
+    result.verdict = "invalid"
+    result.message = "executeCommand requires store, command_id, and project_id"
+    result.report = %*{
+      "schema": CommandSchema, "command": env.kind, "command_id": env.commandId,
+      "project_id": env.projectId, "ok": false, "verdict": "invalid",
+      "code": $fecValidationFailed, "message": result.message
+    }
+    annotateSpend(result.report, 0, 0, false)
+    return
+  if env.kind notin ValidCommandKinds:
+    result.ok = false
+    result.command = env.kind
+    result.projectId = env.projectId
+    result.verdict = "unsupported_command"
+    result.message = "unsupported command: " & env.kind
+    result.report = %*{
+      "schema": CommandSchema, "command": env.kind, "command_id": env.commandId,
+      "project_id": env.projectId, "ok": false, "verdict": "unsupported_command",
+      "code": $fecValidationFailed, "message": result.message
+    }
+    annotateSpend(result.report, 0, 0, false)
+    return
+
+  var normEnv = env
+  if normEnv.schema.len == 0:
+    normEnv.schema = CommandEnvelopeSchema
+  if normEnv.payload.isNil or normEnv.payload.kind != JObject:
+    normEnv.payload = newJObject()
+
+  var claimed: CommandRecord
+  try:
+    claimed = store.beginCommand(normEnv)
+  except FactoryError as e:
+    result.ok = false
+    result.command = normEnv.kind
+    result.projectId = normEnv.projectId
+    result.verdict = "command_conflict"
+    result.message = e.msg
+    result.providerCallsThisCommand = 0
+    result.apiCallsThisCommand = 0
+    result.report = %*{
+      "schema": CommandSchema, "command": normEnv.kind,
+      "command_id": normEnv.commandId, "project_id": normEnv.projectId,
+      "ok": false, "verdict": "command_conflict", "code": $e.code,
+      "message": e.msg
+    }
+    annotateSpend(result.report, 0, 0, false)
+    return
+
+  case claimed.phase
+  of cpDone:
+    return reportFromReceipt(claimed.body)
+  of cpActive:
+    result.ok = false
+    result.command = normEnv.kind
+    result.projectId = normEnv.projectId
+    result.verdict = "command_active"
+    result.message = "command_id already active or outcome unknown: " & normEnv.commandId
+    result.providerCallsThisCommand = 0
+    result.apiCallsThisCommand = 0
+    result.report = claimed.body.copy()
+    result.report["ok"] = %false
+    result.report["verdict"] = %"command_active"
+    result.report["message"] = %result.message
+    annotateSpend(result.report, 0, 0, true)
+    return
+  of cpFresh, cpAbsent:
+    discard
+
+  try:
+    result = executeCommandWork(store, normEnv, baseReq)
+    store.finishCommand(normEnv, result.report)
+  except CatchableError as e:
+    let errReceipt = %*{
+      "schema": CommandSchema,
+      "command": normEnv.kind,
+      "command_id": normEnv.commandId,
+      "project_id": normEnv.projectId,
+      "ok": false,
+      "verdict": "command_failed",
+      "code": (if e of FactoryError: $((ref FactoryError)(e).code) else: "command_failed"),
+      "message": e.msg
+    }
+    annotateSpend(errReceipt, 0, 0, false)
+    try: store.finishCommand(normEnv, errReceipt)
+    except CatchableError: discard
+    raise
+
+proc normalizeToCommandEnvelope*(body: JsonNode; defaultProjectId = ""): CommandEnvelope =
+  ## Normalizes either strict nimfactory.command-envelope/0.2 or legacy Studio JSON.
+  if body.isNil or body.kind != JObject:
+    raise newFactoryError(fecValidationFailed, "command body must be JSON object", phase = "ports")
+  if body.hasKey("kind") and not body.hasKey("command"):
+    var obj = body.copy()
+    if not obj.hasKey("schema") or obj{"schema"}.getStr("").len == 0:
+      obj["schema"] = %CommandEnvelopeSchema
+    if (not obj.hasKey("project_id") or obj{"project_id"}.getStr("").len == 0) and defaultProjectId.len > 0:
+      obj["project_id"] = %defaultProjectId
+    return commandEnvelopeFromJson(obj)
+
+  let cmdKind =
+    if body.hasKey("kind") and body{"kind"}.getStr("").len > 0: body{"kind"}.getStr("")
+    else: body{"command"}.getStr("")
+  let pid =
+    if body{"project_id"}.getStr("").len > 0: body{"project_id"}.getStr("")
+    else: defaultProjectId
+  var payload =
+    if body.hasKey("payload") and body["payload"].kind == JObject: body["payload"].copy()
+    else: newJObject()
+  const EnvelopeTopKeys = [
+    "schema", "command_id", "kind", "command", "project_id",
+    "expected_plan_version", "payload"
+  ]
+  for k, v in body.pairs:
+    if k notin EnvelopeTopKeys and not payload.hasKey(k):
+      payload[k] = v.copy()
+  var norm = %*{
+    "schema": (if body{"schema"}.getStr("").len > 0: body{"schema"}.getStr("") else: CommandEnvelopeSchema),
+    "command_id": body{"command_id"}.getStr(""),
+    "kind": cmdKind,
+    "project_id": pid,
+    "payload": payload
+  }
+  if body.hasKey("expected_plan_version"):
+    norm["expected_plan_version"] = body["expected_plan_version"]
+  commandEnvelopeFromJson(norm)
+
+proc parseStudioCommand*(body: JsonNode; base: ProjectRequest): ProjectRequest =
+  let env = normalizeToCommandEnvelope(body, base.projectId)
+  applyEnvelopePayload(env, base)

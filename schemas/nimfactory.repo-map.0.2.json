@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "nimfactory.repo-map/0.2",
+  "title": "RepoMap",
+  "type": "object",
+  "required": ["schema", "root_ref", "budget_tokens", "used_tokens", "truncated", "entries"],
+  "properties": {
+    "schema": { "const": "nimfactory.repo-map/0.2" },
+    "root_ref": { "type": "string", "minLength": 1 },
+    "budget_tokens": { "type": "integer", "minimum": 1 },
+    "used_tokens": { "type": "integer", "minimum": 0 },
+    "truncated": { "type": "boolean" },
+    "entries": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["path", "language", "symbols", "byte_size", "est_tokens", "score"],
+        "properties": {
+          "path": { "type": "string", "minLength": 1 },
+          "language": { "type": "string" },
+          "symbols": { "type": "array", "items": { "type": "string" } },
+          "byte_size": { "type": "integer", "minimum": 0 },
+          "est_tokens": { "type": "integer", "minimum": 0 },
+          "score": { "type": "number", "minimum": 0 }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false
+}

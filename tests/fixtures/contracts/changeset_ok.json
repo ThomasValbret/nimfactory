@@ -1,0 +1,21 @@
+{
+  "schema": "nimfactory.changeset/0.2",
+  "step_id": "step-impl-1",
+  "ops": [
+    {
+      "kind": "create",
+      "path": "src/main.py",
+      "content": "print('hello')\n"
+    },
+    {
+      "kind": "patch",
+      "path": "README.md",
+      "base": "tree-sha256-001",
+      "search": "TODO",
+      "replace": "Done",
+      "anchor_op": "replace"
+    }
+  ],
+  "postconditions": ["chk-py-unittest"],
+  "rationale": "Implement CLI entrypoint and update README"
+}

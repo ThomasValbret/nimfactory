@@ -1,0 +1,76 @@
+{
+  "role_map": {},
+  "queue": [
+    {
+      "prompt_tokens": 140,
+      "completion_tokens": 70,
+      "content": {
+        "summary": "Initial plan v1",
+        "hypothesis": "Single step",
+        "optional_question": "",
+        "final_criteria": ["chk-ok"],
+        "steps": [
+          {
+            "id": "step_1",
+            "title": "Implement feature",
+            "depends_on": [],
+            "postconditions": ["Tests pass"]
+          }
+        ],
+        "mandate_sketch": {
+          "goal": "Implement feature",
+          "constraints": ["Preserve tests"],
+          "files_likely": ["src/app.py"]
+        }
+      }
+    },
+    {
+      "prompt_tokens": 145,
+      "completion_tokens": 75,
+      "content": {
+        "summary": "Identical plan revision",
+        "hypothesis": "No-op revision",
+        "optional_question": "",
+        "change_notes": "Identical step list",
+        "final_criteria": ["chk-ok"],
+        "steps": [
+          {
+            "id": "step_1",
+            "title": "Implement feature",
+            "depends_on": [],
+            "postconditions": ["Tests pass"]
+          }
+        ],
+        "mandate_sketch": {
+          "goal": "Implement feature",
+          "constraints": ["Preserve tests"],
+          "files_likely": ["src/app.py"]
+        }
+      }
+    },
+    {
+      "prompt_tokens": 145,
+      "completion_tokens": 75,
+      "content": {
+        "summary": "Identical plan revision",
+        "hypothesis": "No-op revision",
+        "optional_question": "",
+        "change_notes": "Identical step list",
+        "final_criteria": ["chk-ok"],
+        "steps": [
+          {
+            "id": "step_1",
+            "title": "Implement feature",
+            "depends_on": [],
+            "postconditions": ["Tests pass"]
+          }
+        ],
+        "mandate_sketch": {
+          "goal": "Implement feature",
+          "constraints": ["Preserve tests"],
+          "files_likely": ["src/app.py"]
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "schema": "nimfactory.e2e-case/0.1",
+  "id": "E2E-T1-FA3-001",
+  "tier": 1,
+  "feature_area": "E2E-FA3",
+  "covered_features": ["F-17"],
+  "title": "Studio SPA shell, assets, /api/snapshot schema, and foreign Host 403 enforcement",
+  "mode": "requires_studio",
+  "requires_toolchains": [],
+  "runner_kind": "studio_e2e",
+  "timeout_sec": 30,
+  "steps": [],
+  "expected": {
+    "http_status": 200,
+    "snapshot_schema": "nimfactory.studio/v1",
+    "bad_host_status": 403
+  }
+}

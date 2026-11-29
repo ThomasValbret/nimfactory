@@ -1,0 +1,289 @@
+## Unit & integration tests for bounded ReflectionLoop, anti-equivalence guard,
+## selective proof retention (fixed-point closure), RevisionProposal formats,
+## compile-vs-test repair routing, and topological step scheduling (0.00 EUR spend).
+
+import std/[os, json, strutils, times]
+import nimfactory/contracts/[ids, planning]
+import nimfactory/project/[types, reflection, pipeline, store]
+import nimfactory/application/[compose, project_command]
+import ../helpers/mock_openai_server
+
+proc tmpPath(tag: string): string =
+  getTempDir() / ("nf_refl_" & tag & "_" & $getCurrentProcessId() & "_" &
+                  $epochTime().int)
+
+# 1. Fixed-point selective proof retention across reverse-ordered [C, B, A] chain.
+block fixedPointProofRetention:
+  let oldSteps = @[
+    ProjectStep(id: "C", title: "C", dependsOn: @["B"], status: ssDone,
+      criteria: @["chk-c"], result: %*{"verify": {"ok": true, "controls": [{"name": "chk-c", "ok": true}]}}),
+    ProjectStep(id: "B", title: "B", dependsOn: @["A"], status: ssDone,
+      criteria: @["chk-b"], result: %*{"verify": {"ok": true, "controls": [{"name": "chk-b", "ok": true}]}}),
+    ProjectStep(id: "A", title: "A", dependsOn: @[], status: ssDone,
+      criteria: @["chk-a"], result: %*{"verify": {"ok": true, "controls": [{"name": "chk-a", "ok": true}]}}),
+    ProjectStep(id: "D", title: "D", dependsOn: @[], status: ssDone,
+      criteria: @["chk-d"], result: %*{"verify": {"ok": true, "controls": [{"name": "chk-d", "ok": true}]}}),
+    ProjectStep(id: "E", title: "E", dependsOn: @[], status: ssDone,
+      criteria: @["chk-e"], result: %*{"verify": {"ok": true, "controls": [{"name": "chk-e", "ok": true}]}})
+  ]
+  # Invalidate A via RevisionProposal.invalidates AND remove E.
+  var nextSteps = @[
+    ProjectStep(id: "C", title: "C", dependsOn: @["B"], status: ssPending, criteria: @["chk-c"]),
+    ProjectStep(id: "B", title: "B", dependsOn: @["A"], status: ssPending, criteria: @["chk-b"]),
+    ProjectStep(id: "A", title: "A", dependsOn: @[], status: ssPending, criteria: @["chk-a"]),
+    ProjectStep(id: "D", title: "D", dependsOn: @[], status: ssPending, criteria: @["chk-d"])
+  ]
+  let ret = applySelectiveProofRetention(oldSteps, nextSteps, @["A"])
+  doAssert nextSteps[0].status == ssPending, "C must be transitively dropped"
+  doAssert nextSteps[1].status == ssPending, "B must be transitively dropped"
+  doAssert nextSteps[2].status == ssPending, "A must be dropped by invalidates"
+  doAssert nextSteps[3].status == ssDone, "D is independent and must stay done"
+
+  var keptIds: seq[string] = @[]
+  for k in ret.kept: keptIds.add(k{"id"}.getStr)
+  var droppedIds: seq[string] = @[]
+  for d in ret.dropped: droppedIds.add(d{"id"}.getStr)
+  doAssert keptIds == @["D"], $keptIds
+  doAssert "A" in droppedIds and "B" in droppedIds and "C" in droppedIds and "E" in droppedIds, $droppedIds
+  for kid in keptIds:
+    doAssert kid notin droppedIds, "kept and dropped must be strictly disjoint"
+  echo "reflection_fixed_point_retention: ok"
+
+# 2. Anti-equivalent-revision guard: blocks 2nd consecutive equivalent revise when
+# revisePlanPending == false (E2E_T3_FA4_FA5_010), while allowing 1 semantic-changing revise.
+block antiEquivalentGuard:
+  let ws = tmpPath("ws_equiv")
+  let art = tmpPath("art_equiv")
+  let storePath = tmpPath("store_equiv") & ".sqlite"
+  createDir(ws / "src")
+  createDir(art)
+  defer:
+    if dirExists(ws): removeDir(ws)
+    if dirExists(art): removeDir(art)
+    if fileExists(storePath): removeFile(storePath)
+
+  writeFile(ws / "src" / "app.py", "def ok(): return 1\n")
+  let srv = startMockOpenAiServer()
+  defer: srv.stop()
+  let eqData = parseJson(readFile("tests/e2e/fixtures/tier3_4/mock_llm/equivalent_revise_loop.json"))
+  for item in eqData["queue"]:
+    srv.enqueue(ruleMatch(@[], $item["content"]))
+
+  withMockOpenAiEnv(srv):
+    var req = defaultProjectRequest()
+    req.storePath = storePath
+    req.projectId = "equiv_test"
+    req.cwd = ws
+    req.objective = "Implement feature"
+    req.route = "api"
+    req.artifactDir = art
+    doAssert projectAsk(req).ok
+
+    var r1 = req
+    r1.refinement = "Identical plan revision"
+    let rev1 = projectRevise(r1)
+    doAssert rev1.ok, rev1.message
+
+    var r2 = req
+    r2.refinement = "Identical plan revision again"
+    let rev2 = projectRevise(r2)
+    doAssert not rev2.ok
+    doAssert rev2.verdict == "revise_equivalent", rev2.verdict
+    doAssert rev2.doc.currentPlanVersion == 2
+  echo "reflection_anti_equivalent_guard: ok"
+
+# 3. ReflectionLoop on reflection_repair_sequence.json: Python unittest failure
+# routes to autoRevise (NOT compileRepair), accepts hybrid RevisionProposal,
+# carries failure receipt in revise prompt, and completes in 4 LLM calls.
+block reflectionRepairSequenceLoop:
+  let ws = tmpPath("ws_refl_seq")
+  let art = tmpPath("art_refl_seq")
+  let storePath = tmpPath("store_refl_seq") & ".sqlite"
+  createDir(ws / "src")
+  createDir(ws / "tests")
+  createDir(art)
+  defer:
+    if dirExists(ws): removeDir(ws)
+    if dirExists(art): removeDir(art)
+    if fileExists(storePath): removeFile(storePath)
+
+  writeFile(ws / "recipe.json", """
+{
+  "schema": "nimfactory.recipe/0.2",
+  "recipe_id": "stack.py.calc",
+  "detect": {"files": ["src/calc.py", "tests/test_calc.py"], "language": "python"},
+  "build": ["python3", "-m", "compileall", "-q", "src"],
+  "run": [],
+  "checks": [
+    {
+      "schema": "nimfactory.check-spec/0.2",
+      "check_id": "chk-py-unittest",
+      "kind": "command",
+      "cmd": ["python3", "-m", "unittest", "discover", "-s", "tests", "-p", "test_*.py"],
+      "expect": {"has_exit_code": true, "exit_code": 0},
+      "mandatory": true,
+      "timeout_ms": 10000
+    }
+  ],
+  "env": {"PYTHONDONTWRITEBYTECODE": "1"}
+}
+""")
+  writeFile(ws / "src" / "calc.py", "def add(a, b):\n    return 0\n")
+  writeFile(ws / "tests" / "test_calc.py",
+    "import unittest\nfrom src.calc import add\nclass T(unittest.TestCase):\n    def test_add(self): self.assertEqual(add(2, 3), 5)\n")
+
+  let srv = startMockOpenAiServer()
+  defer: srv.stop()
+  let seqData = parseJson(readFile("tests/e2e/fixtures/tier3_4/mock_llm/reflection_repair_sequence.json"))
+  for idx, item in seqData["queue"].getElems():
+    var body = item["content"].copy()
+    if idx == 3:
+      # Failed verify leaves acceptedTreeRef untouched (sourceRoot still has `return 0`),
+      # so the post-revise step patches from the pristine/accepted tree.
+      body["edits"][0]["oldText"] = %"def add(a, b):\n    return 0"
+    srv.enqueue(ruleMatch(@[], $body))
+
+  withMockOpenAiEnv(srv):
+    var req = defaultProjectRequest()
+    req.storePath = storePath
+    req.projectId = "refl_seq"
+    req.cwd = ws
+    req.objective = "Implement calculator"
+    req.route = "api"
+    req.artifactDir = art
+    req.worktree = tmpPath("wt_refl_seq")
+    defer:
+      if dirExists(req.worktree): removeDir(req.worktree)
+
+    let runRes = projectRun(req)
+    doAssert runRes.ok, runRes.verdict & ": " & runRes.message
+    doAssert runRes.verdict == "done"
+    doAssert runRes.providerCallsThisCommand == 4, "expected 4 LLM calls, got " & $runRes.providerCallsThisCommand
+    doAssert runRes.doc.reflectionAttempts == 0, "reflectionAttempts must reset on ssDone"
+  echo "reflection_repair_sequence_loop: ok"
+
+# 4. Canonical RevisionProposal (plan_delta + invalidates) + bounded exhaustion + out-of-order DAG.
+block canonicalDeltaExhaustionAndTopoDag:
+  let ws = tmpPath("ws_canon")
+  let art = tmpPath("art_canon")
+  let storePath = tmpPath("store_canon") & ".sqlite"
+  createDir(ws / "src")
+  createDir(art)
+  defer:
+    if dirExists(ws): removeDir(ws)
+    if dirExists(art): removeDir(art)
+    if fileExists(storePath): removeFile(storePath)
+
+  writeFile(ws / "src" / "a.py", "A = 0\n")
+  writeFile(ws / "src" / "b.py", "B = 0\n")
+
+  let srv = startMockOpenAiServer()
+  defer: srv.stop()
+  # Out-of-order DAG: step_b declared BEFORE step_a even though step_b depends_on step_a
+  srv.enqueue(ruleMatch(@["planificateur NimFactory pour un petit projet"], $(%*{
+    "summary": "Out-of-order DAG",
+    "hypothesis": "",
+    "optional_question": "",
+    "final_criteria": ["file_exists:src/b.py"],
+    "steps": [
+      {"id": "step_b", "title": "Write B", "depends_on": ["step_a"], "postconditions": ["file_exists:src/b.py"]},
+      {"id": "step_a", "title": "Write A", "depends_on": [], "postconditions": ["file_exists:src/a.py"]}
+    ],
+    "mandate_sketch": {"goal": "Write A then B", "constraints": [], "files_likely": ["src/a.py", "src/b.py"]}
+  })))
+  srv.enqueue(ruleMatch(@["Étape: Write A"], $(%*{
+    "target_file": "src/a.py",
+    "decision": "write_a",
+    "edits": [{"oldText": "A = 0", "newText": "A = 1"}]
+  })))
+  srv.enqueue(ruleMatch(@["Étape: Write B"], $(%*{
+    "target_file": "src/b.py",
+    "decision": "write_b",
+    "edits": [{"oldText": "B = 0", "newText": "B = 2"}]
+  })))
+
+  withMockOpenAiEnv(srv):
+    var req = defaultProjectRequest()
+    req.storePath = storePath
+    req.projectId = "topo_dag"
+    req.cwd = ws
+    req.objective = "Run out-of-order DAG"
+    req.route = "api"
+    req.artifactDir = art
+    req.worktree = tmpPath("wt_topo")
+    defer:
+      if dirExists(req.worktree): removeDir(req.worktree)
+
+    let runRes = projectRun(req)
+    doAssert runRes.ok, runRes.verdict & ": " & runRes.message
+    doAssert runRes.verdict == "done"
+
+  # Test bounded exhaustion with reaBlock and zero provider calls once exhausted
+  let exhStorePath = tmpPath("store_exh") & ".sqlite"
+  defer:
+    if fileExists(exhStorePath): removeFile(exhStorePath)
+  srv.enqueue(ruleMatch(@["planificateur NimFactory pour un petit projet"], $(%*{
+    "summary": "Exhaust test plan",
+    "hypothesis": "",
+    "optional_question": "",
+    "final_criteria": ["file_exists:src/a.py"],
+    "steps": [
+      {"id": "step_a", "title": "Write A", "depends_on": [], "postconditions": ["file_exists:src/a.py"]}
+    ],
+    "mandate_sketch": {"goal": "Test exhaust", "constraints": [], "files_likely": ["src/a.py"]}
+  })))
+  withMockOpenAiEnv(srv):
+    var reqAsk = defaultProjectRequest()
+    reqAsk.storePath = exhStorePath
+    reqAsk.projectId = "exh_proj"
+    reqAsk.cwd = ws
+    reqAsk.objective = "Test reflection exhaustion"
+    reqAsk.route = "api"
+    reqAsk.artifactDir = art
+    doAssert projectAsk(reqAsk).ok
+
+  let store = openProjectStore(exhStorePath)
+  var doc = loadProject(store, "exh_proj").doc
+  doc.revisePlanPending = true
+  doc.revisePlanReason = "Test exhaustion"
+  doc.reflectionAttempts = 2
+  doc.reflectionPolicy = ReflectionPolicy(maxIdenticalRevises: 1, maxAttempts: 2, onExhausted: reaBlock)
+  saveProject(store, doc)
+  closeProjectStore(store)
+
+  withMockOpenAiEnv(srv):
+    var req = defaultProjectRequest()
+    req.storePath = exhStorePath
+    req.projectId = "exh_proj"
+    req.cwd = ws
+    req.route = "api"
+    req.refinement = "Try after exhaustion"
+    let exh = projectRevise(req)
+    doAssert not exh.ok
+    doAssert exh.verdict == "reflection_exhausted", exh.verdict
+    doAssert exh.providerCallsThisCommand == 0
+
+  # Test canonical RevisionProposal parsing
+  let canonRaw = $(%*{
+    "schema": "nimfactory.revision-proposal/0.2",
+    "revision_id": "rev-42",
+    "motivation": "Add verification step",
+    "plan_delta": {
+      "added": [{"id": "step_c", "title": "Write C", "depends_on": ["step_b"], "postconditions": ["file_exists:src/b.py"]}],
+      "modified": [],
+      "removed": []
+    },
+    "invalidates": ["step_b"],
+    "progress_claim": "Adds step_c and invalidates step_b"
+  })
+  let topoStore = openProjectStore(storePath)
+  let topoDoc = loadProject(topoStore, "topo_dag").doc
+  closeProjectStore(topoStore)
+  let parsedCanon = parseRevisionInput(canonRaw, topoDoc)
+  doAssert parsedCanon.ok, parsedCanon.err
+  doAssert parsedCanon.isCanonical
+  doAssert parsedCanon.invalidates == @["step_b"]
+  doAssert parsedCanon.planNode{"steps"}.len == 3
+  echo "reflection_canonical_and_topo: ok"
+
+echo "test_reflection_loop: ok"

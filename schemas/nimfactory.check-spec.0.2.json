@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "nimfactory.check-spec/0.2",
+  "title": "CheckSpec",
+  "type": "object",
+  "required": ["schema", "check_id", "kind", "expect", "mandatory", "timeout_ms"],
+  "properties": {
+    "schema": { "const": "nimfactory.check-spec/0.2" },
+    "check_id": { "type": "string", "minLength": 1 },
+    "kind": { "type": "string", "enum": ["command", "oracle", "structural"] },
+    "cmd": { "type": "array", "items": { "type": "string" } },
+    "oracle_ref": { "type": "string" },
+    "structural_rule": { "type": "string" },
+    "expect": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "has_exit_code": { "type": "boolean" },
+        "exit_code": { "type": "integer" },
+        "stdout_contains": { "type": "array", "items": { "type": "string" } },
+        "stdout_absent": { "type": "array", "items": { "type": "string" } },
+        "stderr_contains": { "type": "array", "items": { "type": "string" } },
+        "stderr_absent": { "type": "array", "items": { "type": "string" } },
+        "expected_artifacts": { "type": "array", "items": { "type": "string" } },
+        "custom_rule": { "type": "string" }
+      }
+    },
+    "mandatory": { "type": "boolean" },
+    "timeout_ms": { "type": "integer", "minimum": 0 }
+  },
+  "additionalProperties": false
+}

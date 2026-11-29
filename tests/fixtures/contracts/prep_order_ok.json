@@ -1,0 +1,9 @@
+{
+  "schema": "nimfactory.prep-order/0.2",
+  "stage": "implement",
+  "purpose": "Generate Python CLI stats module",
+  "max_input_tokens": 4096,
+  "output_reserve_tokens": 1024,
+  "recipe_ref": "stack.python.cli",
+  "snapshot_ref": "snap-sha256-001"
+}

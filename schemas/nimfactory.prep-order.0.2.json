@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "nimfactory.prep-order/0.2",
+  "title": "PrepOrder",
+  "type": "object",
+  "required": ["schema", "stage", "purpose", "max_input_tokens", "output_reserve_tokens"],
+  "properties": {
+    "schema": { "const": "nimfactory.prep-order/0.2" },
+    "stage": { "type": "string", "minLength": 1 },
+    "purpose": { "type": "string", "minLength": 1 },
+    "max_input_tokens": { "type": "integer", "minimum": 1 },
+    "output_reserve_tokens": { "type": "integer", "minimum": 0 },
+    "recipe_ref": { "type": "string" },
+    "snapshot_ref": { "type": "string" }
+  },
+  "additionalProperties": false
+}

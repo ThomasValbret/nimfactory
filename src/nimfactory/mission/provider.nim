@@ -1,13 +1,9 @@
-## Provider binding for the software_fix role (planned API + local micro-patch).
+## Provider binding for planned API and local micro-patch roles.
+## P2: delegates live LLM calls through BrokerPort (never imports external SDK).
 
-import std/[os, json]
-import nimagent
+import std/[os, json, strutils, tables, uri]
+import nimfactory/contracts/[ports, pricing]
 import ./context
-
-proc silenceAgentConsole() =
-  ## Keep machine-mode CLI stdout JSON-only.
-  enableConsoleLog = false
-  setLogLevel(lvlError)
 
 type
   ProviderCallResult* = object
@@ -22,115 +18,305 @@ type
     message*: string
     promptTokens*: int
     completionTokens*: int
+    cachedTokens*: int
+    reasoningTokens*: int
     usageReported*: bool
     costKnown*: bool
+    costMicroUsd*: string
+    accountingKind*: string
     costNote*: string
 
 const
   PlannedApiModel* = "gpt-4o-mini"
   PlannedApiProvider* = "openai"
+  DefaultGeminiModel* = "gemini-2.5-flash"
+  DefaultAnthropicModel* = "claude-3-5-haiku-latest"
   LocalMicroPatchModel* = "qwen2.5-coder:7b"
 
-proc openaiKeyPresent*(): bool =
-  getEnv("OPENAI_API_KEY").len > 0
+var defaultBroker: BrokerPort = nil
 
-proc callPlannedApi*(ctx: MissionContext): ProviderCallResult =
-  ## Planned binding for software_fix: OpenAI gpt-4o-mini via NimAgent.
-  result.route = "api"
-  result.providerKind = PlannedApiProvider
-  result.model = PlannedApiModel
-  result.costKnown = false
-  result.costNote = "unknown (no usage pricing wired for this mission)"
-  if not openaiKeyPresent():
+proc registerDefaultBroker*(b: BrokerPort) =
+  defaultBroker = b
+
+proc getDefaultBroker*(): BrokerPort =
+  defaultBroker
+
+proc nonEmptyEnv(key, fallback: string): string =
+  let v = getEnv(key).strip()
+  if v.len > 0: v else: fallback
+
+proc isLoopbackUrl*(rawUrl: string): bool =
+  let u = rawUrl.strip()
+  if u.len == 0:
+    return false
+  try:
+    let parsed = parseUri(u)
+    let host = parsed.hostname.strip().toLowerAscii()
+    return host in ["127.0.0.1", "localhost", "::1", "[::1]", "0.0.0.0"]
+  except CatchableError:
+    return false
+
+proc keysFileAllowed*(): bool =
+  getEnv("NIMFACTORY_ALLOW_NETWORK") != "0" and
+  getEnv("NIMFACTORY_DISABLE_KEYS_FILE") != "1"
+
+proc loadKeysFileInMemory*(): Table[string, string] =
+  ## Read `.keys` purely in memory (never calls putEnv, never logs/prints keys).
+  result = initTable[string, string]()
+  if not keysFileAllowed():
+    return
+  let overridePath = getEnv("NIMFACTORY_KEYS_FILE").strip()
+  let candidates =
+    if overridePath.len > 0: @[overridePath]
+    else: @[getCurrentDir() / ".keys", getCurrentDir() / ".keys" / "api_provider_key"]
+  for path in candidates:
+    try:
+      if fileExists(path):
+        let parsed = parseKeysContent(readFile(path))
+        for k, v in parsed:
+          if not result.hasKey(k):
+            result[k] = v
+        if result.len > 0:
+          break
+    except CatchableError:
+      discard
+
+proc resolveApiKeyInMemory*(provider: string): string =
+  let p = provider.strip().toLowerAscii()
+  case p
+  of "gemini":
+    let g = getEnv("GEMINI_API_KEY").strip()
+    if g.len > 0: return g
+    let gg = getEnv("GOOGLE_API_KEY").strip()
+    if gg.len > 0: return gg
+    if keysFileAllowed():
+      return loadKeysFileInMemory().getOrDefault("GEMINI_API_KEY", "")
+  of "openai":
+    let o = getEnv("OPENAI_API_KEY").strip()
+    if o.len > 0: return o
+    if keysFileAllowed():
+      return loadKeysFileInMemory().getOrDefault("OPENAI_API_KEY", "")
+  of "anthropic":
+    let a = getEnv("ANTHROPIC_API_KEY").strip()
+    if a.len > 0: return a
+    if keysFileAllowed():
+      return loadKeysFileInMemory().getOrDefault("ANTHROPIC_API_KEY", "")
+  else:
+    discard
+  ""
+
+proc defaultModelForProvider*(provider: string): string =
+  case provider.strip().toLowerAscii()
+  of "gemini": DefaultGeminiModel
+  of "openai": PlannedApiModel
+  of "anthropic": DefaultAnthropicModel
+  of "ollama": "llama3.2"
+  of "lmstudio", "llamacpp": "local-model"
+  else: ""
+
+proc defaultBaseUrlForProvider*(provider: string): string =
+  case provider.strip().toLowerAscii()
+  of "gemini":
+    getEnv("GEMINI_BASE_URL").strip()
+  of "openai":
+    let b1 = getEnv("OPENAI_BASE_URL").strip()
+    if b1.len > 0: b1 else: getEnv("OPENAI_API_BASE").strip()
+  of "anthropic":
+    getEnv("ANTHROPIC_BASE_URL").strip()
+  of "ollama":
+    nonEmptyEnv("OLLAMA_HOST", "http://localhost:11434")
+  of "lmstudio":
+    nonEmptyEnv("LMSTUDIO_HOST", "http://localhost:1234/v1")
+  of "llamacpp":
+    nonEmptyEnv("LLAMACPP_HOST", "http://localhost:8080")
+  else:
+    ""
+
+proc resolvePlannedBinding*(): ModelBinding =
+  let envProv = getEnv("NIMFACTORY_PROVIDER").strip().toLowerAscii()
+  let envModel = getEnv("NIMFACTORY_MODEL").strip()
+  let envBase = getEnv("NIMFACTORY_BASE_URL").strip()
+
+  proc pickModel(p: string): string =
+    if envModel.len > 0: envModel else: defaultModelForProvider(p)
+  proc pickBase(p: string): string =
+    if envBase.len > 0: envBase else: defaultBaseUrlForProvider(p)
+
+  if envProv.len > 0:
+    return ModelBinding(
+      provider: envProv,
+      model: pickModel(envProv),
+      baseUrl: pickBase(envProv)
+    )
+
+  let openaiBase = defaultBaseUrlForProvider("openai")
+  if openaiBase.len > 0 and getEnv("OPENAI_API_KEY").strip().len > 0:
+    return ModelBinding(
+      provider: "openai",
+      model: pickModel("openai"),
+      baseUrl: (if envBase.len > 0: envBase else: openaiBase)
+    )
+
+  if getEnv("GEMINI_API_KEY").strip().len > 0 or getEnv("GOOGLE_API_KEY").strip().len > 0:
+    return ModelBinding(
+      provider: "gemini",
+      model: pickModel("gemini"),
+      baseUrl: pickBase("gemini")
+    )
+  if getEnv("OPENAI_API_KEY").strip().len > 0:
+    return ModelBinding(
+      provider: "openai",
+      model: pickModel("openai"),
+      baseUrl: pickBase("openai")
+    )
+  if getEnv("ANTHROPIC_API_KEY").strip().len > 0:
+    return ModelBinding(
+      provider: "anthropic",
+      model: pickModel("anthropic"),
+      baseUrl: pickBase("anthropic")
+    )
+
+  if keysFileAllowed():
+    let keys = loadKeysFileInMemory()
+    if keys.getOrDefault("GEMINI_API_KEY", "").len > 0:
+      return ModelBinding(
+        provider: "gemini",
+        model: pickModel("gemini"),
+        baseUrl: pickBase("gemini")
+      )
+    if keys.getOrDefault("OPENAI_API_KEY", "").len > 0:
+      return ModelBinding(
+        provider: "openai",
+        model: pickModel("openai"),
+        baseUrl: pickBase("openai")
+      )
+    if keys.getOrDefault("ANTHROPIC_API_KEY", "").len > 0:
+      return ModelBinding(
+        provider: "anthropic",
+        model: pickModel("anthropic"),
+        baseUrl: pickBase("anthropic")
+      )
+
+  ModelBinding(
+    provider: "gemini",
+    model: pickModel("gemini"),
+    baseUrl: pickBase("gemini")
+  )
+
+proc apiKeyPresent*(provider = ""): bool =
+  let p = if provider.len > 0: provider else: resolvePlannedBinding().provider
+  resolveApiKeyInMemory(p).len > 0
+
+proc openaiKeyPresent*(): bool =
+  resolveApiKeyInMemory("openai").len > 0
+
+proc fromBrokerResponse(r: BrokerResponse): ProviderCallResult =
+  ProviderCallResult(
+    ok: r.ok,
+    available: r.available,
+    route: r.route,
+    model: r.model,
+    providerKind: r.providerKind,
+    rawText: r.rawText,
+    status: r.status,
+    code: r.code,
+    message: r.message,
+    promptTokens: r.promptTokens,
+    completionTokens: r.completionTokens,
+    cachedTokens: r.cachedTokens,
+    reasoningTokens: r.reasoningTokens,
+    usageReported: r.usageReported,
+    costKnown: r.costKnown,
+    costMicroUsd: r.costMicroUsd,
+    accountingKind: r.accountingKind,
+    costNote: r.costNote
+  )
+
+proc callPlannedApi*(ctx: MissionContext; broker: BrokerPort = nil): ProviderCallResult =
+  ## Planned binding resolved from NIMFACTORY_PROVIDER / active key (Gemini/OpenAI/Anthropic/local).
+  let binding = resolvePlannedBinding()
+  let prov = binding.provider
+  let isLocal = prov in ["ollama", "lmstudio", "llamacpp"]
+  result.route = if isLocal: "local" else: "api"
+  result.providerKind = prov
+  result.model = binding.model
+  result.costKnown = isLocal
+  result.costMicroUsd = if isLocal: "0" else: "unknown"
+  result.accountingKind = if isLocal: "reported" else: "unknown"
+  result.costNote =
+    if isLocal: "local " & prov & "; provider_cost_microusd = 0"
+    else: "unknown (call not executed)"
+
+  var activeSecret = ""
+  if not isLocal:
+    activeSecret = resolveApiKeyInMemory(prov)
+    if activeSecret.len == 0:
+      result.ok = false
+      result.available = false
+      result.status = "unavailable"
+      result.code = "provider_unavailable"
+      result.message =
+        prov & " API key unset (env or .keys); planned API cannot be called"
+      return
+    if getEnv("NIMFACTORY_ALLOW_NETWORK") == "0" and not isLoopbackUrl(binding.baseUrl):
+      result.ok = false
+      result.available = false
+      result.status = "unavailable"
+      result.code = "provider_unavailable"
+      result.message =
+        "network disabled (NIMFACTORY_ALLOW_NETWORK=0); planned API cannot be called"
+      return
+
+  let b = if not broker.isNil: broker else: defaultBroker
+  if b.isNil:
     result.ok = false
     result.available = false
     result.status = "unavailable"
-    result.code = "provider_unavailable"
-    result.message =
-      "OPENAI_API_KEY unset; planned API for software_fix cannot be called"
+    result.code = "broker_not_configured"
+    result.message = "no BrokerPort registered for planned API call"
     return
-  try:
-    silenceAgentConsole()
-    let provider = newOpenAIProvider(model = PlannedApiModel)
-    var cfg = defaultConfig()
-    cfg.enableTracing = false
-    let agent = newAgent(
-      provider = provider,
-      config = cfg,
-      systemPrompt = ctx.systemPrompt
-    )
-    let reply = agent.runSync(ctx.userPrompt)
-    result.available = true
-    result.status = $reply.status
-    result.code = reply.code
-    result.message = reply.message
-    result.rawText = reply.text
-    result.usageReported = reply.usage.isReported
-    if reply.usage.isReported:
-      result.promptTokens = reply.usage.promptTokens
-      result.completionTokens = reply.usage.completionTokens
-    result.ok = reply.status == rsCompleted and reply.text.len > 0
-    if not result.ok and result.message.len == 0:
-      result.message = "API call did not complete with usable text"
-  except CatchableError as e:
-    result.ok = false
-    result.available = false
-    result.status = "failed"
-    result.code = "provider_error"
-    result.message = e.msg
+  let req = BrokerRequest(
+    binding: binding,
+    systemPrompt: ctx.systemPrompt,
+    userPrompt: ctx.userPrompt
+  )
+  result = fromBrokerResponse(b.invoke(req))
+  let extras = if activeSecret.len > 0: @[activeSecret] else: @[]
+  result.message = redactSecrets(result.message, extras)
+  result.rawText = redactSecrets(result.rawText, extras)
 
 proc callLocalMicroPatch*(ctx: MissionContext;
                           model = LocalMicroPatchModel;
-                          baseUrl = ""): ProviderCallResult =
-  ## Local route for the bounded micro-patch sub-mission (dedicated context).
+                          baseUrl = "";
+                          broker: BrokerPort = nil): ProviderCallResult =
+  ## Local route for the bounded micro-patch sub-mission via BrokerPort.
   result.route = "local"
   result.providerKind = "ollama"
   result.model = model
   result.costKnown = true
+  result.costMicroUsd = "0"
+  result.accountingKind = "reported"
   result.costNote = "local ollama; provider_cost_microusd = 0"
-  let url = if baseUrl.len > 0: baseUrl else: getEnv("OLLAMA_HOST", "http://localhost:11434")
-  try:
-    silenceAgentConsole()
-    let provider = newOllamaProvider(baseUrl = url, model = model, temperature = 0.1)
-    var cfg = defaultConfig()
-    cfg.enableTracing = false
-    let agent = newAgent(
-      provider = provider,
-      config = cfg,
-      systemPrompt = ctx.systemPrompt
-    )
-    let reply = agent.runSync(ctx.userPrompt)
-    result.available = true
-    result.status = $reply.status
-    result.code = reply.code
-    result.message = reply.message
-    result.rawText = reply.text
-    result.usageReported = reply.usage.isReported
-    if reply.usage.isReported:
-      result.promptTokens = reply.usage.promptTokens
-      result.completionTokens = reply.usage.completionTokens
-    result.ok = reply.status == rsCompleted and reply.text.len > 0
-    if not result.ok and result.message.len == 0:
-      result.message = "local model call did not complete with usable text"
-  except CatchableError as e:
+  let b = if not broker.isNil: broker else: defaultBroker
+  if b.isNil:
     result.ok = false
     result.available = false
-    result.status = "failed"
-    result.code = "provider_error"
-    result.message = e.msg
-
-proc callFromInject*(rawJsonPath: string): ProviderCallResult =
-  ## Non-qualifying path: pilot-supplied model text (does NOT exercise LLM).
-  result.route = "inject"
-  result.providerKind = "inject"
-  result.model = "injected"
-  result.available = true
-  result.costKnown = true
-  result.costNote = "no model call"
-  result.rawText = readFile(rawJsonPath)
-  result.ok = result.rawText.len > 0
-  result.status = if result.ok: "rsCompleted" else: "failed"
-  result.message = if result.ok: "injected response" else: "empty inject file"
+    result.status = "unavailable"
+    result.code = "broker_not_configured"
+    result.message = "no BrokerPort registered for local model call"
+    return
+  let url = if baseUrl.len > 0: baseUrl else: nonEmptyEnv("OLLAMA_HOST", "http://localhost:11434")
+  let req = BrokerRequest(
+    binding: ModelBinding(
+      provider: "ollama",
+      model: model,
+      baseUrl: url,
+      temperature: 0.1
+    ),
+    systemPrompt: ctx.systemPrompt,
+    userPrompt: ctx.userPrompt
+  )
+  fromBrokerResponse(b.invoke(req))
 
 proc providerToJson*(r: ProviderCallResult): JsonNode =
   %*{
@@ -145,7 +331,11 @@ proc providerToJson*(r: ProviderCallResult): JsonNode =
     "raw_text": r.rawText,
     "prompt_tokens": r.promptTokens,
     "completion_tokens": r.completionTokens,
+    "cached_tokens": r.cachedTokens,
+    "reasoning_tokens": r.reasoningTokens,
     "usage_reported": r.usageReported,
     "cost_known": r.costKnown,
+    "cost_microusd": (if r.costMicroUsd.len > 0: r.costMicroUsd else: "unknown"),
+    "accounting_kind": (if r.accountingKind.len > 0: r.accountingKind else: "unknown"),
     "cost_note": r.costNote
   }

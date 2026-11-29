@@ -1,0 +1,10 @@
+{
+  "schema": "nimfactory.verdict-ledger/0.2",
+  "mission_id": "mission-t3",
+  "plan_version": 1,
+  "final_tree": "",
+  "mandatory_check_ids": ["chk-unit-tests"],
+  "results": [],
+  "verdict": "done",
+  "recorded_at": 1732809601000
+}

@@ -1,0 +1,27 @@
+{
+  "schema": "nimfactory.recipe/0.2",
+  "recipe_id": "stack.c.cli",
+  "detect": {
+    "files": ["src/main.c"],
+    "language": "c"
+  },
+  "scaffold": null,
+  "build": ["gcc", "-Wall", "-Wextra", "-O2", "src/main.c", "-o", "c_app"],
+  "run": ["./c_app"],
+  "checks": [
+    {
+      "schema": "nimfactory.check-spec/0.2",
+      "check_id": "chk-c-build",
+      "kind": "command",
+      "cmd": ["gcc", "-Wall", "-Wextra", "-O2", "src/main.c", "-o", "c_app"],
+      "expect": {
+        "has_exit_code": true,
+        "exit_code": 0,
+        "expected_artifacts": ["c_app"]
+      },
+      "mandatory": true,
+      "timeout_ms": 20000
+    }
+  ],
+  "env": {}
+}

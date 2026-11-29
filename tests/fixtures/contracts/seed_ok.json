@@ -1,0 +1,38 @@
+{
+  "schema": "nimfactory.seed/0.2",
+  "seed_id": "seed-001",
+  "fragments": [
+    {
+      "fragment_id": "frag-task-1",
+      "kind": "task",
+      "content_ref": "art-task-1",
+      "content": "Implement compute_stats(nums)",
+      "derivation": "exact",
+      "covers_requirements": ["req-1"],
+      "required": true,
+      "est_tokens": 24
+    }
+  ],
+  "binding": {
+    "provider": "gemini",
+    "model": "gemini-2.5-flash",
+    "base_url": "",
+    "temperature": 0.1,
+    "max_tokens": 2048
+  },
+  "receipt": {
+    "included": ["frag-task-1"],
+    "omitted": [
+      {
+        "fragment_id": "frag-doc-large",
+        "reason": "over_budget"
+      }
+    ],
+    "token_accounting": {
+      "mode": "estimated",
+      "input_tokens": 24,
+      "margin": 4072
+    },
+    "budget_scope": "mission:m-1/run:r-1/prep:1"
+  }
+}

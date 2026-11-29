@@ -1,0 +1,75 @@
+{
+  "schema": "nimfactory.recipe/0.2",
+  "recipe_id": "longueur_py",
+  "detect": {
+    "files": [
+      "longueur.py",
+      "samples/a.txt",
+      "samples/b.txt"
+    ],
+    "language": "python"
+  },
+  "scaffold": null,
+  "build": [],
+  "run": [
+    "python3",
+    "longueur.py"
+  ],
+  "checks": [
+    {
+      "schema": "nimfactory.check-spec/0.2",
+      "check_id": "file_exists",
+      "kind": "structural",
+      "cmd": [],
+      "oracle_ref": "",
+      "structural_rule": "file_exists:longueur.py",
+      "expect": {
+        "expected_artifacts": [
+          "longueur.py"
+        ],
+        "custom_rule": "file_exists:longueur.py"
+      },
+      "mandatory": true,
+      "timeout_ms": 5000
+    },
+    {
+      "schema": "nimfactory.check-spec/0.2",
+      "check_id": "cli_case:samples/a.txt::5",
+      "kind": "command",
+      "cmd": [
+        "python3",
+        "longueur.py",
+        "samples/a.txt"
+      ],
+      "oracle_ref": "",
+      "structural_rule": "",
+      "expect": {
+        "has_exit_code": true,
+        "exit_code": 0,
+        "custom_rule": "stdout_exact:5"
+      },
+      "mandatory": true,
+      "timeout_ms": 10000
+    },
+    {
+      "schema": "nimfactory.check-spec/0.2",
+      "check_id": "cli_case:samples/b.txt::11",
+      "kind": "command",
+      "cmd": [
+        "python3",
+        "longueur.py",
+        "samples/b.txt"
+      ],
+      "oracle_ref": "",
+      "structural_rule": "",
+      "expect": {
+        "has_exit_code": true,
+        "exit_code": 0,
+        "custom_rule": "stdout_exact:11"
+      },
+      "mandatory": true,
+      "timeout_ms": 10000
+    }
+  ],
+  "env": {}
+}

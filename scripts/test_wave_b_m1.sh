@@ -4,7 +4,8 @@
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
-export PATH="${HOME}/.nimble/bin:/root/.nimble/bin:${PATH}"
+# shellcheck source=env_toolchains.sh
+source "$ROOT/scripts/env_toolchains.sh"
 
 PIN_SDK="${NIMAGENT_PIN:-bf22665ece77d7149dbe61df959a6024bf6b26f3}"
 if [ ! -d vendor/NimAgentLibrary/src ]; then
@@ -31,6 +32,8 @@ TESTS=(
   tests/f5/test_resume_saturation_start_legacy.nim
   tests/f16/test_cli.nim
   tests/f17/test_m1_resume_recipe.nim
+  tests/project/test_check_runner.nim
+  tests/project/test_witnesses_t1_t2_t3.nim
 )
 
 ok=0

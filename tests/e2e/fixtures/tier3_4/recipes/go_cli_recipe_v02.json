@@ -1,0 +1,27 @@
+{
+  "schema": "nimfactory.recipe/0.2",
+  "recipe_id": "stack.go.cli",
+  "detect": {
+    "files": ["go.mod", "main.go"],
+    "language": "go"
+  },
+  "scaffold": null,
+  "build": ["go", "build", "-o", "go_app", "."],
+  "run": ["./go_app"],
+  "checks": [
+    {
+      "schema": "nimfactory.check-spec/0.2",
+      "check_id": "chk-go-test",
+      "kind": "command",
+      "cmd": ["go", "test", "-v", "./..."],
+      "expect": {
+        "has_exit_code": true,
+        "exit_code": 0,
+        "stdout_contains": ["PASS"]
+      },
+      "mandatory": true,
+      "timeout_ms": 30000
+    }
+  ],
+  "env": {}
+}

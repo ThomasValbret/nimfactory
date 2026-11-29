@@ -1,25 +1,22 @@
-## Deterministic project verification — CSV journey bound to demo recipe.
+## Deterministic project verification driven by declarative nimfactory.recipe/0.2
+## and CheckRunnerPort / LocalCheckRunner (language-agnostic, zero domain hardcoding).
 
-import std/[os, osproc, strutils, json, sequtils, tempfiles, strtabs]
+import std/[os, osproc, streams, strutils, json, sequtils, strtabs, times, tables, options]
+import ../contracts/[ids, checks, ports]
+import ../artifacts/[sha256, store]
+import ../adapters/checks/check_runner
 import ./tree_id
+import ./recipe
 
 type
   ProjectVerifyResult* = object
     ok*: bool
-    listOk*: bool
-    csvOk*: bool
-    quoteOk*: bool
     kind*: string
     message*: string
-    listOut*: string
-    csvOut*: string
     compileExit*: int
     details*: JsonNode
-
-  ProjectRecipe* = object
-    id*: string
-    verify*: string
-    raw*: JsonNode
+    treeId*: TreeId
+    checkResults*: seq[CheckResult]
 
   LocalizedCompileHit* = object
     hit*: bool
@@ -30,7 +27,140 @@ type
     snippet*: string
     finding*: string          ## language-agnostic diagnostic for repair
 
+var
+  gDefaultCheckRunner {.threadvar.}: CheckRunnerPort
+  gDefaultArtifactStore {.threadvar.}: ArtifactStore
+
+proc registerDefaultCheckRunner*(r: CheckRunnerPort) =
+  gDefaultCheckRunner = r
+
+proc defaultCheckRunner*(): CheckRunnerPort =
+  gDefaultCheckRunner
+
+proc registerDefaultArtifactStore*(a: ArtifactStore) =
+  gDefaultArtifactStore = a
+
+proc defaultArtifactStore*(): ArtifactStore =
+  gDefaultArtifactStore
+
+proc effectiveRunner(runner: CheckRunnerPort): CheckRunnerPort =
+  if not runner.isNil: runner else: gDefaultCheckRunner
+
+proc effectiveArtifactStore(store: ArtifactStore): ArtifactStore =
+  if not store.isNil: store else: gDefaultArtifactStore
+
+proc nowVerifyMs(): int64 =
+  int64(epochTime() * 1000.0)
+
+proc makeLocalObservationRef(obs: JsonNode; artifactStore: ArtifactStore = nil): ArtifactRef =
+  let effStore = effectiveArtifactStore(artifactStore)
+  if not effStore.isNil:
+    return effStore.put($obs, "application/json", "verify").id
+  artifactRef("art-sha256-" & sha256Hex($obs))
+
+proc readRunnerObservation(runner: CheckRunnerPort; id: ArtifactRef;
+                           artifactStore: ArtifactStore = nil): string =
+  let effStore = effectiveArtifactStore(artifactStore)
+  if not effStore.isNil:
+    try:
+      return effStore.read(id)
+    except CatchableError:
+      discard
+  if not runner.isNil:
+    try:
+      return runner.readObservation(id)
+    except CatchableError:
+      discard
+  ""
+
+proc makeStructuralResult(runner: CheckRunnerPort; cid, rule: string;
+                          expectedArts: seq[string]; treeDir: string;
+                          tid: TreeId; fallbackOk: bool;
+                          fallbackObs: JsonNode;
+                          artifactStore: ArtifactStore = nil): CheckResult =
+  if not runner.isNil:
+    var expect = Expectation(expectedArtifacts: expectedArts)
+    if rule.len > 0:
+      expect.customRule = rule
+    let spec = CheckSpec(
+      schema: CheckSpecSchema,
+      checkId: checkId(cid),
+      kind: ckStructural,
+      structuralRule: rule,
+      expect: expect,
+      mandatory: true,
+      timeoutMs: 5_000'i64
+    )
+    return runner.runCheck(spec, treeDir, tid)
+  CheckResult(
+    schema: CheckResultSchema,
+    checkId: checkId(cid),
+    kind: ckStructural,
+    status: csExecuted,
+    outcome: (if fallbackOk: coPass else: coFail),
+    treeRef: tid,
+    observation: makeLocalObservationRef(fallbackObs, artifactStore),
+    exitCode: (if fallbackOk: 0 else: 1),
+    ranAt: nowVerifyMs(),
+    diagnostic: (if fallbackOk: "" else: fallbackObs{"reason"}.getStr("structural check failed"))
+  )
+
+proc makeCommandResult(runner: CheckRunnerPort; cid: string; cmd: seq[string];
+                       expect: Expectation; treeDir: string; tid: TreeId;
+                       fallbackExit: int; fallbackStdout: string;
+                       fallbackOk: bool; fallbackDiag = "";
+                       artifactStore: ArtifactStore = nil): CheckResult =
+  if not runner.isNil and cmd.len > 0:
+    let spec = CheckSpec(
+      schema: CheckSpecSchema,
+      checkId: checkId(cid),
+      kind: ckCommand,
+      cmd: cmd,
+      expect: expect,
+      mandatory: true,
+      timeoutMs: 60_000'i64
+    )
+    return runner.runCheck(spec, treeDir, tid)
+  let obs = %*{
+    "kind": "command",
+    "check_id": cid,
+    "tree_id": $tid,
+    "cmd": cmd,
+    "exit_code": fallbackExit,
+    "stdout": fallbackStdout,
+    "ok": fallbackOk
+  }
+  CheckResult(
+    schema: CheckResultSchema,
+    checkId: checkId(cid),
+    kind: ckCommand,
+    status: csExecuted,
+    outcome: (if fallbackOk: coPass else: coFail),
+    treeRef: tid,
+    observation: makeLocalObservationRef(obs, artifactStore),
+    exitCode: fallbackExit,
+    ranAt: nowVerifyMs(),
+    diagnostic: (if fallbackOk: "" else: fallbackDiag)
+  )
+
 proc runCmd*(dir, bin: string; args: seq[string]): tuple[exit: int; outp: string] =
+  when defined(posix):
+    if dir.len > 0:
+      let p = startProcess(
+        "/bin/sh",
+        workingDir = "",
+        args = @["-c", "cd \"$1\" && shift && exec \"$@\"", "_", dir, bin] & args,
+        options = {poStdErrToStdOut}
+      )
+      try:
+        if not p.inputStream.isNil:
+          try: p.inputStream.close()
+          except CatchableError: discard
+        let outp = p.outputStream.readAll()
+        let ec = p.waitForExit()
+        return (ec, outp)
+      finally:
+        p.close()
   let cmdline = quoteShell(bin) & " " & args.mapIt(quoteShell(it)).join(" ")
   let r = execCmdEx(cmdline, workingDir = dir)
   (r.exitCode, r.output)
@@ -42,8 +172,8 @@ proc parseIntSafe(s: string; def = 0): int =
 proc localizeCompileDiagnosis*(
     compileOut, worktree: string; targetRel = ""): LocalizedCompileHit =
   ## Extract first localized error from a compiler transcript.
-  ## Accepts common shapes (Nim `file(line, col)`, gcc/clang/rustc
-  ## `file:line:col:`) so repair stays usable for another language.
+  ## Accepts common shapes (Nim `file(line, col)`, gcc/clang/rustc/go
+  ## `file:line:col:`, Python `File "path", line N`) so repair stays language-agnostic.
   result.hit = false
   result.line = 0
   result.col = 0
@@ -74,7 +204,6 @@ proc localizeCompileDiagnosis*(
         result.line = lineNo
         result.col = colNo
         result.message = after[mark .. ^1].strip()
-        # strip leading Error:
         for prefix in ["Error:", "error:", "Warning:", "warning:"]:
           if result.message.startsWith(prefix):
             result.message = result.message[prefix.len .. ^1].strip()
@@ -105,7 +234,23 @@ proc localizeCompileDiagnosis*(
               result.col = colNo
               result.message = rest
               break
-  if not result.hit and ("Error:" in text or "error:" in text):
+    # Python traceback / SyntaxError: File "path", line N
+    if not result.hit and t.startsWith("File \""):
+      let q2 = t.find('"', 6)
+      if q2 > 6:
+        let pathPart = t[6 ..< q2]
+        let lnIdx = t.find(", line ", q2)
+        if lnIdx > 0:
+          let lnStr = t[lnIdx + 7 .. ^1].split(',')[0].strip()
+          let lineNo = parseIntSafe(lnStr)
+          if lineNo > 0:
+            result.hit = true
+            result.path = pathPart
+            result.line = lineNo
+            result.col = 0
+            result.message = t
+            break
+  if not result.hit and ("Error:" in text or "error:" in text or "SyntaxError:" in text):
     result.hit = true
     result.message = text.strip()
     result.path = targetRel
@@ -117,7 +262,6 @@ proc localizeCompileDiagnosis*(
       elif targetRel.len > 0 and fileExists(worktree / targetRel):
         absPath = worktree / targetRel
       else:
-        # Strip absolute prefix down to worktree-relative.
         let idx = result.path.find("/src/")
         if idx >= 0 and fileExists(worktree / result.path[idx+1 .. ^1]):
           absPath = worktree / result.path[idx+1 .. ^1]
@@ -144,190 +288,10 @@ proc localizeCompileDiagnosis*(
     findingParts.add(result.snippet)
   result.finding = findingParts.join("\n")
 
-proc compileDemo*(worktree: string): tuple[ok: bool; exit: int; outp: string; bin: string] =
-  let root = absolutePath(worktree)
-  let bin = root / "build" / "demo_tasks"
-  createDir(root / "build")
-  let nimbleBin = findExe("nim")
-  if nimbleBin.len == 0:
-    return (false, 127, "nim not found on PATH", bin)
-  let nimcache = root / "nimcache"
-  createDir(nimcache)
-  let cmd = @[
-    "c", "-d:release", "--hints:off", "--warnings:off",
-    "--nimcache:" & nimcache,
-    "--path:" & (root / "src"),
-    "-o:" & bin,
-    root / "src" / "demo_tasks.nim"
-  ]
-  let r = runCmd(root, nimbleBin, cmd)
-  (r.exit == 0 and fileExists(bin), r.exit, r.outp, bin)
-
-proc expectedListOutput*(repoRoot: string): string =
-  ## Baseline list from the pristine fixture (not the worktree).
-  let data = parseJson(readFile(repoRoot / "data" / "tasks.json"))
-  var lines: seq[string] = @[]
-  for item in data:
-    lines.add($item["id"].getInt & ". " & item["title"].getStr)
-  lines.join("\n")
-
-proc csvFieldNeedsQuote(s: string): bool =
-  for c in s:
-    if c in {',', '"', '\n', '\r'}:
-      return true
-  false
-
-proc csvQuote(s: string): string =
-  if not csvFieldNeedsQuote(s):
-    return s
-  result = "\""
-  for c in s:
-    if c == '"': result.add("\"\"")
-    else: result.add(c)
-  result.add('"')
-
-proc expectedCsvOutput*(repoRoot: string): string =
-  let data = parseJson(readFile(repoRoot / "data" / "tasks.json"))
-  var lines: seq[string] = @["id,title"]
-  for item in data:
-    lines.add($item["id"].getInt & "," & csvQuote(item["title"].getStr))
-  lines.join("\n")
-
-proc loadProjectRecipe*(cwd: string): ProjectRecipe =
-  result.id = ""
-  result.verify = ""
-  result.raw = newJObject()
-  let p = absolutePath(cwd) / "recipe.json"
-  if not fileExists(p):
-    return
-  try:
-    let node = parseJson(readFile(p))
-    result.raw = node
-    result.id = node{"id"}.getStr
-    result.verify = node{"verify"}.getStr
-  except CatchableError:
-    discard
-
-proc verifyCsvJourney*(worktree, repoRoot: string; requireCsv = true): ProjectVerifyResult =
-  ## Demo recipe oracle:
-  ## - always: compile + no-args/list match fixture baseline
-  ## - when requireCsv (final step): export-csv + comma quoting
-  result.kind = if requireCsv: "csv_journey" else: "csv_journey_partial"
-  result.details = newJObject()
-  result.details["require_csv"] = %requireCsv
-  result.compileExit = -1
-  let comp = compileDemo(worktree)
-  result.compileExit = comp.exit
-  result.details["compile_out"] = %comp.outp
-  if not comp.ok:
-    result.ok = false
-    result.message = "compile failed (exit " & $comp.exit & ")"
-    return
-
-  # Separate checks: no-args (default), list, export-csv.
-  let noArgsR = runCmd(worktree, comp.bin, @[])
-  let listR = runCmd(worktree, comp.bin, @["list"])
-  result.listOut = listR.outp.strip()
-  let expectList = expectedListOutput(repoRoot).strip()
-  let noArgsOut = noArgsR.outp.strip()
-  result.listOk =
-    listR.exit == 0 and noArgsR.exit == 0 and
-    result.listOut == expectList and noArgsOut == expectList
-  result.details["expected_list"] = %expectList
-  result.details["list_exit"] = %listR.exit
-  result.details["no_args_exit"] = %noArgsR.exit
-  result.details["no_args_out"] = %noArgsOut
-
-  if not requireCsv:
-    # Not verified — must stay false so an old compile+list proof cannot
-    # cover an export_command criterion added by a later revise.
-    result.csvOk = false
-    result.quoteOk = false
-    result.ok = result.listOk
-    result.message =
-      if result.ok: "intermediate: compile+list intact (CSV deferred to final step)"
-      else: "list_mismatch"
-    return
-
-  # Forms admitted by the recipe oracle: `export-csv` or `list --format=csv`.
-  var csvR = runCmd(worktree, comp.bin, @["export-csv"])
-  var csvForm = "export-csv"
-  if csvR.exit != 0 or not csvR.outp.strip().startsWith("id,title"):
-    csvR = runCmd(worktree, comp.bin, @["list", "--format=csv"])
-    csvForm = "list --format=csv"
-  result.csvOut = csvR.outp.strip()
-  let expectCsv = expectedCsvOutput(repoRoot).strip()
-  result.csvOk = csvR.exit == 0 and result.csvOut == expectCsv
-  result.details["expected_csv"] = %expectCsv
-  result.details["csv_exit"] = %csvR.exit
-  result.details["csv_form"] = %csvForm
-
-  result.quoteOk = result.csvOut.contains("\"Appeler Alice, Bob\"")
-  if not result.quoteOk and result.csvOut.contains("Alice, Bob"):
-    for line in result.csvOut.splitLines():
-      if "Alice" in line and line.contains('"') and line.contains(','):
-        result.quoteOk = true
-        break
-
-  result.ok = result.listOk and result.csvOk and result.quoteOk
-  if result.ok:
-    result.message = "list default intact; CSV stdout ok; comma title quoted"
-  else:
-    var parts: seq[string] = @[]
-    if not result.listOk: parts.add("list_mismatch")
-    if not result.csvOk: parts.add("csv_mismatch")
-    if not result.quoteOk: parts.add("comma_not_quoted")
-    result.message = parts.join(",")
-
-proc csvHelpersPresent*(worktree: string): bool =
-  ## Helper step oracle: both csvQuote and formatCsv must exist in tasks.nim.
-  let p = worktree / "src" / "tasks.nim"
-  if not fileExists(p): return false
-  let body = readFile(p)
-  "csvQuote" in body and "formatCsv" in body
-
-proc stripPyComments*(src: string): string =
-  ## Drop `# …` outside quotes so comment-only "/return" cannot fake a handler.
-  var acc = ""
-  for line in src.splitLines:
-    var inStr = false
-    var quote = '\0'
-    var i = 0
-    var cleaned = ""
-    while i < line.len:
-      let c = line[i]
-      if inStr:
-        cleaned.add(c)
-        if c == '\\' and i + 1 < line.len:
-          cleaned.add(line[i + 1])
-          inc i
-          inc i
-          continue
-        if c == quote:
-          inStr = false
-        inc i
-      elif c in {'"', '\''}:
-        inStr = true
-        quote = c
-        cleaned.add(c)
-        inc i
-      elif c == '#':
-        break
-      else:
-        cleaned.add(c)
-        inc i
-    acc.add(cleaned)
-    acc.add('\n')
-  acc
-
 proc fileContentFingerprint*(path: string): string =
-  ## Short stable fingerprint of a verified file (not cryptographic).
+  ## Cryptographic SHA-256 hex digest of a verified file.
   if not fileExists(path): return ""
-  var h: uint64 = 14695981039346656037u64
-  for c in readFile(path):
-    h = h xor uint64(ord(c))
-    h = h * 1099511628211u64
-  toHex(h, 16)
+  sha256Hex(readFile(path))
 
 proc controlNode*(
     name: string; ok: bool; status, observations: string;
@@ -340,32 +304,6 @@ proc controlNode*(
     "file_fingerprints": fingerprints,
     "attempt": if attempt.isNil: newJObject() else: attempt
   }
-
-proc loanPersistAssign*(body: string): bool =
-  ## True when UPDATE assigns a real date expression (date('now') or CURRENT_DATE).
-  let low = body.toLowerAscii
-  "returned_on = date('now')" in low or
-    "returned_on = date(\"now\")" in low or
-    "returned_on=date('now')" in low or
-    "returned_on=date(\"now\")" in low or
-    "returned_on = current_date" in low or
-    "returned_on=current_date" in low or
-    "set returned_on = current_date" in low or
-    "returned_on = date('now')" in body or
-    "CURRENT_DATE" in body and "returned_on" in low
-
-proc loanTransactionCancelled*(body: string): bool =
-  ## UPDATE then rollback / no commit ⇒ cancelled transaction (must fail).
-  let low = body.toLowerAscii
-  let retAt = low.find("returned_on")
-  if retAt < 0: return false
-  let rb = low.find("rollback", retAt)
-  let cm = low.find("commit", retAt)
-  if rb >= 0 and (cm < 0 or rb < cm):
-    return true
-  # Explicit no-op assignment is a cancelled persist.
-  "returned_on = returned_on" in low
-
 
 proc normalizeControlNode*(n: JsonNode; fingerprints: JsonNode = nil): JsonNode =
   ## Unify Studio (observation/status) and engine (observations/ok/fingerprints).
@@ -385,237 +323,26 @@ proc normalizeControlNode*(n: JsonNode; fingerprints: JsonNode = nil): JsonNode 
     result["file_fingerprints"] =
       if fingerprints.isNil: newJObject() else: fingerprints
   if st in ["not_run", "skipped", "unexecuted"]:
-    # Preserve Studio's not_run vocabulary; ok stays false.
     result["ok"] = %false
-
-proc findLoanOracleScript(repoRoot: string): string =
-  ## Oracle lives next to the recipe cwd, or under fixtures when cwd is repo root.
-  let direct = repoRoot / "oracle" / "verify_studio_change.py"
-  if fileExists(direct): return direct
-  let viaFixture = repoRoot / "fixtures" / "loan_notebook" / "oracle" /
-                   "verify_studio_change.py"
-  if fileExists(viaFixture): return viaFixture
-  ""
-
-proc controlStatus(node: JsonNode; name: string): string =
-  if node.isNil or node.kind != JArray: return "not_run"
-  for c in node.getElems:
-    if c.isNil: continue
-    if c{"name"}.getStr == name:
-      return c{"status"}.getStr
-  "not_run"
-
-proc runLoanOracleAdapter*(worktree, repoRoot: string): JsonNode =
-  ## Invoke the independent Python oracle in adapter mode.
-  ## Returns the full report (controls, served_tree, ok) or an error object.
-  result = newJObject()
-  let script = findLoanOracleScript(repoRoot)
-  let app = worktree / "skeleton" / "app.py"
-  if script.len == 0 or not fileExists(app):
-    result["ok"] = %false
-    result["error"] = %"oracle_or_app_missing"
-    result["controls"] = %*[
-      {"name": "mark_returned_effect", "status": "not_run",
-       "observation": "oracle script or app missing"}]
-    return
-  let tmp = createTempDir("nf-loan-adapt-", "")
-  let db = tmp / "loans.sqlite"
-  let pid = tmp / "server.pid"
-  var env = newStringTable(modeCaseSensitive)
-  for k, v in envPairs():
-    env[k] = v
-  env["LOAN_ORACLE_MODE"] = "adapter"
-  env["LOAN_APP_AFTER"] = absolutePath(app)
-  env["LOAN_DB"] = db
-  env["LOAN_PID"] = pid
-  # Pick an ephemeral port.
-  let portProbe = execCmdEx(
-    "python3 -c \"import socket;s=socket.socket();s.bind(('127.0.0.1',0));" &
-    "print(s.getsockname()[1]);s.close()\"")
-  let port = if portProbe.exitCode == 0: portProbe.output.strip() else: "18281"
-  env["LOAN_PORT"] = port
-  let cmdline = quoteShell("python3") & " " & quoteShell(script)
-  let ran = execCmdEx(cmdline, workingDir = worktree, env = env)
-  try:
-    removeDir(tmp)
-  except OSError, IOError:
-    discard
-  if ran.output.len == 0:
-    result["ok"] = %false
-    result["error"] = %"oracle_empty_output"
-    result["exit"] = %ran.exitCode
-    return
-  try:
-    result = parseJson(ran.output)
-  except JsonParsingError:
-    result = %*{
-      "ok": false,
-      "error": "oracle_json_parse",
-      "exit": ran.exitCode,
-      "raw_tail": ran.output[^min(400, ran.output.len) .. ^1]
-    }
-  # Always attach Nim-side recomputed identity of the worktree served.
-  let served = servedTreeManifest(worktree)
-  result["served_tree_nim"] = served
-  if result{"served_tree"}.isNil or result{"served_tree"}.kind != JObject:
-    result["served_tree"] = served
-  else:
-    result["served_tree"]["nim_recomputed_hash"] = served{"hash"}
-    result["served_tree"]["hashes_match"] =
-      %(served{"hash"}.getStr == result{"served_tree"}{"hash"}.getStr)
-
-proc verifyLoanNotebook*(
-    worktree, repoRoot: string; criteria: seq[string]): ProjectVerifyResult =
-  ## Loan notebook adapter: schema presence + runtime oracle observations.
-  ## A comment mentioning /return or an HTTP 200 without SQLite mutation must fail.
-  result.kind = "loan_notebook"
-  result.details = newJObject()
-  result.details["criteria"] = %criteria
-  var controls = newJArray()
-  let app = worktree / "skeleton" / "app.py"
-  let schema = worktree / "skeleton" / "schema.sql"
-  let schemaOk = fileExists(schema)
-  let appOk = fileExists(app)
-  result.details["schema_ok"] = %schemaOk
-  result.details["app_ok"] = %appOk
-  controls.add(%*{
-    "name": "schema_ok",
-    "status": if schemaOk: "passed" else: "failed",
-    "observation": if schemaOk: "skeleton/schema.sql present" else: "missing"
-  })
-  controls.add(%*{
-    "name": "app_present",
-    "status": if appOk: "passed" else: "failed",
-    "observation": if appOk: "skeleton/app.py present" else: "missing"
-  })
-  if not schemaOk or not appOk:
-    result.ok = false
-    result.message =
-      if not schemaOk: "schema_missing"
-      else: "app_missing"
-    controls.add(%*{
-      "name": "mark_returned_effect", "status": "not_run",
-      "observation": "skipped: skeleton incomplete"})
-    controls.add(%*{
-      "name": "persistence_after_restart", "status": "not_run",
-      "observation": "skipped: skeleton incomplete"})
-    result.details["controls"] = controls
-    return
-  let served = servedTreeManifest(worktree)
-  result.details["served_tree"] = served
-  controls.add(%*{
-    "name": "served_tree_identity",
-    "status": if served{"hash"}.getStr.len > 0: "passed" else: "failed",
-    "observation": served
-  })
-  if "mark_returned" notin criteria:
-    ## Intermediate gate: structure only; effect not required yet.
-    result.ok = schemaOk and appOk
-    result.message = "loan skeleton schema+app present"
-    controls.add(%*{
-      "name": "mark_returned_effect", "status": "not_run",
-      "observation": "criterion mark_returned not required on this step"})
-    controls.add(%*{
-      "name": "persistence_after_restart", "status": "not_run",
-      "observation": "criterion mark_returned not required on this step"})
-    result.details["controls"] = controls
-    return
-  ## Runtime adapter — distinguishes comment / noop-200 / durable return.
-  let report = runLoanOracleAdapter(worktree, repoRoot)
-  result.details["oracle"] = report
-  if report{"controls"}.kind == JArray:
-    for c in report["controls"]:
-      let name = c{"name"}.getStr
-      if name in ["schema_ok", "app_present", "served_tree_identity"]:
-        continue
-      controls.add(c)
-  else:
-    controls.add(%*{
-      "name": "mark_returned_effect",
-      "status": "failed",
-      "observation": report{"error"}.getStr("oracle_failed")
-    })
-  result.details["controls"] = controls
-  let effect = controlStatus(controls, "mark_returned_effect")
-  let persist = controlStatus(controls, "persistence_after_restart")
-  if report{"ok"}.getBool and effect == "passed" and persist == "passed":
-    result.ok = true
-    result.message = "loan return persisted after restart"
-  else:
-    result.ok = false
-    if persist == "failed":
-      result.message = "return_not_persisted"
-    elif effect == "failed":
-      result.message = "mark_returned_effect_failed"
-    elif effect == "not_run" or persist == "not_run":
-      result.message = "mark_returned_controls_incomplete"
-    else:
-      result.message = report{"error"}.getStr("loan_oracle_failed")
-
-  # Enrich controls for engine done-gate (ok / observations / fingerprints).
-  let appFp = %*{"skeleton/app.py": fileContentFingerprint(app)}
-  let schemaFp = %*{"skeleton/schema.sql": fileContentFingerprint(schema)}
-  var enriched = newJArray()
-  for c in controls:
-    let name = c{"name"}.getStr
-    let fp =
-      if name in ["schema_ok"]: schemaFp
-      elif name in ["app_present", "server_starts", "mark_returned",
-                    "mark_returned_effect", "persistence_after_restart"]: appFp
-      else: newJObject()
-    var node = normalizeControlNode(c, fp)
-    # Map Studio effect controls onto mark_returned criterion alias.
-    if name == "mark_returned_effect":
-      node["criterion_alias"] = %"mark_returned"
-    enriched.add(node)
-  # Alias mark_returned for criteria that still use the recipe token.
-  var hasMark = false
-  for c in enriched:
-    if c{"name"}.getStr == "mark_returned": hasMark = true
-  if "mark_returned" in criteria and not hasMark:
-    let effect = controlStatus(enriched, "mark_returned_effect")
-    let persist = controlStatus(enriched, "persistence_after_restart")
-    let ok = effect == "passed" and persist == "passed"
-    let st =
-      if ok: "passed"
-      elif effect in ["not_run", "unexecuted"] or persist in ["not_run", "unexecuted"]:
-        "not_run"
-      else: "failed"
-    enriched.add(%*{
-      "name": "mark_returned",
-      "ok": ok,
-      "status": st,
-      "observations": "effect=" & effect & "; persistence=" & persist,
-      "file_fingerprints": appFp,
-      "criterion_alias": "mark_returned"
-    })
-  if "server_starts" in criteria:
-    var hasSrv = false
-    for c in enriched:
-      if c{"name"}.getStr == "server_starts": hasSrv = true
-    if not hasSrv:
-      for c in enriched:
-        if c{"name"}.getStr == "app_present":
-          var alias = c.copy()
-          alias["name"] = %"server_starts"
-          enriched.add(alias)
-          break
-  result.details["controls"] = enriched
-  controls = enriched
-
 
 proc stdoutRuleFromCriterion*(c: string): tuple[kind, expected, name: string] =
-  ## kind: exact | contains | none
+  ## kind: exact | contains | missing_expectation | none
   let cl = c.strip()
   let low = cl.toLowerAscii
   if low.startsWith("stdout_exact:"):
-    return ("exact", cl[cl.find(':')+1 .. ^1].strip(), cl)
+    let exp = cl[cl.find(':')+1 .. ^1].strip()
+    if exp.len == 0:
+      return ("missing_expectation", "", cl)
+    return ("exact", exp, cl)
   if low.startsWith("stdout_contains:"):
-    return ("contains", cl[cl.find(':')+1 .. ^1].strip(), cl)
+    let exp = cl[cl.find(':')+1 .. ^1].strip()
+    if exp.len == 0:
+      return ("missing_expectation", "", cl)
+    return ("contains", exp, cl)
   if low == "stdout_bonjour":
     return ("contains", "bonjour", "stdout_bonjour")
   if low == "run_stdout":
-    return ("contains", "", "run_stdout")
+    return ("missing_expectation", "", "run_stdout")
   ("none", "", c)
 
 proc cliCaseFromCriterion*(c: string): tuple[ok: bool; input, expected, name: string] =
@@ -630,21 +357,9 @@ proc cliCaseFromCriterion*(c: string): tuple[ok: bool; input, expected, name: st
     return (false, "", "", c)
   let input = body[0 ..< sep].strip().replace('\\', '/')
   let expected = body[sep+2 .. ^1]
-  if input.len == 0:
+  if input.len == 0 or expected.strip().len == 0:
     return (false, "", "", c)
   (true, input, expected, cl)
-
-proc recipeCliCaseTokens*(recipe: ProjectRecipe): seq[string] =
-  ## Expand recipe.cli_cases into reusable cli_case:INPUT::EXPECTED tokens.
-  result = @[]
-  if recipe.raw.isNil: return
-  let arr = recipe.raw{"cli_cases"}
-  if arr.isNil or arr.kind != JArray: return
-  for n in arr:
-    let input = n{"input"}.getStr.strip().replace('\\', '/')
-    if input.len == 0: continue
-    let expected = n{"expected"}.getStr
-    result.add("cli_case:" & input & "::" & expected)
 
 proc fileTargetFromCriterion*(c: string): tuple[kind, path, name: string] =
   ## kind: exists | created | none — path is relative when bound to a plan target.
@@ -662,8 +377,9 @@ proc fileTargetFromCriterion*(c: string): tuple[kind, path, name: string] =
 
 proc extractLikelyFilename*(text: string): string =
   ## Pull a relative file path mentioned in a step title / objective.
-  const exts = ["txt", "py", "nim", "md", "json", "sql", "yml", "yaml",
-                "toml", "cfg", "ini", "csv", "sh"]
+  const exts = ["txt", "py", "nim", "c", "h", "cpp", "hpp", "go", "rs",
+                "js", "mjs", "ts", "md", "json", "sql", "yml", "yaml",
+                "toml", "cfg", "ini", "sh"]
   for raw in text.split({' ', '\t', '\n', '\r', ',', ';', '"', '\'', '`',
                          '(', ')', '[', ']', '{', '}'}):
     var w = raw.strip(chars = {'.', ':', '!', '?'})
@@ -686,19 +402,68 @@ proc resolvePathInTree*(worktree, expected: string): string =
   let base = extractFilename(want)
   if base.len == 0: return ""
   for path in walkDirRec(worktree):
-    if fileExists(path) and extractFilename(path) == base:
+    if fileExists(path) and extractFilename(path) == base and not pathSkipped(relativePath(path, worktree)):
       return relativePath(path, worktree).replace('\\', '/')
   ""
 
+proc collectTreeFingerprints(worktree: string; rels: openArray[string] = @[]): JsonNode =
+  result = newJObject()
+  for rel in rels:
+    if rel.len == 0 or pathSkipped(rel): continue
+    let absPath = worktree / rel
+    if fileExists(absPath):
+      result[rel] = %fileContentFingerprint(absPath)
+  if result.len == 0:
+    let manifest = servedTreeManifest(worktree)
+    let fhashes = manifest{"file_hashes"}
+    if not fhashes.isNil and fhashes.kind == JObject:
+      result = fhashes
+
+proc commandForGenericEntry(entry: string): tuple[ok: bool; cmd: seq[string]; err: string] =
+  let ext = splitFile(entry).ext.toLowerAscii
+  case ext
+  of ".py":
+    let py = findExe("python3")
+    if py.len == 0:
+      return (false, @[], "python3 not on PATH")
+    (true, @[py, entry], "")
+  of ".js", ".mjs":
+    let nodeExe = findExe("node")
+    if nodeExe.len == 0:
+      return (false, @[], "node not on PATH")
+    (true, @[nodeExe, entry], "")
+  of ".nim":
+    let nimExe = findExe("nim")
+    if nimExe.len == 0:
+      return (false, @[], "nim not on PATH")
+    (true, @[nimExe, "c", "-r", "--hints:off", "--warnings:off", "--nimcache:nimcache", entry], "")
+  of ".go":
+    let goExe = findExe("go")
+    if goExe.len == 0:
+      return (false, @[], "go not on PATH")
+    (true, @[goExe, "run", entry], "")
+  of ".sh":
+    let shExe = findExe("sh")
+    if shExe.len == 0:
+      return (false, @[], "sh not on PATH")
+    (true, @[shExe, entry], "")
+  else:
+    (false, @[], "unsupported entry language for generic run without recipe: " & entry)
+
 proc verifyGenericProgram*(
     worktree, repoRoot: string; criteria: seq[string];
-    expectedPath = ""): ProjectVerifyResult =
-  ## Empty / novel projects: file presence, program exit, and stdout rules.
-  ## file_exists binds to the plan target when provided; program_runs only when asked.
+    expectedPath = ""; runner: CheckRunnerPort = nil;
+    artifactStore: ArtifactStore = nil): ProjectVerifyResult =
+  ## Generic programs without a recipe: file presence, program exit, and stdout/cli rules.
   result.kind = "generic_program"
+  result.compileExit = -1
   result.details = newJObject()
   result.details["criteria"] = %criteria
   result.details["examined_tree"] = %worktree
+  let tid = treeIdForDir(worktree)
+  result.treeId = tid
+  let effRunner = effectiveRunner(runner)
+  let effStore = effectiveArtifactStore(artifactStore)
   var controls = newJArray()
   let attempt = %*{"kind": "generic_program", "worktree": worktree,
                    "examined_tree": worktree}
@@ -707,15 +472,17 @@ proc verifyGenericProgram*(
     if prefer.len > 0:
       let hit = resolvePathInTree(worktree, prefer)
       if hit.len > 0: return hit
-    for name in ["hello.py", "main.py", "app.py", "salut.py"]:
+    for name in ["hello.py", "main.py", "app.py", "salut.py",
+                 "hello.nim", "main.nim", "app.nim",
+                 "src/main.py", "src/app.nim", "src/index.mjs", "main.go", "src/main.c"]:
       let hit = resolvePathInTree(worktree, name)
       if hit.len > 0: return hit
     for path in walkDirRec(worktree):
-      if path.endsWith(".py") and fileExists(path):
-        return relativePath(path, worktree).replace('\\', '/')
-    for name in ["hello.nim", "main.nim"]:
-      let hit = resolvePathInTree(worktree, name)
-      if hit.len > 0: return hit
+      let rel = relativePath(path, worktree).replace('\\', '/')
+      if fileExists(path) and not pathSkipped(rel):
+        let ext = splitFile(path).ext.toLowerAscii
+        if ext in [".py", ".nim", ".mjs", ".js", ".go", ".c"]:
+          return rel
     ""
 
   var boundTarget = expectedPath.replace('\\', '/')
@@ -737,32 +504,27 @@ proc verifyGenericProgram*(
 
   var needStdout = false
   var cliCases: seq[tuple[input, expected, name: string]] = @[]
+  var invalidCliCriteria: seq[string] = @[]
   for c in criteria:
     if stdoutRuleFromCriterion(c).kind != "none" or c == "run_stdout":
       needStdout = true
     let cc = cliCaseFromCriterion(c)
     if cc.ok:
       cliCases.add((cc.input, cc.expected, cc.name))
-  if "cli_cases" in criteria:
-    let recipe = loadProjectRecipe(repoRoot)
-    for tok in recipeCliCaseTokens(recipe):
-      let cc = cliCaseFromCriterion(tok)
-      if cc.ok:
-        var dup = false
-        for x in cliCases:
-          if x.name == cc.name: dup = true
-        if not dup:
-          cliCases.add((cc.input, cc.expected, cc.name))
+    elif c.strip().toLowerAscii().startsWith("cli_case:"):
+      invalidCliCriteria.add(c.strip())
   let needRun = "program_runs" in criteria or needStdout or cliCases.len > 0
   if criteria.len == 0:
     wantFile = true
 
   let entryPrefer =
-    if boundTarget.len > 0 and (boundTarget.endsWith(".py") or
-       boundTarget.endsWith(".nim")): boundTarget
-    elif needRun: "main.py"
-    else: ""
-  # Documentary file gates must not require a program entry.
+    if boundTarget.len > 0 and splitFile(boundTarget).ext.toLowerAscii in
+       [".py", ".nim", ".mjs", ".js", ".go", ".c", ".sh"]:
+      boundTarget
+    elif needRun:
+      "main.py"
+    else:
+      ""
   let entry = if needRun: findEntry(entryPrefer) else: ""
   let entryAbs = if entry.len > 0: worktree / entry else: ""
 
@@ -782,9 +544,11 @@ proc verifyGenericProgram*(
       if '/' in entry or '\\' in entry: parentDir(entryAbs) else: worktree
     if dirExists(siblingDir):
       for path in walkDirRec(siblingDir):
-        if path.endsWith(".py") and fileExists(path):
-          let rel = relativePath(path, worktree).replace('\\', '/')
-          fp[rel] = %fileContentFingerprint(path)
+        let rel = relativePath(path, worktree).replace('\\', '/')
+        if fileExists(path) and not pathSkipped(rel):
+          let ext = splitFile(path).ext.toLowerAscii
+          if ext in [".py", ".nim", ".mjs", ".js", ".go", ".c", ".h"]:
+            fp[rel] = %fileContentFingerprint(path)
 
   if wantFile or "file_exists" in criteria or "file_created" in criteria or
      criteria.anyIt(fileTargetFromCriterion(it).kind != "none"):
@@ -795,7 +559,6 @@ proc verifyGenericProgram*(
       observed = resolvePathInTree(worktree, expected)
       ok = observed.len > 0
     else:
-      # Unbound legacy: any entry still accepted, but surface what was seen.
       observed = findEntry()
       ok = observed.len > 0 and fileExists(worktree / observed)
     var other = ""
@@ -814,6 +577,13 @@ proc verifyGenericProgram*(
     controls.add(node)
     result.details["expected_path"] = %expected
     result.details["observed_path"] = %observed
+    let targetForCheck = if observed.len > 0: observed elif expected.len > 0: expected else: "__missing__"
+    result.checkResults.add(makeStructuralResult(
+      effRunner, fileCritName, "file_exists:" & targetForCheck,
+      @[targetForCheck], worktree, tid, ok,
+      %*{"rule": "file_exists:" & targetForCheck, "ok": ok, "observed": observed},
+      artifactStore = effStore
+    ))
 
   var exitCode = -1
   var observedOut = ""
@@ -828,6 +598,11 @@ proc verifyGenericProgram*(
         n["observed_path"] = %entry
         n["examined_tree"] = %worktree
         controls.add(n)
+        result.checkResults.add(makeCommandResult(
+          nil, "program_runs", @[], Expectation(hasExitCode: true, exitCode: 0),
+          worktree, tid, -1, "", false, "program_runs absent — no file to execute",
+          artifactStore = effStore
+        ))
       for cc in cliCases:
         var n = controlNode(cc.name, false, "absent",
           "cli_case absent — no program to invoke", fp, attempt)
@@ -837,125 +612,290 @@ proc verifyGenericProgram*(
         n["observed"] = %""
         n["examined_tree"] = %worktree
         controls.add(n)
-      cliAllOk = false
-    elif not entry.endsWith(".py"):
-      if "program_runs" in criteria or cliCases.len > 0:
-        var n = controlNode("program_runs", false, "failed",
-          "unsupported entry language for generic run: " & entry, fp, attempt)
-        n["expected_path"] = %entryPrefer
-        n["observed_path"] = %entry
-        n["examined_tree"] = %worktree
-        controls.add(n)
+        result.checkResults.add(makeCommandResult(
+          nil, cc.name, @[], Expectation(hasExitCode: true, exitCode: 0, customRule: "stdout_exact:" & cc.expected),
+          worktree, tid, -1, "", false, "cli_case absent — no program to invoke",
+          artifactStore = effStore
+        ))
       cliAllOk = false
     else:
-      let py = findExe("python3")
-      if py.len == 0:
+      let ext = splitFile(entryAbs).ext
+      let rawEntrySrc = readFile(entryAbs)
+      let strippedCode = stripCodeComments(rawEntrySrc, ext, stripStrings = false)
+      let nonCommentOk = strippedCode.strip().len > 0
+      let codeCheckRes = makeStructuralResult(
+        effRunner, "non_comment_code:" & entry, "non_comment_code:" & entry,
+        @[entry], worktree, tid, nonCommentOk,
+        %*{"rule": "non_comment_code:" & entry, "ok": nonCommentOk,
+           "reason": (if nonCommentOk: "" else: "comment-only or empty source: " & entry)},
+        artifactStore = effStore
+      )
+      if not nonCommentOk:
+        result.checkResults.add(codeCheckRes)
         if "program_runs" in criteria or cliCases.len > 0:
-          controls.add(controlNode("program_runs", false, "failed",
-            "python3 not on PATH", fp, attempt))
+          var n = controlNode("program_runs", false, "failed",
+            "comment-only or empty source (Witness T1 blocked): " & entry, fp, attempt)
+          n["expected_path"] = %(if entryPrefer.len > 0: entryPrefer else: entry)
+          n["observed_path"] = %entry
+          n["examined_tree"] = %worktree
+          controls.add(n)
+          result.checkResults.add(makeCommandResult(
+            nil, "program_runs", @[entry], Expectation(hasExitCode: true, exitCode: 0),
+            worktree, tid, -1, "", false, "comment-only or empty source: " & entry,
+            artifactStore = effStore
+          ))
         cliAllOk = false
       else:
-        let workDir = worktree
-        let scriptRel = entry
-        if cliCases.len > 0:
-          ## Use the tool as a person would: python entry <input-file>.
-          cliAllOk = true
-          var caseNodes = newJArray()
-          for cc in cliCases:
-            noteFingerprint(cc.input)
-            let inputAbs = worktree / cc.input
-            var args = @[scriptRel, cc.input]
-            var got = ""
-            var ex = -1
-            var ok = false
-            var status = "failed"
-            var obs = ""
-            if not fileExists(inputAbs):
-              status = "absent"
-              obs = "cli input missing: " & cc.input
-              cliAllOk = false
+        let cmdInfo =
+          if ext.toLowerAscii == ".c":
+            let ccExe = findExe("gcc")
+            let compiler = if ccExe.len > 0: ccExe else: findExe("cc")
+            if compiler.len == 0:
+              (ok: false, cmd: newSeq[string](), err: "C compiler (gcc/cc) not on PATH")
             else:
-              let r = runCmd(workDir, py, args)
-              ex = r.exit
-              got = r.outp.replace("\r\n", "\n").strip()
-              ok = ex == 0 and got == cc.expected.strip()
-              status = if ok: "passed" else: "failed"
-              obs = "input=" & cc.input & " argv=" & args.join(" ") &
-                    " expected=" & cc.expected.strip() &
-                    " observed=" & got & " exit=" & $ex
-              if not ok: cliAllOk = false
-            var n = controlNode(cc.name, ok, status, obs, fp, attempt)
-            n["input"] = %cc.input
-            n["arguments"] = %args
-            n["expected"] = %cc.expected.strip()
-            n["observed"] = %got
-            n["exit"] = %ex
-            n["examined_tree"] = %worktree
-            n["expected_path"] = %entry
-            n["observed_path"] = %entry
-            controls.add(n)
-            caseNodes.add(n)
-          result.details["cli_cases"] = caseNodes
-          ran = true
-          if "program_runs" in criteria:
-            var n = controlNode(
-              "program_runs", cliAllOk,
-              if cliAllOk: "passed" else: "failed",
-              "cli_cases exit/stdout aggregate ok=" & $cliAllOk,
-              fp, attempt)
-            n["expected_path"] = %entry
-            n["observed_path"] = %entry
-            n["examined_tree"] = %worktree
-            controls.add(n)
+              let binRel = ".nimfactory_generic_c_bin"
+              let compRes = runCmd(worktree, compiler, @["-O2", entry, "-o", binRel])
+              if compRes.exit != 0:
+                result.compileExit = compRes.exit
+                result.details["compile_out"] = %compRes.outp
+                (ok: false, cmd: newSeq[string](), err: "C compile failed: " & compRes.outp)
+              else:
+                (ok: true, cmd: @["./" & binRel], err: "")
+          else:
+            commandForGenericEntry(entry)
+        if not cmdInfo.ok:
+          if "program_runs" in criteria or cliCases.len > 0:
+            controls.add(controlNode("program_runs", false, "failed",
+              cmdInfo.err, fp, attempt))
+            result.checkResults.add(makeCommandResult(
+              nil, "program_runs", @[], Expectation(hasExitCode: true, exitCode: 0),
+              worktree, tid, 127, "", false, cmdInfo.err,
+              artifactStore = effStore
+            ))
+          cliAllOk = false
         else:
-          let r = runCmd(workDir, py, @[scriptRel])
-          exitCode = r.exit
-          observedOut = r.outp.replace("\r\n", "\n")
-          ran = true
-          result.details["stdout"] = %observedOut
-          result.details["exit"] = %exitCode
-          if "program_runs" in criteria:
-            let ok = exitCode == 0
-            var n = controlNode(
-              "program_runs", ok, if ok: "passed" else: "failed",
-              "exit=" & $exitCode & " stdout=" & observedOut.strip(),
-              fp, attempt)
-            n["expected_path"] = %(if entryPrefer.len > 0: entryPrefer else: entry)
-            n["observed_path"] = %entry
-            n["examined_tree"] = %worktree
-            n["arguments"] = %*[scriptRel]
-            controls.add(n)
+          let workDir = worktree
+          let baseCmd = cmdInfo.cmd
+          if cliCases.len > 0:
+            cliAllOk = true
+            var caseNodes = newJArray()
+            for cc in cliCases:
+              noteFingerprint(cc.input)
+              let inputAbs = worktree / cc.input
+              let fullArgs = baseCmd & @[cc.input]
+              let displayArgs = if baseCmd.len > 1: baseCmd[1 .. ^1] & @[cc.input] else: @[cc.input]
+              var got = ""
+              var ex = -1
+              var ok = false
+              var status = "failed"
+              var obs = ""
+              if not fileExists(inputAbs):
+                status = "absent"
+                obs = "cli input missing: " & cc.input
+                cliAllOk = false
+                result.checkResults.add(makeCommandResult(
+                  nil, cc.name, fullArgs,
+                  Expectation(hasExitCode: true, exitCode: 0, customRule: "stdout_exact:" & cc.expected.strip()),
+                  workDir, tid, -1, "", false, obs,
+                  artifactStore = effStore
+                ))
+              else:
+                let expRule = Expectation(
+                  hasExitCode: true,
+                  exitCode: 0,
+                  customRule: "stdout_exact:" & cc.expected.strip()
+                )
+                if not effRunner.isNil:
+                  let cr = effRunner.runCheck(CheckSpec(
+                    schema: CheckSpecSchema, checkId: checkId(cc.name), kind: ckCommand,
+                    cmd: fullArgs, expect: expRule,
+                    mandatory: true, timeoutMs: 30_000'i64
+                  ), workDir, tid)
+                  ex = cr.exitCode
+                  try:
+                    got = parseJson(readRunnerObservation(effRunner, cr.observation, effStore)){"stdout"}.getStr("").replace("\r\n", "\n").strip()
+                  except CatchableError:
+                    got = ""
+                  ok = cr.status == csExecuted and cr.outcome == coPass
+                  result.checkResults.add(cr)
+                else:
+                  let r = runCmd(workDir, fullArgs[0], fullArgs[1 .. ^1])
+                  ex = r.exit
+                  got = r.outp.replace("\r\n", "\n").strip()
+                  ok = cc.expected.strip().len > 0 and ex == 0 and got == cc.expected.strip()
+                  result.checkResults.add(makeCommandResult(
+                    nil, cc.name, fullArgs, expRule,
+                    workDir, tid, ex, got, ok,
+                    "expected=" & cc.expected.strip() & " observed=" & got,
+                    artifactStore = effStore
+                  ))
+                status = if ok: "passed" else: "failed"
+                obs = "input=" & cc.input & " argv=" & displayArgs.join(" ") &
+                      " expected=" & cc.expected.strip() &
+                      " observed=" & got & " exit=" & $ex
+                if not ok: cliAllOk = false
+              var n = controlNode(cc.name, ok, status, obs, fp, attempt)
+              n["input"] = %cc.input
+              n["arguments"] = %displayArgs
+              n["expected"] = %cc.expected.strip()
+              n["observed"] = %got
+              n["exit"] = %ex
+              n["examined_tree"] = %worktree
+              n["expected_path"] = %entry
+              n["observed_path"] = %entry
+              controls.add(n)
+              caseNodes.add(n)
+            result.details["cli_cases"] = caseNodes
+            ran = true
+            if "program_runs" in criteria:
+              var n = controlNode(
+                "program_runs", cliAllOk,
+                if cliAllOk: "passed" else: "failed",
+                "cli_cases exit/stdout aggregate ok=" & $cliAllOk,
+                fp, attempt)
+              n["expected_path"] = %entry
+              n["observed_path"] = %entry
+              n["examined_tree"] = %worktree
+              controls.add(n)
+              result.checkResults.add(makeCommandResult(
+                nil, "program_runs", baseCmd,
+                Expectation(hasExitCode: true, exitCode: 0),
+                workDir, tid, (if cliAllOk: 0 else: 1), "", cliAllOk,
+                "cli_cases aggregate ok=" & $cliAllOk,
+                artifactStore = effStore
+              ))
+          if needStdout or ("program_runs" in criteria and cliCases.len == 0):
+            var errOut = ""
+            if not effRunner.isNil:
+              let cr = effRunner.runCheck(CheckSpec(
+                schema: CheckSpecSchema, checkId: checkId("program_runs"), kind: ckCommand,
+                cmd: baseCmd,
+                expect: Expectation(hasExitCode: true, exitCode: 0),
+                mandatory: true, timeoutMs: 30_000'i64
+              ), workDir, tid)
+              exitCode = cr.exitCode
+              try:
+                let obsJson = parseJson(readRunnerObservation(effRunner, cr.observation, effStore))
+                observedOut = obsJson{"stdout"}.getStr("").replace("\r\n", "\n")
+                errOut = obsJson{"stderr"}.getStr("")
+              except CatchableError:
+                observedOut = ""
+              ran = true
+              if "program_runs" in criteria and cliCases.len == 0:
+                result.checkResults.add(cr)
+            else:
+              let r = runCmd(workDir, baseCmd[0], if baseCmd.len > 1: baseCmd[1 .. ^1] else: @[])
+              exitCode = r.exit
+              observedOut = r.outp.replace("\r\n", "\n")
+              ran = true
+              if "program_runs" in criteria and cliCases.len == 0:
+                result.checkResults.add(makeCommandResult(
+                  nil, "program_runs", baseCmd,
+                  Expectation(hasExitCode: true, exitCode: 0),
+                  workDir, tid, exitCode, observedOut, exitCode == 0,
+                  "exit=" & $exitCode,
+                  artifactStore = effStore
+                ))
+            if exitCode != 0:
+              result.compileExit = exitCode
+              let comb = (observedOut & "\n" & errOut).strip()
+              if comb.len > 0:
+                result.details["compile_out"] = %comb
+            result.details["stdout"] = %observedOut
+            result.details["exit"] = %exitCode
+            if "program_runs" in criteria and cliCases.len == 0:
+              let ok = exitCode == 0
+              var n = controlNode(
+                "program_runs", ok, if ok: "passed" else: "failed",
+                "exit=" & $exitCode & " stdout=" & observedOut.strip(),
+                fp, attempt)
+              n["expected_path"] = %(if entryPrefer.len > 0: entryPrefer else: entry)
+              n["observed_path"] = %entry
+              n["examined_tree"] = %worktree
+              n["arguments"] = %(if baseCmd.len > 1: baseCmd[1 .. ^1] else: @[entry])
+              controls.add(n)
+
+  for badCli in invalidCliCriteria:
+    let diag = "cli_case missing concrete expectation: " & badCli
+    var n = controlNode(badCli, false, "failed", diag, fp, attempt)
+    n["examined_tree"] = %worktree
+    controls.add(n)
+    result.checkResults.add(CheckResult(
+      schema: CheckResultSchema,
+      checkId: checkId(badCli),
+      kind: ckCommand,
+      status: csFailed,
+      outcome: coFail,
+      treeRef: tid,
+      observation: makeLocalObservationRef(%*{"criterion": badCli, "error": diag}, effStore),
+      exitCode: -1,
+      ranAt: nowVerifyMs(),
+      diagnostic: diag
+    ))
 
   for c in criteria:
     let rule = stdoutRuleFromCriterion(c)
     if rule.kind == "none": continue
-    ## stdout_exact without cli_case is a no-arg invocation check.
-    if cliCases.len > 0:
-      continue
     var ok = false
     var status = "failed"
     var obs = ""
     let expected = rule.expected
-    if not ran:
+    if rule.kind == "missing_expectation":
+      ok = false
+      status = "failed"
+      obs = "missing concrete Expectation for " & rule.name &
+            " (non-empty stdout is never proof without Expectation)"
+      result.checkResults.add(CheckResult(
+        schema: CheckResultSchema,
+        checkId: checkId(rule.name),
+        kind: ckCommand,
+        status: csFailed,
+        outcome: coFail,
+        treeRef: tid,
+        observation: makeLocalObservationRef(%*{"criterion": rule.name, "error": obs}, effStore),
+        exitCode: exitCode,
+        ranAt: nowVerifyMs(),
+        diagnostic: obs
+      ))
+    elif not ran:
       status = "absent"
       obs = "stdout not observed — program did not run"
+      result.checkResults.add(CheckResult(
+        schema: CheckResultSchema,
+        checkId: checkId(rule.name),
+        kind: ckCommand,
+        status: csFailed,
+        outcome: coFail,
+        treeRef: tid,
+        observation: makeLocalObservationRef(%*{"criterion": rule.name, "error": obs}, effStore),
+        exitCode: exitCode,
+        ranAt: nowVerifyMs(),
+        diagnostic: obs
+      ))
     else:
       let got = observedOut.strip()
       let cmp =
         if rule.kind == "exact":
-          if got == expected: "exact_match" else: "exact_mismatch"
+          if exitCode == 0 and got == expected: "exact_match" else: "exact_mismatch"
         else:
-          if expected.len == 0:
-            if got.len > 0: "contains_nonempty" else: "contains_empty"
-          elif expected.toLowerAscii in got.toLowerAscii: "contains_match"
+          if expected.len == 0: "missing_expectation"
+          elif exitCode == 0 and expected.toLowerAscii in got.toLowerAscii: "contains_match"
           else: "contains_mismatch"
-      # Do not use endsWith("match"): "exact_mismatch" ends with "match".
-      ok = cmp in ["exact_match", "contains_match", "contains_nonempty"]
+      ok = cmp in ["exact_match", "contains_match"]
       status = if ok: "passed" else: "failed"
       obs = "rule=" & rule.kind & " expected=" & expected &
             " observed=" & got & " comparison=" & cmp
       if exitCode != 0 and rule.kind != "none":
         obs = obs & " exit=" & $exitCode
+      let customStr =
+        if rule.kind == "exact": "stdout_exact:" & expected
+        else: "stdout_contains_ci:" & expected
+      result.checkResults.add(makeCommandResult(
+        nil, rule.name, @[entry],
+        Expectation(hasExitCode: true, exitCode: 0, customRule: customStr),
+        worktree, tid, exitCode, observedOut, ok, obs,
+        artifactStore = effStore
+      ))
     var node = controlNode(rule.name, ok, status, obs, fp, attempt)
     node["expected"] = %expected
     node["observed"] = %observedOut.strip()
@@ -996,109 +936,551 @@ proc verifyGenericProgram*(
     elif messages.len > 0: messages.join(" | ")
     else: "no generic controls executed"
 
-proc verifyForRecipe*(
-    recipe: ProjectRecipe; worktree, repoRoot: string;
-    finalStep = true): ProjectVerifyResult =
-  ## Bind verification to the project recipe; generic pilot has no CSV oracle.
-  case recipe.verify
-  of "csv_journey":
-    result = verifyCsvJourney(worktree, repoRoot, requireCsv = finalStep)
-  of "loan_notebook":
-    let crit =
-      if finalStep: @["server_starts", "schema_ok", "mark_returned"]
-      else: @["server_starts", "schema_ok"]
-    result = verifyLoanNotebook(worktree, repoRoot, crit)
-  of "generic_program", "run_stdout", "":
-    let crit =
-      if finalStep: @["file_exists", "program_runs"]
-      else: @["file_exists"]
-    result = verifyGenericProgram(worktree, repoRoot, crit)
-  else:
-    result.kind = recipe.verify
-    result.ok = false
-    result.message = "unknown recipe verify: " & recipe.verify
-    result.details = newJObject()
-
 proc verifyStepCriteria*(
-    recipe: ProjectRecipe; worktree, repoRoot: string;
-    criteria: seq[string]; finalStep = false): ProjectVerifyResult =
-  ## Verify against criteria attached to the step (not only "last step" heuristic).
-  if recipe.verify == "loan_notebook":
-    result = verifyLoanNotebook(worktree, repoRoot, criteria)
+    loaded: LoadedRecipe; worktree, repoRoot: string;
+    criteria: seq[string]; finalStep = false;
+    runner: CheckRunnerPort = nil;
+    artifactStore: ArtifactStore = nil): ProjectVerifyResult =
+  ## Declarative nimfactory.recipe/0.2 verification via CheckRunnerPort / LocalCheckRunner.
+  ## Fails closed on malformed recipe.json; falls back to generic verification when no recipe exists.
+  if loaded.error.len > 0:
+    result.ok = false
+    result.kind = "recipe_error"
+    result.compileExit = -1
+    result.message = "invalid recipe.json: " & loaded.error
+    result.treeId = treeIdForDir(worktree)
+    result.details = %*{
+      "error": loaded.error,
+      "recipe_path": loaded.path,
+      "criteria": criteria
+    }
     return
-  var genericTok =
-    "file_exists" in criteria or "file_created" in criteria or
-    "program_runs" in criteria or "stdout_bonjour" in criteria or
-    "run_stdout" in criteria or "cli_cases" in criteria
-  var expectedPath = ""
-  var crit = criteria
+
+  if not loaded.found:
+    var expectedPath = ""
+    for c in criteria:
+      let ft = fileTargetFromCriterion(c)
+      if ft.kind != "none" and ft.path.len > 0:
+        expectedPath = ft.path
+        break
+    return verifyGenericProgram(
+      worktree, repoRoot,
+      if criteria.len > 0: criteria else: @["file_exists", "program_runs"],
+      expectedPath = expectedPath,
+      runner = runner,
+      artifactStore = artifactStore
+    )
+
+  let recipe = loaded.recipe
+  result.kind = $recipe.recipeId
+  result.compileExit = -1
+  result.details = newJObject()
+  result.details["recipe_id"] = %($recipe.recipeId)
+  result.details["language"] = %recipe.detect.language
+  result.details["criteria"] = %criteria
+  result.details["examined_tree"] = %worktree
+  let tid = treeIdForDir(worktree)
+  result.treeId = tid
+
+  let effStore = effectiveArtifactStore(artifactStore)
+  let rawRunner = effectiveRunner(runner)
+  var ownStore: ArtifactStore = nil
+  var runRunner: CheckRunnerPort = rawRunner
+  let envPairs = recipeEnvPairs(recipe)
+  let baseDir = if repoRoot.strip().len > 0: absolutePath(repoRoot) else: getCurrentDir()
+  if runRunner.isNil:
+    let st =
+      if not effStore.isNil: effStore
+      else:
+        ownStore = newDirectoryArtifactStore(getTempDir() / "nf_verify_check_artifacts")
+        ownStore
+    runRunner = newCheckRunner(st, oracleBaseDir = baseDir, extraEnv = envPairs)
+  elif runRunner of LocalCheckRunner:
+    runRunner = LocalCheckRunner(runRunner).withEnv(envPairs, oracleBaseDir = baseDir)
+
+  let served = servedTreeManifest(worktree)
+  let allTreeFp = collectTreeFingerprints(worktree, recipe.detect.files)
+  let attempt = %*{
+    "kind": "recipe_v02",
+    "recipe_id": $recipe.recipeId,
+    "language": recipe.detect.language,
+    "worktree": worktree
+  }
+
+  var controls = newJArray()
+  var executedCheckIds = initTable[string, bool]()
+  var executedCheckPassed = initTable[string, bool]()
+
+  proc obsTextFromResult(cr: CheckResult): tuple[stdout, stderr, combined: string] =
+    let rawObs = readRunnerObservation(runRunner, cr.observation, effStore)
+    if rawObs.len > 0:
+      try:
+        let j = parseJson(rawObs)
+        result.stdout = j{"stdout"}.getStr("")
+        result.stderr = j{"stderr"}.getStr("")
+        result.combined = (result.stdout & "\n" & result.stderr).strip()
+      except CatchableError:
+        discard
+
+  proc recordCheckResult(res: var ProjectVerifyResult; spec: CheckSpec; cr: CheckResult;
+                         extraCtrlFields: JsonNode = nil) =
+    res.checkResults.add(cr)
+    let cid = $cr.checkId
+    let passed = cr.status == csExecuted and cr.outcome == coPass
+    executedCheckIds[cid] = true
+    executedCheckPassed[cid] = passed
+
+    let obsTexts = obsTextFromResult(cr)
+    if not passed and spec.kind == ckCommand:
+      if res.compileExit == -1 or res.compileExit == 0:
+        res.compileExit = cr.exitCode
+      if obsTexts.combined.len > 0:
+        let prev = res.details{"compile_out"}.getStr("")
+        res.details["compile_out"] = %(
+          if prev.len > 0: prev & "\n" & obsTexts.combined else: obsTexts.combined
+        )
+
+    var fp = allTreeFp
+    if spec.expect.expectedArtifacts.len > 0:
+      fp = collectTreeFingerprints(worktree, spec.expect.expectedArtifacts)
+    var obsMsg =
+      if cr.diagnostic.len > 0: cr.diagnostic
+      elif passed:
+        if obsTexts.stdout.strip().len > 0 and spec.kind == ckCommand:
+          "exit=" & $cr.exitCode & " stdout=" & obsTexts.stdout.strip()
+        else:
+          "check passed: " & cid
+      else:
+        "check failed: " & cid
+    var node = controlNode(
+      cid, passed,
+      if passed: "passed"
+      elif cr.status == csNotExecuted: "unexecuted"
+      else: "failed",
+      obsMsg, fp, attempt
+    )
+    node["exit"] = %cr.exitCode
+    node["examined_tree"] = %worktree
+    if spec.kind == ckCommand and obsTexts.stdout.len > 0:
+      node["observed"] = %obsTexts.stdout.replace("\r\n", "\n").strip()
+    if cid.startsWith("cli_case:"):
+      let cc = cliCaseFromCriterion(cid)
+      if cc.ok:
+        node["input"] = %cc.input
+        node["arguments"] = %spec.cmd
+        node["expected"] = %cc.expected.strip()
+      else:
+        if spec.cmd.len >= 2:
+          node["input"] = %spec.cmd[^1]
+        node["arguments"] = %spec.cmd
+        if spec.expect.customRule.startsWith("stdout_exact:"):
+          node["expected"] = %spec.expect.customRule["stdout_exact:".len .. ^1].strip()
+    if not extraCtrlFields.isNil and extraCtrlFields.kind == JObject:
+      for k, v in extraCtrlFields.pairs:
+        node[k] = v
+
+    if spec.kind == ckOracle and obsTexts.stdout.strip().len > 0:
+      try:
+        let oracleJson = parseJson(obsTexts.stdout)
+        res.details["oracle"] = oracleJson
+        if oracleJson{"served_tree"}.kind == JObject:
+          var enrichedServed = served.copy()
+          let oracleServed = oracleJson["served_tree"]
+          enrichedServed["oracle_hash"] = oracleServed{"hash"}
+          if oracleServed{"files"}.kind == JArray and served{"files"}.kind == JArray:
+            enrichedServed["files_match"] = %($oracleServed["files"] == $served["files"])
+          res.details["served_tree"] = enrichedServed
+        if oracleJson{"controls"}.kind == JArray:
+          for oc in oracleJson["controls"]:
+            if oc.kind != JObject: continue
+            let oName = oc{"name"}.getStr("")
+            if oName.len == 0: continue
+            var dup = false
+            for existing in controls:
+              if existing{"name"}.getStr("") == oName:
+                dup = true
+                break
+            if not dup:
+              controls.add(normalizeControlNode(oc, fp))
+      except CatchableError:
+        discard
+
+    var alreadyControl = false
+    for existing in controls:
+      if existing{"name"}.getStr("") == cid:
+        alreadyControl = true
+        break
+    if not alreadyControl:
+      controls.add(node)
+
+  # 1. Collect matching CheckSpecs from recipe.checks + mandatory checks when finalStep or criteria empty.
+  var byId = initTable[string, CheckSpec]()
+  for chk in recipe.checks:
+    byId[$chk.checkId] = chk
+
+  var orderedSpecs: seq[CheckSpec] = @[]
+  var queuedIds = initTable[string, bool]()
+  template enqueueSpec(s: CheckSpec) =
+    let sid = $s.checkId
+    if sid notin queuedIds:
+      queuedIds[sid] = true
+      orderedSpecs.add(s)
+
   for c in criteria:
-    if c.startsWith("stdout_exact:") or c.startsWith("stdout_contains:") or
-       c.startsWith("cli_case:"):
-      genericTok = true
+    if c in byId:
+      enqueueSpec(byId[c])
+    elif c == "cli_cases":
+      for chk in recipe.checks:
+        if ($chk.checkId).startsWith("cli_case:"):
+          enqueueSpec(chk)
+    elif c == "build" and "compile" in byId:
+      enqueueSpec(byId["compile"])
+    elif c == "compile" and "build" in byId:
+      enqueueSpec(byId["build"])
+
+  if finalStep or criteria.len == 0:
+    for chk in recipe.checks:
+      if chk.mandatory:
+        enqueueSpec(chk)
+
+  # 2. Implicit build check when requested or needed before running program_runs / cli / stdout checks.
+  let hasRunToken = criteria.anyIt(
+    it == "program_runs" or it == "run_stdout" or it == "cli_cases" or
+    stdoutRuleFromCriterion(it).kind != "none" or cliCaseFromCriterion(it).ok
+  )
+  let wantsBuild = "build" in criteria or "compile" in criteria or
+                   criteria.len == 0 or (hasRunToken and recipe.build.len > 0)
+  var buildCheckOpt = none(CheckSpec)
+  if wantsBuild and recipe.build.len > 0:
+    var hasIdenticalBuildCmd = false
+    for s in orderedSpecs:
+      if s.kind == ckCommand and ($s.checkId in ["build", "compile"] or s.cmd == recipe.build):
+        hasIdenticalBuildCmd = true
+        break
+    if not hasIdenticalBuildCmd:
+      let buildId = if "compile" in criteria: "compile" else: "build"
+      buildCheckOpt = recipeBuildCheck(recipe, id = buildId)
+
+  # Execute build/structural checks first; fail fast if compilation/build fails.
+  var buildFailed = false
+  if buildCheckOpt.isSome:
+    let bSpec = buildCheckOpt.get()
+    let bRes = runRunner.runCheck(bSpec, worktree, tid)
+    recordCheckResult(result, bSpec, bRes)
+    if bRes.status != csExecuted or bRes.outcome != coPass:
+      buildFailed = true
+
+  if not buildFailed:
+    for s in orderedSpecs:
+      if s.kind == ckStructural or (s.kind == ckCommand and ($s.checkId in ["build", "compile"] or s.cmd == recipe.build)):
+        let cr = runRunner.runCheck(s, worktree, tid)
+        recordCheckResult(result, s, cr)
+        if ($s.checkId in ["build", "compile"] or s.cmd == recipe.build) and
+           (cr.status != csExecuted or cr.outcome != coPass):
+          buildFailed = true
+          break
+
+  if not buildFailed:
+    for s in orderedSpecs:
+      if $s.checkId in queuedIds and $s.checkId notin executedCheckIds:
+        let cr = runRunner.runCheck(s, worktree, tid)
+        recordCheckResult(result, s, cr)
+
+  # 3. Handle generic criteria not already executed as a named recipe.checks entry.
+  var cliCases: seq[tuple[input, expected, name: string]] = @[]
+  var invalidCli: seq[string] = @[]
+  var stdoutRules: seq[tuple[kind, expected, name: string]] = @[]
+  var wantProgramRuns = "program_runs" in criteria
+  for c in criteria:
+    if c in executedCheckIds:
+      continue
     let ft = fileTargetFromCriterion(c)
     if ft.kind != "none":
-      genericTok = true
-      if ft.path.len > 0 and expectedPath.len == 0:
-        expectedPath = ft.path
-  if "cli_cases" in crit or crit.anyIt(it.startsWith("cli_case:")):
-    genericTok = true
-  # Recipe-declared cases enrich the tip when the step asked for cli usage.
-  if "cli_cases" in crit or crit.anyIt("argument" in it.toLowerAscii):
-    for tok in recipeCliCaseTokens(recipe):
-      if tok notin crit: crit.add(tok)
-  if recipe.verify in ["generic_program", "run_stdout"] or
-     (recipe.verify == "" and genericTok):
-    result = verifyGenericProgram(worktree, repoRoot, crit, expectedPath)
-    return
-  if recipe.verify == "" and not genericTok:
-    # No recipe and no generic tokens: do not fall into CSV by accident.
-    if "export_command" in criteria or "list_intact" in criteria or
-       "compile" in criteria:
-      result.kind = "criteria"
-      result.ok = false
-      result.message = "no verify bound to recipe for CSV criteria"
-      result.details = %*{"criteria": criteria}
-      return
-    result = verifyGenericProgram(worktree, repoRoot,
-      if criteria.len > 0: criteria else: @["file_exists", "program_runs"],
-      expectedPath)
-    return
-  var needCsv = finalStep or ("export_command" in criteria)
-  var needCompile = criteria.len == 0 or "compile" in criteria or
-                    "list_intact" in criteria or "export_command" in criteria
-  if not needCompile and criteria.len > 0:
-    result.kind = "criteria"
-    result.ok = false
-    result.message = "unknown_criteria"
-    result.details = %*{"criteria": criteria}
-    return
-  case recipe.verify
-  of "csv_journey":
-    result = verifyCsvJourney(worktree, repoRoot, requireCsv = needCsv)
-    if result.ok and "export_command" in criteria and not result.csvOk:
-      result.ok = false
-      result.message = "export_command_missing"
-    if "csv_helpers" in criteria:
-      let helpersOk = csvHelpersPresent(worktree)
-      result.details["csv_helpers"] = %helpersOk
-      if not helpersOk:
-        result.ok = false
-        if result.message.len == 0 or result.message.startsWith("intermediate"):
-          result.message = "csv_helpers_missing"
-        elif "csv_helpers_missing" notin result.message:
-          result.message = result.message & ",csv_helpers_missing"
-    result.details["criteria"] = %criteria
-  else:
-    result = verifyForRecipe(recipe, worktree, repoRoot, finalStep = needCsv)
-    result.details["criteria"] = %criteria
+      var target = ft.path
+      if target.len > 0:
+        let resolved = resolvePathInTree(worktree, target)
+        if resolved.len > 0:
+          target = resolved
+      else:
+        for df in recipe.detect.files:
+          if fileExists(worktree / df):
+            target = df
+            break
+        if target.len == 0 and recipe.detect.files.len > 0:
+          target = recipe.detect.files[0]
+      let rule = if target.len > 0: "file_exists:" & target else: "tree_manifest"
+      let spec = CheckSpec(
+        schema: CheckSpecSchema,
+        checkId: checkId(c),
+        kind: ckStructural,
+        structuralRule: rule,
+        expect: (if target.len > 0: Expectation(expectedArtifacts: @[target], customRule: rule)
+                 else: Expectation(customRule: rule)),
+        mandatory: true,
+        timeoutMs: 5_000'i64
+      )
+      let cr = runRunner.runCheck(spec, worktree, tid)
+      recordCheckResult(result, spec, cr, %*{
+        "expected_path": (if ft.path.len > 0: ft.path else: target),
+        "observed_path": (if cr.outcome == coPass: target else: "")
+      })
+      continue
+    if c.startsWith("non_empty_file:") or c.startsWith("non_comment_code:") or c.startsWith("code_defines:"):
+      let spec = CheckSpec(
+        schema: CheckSpecSchema,
+        checkId: checkId(c),
+        kind: ckStructural,
+        structuralRule: c,
+        expect: Expectation(customRule: c),
+        mandatory: true,
+        timeoutMs: 5_000'i64
+      )
+      let cr = runRunner.runCheck(spec, worktree, tid)
+      recordCheckResult(result, spec, cr)
+      continue
+    let cc = cliCaseFromCriterion(c)
+    if cc.ok:
+      cliCases.add((cc.input, cc.expected, cc.name))
+    elif c.strip().toLowerAscii().startsWith("cli_case:"):
+      invalidCli.add(c.strip())
+    let sr = stdoutRuleFromCriterion(c)
+    if sr.kind != "none":
+      stdoutRules.add(sr)
 
+  for badCli in invalidCli:
+    let diag = "cli_case missing concrete expectation: " & badCli
+    controls.add(controlNode(badCli, false, "failed", diag, allTreeFp, attempt))
+    result.checkResults.add(CheckResult(
+      schema: CheckResultSchema,
+      checkId: checkId(badCli),
+      kind: ckCommand,
+      status: csFailed,
+      outcome: coFail,
+      treeRef: tid,
+      observation: makeLocalObservationRef(%*{"criterion": badCli, "error": diag}, effStore),
+      exitCode: -1,
+      ranAt: nowVerifyMs(),
+      diagnostic: diag
+    ))
+
+  if not buildFailed and (wantProgramRuns or cliCases.len > 0 or stdoutRules.len > 0):
+    var ranRecipeCliCases = false
+    var allRecipeCliPass = true
+    for cid, passed in executedCheckPassed.pairs:
+      if cid.startsWith("cli_case:"):
+        ranRecipeCliCases = true
+        if not passed:
+          allRecipeCliPass = false
+
+    # Witness T1 guard for recipe.run: verify primary source file is non-comment code.
+    var primarySrc = ""
+    for df in recipe.detect.files:
+      let ext = splitFile(df).ext.toLowerAscii
+      if ext in [".py", ".nim", ".c", ".cpp", ".go", ".rs", ".js", ".mjs", ".ts"] and
+         not df.startsWith("tests/"):
+        primarySrc = df
+        break
+    if primarySrc.len == 0 and recipe.run.len > 0:
+      for tok in recipe.run:
+        let ext = splitFile(tok).ext.toLowerAscii
+        if ext in [".py", ".nim", ".c", ".cpp", ".go", ".rs", ".js", ".mjs", ".ts"] and
+           fileExists(worktree / tok):
+          primarySrc = tok
+          break
+    var stubBlocked = false
+    if primarySrc.len > 0 and fileExists(worktree / primarySrc):
+      let ncSpec = CheckSpec(
+        schema: CheckSpecSchema,
+        checkId: checkId("non_comment_code:" & primarySrc),
+        kind: ckStructural,
+        structuralRule: "non_comment_code:" & primarySrc,
+        expect: Expectation(customRule: "non_comment_code:" & primarySrc),
+        mandatory: true,
+        timeoutMs: 5_000'i64
+      )
+      let ncRes = runRunner.runCheck(ncSpec, worktree, tid)
+      if ncRes.outcome != coPass:
+        stubBlocked = true
+        result.checkResults.add(ncRes)
+        controls.add(controlNode("program_runs", false, "failed",
+          "comment-only or empty source (Witness T1 blocked): " & primarySrc,
+          allTreeFp, attempt))
+
+    if not stubBlocked:
+      if ranRecipeCliCases and cliCases.len == 0 and stdoutRules.len == 0:
+        if wantProgramRuns and "program_runs" notin executedCheckIds:
+          controls.add(controlNode("program_runs", allRecipeCliPass,
+            if allRecipeCliPass: "passed" else: "failed",
+            "cli_cases exit/stdout aggregate ok=" & $allRecipeCliPass,
+            allTreeFp, attempt))
+      elif recipe.run.len > 0:
+        var allCliPass = true
+        if cliCases.len > 0:
+          for cc in cliCases:
+            let runOpt = recipeRunCheck(
+              recipe,
+              extraArgs = @[cc.input],
+              expect = Expectation(
+                hasExitCode: true, exitCode: 0,
+                customRule: "stdout_exact:" & cc.expected.strip()
+              ),
+              id = cc.name
+            )
+            if runOpt.isSome:
+              let sp = runOpt.get()
+              let cr = runRunner.runCheck(sp, worktree, tid)
+              if cr.status != csExecuted or cr.outcome != coPass:
+                allCliPass = false
+              recordCheckResult(result, sp, cr, %*{
+                "input": cc.input,
+                "arguments": sp.cmd,
+                "expected": cc.expected.strip()
+              })
+        var allStdoutPass = true
+        if stdoutRules.len > 0:
+          for sr in stdoutRules:
+            if sr.kind == "missing_expectation":
+              allStdoutPass = false
+              let diag = "missing concrete Expectation for " & sr.name
+              controls.add(controlNode(sr.name, false, "failed", diag, allTreeFp, attempt))
+              result.checkResults.add(CheckResult(
+                schema: CheckResultSchema,
+                checkId: checkId(sr.name),
+                kind: ckCommand,
+                status: csFailed,
+                outcome: coFail,
+                treeRef: tid,
+                observation: makeLocalObservationRef(%*{"criterion": sr.name, "error": diag}, effStore),
+                exitCode: -1,
+                ranAt: nowVerifyMs(),
+                diagnostic: diag
+              ))
+            else:
+              let customRuleStr =
+                if sr.kind == "exact": "stdout_exact:" & sr.expected
+                else: "stdout_contains_ci:" & sr.expected
+              let srExpect = Expectation(
+                hasExitCode: true,
+                exitCode: 0,
+                customRule: customRuleStr
+              )
+              let runOpt = recipeRunCheck(recipe, expect = srExpect, id = sr.name)
+              if runOpt.isSome:
+                let sp = runOpt.get()
+                let cr = runRunner.runCheck(sp, worktree, tid)
+                if cr.status != csExecuted or cr.outcome != coPass:
+                  allStdoutPass = false
+                recordCheckResult(result, sp, cr, %*{
+                  "expected": sr.expected,
+                  "comparison_rule": sr.kind
+                })
+        if wantProgramRuns and "program_runs" notin executedCheckIds:
+          if cliCases.len > 0 or ranRecipeCliCases:
+            let aggOk = allCliPass and allRecipeCliPass and allStdoutPass
+            controls.add(controlNode("program_runs", aggOk,
+              if aggOk: "passed" else: "failed",
+              "cli_cases exit/stdout aggregate ok=" & $aggOk,
+              allTreeFp, attempt))
+          else:
+            let runOpt = recipeRunCheck(recipe, expect = Expectation(hasExitCode: true, exitCode: 0), id = "program_runs")
+            if runOpt.isSome:
+              let sp = runOpt.get()
+              let cr = runRunner.runCheck(sp, worktree, tid)
+              recordCheckResult(result, sp, cr)
+      else:
+        let remCrit = criteria.filterIt(it notin executedCheckIds)
+        if remCrit.len > 0:
+          let gen = verifyGenericProgram(worktree, repoRoot, remCrit, runner = runRunner, artifactStore = effStore)
+          for cr in gen.checkResults:
+            result.checkResults.add(cr)
+          if gen.details.hasKey("controls") and gen.details["controls"].kind == JArray:
+            for gc in gen.details["controls"]:
+              controls.add(gc)
+
+  # Ensure EVERY requested criterion was executed/covered (never fail open).
+  for c in criteria:
+    let cTrim = c.strip()
+    var found = c in executedCheckIds or cTrim in executedCheckIds
+    if not found:
+      if cTrim == "build" and "compile" in executedCheckIds:
+        found = true
+      elif cTrim == "compile" and "build" in executedCheckIds:
+        found = true
+    if not found:
+      let ft = fileTargetFromCriterion(c)
+      let cc = cliCaseFromCriterion(c)
+      let sr = stdoutRuleFromCriterion(c)
+      for n in controls:
+        let nm = n{"name"}.getStr("")
+        if nm == c or nm == cTrim:
+          found = true
+          break
+        if cTrim == "build" and nm == "compile":
+          found = true
+          break
+        if cTrim == "compile" and nm == "build":
+          found = true
+          break
+        if ft.kind != "none" and (nm == ft.name or
+           nm == "file_exists" or nm == "file_created" or
+           nm.startsWith("file_exists:") or nm.startsWith("file_created:")):
+          found = true
+          break
+        if sr.kind != "none" and nm == sr.name:
+          found = true
+          break
+        if cc.ok and nm == cc.name:
+          found = true
+          break
+        if cTrim == "cli_cases" and nm.startsWith("cli_case:"):
+          found = true
+          break
+    if not found:
+      controls.add(controlNode(c, false, "unexecuted",
+        "control " & c & " requested but not executed", allTreeFp, attempt))
+
+  if not result.details.hasKey("served_tree"):
+    result.details["served_tree"] = served
+  result.details["controls"] = controls
+
+  var allOk = controls.len > 0 and not buildFailed
+  var failMsgs: seq[string] = @[]
+  for n in controls:
+    if not n{"ok"}.getBool(false):
+      allOk = false
+      failMsgs.add(n{"name"}.getStr & ": " & n{"observations"}.getStr)
+  for cr in result.checkResults:
+    if cr.status != csExecuted or cr.outcome != coPass:
+      allOk = false
+      if cr.diagnostic.len > 0 and cr.diagnostic notin failMsgs:
+        failMsgs.add($cr.checkId & ": " & cr.diagnostic)
+  if buildFailed and result.compileExit == 0:
+    result.compileExit = 1
+
+  result.ok = allOk
+  result.message =
+    if result.ok:
+      if controls.len > 0: controls[^1]{"observations"}.getStr("all recipe checks passed")
+      else: "all recipe checks passed"
+    elif failMsgs.len > 0:
+      failMsgs.join(" | ")
+    else:
+      "no recipe controls executed"
+
+proc verifyForRecipe*(
+    loaded: LoadedRecipe; worktree, repoRoot: string;
+    finalStep = true; runner: CheckRunnerPort = nil;
+    artifactStore: ArtifactStore = nil): ProjectVerifyResult =
+  verifyStepCriteria(
+    loaded, worktree, repoRoot, @[],
+    finalStep = finalStep, runner = runner, artifactStore = artifactStore
+  )
 
 proc proofCoversCriteria*(verifyNode: JsonNode; criteria: seq[string]): bool =
   ## Prior accepted verify proof still covers the (possibly revised) criteria.
   if verifyNode.isNil or verifyNode.kind != JObject:
     return false
-  if not verifyNode{"ok"}.getBool:
+  if not verifyNode{"ok"}.getBool(false):
     return false
   var controls: JsonNode = nil
   if verifyNode.hasKey("controls") and verifyNode["controls"].kind == JArray:
@@ -1107,93 +1489,162 @@ proc proofCoversCriteria*(verifyNode: JsonNode; criteria: seq[string]): bool =
        verifyNode["details"].hasKey("controls") and
        verifyNode["details"]["controls"].kind == JArray:
     controls = verifyNode["details"]["controls"]
+  let checkResults = verifyNode{"check_results"}
+
+  proc checkResultPassed(name: string): bool =
+    if checkResults.isNil or checkResults.kind != JArray:
+      return false
+    for item in checkResults:
+      if item.kind != JObject: continue
+      let cid = item{"check_id"}.getStr("")
+      let matches =
+        cid == name or
+        (name == "compile" and cid == "build") or
+        (name == "build" and cid == "compile")
+      if matches and item{"status"}.getStr("") == "executed" and
+         item{"outcome"}.getStr("") == "pass":
+        return true
+    false
+
+  proc controlPassed(name: string): bool =
+    if controls.isNil or controls.kind != JArray:
+      return false
+    for n in controls:
+      if n.kind != JObject: continue
+      let nm = n{"name"}.getStr("")
+      let matches =
+        nm == name or
+        (name == "file_created" and (nm == "file_exists" or nm.startsWith("file_created:"))) or
+        (name == "file_exists" and (nm == "file_exists" or nm.startsWith("file_exists:"))) or
+        (name.startsWith("file_exists:") and (nm == name or nm == "file_exists" or nm.startsWith("file_exists:"))) or
+        (name.startsWith("file_created:") and (nm == name or nm == "file_created" or nm.startsWith("file_created:"))) or
+        (name == "cli_cases" and nm.startsWith("cli_case:")) or
+        (name == "compile" and nm == "build") or
+        (name == "build" and nm == "compile")
+      if matches:
+        let st = n{"status"}.getStr("")
+        if st in ["failed", "failed_legacy", "absent", "unexecuted", "not_run", "skipped", "stale"]:
+          return false
+        if n{"ok"}.getBool(false) or st in ["passed", "passed_legacy"]:
+          return true
+    false
+
   for c in criteria:
-    case c
-    of "compile":
-      if verifyNode{"compile_exit"}.getInt != 0: return false
-    of "list_intact":
-      if not verifyNode{"list_ok"}.getBool: return false
-    of "export_command":
-      if not verifyNode{"csv_ok"}.getBool: return false
-    of "csv_helpers":
-      if verifyNode{"details"} == nil or
-         not verifyNode{"details"}{"csv_helpers"}.getBool: return false
-    of "server_starts", "schema_ok":
-      if controls != nil:
-        var hit = false
-        for n in controls:
-          let nm = n{"name"}.getStr
-          if nm == c or (c == "server_starts" and nm == "app_present"):
-            hit = true
-            let st = n{"status"}.getStr
-            if st notin ["passed", "passed_legacy"] and not n{"ok"}.getBool:
-              return false
-        if not hit: return false
-      elif c == "schema_ok" and not verifyNode{"details"}{"schema_ok"}.getBool:
-        return false
-    of "mark_returned":
-      if controlStatus(controls, "persistence_after_restart") == "passed":
-        discard
-      elif controlStatus(controls, "mark_returned") == "passed":
-        discard
-      elif controls != nil:
-        var hit = false
-        for n in controls:
-          if n{"name"}.getStr in ["mark_returned", "mark_returned_effect"]:
-            hit = true
-            if not n{"ok"}.getBool and n{"status"}.getStr != "passed":
-              return false
-        if not hit: return false
-      else:
-        return false
-    of "file_exists", "file_created", "program_runs", "stdout_bonjour", "run_stdout":
-      if controls == nil: return false
-      var hit = false
-      for n in controls:
-        let nm = n{"name"}.getStr
-        if nm == c or (c == "file_created" and nm == "file_exists") or
-           (c == "file_exists" and (nm == "file_exists" or
-            nm.startsWith("file_exists:"))) or
-           (c == "file_created" and nm.startsWith("file_created:")):
-          hit = true
-          if not n{"ok"}.getBool: return false
-      if not hit: return false
-    else:
-      if c.startsWith("stdout_exact:") or c.startsWith("stdout_contains:") or
-         c.startsWith("file_exists:") or c.startsWith("file_created:") or
-         c.startsWith("cli_case:") or c == "cli_cases":
-        if controls == nil: return false
-        var hit = false
-        for n in controls:
-          let nm = n{"name"}.getStr
-          if nm == c or
-             (c.startsWith("file_exists:") and
-              (nm == c or nm == "file_exists" or nm.startsWith("file_exists:"))) or
-             (c.startsWith("file_created:") and
-              (nm == c or nm == "file_created" or nm.startsWith("file_created:"))) or
-             (c.startsWith("cli_case:") and nm == c) or
-             (c == "cli_cases" and nm.startsWith("cli_case:")):
-            hit = true
-            if not n{"ok"}.getBool: return false
-        if not hit: return false
-      else:
-        return false
+    if not checkResultPassed(c) and not controlPassed(c):
+      return false
   true
 
+const SemanticCodeExts = [
+  ".py", ".nim", ".c", ".h", ".cc", ".cpp", ".hpp", ".go", ".rs",
+  ".js", ".mjs", ".cjs", ".ts", ".tsx", ".jsx", ".java", ".cs",
+  ".swift", ".kt", ".sh", ".bash", ".rb"
+]
+
+proc normalizeSemanticCode(src, ext: string): string =
+  let stripped = stripCodeComments(src, ext, stripStrings = false).replace("\r\n", "\n")
+  var linesOut: seq[string] = @[]
+  for rawLine in stripped.split('\n'):
+    let rtrimmed = rawLine.strip(leading = false, trailing = true)
+    if rtrimmed.strip().len > 0:
+      linesOut.add(rtrimmed)
+  linesOut.join("\n")
+
+proc hasNonCommentDiff*(
+    sourceRoot, worktree: string;
+    changedFiles: seq[string];
+    fallbackTarget: string = "";
+): tuple[hasChange: bool; checkedFiles: seq[string]; reason: string] =
+  let files =
+    if changedFiles.len > 0: changedFiles
+    elif fallbackTarget.len > 0: @[fallbackTarget]
+    else: @[]
+  if files.len == 0:
+    return (true, @[], "")
+  for rel in files:
+    let beforePath = sourceRoot / rel
+    let afterPath = worktree / rel
+    let ext = splitFile(rel).ext.toLowerAscii()
+    if not fileExists(beforePath):
+      if not fileExists(afterPath):
+        continue
+      let afterRaw = readFile(afterPath)
+      if ext in SemanticCodeExts:
+        if normalizeSemanticCode(afterRaw, ext).len > 0:
+          return (true, files, "")
+      else:
+        if afterRaw.strip().len > 0:
+          return (true, files, "")
+    else:
+      if not fileExists(afterPath):
+        return (true, files, "")
+      let beforeRaw = readFile(beforePath)
+      let afterRaw = readFile(afterPath)
+      if ext in SemanticCodeExts:
+        if normalizeSemanticCode(beforeRaw, ext) != normalizeSemanticCode(afterRaw, ext):
+          return (true, files, "")
+      else:
+        if beforeRaw.replace("\r\n", "\n").strip() != afterRaw.replace("\r\n", "\n").strip():
+          return (true, files, "")
+  (
+    false,
+    files,
+    "comment-only or whitespace-only diff has no executable code change (Witness T1 blocked): " &
+      files.join(", "),
+  )
+
+proc enforceNonCommentDiff*(
+    v: var ProjectVerifyResult;
+    sourceRoot, worktree: string;
+    changedFiles: seq[string];
+    fallbackTarget: string = "";
+    artifactStore: ArtifactStore = nil;
+) =
+  if not v.ok:
+    return
+  let sem = hasNonCommentDiff(sourceRoot, worktree, changedFiles, fallbackTarget)
+  if sem.hasChange:
+    return
+  v.ok = false
+  v.message = sem.reason
+  if ($v.treeId).len == 0:
+    v.treeId = treeIdForDir(worktree)
+  let obsRef = makeLocalObservationRef(
+    %*{"rule": "non_comment_diff", "files": sem.checkedFiles, "reason": sem.reason},
+    artifactStore,
+  )
+  v.checkResults.add(CheckResult(
+    schema: CheckResultSchema,
+    checkId: checkId("non_comment_diff"),
+    kind: ckStructural,
+    status: csExecuted,
+    outcome: coFail,
+    treeRef: v.treeId,
+    observation: obsRef,
+    exitCode: 1,
+    ranAt: nowVerifyMs(),
+    diagnostic: sem.reason,
+  ))
+  if v.details.isNil or v.details.kind != JObject:
+    v.details = newJObject()
+  if not v.details.hasKey("controls") or v.details["controls"].kind != JArray:
+    v.details["controls"] = newJArray()
+  v.details["controls"].add(
+    controlNode("non_comment_diff", false, "failed", sem.reason, newJObject(), %*{"kind": "non_comment_diff"})
+  )
+
 proc verifyToJson*(v: ProjectVerifyResult): JsonNode =
+  var checkResultsArr = newJArray()
+  for cr in v.checkResults:
+    checkResultsArr.add(checkResultToJson(cr))
   result = %*{
     "ok": v.ok,
     "kind": v.kind,
-    "list_ok": v.listOk,
-    "csv_ok": v.csvOk,
-    "quote_ok": v.quoteOk,
     "message": v.message,
-    "list_out": v.listOut,
-    "csv_out": v.csvOut,
     "compile_exit": v.compileExit,
+    "tree_id": $v.treeId,
+    "check_results": checkResultsArr,
     "details": if v.details.isNil: newJObject() else: v.details
   }
-  ## Promote project controls / served tree for Studio (generic, not CSV-specific).
   if not v.details.isNil:
     if v.details{"controls"} != nil:
       result["controls"] = v.details["controls"]

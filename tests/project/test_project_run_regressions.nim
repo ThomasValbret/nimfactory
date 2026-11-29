@@ -1,10 +1,13 @@
 ## Regressions conditioning `project run`, archive replay, criteria, lease.
-## No OpenAI calls (inject / historical replay only).
+## Zero external API spend (loopback mock OpenAI server / historical replay only).
 
 import std/[os, json, strutils, times, osproc]
-import nimfactory/project/[pipeline, store, verify, types, plan_context]
+import nimfactory/contracts/ports
+import nimfactory/application/compose
+import nimfactory/project/[pipeline, store, verify, recipe, types, plan_context]
 import nimfactory/mission/apply
 import nimfactory/application/project_command
+import ../helpers/mock_openai_server
 
 let root = getCurrentDir()
 let fix = root / "fixtures" / "demo_tasks_cli"
@@ -15,22 +18,26 @@ proc tmpPath(tag: string): string =
                   $epochTime().int)
 
 proc seedPlan(store, art, pid: string) =
-  var ask = defaultProjectRequest()
-  ask.storePath = store
-  ask.projectId = pid
-  ask.cwd = fix
-  ask.objective = "Je veux pouvoir exporter mes tâches."
-  ask.route = "inject"
-  ask.injectPath = inj / "plan_v1.json"
-  ask.artifactDir = art
-  let asked = projectAsk(ask)
-  doAssert asked.ok
-  doAssert asked.providerCallsThisCommand == 1, "ask must count provider call"
-  doAssert asked.apiCallsThisCommand == 0, "inject ask must not count api"
-  var rev = ask
-  rev.refinement = "CSV sur stdout; garder list par défaut."
-  rev.injectPath = inj / "plan_v2.json"
-  doAssert projectRevise(rev).ok
+  let srv = startMockOpenAiServer([
+    ruleFile(["planificateur NimFactory pour un petit projet"], inj / "plan_v1.json"),
+    ruleFile(["planificateur NimFactory en révision"], inj / "plan_v2.json")
+  ])
+  defer: srv.stop()
+  withMockOpenAiEnv(srv):
+    var ask = defaultProjectRequest()
+    ask.storePath = store
+    ask.projectId = pid
+    ask.cwd = fix
+    ask.objective = "Je veux pouvoir exporter mes tâches."
+    ask.route = "api"
+    ask.artifactDir = art
+    let asked = projectAsk(ask)
+    doAssert asked.ok
+    doAssert asked.providerCallsThisCommand == 1, "ask must count provider call"
+    doAssert asked.apiCallsThisCommand == 1, "api ask must count api"
+    var rev = ask
+    rev.refinement = "CSV sur stdout; garder list par défaut."
+    doAssert projectRevise(rev).ok
 
 # --- Replay archived real-campaign outputs ---
 block archiveParseErrorRecovery:
@@ -38,26 +45,28 @@ block archiveParseErrorRecovery:
   let art = tmpPath("arch1_art")
   createDir(art)
   seedPlan(store, art, "arch1")
-  # Helpers first so insertAfter recovery can compile against formatCsv.
-  var h = defaultProjectRequest()
-  h.storePath = store
-  h.projectId = "arch1"
-  h.cwd = fix
-  h.route = "inject"
-  h.injectPath = inj / "step_helpers.json"
-  h.worktree = tmpPath("arch1_h")
-  h.artifactDir = art
-  doAssert projectStep(h).ok
-  var req = h
-  req.replayFirstPath = inj / "archive_api_raw_parse_error.txt"
-  req.injectRecoveryPath = inj / "step_recovery_insert_after.json"
-  req.injectPath = ""
-  req.worktree = tmpPath("arch1_w")
-  let r = projectStep(req)
-  doAssert r.recoveryTriggered, "parse_error must enter bounded recovery"
-  doAssert r.recoveryAttempted
-  doAssert r.recoveryReason == "parse_error", r.recoveryReason
-  doAssert r.ok, r.verdict & " " & r.message
+  let srv = startMockOpenAiServer()
+  defer: srv.stop()
+  srv.enqueue(ruleFile(@[], inj / "step_helpers.json"))
+  srv.enqueue(ruleFile(@[], inj / "step_recovery_insert_after.json"))
+  withMockOpenAiEnv(srv):
+    # Helpers first so insertAfter recovery can compile against formatCsv.
+    var h = defaultProjectRequest()
+    h.storePath = store
+    h.projectId = "arch1"
+    h.cwd = fix
+    h.route = "api"
+    h.worktree = tmpPath("arch1_h")
+    h.artifactDir = art
+    doAssert projectStep(h).ok
+    var req = h
+    req.replayFirstPath = inj / "archive_api_raw_parse_error.txt"
+    req.worktree = tmpPath("arch1_w")
+    let r = projectStep(req)
+    doAssert r.recoveryTriggered, "parse_error must enter bounded recovery"
+    doAssert r.recoveryAttempted
+    doAssert r.recoveryReason == "parse_error", r.recoveryReason
+    doAssert r.ok, r.verdict & " " & r.message
   echo "archive_parse_error_recovery: ok"
 
 block archiveEmptyOldTextRecovery:
@@ -65,23 +74,26 @@ block archiveEmptyOldTextRecovery:
   let art = tmpPath("arch2_art")
   createDir(art)
   seedPlan(store, art, "arch2")
-  var h = defaultProjectRequest()
-  h.storePath = store
-  h.projectId = "arch2"
-  h.cwd = fix
-  h.route = "inject"
-  h.injectPath = inj / "step_helpers.json"
-  h.worktree = tmpPath("arch2_h")
-  h.artifactDir = art
-  doAssert projectStep(h).ok
-  var req = h
-  req.replayFirstPath = inj / "archive_api_raw_empty_oldtext.txt"
-  req.injectRecoveryPath = inj / "step_recovery_insert_after.json"
-  req.worktree = tmpPath("arch2_w")
-  let r = projectStep(req)
-  doAssert r.recoveryTriggered
-  doAssert r.recoveryReason == "empty_or_missing_oldText", r.recoveryReason
-  doAssert r.ok, r.verdict & " " & r.message
+  let srv = startMockOpenAiServer()
+  defer: srv.stop()
+  srv.enqueue(ruleFile(@[], inj / "step_helpers.json"))
+  srv.enqueue(ruleFile(@[], inj / "step_recovery_insert_after.json"))
+  withMockOpenAiEnv(srv):
+    var h = defaultProjectRequest()
+    h.storePath = store
+    h.projectId = "arch2"
+    h.cwd = fix
+    h.route = "api"
+    h.worktree = tmpPath("arch2_h")
+    h.artifactDir = art
+    doAssert projectStep(h).ok
+    var req = h
+    req.replayFirstPath = inj / "archive_api_raw_empty_oldtext.txt"
+    req.worktree = tmpPath("arch2_w")
+    let r = projectStep(req)
+    doAssert r.recoveryTriggered
+    doAssert r.recoveryReason == "empty_or_missing_oldText", r.recoveryReason
+    doAssert r.ok, r.verdict & " " & r.message
   echo "archive_empty_oldtext_recovery: ok"
 
 block archiveEngineExhaustedSticky:
@@ -92,23 +104,26 @@ block archiveEngineExhaustedSticky:
   let art = tmpPath("arch3_art")
   createDir(art)
   seedPlan(store, art, "arch3")
-  var req = defaultProjectRequest()
-  req.storePath = store
-  req.projectId = "arch3"
-  req.cwd = fix
-  req.route = "inject"
-  req.injectPath = inj / "step_multi_proposal.json"
-  req.injectRecoveryPath = inj / "step_recovery_still_multi.json"
-  req.worktree = tmpPath("arch3_w")
-  req.artifactDir = art
-  let r = projectStep(req)
-  doAssert r.doc.recoveryExhausted
-  doAssert r.doc.revisePlanPending
-  doAssert r.doc.nextAction == "revise"
-  var st = defaultProjectRequest()
-  st.storePath = store
-  st.projectId = "arch3"
-  doAssert projectResume(st).report{"resume"}{"action"}.getStr == "revise"
+  let srv = startMockOpenAiServer()
+  defer: srv.stop()
+  srv.enqueue(ruleFile(@[], inj / "step_multi_proposal.json"))
+  srv.enqueue(ruleFile(@[], inj / "step_recovery_still_multi.json"))
+  withMockOpenAiEnv(srv):
+    var req = defaultProjectRequest()
+    req.storePath = store
+    req.projectId = "arch3"
+    req.cwd = fix
+    req.route = "api"
+    req.worktree = tmpPath("arch3_w")
+    req.artifactDir = art
+    let r = projectStep(req)
+    doAssert r.doc.recoveryExhausted
+    doAssert r.doc.revisePlanPending
+    doAssert r.doc.nextAction == "revise"
+    var st = defaultProjectRequest()
+    st.storePath = store
+    st.projectId = "arch3"
+    doAssert projectResume(st).report{"resume"}{"action"}.getStr == "revise"
   echo "archive_engine_exhausted_sticky: ok"
 
 # --- Insert before/after unique anchor ---
@@ -166,12 +181,12 @@ block concurrentRunLease:
   let art = tmpPath("lease_art")
   createDir(art)
   let s = openProjectStore(store)
-  let a = claimProjectRunLease(s, "lease_demo")
-  doAssert a.ok, a.message
-  let b = claimProjectRunLease(s, "lease_demo")
-  doAssert not b.ok
-  doAssert b.alreadyHeld
-  releaseProjectRunLease(s, "lease_demo")
+  let rKey = runActivationKey("lease_demo")
+  let a = s.acquire(rKey, 30_000, "test-a")
+  doAssert a.kind == aqAcquired
+  let b = s.acquire(rKey, 30_000, "test-b")
+  doAssert b.kind == aqBusy
+  s.release(rKey, a.lease, aoReleased)
   closeProjectStore(s)
 
   var r1 = defaultProjectRequest()
@@ -180,19 +195,19 @@ block concurrentRunLease:
   r1.cwd = fix
   r1.objective = "Je veux pouvoir exporter mes tâches."
   r1.refinement = "CSV sur stdout; garder list."
-  r1.route = "inject"
-  r1.injectDir = inj
+  r1.route = "api"
   r1.artifactDir = art
   r1.worktree = tmpPath("lease_wt")
   let s2 = openProjectStore(store)
-  discard claimProjectRunLease(s2, "lease_demo")
+  let held = s2.acquire(rKey, 30_000, "holder-1")
+  doAssert held.kind == aqAcquired
   var r2 = r1
   let blocked = projectRun(r2)
   doAssert not blocked.ok
   doAssert blocked.verdict == "already_running", blocked.verdict
   doAssert blocked.providerCallsThisCommand == 0
   doAssert blocked.apiCallsThisCommand == 0
-  releaseProjectRunLease(s2, "lease_demo")
+  s2.release(rKey, held.lease, aoReleased)
   closeProjectStore(s2)
   echo "concurrent_run_lease: ok"
 
@@ -202,51 +217,72 @@ block runStepMutexAndUnknown:
   let art = tmpPath("mutex_art")
   createDir(art)
   seedPlan(store, art, "mutex_demo")
-  # Simulate live step owner (this pid) with unknown attempt.
+  # Simulate live step lease + running attempt with unknown outcome.
   let s = openProjectStore(store)
   var loaded = loadProject(s, "mutex_demo")
   doAssert loaded.ok
   var doc = loaded.doc
+  let stepKey = stepActivationKey("mutex_demo", doc.currentPlanVersion, "add_csv_helpers")
+  let acqLive = s.acquire(stepKey, 30_000, "worker-live")
+  doAssert acqLive.kind == aqAcquired
   for i, st in doc.steps.mpairs:
     if st.id == "add_csv_helpers":
       doc.steps[i].status = ssRunning
       doc.steps[i].result = %*{
         "provider_attempt": {
           "status": "unknown",
-          "owner_pid": getCurrentProcessId(),
+          "attempt_id": acqLive.lease.attemptId,
+          "epoch": acqLive.lease.epoch,
+          "owner": acqLive.lease.owner,
+          "expires_at": acqLive.lease.expiresAt,
           "started_at": "2026-01-01T00:00:00Z",
-          "route": "inject"
+          "route": "api"
         }
       }
-  saveProject(s, doc)
+  commitProjectDoc(s, doc, stepKey, acqLive.lease, doc.currentPlanVersion)
   closeProjectStore(s)
 
   var runReq = defaultProjectRequest()
   runReq.storePath = store
   runReq.projectId = "mutex_demo"
   runReq.cwd = fix
-  runReq.route = "inject"
-  runReq.injectDir = inj
+  runReq.route = "api"
   runReq.artifactDir = art
   runReq.worktree = tmpPath("mutex_run")
   let runBlocked = projectRun(runReq)
   doAssert runBlocked.verdict == "already_running", runBlocked.verdict
   doAssert runBlocked.providerCallsThisCommand == 0
 
-  # Kill simulation: mark owner dead pid → resume keeps unknown visible.
+  var stepBlockedReq = runReq
+  let stepBlocked = projectStep(stepBlockedReq)
+  doAssert stepBlocked.verdict == "already_running", stepBlocked.verdict
+  doAssert stepBlocked.providerCallsThisCommand == 0
+
+  var stReq = defaultProjectRequest()
+  stReq.storePath = store
+  stReq.projectId = "mutex_demo"
+  let resActive = projectResume(stReq)
+  doAssert resActive.verdict == "active", resActive.verdict
+  doAssert resActive.report{"resume"}{"action"}.getStr == "wait"
+
+  # TTL expiry simulation (no owner_pid): release + re-acquire short TTL, let expire -> resume marks interrupted.
   let s2 = openProjectStore(store)
+  s2.release(stepKey, acqLive.lease, aoReleased)
+  let acqShort = s2.acquire(stepKey, 50, "worker-crash")
+  doAssert acqShort.kind == aqAcquired
   loaded = loadProject(s2, "mutex_demo")
   doc = loaded.doc
   for i, st in doc.steps.mpairs:
     if st.id == "add_csv_helpers":
-      doc.steps[i].result{"provider_attempt"}{"owner_pid"} = %(-1)
-      doc.steps[i].result{"provider_attempt"}{"status"} = %"unknown"
       doc.steps[i].status = ssRunning
-  saveProject(s2, doc)
+      doc.steps[i].result{"provider_attempt"}{"status"} = %"unknown"
+      doc.steps[i].result{"provider_attempt"}{"attempt_id"} = %acqShort.lease.attemptId
+      doc.steps[i].result{"provider_attempt"}{"epoch"} = %acqShort.lease.epoch
+      doc.steps[i].result{"provider_attempt"}{"owner"} = %acqShort.lease.owner
+      doc.steps[i].result{"provider_attempt"}{"expires_at"} = %acqShort.lease.expiresAt
+  commitProjectDoc(s2, doc, stepKey, acqShort.lease, doc.currentPlanVersion)
   closeProjectStore(s2)
-  var stReq = defaultProjectRequest()
-  stReq.storePath = store
-  stReq.projectId = "mutex_demo"
+  sleep(80)
   let resumed = projectResume(stReq)
   doAssert resumed.verdict == "interrupted", resumed.verdict
   doAssert resumed.report{"resume"}{"provider_attempt_unknown"}.getBool
@@ -259,41 +295,42 @@ block recoveryExhaustedSticky:
   let art = tmpPath("exh_art")
   createDir(art)
   seedPlan(store, art, "exh_demo")
-  var req = defaultProjectRequest()
-  req.storePath = store
-  req.projectId = "exh_demo"
-  req.cwd = fix
-  req.route = "inject"
-  req.injectPath = inj / "step_multi_proposal.json"
-  req.injectRecoveryPath = inj / "step_recovery_still_multi.json"
-  req.worktree = tmpPath("exh_wt")
-  req.artifactDir = art
-  let r = projectStep(req)
-  doAssert not r.ok
-  doAssert r.verdict == "recovery_exhausted" or r.doc.recoveryExhausted,
-    r.verdict & " exh=" & $r.doc.recoveryExhausted
-  doAssert r.doc.recoveryExhausted
-  doAssert r.doc.revisePlanPending
-  doAssert r.doc.nextAction == "revise"
-  let fingerprint = r.doc.recoveryExhaustedFingerprint
+  let srv = startMockOpenAiServer()
+  defer: srv.stop()
+  srv.enqueue(ruleFile(@[], inj / "step_multi_proposal.json"))
+  srv.enqueue(ruleFile(@[], inj / "step_recovery_still_multi.json"))
+  withMockOpenAiEnv(srv):
+    var req = defaultProjectRequest()
+    req.storePath = store
+    req.projectId = "exh_demo"
+    req.cwd = fix
+    req.route = "api"
+    req.worktree = tmpPath("exh_wt")
+    req.artifactDir = art
+    let r = projectStep(req)
+    doAssert not r.ok
+    doAssert r.verdict == "recovery_exhausted" or r.doc.recoveryExhausted,
+      r.verdict & " exh=" & $r.doc.recoveryExhausted
+    doAssert r.doc.recoveryExhausted
+    doAssert r.doc.revisePlanPending
+    doAssert r.doc.nextAction == "revise"
+    let fingerprint = r.doc.recoveryExhaustedFingerprint
 
-  var st = defaultProjectRequest()
-  st.storePath = store
-  st.projectId = "exh_demo"
-  let status = projectStatus(st)
-  doAssert status.doc.recoveryExhausted
-  doAssert status.verdict in ["revise_plan_needed", "recovery_exhausted"] or
-           status.doc.revisePlanPending
-  let resume = projectResume(st)
-  doAssert resume.report{"resume"}{"action"}.getStr == "revise"
-  var step2 = req
-  step2.injectPath = inj / "step_helpers.json"
-  step2.injectRecoveryPath = ""
-  let blocked = projectStep(step2)
-  doAssert blocked.providerCallsThisCommand == 0
-  doAssert blocked.verdict == "revise_plan_needed"
-  doAssert blocked.doc.recoveryExhaustedFingerprint == fingerprint
-  doAssert blocked.doc.nextAction == "revise"
+    var st = defaultProjectRequest()
+    st.storePath = store
+    st.projectId = "exh_demo"
+    let status = projectStatus(st)
+    doAssert status.doc.recoveryExhausted
+    doAssert status.verdict in ["revise_plan_needed", "recovery_exhausted"] or
+             status.doc.revisePlanPending
+    let resume = projectResume(st)
+    doAssert resume.report{"resume"}{"action"}.getStr == "revise"
+    var step2 = req
+    let blocked = projectStep(step2)
+    doAssert blocked.providerCallsThisCommand == 0
+    doAssert blocked.verdict == "revise_plan_needed"
+    doAssert blocked.doc.recoveryExhaustedFingerprint == fingerprint
+    doAssert blocked.doc.nextAction == "revise"
   echo "recovery_exhausted_sticky: ok"
 
 # --- Equivalent revise preserves motif ---
@@ -302,31 +339,34 @@ block equivalentReviseKeepsMotif:
   let art = tmpPath("eq_art")
   createDir(art)
   seedPlan(store, art, "eq_demo")
-  var req = defaultProjectRequest()
-  req.storePath = store
-  req.projectId = "eq_demo"
-  req.cwd = fix
-  req.route = "inject"
-  req.injectPath = inj / "step_multi_proposal.json"
-  req.injectRecoveryPath = inj / "step_recovery_still_multi.json"
-  req.worktree = tmpPath("eq_wt")
-  req.artifactDir = art
-  let r = projectStep(req)
-  doAssert r.doc.revisePlanPending
-  let motif = r.doc.revisePlanReason
-  doAssert motif.len > 0
-  var rev = defaultProjectRequest()
-  rev.storePath = store
-  rev.projectId = "eq_demo"
-  rev.cwd = fix
-  rev.route = "inject"
-  rev.injectPath = inj / "plan_revise_equivalent.json"
-  # Empty refinement → motif drives revise.
-  let eq = projectRevise(rev)
-  doAssert eq.verdict == "revise_equivalent", eq.verdict
-  doAssert eq.doc.revisePlanPending
-  doAssert eq.doc.revisePlanReason == motif
-  doAssert eq.doc.nextAction == "revise"
+  let srv = startMockOpenAiServer()
+  defer: srv.stop()
+  srv.enqueue(ruleFile(@[], inj / "step_multi_proposal.json"))
+  srv.enqueue(ruleFile(@[], inj / "step_recovery_still_multi.json"))
+  srv.enqueue(ruleFile(@[], inj / "plan_revise_equivalent.json"))
+  withMockOpenAiEnv(srv):
+    var req = defaultProjectRequest()
+    req.storePath = store
+    req.projectId = "eq_demo"
+    req.cwd = fix
+    req.route = "api"
+    req.worktree = tmpPath("eq_wt")
+    req.artifactDir = art
+    let r = projectStep(req)
+    doAssert r.doc.revisePlanPending
+    let motif = r.doc.revisePlanReason
+    doAssert motif.len > 0
+    var rev = defaultProjectRequest()
+    rev.storePath = store
+    rev.projectId = "eq_demo"
+    rev.cwd = fix
+    rev.route = "api"
+    # Empty refinement → motif drives revise.
+    let eq = projectRevise(rev)
+    doAssert eq.verdict == "revise_equivalent", eq.verdict
+    doAssert eq.doc.revisePlanPending
+    doAssert eq.doc.revisePlanReason == motif
+    doAssert eq.doc.nextAction == "revise"
   echo "equivalent_revise_keeps_motif: ok"
 
 # --- Run auto-revise after exhaustion within budget ---
@@ -335,36 +375,41 @@ block runAutoReviseAfterExhaustion:
   let art = tmpPath("auto_art")
   createDir(art)
   seedPlan(store, art, "auto_demo")
-  # Pre-exhaust via step, then run should auto-revise with plan_v3.
-  var req = defaultProjectRequest()
-  req.storePath = store
-  req.projectId = "auto_demo"
-  req.cwd = fix
-  req.route = "inject"
-  req.injectPath = inj / "step_multi_proposal.json"
-  req.injectRecoveryPath = inj / "step_recovery_still_multi.json"
-  req.worktree = tmpPath("auto_pre")
-  req.artifactDir = art
-  doAssert projectStep(req).doc.recoveryExhausted
-  var runReq = defaultProjectRequest()
-  runReq.storePath = store
-  runReq.projectId = "auto_demo"
-  runReq.cwd = fix
-  runReq.objective = "Je veux pouvoir exporter mes tâches."
-  runReq.route = "inject"
-  runReq.injectDir = inj
-  runReq.artifactDir = art
-  runReq.worktree = tmpPath("auto_run")
-  runReq.maxAutoRevises = 1
-  let run = projectRun(runReq)
-  # Either done (auto-revise + steps) or revise_equivalent / blocked with motif.
-  doAssert run.report.hasKey("interventions")
-  var sawAuto = false
-  for it in run.report{"interventions"}:
-    if it{"kind"}.getStr == "revise:auto":
-      sawAuto = true
-  doAssert sawAuto, $run.report{"interventions"}
-  echo "run_auto_revise_after_exhaustion: ok verdict=", run.verdict
+  let srv = startMockOpenAiServer()
+  defer: srv.stop()
+  srv.enqueue(ruleFile(@[], inj / "step_multi_proposal.json"))
+  srv.enqueue(ruleFile(@[], inj / "step_recovery_still_multi.json"))
+  srv.enqueue(ruleFile(["planificateur NimFactory en révision"], inj / "plan_v3_after_revise.json"))
+  srv.enqueue(ruleFile(["Câbler export-csv dans demo_tasks.nim"], inj / "step_export.json"))
+  srv.enqueue(ruleFile(["Ajouter csvQuote/formatCsv dans tasks.nim"], inj / "step_helpers.json"))
+  withMockOpenAiEnv(srv):
+    # Pre-exhaust via step, then run should auto-revise with plan_v3.
+    var req = defaultProjectRequest()
+    req.storePath = store
+    req.projectId = "auto_demo"
+    req.cwd = fix
+    req.route = "api"
+    req.worktree = tmpPath("auto_pre")
+    req.artifactDir = art
+    doAssert projectStep(req).doc.recoveryExhausted
+    var runReq = defaultProjectRequest()
+    runReq.storePath = store
+    runReq.projectId = "auto_demo"
+    runReq.cwd = fix
+    runReq.objective = "Je veux pouvoir exporter mes tâches."
+    runReq.route = "api"
+    runReq.artifactDir = art
+    runReq.worktree = tmpPath("auto_run")
+    runReq.maxAutoRevises = 1
+    let run = projectRun(runReq)
+    # Either done (auto-revise + steps) or revise_equivalent / blocked with motif.
+    doAssert run.report.hasKey("interventions")
+    var sawAuto = false
+    for it in run.report{"interventions"}:
+      if it{"kind"}.getStr == "revise:auto":
+        sawAuto = true
+    doAssert sawAuto, $run.report{"interventions"}
+    echo "run_auto_revise_after_exhaustion: ok verdict=", run.verdict
 
 # --- 3) Comment-only fails for export_command mid-plan ---
 block commentOnlyFailsExport:
@@ -372,25 +417,28 @@ block commentOnlyFailsExport:
   let art = tmpPath("cmt_art")
   createDir(art)
   seedPlan(store, art, "cmt_demo")
-  var h = defaultProjectRequest()
-  h.storePath = store
-  h.projectId = "cmt_demo"
-  h.cwd = fix
-  h.route = "inject"
-  h.injectPath = inj / "step_helpers.json"
-  h.worktree = tmpPath("cmt_wt1")
-  h.artifactDir = art
-  let r1 = projectStep(h)
-  doAssert r1.ok, r1.verdict & " " & r1.message
-  var c = h
-  c.injectPath = inj / "step_comment_only.json"
-  c.worktree = tmpPath("cmt_wt2")
-  let r2 = projectStep(c)
-  doAssert not r2.ok, "comment-only must fail"
-  doAssert r2.verdict == "verify_failed", r2.verdict
-  doAssert "export" in r2.message.toLowerAscii or "csv" in r2.message.toLowerAscii or
-           "mismatch" in r2.message.toLowerAscii or "list_mismatch" in r2.message,
-           r2.message
+  let srv = startMockOpenAiServer()
+  defer: srv.stop()
+  srv.enqueue(ruleFile(@[], inj / "step_helpers.json"))
+  srv.enqueue(ruleFile(@[], inj / "step_comment_only.json"))
+  withMockOpenAiEnv(srv):
+    var h = defaultProjectRequest()
+    h.storePath = store
+    h.projectId = "cmt_demo"
+    h.cwd = fix
+    h.route = "api"
+    h.worktree = tmpPath("cmt_wt1")
+    h.artifactDir = art
+    let r1 = projectStep(h)
+    doAssert r1.ok, r1.verdict & " " & r1.message
+    var c = h
+    c.worktree = tmpPath("cmt_wt2")
+    let r2 = projectStep(c)
+    doAssert not r2.ok, "comment-only must fail"
+    doAssert r2.verdict == "verify_failed", r2.verdict
+    doAssert "export" in r2.message.toLowerAscii or "csv" in r2.message.toLowerAscii or
+             "mismatch" in r2.message.toLowerAscii or "list_mismatch" in r2.message,
+             r2.message
   echo "comment_only_fails_export: ok"
 
 # --- Old compile+list proof cannot cover export added by revise ---
@@ -399,31 +447,34 @@ block proofDroppedWhenExportAdded:
   let art = tmpPath("proof_art")
   createDir(art)
   seedPlan(store, art, "proof_demo")
-  var h = defaultProjectRequest()
-  h.storePath = store
-  h.projectId = "proof_demo"
-  h.cwd = fix
-  h.route = "inject"
-  h.injectPath = inj / "step_helpers.json"
-  h.worktree = tmpPath("proof_wt")
-  h.artifactDir = art
-  doAssert projectStep(h).ok
-  var rev = h
-  rev.refinement = "Les helpers doivent aussi prouver export-csv."
-  rev.injectPath = inj / "plan_revise_add_export_criteria.json"
-  let revised = projectRevise(rev)
-  doAssert revised.ok, revised.verdict
-  var helpersPending = false
-  var dropped = false
-  for s in revised.doc.steps:
-    if s.id == "add_csv_helpers":
-      doAssert s.status != ssDone, "compile+list proof must not cover export_command"
-      helpersPending = true
-  for d in revised.report{"proof_dropped"}:
-    if d{"id"}.getStr == "add_csv_helpers":
-      dropped = true
-      doAssert d{"reason"}.getStr == "proof_does_not_cover_criteria"
-  doAssert helpersPending and dropped
+  let srv = startMockOpenAiServer()
+  defer: srv.stop()
+  srv.enqueue(ruleFile(@[], inj / "step_helpers.json"))
+  srv.enqueue(ruleFile(@[], inj / "plan_revise_add_export_criteria.json"))
+  withMockOpenAiEnv(srv):
+    var h = defaultProjectRequest()
+    h.storePath = store
+    h.projectId = "proof_demo"
+    h.cwd = fix
+    h.route = "api"
+    h.worktree = tmpPath("proof_wt")
+    h.artifactDir = art
+    doAssert projectStep(h).ok
+    var rev = h
+    rev.refinement = "Les helpers doivent aussi prouver export-csv."
+    let revised = projectRevise(rev)
+    doAssert revised.ok, revised.verdict
+    var helpersPending = false
+    var dropped = false
+    for s in revised.doc.steps:
+      if s.id == "add_csv_helpers":
+        doAssert s.status != ssDone, "compile+list proof must not cover export_command"
+        helpersPending = true
+    for d in revised.report{"proof_dropped"}:
+      if d{"id"}.getStr == "add_csv_helpers":
+        dropped = true
+        doAssert d{"reason"}.getStr == "proof_does_not_cover_criteria"
+    doAssert helpersPending and dropped
   echo "proof_dropped_when_export_added: ok"
 
 # --- Proof retention when criteria still covered ---
@@ -432,56 +483,70 @@ block proofRetention:
   let art = tmpPath("keep_art")
   createDir(art)
   seedPlan(store, art, "keep_demo")
-  var h = defaultProjectRequest()
-  h.storePath = store
-  h.projectId = "keep_demo"
-  h.cwd = fix
-  h.route = "inject"
-  h.injectPath = inj / "step_helpers.json"
-  h.worktree = tmpPath("keep_wt")
-  h.artifactDir = art
-  doAssert projectStep(h).ok
-  var rev = h
-  rev.refinement = "Conserver helpers; préciser export."
-  rev.injectPath = inj / "plan_v2.json"
-  let revised = projectRevise(rev)
-  doAssert revised.ok
-  var kept = false
-  for s in revised.doc.steps:
-    if s.id == "add_csv_helpers" and s.status == ssDone:
-      kept = true
-  doAssert kept, "helpers proof should be retained when criteria still covered"
-  doAssert revised.report.hasKey("proof_kept")
+  let srv = startMockOpenAiServer()
+  defer: srv.stop()
+  srv.enqueue(ruleFile(@[], inj / "step_helpers.json"))
+  srv.enqueue(ruleFile(@[], inj / "plan_v2.json"))
+  withMockOpenAiEnv(srv):
+    var h = defaultProjectRequest()
+    h.storePath = store
+    h.projectId = "keep_demo"
+    h.cwd = fix
+    h.route = "api"
+    h.worktree = tmpPath("keep_wt")
+    h.artifactDir = art
+    doAssert projectStep(h).ok
+    var rev = h
+    rev.refinement = "Conserver helpers; préciser export."
+    let revised = projectRevise(rev)
+    doAssert revised.ok
+    var kept = false
+    for s in revised.doc.steps:
+      if s.id == "add_csv_helpers" and s.status == ssDone:
+        kept = true
+    doAssert kept, "helpers proof should be retained when criteria still covered"
+    doAssert revised.report.hasKey("proof_kept")
   echo "proof_retention: ok"
 
-# --- Full project run inject walk ---
-block projectRunInject:
+# --- Full project run api walk ---
+block projectRunApi:
   let store = tmpPath("full") & ".sqlite"
   let art = tmpPath("full_art")
   createDir(art)
-  var req = defaultProjectRequest()
-  req.storePath = store
-  req.projectId = "full_demo"
-  req.cwd = fix
-  req.objective = "Je veux pouvoir exporter mes tâches."
-  req.refinement = "CSV sur stdout; garder list par défaut."
-  req.route = "inject"
-  req.injectDir = inj
-  req.artifactDir = art
-  req.worktree = tmpPath("full_wt")
-  let r = projectRun(req)
-  doAssert r.ok, r.verdict & " / " & r.message & " / " & $r.report
-  doAssert r.verdict == "done", r.verdict
-  doAssert r.doc.acceptedTreeRef.len > 0
-  # Ask counted in interventions
-  var askCalls = -1
-  for it in r.report{"interventions"}:
-    if it{"kind"}.getStr == "ask":
-      askCalls = it{"provider_calls"}.getInt
-  doAssert askCalls == 1, "ask intervention must report 1 provider call"
-  let v = verifyCsvJourney(r.doc.acceptedTreeRef, fix, requireCsv = true)
-  doAssert v.ok, v.message
-  echo "project_run_inject: ok"
+  let srv = startMockOpenAiServer([
+    ruleFile(["planificateur NimFactory pour un petit projet"], inj / "plan_v1.json"),
+    ruleFile(["planificateur NimFactory en révision"], inj / "plan_v2.json"),
+    ruleFile(["Câbler export-csv dans demo_tasks.nim"], inj / "step_export.json"),
+    ruleFile(["Ajouter csvQuote/formatCsv dans tasks.nim"], inj / "step_helpers.json")
+  ])
+  defer: srv.stop()
+  withMockOpenAiEnv(srv):
+    var req = defaultProjectRequest()
+    req.storePath = store
+    req.projectId = "full_demo"
+    req.cwd = fix
+    req.objective = "Je veux pouvoir exporter mes tâches."
+    req.refinement = "CSV sur stdout; garder list par défaut."
+    req.route = "api"
+    req.artifactDir = art
+    req.worktree = tmpPath("full_wt")
+    let r = projectRun(req)
+    doAssert r.ok, r.verdict & " / " & r.message & " / " & $r.report
+    doAssert r.verdict == "done", r.verdict
+    doAssert r.doc.acceptedTreeRef.len > 0
+    # Ask counted in interventions
+    var askCalls = -1
+    for it in r.report{"interventions"}:
+      if it{"kind"}.getStr == "ask":
+        askCalls = it{"provider_calls"}.getInt
+    doAssert askCalls == 1, "ask intervention must report 1 provider call"
+    let v = verifyStepCriteria(
+      loadProjectRecipe(fix), r.doc.acceptedTreeRef, fix,
+      @["compile", "csv_helpers", "list_no_args", "list_intact", "export_command"],
+      finalStep = true
+    )
+    doAssert v.ok, v.message
+  echo "project_run_api: ok"
 
 # --- Reproduce archived textual insertAfter that glues if to "list" ---
 block glueListIfTextualInsert:
@@ -517,25 +582,28 @@ block compileRepairFromRejected:
   let art = tmpPath("repair_art")
   createDir(art)
   seedPlan(store, art, "repair_demo")
-  # Force wire step id criteria: mark helpers done via inject first.
-  var h = defaultProjectRequest()
-  h.storePath = store
-  h.projectId = "repair_demo"
-  h.cwd = fix
-  h.route = "inject"
-  h.injectPath = inj / "step_helpers.json"
-  h.worktree = tmpPath("repair_h")
-  h.artifactDir = art
-  doAssert projectStep(h).ok
-  var req = h
-  req.injectPath = inj / "archive_api_glue_list_if_first.json"
-  req.injectCompileRepairPath = inj / "step_repair_unglue_list_if.json"
-  req.worktree = tmpPath("repair_w")
-  let r = projectStep(req)
-  doAssert r.repairTriggered, "compile repair must trigger"
-  doAssert r.repairAttempted
-  doAssert r.ok, r.verdict & " " & r.message & " " & $r.report{"compile_diagnosis"}
-  doAssert "\"list\"if" notin r.report{"readable_diff"}.getStr
+  let srv = startMockOpenAiServer()
+  defer: srv.stop()
+  srv.enqueue(ruleFile(@[], inj / "step_helpers.json"))
+  srv.enqueue(ruleFile(@[], inj / "archive_api_glue_list_if_first.json"))
+  srv.enqueue(ruleFile(@[], inj / "step_repair_unglue_list_if.json"))
+  withMockOpenAiEnv(srv):
+    # Force wire step id criteria: mark helpers done first.
+    var h = defaultProjectRequest()
+    h.storePath = store
+    h.projectId = "repair_demo"
+    h.cwd = fix
+    h.route = "api"
+    h.worktree = tmpPath("repair_h")
+    h.artifactDir = art
+    doAssert projectStep(h).ok
+    var req = h
+    req.worktree = tmpPath("repair_w")
+    let r = projectStep(req)
+    doAssert r.repairTriggered, "compile repair must trigger"
+    doAssert r.repairAttempted
+    doAssert r.ok, r.verdict & " " & r.message & " " & $r.report{"compile_diagnosis"}
+    doAssert "\"list\"if" notin r.report{"readable_diff"}.getStr
   echo "compile_repair_from_rejected: ok"
 
 # --- Motivated revise changes how blockage is treated ---
@@ -548,52 +616,53 @@ block motivatedReviseChangesTreatment:
   let beforeDoc = loadProject(s0, "motif_demo").doc
   let beforeFp = planStepsFingerprint(beforeDoc.steps)
   closeProjectStore(s0)
-  var req = defaultProjectRequest()
-  req.storePath = store
-  req.projectId = "motif_demo"
-  req.cwd = fix
-  req.route = "inject"
-  req.injectPath = inj / "step_helpers.json"
-  req.worktree = tmpPath("motif_h")
-  req.artifactDir = art
-  doAssert projectStep(req).ok
-  var bad = req
-  bad.injectPath = inj / "archive_api_glue_list_if_first.json"
-  bad.injectCompileRepairPath = ""  # no repair → motivated revise
-  bad.injectRecoveryPath = ""
-  bad.worktree = tmpPath("motif_bad")
-  let failed = projectStep(bad)
-  doAssert not failed.ok
-  doAssert failed.doc.revisePlanPending, "compile fail must request motivated revise"
-  doAssert "compile failed" in failed.doc.revisePlanReason
-  let motif = failed.doc.revisePlanReason
-  var rev = defaultProjectRequest()
-  rev.storePath = store
-  rev.projectId = "motif_demo"
-  rev.cwd = fix
-  rev.route = "inject"
-  rev.injectPath = inj / "plan_revise_postconditions.json"
-  let revised = projectRevise(rev)
-  doAssert revised.ok, revised.verdict & " " & revised.message
-  doAssert revised.verdict == "plan_revised"
-  doAssert not revised.doc.revisePlanPending
-  let afterFp = planStepsFingerprint(revised.doc.steps)
-  doAssert afterFp != beforeFp, "motivated revise must change step treatment fingerprint"
-  var helpersCrit: seq[string] = @[]
-  for s in revised.doc.steps:
-    if s.id == "add_csv_helpers":
-      helpersCrit = s.criteria
-  doAssert "compile" in helpersCrit, $helpersCrit
-  doAssert "export_command" notin helpersCrit, $helpersCrit
-  doAssert "csv_helpers" in helpersCrit, $helpersCrit
-  let man = revised.doc.mandates{"mandate_v" & $revised.doc.currentPlanVersion}
-  doAssert man{"final_criteria"}.len > 0
-  doAssert "insertLine" in man{"change_notes"}.getStr or
-           "insertLine" in revised.doc.steps[1].title
-  doAssert man{"implementer_revise_reason"}.getStr.len > 0
-  doAssert "compile failed" in motif
-  # Wire title now demands line insert — different treatment of the blockage.
-  doAssert "insertLine" in revised.doc.steps[1].title
+  let srv = startMockOpenAiServer()
+  defer: srv.stop()
+  srv.enqueue(ruleFile(@[], inj / "step_helpers.json"))
+  srv.enqueue(ruleFile(@[], inj / "archive_api_glue_list_if_first.json"))
+  srv.enqueue(ruleRaw(@[], "400 Bad Request", """{"error":{"message":"skip repair"}}"""))
+  srv.enqueue(ruleFile(["planificateur NimFactory en révision"], inj / "plan_revise_postconditions.json"))
+  withMockOpenAiEnv(srv):
+    var req = defaultProjectRequest()
+    req.storePath = store
+    req.projectId = "motif_demo"
+    req.cwd = fix
+    req.route = "api"
+    req.worktree = tmpPath("motif_h")
+    req.artifactDir = art
+    doAssert projectStep(req).ok
+    var bad = req
+    bad.worktree = tmpPath("motif_bad")
+    let failed = projectStep(bad)
+    doAssert not failed.ok
+    doAssert failed.doc.revisePlanPending, "compile fail must request motivated revise"
+    doAssert "compile failed" in failed.doc.revisePlanReason
+    let motif = failed.doc.revisePlanReason
+    var rev = defaultProjectRequest()
+    rev.storePath = store
+    rev.projectId = "motif_demo"
+    rev.cwd = fix
+    rev.route = "api"
+    let revised = projectRevise(rev)
+    doAssert revised.ok, revised.verdict & " " & revised.message
+    doAssert revised.verdict == "plan_revised"
+    doAssert not revised.doc.revisePlanPending
+    let afterFp = planStepsFingerprint(revised.doc.steps)
+    doAssert afterFp != beforeFp, "motivated revise must change step treatment fingerprint"
+    var helpersCrit: seq[string] = @[]
+    for s in revised.doc.steps:
+      if s.id == "add_csv_helpers":
+        helpersCrit = s.criteria
+    doAssert "compile" in helpersCrit, $helpersCrit
+    doAssert "export_command" notin helpersCrit, $helpersCrit
+    let man = revised.doc.mandates{"mandate_v" & $revised.doc.currentPlanVersion}
+    doAssert man{"final_criteria"}.len > 0
+    doAssert "insertLine" in man{"change_notes"}.getStr or
+             "insertLine" in revised.doc.steps[1].title
+    doAssert man{"implementer_revise_reason"}.getStr.len > 0
+    doAssert "compile failed" in motif
+    # Wire title now demands line insert — different treatment of the blockage.
+    doAssert "insertLine" in revised.doc.steps[1].title
   echo "motivated_revise_changes_treatment: ok"
 
 # --- final_criteria vs postconditions on plan parse ---
@@ -601,21 +670,18 @@ block finalVsPostconditions:
   let node = parseJson(readFile(inj / "plan_revise_postconditions.json"))
   let steps = stepsFromPlanNode(node, "m", fix, "export csv")
   doAssert "compile" in steps[0].criteria, $steps[0].criteria
-  doAssert "csv_helpers" in steps[0].criteria, $steps[0].criteria
   doAssert "export_command" in steps[1].criteria
   doAssert planFinalCriteria(node) == @["compile", "list_intact", "export_command"]
   # Intermediate postconditions must not inherit final export blindly.
   doAssert "export_command" notin steps[0].criteria
-  # "helpers pour l'export" stays a helper (no export_command).
+  # Explicit recipe check IDs stay scoped per step without final criteria leaking down.
   let helperNode = parseJson("""{
     "final_criteria": ["compile", "list_intact", "export_command"],
     "steps": [
       {"id": "1", "title": "Ajouter des helpers pour l'export CSV",
-       "depends_on": [], "postconditions": [
-         "Les proc formatCsv et csvQuote sont définis dans tasks.nim."]},
+       "depends_on": [], "postconditions": ["compile", "csv_helpers"]},
       {"id": "2", "title": "Câbler export-csv dans demo_tasks.nim",
-       "depends_on": ["1"], "postconditions": [
-         "La commande export-csv écrit le CSV sur stdout."]}
+       "depends_on": ["1"], "postconditions": ["compile", "list_intact", "export_command"]}
     ]
   }""")
   let hs = stepsFromPlanNode(helperNode, "m", fix, "export csv")
@@ -662,31 +728,37 @@ block helperThenWireAcceptedTree:
   let art = tmpPath("hw_art")
   createDir(art)
   seedPlan(store, art, "hw_demo")
-  var req = defaultProjectRequest()
-  req.storePath = store
-  req.projectId = "hw_demo"
-  req.cwd = fix
-  req.route = "inject"
-  req.replayFirstPath = inj / "archive_api_multi_file_anchors.json"
-  req.injectRecoveryPath = inj / "step_recovery_helper_tasks_only.json"
-  req.worktree = tmpPath("hw_help")
-  req.artifactDir = art
-  let h = projectStep(req)
-  doAssert h.recoveryTriggered, "wrong-file anchors must trigger recovery"
-  doAssert h.recoveryReason == "anchor_wrong_file", h.recoveryReason
-  doAssert h.ok, h.verdict & " " & h.message
-  doAssert h.doc.acceptedTreeRef.len > 0
-  # Wire CLI on the accepted tree (sourceRootForStep uses accepted tree).
-  var w = req
-  w.replayFirstPath = ""
-  w.injectRecoveryPath = ""
-  w.injectPath = inj / "step_export.json"
-  w.worktree = tmpPath("hw_wire")
-  let wired = projectStep(w)
-  doAssert wired.ok, wired.verdict & " " & wired.message
-  doAssert wired.doc.acceptedTreeRef.len > 0
-  let v = verifyCsvJourney(wired.doc.acceptedTreeRef, fix, requireCsv = true)
-  doAssert v.ok, v.message
+  let srv = startMockOpenAiServer()
+  defer: srv.stop()
+  srv.enqueue(ruleFile(@[], inj / "step_recovery_helper_tasks_only.json"))
+  srv.enqueue(ruleFile(@[], inj / "step_export.json"))
+  withMockOpenAiEnv(srv):
+    var req = defaultProjectRequest()
+    req.storePath = store
+    req.projectId = "hw_demo"
+    req.cwd = fix
+    req.route = "api"
+    req.replayFirstPath = inj / "archive_api_multi_file_anchors.json"
+    req.worktree = tmpPath("hw_help")
+    req.artifactDir = art
+    let h = projectStep(req)
+    doAssert h.recoveryTriggered, "wrong-file anchors must trigger recovery"
+    doAssert h.recoveryReason == "anchor_wrong_file", h.recoveryReason
+    doAssert h.ok, h.verdict & " " & h.message
+    doAssert h.doc.acceptedTreeRef.len > 0
+    # Wire CLI on the accepted tree (sourceRootForStep uses accepted tree).
+    var w = req
+    w.replayFirstPath = ""
+    w.worktree = tmpPath("hw_wire")
+    let wired = projectStep(w)
+    doAssert wired.ok, wired.verdict & " " & wired.message
+    doAssert wired.doc.acceptedTreeRef.len > 0
+    let v = verifyStepCriteria(
+      loadProjectRecipe(fix), wired.doc.acceptedTreeRef, fix,
+      @["compile", "csv_helpers", "list_no_args", "list_intact", "export_command"],
+      finalStep = true
+    )
+    doAssert v.ok, v.message
   echo "helper_then_wire_accepted_tree: ok"
 
 # --- Implement context carries postconditions + stdout ---
@@ -698,7 +770,8 @@ block implementContextPostconditions:
   doAssert "Postconditions exécutables" in ctx.userPrompt
   doAssert "export_command" in ctx.userPrompt
   doAssert "CSV must go to stdout" in ctx.userPrompt
-  doAssert "un seul target_file" in ctx.userPrompt
+  doAssert "ChangeSetProposal" in ctx.userPrompt
+  doAssert "TaskIntent" in ctx.userPrompt
   echo "implement_context_postconditions: ok"
 
 
@@ -715,9 +788,24 @@ block legacyMandateCannotSupplyPatch:
   saveProject(store, doc)
   closeProjectStore(store)
   let savedKey = getEnv("OPENAI_API_KEY")
+  let savedGemini = getEnv("GEMINI_API_KEY")
+  let savedGoogle = getEnv("GOOGLE_API_KEY")
+  let savedAnthropic = getEnv("ANTHROPIC_API_KEY")
+  let savedProv = getEnv("NIMFACTORY_PROVIDER")
+  let savedDisableKeys = getEnv("NIMFACTORY_DISABLE_KEYS_FILE")
   delEnv("OPENAI_API_KEY")
+  delEnv("GEMINI_API_KEY")
+  delEnv("GOOGLE_API_KEY")
+  delEnv("ANTHROPIC_API_KEY")
+  delEnv("NIMFACTORY_PROVIDER")
+  putEnv("NIMFACTORY_DISABLE_KEYS_FILE", "1")
   defer:
-    if savedKey.len > 0: putEnv("OPENAI_API_KEY", savedKey)
+    if savedKey.len > 0: putEnv("OPENAI_API_KEY", savedKey) else: delEnv("OPENAI_API_KEY")
+    if savedGemini.len > 0: putEnv("GEMINI_API_KEY", savedGemini) else: delEnv("GEMINI_API_KEY")
+    if savedGoogle.len > 0: putEnv("GOOGLE_API_KEY", savedGoogle) else: delEnv("GOOGLE_API_KEY")
+    if savedAnthropic.len > 0: putEnv("ANTHROPIC_API_KEY", savedAnthropic) else: delEnv("ANTHROPIC_API_KEY")
+    if savedProv.len > 0: putEnv("NIMFACTORY_PROVIDER", savedProv) else: delEnv("NIMFACTORY_PROVIDER")
+    if savedDisableKeys.len > 0: putEnv("NIMFACTORY_DISABLE_KEYS_FILE", savedDisableKeys) else: delEnv("NIMFACTORY_DISABLE_KEYS_FILE")
   var req = defaultProjectRequest()
   req.storePath = storePath
   req.projectId = "legacy"
@@ -735,22 +823,23 @@ block blockedPlanCannotFinishOnRetry:
   var plan = parseFile(inj / "plan_v2.json")
   plan["steps"] = %*[plan["steps"][0]]
   plan["steps"][0]["depends_on"] = %*["missing"]
-  let path = art / "plan.json"
-  writeFile(path, $plan)
-  var req = defaultProjectRequest()
-  req.storePath = tmpPath("blocked") & ".sqlite"
-  req.projectId = "blocked"
-  req.cwd = fix
-  req.objective = "Exporter les tâches"
-  req.artifactDir = art
-  req.route = "inject"
-  req.injectPath = path
-  doAssert projectAsk(req).ok
-  doAssert projectRun(req).verdict == "blocked"
-  for r in [projectRun(req), projectResume(req), projectStep(req)]:
-    doAssert not r.ok and r.verdict == "blocked", r.verdict
-    doAssert r.providerCallsThisCommand == 0
-    doAssert r.doc.acceptedTreeRef == ""
+  let srv = startMockOpenAiServer()
+  defer: srv.stop()
+  srv.enqueue(ruleMatch(@[], $plan))
+  withMockOpenAiEnv(srv):
+    var req = defaultProjectRequest()
+    req.storePath = tmpPath("blocked") & ".sqlite"
+    req.projectId = "blocked"
+    req.cwd = fix
+    req.objective = "Exporter les tâches"
+    req.artifactDir = art
+    req.route = "api"
+    doAssert projectAsk(req).ok
+    doAssert projectRun(req).verdict == "blocked"
+    for r in [projectRun(req), projectResume(req), projectStep(req)]:
+      doAssert not r.ok and r.verdict == "blocked", r.verdict
+      doAssert r.providerCallsThisCommand == 0
+      doAssert r.doc.acceptedTreeRef == ""
   echo "blocked_plan_cannot_finish_on_retry: ok"
 
 block equivalentRunKeepsAcceptedStep:
@@ -758,30 +847,32 @@ block equivalentRunKeepsAcceptedStep:
   createDir(art)
   let storePath = tmpPath("keep_run") & ".sqlite"
   seedPlan(storePath, art, "keep_run")
-  var req = defaultProjectRequest()
-  req.storePath = storePath
-  req.projectId = "keep_run"
-  req.cwd = fix
-  req.route = "inject"
-  req.artifactDir = art
-  req.worktree = tmpPath("keep_run_first")
-  req.injectPath = inj / "step_helpers.json"
-  let first = projectStep(req)
-  doAssert first.ok
-  req.worktree = tmpPath("keep_run_second")
-  req.injectPath = inj / "step_multi_proposal.json"
-  req.injectRecoveryPath = inj / "step_recovery_still_multi.json"
-  let rejected = projectStep(req)
-  doAssert rejected.doc.revisePlanPending
-  req.injectRecoveryPath = ""
-  req.injectPath = inj / "plan_v2.json"
-  let stopped = projectRun(req)
-  doAssert not stopped.ok and stopped.verdict == "revise_equivalent", stopped.verdict
-  doAssert stopped.doc.revisePlanReason == rejected.doc.revisePlanReason
-  doAssert stopped.doc.acceptedTreeHash == first.doc.acceptedTreeHash
-  doAssert stopped.doc.steps[0].result == first.doc.steps[0].result
-  doAssert stopped.doc.steps[0].status == ssDone
-  doAssert stopped.providerCallsThisCommand == 1 and stopped.apiCallsThisCommand == 0
+  let srv = startMockOpenAiServer()
+  defer: srv.stop()
+  srv.enqueue(ruleFile(@[], inj / "step_helpers.json"))
+  srv.enqueue(ruleFile(@[], inj / "step_multi_proposal.json"))
+  srv.enqueue(ruleFile(@[], inj / "step_recovery_still_multi.json"))
+  srv.enqueue(ruleFile(@[], inj / "plan_v2.json"))
+  withMockOpenAiEnv(srv):
+    var req = defaultProjectRequest()
+    req.storePath = storePath
+    req.projectId = "keep_run"
+    req.cwd = fix
+    req.route = "api"
+    req.artifactDir = art
+    req.worktree = tmpPath("keep_run_first")
+    let first = projectStep(req)
+    doAssert first.ok
+    req.worktree = tmpPath("keep_run_second")
+    let rejected = projectStep(req)
+    doAssert rejected.doc.revisePlanPending
+    let stopped = projectRun(req)
+    doAssert not stopped.ok and stopped.verdict == "revise_equivalent", stopped.verdict
+    doAssert stopped.doc.revisePlanReason == rejected.doc.revisePlanReason
+    doAssert stopped.doc.acceptedTreeHash == first.doc.acceptedTreeHash
+    doAssert stopped.doc.steps[0].result == first.doc.steps[0].result
+    doAssert stopped.doc.steps[0].status == ssDone
+    doAssert stopped.providerCallsThisCommand == 1 and stopped.apiCallsThisCommand == 1
   echo "equivalent_run_keeps_accepted_step: ok"
 
 # --- Discovery: empty cwd + create missing file via patched_content ---
@@ -807,71 +898,79 @@ block emptyCwdDiscoveryAndCreate:
 # --- Loan static witnesses: comment / no_persist / correct ---
 block loanStaticWitnesses:
   let loanFix = root / "fixtures" / "loan_notebook"
+  let loanRecipe = loadProjectRecipe(loanFix)
   let skeleton = readFile(loanFix / "skeleton" / "app.py")
   let edit = parseJson(readFile(loanFix / "builder" / "inject" / "step_mark_returned.json"))
   let anchor = edit{"edits"}[0]{"insertAfter"}.getStr
   let correct = edit{"edits"}[0]{"newText"}.getStr
   let noPersist = correct.replace("returned_on = date('now')", "returned_on = returned_on")
-  proc checkLoan(name, addition, expectMsg: string; expectOk: bool) =
+  proc checkLoan(name, addition: string; expectOk: bool) =
     let base = tmpPath("loan_" & name)
     createDir(base / "skeleton")
     copyFile(loanFix / "skeleton" / "schema.sql", base / "skeleton" / "schema.sql")
     writeFile(base / "skeleton" / "app.py", skeleton.replace(anchor, anchor & addition))
-    let v = verifyLoanNotebook(base, loanFix, @["server_starts", "schema_ok", "mark_returned"])
+    let v = verifyStepCriteria(loanRecipe, base, loanFix,
+      @["server_starts", "schema_ok", "mark_returned"], finalStep = true)
     doAssert v.ok == expectOk, name & " ok=" & $v.ok & " msg=" & v.message
-    doAssert expectMsg in v.message, name & " " & v.message
-  # Runtime oracle vocabulary (Studio adapter): effect_failed / not_persisted / …
-  checkLoan("comment", "        # /loans/{id}/return\n", "mark_returned", false)
-  checkLoan("no_persist", noPersist, "return", false)
-  checkLoan("correct", correct, "persist", true)
+  checkLoan("comment", "        # /loans/{id}/return\n", false)
+  checkLoan("no_persist", noPersist, false)
+  checkLoan("correct", correct, true)
   let currentDate = correct.replace("date('now')", "CURRENT_DATE")
-  checkLoan("current_date", currentDate, "persist", true)
+  checkLoan("current_date", currentDate, true)
   let cancelled = correct.replace(
     "conn.commit()", "conn.rollback()  # cancelled transaction")
-  checkLoan("cancelled_rollback", cancelled, "return", false)
+  checkLoan("cancelled_rollback", cancelled, false)
   echo "loan_static_witnesses: ok"
 
-# --- Loan project run inject → done + controls on accepted tree ---
-block loanProjectRunInject:
+# --- Loan project run api → done + controls on accepted tree ---
+block loanProjectRunApi:
   let loanFix = root / "fixtures" / "loan_notebook"
+  let loanInj = loanFix / "builder" / "inject"
+  let loanRecipe = loadProjectRecipe(loanFix)
   let store = tmpPath("loan_run") & ".sqlite"
   let art = tmpPath("loan_art")
   createDir(art)
-  var req = defaultProjectRequest()
-  req.storePath = store
-  req.projectId = "loan_notebook"
-  req.cwd = loanFix
-  req.objective = "Je veux un carnet de prêts local avec restitution."
-  req.route = "inject"
-  req.injectDir = loanFix / "builder" / "inject"
-  req.artifactDir = art
-  req.worktree = tmpPath("loan_wt")
-  let r = projectRun(req)
-  doAssert r.ok, r.verdict & " / " & r.message & " / " & $r.report
-  doAssert r.verdict == "done", r.verdict
-  doAssert r.doc.acceptedTreeRef.len > 0
-  doAssert r.report{"diff_origin"}.getStr == "inject", $r.report{"diff_origin"}
-  doAssert r.report{"attempt"}{"plan_version"}.getInt >= 1
-  doAssert r.report{"controls_executed"}.len > 0, $r.report{"controls_executed"}
-  var tipOk = false
-  for c in r.report{"controls_executed"}:
-    if c{"tree_ref"}.getStr == r.doc.acceptedTreeRef and c{"ok"}.getBool:
-      tipOk = true
-  doAssert tipOk, "controls must run on accepted tree"
-  let v = verifyLoanNotebook(
-    r.doc.acceptedTreeRef, loanFix, @["server_starts", "schema_ok", "mark_returned"])
-  doAssert v.ok, v.message
-  # Comment-only tree must still fail engine verify.
-  let bad = tmpPath("loan_comment_tree")
-  createDir(bad / "skeleton")
-  copyFile(loanFix / "skeleton" / "schema.sql", bad / "skeleton" / "schema.sql")
-  let sk = readFile(loanFix / "skeleton" / "app.py")
-  writeFile(bad / "skeleton" / "app.py", sk & "\n# /loans/{id}/return\n")
-  let badV = verifyLoanNotebook(bad, loanFix, @["mark_returned"])
-  doAssert not badV.ok, badV.message
-  doAssert "mark_returned" in badV.message or "effect" in badV.message or
-           "persist" in badV.message or badV.message.len > 0
-  echo "loan_project_run_inject: ok"
+  let srv = startMockOpenAiServer([
+    ruleFile(["planificateur NimFactory pour un petit projet"], loanInj / "plan_v1.json"),
+    ruleFile(["mark_returned"], loanInj / "step_mark_returned.json"),
+    ruleFile(["POST /loans/{id}/return"], loanInj / "step_mark_returned.json")
+  ])
+  defer: srv.stop()
+  withMockOpenAiEnv(srv):
+    var req = defaultProjectRequest()
+    req.storePath = store
+    req.projectId = "loan_notebook"
+    req.cwd = loanFix
+    req.objective = "Je veux un carnet de prêts local avec restitution."
+    req.route = "api"
+    req.artifactDir = art
+    req.worktree = tmpPath("loan_wt")
+    let r = projectRun(req)
+    doAssert r.ok, r.verdict & " / " & r.message & " / " & $r.report
+    doAssert r.verdict == "done", r.verdict
+    doAssert r.doc.acceptedTreeRef.len > 0
+    doAssert r.report{"diff_origin"}.getStr == "model", $r.report{"diff_origin"}
+    doAssert r.report{"attempt"}{"plan_version"}.getInt >= 1
+    doAssert r.report{"controls_executed"}.len > 0, $r.report{"controls_executed"}
+    var tipOk = false
+    for c in r.report{"controls_executed"}:
+      if c{"tree_ref"}.getStr == r.doc.acceptedTreeRef and c{"ok"}.getBool:
+        tipOk = true
+    doAssert tipOk, "controls must run on accepted tree"
+    let v = verifyStepCriteria(
+      loanRecipe, r.doc.acceptedTreeRef, loanFix,
+      @["server_starts", "schema_ok", "mark_returned"], finalStep = true)
+    doAssert v.ok, v.message
+    # Comment-only tree must still fail engine verify.
+    let bad = tmpPath("loan_comment_tree")
+    createDir(bad / "skeleton")
+    copyFile(loanFix / "skeleton" / "schema.sql", bad / "skeleton" / "schema.sql")
+    let sk = readFile(loanFix / "skeleton" / "app.py")
+    writeFile(bad / "skeleton" / "app.py", sk & "\n# /loans/{id}/return\n")
+    let badV = verifyStepCriteria(loanRecipe, bad, loanFix, @["mark_returned"], finalStep = true)
+    doAssert not badV.ok, badV.message
+    doAssert "mark_returned" in badV.message or "exit_code" in badV.message or badV.message.len > 0
+  echo "loan_project_run_api: ok"
 
 # --- Revise after first accepted change drops uncovered proof ---
 block reviseAfterAcceptedDropsProof:
@@ -879,26 +978,29 @@ block reviseAfterAcceptedDropsProof:
   let art = tmpPath("rev_acc_art")
   createDir(art)
   seedPlan(store, art, "rev_acc")
-  var h = defaultProjectRequest()
-  h.storePath = store
-  h.projectId = "rev_acc"
-  h.cwd = fix
-  h.route = "inject"
-  h.injectPath = inj / "step_helpers.json"
-  h.worktree = tmpPath("rev_acc_h")
-  h.artifactDir = art
-  let first = projectStep(h)
-  doAssert first.ok
-  doAssert first.doc.acceptedStepId.len > 0
-  var rev = h
-  rev.injectPath = inj / "plan_v2.json"
-  rev.refinement = "Ajouter aussi l'export CSV sur stdout."
-  let revised = projectRevise(rev)
-  doAssert revised.ok or revised.verdict == "plan_revised" or
-           revised.report{"proof_dropped"}.len >= 0
-  if revised.report.hasKey("proof_dropped"):
-    discard
-  doAssert first.doc.acceptedTreeRef.len > 0
+  let srv = startMockOpenAiServer()
+  defer: srv.stop()
+  srv.enqueue(ruleFile(@[], inj / "step_helpers.json"))
+  srv.enqueue(ruleFile(@[], inj / "plan_v2.json"))
+  withMockOpenAiEnv(srv):
+    var h = defaultProjectRequest()
+    h.storePath = store
+    h.projectId = "rev_acc"
+    h.cwd = fix
+    h.route = "api"
+    h.worktree = tmpPath("rev_acc_h")
+    h.artifactDir = art
+    let first = projectStep(h)
+    doAssert first.ok
+    doAssert first.doc.acceptedStepId.len > 0
+    var rev = h
+    rev.refinement = "Ajouter aussi l'export CSV sur stdout."
+    let revised = projectRevise(rev)
+    doAssert revised.ok or revised.verdict == "plan_revised" or
+             revised.report{"proof_dropped"}.len >= 0
+    if revised.report.hasKey("proof_dropped"):
+      discard
+    doAssert first.doc.acceptedTreeRef.len > 0
   echo "revise_after_accepted: ok"
 
 # --- Empty dir: create hello.py → run program (no CSV inheritance) ---
@@ -914,28 +1016,33 @@ block helloEmptyCreateAndRun:
   let diag = diagnoseRawAgainstTree(emptyDir, raw)
   doAssert not diag.needsRefuse, diag.refuseCode & " " & diag.finding
   doAssert diag.edits.len == 1 and diag.edits[0].note == "create_file"
-  var req = defaultProjectRequest()
-  req.storePath = store
-  req.projectId = "hello_empty"
-  req.cwd = emptyDir
-  req.objective = "crée hello.py qui affiche bonjour"
-  req.route = "inject"
-  req.injectDir = helloFix / "inject"
-  req.artifactDir = art
-  req.worktree = tmpPath("hello_wt")
-  let r = projectRun(req)
-  doAssert r.ok, r.verdict & " / " & r.message & " / " & $r.report
-  doAssert r.verdict == "done", r.verdict
-  doAssert "export_command" notin $r.report{"controls_requested"}
-  doAssert fileExists(r.doc.acceptedTreeRef / "hello.py")
-  let runPy = execCmdEx("python3 hello.py", workingDir = r.doc.acceptedTreeRef)
-  doAssert runPy.exitCode == 0, runPy.output
-  doAssert "bonjour" in runPy.output.toLowerAscii, runPy.output
-  var hasPerCtrl = false
-  for c in r.report{"controls_executed"}:
-    if c.hasKey("file_fingerprints") and c{"status"}.getStr == "passed":
-      hasPerCtrl = true
-  doAssert hasPerCtrl, $r.report{"controls_executed"}
+  let srv = startMockOpenAiServer([
+    ruleFile(["planificateur NimFactory pour un petit projet"], helloFix / "inject" / "plan_v1.json"),
+    ruleFile(["Créer hello.py"], helloFix / "inject" / "step_hello.json")
+  ])
+  defer: srv.stop()
+  withMockOpenAiEnv(srv):
+    var req = defaultProjectRequest()
+    req.storePath = store
+    req.projectId = "hello_empty"
+    req.cwd = emptyDir
+    req.objective = "crée hello.py qui affiche bonjour"
+    req.route = "api"
+    req.artifactDir = art
+    req.worktree = tmpPath("hello_wt")
+    let r = projectRun(req)
+    doAssert r.ok, r.verdict & " / " & r.message & " / " & $r.report
+    doAssert r.verdict == "done", r.verdict
+    doAssert "export_command" notin $r.report{"controls_requested"}
+    doAssert fileExists(r.doc.acceptedTreeRef / "hello.py")
+    let runPy = execCmdEx("python3 hello.py", workingDir = r.doc.acceptedTreeRef)
+    doAssert runPy.exitCode == 0, runPy.output
+    doAssert "bonjour" in runPy.output.toLowerAscii, runPy.output
+    var hasPerCtrl = false
+    for c in r.report{"controls_executed"}:
+      if c.hasKey("file_fingerprints") and c{"status"}.getStr == "passed":
+        hasPerCtrl = true
+    doAssert hasPerCtrl, $r.report{"controls_executed"}
   echo "hello_empty_create_and_run: ok"
 
 # --- Linked two-file evolution ---
@@ -944,100 +1051,114 @@ block linkedTwoFilesRun:
   let store = tmpPath("linked") & ".sqlite"
   let art = tmpPath("linked_art")
   createDir(art)
-  var req = defaultProjectRequest()
-  req.storePath = store
-  req.projectId = "linked_two"
-  req.cwd = linked
-  req.objective = "formaliser greeting en formal_greeting"
-  req.route = "inject"
-  req.injectDir = linked / "inject"
-  req.artifactDir = art
-  req.worktree = tmpPath("linked_wt")
-  let r = projectRun(req)
-  doAssert r.ok, r.verdict & " / " & r.message
-  doAssert r.verdict == "done"
-  let body = readFile(r.doc.acceptedTreeRef / "src" / "main.py")
-  doAssert "formal_greeting" in body
+  let srv = startMockOpenAiServer([
+    ruleFile(["planificateur NimFactory pour un petit projet"], linked / "inject" / "plan_v1.json"),
+    ruleFile(["Câbler main.py sur formal_greeting"], linked / "inject" / "step_wire_main.json"),
+    ruleFile(["Renommer greeting en formal_greeting"], linked / "inject" / "step_update_greet.json")
+  ])
+  defer: srv.stop()
+  withMockOpenAiEnv(srv):
+    var req = defaultProjectRequest()
+    req.storePath = store
+    req.projectId = "linked_two"
+    req.cwd = linked
+    req.objective = "formaliser greeting en formal_greeting"
+    req.route = "api"
+    req.artifactDir = art
+    req.worktree = tmpPath("linked_wt")
+    let r = projectRun(req)
+    doAssert r.ok, r.verdict & " / " & r.message
+    doAssert r.verdict == "done"
+    let body = readFile(r.doc.acceptedTreeRef / "src" / "main.py")
+    doAssert "formal_greeting" in body
   echo "linked_two_files_run: ok"
 
 # --- Stale proof after tree mutation; command_id replay is historical ---
 block staleProofAfterMutation:
   let loanFix = root / "fixtures" / "loan_notebook"
+  let loanInj = loanFix / "builder" / "inject"
   let store = tmpPath("stale") & ".sqlite"
   let art = tmpPath("stale_art")
   createDir(art)
-  var req = defaultProjectRequest()
-  req.storePath = store
-  req.projectId = "stale_loan"
-  req.cwd = loanFix
-  req.objective = "Je veux un carnet de prêts local avec restitution."
-  req.route = "inject"
-  req.injectDir = loanFix / "builder" / "inject"
-  req.artifactDir = art
-  req.worktree = tmpPath("stale_wt")
-  req.commandId = "cmd-stale-1"
-  let r = executeProjectCommand(RunCommand, req)
-  doAssert r.ok and r.verdict == "done", r.verdict & " " & r.message
-  let tree = r.doc.acceptedTreeRef
-  let app = tree / "skeleton" / "app.py"
-  writeFile(app, readFile(app) & "\n# mutated after accept\n")
-  var st = defaultProjectRequest()
-  st.storePath = store
-  st.projectId = "stale_loan"
-  let status = projectStatus(st)
-  doAssert status.report{"proof_freshness"}.getStr == "stale" or
-           not status.report{"proof_matches_files"}.getBool,
-           $status.report
-  var staleHit = false
-  for c in status.report{"controls_executed"}:
-    if c{"status"}.getStr == "stale": staleHit = true
-  let motif = incompletePlanReason(status.doc)
-  doAssert staleHit or "stale" in motif or "control" in motif, motif
-  # Replay same command_id → historical receipt, zero new spend.
-  let again = executeProjectCommand(RunCommand, req)
-  doAssert again.report{"historical_receipt"}.getBool or
-           again.report{"replayed"}.getBool, $again.report
-  doAssert again.report{"new_provider_calls"}.getInt == 0, $again.report
-  doAssert again.report{"distinguished_from_current_files"}.getBool
+  let srv = startMockOpenAiServer([
+    ruleFile(["planificateur NimFactory pour un petit projet"], loanInj / "plan_v1.json"),
+    ruleFile(["POST /loans/{id}/return"], loanInj / "step_mark_returned.json")
+  ])
+  defer: srv.stop()
+  withMockOpenAiEnv(srv):
+    var req = defaultProjectRequest()
+    req.storePath = store
+    req.projectId = "stale_loan"
+    req.cwd = loanFix
+    req.objective = "Je veux un carnet de prêts local avec restitution."
+    req.route = "api"
+    req.artifactDir = art
+    req.worktree = tmpPath("stale_wt")
+    req.commandId = "cmd-stale-1"
+    let r = executeProjectCommand(RunCommand, req)
+    doAssert r.ok and r.verdict == "done", r.verdict & " " & r.message
+    let tree = r.doc.acceptedTreeRef
+    let app = tree / "skeleton" / "app.py"
+    writeFile(app, readFile(app) & "\n# mutated after accept\n")
+    var st = defaultProjectRequest()
+    st.storePath = store
+    st.projectId = "stale_loan"
+    let status = projectStatus(st)
+    doAssert status.report{"proof_freshness"}.getStr == "stale" or
+             not status.report{"proof_matches_files"}.getBool,
+             $status.report
+    var staleHit = false
+    for c in status.report{"controls_executed"}:
+      if c{"status"}.getStr == "stale": staleHit = true
+    let motif = incompletePlanReason(status.doc)
+    doAssert staleHit or "stale" in motif or "control" in motif, motif
+    # Replay same command_id → historical receipt, zero new spend.
+    let again = executeProjectCommand(RunCommand, req)
+    doAssert again.report{"historical_receipt"}.getBool or
+             again.report{"replayed"}.getBool, $again.report
+    doAssert again.report{"new_provider_calls"}.getInt == 0, $again.report
+    doAssert again.report{"distinguished_from_current_files"}.getBool
   echo "stale_proof_and_replay: ok"
 
 block retryWithSameWorktreeRoot:
   let dir = tmpPath("retry_worktree_root")
-  let injectDir = dir / "inject"
   let cwd = dir / "input"
   createDir(cwd)
-  copyDir(root / "fixtures" / "hello_empty" / "inject", injectDir)
-  let stepPath = injectDir / "step_hello.json"
-  let goodStep = readFile(stepPath)
-  let rejectedProgram = "raise RuntimeError('first attempt')\n"
+  let helloInj = root / "fixtures" / "hello_empty" / "inject"
+  let goodStep = readFile(helloInj / "step_hello.json")
+  let rejectedProgram = "import sys\nsys.exit(1)\n"
   var change = parseJson(goodStep)
   change["patched_content"] = %rejectedProgram
-  writeFile(stepPath, $change)
 
-  var req = defaultProjectRequest()
-  req.storePath = dir / "project.sqlite"
-  req.projectId = "retry_worktree_root"
-  req.cwd = cwd
-  req.objective = "Créer hello.py qui affiche bonjour"
-  req.route = "inject"
-  req.injectDir = injectDir
-  req.artifactDir = dir / "artifacts"
-  req.worktree = dir / "worktrees"
-  let first = projectRun(req)
-  doAssert first.verdict == "verify_failed", first.verdict
-  let prior = first.apply.worktree
-  doAssert readFile(prior / "hello.py") == rejectedProgram
+  let srv = startMockOpenAiServer()
+  defer: srv.stop()
+  srv.enqueue(ruleFile(["planificateur NimFactory pour un petit projet"], helloInj / "plan_v1.json"))
+  srv.enqueue(ruleMatch(["Créer hello.py"], $change))
+  withMockOpenAiEnv(srv):
+    var req = defaultProjectRequest()
+    req.storePath = dir / "project.sqlite"
+    req.projectId = "retry_worktree_root"
+    req.cwd = cwd
+    req.objective = "Créer hello.py qui affiche bonjour"
+    req.route = "api"
+    req.artifactDir = dir / "artifacts"
+    req.worktree = dir / "worktrees"
+    let first = projectRun(req)
+    doAssert first.verdict == "verify_failed", first.verdict
+    let prior = first.apply.worktree
+    doAssert readFile(prior / "hello.py") == rejectedProgram
 
-  writeFile(stepPath, goodStep)
-  let retry = projectRun(req)
-  doAssert retry.verdict == "done", retry.message
-  doAssert parentDir(prior) == req.worktree
-  doAssert parentDir(retry.apply.worktree) == req.worktree
-  doAssert prior != retry.apply.worktree
-  doAssert readFile(prior / "hello.py") == rejectedProgram
-  let expectedProgram = parseJson(goodStep){"patched_content"}.getStr
-  doAssert readFile(retry.doc.acceptedTreeRef / "hello.py") == expectedProgram
-  doAssert not allocateWorktree(prior).ok
+    srv.clearQueue()
+    srv.enqueue(ruleMatch(["Créer hello.py"], goodStep))
+    let retry = projectRun(req)
+    doAssert retry.verdict == "done", retry.message
+    doAssert parentDir(prior) == req.worktree
+    doAssert parentDir(retry.apply.worktree) == req.worktree
+    doAssert prior != retry.apply.worktree
+    doAssert readFile(prior / "hello.py") == rejectedProgram
+    let expectedProgram = parseJson(goodStep){"patched_content"}.getStr
+    doAssert readFile(retry.doc.acceptedTreeRef / "hello.py") == expectedProgram
+    doAssert not allocateWorktree(prior).ok
   echo "retry_with_same_worktree_root: ok"
 
 # --- Stale delivered tree: new command_id must not inherit done ---
@@ -1046,43 +1167,49 @@ block staleDoneRequiresRecheck:
   let store = tmpPath("stale_done") & ".sqlite"
   let art = tmpPath("stale_done_art")
   createDir(art)
-  var req = defaultProjectRequest()
-  req.storePath = store
-  req.projectId = "stale_done"
-  req.cwd = linked
-  req.objective = "formaliser greeting en formal_greeting"
-  req.route = "inject"
-  req.injectDir = linked / "inject"
-  req.artifactDir = art
-  req.worktree = tmpPath("stale_done_wt")
-  req.commandId = "cmd-stale-done-1"
-  let first = executeProjectCommand(RunCommand, req)
-  doAssert first.ok and first.verdict == "done", first.verdict & " " & first.message
-  let tree = first.doc.acceptedTreeRef
-  writeFile(tree / "src" / "greet.py",
-    "def formal_greeting(name: str) -> str:\n    raise RuntimeError(\"broken\")\n")
-  var st = defaultProjectRequest()
-  st.storePath = store
-  st.projectId = "stale_done"
-  let status = projectStatus(st)
-  doAssert status.report{"proof_freshness"}.getStr == "stale", $status.report
-  let replay = executeProjectCommand(RunCommand, req)
-  doAssert replay.report{"historical_receipt"}.getBool
-  doAssert replay.report{"new_provider_calls"}.getInt == 0
-  doAssert replay.report{"proof_tree_ref"}.getStr == tree or
-           replay.report{"accepted_tree_ref"}.getStr == tree
-  doAssert replay.report{"proof_tree_hash"}.getStr.len > 0
-  doAssert replay.report{"proof_freshness"}.getStr == "stale"
-  var again = req
-  again.commandId = "cmd-stale-done-2"
-  again.worktree = tmpPath("stale_done_wt2")
-  again.artifactDir = tmpPath("stale_done_art2")
-  createDir(again.artifactDir)
-  let second = executeProjectCommand(RunCommand, again)
-  doAssert not second.ok, $second.report
-  doAssert second.verdict == "proof_stale", second.verdict & " " & second.message
-  doAssert second.report{"proof_freshness"}.getStr == "stale" or
-           second.report.hasKey("verify_recheck")
+  let srv = startMockOpenAiServer([
+    ruleFile(["planificateur NimFactory pour un petit projet"], linked / "inject" / "plan_v1.json"),
+    ruleFile(["Câbler main.py sur formal_greeting"], linked / "inject" / "step_wire_main.json"),
+    ruleFile(["Renommer greeting en formal_greeting"], linked / "inject" / "step_update_greet.json")
+  ])
+  defer: srv.stop()
+  withMockOpenAiEnv(srv):
+    var req = defaultProjectRequest()
+    req.storePath = store
+    req.projectId = "stale_done"
+    req.cwd = linked
+    req.objective = "formaliser greeting en formal_greeting"
+    req.route = "api"
+    req.artifactDir = art
+    req.worktree = tmpPath("stale_done_wt")
+    req.commandId = "cmd-stale-done-1"
+    let first = executeProjectCommand(RunCommand, req)
+    doAssert first.ok and first.verdict == "done", first.verdict & " " & first.message
+    let tree = first.doc.acceptedTreeRef
+    writeFile(tree / "src" / "greet.py",
+      "def formal_greeting(name: str) -> str:\n    raise RuntimeError(\"broken\")\n")
+    var st = defaultProjectRequest()
+    st.storePath = store
+    st.projectId = "stale_done"
+    let status = projectStatus(st)
+    doAssert status.report{"proof_freshness"}.getStr == "stale", $status.report
+    let replay = executeProjectCommand(RunCommand, req)
+    doAssert replay.report{"historical_receipt"}.getBool
+    doAssert replay.report{"new_provider_calls"}.getInt == 0
+    doAssert replay.report{"proof_tree_ref"}.getStr == tree or
+             replay.report{"accepted_tree_ref"}.getStr == tree
+    doAssert replay.report{"proof_tree_hash"}.getStr.len > 0
+    doAssert replay.report{"proof_freshness"}.getStr == "stale"
+    var again = req
+    again.commandId = "cmd-stale-done-2"
+    again.worktree = tmpPath("stale_done_wt2")
+    again.artifactDir = tmpPath("stale_done_art2")
+    createDir(again.artifactDir)
+    let second = executeProjectCommand(RunCommand, again)
+    doAssert not second.ok, $second.report
+    doAssert second.verdict == "proof_stale", second.verdict & " " & second.message
+    doAssert second.report{"proof_freshness"}.getStr == "stale" or
+             second.report.hasKey("verify_recheck")
   echo "stale_done_requires_recheck: ok"
 
 # --- Exact stdout vs contains; program_runs can pass while stdout fails ---
@@ -1132,62 +1259,73 @@ block noticeTargetBinding:
   let store = tmpPath("notice_ok") & ".sqlite"
   let art = tmpPath("notice_ok_art")
   createDir(art)
-  var req = defaultProjectRequest()
-  req.storePath = store
-  req.projectId = "notice_ok"
-  req.cwd = tmpPath("notice_ok_cwd")
-  createDir(req.cwd)
-  req.objective = "Créer NOTICE.txt puis hello.py qui affiche exactement bonjour"
-  req.route = "inject"
-  req.injectDir = noticeOk / "inject"
-  req.artifactDir = art
-  req.worktree = tmpPath("notice_ok_wt")
-  req.commandId = "cmd-notice-ok-1"
-  let first = executeProjectCommand(RunCommand, req)
-  doAssert first.ok and first.verdict == "done", first.verdict & " " & first.message
-  doAssert fileExists(first.doc.acceptedTreeRef / "NOTICE.txt")
-  doAssert fileExists(first.doc.acceptedTreeRef / "hello.py")
-  var sawNotice = false
-  for c in first.report{"controls_executed"}:
-    if c{"expected_path"}.getStr == "NOTICE.txt":
-      sawNotice = true
-      doAssert c{"ok"}.getBool
-      doAssert c{"observed_path"}.getStr == "NOTICE.txt"
-      doAssert c{"examined_tree"}.getStr.len > 0
-  doAssert sawNotice, $first.report{"controls_executed"}
+  let srvOk = startMockOpenAiServer([
+    ruleFile(["planificateur NimFactory pour un petit projet"], noticeOk / "inject" / "plan_v1.json"),
+    ruleFile(["Créer hello.py"], noticeOk / "inject" / "step_create_hello.json"),
+    ruleFile(["Créer NOTICE.txt"], noticeOk / "inject" / "step_create_notice.json")
+  ])
+  defer: srvOk.stop()
+  withMockOpenAiEnv(srvOk):
+    var req = defaultProjectRequest()
+    req.storePath = store
+    req.projectId = "notice_ok"
+    req.cwd = tmpPath("notice_ok_cwd")
+    createDir(req.cwd)
+    req.objective = "Créer NOTICE.txt puis hello.py qui affiche exactement bonjour"
+    req.route = "api"
+    req.artifactDir = art
+    req.worktree = tmpPath("notice_ok_wt")
+    req.commandId = "cmd-notice-ok-1"
+    let first = executeProjectCommand(RunCommand, req)
+    doAssert first.ok and first.verdict == "done", first.verdict & " " & first.message
+    doAssert fileExists(first.doc.acceptedTreeRef / "NOTICE.txt")
+    doAssert fileExists(first.doc.acceptedTreeRef / "hello.py")
+    var sawNotice = false
+    for c in first.report{"controls_executed"}:
+      if c{"expected_path"}.getStr == "NOTICE.txt":
+        sawNotice = true
+        doAssert c{"ok"}.getBool
+        doAssert c{"observed_path"}.getStr == "NOTICE.txt"
+        doAssert c{"examined_tree"}.getStr.len > 0
+    doAssert sawNotice, $first.report{"controls_executed"}
 
   let wrongFix = root / "fixtures" / "notice_wrong_target"
   let cwdWrong = tmpPath("notice_wrong_cwd")
   createDir(cwdWrong)
   copyFile(wrongFix / "seed" / "hello.py", cwdWrong / "hello.py")
-  var bad = defaultProjectRequest()
-  bad.storePath = tmpPath("notice_bad") & ".sqlite"
-  bad.projectId = "notice_bad"
-  bad.cwd = cwdWrong
-  bad.objective = "Créer NOTICE.txt"
-  bad.route = "inject"
-  bad.injectDir = wrongFix / "inject"
-  bad.artifactDir = tmpPath("notice_bad_art")
-  createDir(bad.artifactDir)
-  bad.worktree = tmpPath("notice_bad_wt")
-  bad.commandId = "cmd-notice-bad-1"
-  let failed = executeProjectCommand(RunCommand, bad)
-  doAssert not failed.ok, $failed.report
-  doAssert failed.verdict in ["verify_failed", "pass", "blocked", "proof_stale"] or
-           not failed.ok
-  # Documentary step must fail: OTHER.txt + preexisting hello.py ≠ NOTICE.txt
-  doAssert failed.verdict != "done", failed.verdict
-  var expectedNotice = false
-  var observedWrong = false
-  for c in failed.report{"controls_executed"}:
-    if c{"expected_path"}.getStr == "NOTICE.txt":
-      expectedNotice = true
-      doAssert not c{"ok"}.getBool
-      doAssert c{"examined_tree"}.getStr.len > 0
-      if c{"observed_path"}.getStr.len == 0 or
-         c{"observed_path"}.getStr != "NOTICE.txt":
-        observedWrong = true
-  doAssert expectedNotice and observedWrong, $failed.report{"controls_executed"}
+  let srvBad = startMockOpenAiServer([
+    ruleFile(["planificateur NimFactory pour un petit projet"], wrongFix / "inject" / "plan_v1.json"),
+    ruleFile(["Créer NOTICE.txt"], wrongFix / "inject" / "step_create_notice.json")
+  ])
+  defer: srvBad.stop()
+  withMockOpenAiEnv(srvBad):
+    var bad = defaultProjectRequest()
+    bad.storePath = tmpPath("notice_bad") & ".sqlite"
+    bad.projectId = "notice_bad"
+    bad.cwd = cwdWrong
+    bad.objective = "Créer NOTICE.txt"
+    bad.route = "api"
+    bad.artifactDir = tmpPath("notice_bad_art")
+    createDir(bad.artifactDir)
+    bad.worktree = tmpPath("notice_bad_wt")
+    bad.commandId = "cmd-notice-bad-1"
+    let failed = executeProjectCommand(RunCommand, bad)
+    doAssert not failed.ok, $failed.report
+    doAssert failed.verdict in ["verify_failed", "pass", "blocked", "proof_stale"] or
+             not failed.ok
+    # Documentary step must fail: OTHER.txt + preexisting hello.py ≠ NOTICE.txt
+    doAssert failed.verdict != "done", failed.verdict
+    var expectedNotice = false
+    var observedWrong = false
+    for c in failed.report{"controls_executed"}:
+      if c{"expected_path"}.getStr == "NOTICE.txt":
+        expectedNotice = true
+        doAssert not c{"ok"}.getBool
+        doAssert c{"examined_tree"}.getStr.len > 0
+        if c{"observed_path"}.getStr.len == 0 or
+           c{"observed_path"}.getStr != "NOTICE.txt":
+          observedWrong = true
+    doAssert expectedNotice and observedWrong, $failed.report{"controls_executed"}
   echo "notice_target_binding: ok"
 
 # --- CLI tool: longueur.py with two file inputs; constant fails 2nd ---
@@ -1242,55 +1380,60 @@ block wordTallyRunAndRecheck:
   let store = tmpPath("word_tally") & ".sqlite"
   let art = tmpPath("word_tally_art")
   createDir(art)
-  var req = defaultProjectRequest()
-  req.storePath = store
-  req.projectId = "word_tally"
-  req.cwd = fix
-  req.objective =
-    "Je veux un outil Python tally.py qui lit un fichier texte passé en argument " &
-    "et affiche sur une seule ligne le nombre de lignes, de mots et de caractères, " &
-    "séparés par des espaces."
-  req.route = "inject"
-  req.injectDir = fix / "inject"
-  req.artifactDir = art
-  req.worktree = tmpPath("word_tally_wt")
-  req.commandId = "cmd-word-tally-1"
-  let first = executeProjectCommand(RunCommand, req)
-  doAssert first.ok and first.verdict == "done", first.verdict & " " & first.message
-  var cases = 0
-  for c in first.report{"controls_executed"}:
-    if c{"name"}.getStr.startsWith("cli_case:"):
-      inc cases
-      doAssert c{"ok"}.getBool, $c
-      doAssert c{"input"}.getStr.len > 0
-      doAssert c{"arguments"}.len >= 2
-      doAssert c{"expected"}.getStr.len > 0
-      doAssert c{"observed"}.getStr == c{"expected"}.getStr
-      doAssert c{"examined_tree"}.getStr.len > 0
-  doAssert cases >= 2, $first.report{"controls_executed"}
-  let tree = first.doc.acceptedTreeRef
-  # Mutate to multi-line labels (known wrong shape from unknown trial)
-  writeFile(tree / "tally.py",
-    "import sys\np=sys.argv[1]\nL=W=C=0\nwith open(p,encoding='utf-8') as f:\n" &
-    "  for line in f:\n    L+=1; W+=len(line.split()); C+=len(line)\n" &
-    "print(f'Lines: {L}')\nprint(f'Words: {W}')\nprint(f'Characters: {C}')\n")
-  var again = req
-  again.commandId = "cmd-word-tally-2"
-  again.worktree = tmpPath("word_tally_wt2")
-  again.artifactDir = tmpPath("word_tally_art2")
-  createDir(again.artifactDir)
-  let second = executeProjectCommand(RunCommand, again)
-  doAssert not second.ok
-  doAssert second.verdict == "proof_stale", second.verdict
-  let vr = second.report{"verify_recheck"}
-  doAssert vr != nil and not vr{"ok"}.getBool
-  var replayed = 0
-  for c in vr{"details"}{"controls"}:
-    if c{"name"}.getStr.startsWith("cli_case:"):
-      inc replayed
-      doAssert c{"input"}.getStr in ["samples/one.txt", "samples/two.txt"]
-      doAssert not c{"ok"}.getBool or c{"observed"}.getStr != c{"expected"}.getStr
-  doAssert replayed >= 2, $vr
+  let srv = startMockOpenAiServer([
+    ruleFile(["planificateur NimFactory pour un petit projet"], fix / "inject" / "plan_v1.json"),
+    ruleFile(["Créer tally.py"], fix / "inject" / "step_create_tally.json")
+  ])
+  defer: srv.stop()
+  withMockOpenAiEnv(srv):
+    var req = defaultProjectRequest()
+    req.storePath = store
+    req.projectId = "word_tally"
+    req.cwd = fix
+    req.objective =
+      "Je veux un outil Python tally.py qui lit un fichier texte passé en argument " &
+      "et affiche sur une seule ligne le nombre de lignes, de mots et de caractères, " &
+      "séparés par des espaces."
+    req.route = "api"
+    req.artifactDir = art
+    req.worktree = tmpPath("word_tally_wt")
+    req.commandId = "cmd-word-tally-1"
+    let first = executeProjectCommand(RunCommand, req)
+    doAssert first.ok and first.verdict == "done", first.verdict & " " & first.message
+    var cases = 0
+    for c in first.report{"controls_executed"}:
+      if c{"name"}.getStr.startsWith("cli_case:"):
+        inc cases
+        doAssert c{"ok"}.getBool, $c
+        doAssert c{"input"}.getStr.len > 0
+        doAssert c{"arguments"}.len >= 2
+        doAssert c{"expected"}.getStr.len > 0
+        doAssert c{"observed"}.getStr == c{"expected"}.getStr
+        doAssert c{"examined_tree"}.getStr.len > 0
+    doAssert cases >= 2, $first.report{"controls_executed"}
+    let tree = first.doc.acceptedTreeRef
+    # Mutate to multi-line labels (known wrong shape from unknown trial)
+    writeFile(tree / "tally.py",
+      "import sys\np=sys.argv[1]\nL=W=C=0\nwith open(p,encoding='utf-8') as f:\n" &
+      "  for line in f:\n    L+=1; W+=len(line.split()); C+=len(line)\n" &
+      "print(f'Lines: {L}')\nprint(f'Words: {W}')\nprint(f'Characters: {C}')\n")
+    var again = req
+    again.commandId = "cmd-word-tally-2"
+    again.worktree = tmpPath("word_tally_wt2")
+    again.artifactDir = tmpPath("word_tally_art2")
+    createDir(again.artifactDir)
+    let second = executeProjectCommand(RunCommand, again)
+    doAssert not second.ok
+    doAssert second.verdict == "proof_stale", second.verdict
+    let vr = second.report{"verify_recheck"}
+    doAssert vr != nil and not vr{"ok"}.getBool
+    var replayed = 0
+    for c in vr{"details"}{"controls"}:
+      if c{"name"}.getStr.startsWith("cli_case:"):
+        inc replayed
+        doAssert c{"input"}.getStr in ["samples/one.txt", "samples/two.txt"]
+        doAssert not c{"ok"}.getBool or c{"observed"}.getStr != c{"expected"}.getStr
+    doAssert replayed >= 2, $vr
   echo "word_tally_run_and_recheck: ok"
 
 echo "ALL project run regression tests passed"

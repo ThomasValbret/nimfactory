@@ -174,6 +174,9 @@ proc persistState(l: FileBudgetLedger) =
       "budget state persist failed: " & e.msg, phase = "budget", retryable = true)
 
 proc validateNonNegativeAmount*(label, amount: string) =
+  if amount.len == 0 or amount != amount.strip():
+    raise newFactoryError(fecValidationFailed,
+      label & " must be a non-empty unpadded non-negative integer", phase = "budget")
   let v = parseBigIntStr(amount)
   if v < 0:
     raise newFactoryError(fecValidationFailed, label & " must be non-negative",
@@ -196,7 +199,15 @@ proc readScope(l: FileBudgetLedger; scopePath: string): ScopeRow =
   l.scopes[scopePath]
 
 proc wouldExceed(ceiling, reserved, spent, delta: int64): bool =
-  delta < 0 or ceiling < reserved + spent + delta
+  if delta < 0 or reserved < 0 or spent < 0 or ceiling < 0:
+    return true
+  if delta > ceiling:
+    return true
+  if reserved > ceiling - delta:
+    return true
+  if spent > ceiling - delta - reserved:
+    return true
+  false
 
 proc cloneScopes(t: Table[string, ScopeRow]): Table[string, ScopeRow] =
   result = initTable[string, ScopeRow]()
@@ -230,9 +241,15 @@ proc bumpReleased(l: FileBudgetLedger; scopePath: string;
 proc applySpend(l: FileBudgetLedger; scopePath: string;
                 reservedMax, actual: int64; maxSends: int) =
   var row = l.scopes[scopePath]
-  row.reservedMicroUsd = $(parseBigIntStr(row.reservedMicroUsd) - reservedMax)
-  row.spentMicroUsd = $(parseBigIntStr(row.spentMicroUsd) + actual)
-  row.sendsReserved -= maxSends
+  let reserved = parseBigIntStr(row.reservedMicroUsd)
+  let spent = parseBigIntStr(row.spentMicroUsd)
+  if actual < 0 or actual > high(int64) - spent:
+    raise newFactoryError(fecBudgetExhausted,
+      "budget spent overflow at " & scopePath, phase = "budget", refs = @[scopePath])
+  let newReserved = if reserved >= reservedMax: reserved - reservedMax else: 0'i64
+  row.reservedMicroUsd = $newReserved
+  row.spentMicroUsd = $(spent + actual)
+  row.sendsReserved = max(0, row.sendsReserved - maxSends)
   row.sendsSpent += maxSends
   l.scopes[scopePath] = row
 
@@ -580,13 +597,19 @@ method settle*(l: FileBudgetLedger; reservationId: string; usage: JsonNode) =
   let (actualStr, ok) = effectiveCostMicroUsd(u)
   var actual = reservedMax
   if ok:
+    validateNonNegativeAmount("cost_microusd", actualStr)
     actual = parseBigIntStr(actualStr)
-    validateNonNegativeAmount("cost_microusd", $actual)
   elif u.accountingKind == "estimated":
     actual = reservedMax
   else:
     raise newFactoryError(fecValidationFailed,
       "usage missing cost_microusd; absent counter is not zero", phase = "budget")
+  for sp in chain:
+    let row = readScope(l, sp)
+    let spent = parseBigIntStr(row.spentMicroUsd)
+    if actual < 0 or actual > high(int64) - spent:
+      raise newFactoryError(fecBudgetExhausted,
+        "budget spent overflow at " & sp, phase = "budget", refs = @[sp])
   let scopesBefore = cloneScopes(l.scopes)
   let reservationsBefore = cloneReservations(l.reservations)
   let settlesBefore = cloneSettles(l.settles)

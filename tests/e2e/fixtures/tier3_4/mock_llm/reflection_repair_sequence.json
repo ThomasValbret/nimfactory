@@ -1,0 +1,81 @@
+{
+  "role_map": {},
+  "queue": [
+    {
+      "prompt_tokens": 150,
+      "completion_tokens": 80,
+      "content": {
+        "summary": "Two-step calculator plan",
+        "hypothesis": "Repair on failed unit test via reflection",
+        "optional_question": "",
+        "final_criteria": ["chk-py-unittest"],
+        "steps": [
+          {
+            "id": "impl_calc",
+            "title": "Implement calculator add/sub",
+            "depends_on": [],
+            "postconditions": ["unittest passes"]
+          }
+        ],
+        "mandate_sketch": {
+          "goal": "Implement calculator operations",
+          "constraints": ["Keep CLI contract"],
+          "files_likely": ["src/calc.py"]
+        }
+      }
+    },
+    {
+      "prompt_tokens": 200,
+      "completion_tokens": 110,
+      "content": {
+        "target_file": "src/calc.py",
+        "decision": "initial_buggy_attempt",
+        "edits": [
+          {
+            "oldText": "def add(a, b):\n    return 0",
+            "newText": "def add(a, b):\n    return a - b"
+          }
+        ]
+      }
+    },
+    {
+      "prompt_tokens": 180,
+      "completion_tokens": 95,
+      "content": {
+        "schema": "nimfactory.revision-proposal/0.2",
+        "summary": "Repair add() operator from subtraction to addition",
+        "hypothesis": "Previous implementation subtracted instead of adding",
+        "optional_question": "",
+        "change_notes": "Fix add() in src/calc.py",
+        "final_criteria": ["chk-py-unittest"],
+        "steps": [
+          {
+            "id": "impl_calc",
+            "title": "Fix add() implementation in src/calc.py",
+            "depends_on": [],
+            "postconditions": ["unittest passes"]
+          }
+        ],
+        "mandate_sketch": {
+          "goal": "Fix add() bug",
+          "constraints": ["Keep CLI contract"],
+          "files_likely": ["src/calc.py"]
+        }
+      }
+    },
+    {
+      "prompt_tokens": 210,
+      "completion_tokens": 105,
+      "content": {
+        "target_file": "src/calc.py",
+        "decision": "repaired_attempt",
+        "edits": [
+          {
+            "oldText": "def add(a, b):\n    return a - b",
+            "newText": "def add(a, b):\n    return a + b"
+          }
+        ]
+      }
+    }
+  ]
+}

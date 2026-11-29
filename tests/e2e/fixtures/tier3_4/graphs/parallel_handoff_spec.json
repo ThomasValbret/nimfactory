@@ -1,0 +1,24 @@
+{
+  "schema": "nimfactory.parallel-handoff/0.1",
+  "suite_id": "industrial_order_suite",
+  "workflows": [
+    {
+      "project_id": "wf_schema_ingest",
+      "depends_on": [],
+      "steps": ["schema_init", "ingest_parser"],
+      "artifact_contract": "contracts/order_schema.json"
+    },
+    {
+      "project_id": "wf_pricing_engine",
+      "depends_on": ["wf_schema_ingest"],
+      "steps": ["tax_rules", "invoice_builder"],
+      "artifact_contract": "contracts/pricing_summary.json"
+    },
+    {
+      "project_id": "wf_gateway_cli",
+      "depends_on": ["wf_schema_ingest", "wf_pricing_engine"],
+      "steps": ["gateway_cli", "integration_verify"],
+      "artifact_contract": "contracts/gateway_report.json"
+    }
+  ]
+}

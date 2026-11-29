@@ -1,0 +1,85 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "nimfactory.seed/0.2",
+  "title": "Seed",
+  "type": "object",
+  "required": ["schema", "seed_id", "fragments", "binding", "receipt"],
+  "properties": {
+    "schema": { "const": "nimfactory.seed/0.2" },
+    "seed_id": { "type": "string", "minLength": 1 },
+    "fragments": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "fragment_id",
+          "kind",
+          "derivation",
+          "covers_requirements",
+          "required",
+          "est_tokens"
+        ],
+        "properties": {
+          "fragment_id": { "type": "string", "minLength": 1 },
+          "kind": {
+            "type": "string",
+            "enum": ["instruction", "task", "memory", "evidence", "tool_guidance"]
+          },
+          "content_ref": { "type": "string" },
+          "content": { "type": "string" },
+          "derivation": { "type": "string", "minLength": 1 },
+          "covers_requirements": {
+            "type": "array",
+            "items": { "type": "string", "minLength": 1 }
+          },
+          "required": { "type": "boolean" },
+          "est_tokens": { "type": "integer", "minimum": 0 }
+        },
+        "additionalProperties": false
+      }
+    },
+    "binding": {
+      "type": "object",
+      "properties": {
+        "provider": { "type": "string" },
+        "model": { "type": "string" },
+        "base_url": { "type": "string" },
+        "temperature": { "type": "number", "minimum": 0 },
+        "max_tokens": { "type": "integer", "minimum": 0 }
+      },
+      "additionalProperties": false
+    },
+    "receipt": {
+      "type": "object",
+      "required": ["included", "omitted", "token_accounting", "budget_scope"],
+      "properties": {
+        "included": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+        "omitted": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["fragment_id", "reason"],
+            "properties": {
+              "fragment_id": { "type": "string", "minLength": 1 },
+              "reason": { "type": "string", "minLength": 1 }
+            },
+            "additionalProperties": false
+          }
+        },
+        "token_accounting": {
+          "type": "object",
+          "required": ["mode", "input_tokens", "margin"],
+          "properties": {
+            "mode": { "type": "string", "enum": ["measured", "estimated"] },
+            "input_tokens": { "type": "integer", "minimum": 0 },
+            "margin": { "type": "integer", "minimum": 0 }
+          },
+          "additionalProperties": false
+        },
+        "budget_scope": { "type": "string", "minLength": 1 }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false
+}

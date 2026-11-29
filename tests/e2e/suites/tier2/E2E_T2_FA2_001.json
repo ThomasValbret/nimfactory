@@ -1,0 +1,45 @@
+{
+  "schema": "nimfactory.e2e-case/0.1",
+  "id": "E2E-T2-FA2-001",
+  "tier": 2,
+  "feature_area": "E2E-FA2",
+  "covered_features": ["F-06", "F-08"],
+  "title": "CLI validate rejects dependency cycle and missing required input port with exit 2",
+  "mode": "requires_binary",
+  "requires_toolchains": [],
+  "runner_kind": "declarative_cli",
+  "timeout_sec": 30,
+  "entrypoint": "nimfactory_cli",
+  "steps": [
+    {
+      "kind": "cli",
+      "args": ["validate", "--graph", "{repo_root}/tests/e2e/fixtures/tier1_2/graphs/bad_cycle.json"],
+      "env": {},
+      "use_mock_llm": false,
+      "expected": {
+        "exit_code": 2,
+        "stdout_ndjson": true,
+        "json_assertions": [
+          {"path": "command", "equals": "validate"},
+          {"path": "status", "equals": "failed"},
+          {"path": "diagnostics.0.code", "equals": "dependency_cycle"}
+        ]
+      }
+    },
+    {
+      "kind": "cli",
+      "args": ["validate", "--graph", "{repo_root}/tests/e2e/fixtures/tier1_2/graphs/bad_missing_port.json"],
+      "env": {},
+      "use_mock_llm": false
+    }
+  ],
+  "expected": {
+    "exit_code": 2,
+    "stdout_ndjson": true,
+    "json_assertions": [
+      {"path": "status", "equals": "failed"},
+      {"path": "diagnostics.0.code", "equals": "missing_required_input"}
+    ],
+    "stderr_absent": ["SIGSEGV", "Traceback"]
+  }
+}

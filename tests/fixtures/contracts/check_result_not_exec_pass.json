@@ -1,0 +1,11 @@
+{
+  "schema": "nimfactory.check-result/0.2",
+  "check_id": "chk-skipped",
+  "kind": "command",
+  "status": "not_executed",
+  "outcome": "pass",
+  "tree_ref": "tree-sha256-abcdef0123456789",
+  "observation": "",
+  "exit_code": 0,
+  "ran_at": 1732809600000
+}

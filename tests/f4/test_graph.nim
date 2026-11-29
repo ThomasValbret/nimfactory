@@ -1,4 +1,4 @@
-import std/[json, strutils]
+import std/[json, strutils, os]
 import nimfactory/contracts/[result, errors]
 import nimfactory/graph/[graph, registry, validator, codec]
 
@@ -242,5 +242,42 @@ block roundtrip:
   let again = graphFromJson(graphToJson(spec))
   doAssert again.graphId == spec.graphId
   doAssert again.nodes.len == spec.nodes.len
+
+block rejectUnfedRequiredPorts:
+  let g = parseFile(getCurrentDir() / "tests/fixtures/qualification/a1/f4_isolated_seed_node.json")
+  let r = validateGraphSpec(reg(), graphFromJson(g))
+  expectFail(r, $fecMissingRequiredInput)
+
+block rejectParasiticCycleBesideValidLoop:
+  let g = parseFile(getCurrentDir() / "tests/fixtures/qualification/a1/f4_parasitic_cycle.json")
+  let r = validateGraphSpec(reg(), graphFromJson(g))
+  expectFail(r, $fecDependencyCycle)
+
+block rejectResidualCycleBypassingLoop:
+  ## A1-R3: cycle a <-> b inside loop SCC bypassing loop controller.
+  let g = graphFromJson(%*{
+    "schema": GraphSchema,
+    "graph_id": "bypass-loop",
+    "version": 1,
+    "nodes": [
+      {"id": "loop", "kind": "loop"},
+      {"id": "a", "kind": "sequence"},
+      {"id": "b", "handler": "noop.passthrough@0.1"}
+    ],
+    "entrypoints": [{"input": "start", "to": "loop.in"}],
+    "edges": [
+      {"from": "loop.body", "to": "a.in"},
+      {"from": "a.out", "to": "b.in"},
+      {"from": "b.out", "to": "a.next"},
+      {"from": "b.out", "to": "loop.in"}
+    ],
+    "outputs": {"done": "loop.done"},
+    "loop_specs": [{
+      "loop_node_id": "loop",
+      "exit": {"max_iterations": 3, "on_limit": "limit_reached"}
+    }]
+  })
+  let r = validateGraphSpec(reg(), g)
+  expectFail(r, "cycle")
 
 echo "test_graph: ok"

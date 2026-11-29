@@ -1,0 +1,33 @@
+{
+  "schema": "nimfactory.e2e-case/0.1",
+  "id": "E2E-T1-FA2-001",
+  "tier": 1,
+  "feature_area": "E2E-FA2",
+  "covered_features": ["F-03", "F-08"],
+  "title": "CLI validate emits valid NDJSON and exit 0",
+  "mode": "requires_binary",
+  "requires_toolchains": [],
+  "runner_kind": "declarative_cli",
+  "timeout_sec": 30,
+  "entrypoint": "nimfactory_cli",
+  "steps": [
+    {
+      "kind": "cli",
+      "args": ["validate", "--graph", "{repo_root}/recipes/m1_diamond.json"],
+      "env": {},
+      "use_mock_llm": false
+    }
+  ],
+  "expected": {
+    "exit_code": 0,
+    "stdout_ndjson": true,
+    "json_assertions": [
+      {"path": "command", "equals": "validate"},
+      {"path": "status", "equals": "ok"},
+      {"path": "error", "equals": ""}
+    ],
+    "stderr_absent": ["SIGSEGV", "Traceback"],
+    "files_exist": [],
+    "telemetry_present": false
+  }
+}

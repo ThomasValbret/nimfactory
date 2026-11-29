@@ -372,4 +372,141 @@ block nestedSubtasksShareParent:
   doAssert raised
   l.closeFileBudgetLedger()
 
+block lexicalAliasShareAuthority:
+  ## A1-R1: open both handles before first reservation; `./` alias shares authority.
+  let base = getCurrentDir() / "build" / "f14-tmp" /
+             ("lex-" & $getCurrentProcessId() & "-" & $rand(1_000_000_000))
+  if dirExists(base): removeDir(base)
+  createDir(base)
+  let p1 = base / "alias-budget"
+  let p2 = base & "/./alias-budget"
+  let l1 = openFileBudgetLedger(p1)
+  let l2 = openFileBudgetLedger(p2)
+  doAssert cast[pointer](l1) == cast[pointer](l2)
+  l1.defineScope("run", "100", 10)
+  discard l1.reserve("run", "b1", 1, "70")
+  var raised = false
+  try:
+    discard l2.reserve("run", "b2", 1, "70")
+  except FactoryError as e:
+    raised = true
+    doAssert e.code == fecBudgetExhausted
+  doAssert raised
+  l1.closeFileBudgetLedger()
+  l2.closeFileBudgetLedger()
+
+block rejectEmptyAndMalformedAmounts:
+  let db = tempDb("empty-amt")
+  let l = openFileBudgetLedger(db)
+  for badCeiling in ["", "   ", "abc", "12.5", " 10"]:
+    var raised = false
+    try:
+      l.defineScope("bad", badCeiling, 1)
+    except FactoryError as e:
+      raised = true
+      doAssert e.code == fecValidationFailed
+    doAssert raised, "expected fecValidationFailed for ceiling: " & badCeiling
+  l.defineScope("leaf", "100", 5)
+  for badAmt in ["", "  ", "xyz", "10 "]:
+    var raised = false
+    try:
+      discard l.reserve("leaf", "att-bad-" & badAmt, 1, badAmt)
+    except FactoryError as e:
+      raised = true
+      doAssert e.code == fecValidationFailed
+    doAssert raised, "expected fecValidationFailed for reserve amount: " & badAmt
+  l.closeFileBudgetLedger()
+
+block rejectEmptyCostInSettle:
+  let db = tempDb("empty-settle")
+  let l = openFileBudgetLedger(db)
+  l.defineScope("leaf", "1000", 5)
+  let r = l.reserve("leaf", "att-empty-cost", 1, "200")
+  var raised = false
+  try:
+    l.settle(r["reservation_id"].getStr, %*{
+      "accounting_kind": "reported",
+      "cost_microusd": ""
+    })
+  except FactoryError as e:
+    raised = true
+    doAssert e.code == fecValidationFailed
+  doAssert raised
+  var reserved = 0'i64
+  var spent = 0'i64
+  for s in l.snapshot()["scopes"]:
+    if s["scope"].getStr == "leaf":
+      reserved = parseBigIntStr(s["reserved_microusd"].getStr)
+      spent = parseBigIntStr(s["spent_microusd"].getStr)
+  doAssert reserved == 200
+  doAssert spent == 0
+  l.closeFileBudgetLedger()
+
+block overflowSafeCeilingCheck:
+  let db = tempDb("overflow-safe")
+  let l = openFileBudgetLedger(db)
+  let maxI64 = $high(int64)
+  l.defineScope("huge", maxI64, 5)
+  discard l.reserve("huge", "att-big-1", 1, $(high(int64) - 10))
+  var raised = false
+  try:
+    discard l.reserve("huge", "att-big-2", 1, "20")
+  except FactoryError as e:
+    raised = true
+    doAssert e.code == fecBudgetExhausted
+  doAssert raised
+  l.closeFileBudgetLedger()
+
+block bug5SettleOverflowAndJFloatRejection:
+  # Bug 5a: settle where spent + actual > high(int64) MUST raise FactoryError cleanly (no OverflowDefect)
+  let db = tempDb("settle-overflow")
+  let l = openFileBudgetLedger(db)
+  let maxI64 = $high(int64)
+  l.defineScope("r", maxI64, 10)
+  discard l.reserve("r", "att-s1", 1, "100")
+  l.settle("rsv-att-s1", %*{"accounting_kind": "reported", "cost_microusd": "100"})
+  discard l.reserve("r", "att-s2", 1, "500")
+  var overflowErr = false
+  try:
+    l.settle("rsv-att-s2", %*{"accounting_kind": "reported", "cost_microusd": maxI64})
+  except FactoryError as e:
+    overflowErr = true
+    doAssert e.code == fecBudgetExhausted
+  doAssert overflowErr, "settle with spent + actual > high(int64) must raise FactoryError"
+
+  # Bug 5b: settle MUST reject non-int/non-string cost_microusd & provider_cost_microusd (e.g. JFloat 12.5, JBool)
+  # even under accounting_kind == "estimated"
+  for badUsage in [
+    %*{"accounting_kind": "estimated", "cost_microusd": 12.5},
+    %*{"accounting_kind": "estimated", "provider_cost_microusd": 12.5},
+    %*{"accounting_kind": "estimated", "cost_microusd": true},
+    %*{"accounting_kind": "reported", "cost_microusd": 9.99}
+  ]:
+    var floatRejected = false
+    try:
+      l.settle("rsv-att-s2", badUsage)
+    except FactoryError as e:
+      floatRejected = true
+      doAssert e.code == fecValidationFailed
+    doAssert floatRejected, "settle must reject non-integer cost field: " & $badUsage
+  l.closeFileBudgetLedger()
+
+  # Bug 5c: MemoryBudgetLedger parity (high(int64) overflow & JFloat rejection)
+  let ml = newMemoryBudgetLedger(high(int64))
+  discard ml.reserve("r", "m1", 1, "100")
+  var memOverflow = false
+  try:
+    discard ml.reserve("r", "m2", 1, maxI64)
+  except FactoryError as e:
+    memOverflow = true
+    doAssert e.code == fecBudgetExhausted
+  doAssert memOverflow
+  var memFloatRejected = false
+  try:
+    ml.settle("rsv-m1", %*{"accounting_kind": "estimated", "cost_microusd": 12.5})
+  except FactoryError as e:
+    memFloatRejected = true
+    doAssert e.code == fecValidationFailed
+  doAssert memFloatRejected
+
 echo "test_budget: ok"

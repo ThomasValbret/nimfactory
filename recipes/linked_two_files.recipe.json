@@ -1,0 +1,60 @@
+{
+  "schema": "nimfactory.recipe/0.2",
+  "recipe_id": "linked_two_files",
+  "detect": {
+    "files": [
+      "src/main.py",
+      "src/greet.py"
+    ],
+    "language": "python"
+  },
+  "scaffold": null,
+  "build": [
+    "python3",
+    "-m",
+    "py_compile",
+    "src/main.py",
+    "src/greet.py"
+  ],
+  "run": [
+    "python3",
+    "src/main.py"
+  ],
+  "checks": [
+    {
+      "schema": "nimfactory.check-spec/0.2",
+      "check_id": "file_exists",
+      "kind": "structural",
+      "cmd": [],
+      "oracle_ref": "",
+      "structural_rule": "file_exists:src/main.py",
+      "expect": {
+        "expected_artifacts": [
+          "src/main.py",
+          "src/greet.py"
+        ],
+        "custom_rule": "file_exists:src/main.py"
+      },
+      "mandatory": true,
+      "timeout_ms": 5000
+    },
+    {
+      "schema": "nimfactory.check-spec/0.2",
+      "check_id": "program_runs",
+      "kind": "command",
+      "cmd": [
+        "python3",
+        "src/main.py"
+      ],
+      "oracle_ref": "",
+      "structural_rule": "",
+      "expect": {
+        "has_exit_code": true,
+        "exit_code": 0
+      },
+      "mandatory": true,
+      "timeout_ms": 10000
+    }
+  ],
+  "env": {}
+}

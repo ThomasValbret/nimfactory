@@ -1,0 +1,10 @@
+{
+  "schema": "nimfactory.command-envelope/0.2",
+  "command_id": "cmd-revise-001",
+  "kind": "revise_plan",
+  "project_id": "proj-alpha",
+  "expected_plan_version": 1,
+  "payload": {
+    "refinement": "Add CSV export to stdout"
+  }
+}

@@ -1,9 +1,11 @@
 ## Local directory ArtifactStore: content-addressed blobs + atomic manifest publish.
 
-import std/[os, json, strutils, times, random]
+import std/[os, json, strutils, times, random, atomics]
 import ../contracts/[ids, ports, errors]
 import ./types
 import ./sha256
+
+var gStageSeq: Atomic[int64]
 
 const
   HashAlg* = "sha256"
@@ -110,11 +112,22 @@ proc writeObjectAtomic(s: DirectoryArtifactStore; hash, data: string): string =
   let finalAbs = s.objectAbsPath(rel)
   if fileExists(finalAbs):
     return rel
-  let stageAbs = stagingPath(s.root, hash)
+  let seqId = gStageSeq.fetchAdd(1)
+  let stageAbs = stagingPath(s.root, hash) & "." & $getCurrentProcessId() & "-" & $seqId & "-" & $rand(1_000_000)
   ensureDir(stageAbs)
   writeFile(stageAbs, data)
   ensureDir(finalAbs)
-  moveFile(stageAbs, finalAbs)
+  if not fileExists(finalAbs):
+    try:
+      moveFile(stageAbs, finalAbs)
+    except OSError, IOError:
+      if not fileExists(finalAbs):
+        try: removeFile(stageAbs)
+        except OSError: discard
+        raise
+  if fileExists(stageAbs):
+    try: removeFile(stageAbs)
+    except OSError: discard
   rel
 
 proc loadObjectBytes(s: DirectoryArtifactStore; rel: string): string =

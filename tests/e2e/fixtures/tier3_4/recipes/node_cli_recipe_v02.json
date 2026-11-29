@@ -1,0 +1,26 @@
+{
+  "schema": "nimfactory.recipe/0.2",
+  "recipe_id": "stack.node.cli",
+  "detect": {
+    "files": ["package.json", "src/index.mjs"],
+    "language": "javascript"
+  },
+  "scaffold": null,
+  "build": ["node", "--check", "src/index.mjs"],
+  "run": ["node", "src/index.mjs"],
+  "checks": [
+    {
+      "schema": "nimfactory.check-spec/0.2",
+      "check_id": "chk-node-test",
+      "kind": "command",
+      "cmd": ["node", "--test", "tests/index.test.mjs"],
+      "expect": {
+        "has_exit_code": true,
+        "exit_code": 0
+      },
+      "mandatory": true,
+      "timeout_ms": 20000
+    }
+  ],
+  "env": {}
+}

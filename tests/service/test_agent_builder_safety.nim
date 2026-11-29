@@ -1,0 +1,279 @@
+## AgentBuilderPort safety & BudgetLedger lifecycle tests:
+## 1. Zero direct registry.callTool / .callTool( anywhere in src/nimfactory/
+## 2. HostServices.confirm fail-closed when nil, deny blocks tool, allow permits tool
+## 3. Idempotent confirmation by (commandId, toolName)
+## 4. BudgetLedger reserve -> settle, reserve -> releaseBeforeSend, reserve -> markUnknown, ceiling block
+
+import std/[json, os, strutils]
+import nimagent
+import nimfactory/contracts/[ids, context, ports]
+import nimfactory/budget/file_ledger
+import nimfactory/adapters/nimagent
+
+type
+  ScriptedBroker = ref object of BrokerPort
+    replies: seq[BrokerResponse]
+    calls*: int
+    prompts*: seq[string]
+
+method invoke*(b: ScriptedBroker; req: BrokerRequest): BrokerResponse =
+  inc b.calls
+  b.prompts.add(req.userPrompt)
+  let idx = min(b.calls - 1, b.replies.high)
+  b.replies[idx]
+
+proc makeSpec(scope: string; model = "gpt-4o-mini"): AgentSpec =
+  AgentSpec(
+    roleId: roleId("implementer"),
+    binding: ModelBinding(
+      provider: "openai",
+      model: model,
+      baseUrl: "http://127.0.0.1:0",
+      temperature: 0.0,
+      maxTokens: 256
+    ),
+    tools: @[toolRef("write_note")],
+    mandate: mandateRef("m-safety-1"),
+    budgetScope: scope,
+    limits: RunLimits(maxSteps: 4, maxTokens: 256, timeoutMs: 5000),
+    context: PrepOrder(
+      schema: PrepOrderSchema,
+      stage: "step",
+      purpose: "test",
+      maxInputTokens: 2048,
+      outputReserveTokens: 256
+    )
+  )
+
+proc buildWriteNoteTool(execCounter: ptr int): Tool =
+  Tool(
+    name: "write_note",
+    description: "Write a protected note (requires confirmation)",
+    schema: %*{
+      "type": "object",
+      "properties": {
+        "command_id": {"type": "string"},
+        "note": {"type": "string"}
+      },
+      "required": ["command_id", "note"]
+    },
+    securityLevel: secAlways,
+    permissions: defaultWritePermissions(),
+    action: proc(args: JsonNode): Future[string] {.async.} =
+      inc execCounter[]
+      return "wrote:" & args{"note"}.getStr("")
+  )
+
+proc tmpLedgerPath(tag: string): string =
+  getTempDir() / ("nf_agent_safety_" & tag & "_" & $getCurrentProcessId())
+
+# 1. Static architecture guard: never bypass NimAgent's execution loop via direct .callTool(
+block staticZeroDirectCallTool:
+  let root = currentSourcePath().parentDir.parentDir.parentDir / "src" / "nimfactory"
+  var violations: seq[string] = @[]
+  for path in walkDirRec(root):
+    if not path.endsWith(".nim"):
+      continue
+    let raw = readFile(path)
+    if ".callTool(" in raw or "registry.callTool" in raw:
+      violations.add(path)
+  doAssert violations.len == 0,
+    "Direct ToolRegistry.callTool calls found in src/nimfactory/: " & violations.join(", ")
+  echo "static_zero_direct_callTool: ok"
+
+# 2. HostServices.confirm fail-closed when nil
+block confirmNilFailClosed:
+  var execCount = 0
+  let broker = ScriptedBroker(replies: @[
+    BrokerResponse(
+      ok: true, available: true, route: "api", model: "gpt-4o-mini",
+      rawText: """{"content":"","tool_calls":[{"id":"c1","name":"write_note","arguments":{"command_id":"cmd-nil-1","note":"alpha"}}]}""",
+      status: "ok", promptTokens: 40, completionTokens: 15, usageReported: true,
+      costKnown: true, costMicroUsd: "15", accountingKind: "reported"
+    ),
+    BrokerResponse(
+      ok: true, available: true, route: "api", model: "gpt-4o-mini",
+      rawText: "finished_without_tool", status: "ok",
+      promptTokens: 50, completionTokens: 10, usageReported: true,
+      costKnown: true, costMicroUsd: "14", accountingKind: "reported"
+    )
+  ])
+  let builder = newNimagentAgentBuilder(broker = broker)
+  builder.registerTool(buildWriteNoteTool(addr execCount))
+  let host = HostServices(confirm: nil)
+  let handle = builder.buildAgent(makeSpec("default"), host)
+  let res = handle.run(seedFromPrompt("Run protected tool"))
+  doAssert res.ok
+  doAssert execCount == 0, "Tool must NOT execute when HostServices.confirm is nil; count=" & $execCount
+  doAssert broker.calls == 2
+  let directDec = builder.evaluateToolConfirmation(
+    host, "m1", "s1", "cmd-nil-direct", "write_note", %*{"note": "x"})
+  doAssert not directDec.approved
+  doAssert directDec.reason == "confirm_handler_missing"
+  echo "confirm_nil_fail_closed: ok"
+
+# 3. HostServices.confirm deny blocks tool; allow permits tool; idempotent by (commandId, toolName)
+block confirmDenyAllowAndIdempotent:
+  var denyExec = 0
+  var denyPrompts = 0
+  let denyBroker = ScriptedBroker(replies: @[
+    BrokerResponse(
+      ok: true, available: true, route: "api", model: "gpt-4o-mini",
+      rawText: """{"content":"","tool_calls":[{"id":"c1","name":"write_note","arguments":{"command_id":"cmd-deny-1","note":"beta"}}]}""",
+      status: "ok", promptTokens: 30, completionTokens: 10, usageReported: true,
+      costKnown: true, costMicroUsd: "11", accountingKind: "reported"
+    ),
+    BrokerResponse(
+      ok: true, available: true, route: "api", model: "gpt-4o-mini",
+      rawText: "tool_was_denied", status: "ok",
+      promptTokens: 35, completionTokens: 8, usageReported: true,
+      costKnown: true, costMicroUsd: "10", accountingKind: "reported"
+    )
+  ])
+  let denyBuilder = newNimagentAgentBuilder(broker = denyBroker)
+  denyBuilder.registerTool(buildWriteNoteTool(addr denyExec))
+  let denyHost = HostServices(
+    confirm: proc(req: ConfirmRequest): ConfirmDecision =
+      inc denyPrompts
+      ConfirmDecision(approved: false, commandId: req.commandId, reason: "human_denied")
+  )
+  let denyHandle = denyBuilder.buildAgent(makeSpec("default"), denyHost)
+  let denyRes = denyHandle.run(seedFromPrompt("Attempt denied write"))
+  doAssert denyRes.ok
+  doAssert denyPrompts == 1
+  doAssert denyExec == 0, "Denied tool executed unexpectedly"
+
+  var allowExec = 0
+  var allowPrompts = 0
+  let allowBroker = ScriptedBroker(replies: @[
+    BrokerResponse(
+      ok: true, available: true, route: "api", model: "gpt-4o-mini",
+      rawText: """{"content":"","tool_calls":[{"id":"c1","name":"write_note","arguments":{"command_id":"cmd-allow-1","note":"gamma"}}]}""",
+      status: "ok", promptTokens: 40, completionTokens: 12, usageReported: true,
+      costKnown: true, costMicroUsd: "13", accountingKind: "reported"
+    ),
+    BrokerResponse(
+      ok: true, available: true, route: "api", model: "gpt-4o-mini",
+      rawText: "tool_executed_ok", status: "ok",
+      promptTokens: 45, completionTokens: 10, usageReported: true,
+      costKnown: true, costMicroUsd: "13", accountingKind: "reported"
+    )
+  ])
+  let allowBuilder = newNimagentAgentBuilder(broker = allowBroker)
+  allowBuilder.registerTool(buildWriteNoteTool(addr allowExec))
+  let allowHost = HostServices(
+    confirm: proc(req: ConfirmRequest): ConfirmDecision =
+      inc allowPrompts
+      ConfirmDecision(approved: true, commandId: req.commandId, reason: "approved_by_pilot")
+  )
+  let allowHandle = allowBuilder.buildAgent(makeSpec("default"), allowHost)
+  let allowRes = allowHandle.run(seedFromPrompt("Run approved write"))
+  doAssert allowRes.ok
+  doAssert allowExec == 1
+  doAssert allowPrompts == 1
+
+  # Repeat same (commandId, toolName) -> cached idempotently without re-prompting
+  let rep = allowBuilder.evaluateToolConfirmation(
+    allowHost, "m1", "s1", "cmd-allow-1", "write_note", %*{"command_id": "cmd-allow-1", "note": "gamma"})
+  doAssert rep.approved
+  doAssert allowPrompts == 1, "Idempotent confirmation key re-prompted unexpectedly"
+
+  # Different commandId -> prompts again
+  let fresh = allowBuilder.evaluateToolConfirmation(
+    allowHost, "m1", "s1", "cmd-allow-2", "write_note", %*{"command_id": "cmd-allow-2", "note": "delta"})
+  doAssert fresh.approved
+  doAssert allowPrompts == 2
+  echo "confirm_deny_allow_idempotent: ok"
+
+# 4. BudgetLedger reserve -> settle, reserve -> releaseBeforeSend, reserve -> markUnknown, ceiling block
+block budgetLedgerLifecycle:
+  # 4a. reserve -> settle
+  let lpSettle = tmpLedgerPath("settle")
+  defer:
+    if dirExists(lpSettle): removeDir(lpSettle)
+    if dirExists(lpSettle & ".ledger"): removeDir(lpSettle & ".ledger")
+  let l1 = openFileBudgetLedger(lpSettle)
+  defer: closeFileBudgetLedger(l1)
+  l1.defineScope("default", "100000", 5)
+
+  let bOk = ScriptedBroker(replies: @[
+    BrokerResponse(
+      ok: true, available: true, route: "api", model: "gpt-4o-mini",
+      rawText: "settled reply", status: "ok",
+      promptTokens: 1000, completionTokens: 2000, usageReported: true,
+      costKnown: true, costMicroUsd: "1500", accountingKind: "reported"
+    )
+  ])
+  var specNoTools = makeSpec("default")
+  specNoTools.tools = @[]
+  let builder1 = newNimagentAgentBuilder(broker = bOk)
+  let r1 = builder1.buildAgent(specNoTools, HostServices(ledger: l1)).run(seedFromPrompt("hello"))
+  doAssert r1.ok, r1.error
+  let snap1 = l1.snapshot()
+  let sc1 = snap1["scopes"][0]
+  doAssert sc1["spent_microusd"].getStr == "1500"
+  doAssert sc1["reserved_microusd"].getStr == "0"
+  doAssert sc1["sends_spent"].getInt == 1
+
+  # 4b. provider_unavailable -> releaseBeforeSend
+  let lpRel = tmpLedgerPath("release")
+  defer:
+    if dirExists(lpRel): removeDir(lpRel)
+    if dirExists(lpRel & ".ledger"): removeDir(lpRel & ".ledger")
+  let l2 = openFileBudgetLedger(lpRel)
+  defer: closeFileBudgetLedger(l2)
+  l2.defineScope("default", "100000", 5)
+  let bUnavail = ScriptedBroker(replies: @[
+    BrokerResponse(
+      ok: false, available: false, route: "api", model: "gpt-4o-mini",
+      status: "failed", code: "provider_unavailable", message: "no key"
+    )
+  ])
+  let r2 = newNimagentAgentBuilder(broker = bUnavail).buildAgent(
+    specNoTools, HostServices(ledger: l2)).run(seedFromPrompt("hello"))
+  doAssert not r2.ok
+  let sc2 = l2.snapshot()["scopes"][0]
+  doAssert sc2["spent_microusd"].getStr == "0"
+  doAssert sc2["reserved_microusd"].getStr == "0"
+  doAssert sc2["sends_spent"].getInt == 0
+
+  # 4c. http_500 / unknown outcome -> markUnknown (not settled as zero)
+  let lpUnk = tmpLedgerPath("unknown")
+  defer:
+    if dirExists(lpUnk): removeDir(lpUnk)
+    if dirExists(lpUnk & ".ledger"): removeDir(lpUnk & ".ledger")
+  let l3 = openFileBudgetLedger(lpUnk)
+  defer: closeFileBudgetLedger(l3)
+  l3.defineScope("default", "100000", 5)
+  let bErr = ScriptedBroker(replies: @[
+    BrokerResponse(
+      ok: false, available: true, route: "api", model: "gpt-4o-mini",
+      status: "failed", code: "http_500", message: "server error"
+    )
+  ])
+  let r3 = newNimagentAgentBuilder(broker = bErr).buildAgent(
+    specNoTools, HostServices(ledger: l3)).run(seedFromPrompt("hello"))
+  doAssert not r3.ok
+  let snap3 = l3.snapshot()
+  let sc3 = snap3["scopes"][0]
+  doAssert sc3["spent_microusd"].getStr == "0"
+  doAssert sc3["reserved_microusd"].getStr != "0"
+  let journalRaw = readFile(snap3["ledger_dir"].getStr / "journal.ndjson")
+  doAssert "\"mark_unknown\"" in journalRaw
+
+  # 4d. Ceiling exhaustion blocks BEFORE BrokerPort.invoke
+  let lpCeil = tmpLedgerPath("ceiling")
+  defer:
+    if dirExists(lpCeil): removeDir(lpCeil)
+    if dirExists(lpCeil & ".ledger"): removeDir(lpCeil & ".ledger")
+  let l4 = openFileBudgetLedger(lpCeil)
+  defer: closeFileBudgetLedger(l4)
+  l4.defineScope("default", "10", 5)
+  let bNever = ScriptedBroker(replies: @[
+    BrokerResponse(ok: true, available: true, rawText: "should never be called")
+  ])
+  let r4 = newNimagentAgentBuilder(broker = bNever).buildAgent(
+    specNoTools, HostServices(ledger: l4)).run(seedFromPrompt("blocked by budget"))
+  doAssert not r4.ok
+  doAssert bNever.calls == 0, "Exhausted budget failed to block send before BrokerPort.invoke"
+  echo "budget_ledger_lifecycle: ok"

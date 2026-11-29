@@ -1,0 +1,42 @@
+{
+  "schema": "nimfactory.e2e-case/0.1",
+  "id": "E2E-T1-FA1-001",
+  "tier": 1,
+  "feature_area": "E2E-FA1",
+  "covered_features": ["F-09", "F-10"],
+  "title": "Empty workspace prompt-to-app build (hello_empty) reaches done and writes hello.py",
+  "mode": "requires_binary",
+  "requires_toolchains": ["python3"],
+  "runner_kind": "declarative_cli",
+  "timeout_sec": 60,
+  "entrypoint": "nimfactory_cli",
+  "steps": [
+    {
+      "kind": "cli",
+      "args": [
+        "project", "run",
+        "--store", "{workdir}/hello.db",
+        "--project-id", "p_hello_empty",
+        "--cwd", "{workdir}",
+        "--artifact-dir", "{workdir}/art",
+        "--objective", "Créer hello.py qui affiche bonjour.",
+        "--route", "api"
+      ],
+      "env": {},
+      "use_mock_llm": true,
+      "mock_llm_inject_dir": "{repo_root}/fixtures/hello_empty/inject"
+    }
+  ],
+  "expected": {
+    "exit_code": 0,
+    "stdout_ndjson": true,
+    "json_assertions": [
+      {"path": "ok", "equals": true},
+      {"path": "verdict", "equals": "done"},
+      {"path": "delivered_hash", "exists": true}
+    ],
+    "stderr_absent": ["SIGSEGV", "Traceback"],
+    "files_exist": ["{workdir}/art/trees/create_hello/hello.py"],
+    "telemetry_present": true
+  }
+}

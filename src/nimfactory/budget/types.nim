@@ -1,6 +1,7 @@
 ## Budget scope paths, usage normalization, and micro-USD helpers.
 
 import std/[json, strutils]
+import ../contracts/errors
 
 const
   UsageSchema* = "nimfactory.usage-receipt/0.1"
@@ -26,9 +27,25 @@ type
     obsoleteAttempt*: bool
 
 proc parseBigIntStr*(s: string): int64 =
-  if s.len == 0:
-    return 0
-  parseBiggestInt(s).int64
+  if s.len == 0 or s != s.strip():
+    raise newFactoryError(fecValidationFailed,
+      "amount/counter string must be a non-empty unpadded integer: '" & s & "'",
+      phase = "budget")
+  var startIdx = 0
+  if s[0] == '-':
+    if s.len == 1:
+      raise newFactoryError(fecValidationFailed,
+        "invalid integer string: '" & s & "'", phase = "budget")
+    startIdx = 1
+  for i in startIdx ..< s.len:
+    if s[i] notin {'0'..'9'}:
+      raise newFactoryError(fecValidationFailed,
+        "invalid integer string: '" & s & "'", phase = "budget")
+  try:
+    parseBiggestInt(s).int64
+  except ValueError:
+    raise newFactoryError(fecValidationFailed,
+      "out-of-range integer string: '" & s & "'", phase = "budget")
 
 proc tokenField(j: JsonNode; key: string): TokenCounter =
   if j.isNil or j.kind != JObject or key notin j:
@@ -51,8 +68,10 @@ proc optionalAmount(j: JsonNode; key: string): (string, bool) =
   if n.kind == JString:
     return (n.getStr, true)
   if n.kind == JInt:
-    return ($n.getInt, true)
-  ("", false)
+    return ($n.getBiggestInt, true)
+  raise newFactoryError(fecValidationFailed,
+    key & " must be an integer or integer string, got " & $n.kind,
+    phase = "budget")
 
 proc usageFromJson*(j: JsonNode): UsageReceipt =
   result.accountingKind = j{"accounting_kind"}.getStr("estimated")

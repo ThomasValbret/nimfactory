@@ -1,6 +1,7 @@
 ## Project mission document persisted in SqliteRunStore.state_json.
 
-import std/[json, tables]
+import std/[json, strutils, tables]
+import ../contracts/[pricing, planning]
 
 type
   StepStatus* = enum
@@ -13,9 +14,25 @@ type
   UsageRollup* = object
     promptTokens*: int
     completionTokens*: int
+    cachedTokens*: int
+    reasoningTokens*: int
     calls*: int
     estimatedUsd*: float
+    costMicroUsd*: int64
+    costKnown*: bool
+    accountingKind*: string
+    provider*: string
     model*: string
+
+  ConfirmRecord* = object
+    commandId*: string
+    requestId*: string
+    stepId*: string
+    toolName*: string
+    approved*: bool
+    reason*: string
+    respondedAt*: string
+    planVersion*: int
 
   ProjectStep* = object
     id*: string
@@ -23,6 +40,8 @@ type
     dependsOn*: seq[string]
     status*: StepStatus
     mandateKey*: string
+    assignedRole*: string
+    assignedTo*: string
     criteria*: seq[string]       ## acceptance checks attached to the step
     result*: JsonNode
 
@@ -52,6 +71,14 @@ type
     lastDiff*: string
     blockedReason*: string
     nextAction*: string
+    paused*: bool
+    pauseRequested*: bool
+    aborted*: bool
+    abortReason*: string
+    finalTree*: string
+    mandatoryCheckIds*: seq[string]
+    confirmations*: seq[ConfirmRecord]
+    pendingConfirmations*: seq[JsonNode]
     revisePlanPending*: bool     ## implementer signaled a plan prerequisite
     revisePlanReason*: string
     revisePlanStepId*: string
@@ -60,24 +87,81 @@ type
     recoveryExhaustedStepId*: string
     recoveryExhaustedReason*: string
     recoveryExhaustedFingerprint*: string
+    reflectionAttempts*: int
+    identicalReviseCount*: int
+    lastRevisionFingerprint*: string
+    reflectionPolicy*: ReflectionPolicy
+
+proc defaultReflectionPolicy*(): ReflectionPolicy =
+  ReflectionPolicy(
+    maxIdenticalRevises: 1,
+    maxAttempts: 3,
+    onExhausted: reaBlock
+  )
+
+proc ensureReflectionPolicy*(p: ReflectionPolicy): ReflectionPolicy =
+  result = p
+  if result.maxIdenticalRevises < 1:
+    result.maxIdenticalRevises = 1
+  if result.maxAttempts < 1:
+    result.maxAttempts = 3
 
 proc projectRunId*(projectId: string): string =
   "project:" & projectId
 
 proc emptyUsage*(): UsageRollup =
-  UsageRollup(promptTokens: 0, completionTokens: 0, calls: 0, estimatedUsd: 0.0, model: "")
+  UsageRollup(
+    promptTokens: 0,
+    completionTokens: 0,
+    cachedTokens: 0,
+    reasoningTokens: 0,
+    calls: 0,
+    estimatedUsd: 0.0,
+    costMicroUsd: 0'i64,
+    costKnown: true,
+    accountingKind: "reported",
+    provider: "",
+    model: ""
+  )
 
-proc estimateUsd*(prompt, completion: int): float =
-  ## gpt-4o-mini list-price arithmetic (same as E2E campaign scripts).
-  prompt.float * 0.15e-6 + completion.float * 0.60e-6
+proc estimateUsd*(prompt, completion: int; model = ""; provider = ""): float =
+  let effModel = if model.len > 0: model else: "gpt-4o-mini"
+  let est = estimateCostMicroUsd(provider, effModel, prompt, completion)
+  if est.known:
+    float(est.microUsd) / float(MicroUsdPerUsd)
+  else:
+    0.0
 
-proc addUsage*(u: var UsageRollup; prompt, completion: int; model: string) =
+proc addUsage*(u: var UsageRollup; prompt, completion: int; model: string;
+               provider = ""; cachedTokens = 0; costKnown = true;
+               reasoningTokens = 0) =
   u.promptTokens += prompt
   u.completionTokens += completion
+  u.cachedTokens += max(0, cachedTokens)
+  u.reasoningTokens += max(0, reasoningTokens)
   u.calls += 1
-  u.estimatedUsd += estimateUsd(prompt, completion)
   if model.len > 0:
     u.model = model
+  if provider.len > 0:
+    if u.provider.len == 0:
+      u.provider = provider
+    elif u.provider != provider:
+      u.provider = "mixed"
+  let effModel = if model.len > 0: model elif u.model.len > 0: u.model else: "gpt-4o-mini"
+  let est = estimateCostMicroUsd(provider, effModel, prompt, completion, cachedTokens)
+  if u.accountingKind == "unknown":
+    u.costKnown = false
+  elif costKnown and est.known:
+    if u.calls == 1:
+      u.costKnown = true
+      u.accountingKind = est.accountingKind
+    elif u.accountingKind != "unknown" and est.accountingKind == "estimated":
+      u.accountingKind = "estimated"
+    u.costMicroUsd += est.microUsd
+    u.estimatedUsd = float(u.costMicroUsd) / float(MicroUsdPerUsd)
+  else:
+    u.costKnown = false
+    u.accountingKind = "unknown"
 
 proc stepStatusFromStr*(s: string): StepStatus =
   case s
@@ -96,29 +180,97 @@ proc `$`*(s: StepStatus): string =
   of ssBlocked: "blocked"
 
 proc usageToJson*(u: UsageRollup): JsonNode =
-  %*{
+  let costStr =
+    if u.calls > 0 and not u.costKnown: "unknown"
+    else: $u.costMicroUsd
+  let acctKind =
+    if u.accountingKind.len > 0: u.accountingKind
+    elif u.calls == 0: "reported"
+    elif u.costKnown: "estimated"
+    else: "unknown"
+  result = %*{
     "prompt_tokens": u.promptTokens,
     "completion_tokens": u.completionTokens,
+    "cached_tokens": u.cachedTokens,
+    "reasoning_tokens": u.reasoningTokens,
+    "total_tokens": u.promptTokens + u.completionTokens,
     "calls": u.calls,
     "estimated_usd": u.estimatedUsd,
+    "cost_microusd": costStr,
+    "accounting_kind": acctKind,
     "model": u.model
   }
+  if u.provider.len > 0:
+    result["provider"] = %u.provider
 
 proc usageFromJson*(j: JsonNode): UsageRollup =
   if j.isNil or j.kind != JObject:
     return emptyUsage()
   result.promptTokens = j{"prompt_tokens"}.getInt
   result.completionTokens = j{"completion_tokens"}.getInt
+  result.cachedTokens = j{"cached_tokens"}.getInt
+  result.reasoningTokens = j{"reasoning_tokens"}.getInt
   result.calls = j{"calls"}.getInt
   result.estimatedUsd = j{"estimated_usd"}.getFloat
   result.model = j{"model"}.getStr
+  result.provider = j{"provider"}.getStr
+  result.accountingKind = j{"accounting_kind"}.getStr
+  let microNode = j{"cost_microusd"}
+  if microNode != nil:
+    if microNode.kind == JInt:
+      result.costMicroUsd = microNode.getBiggestInt().int64
+      result.costKnown = true
+    elif microNode.kind == JString:
+      let s = microNode.getStr().strip()
+      if s == "unknown":
+        result.costKnown = false
+        if result.accountingKind.len == 0:
+          result.accountingKind = "unknown"
+      elif s.len > 0:
+        try:
+          result.costMicroUsd = parseBiggestInt(s).int64
+          result.costKnown = true
+        except ValueError:
+          result.costKnown = false
+  else:
+    result.costMicroUsd = int64(result.estimatedUsd * float(MicroUsdPerUsd) + 0.5)
+    result.costKnown = result.calls == 0 or result.accountingKind != "unknown"
+  if result.accountingKind.len == 0:
+    result.accountingKind =
+      if result.calls == 0: "reported"
+      elif result.costKnown: "estimated"
+      else: "unknown"
+
+proc confirmRecordToJson*(c: ConfirmRecord): JsonNode =
+  %*{
+    "command_id": c.commandId,
+    "request_id": c.requestId,
+    "step_id": c.stepId,
+    "tool_name": c.toolName,
+    "approved": c.approved,
+    "reason": c.reason,
+    "responded_at": c.respondedAt,
+    "plan_version": c.planVersion
+  }
+
+proc confirmRecordFromJson*(j: JsonNode): ConfirmRecord =
+  if j.isNil or j.kind != JObject:
+    return
+  result.commandId = j{"command_id"}.getStr("")
+  result.requestId = j{"request_id"}.getStr("")
+  result.stepId = j{"step_id"}.getStr("")
+  result.toolName = j{"tool_name"}.getStr("")
+  result.approved = j{"approved"}.getBool(false)
+  result.reason = j{"reason"}.getStr("")
+  result.respondedAt = j{"responded_at"}.getStr("")
+  result.planVersion = j{"plan_version"}.getInt(0)
 
 proc stepToJson*(s: ProjectStep): JsonNode =
   var deps = newJArray()
   for d in s.dependsOn: deps.add(%d)
   var crit = newJArray()
   for c in s.criteria: crit.add(%c)
-  %*{
+  result = %*{
     "id": s.id,
     "title": s.title,
     "depends_on": deps,
@@ -127,12 +279,18 @@ proc stepToJson*(s: ProjectStep): JsonNode =
     "criteria": crit,
     "result": if s.result.isNil: newJObject() else: s.result
   }
+  if s.assignedRole.len > 0:
+    result["assigned_role"] = %s.assignedRole
+  if s.assignedTo.len > 0:
+    result["assigned_to"] = %s.assignedTo
 
 proc stepFromJson*(j: JsonNode): ProjectStep =
   result.id = j{"id"}.getStr
   result.title = j{"title"}.getStr
   result.status = stepStatusFromStr(j{"status"}.getStr("pending"))
   result.mandateKey = j{"mandate_key"}.getStr
+  result.assignedRole = j{"assigned_role"}.getStr
+  result.assignedTo = j{"assigned_to"}.getStr
   result.result = j{"result"}
   if result.result.isNil: result.result = newJObject()
   result.dependsOn = @[]
@@ -180,7 +338,11 @@ proc docToJson*(d: ProjectDoc): JsonNode =
   for r in d.refinements: refinements.add(%r)
   var usage = newJObject()
   for k, v in d.usageByRole: usage[k] = usageToJson(v)
-  %*{
+  var confs = newJArray()
+  for c in d.confirmations: confs.add(confirmRecordToJson(c))
+  var pendConfs = newJArray()
+  for pc in d.pendingConfirmations: pendConfs.add(pc)
+  result = %*{
     "kind": d.kind,
     "project_id": d.projectId,
     "cwd": d.cwd,
@@ -199,6 +361,12 @@ proc docToJson*(d: ProjectDoc): JsonNode =
     "last_diff": d.lastDiff,
     "blocked_reason": d.blockedReason,
     "next_action": d.nextAction,
+    "paused": d.paused,
+    "pause_requested": d.pauseRequested,
+    "aborted": d.aborted,
+    "abort_reason": d.abortReason,
+    "confirmations": confs,
+    "pending_confirmations": pendConfs,
     "revise_plan_pending": d.revisePlanPending,
     "revise_plan_reason": d.revisePlanReason,
     "revise_plan_step_id": d.revisePlanStepId,
@@ -206,8 +374,16 @@ proc docToJson*(d: ProjectDoc): JsonNode =
     "recovery_exhausted": d.recoveryExhausted,
     "recovery_exhausted_step_id": d.recoveryExhaustedStepId,
     "recovery_exhausted_reason": d.recoveryExhaustedReason,
-    "recovery_exhausted_fingerprint": d.recoveryExhaustedFingerprint
+    "recovery_exhausted_fingerprint": d.recoveryExhaustedFingerprint,
+    "reflection_attempts": d.reflectionAttempts,
+    "identical_revise_count": d.identicalReviseCount,
+    "last_revision_fingerprint": d.lastRevisionFingerprint,
+    "reflection_policy": reflectionPolicyToJson(ensureReflectionPolicy(d.reflectionPolicy))
   }
+  if d.finalTree.len > 0:
+    result["final_tree"] = %d.finalTree
+  if d.mandatoryCheckIds.len > 0:
+    result["mandatory_check_ids"] = %d.mandatoryCheckIds
 
 proc docFromJson*(j: JsonNode): ProjectDoc =
   result.kind = j{"kind"}.getStr("project_mission")
@@ -223,6 +399,25 @@ proc docFromJson*(j: JsonNode): ProjectDoc =
   result.lastDiff = j{"last_diff"}.getStr
   result.blockedReason = j{"blocked_reason"}.getStr
   result.nextAction = j{"next_action"}.getStr
+  result.paused = j{"paused"}.getBool(false)
+  result.pauseRequested = j{"pause_requested"}.getBool(false)
+  result.aborted = j{"aborted"}.getBool(false)
+  result.abortReason = j{"abort_reason"}.getStr("")
+  result.finalTree = j{"final_tree"}.getStr("")
+  result.mandatoryCheckIds = @[]
+  let mcNode = j{"mandatory_check_ids"}
+  if mcNode != nil and mcNode.kind == JArray:
+    for item in mcNode:
+      if item.kind == JString and item.getStr("").len > 0:
+        result.mandatoryCheckIds.add(item.getStr())
+  result.confirmations = @[]
+  let confsNode = j{"confirmations"}
+  if confsNode != nil and confsNode.kind == JArray:
+    for c in confsNode: result.confirmations.add(confirmRecordFromJson(c))
+  result.pendingConfirmations = @[]
+  let pendNode = j{"pending_confirmations"}
+  if pendNode != nil and pendNode.kind == JArray:
+    for pc in pendNode: result.pendingConfirmations.add(pc)
   result.revisePlanPending = j{"revise_plan_pending"}.getBool(false)
   result.revisePlanReason = j{"revise_plan_reason"}.getStr
   result.revisePlanStepId = j{"revise_plan_step_id"}.getStr
@@ -231,6 +426,17 @@ proc docFromJson*(j: JsonNode): ProjectDoc =
   result.recoveryExhaustedStepId = j{"recovery_exhausted_step_id"}.getStr
   result.recoveryExhaustedReason = j{"recovery_exhausted_reason"}.getStr
   result.recoveryExhaustedFingerprint = j{"recovery_exhausted_fingerprint"}.getStr
+  result.reflectionAttempts = j{"reflection_attempts"}.getInt(0)
+  result.identicalReviseCount = j{"identical_revise_count"}.getInt(0)
+  result.lastRevisionFingerprint = j{"last_revision_fingerprint"}.getStr("")
+  let polNode = j{"reflection_policy"}
+  if not polNode.isNil and polNode.kind == JObject:
+    try:
+      result.reflectionPolicy = ensureReflectionPolicy(reflectionPolicyFromJson(polNode))
+    except CatchableError:
+      result.reflectionPolicy = defaultReflectionPolicy()
+  else:
+    result.reflectionPolicy = defaultReflectionPolicy()
   result.mandates = j{"mandates"}
   if result.mandates.isNil: result.mandates = newJObject()
   result.refinements = @[]
@@ -267,9 +473,25 @@ proc nextPendingStep*(d: ProjectDoc): tuple[found: bool; step: ProjectStep] =
 
 proc nextActionableStep*(d: ProjectDoc): tuple[found: bool; step: ProjectStep; kind: string] =
   ## Prefer an interrupted/running attempt (explicit retry) over a fresh pending step.
+  ## Among pending steps, prefer the first step whose dependsOn are all ssDone
+  ## (topological ready selection), falling back to slice order if none are ready
+  ## so missing/cyclic dependencies still enter depsSatisfied and block explicitly.
   for s in d.steps:
     if s.status in {ssRunning, ssInterrupted}:
       return (true, s, "retry")
+  var doneSet = initTable[string, bool]()
+  for s in d.steps:
+    if s.status == ssDone:
+      doneSet[s.id] = true
+  for s in d.steps:
+    if s.status == ssPending:
+      var ready = true
+      for dep in s.dependsOn:
+        if dep notin doneSet:
+          ready = false
+          break
+      if ready:
+        return (true, s, "run")
   for s in d.steps:
     if s.status == ssPending:
       return (true, s, "run")

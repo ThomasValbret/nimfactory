@@ -1,7 +1,6 @@
 ## Read model for project observation. The CLI and Studio use the same transaction.
-import std/[json, os, strutils, tables]
-import nimfactory/project/types
-import nimfactory/runtime/journal/sqlite_ffi
+import std/[json, strutils]
+import nimfactory/contracts/ports
 
 const RecentEventLimit* = 100
 type ProjectMissing* = object of CatchableError
@@ -13,40 +12,112 @@ proc allowedFields(node: JsonNode; keys: openArray[string]): JsonNode =
     if value != nil:
       result[key] = value
 
+proc mergeAccountingKind(a, b: string): string =
+  if a == "unknown" or b == "unknown": return "unknown"
+  if a == "estimated" or b == "estimated": return "estimated"
+  if a == "reported" or b == "reported": return "reported"
+  "none"
+
 proc usageTableView(node: JsonNode): JsonNode =
   result = newJObject()
-  if node.isNil or node.kind != JObject: return
+  if node.isNil or node.kind != JObject:
+    result["_total"] = %*{
+      "calls": 0, "prompt_tokens": 0, "completion_tokens": 0,
+      "cached_tokens": 0, "reasoning_tokens": 0, "total_tokens": 0,
+      "estimated_usd": 0.0, "cost_microusd": "0", "accounting_kind": "reported"
+    }
+    return
   var totalUsd = 0.0
   var totalCalls = 0
+  var totalPrompt = 0
+  var totalCompletion = 0
+  var totalCached = 0
+  var totalReasoning = 0
+  var totalMicro = 0'i64
+  var hasUnknownCost = false
+  var mergedKind = "none"
+  var roleCount = 0
   for role, roll in node.pairs:
+    if role == "_total" or roll.isNil or roll.kind != JObject:
+      continue
+    inc roleCount
     let item = allowedFields(roll, ["prompt_tokens", "completion_tokens",
-      "calls", "estimated_usd", "model"])
+      "cached_tokens", "reasoning_tokens", "total_tokens",
+      "calls", "estimated_usd", "cost_microusd", "accounting_kind",
+      "provider", "model"])
+    let pt = roll{"prompt_tokens"}.getInt(0)
+    let ct = roll{"completion_tokens"}.getInt(0)
+    let cached = roll{"cached_tokens"}.getInt(0)
+    let reason = roll{"reasoning_tokens"}.getInt(0)
+    let calls = roll{"calls"}.getInt(0)
+    if not item.hasKey("cached_tokens"): item["cached_tokens"] = %cached
+    if not item.hasKey("reasoning_tokens"): item["reasoning_tokens"] = %reason
+    if not item.hasKey("total_tokens"): item["total_tokens"] = %(pt + ct)
+    var roleMicroStr = roll{"cost_microusd"}.getStr("")
+    var roleKind = roll{"accounting_kind"}.getStr("")
+    if roleMicroStr == "unknown" or roleKind == "unknown":
+      hasUnknownCost = true
+      roleMicroStr = "unknown"
+      roleKind = "unknown"
+    elif roleMicroStr.len > 0:
+      try:
+        totalMicro += parseBiggestInt(roleMicroStr).int64
+      except ValueError:
+        hasUnknownCost = true
+        roleMicroStr = "unknown"
+        roleKind = "unknown"
+    else:
+      let estUsd = roll{"estimated_usd"}.getFloat(0.0)
+      let conv = int64(estUsd * 1_000_000.0 + 0.5)
+      totalMicro += conv
+      roleMicroStr = $conv
+      if roleKind.len == 0:
+        roleKind = if calls > 0: "estimated" else: "reported"
+    if roleKind.len == 0:
+      roleKind = if calls > 0: "estimated" else: "reported"
+    item["cost_microusd"] = %roleMicroStr
+    item["accounting_kind"] = %roleKind
+    mergedKind = mergeAccountingKind(mergedKind, roleKind)
     result[role] = item
-    totalUsd += roll{"estimated_usd"}.getFloat
-    totalCalls += roll{"calls"}.getInt
+    totalUsd += roll{"estimated_usd"}.getFloat(0.0)
+    totalCalls += calls
+    totalPrompt += pt
+    totalCompletion += ct
+    totalCached += cached
+    totalReasoning += reason
+  if roleCount == 0:
+    mergedKind = "reported"
+  elif mergedKind == "none":
+    mergedKind = "reported"
   result["_total"] = %*{
-    "estimated_usd": totalUsd,
-    "calls": totalCalls
+    "calls": totalCalls,
+    "prompt_tokens": totalPrompt,
+    "completion_tokens": totalCompletion,
+    "cached_tokens": totalCached,
+    "reasoning_tokens": totalReasoning,
+    "total_tokens": totalPrompt + totalCompletion,
+    "estimated_usd": (if hasUnknownCost: totalUsd else: float(totalMicro) / 1_000_000.0),
+    "cost_microusd": (if hasUnknownCost: "unknown" else: $totalMicro),
+    "accounting_kind": mergedKind
   }
 
 proc projectStepView(step: JsonNode): JsonNode =
   result = allowedFields(step, ["id", "title", "status", "depends_on",
-    "mandate_key", "criteria"])
+    "mandate_key", "assigned_role", "assigned_to", "criteria"])
   let detail = step{"result"}
   result["provider"] = allowedFields(detail{"provider_attempt"},
     ["status", "route", "model", "message"])
   result["change"] = allowedFields(detail{"apply"},
     ["target_file", "after_hash", "ok", "message"])
-  for key in ["accepted_tree_hash", "readable_diff", "refuse_code",
+  for key in ["accepted_tree_ref", "accepted_tree_hash", "readable_diff", "refuse_code",
               "decision", "recovery_reason", "via_recovery"]:
     if detail{key} != nil:
       result[key] = detail[key]
   if detail{"verify"} != nil:
     result["verify"] = allowedFields(detail["verify"],
-      ["ok", "kind", "message", "compile_exit", "list_out", "csv_out",
-       "list_ok", "csv_ok", "quote_ok", "criteria", "controls", "details",
-       "served_tree"])
-  ## Prefer project-supplied controls; fall back to legacy CSV observations.
+      ["ok", "kind", "message", "compile_exit", "criteria", "controls", "details",
+       "check_results", "served_tree"])
+  ## Prefer project-supplied controls; fall back to check_results / compile_exit.
   var controls = newJArray()
   var outputIncorrect = false
   if detail{"verify"} != nil:
@@ -80,33 +151,24 @@ proc projectStepView(step: JsonNode): JsonNode =
         elif item{"status"}.getStr == "not_run":
           discard  ## identifiable in UI; not a proof
     else:
-      if v{"compile_exit"} != nil:
+      let crs = v{"check_results"}
+      if crs != nil and crs.kind == JArray and crs.len > 0:
+        for cr in crs:
+          let st = cr{"status"}.getStr("")
+          let outc = cr{"outcome"}.getStr("")
+          let ok = st == "executed" and outc == "pass"
+          controls.add(%*{
+            "name": cr{"check_id"}.getStr(""),
+            "ok": ok,
+            "status": (if ok: "passed" elif st == "not_executed": "unexecuted" else: "failed"),
+            "message": cr{"diagnostic"}.getStr("")
+          })
+          if not ok and st != "not_executed":
+            outputIncorrect = true
+      elif v{"compile_exit"} != nil:
         controls.add(%*{"name": "compile", "exit": v{"compile_exit"}.getInt,
                         "ok": v{"compile_exit"}.getInt == 0,
                         "status": if v{"compile_exit"}.getInt == 0: "passed" else: "failed"})
-      if v{"list_out"}.getStr.len > 0:
-        let listOk = v{"list_ok"}.getBool(v{"ok"}.getBool)
-        controls.add(%*{
-          "name": "list",
-          "ok": listOk,
-          "status": if listOk: "passed" else: "failed",
-          "message": if listOk: "" else: "sortie non vide mais incorrecte"
-        })
-        if not listOk: outputIncorrect = true
-      if v{"csv_out"}.getStr.len > 0:
-        let csvOk = v{"csv_ok"}.getBool(false)
-        let quoteOk = v{"quote_ok"}.getBool(true)
-        let csvPass = csvOk and quoteOk
-        controls.add(%*{
-          "name": "export-csv",
-          "ok": csvPass,
-          "status": if csvPass: "passed" else: "failed",
-          "message":
-            if csvPass: ""
-            elif v{"csv_out"}.getStr.len > 0: "sortie non vide mais incorrecte"
-            else: "sortie vide"
-        })
-        if not csvPass: outputIncorrect = true
     if v{"served_tree"} != nil:
       result["served_tree"] = v["served_tree"]
     elif v{"details","served_tree"} != nil:
@@ -143,26 +205,32 @@ proc projectCapabilities(doc: JsonNode): JsonNode =
   let version = doc{"current_plan_version"}.getInt
   let pendingRevise = doc{"revise_plan_pending"}.getBool
   let exhausted = doc{"recovery_exhausted"}.getBool
+  let isPaused = doc{"paused"}.getBool
+  let isAborted = doc{"aborted"}.getBool
+  let lastVerdict = doc{"last_verdict"}.getStr
   var running = false
   for step in doc{"steps"}.getElems:
     if step{"status"}.getStr in ["running", "interrupted"]:
       running = true
       break
-  if version == 0:
+  commands.add(%"create_project")
+  if version == 0 and not isAborted:
     commands.add(%"ask_plan")
-  if version >= 1 or doc{"objective"}.getStr.len > 0:
+  if (version >= 1 or doc{"objective"}.getStr.len > 0) and not isAborted:
     commands.add(%"run")
-  if version >= 1 and not pendingRevise and not exhausted:
+  if version >= 1 and not isAborted and not pendingRevise and not exhausted:
     commands.add(%"pause_after_step")
-  if version >= 1:
+  if version >= 1 and not isAborted:
+    commands.add(%"pause")
     commands.add(%"revise_plan")
-  if next in ["resume", "retry_step"] or running or
-     doc{"last_verdict"}.getStr in ["interrupted", "provider_unknown"]:
+    commands.add(%"reassign_step")
+    commands.add(%"abort")
+    commands.add(%"confirm_response")
+  if version >= 1 and not isAborted and
+     (isPaused or next in ["resume", "retry_step"] or running or
+      lastVerdict in ["interrupted", "paused", "paused_after_step", "provider_unknown"] or
+      (next in ["step", "revise_or_step"] and next != "done")):
     commands.add(%"resume")
-  elif next in ["step", "revise_or_step", "done"] and version >= 1:
-    ## Resume remains available after a pause to continue the walk.
-    if next != "done":
-      commands.add(%"resume")
   result = %*{
     "commands": commands,
     "revise_plan_pending": pendingRevise,
@@ -273,13 +341,25 @@ proc workflowStatus(doc: JsonNode; steps: JsonNode): JsonNode =
 proc projectView(doc: JsonNode): JsonNode =
   result = allowedFields(doc, ["project_id", "objective", "refinements",
     "current_plan_version", "last_verdict", "next_action", "blocked_reason",
-    "accepted_step_id", "accepted_tree_hash"])
+    "accepted_step_id", "accepted_tree_hash",
+    "paused", "pause_requested", "aborted", "abort_reason",
+    "confirmations", "pending_confirmations"])
+  if not result.hasKey("paused"): result["paused"] = %false
+  if not result.hasKey("pause_requested"): result["pause_requested"] = %false
+  if not result.hasKey("aborted"): result["aborted"] = %false
+  if not result.hasKey("abort_reason"): result["abort_reason"] = %""
+  if not result.hasKey("confirmations"): result["confirmations"] = newJArray()
+  if not result.hasKey("pending_confirmations"): result["pending_confirmations"] = newJArray()
   result["schema"] = %"nimfactory.studio/v1"
   result["capabilities"] = projectCapabilities(doc)
   result["usage_by_role"] = usageTableView(doc{"usage_by_role"})
   result["cost"] = result["usage_by_role"]{"_total"}
   if result["cost"] == nil:
-    result["cost"] = %*{"estimated_usd": 0.0, "calls": 0}
+    result["cost"] = %*{
+      "calls": 0, "prompt_tokens": 0, "completion_tokens": 0,
+      "cached_tokens": 0, "reasoning_tokens": 0, "total_tokens": 0,
+      "estimated_usd": 0.0, "cost_microusd": "0", "accounting_kind": "reported"
+    }
   result["steps"] = newJArray()
   for step in doc{"steps"}.getElems:
     result["steps"].add(projectStepView(step))
@@ -305,15 +385,31 @@ proc bootstrapProjectView*(projectId: string; objective = ""): JsonNode =
     "blocked_reason": "",
     "accepted_step_id": "",
     "accepted_tree_hash": "",
+    "paused": false,
+    "pause_requested": false,
+    "aborted": false,
+    "abort_reason": "",
+    "confirmations": newJArray(),
+    "pending_confirmations": newJArray(),
     "bootstrap": true,
     "steps": newJArray(),
     "plan_versions": newJArray(),
     "events": newJArray(),
     "cursor": 0,
-    "cost": {"estimated_usd": 0.0, "calls": 0},
-    "usage_by_role": {"_total": {"estimated_usd": 0.0, "calls": 0}},
+    "cost": {
+      "calls": 0, "prompt_tokens": 0, "completion_tokens": 0,
+      "cached_tokens": 0, "reasoning_tokens": 0, "total_tokens": 0,
+      "estimated_usd": 0.0, "cost_microusd": "0", "accounting_kind": "reported"
+    },
+    "usage_by_role": {
+      "_total": {
+        "calls": 0, "prompt_tokens": 0, "completion_tokens": 0,
+        "cached_tokens": 0, "reasoning_tokens": 0, "total_tokens": 0,
+        "estimated_usd": 0.0, "cost_microusd": "0", "accounting_kind": "reported"
+      }
+    },
     "capabilities": {
-      "commands": ["ask_plan"],
+      "commands": ["create_project", "ask_plan"],
       "revise_plan_pending": false,
       "recovery_exhausted": false,
       "worker_active": false
@@ -336,57 +432,89 @@ proc bootstrapProjectView*(projectId: string; objective = ""): JsonNode =
     }
   }
 
-proc readProjectView*(path, projectId: string; allowBootstrap = false;
+proc readProjectView*(store: RunStore; projectId: string; allowBootstrap = false;
                       objective = ""): JsonNode =
-  ## One SQLite read snapshot, even while a worker commits. Never opens a writer,
+  ## One RunStore read snapshot, even while a worker commits. Never opens a writer,
   ## runs a schema migration, claims a lease or calls projectResume.
-  if path.len == 0 or projectId.len == 0:
+  if store.isNil or projectId.len == 0:
     if allowBootstrap: return bootstrapProjectView(projectId, objective)
     raise newException(ProjectMissing, "Existing store and project ID required")
-  if not fileExists(path):
-    if allowBootstrap: return bootstrapProjectView(projectId, objective)
-    raise newException(ProjectMissing, "Existing store and project ID required")
-  var db: SqliteDb
-  const openReadonly = 1'i32
-  let rc = sqlite3_open_v2(path.cstring, addr db, openReadonly, nil)
-  defer:
-    if db != nil: discard sqlite3_close(db)
-  if rc != SQLITE_OK:
-    raise newException(JournalStorageError, sqliteErr(db, "Cannot open project store"))
-  db.execSql("PRAGMA busy_timeout=1000")
-  db.execSql("BEGIN")
-  let id = projectRunId(projectId)
-  let row = db.queryAll("SELECT state_json FROM nf_runs WHERE run_id=?", [id])
-  if row.len == 0:
-    db.execSql("COMMIT")
+  let snap = store.readProjectSnapshot(projectId, RecentEventLimit)
+  if not snap.found:
     if allowBootstrap: return bootstrapProjectView(projectId, objective)
     raise newException(ProjectMissing, "Unknown project")
-  let doc = parseJson(row[0])
+  let doc = parseJson(snap.stateJson)
+  if doc.kind == JObject and doc.len == 0:
+    if allowBootstrap:
+      result = bootstrapProjectView(projectId, objective)
+      result["cursor"] = %snap.eventSeq
+      return
+    raise newException(ProjectMissing, "Unknown project")
   if doc{"kind"}.getStr != "project_mission" or doc{"project_id"}.getStr != projectId:
     raise newException(ValueError, "Invalid project document")
   result = projectView(doc)
-  let cursor = db.queryAll("SELECT event_seq FROM nf_runs WHERE run_id=?", [id])
-  result["cursor"] = %parseBiggestInt(cursor[0])
+  result["cursor"] = %snap.eventSeq
   ## Surface an active run lease without taking it.
-  let leaseRows = db.queryAll(
-    "SELECT transition_json FROM nf_transitions WHERE run_id=? AND transition_id=?",
-    [id, "project.run_lease:" & projectId])
-  if leaseRows.len > 0:
-    let lease = parseJson(leaseRows[0])
+  if snap.hasLease:
     result["run_lease"] = %*{
-      "status": lease{"status"}.getStr,
-      "holder_pid": lease{"holder_pid"}.getInt
+      "status": snap.leaseStatus,
+      "owner": snap.leaseOwner,
+      "attempt_id": snap.leaseAttemptId,
+      "epoch": snap.leaseEpoch,
+      "expires_at": snap.leaseExpiresAt
     }
-    if lease{"status"}.getStr == "active":
+    if snap.leaseStatus == "active":
       result["capabilities"]["worker_active"] = %true
-  let rows = db.queryAll("""SELECT seq || ':' || event_json FROM nf_events
-    WHERE run_id=? ORDER BY seq DESC LIMIT ?""", [id, $RecentEventLimit])
   result["events"] = newJArray()
-  for i in countdown(rows.high, 0):
-    let sep = rows[i].find(':')
-    let payload = parseJson(rows[i][sep+1 .. ^1])
-    var item = allowedFields(payload, ["kind", "ts", "step_id", "plan_version",
-      "verdict", "action", "message", "refuse_code"])
-    item["seq"] = %parseBiggestInt(rows[i][0..<sep])
+  for ev in snap.recentEvents:
+    var item = newJObject()
+    let nested = ev.payload{"payload"}
+    for key in ["kind", "ts", "step_id", "plan_version", "verdict", "action",
+                "message", "refuse_code", "command_id", "project_id", "epoch", "attempt_id"]:
+      let top = ev.payload{key}
+      if top != nil and top.kind != JNull:
+        item[key] = top
+      elif nested != nil and nested.kind == JObject:
+        let subVal = nested{key}
+        if subVal != nil and subVal.kind != JNull:
+          item[key] = subVal
+    if nested != nil and nested.kind == JObject:
+      item["payload"] = nested
+    item["seq"] = %ev.seq
     result["events"].add(item)
-  db.execSql("COMMIT")
+
+proc projectSummaryItem(pid: string; view: JsonNode): JsonNode =
+  let caps = view{"capabilities"}
+  %*{
+    "project_id": pid,
+    "objective": view{"objective"}.getStr,
+    "last_verdict": view{"last_verdict"}.getStr,
+    "next_action": view{"next_action"}.getStr,
+    "current_plan_version": view{"current_plan_version"}.getInt,
+    "paused": view{"paused"}.getBool,
+    "aborted": view{"aborted"}.getBool,
+    "worker_active": (if not caps.isNil: caps{"worker_active"}.getBool else: false),
+    "bootstrap": view{"bootstrap"}.getBool,
+    "cost": view{"cost"}
+  }
+
+proc listProjectSummaries*(store: RunStore; defaultProjectId: string = ""): JsonNode =
+  ## List persisted projects in `store` (including bootstrapped `defaultProjectId` if absent).
+  var items = newJArray()
+  var seenDefault = false
+  if not store.isNil:
+    for pid in store.listProjectIds():
+      if pid == defaultProjectId:
+        seenDefault = true
+      try:
+        let snap = readProjectView(store, pid, allowBootstrap = false)
+        items.add(projectSummaryItem(pid, snap))
+      except CatchableError:
+        discard
+  if defaultProjectId.len > 0 and not seenDefault:
+    items.add(projectSummaryItem(defaultProjectId, bootstrapProjectView(defaultProjectId)))
+  %*{
+    "schema": "nimfactory.studio-projects/v1",
+    "default_project_id": defaultProjectId,
+    "projects": items
+  }

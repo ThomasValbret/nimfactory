@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 # Qualify project run: offline inject archive, optional API route.
 set -euo pipefail
-export PATH="/root/.nimble/bin:/root/.choosenim/toolchains/nim-2.4.0/bin:${PATH:-}"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
+# shellcheck source=env_toolchains.sh
+source "$ROOT/scripts/env_toolchains.sh"
 # shellcheck source=lib_load_openai_key.sh
 source "$ROOT/scripts/lib_load_openai_key.sh" 2>/dev/null || true
 
@@ -20,9 +21,8 @@ mkdir -p "$ART" "$WT"
 
 NIMCACHE="$ROOT/build/nimcache_cli"
 mkdir -p "$ROOT/build" "$NIMCACHE"
-if [[ ! -e vendor/NimAgentLibrary ]]; then
-  mkdir -p vendor
-  ln -sfn /opt/nimFactory/vendor/NimAgentLibrary vendor/NimAgentLibrary
+if [[ ! -d vendor/NimAgentLibrary/src ]]; then
+  "$ROOT/scripts/fetch_sdk.sh"
 fi
 nim c -d:release -d:ssl --hints:off --nimcache:"$NIMCACHE" \
   --path:src --path:vendor/NimAgentLibrary/src \

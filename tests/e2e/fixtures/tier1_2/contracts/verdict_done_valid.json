@@ -1,0 +1,23 @@
+{
+  "schema": "nimfactory.verdict-ledger/0.2",
+  "mission_id": "e2e-mission-001",
+  "plan_version": 2,
+  "final_tree": "tree-sha256-abcdef0123456789",
+  "mandatory_check_ids": ["chk-unit-tests"],
+  "results": [
+    {
+      "schema": "nimfactory.check-result/0.2",
+      "check_id": "chk-unit-tests",
+      "kind": "command",
+      "status": "executed",
+      "outcome": "pass",
+      "tree_ref": "tree-sha256-abcdef0123456789",
+      "observation": "art-obs-001",
+      "exit_code": 0,
+      "ran_at": 1732809600000,
+      "diagnostic": ""
+    }
+  ],
+  "verdict": "done",
+  "recorded_at": 1732809601000
+}

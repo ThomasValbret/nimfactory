@@ -1,9 +1,31 @@
-## Conceptual ports for Wave A development. Implementations live in owning lots.
-## F0 only defines the interface shapes and in-memory stubs for contract tests.
+## Normative v0.1 + v0.2 ports for NimFactory.
+## Pure contract interfaces (zero SDK, SQLite, or HTTP imports).
 
 import std/json
 import ./ids
 import ./result
+import ./errors
+import ./validate
+import ./checks
+import ./canonical
+import ./context
+export context.ModelBinding
+
+const
+  CommandEnvelopeSchema* = "nimfactory.command-envelope/0.2"
+  ValidCommandKinds* = [
+    "create_project",
+    "ask_plan",
+    "revise_plan",
+    "step",
+    "run",
+    "pause",
+    "pause_after_step",
+    "resume",
+    "abort",
+    "reassign_step",
+    "confirm_response"
+  ]
 
 type
   ArtifactManifest* = object
@@ -18,48 +40,416 @@ type
     id*: ArtifactRef
     created*: bool
 
+  ActivationKey* = object
+    missionId*: string
+    planVersion*: int
+    stepId*: string
+    branch*: string
+
+  Lease* = object
+    attemptId*: string
+    epoch*: int
+    owner*: string
+    expiresAt*: int64
+
+  AcquireKind* = enum
+    aqAcquired = "acquired"
+    aqBusy = "busy"
+    aqRecovered = "recovered"
+
+  AcquireResult* = object
+    kind*: AcquireKind
+    lease*: Lease
+
+  AttemptOutcome* = enum
+    aoSucceeded = "succeeded"
+    aoFailed = "failed"
+    aoUnknown = "unknown"
+    aoReleased = "released"
+
+  LeaseSnapshot* = object
+    found*: bool
+    active*: bool
+    expired*: bool
+    lease*: Lease
+    outcome*: string
+
+proc activationKeyString*(key: ActivationKey): string =
+  $ %*[key.missionId, key.planVersion, key.stepId, key.branch]
+
+type
+
+  DoneResult* = object
+    ok*: bool
+    reason*: string
+    finalTree*: string
+    missingChecks*: seq[string]
+    deferredChecks*: seq[string]
+    failedChecks*: seq[string]
+
+  CommandPhase* = enum
+    cpFresh
+    cpActive
+    cpDone
+    cpAbsent
+
+  CommandRecord* = object
+    phase*: CommandPhase
+    body*: JsonNode
+
+  CommandEnvelope* = object
+    schema*: string
+    commandId*: string
+    kind*: string
+    projectId*: string
+    expectedPlanVersion*: int
+    hasExpectedPlanVersion*: bool
+    payload*: JsonNode
+
+  RunLeaseClaim* = object
+    ok*: bool
+    alreadyHeld*: bool
+    holderPid*: int
+    owner*: string
+    lease*: Lease
+    message*: string
+
+  RunLeasePeek* = object
+    active*: bool
+    holderPid*: int
+    holderAlive*: bool
+    owner*: string
+    expiresAt*: int64
+
+  ProjectEventRow* = object
+    seq*: int64
+    payload*: JsonNode
+
+  ProjectSnapshot* = object
+    found*: bool
+    stateJson*: string
+    eventSeq*: int64
+    hasLease*: bool
+    leaseStatus*: string
+    leaseHolderPid*: int
+    leaseOwner*: string
+    leaseAttemptId*: string
+    leaseEpoch*: int
+    leaseExpiresAt*: int64
+    recentEvents*: seq[ProjectEventRow]
+
+  BrokerRequest* = object
+    binding*: ModelBinding
+    systemPrompt*: string
+    userPrompt*: string
+    budgetScope*: string
+    attemptId*: string
+
+  BrokerResponse* = object
+    ok*: bool
+    available*: bool
+    route*: string
+    model*: string
+    providerKind*: string
+    rawText*: string
+    status*: string
+    code*: string
+    message*: string
+    promptTokens*: int
+    completionTokens*: int
+    cachedTokens*: int
+    reasoningTokens*: int
+    usageReported*: bool
+    costKnown*: bool
+    costMicroUsd*: string
+    accountingKind*: string
+    costNote*: string
+
+  RunLimits* = object
+    maxSteps*: int
+    maxTokens*: int
+    timeoutMs*: int64
+
+  ConfirmRequest* = object
+    missionId*: string
+    stepId*: string
+    commandId*: string
+    toolName*: string
+    reason*: string
+    payload*: JsonNode
+
+  ConfirmDecision* = object
+    approved*: bool
+    commandId*: string
+    reason*: string
+
   ArtifactStore* = ref object of RootObj
-
   SnapshotSource* = ref object of RootObj
-
   RunStore* = ref object of RootObj
-
   BudgetLedger* = ref object of RootObj
-
   GraphValidator* = ref object of RootObj
-
   HandlerRegistry* = ref object of RootObj
+  BrokerPort* = ref object of RootObj
+  AgentBuilderPort* = ref object of RootObj
+  ExecutorPort* = ref object of RootObj
+  EvidencePort* = ref object of RootObj
+  CheckRunnerPort* = ref object of RootObj
 
-method put*(s: ArtifactStore; data: string; mime, origin: string): PutResult {.base.} =
+  HostServices* = object
+    confirm*: proc(req: ConfirmRequest): ConfirmDecision
+    acquire*: proc(key: ActivationKey): AcquireResult
+    ledger*: BudgetLedger
+    artifacts*: ArtifactStore
+
+  AgentSpec* = object
+    roleId*: RoleId
+    binding*: ModelBinding
+    tools*: seq[ToolRef]
+    mandate*: MandateRef
+    budgetScope*: string
+    limits*: RunLimits
+    context*: PrepOrder
+
+  AgentResult* = object
+    ok*: bool
+    status*: string
+    rawText*: string
+    error*: string
+    promptTokens*: int
+    completionTokens*: int
+
+  AgentHandle* = object
+    run*: proc(seed: Seed): AgentResult
+    runPrompt*: proc(prompt: string): AgentResult
+    abort*: proc()
+
+  EvidenceQuery* = object
+    repoRoot*: string
+    pattern*: string
+    maxItems*: int
+
+  EvidenceRecord* = object
+    path*: string
+    snippet*: string
+    artifactRef*: ArtifactRef
+
+proc invoke*(h: AgentHandle; seed: Seed): AgentResult =
+  if not h.run.isNil:
+    return h.run(seed)
+  if not h.runPrompt.isNil:
+    return h.runPrompt(seedRenderText(seed))
+  raise newException(CatchableError, "AgentHandle.run not implemented")
+
+proc invoke*(h: AgentHandle; prompt: string): AgentResult =
+  if not h.runPrompt.isNil:
+    return h.runPrompt(prompt)
+  if not h.run.isNil:
+    return h.run(seedFromPrompt(prompt))
+  raise newException(CatchableError, "AgentHandle.run not implemented")
+
+# --- CommandEnvelope strict JSON codecs ---
+
+const
+  CommandEnvelopeRequiredFields = ["schema", "command_id", "kind", "project_id"]
+  CommandEnvelopeAllowedFields = [
+    "schema", "command_id", "kind", "project_id",
+    "expected_plan_version", "payload"
+  ]
+
+proc commandEnvelopeToJson*(e: CommandEnvelope): JsonNode =
+  result = %*{
+    "schema": (if e.schema.len > 0: e.schema else: CommandEnvelopeSchema),
+    "command_id": e.commandId,
+    "kind": e.kind,
+    "project_id": e.projectId
+  }
+  if e.hasExpectedPlanVersion:
+    result["expected_plan_version"] = %e.expectedPlanVersion
+  if not e.payload.isNil:
+    result["payload"] = e.payload
+
+proc commandEnvelopeFromJson*(node: JsonNode): CommandEnvelope =
+  requireObject(node, "command_envelope")
+  rejectUnknownKeys(node, CommandEnvelopeAllowedFields, "command_envelope")
+  for req in CommandEnvelopeRequiredFields:
+    if not node.hasKey(req):
+      raise newFactoryError(fecMissingRequiredInput,
+        "missing command_envelope." & req, phase = "ports")
+  result.schema = requireTrimmedId(node, "schema", "command_envelope")
+  acceptSchema(result.schema, CommandEnvelopeSchema)
+  result.commandId = requireTrimmedId(node, "command_id", "command_envelope")
+  result.kind = requireTrimmedId(node, "kind", "command_envelope")
+  if result.kind notin ValidCommandKinds:
+    raise newFactoryError(fecValidationFailed,
+      "unsupported command_envelope.kind: " & result.kind, phase = "ports")
+  result.projectId = requireTrimmedId(node, "project_id", "command_envelope")
+  if node.hasKey("expected_plan_version"):
+    result.expectedPlanVersion = int(
+      requireIntField(node, "expected_plan_version", "command_envelope", minVal = 0))
+    result.hasExpectedPlanVersion = true
+  if node.hasKey("payload"):
+    requireObject(node["payload"], "command_envelope.payload")
+    result.payload = node["payload"]
+  else:
+    result.payload = newJObject()
+
+proc commandEnvelopeFromJsonStrict*(raw: string): CommandEnvelope =
+  commandEnvelopeFromJson(parseJsonStrict(raw))
+
+proc commandRequestFingerprint*(e: CommandEnvelope): string =
+  let payloadObj =
+    if e.payload.isNil or e.payload.kind != JObject: newJObject()
+    else: e.payload
+  let fp = %*{
+    "kind": e.kind,
+    "project_id": e.projectId,
+    "has_expected_plan_version": e.hasExpectedPlanVersion,
+    "expected_plan_version": (if e.hasExpectedPlanVersion: %e.expectedPlanVersion else: newJNull()),
+    "payload": payloadObj
+  }
+  sha256Hex(canonicalJson(fp))
+
+# --- ArtifactStore ---
+
+method put*(s: ArtifactStore; data: string; mime, origin: string): PutResult {.base, gcsafe.} =
   raise newException(CatchableError, "ArtifactStore.put not implemented")
 
-method read*(s: ArtifactStore; id: ArtifactRef): string {.base.} =
+method read*(s: ArtifactStore; id: ArtifactRef): string {.base, gcsafe.} =
   raise newException(CatchableError, "ArtifactStore.read not implemented")
 
-method describe*(s: ArtifactStore; id: ArtifactRef): ArtifactManifest {.base.} =
+method describe*(s: ArtifactStore; id: ArtifactRef): ArtifactManifest {.base, gcsafe.} =
   raise newException(CatchableError, "ArtifactStore.describe not implemented")
 
-method appendEvent*(s: RunStore; runId: string; event: JsonNode) {.base.} =
+# --- RunStore (v0.1 + v0.2) ---
+
+method close*(s: RunStore) {.base, gcsafe.} =
+  discard
+
+method storagePath*(s: RunStore): string {.base, gcsafe.} =
+  ""
+
+method hasRun*(s: RunStore; runId: string): bool {.base, gcsafe.} =
+  raise newException(CatchableError, "RunStore.hasRun not implemented")
+
+method ensureRunId*(s: RunStore; runId: string) {.base, gcsafe.} =
+  raise newException(CatchableError, "RunStore.ensureRunId not implemented")
+
+method putRunState*(s: RunStore; runId: string; state: JsonNode) {.base, gcsafe.} =
+  raise newException(CatchableError, "RunStore.putRunState not implemented")
+
+method getRunState*(s: RunStore; runId: string): JsonNode {.base, gcsafe.} =
+  raise newException(CatchableError, "RunStore.getRunState not implemented")
+
+method currentEpoch*(s: RunStore; runId: string): int {.base, gcsafe.} =
+  raise newException(CatchableError, "RunStore.currentEpoch not implemented")
+
+method claimLease*(s: RunStore; runId: string; ownerToken: string): int {.base, gcsafe.} =
+  raise newException(CatchableError, "RunStore.claimLease not implemented")
+
+method appendEvent*(s: RunStore; runId: string; event: JsonNode) {.base, gcsafe.} =
   raise newException(CatchableError, "RunStore.appendEvent not implemented")
 
-method commitTransition*(s: RunStore; runId: string; transition: JsonNode): JsonNode {.base.} =
+method commitTransition*(s: RunStore; runId: string; transition: JsonNode): JsonNode {.base, gcsafe.} =
   raise newException(CatchableError, "RunStore.commitTransition not implemented")
 
-method recover*(s: RunStore; runId: string): JsonNode {.base.} =
+method recover*(s: RunStore; runId: string): JsonNode {.base, gcsafe.} =
   raise newException(CatchableError, "RunStore.recover not implemented")
 
+method invocationMayBeRequested*(s: RunStore; runId, activationId, attemptId: string): bool {.base, gcsafe.} =
+  raise newException(CatchableError, "RunStore.invocationMayBeRequested not implemented")
+
+method acquire*(s: RunStore; key: ActivationKey; ttlMs: int64; owner: string = ""): AcquireResult {.base, gcsafe.} =
+  raise newException(CatchableError, "RunStore.acquire not implemented")
+
+method heartbeat*(s: RunStore; key: ActivationKey; lease: Lease; ttlMs: int64 = 30_000): bool {.base, gcsafe.} =
+  raise newException(CatchableError, "RunStore.heartbeat not implemented")
+
+method release*(s: RunStore; key: ActivationKey; lease: Lease; outcome: AttemptOutcome) {.base, gcsafe.} =
+  raise newException(CatchableError, "RunStore.release not implemented")
+
+method peekLease*(s: RunStore; key: ActivationKey): LeaseSnapshot {.base, gcsafe.} =
+  raise newException(CatchableError, "RunStore.peekLease not implemented")
+
+method commitProjectState*(s: RunStore; runId: string; key: ActivationKey; lease: Lease;
+                           newState: JsonNode; expectedPlanVersion: int = -1;
+                           eventKind: string = "";
+                           eventPayload: JsonNode = nil) {.base, gcsafe.} =
+  raise newException(CatchableError, "RunStore.commitProjectState not implemented")
+
+method recordVerdict*(s: RunStore; runId: string; checkResult: CheckResult) {.base, gcsafe.} =
+  raise newException(CatchableError, "RunStore.recordVerdict not implemented")
+
+method tryMarkDone*(s: RunStore; runId: string; finalTree: string;
+                    mandatoryChecks: seq[string]): DoneResult {.base, gcsafe.} =
+  raise newException(CatchableError, "RunStore.tryMarkDone not implemented")
+
+method beginCommand*(s: RunStore; env: CommandEnvelope): CommandRecord {.base, gcsafe.} =
+  raise newException(CatchableError, "RunStore.beginCommand not implemented")
+
+method finishCommand*(s: RunStore; env: CommandEnvelope; receipt: JsonNode) {.base, gcsafe.} =
+  raise newException(CatchableError, "RunStore.finishCommand not implemented")
+
+method loadCommand*(s: RunStore; projectId, commandId: string): CommandRecord {.base, gcsafe.} =
+  raise newException(CatchableError, "RunStore.loadCommand not implemented")
+
+method claimProjectRunLease*(s: RunStore; projectId: string;
+                             holderPid: int; schema: string): RunLeaseClaim {.base, gcsafe.} =
+  raise newException(CatchableError, "RunStore.claimProjectRunLease not implemented")
+
+method peekProjectRunLease*(s: RunStore; projectId: string): RunLeasePeek {.base, gcsafe.} =
+  raise newException(CatchableError, "RunStore.peekProjectRunLease not implemented")
+
+method releaseProjectRunLease*(s: RunStore; projectId: string;
+                               holderPid: int; schema: string) {.base, gcsafe.} =
+  raise newException(CatchableError, "RunStore.releaseProjectRunLease not implemented")
+
+method readProjectSnapshot*(s: RunStore; projectId: string;
+                            recentEventLimit: int): ProjectSnapshot {.base, gcsafe.} =
+  raise newException(CatchableError, "RunStore.readProjectSnapshot not implemented")
+
+method listProjectIds*(s: RunStore): seq[string] {.base, gcsafe.} =
+  raise newException(CatchableError, "RunStore.listProjectIds not implemented")
+
+method readEvents*(s: RunStore; runId: string; afterSeq: int64 = 0;
+                   limit: int = 100): seq[JsonNode] {.base, gcsafe.} =
+  raise newException(CatchableError, "RunStore.readEvents not implemented")
+
+# --- BudgetLedger ---
+
 method reserve*(l: BudgetLedger; scope, attemptId: string; maxSends: int;
-                maxMicroUsd: string): JsonNode {.base.} =
+                maxMicroUsd: string): JsonNode {.base, gcsafe.} =
   raise newException(CatchableError, "BudgetLedger.reserve not implemented")
 
-method settle*(l: BudgetLedger; reservationId: string; usage: JsonNode) {.base.} =
+method settle*(l: BudgetLedger; reservationId: string; usage: JsonNode) {.base, gcsafe.} =
   raise newException(CatchableError, "BudgetLedger.settle not implemented")
 
-method markUnknown*(l: BudgetLedger; reservationId: string; reason: string) {.base.} =
+method markUnknown*(l: BudgetLedger; reservationId: string; reason: string) {.base, gcsafe.} =
   raise newException(CatchableError, "BudgetLedger.markUnknown not implemented")
 
-method releaseBeforeSend*(l: BudgetLedger; reservationId: string) {.base.} =
+method releaseBeforeSend*(l: BudgetLedger; reservationId: string) {.base, gcsafe.} =
   raise newException(CatchableError, "BudgetLedger.releaseBeforeSend not implemented")
 
-method validate*(v: GraphValidator; graph: JsonNode): CommonResult {.base.} =
+# --- GraphValidator ---
+
+method validate*(v: GraphValidator; graph: JsonNode): CommonResult {.base, gcsafe.} =
   raise newException(CatchableError, "GraphValidator.validate not implemented")
+
+# --- v0.2 Ports ---
+
+method invoke*(b: BrokerPort; req: BrokerRequest): BrokerResponse {.base.} =
+  raise newException(CatchableError, "BrokerPort.invoke not implemented")
+
+method buildAgent*(b: AgentBuilderPort; spec: AgentSpec; host: HostServices): AgentHandle {.base.} =
+  raise newException(CatchableError, "AgentBuilderPort.buildAgent not implemented")
+
+method runGraph*(e: ExecutorPort; graphJson: JsonNode; runId: string; inputs: JsonNode): JsonNode {.base.} =
+  raise newException(CatchableError, "ExecutorPort.runGraph not implemented")
+
+method query*(e: EvidencePort; q: EvidenceQuery): seq[EvidenceRecord] {.base.} =
+  raise newException(CatchableError, "EvidencePort.query not implemented")
+
+method runCheck*(r: CheckRunnerPort; spec: CheckSpec; treeDir: string; treeId: TreeId): CheckResult {.base.} =
+  raise newException(CatchableError, "CheckRunnerPort.runCheck not implemented")
+
+method readObservation*(r: CheckRunnerPort; id: ArtifactRef): string {.base.} =
+  ""

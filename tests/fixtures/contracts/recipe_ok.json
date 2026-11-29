@@ -1,0 +1,29 @@
+{
+  "schema": "nimfactory.recipe/0.2",
+  "recipe_id": "stack.nim.cli",
+  "detect": {
+    "files": ["src/app.nim"],
+    "language": "nim"
+  },
+  "scaffold": null,
+  "build": ["nim", "c", "-o:build/app", "src/app.nim"],
+  "run": ["./build/app"],
+  "checks": [
+    {
+      "schema": "nimfactory.check-spec/0.2",
+      "check_id": "chk-nim-build",
+      "kind": "command",
+      "cmd": ["nim", "c", "-o:build/app", "src/app.nim"],
+      "expect": {
+        "has_exit_code": true,
+        "exit_code": 0,
+        "expected_artifacts": ["build/app"]
+      },
+      "mandatory": true,
+      "timeout_ms": 30000
+    }
+  ],
+  "env": {
+    "NIMCACHE": "build/nimcache"
+  }
+}

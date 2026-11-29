@@ -1,0 +1,58 @@
+{
+  "schema": "nimfactory.e2e-case/0.1",
+  "id": "E2E-T1-FA2-003",
+  "tier": 1,
+  "feature_area": "E2E-FA2",
+  "covered_features": ["F-07", "F-08"],
+  "title": "CLI run checkpoint-after interrupts with exit 5 and resume completes skipping validated nodes",
+  "mode": "requires_binary",
+  "requires_toolchains": [],
+  "runner_kind": "declarative_cli",
+  "timeout_sec": 60,
+  "entrypoint": "nimfactory_cli",
+  "steps": [
+    {
+      "kind": "cli",
+      "args": [
+        "run",
+        "--graph", "{repo_root}/recipes/m1_diamond.json",
+        "--store", "{workdir}/r.db",
+        "--run-id", "cp1",
+        "--input", "{repo_root}/tests/fixtures/m1/input.json",
+        "--checkpoint-after", "2"
+      ],
+      "env": {},
+      "use_mock_llm": false,
+      "expected": {
+        "exit_code": 5,
+        "stdout_ndjson": true,
+        "json_assertions": [
+          {"path": "status", "equals": "interrupted"},
+          {"path": "activation_commits", "equals": 2}
+        ]
+      }
+    },
+    {
+      "kind": "cli",
+      "args": [
+        "resume",
+        "--store", "{workdir}/r.db",
+        "--run-id", "cp1",
+        "--graph", "{repo_root}/recipes/m1_diamond.json"
+      ],
+      "env": {},
+      "use_mock_llm": false
+    }
+  ],
+  "expected": {
+    "exit_code": 0,
+    "stdout_ndjson": true,
+    "json_assertions": [
+      {"path": "status", "equals": "completed"},
+      {"path": "resumed", "equals": true},
+      {"path": "skipped_validated.0", "exists": true},
+      {"path": "activation_commits", "equals": 5}
+    ],
+    "stderr_absent": ["SIGSEGV", "Traceback"]
+  }
+}

@@ -127,9 +127,9 @@ proc skipNumber(c: var ScanCtx) =
       raise newFactoryError(fecInvalidJson, "bad exponent", phase = "validate")
     while peek(c) in {'0'..'9'}: advance(c)
 
-proc skipValue(c: var ScanCtx)
+proc skipValue(c: var ScanCtx) {.gcsafe.}
 
-proc skipObject(c: var ScanCtx) =
+proc skipObject(c: var ScanCtx) {.gcsafe.} =
   expectChar(c, '{')
   skipWs(c)
   var seen = initTable[string, bool]()
@@ -155,7 +155,7 @@ proc skipObject(c: var ScanCtx) =
     else:
       raise newFactoryError(fecInvalidJson, "expected , or }", phase = "validate")
 
-proc skipArray(c: var ScanCtx) =
+proc skipArray(c: var ScanCtx) {.gcsafe.} =
   expectChar(c, '[')
   skipWs(c)
   if peek(c) == ']':
@@ -173,7 +173,7 @@ proc skipArray(c: var ScanCtx) =
     else:
       raise newFactoryError(fecInvalidJson, "expected , or ]", phase = "validate")
 
-proc skipValue(c: var ScanCtx) =
+proc skipValue(c: var ScanCtx) {.gcsafe.} =
   skipWs(c)
   case peek(c)
   of '{': skipObject(c)
@@ -252,3 +252,49 @@ proc acceptSchema*(got, expected: string) =
   if got != expected:
     raise newFactoryError(fecSchemaMismatch,
       "expected schema " & expected & " got " & got, phase = "validate")
+
+proc acceptSchemaMajor*(got, expectedName, expectedMajor: string) =
+  let parts = schemaVersionParts(got)
+  let major = parts.version.split('.', 1)[0]
+  if parts.name != expectedName or major != expectedMajor:
+    raise newFactoryError(fecSchemaMismatch,
+      "expected schema " & expectedName & "/" & expectedMajor & ".x got " & got,
+      phase = "validate")
+
+proc requireNonEmptyString*(node: JsonNode; field: string; path = ""): string =
+  let p = if path.len == 0: field else: path & "." & field
+  requireField(node, field, {JString}, path)
+  result = node[field].getStr()
+  if result.strip().len == 0:
+    raise newFactoryError(fecValidationFailed,
+      "empty string field: " & p, phase = "validate")
+
+proc requireTrimmedId*(node: JsonNode; field: string; path = ""): string =
+  let p = if path.len == 0: field else: path & "." & field
+  result = requireNonEmptyString(node, field, path)
+  if result != result.strip():
+    raise newFactoryError(fecValidationFailed,
+      "whitespace-padded identifier field: " & p, phase = "validate")
+
+proc requireIntField*(node: JsonNode; field: string; path = "";
+                      minVal = low(int64); maxVal = high(int64)): int64 =
+  let p = if path.len == 0: field else: path & "." & field
+  requireField(node, field, {JInt}, path)
+  result = node[field].getBiggestInt()
+  if result < minVal or result > maxVal:
+    raise newFactoryError(fecValidationFailed,
+      "out-of-range integer for " & p & ": " & $result, phase = "validate")
+
+proc requireBoolField*(node: JsonNode; field: string; path = ""): bool =
+  requireField(node, field, {JBool}, path)
+  node[field].getBool()
+
+proc requireStringSeqField*(node: JsonNode; field: string; path = ""): seq[string] =
+  let p = if path.len == 0: field else: path & "." & field
+  requireField(node, field, {JArray}, path)
+  result = @[]
+  for idx, item in node[field].getElems():
+    if item.kind != JString:
+      raise newFactoryError(fecValidationFailed,
+        "expected string element at " & p & "[" & $idx & "]", phase = "validate")
+    result.add(item.getStr())

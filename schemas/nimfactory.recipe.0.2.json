@@ -1,0 +1,34 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "nimfactory.recipe/0.2",
+  "title": "ProjectRecipe",
+  "type": "object",
+  "required": ["schema", "recipe_id", "detect", "build", "run", "checks", "env"],
+  "properties": {
+    "schema": { "const": "nimfactory.recipe/0.2" },
+    "recipe_id": { "type": "string", "minLength": 1 },
+    "detect": {
+      "type": "object",
+      "required": ["files", "language"],
+      "properties": {
+        "files": { "type": "array", "items": { "type": "string" } },
+        "language": { "type": "string", "minLength": 1 }
+      },
+      "additionalProperties": false
+    },
+    "scaffold": {
+      "type": ["null", "string", "array", "object"]
+    },
+    "build": { "type": "array", "items": { "type": "string" } },
+    "run": { "type": "array", "items": { "type": "string" } },
+    "checks": {
+      "type": "array",
+      "items": { "$ref": "nimfactory.check-spec.0.2.json" }
+    },
+    "env": {
+      "type": "object",
+      "additionalProperties": { "type": "string" }
+    }
+  },
+  "additionalProperties": false
+}

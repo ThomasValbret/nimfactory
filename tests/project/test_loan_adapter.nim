@@ -1,11 +1,12 @@
 ## Adapter observations: public witnesses including abort-tx and CURRENT_DATE.
 import std/[os, json, strutils, tempfiles, unittest]
-import nimfactory/project/verify
-import nimfactory/project/tree_id
+import nimfactory/project/[recipe, verify, tree_id]
 
 suite "loan notebook adapter observations":
   let fixture = getCurrentDir() / "fixtures" / "loan_notebook"
   check dirExists(fixture)
+  let loadedRecipe = loadProjectRecipe(fixture)
+  check loadedRecipe.found and loadedRecipe.error.len == 0
 
   proc candidate(addition: string): string =
     let root = createTempDir("loan-cand-", "")
@@ -29,7 +30,8 @@ suite "loan notebook adapter observations":
   test "comment-only mention fails; persistence not_run":
     let root = candidate("        # /loans/{id}/return\n")
     defer: removeDir(root)
-    let v = verifyLoanNotebook(root, fixture, @["server_starts", "schema_ok", "mark_returned"])
+    let v = verifyStepCriteria(loadedRecipe, root, fixture,
+      @["server_starts", "schema_ok", "mark_returned"], finalStep = true)
     check v.ok == false
     check statusOf(v.details["controls"], "mark_returned_effect") == "failed"
     check statusOf(v.details["controls"], "persistence_after_restart") == "not_run"
@@ -39,7 +41,8 @@ suite "loan notebook adapter observations":
       "returned_on = date('now')", "returned_on = returned_on")
     let root = candidate(noop)
     defer: removeDir(root)
-    let v = verifyLoanNotebook(root, fixture, @["server_starts", "schema_ok", "mark_returned"])
+    let v = verifyStepCriteria(loadedRecipe, root, fixture,
+      @["server_starts", "schema_ok", "mark_returned"], finalStep = true)
     check v.ok == false
     check statusOf(v.details["controls"], "persistence_after_restart") == "failed"
 
@@ -49,9 +52,10 @@ suite "loan notebook adapter observations":
       "conn.rollback()\n                if cur.rowcount == 0:")
     let root = candidate(abortTx)
     defer: removeDir(root)
-    let v = verifyLoanNotebook(root, fixture, @["server_starts", "schema_ok", "mark_returned"])
+    let v = verifyStepCriteria(loadedRecipe, root, fixture,
+      @["server_starts", "schema_ok", "mark_returned"], finalStep = true)
     check v.ok == false
-    check v.message == "return_not_persisted"
+    check v.details{"oracle", "ok"}.getBool(false) == false
     check statusOf(v.details["controls"], "persistence_after_restart") == "failed"
     echo "abort_tx loan_id=", v.details{"oracle","adapter","loan_id"}
     echo "abort_tx served=", v.details{"served_tree","hash"}
@@ -61,20 +65,25 @@ suite "loan notebook adapter observations":
     let curDate = correctText().replace("date('now')", "CURRENT_DATE")
     let root = candidate(curDate)
     defer: removeDir(root)
-    let v = verifyLoanNotebook(root, fixture, @["server_starts", "schema_ok", "mark_returned"])
+    let v = verifyStepCriteria(loadedRecipe, root, fixture,
+      @["server_starts", "schema_ok", "mark_returned"], finalStep = true)
     check v.ok
-    check v.message == "loan return persisted after restart"
     check statusOf(v.details["controls"], "persistence_after_restart") == "passed"
     check treeFingerprint(root) == v.details{"served_tree","hash"}.getStr
+    check v.details{"served_tree","files_match"}.getBool(false) == true
+    check v.details{"served_tree","oracle_hash"}.getStr.len == 16
     echo "current_date loan_id=", v.details{"oracle","adapter","loan_id"}
     echo "current_date served=", v.details{"served_tree","hash"}
 
   test "initial correct patch passes and exposes served_tree hash":
     let root = candidate(correctText())
     defer: removeDir(root)
-    let v = verifyLoanNotebook(root, fixture, @["server_starts", "schema_ok", "mark_returned"])
+    let v = verifyStepCriteria(loadedRecipe, root, fixture,
+      @["server_starts", "schema_ok", "mark_returned"], finalStep = true)
     check v.ok
-    check v.details{"served_tree","hash"}.getStr.len == 16
+    check v.details{"served_tree","hash"}.getStr.len == 64
     check treeFingerprint(root) == v.details{"served_tree","hash"}.getStr
+    check v.details{"served_tree","files_match"}.getBool(false) == true
+    check v.details{"served_tree","oracle_hash"}.getStr.len == 16
     check statusOf(v.details["controls"], "persistence_after_restart") == "passed"
     check proofCoversCriteria(verifyToJson(v), @["mark_returned"])

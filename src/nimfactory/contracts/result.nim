@@ -120,6 +120,7 @@ proc resultToJson*(r: CommonResult): JsonNode =
 
 proc resultFromJson*(node: JsonNode): CommonResult =
   requireObject(node, "result")
+  rejectNonFiniteNumbers(node, "result")
   var allowed: seq[string] = @[]
   for k in ResultRequiredFields: allowed.add(k)
   for k in ResultOptionalFields: allowed.add(k)

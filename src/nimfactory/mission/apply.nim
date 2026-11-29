@@ -6,7 +6,9 @@
 ## newText string is a valid deletion. Ambiguous anchors refuse without choosing
 ## an occurrence for the model.
 
-import std/[os, json, strutils, tempfiles, algorithm]
+import std/[os, json, strutils, tempfiles, algorithm, tables]
+import ../contracts/[ids, errors, planning]
+import ../project/tree_id
 
 type
   TextEdit* = object
@@ -33,6 +35,8 @@ type
     identicalToOriginal*: bool ## true when proposed body equals current file (no-op)
     worktree*: string
     targetFile*: string
+    changedFiles*: seq[string]
+    appliedTreeId*: string
     decision*: string
     message*: string
     beforeHash*: string
@@ -123,7 +127,7 @@ proc extractAllBalancedObjects*(raw: string): seq[string] =
     i = bal.stop + 1
 
 proc countFixProposals*(raw: string): tuple[count: int; targets: seq[string]] =
-  ## Count proposal objects that carry a target_file (multi-file replies).
+  ## Count proposal objects that carry a target_file, ops, or changes (multi-file replies).
   ## Unparseable objects that still mention target_file count: dual fences with a
   ## broken second JSON must not silently collapse to the first proposal.
   result.count = 0
@@ -133,11 +137,16 @@ proc countFixProposals*(raw: string): tuple[count: int; targets: seq[string]] =
       let node = parseJson(body)
       if node.kind != JObject: continue
       let tf = node{"target_file"}.getStr
+      let hasOps = node.hasKey("ops") and node["ops"].kind == JArray and node["ops"].len > 0
+      let hasChanges = node.hasKey("changes") and node["changes"].kind == JArray and node["changes"].len > 0
       if tf.len > 0:
         inc result.count
         result.targets.add(tf)
+      elif hasOps or hasChanges:
+        inc result.count
+        result.targets.add("(changeset)")
     except CatchableError:
-      if "\"target_file\"" in body:
+      if "\"target_file\"" in body or "\"ops\"" in body:
         inc result.count
         # Best-effort target extraction without full parse.
         let key = "\"target_file\""
@@ -453,17 +462,95 @@ proc allocateWorktree*(requested: string; freshChild = false
   createDir(requested)
   (true, requested, "created worktree directory")
 
+proc isSkippedCopyName(name: string): bool =
+  name in SkipTreeNames or name in ["oracle", "node_modules"]
+
+proc normalizeProposalInput*(node: JsonNode; defaultStepId = "step-1"): ChangeSetProposal =
+  ## Leniently accepts canonical `nimfactory.changeset/0.2` (`create|replace|patch`)
+  ## as well as mock/LLM `foCreate|foReplace|foPatch` even when `"schema"` is set,
+  ## without modifying pure `contracts/planning.nim`.
+  if not node.isNil and node.kind == JObject and
+     node.hasKey("ops") and node["ops"].kind == JArray:
+    var needsLenientOps = false
+    for op in node["ops"]:
+      if op.kind == JObject and op{"kind"}.getStr("") in ["foCreate", "foReplace", "foPatch"]:
+        needsLenientOps = true
+        break
+    if needsLenientOps:
+      var copyNode = node.copy()
+      for i in 0 ..< copyNode["ops"].len:
+        if copyNode["ops"][i].kind == JObject:
+          case copyNode["ops"][i]{"kind"}.getStr("")
+          of "foCreate": copyNode["ops"][i]["kind"] = %"create"
+          of "foReplace": copyNode["ops"][i]["kind"] = %"replace"
+          of "foPatch": copyNode["ops"][i]["kind"] = %"patch"
+          else: discard
+      return normalizeChangeSetProposal(copyNode, defaultStepId)
+  normalizeChangeSetProposal(node, defaultStepId)
+
 proc copyRepoToWorktree*(repoRoot, worktree: string) =
-  ## Copy repo contents into an already-prepared (empty) worktree. Does not removeDir.
+  ## Copy repo contents recursively into an already-prepared (empty) worktree.
+  ## Skips SkipTreeNames, oracle, node_modules, and symlinks (no escaping links).
+  if not dirExists(repoRoot):
+    return
   for kind, path in walkDir(repoRoot):
+    if kind in {pcLinkToDir, pcLinkToFile} or symlinkExists(path):
+      continue
     let name = splitPath(path).tail
-    if name in [".git", "oracle"]:
+    if isSkippedCopyName(name):
       continue
     let dest = worktree / name
     if kind == pcDir:
-      copyDir(path, dest)
+      createDir(dest)
+      copyRepoToWorktree(path, dest)
     elif kind == pcFile:
       copyFile(path, dest)
+
+proc isUnsafeCandidateRelPath*(relPath: string): bool =
+  if '\0' in relPath:
+    return true
+  let trimmed = relPath.strip()
+  if trimmed.len == 0 or trimmed != relPath:
+    return true
+  let norm = relPath.replace('\\', '/')
+  if norm in ["", "."] or norm.startsWith("/") or norm.endsWith("/") or
+     norm.endsWith("/.") or (norm.len >= 2 and norm[1] == ':'):
+    return true
+  for seg in norm.split('/'):
+    if seg in ["", ".", ".."]:
+      return true
+  false
+
+proc validateCandidateRelPath*(rootDir, relPath: string): tuple[ok: bool; normRel, absPath, err: string] =
+  ## Strict path + symlink containment validation inside `rootDir`.
+  let norm = relPath.replace('\\', '/')
+  if isUnsafeCandidateRelPath(norm):
+    return (false, norm, "", "unsafe relative path: " & relPath)
+  let absRoot = absolutePath(rootDir)
+  let rootNorm =
+    if absRoot.endsWith($DirSep): absRoot
+    else: absRoot & DirSep
+  let absTarget = absolutePath(absRoot / norm)
+  if not absTarget.startsWith(rootNorm):
+    return (false, norm, absTarget, "path escapes root directory: " & relPath)
+  var cur = absRoot
+  let segs = norm.split('/')
+  for i, seg in segs:
+    cur = cur / seg
+    if symlinkExists(cur):
+      return (false, norm, absTarget, "symlink segment forbidden: " & relPath)
+    if i == segs.high - 1 and dirExists(cur):
+      try:
+        let realParent = expandFilename(cur)
+        let realRoot = expandFilename(absRoot)
+        let realRootNorm =
+          if realRoot.endsWith($DirSep): realRoot
+          else: realRoot & DirSep
+        if realParent != realRoot and not realParent.startsWith(realRootNorm):
+          return (false, norm, absTarget, "canonical parent escapes root: " & relPath)
+      except OSError:
+        discard
+  (true, norm, absTarget, "")
 
 proc simpleHash*(s: string): string =
   var h: uint32 = 2166136261'u32
@@ -606,6 +693,8 @@ proc applyDecision*(repoRoot, worktreeRoot: string; dec: FixDecision;
     result.ok = true
     result.identicalToOriginal = false
     result.message = applied.message
+    result.changedFiles = @[dec.targetFile]
+    result.appliedTreeId = $treeIdForDir(alloc.path)
     return
 
   result.mode = "patched_content"
@@ -622,6 +711,188 @@ proc applyDecision*(repoRoot, worktreeRoot: string; dec: FixDecision;
   result.identicalToOriginal = false
   result.message = "applied"
   result.editsApplied = 0
+  result.changedFiles = @[dec.targetFile]
+  result.appliedTreeId = $treeIdForDir(alloc.path)
+
+proc applyChangeSet*(
+    repoRoot, worktreeRoot: string;
+    proposal: ChangeSetProposal;
+    decision = "";
+    freshChild = false;
+    expectedBase = treeId("")): ApplyResult =
+  ## Atomically stage and validate all FileOps of a ChangeSetProposal in memory
+  ## before allocating/copying/writing any candidate worktree on disk.
+  result.decision = if decision.len > 0: decision else: proposal.rationale
+  result.mode = "changeset"
+  result.changedFiles = @[]
+  if proposal.ops.len == 0:
+    result.ok = false
+    result.refuseCode = "missing_patch"
+    result.message = "changeset proposal contains zero file ops"
+    return
+
+  var normalizedPaths: seq[string] = @[]
+  for idx, op in proposal.ops:
+    let vp = validateCandidateRelPath(repoRoot, op.path)
+    if not vp.ok:
+      result.ok = false
+      result.targetFile = op.path
+      result.refuseCode = "unsafe_target"
+      result.message = "op[" & $idx & "]: " & vp.err
+      return
+    if ($expectedBase).len > 0 and ($op.base).len > 0 and $op.base != $expectedBase:
+      result.ok = false
+      result.targetFile = vp.normRel
+      result.refuseCode = "stale_base"
+      result.message = "op[" & $idx & "] stale base tree: got " & $op.base &
+        " expected " & $expectedBase
+      return
+    normalizedPaths.add(vp.normRel)
+
+  result.targetFile = normalizedPaths[0]
+
+  var staged = initTable[string, string]()
+  var originals = initTable[string, tuple[existed: bool; body: string]]()
+  var opOrder: seq[string] = @[]
+  var details: seq[string] = @[]
+  var totalEdits = 0
+
+  proc loadOriginal(rel: string): tuple[existed: bool; body: string] =
+    if rel in originals:
+      return originals[rel]
+    let absPath = repoRoot / rel
+    if fileExists(absPath):
+      let body = readFile(absPath).replace("\r\n", "\n")
+      originals[rel] = (true, body)
+      return (true, body)
+    originals[rel] = (false, "")
+    (false, "")
+
+  for idx, op in proposal.ops:
+    let rel = normalizedPaths[idx]
+    if rel notin opOrder:
+      opOrder.add(rel)
+    case op.kind
+    of foCreate:
+      let curOpt =
+        if rel in staged: (true, staged[rel])
+        else: loadOriginal(rel)
+      if curOpt[0] and curOpt[1].len > 0:
+        result.ok = false
+        result.targetFile = rel
+        result.refuseCode = "target_exists"
+        result.message = "op[" & $idx & "] foCreate refused; non-empty target exists: " & rel
+        return
+      let body = op.content.replace("\r\n", "\n")
+      staged[rel] = body
+      details.add("op_" & $(idx + 1) & ":create:" & rel)
+      inc totalEdits
+    of foReplace:
+      discard loadOriginal(rel)
+      let body = op.content.replace("\r\n", "\n")
+      staged[rel] = body
+      details.add("op_" & $(idx + 1) & ":replace:" & rel)
+      inc totalEdits
+    of foPatch:
+      var curBody = ""
+      if rel in staged:
+        curBody = staged[rel]
+      else:
+        let orig = loadOriginal(rel)
+        if not orig.existed:
+          result.ok = false
+          result.targetFile = rel
+          result.refuseCode = "target_missing"
+          result.message = "op[" & $idx & "] foPatch target missing: " & rel
+          return
+        curBody = orig.body
+      let applied = applyEditsToContent(
+        curBody,
+        @[TextEdit(oldText: op.search, newText: op.replace, op: op.anchorOp)]
+      )
+      if not applied.ok:
+        if applied.refuseCode == "identical":
+          staged[rel] = curBody
+          details.add("op_" & $(idx + 1) & ":patch_noop:" & rel)
+        else:
+          result.ok = false
+          result.targetFile = rel
+          result.refuseCode = applied.refuseCode
+          result.message = "op[" & $idx & "] (" & rel & "): " & applied.message
+          result.editDetails = details & applied.details
+          result.ambiguousEditIndex = applied.ambigIndex
+          result.ambiguousMatchCount = applied.ambigCount
+          result.ambiguousOldText = applied.ambigOld
+          result.occurrenceContexts = applied.contexts
+          return
+      else:
+        staged[rel] = applied.content
+        details.add("op_" & $(idx + 1) & ":patch:" & rel)
+        inc totalEdits
+
+  var changed: seq[string] = @[]
+  var beforeBuf = ""
+  var afterBuf = ""
+  for rel in opOrder:
+    let orig = loadOriginal(rel)
+    let afterBody = staged[rel]
+    if not orig.existed or orig.body != afterBody:
+      changed.add(rel)
+    beforeBuf.add(rel & ":" & orig.body & "\n")
+    afterBuf.add(rel & ":" & afterBody & "\n")
+
+  if changed.len == 0:
+    result.ok = false
+    result.identicalToOriginal = true
+    result.refuseCode = "identical"
+    result.message = "changeset produced no effective change across any file"
+    result.editDetails = details
+    result.beforeHash = simpleHash(beforeBuf)
+    result.afterHash = result.beforeHash
+    return
+
+  let alloc = allocateWorktree(worktreeRoot, freshChild)
+  result.worktree = alloc.path
+  if not alloc.ok:
+    result.ok = false
+    result.refuseCode = "worktree_refused"
+    result.message = alloc.message
+    return
+  try:
+    copyRepoToWorktree(repoRoot, alloc.path)
+  except CatchableError as e:
+    result.ok = false
+    result.refuseCode = "copy_failed"
+    result.message = "copy to worktree failed: " & e.msg
+    return
+
+  # Verify destination containment in candidate worktree before writing any file.
+  for rel in opOrder:
+    let vpWt = validateCandidateRelPath(alloc.path, rel)
+    if not vpWt.ok:
+      result.ok = false
+      result.targetFile = rel
+      result.refuseCode = "unsafe_target"
+      result.message = vpWt.err
+      return
+
+  for rel in opOrder:
+    let dest = alloc.path / rel
+    let parent = parentDir(dest)
+    if parent.len > 0:
+      createDir(parent)
+    writeFile(dest, staged[rel])
+
+  result.ok = true
+  result.identicalToOriginal = false
+  result.targetFile = changed[0]
+  result.changedFiles = changed
+  result.editsApplied = totalEdits
+  result.editDetails = details
+  result.beforeHash = simpleHash(beforeBuf)
+  result.afterHash = simpleHash(afterBuf)
+  result.appliedTreeId = $treeIdForDir(alloc.path)
+  result.message = "applied changeset (" & $changed.len & " file(s))"
 
 proc decisionToJson*(d: FixDecision): JsonNode =
   var edits = newJArray()
@@ -652,11 +923,16 @@ proc applyToJson*(a: ApplyResult): JsonNode =
   var contexts = newJArray()
   for c in a.occurrenceContexts:
     contexts.add(%*c)
+  var chFiles = newJArray()
+  for f in a.changedFiles:
+    chFiles.add(%*f)
   %*{
     "ok": a.ok,
     "identical_to_original": a.identicalToOriginal,
     "worktree": a.worktree,
     "target_file": a.targetFile,
+    "changed_files": chFiles,
+    "applied_tree_id": a.appliedTreeId,
     "decision": a.decision,
     "message": a.message,
     "before_hash": a.beforeHash,
@@ -724,11 +1000,23 @@ proc exactProposalPayload*(raw: string): string =
     for body in extractAllBalancedObjects(raw):
       try:
         let node = parseJson(body)
-        if node{"target_file"}.getStr.len > 0:
+        if node{"target_file"}.getStr.len > 0 or
+           (node.hasKey("ops") and node["ops"].kind == JArray and node["ops"].len > 0) or
+           (node.hasKey("changes") and node["changes"].kind == JArray and node["changes"].len > 0):
           arr.add(node)
       except CatchableError:
         discard
     return pretty(arr)
+  try:
+    let extracted = extractJsonObject(raw)
+    let node = parseJson(extracted)
+    if node.kind == JObject and
+       ((node.hasKey("ops") and node["ops"].kind == JArray and node["ops"].len > 0) or
+        (node.hasKey("changes") and node["changes"].kind == JArray and node["changes"].len > 0)):
+      let cs = normalizeProposalInput(node)
+      return pretty(changeSetProposalToJson(cs))
+  except CatchableError:
+    discard
   let dec = parseFixDecision(raw)
   if dec.exactProposalJson.len > 0:
     return dec.exactProposalJson
@@ -762,14 +1050,35 @@ proc editFieldFromNode(item: JsonNode; names: openArray[string]): string =
   ""
 
 proc listSourceRelPaths(sourceRoot: string): seq[string] =
-  ## Language-agnostic text sources under src/ (and root *.ext common cases).
+  ## Language-agnostic text sources across workspace (skips SkipTreeNames, oracle,
+  ## node_modules, symlinks, and files > 64KB).
   result = @[]
-  let srcDir = sourceRoot / "src"
-  if dirExists(srcDir):
-    for path in walkDirRec(srcDir):
-      if fileExists(path):
-        let rel = relativePath(path, sourceRoot).replace('\\', '/')
-        result.add(rel)
+  if sourceRoot.len == 0 or not dirExists(sourceRoot):
+    return
+  let rootAbs = absolutePath(sourceRoot)
+  var stack = @[rootAbs]
+  while stack.len > 0:
+    let dirPath = stack.pop()
+    try:
+      for kind, path in walkDir(dirPath):
+        if kind in {pcLinkToDir, pcLinkToFile} or symlinkExists(path):
+          continue
+        let name = splitPath(path).tail
+        if isSkippedCopyName(name):
+          continue
+        if kind == pcDir:
+          stack.add(path)
+        elif kind == pcFile:
+          let sz =
+            try: getFileSize(path)
+            except OSError: 0'i64
+          if sz > 65_536:
+            continue
+          let rel = relativePath(path, rootAbs).replace('\\', '/')
+          if not isUnsafeCandidateRelPath(rel):
+            result.add(rel)
+    except OSError:
+      continue
   result.sort(system.cmp)
 
 proc findAnchorAcrossTree*(
@@ -856,10 +1165,20 @@ proc diagnoseEditItem(
       of "insert_line_after": "insert_line_after_unique"
       else: "anchor_unique"
 
+proc syntheticEditJsonForOp(op: FileOp): JsonNode =
+  case op.anchorOp
+  of "insert_before": %*{"insertBefore": op.search, "newText": op.replace}
+  of "insert_after": %*{"insertAfter": op.search, "newText": op.replace}
+  of "insert_line_before": %*{"insertLineBefore": op.search, "newText": op.replace}
+  of "insert_line_after": %*{"insertLineAfter": op.search, "newText": op.replace}
+  else: %*{"oldText": op.search, "newText": op.replace}
+
 proc diagnoseRawAgainstTree*(sourceRoot, raw: string): ProposalDiagnosis =
   ## Read-only: one faithful raw copy + per-edit oldText counts in current tree.
+  ## Supports both multi-file ChangeSetProposal (`ops`/`changes`) and legacy
+  ## single-file (`target_file` + `edits`/`patched_content`).
   ## Never writes. Malformed / unreadable JSON is kept in rawFaithful and refused
-  ## so a bounded recovery turn can reformulate (e.g. insertBefore/After).
+  ## so a bounded recovery turn can reformulate.
   result.rawFaithful = raw
   result.edits = @[]
   result.targets = @[]
@@ -868,44 +1187,113 @@ proc diagnoseRawAgainstTree*(sourceRoot, raw: string): ProposalDiagnosis =
       let node = parseJson(body)
       if node.kind != JObject: continue
       let tf = node{"target_file"}.getStr
-      if tf.len == 0: continue
+      let hasOps = node.hasKey("ops") and node["ops"].kind == JArray and node["ops"].len > 0
+      let hasChanges = node.hasKey("changes") and node["changes"].kind == JArray and node["changes"].len > 0
+      if tf.len == 0 and not hasOps and not hasChanges: continue
       inc result.proposalCount
-      result.targets.add(tf)
-      let absPath = sourceRoot / tf
-      let fileExists = fileExists(absPath)
-      let content =
-        if fileExists: readFile(absPath).replace("\r\n", "\n")
-        else: ""
-      let editsNode = node{"edits"}
-      if editsNode != nil and editsNode.kind == JArray and editsNode.len > 0:
-        var ei = 0
-        for item in editsNode:
-          inc ei
-          result.edits.add(
-            diagnoseEditItem(item, tf, content, fileExists, ei, sourceRoot))
-      elif node.hasKey("patched_content"):
-        # Create vs edit: missing target + non-empty body ⇒ create_file (not refuse).
-        # edits on a missing file remain target_missing; only patched_content creates.
-        let body = node{"patched_content"}.getStr
-        var note = "target_missing"
-        var matches = 0
-        if fileExists:
-          note = "patched_content_mode"
-          matches = 1
-        elif body.len > 0:
-          note = "create_file"
-          matches = 1
-        var ed = EditDiagnosis(
-          targetFile: tf, foundInFile: tf, editIndex: 1, parseOk: true,
-          note: note, matchCount: matches)
-        result.edits.add(ed)
+      if hasOps or hasChanges:
+        try:
+          let cs = normalizeProposalInput(node)
+          var staged = initTable[string, string]()
+          for oi, op in cs.ops:
+            if op.path notin result.targets:
+              result.targets.add(op.path)
+            let vp = validateCandidateRelPath(sourceRoot, op.path)
+            if not vp.ok:
+              result.edits.add(EditDiagnosis(
+                targetFile: op.path, foundInFile: op.path, editIndex: oi + 1,
+                parseOk: true, note: "unsafe_target", matchCount: 0,
+                contexts: @[vp.err]))
+              continue
+            case op.kind
+            of foCreate:
+              let existsNonEmpty =
+                if op.path in staged: staged[op.path].len > 0
+                else: fileExists(vp.absPath) and readFile(vp.absPath).len > 0
+              if existsNonEmpty:
+                result.edits.add(EditDiagnosis(
+                  targetFile: op.path, foundInFile: op.path, editIndex: oi + 1,
+                  parseOk: true, note: "target_exists", matchCount: 1))
+              else:
+                staged[op.path] = op.content.replace("\r\n", "\n")
+                result.edits.add(EditDiagnosis(
+                  targetFile: op.path, foundInFile: op.path, editIndex: oi + 1,
+                  parseOk: true, note: "create_file", matchCount: 1))
+            of foReplace:
+              staged[op.path] = op.content.replace("\r\n", "\n")
+              let note =
+                if fileExists(vp.absPath): "patched_content_mode"
+                else: "create_file"
+              result.edits.add(EditDiagnosis(
+                targetFile: op.path, foundInFile: op.path, editIndex: oi + 1,
+                parseOk: true, note: note, matchCount: 1))
+            of foPatch:
+              var hasContent = false
+              var curContent = ""
+              if op.path in staged:
+                hasContent = true
+                curContent = staged[op.path]
+              elif fileExists(vp.absPath):
+                hasContent = true
+                curContent = readFile(vp.absPath).replace("\r\n", "\n")
+              let edDiag = diagnoseEditItem(
+                syntheticEditJsonForOp(op), op.path, curContent, hasContent,
+                oi + 1, sourceRoot)
+              result.edits.add(edDiag)
+              if edDiag.note in ["anchor_unique", "insert_before_unique",
+                                 "insert_after_unique", "insert_line_before_unique",
+                                 "insert_line_after_unique"]:
+                let applied = applyEditsToContent(
+                  curContent,
+                  @[TextEdit(oldText: op.search, newText: op.replace, op: op.anchorOp)])
+                if applied.ok:
+                  staged[op.path] = applied.content
+        except CatchableError as ce:
+          let errTarget = if tf.len > 0: tf else: "(changeset)"
+          result.targets.add(errTarget)
+          let noteStr =
+            if ".." in ce.msg or "unsafe" in ce.msg: "unsafe_target"
+            else: "malformed_json_block"
+          result.edits.add(EditDiagnosis(
+            targetFile: errTarget, editIndex: 0, parseOk: false,
+            note: noteStr, matchCount: -1, contexts: @[ce.msg]))
       else:
-        var ed = EditDiagnosis(
-          targetFile: tf, foundInFile: tf, editIndex: 0, parseOk: true,
-          note: "missing_edits")
-        result.edits.add(ed)
+        result.targets.add(tf)
+        let absPath = sourceRoot / tf
+        let fileExists = fileExists(absPath)
+        let content =
+          if fileExists: readFile(absPath).replace("\r\n", "\n")
+          else: ""
+        let editsNode = node{"edits"}
+        if editsNode != nil and editsNode.kind == JArray and editsNode.len > 0:
+          var ei = 0
+          for item in editsNode:
+            inc ei
+            result.edits.add(
+              diagnoseEditItem(item, tf, content, fileExists, ei, sourceRoot))
+        elif node.hasKey("patched_content"):
+          # Create vs edit: missing target + non-empty body ⇒ create_file (not refuse).
+          # edits on a missing file remain target_missing; only patched_content creates.
+          let body = node{"patched_content"}.getStr
+          var note = "target_missing"
+          var matches = 0
+          if fileExists:
+            note = "patched_content_mode"
+            matches = 1
+          elif body.len > 0:
+            note = "create_file"
+            matches = 1
+          var ed = EditDiagnosis(
+            targetFile: tf, foundInFile: tf, editIndex: 1, parseOk: true,
+            note: note, matchCount: matches)
+          result.edits.add(ed)
+        else:
+          var ed = EditDiagnosis(
+            targetFile: tf, foundInFile: tf, editIndex: 0, parseOk: true,
+            note: "missing_edits")
+          result.edits.add(ed)
     except CatchableError:
-      if "\"target_file\"" in body:
+      if "\"target_file\"" in body or "\"ops\"" in body:
         inc result.proposalCount
         inc result.malformedBlocks
         let key = "\"target_file\""
@@ -925,8 +1313,8 @@ proc diagnoseRawAgainstTree*(sourceRoot, raw: string): ProposalDiagnosis =
   # Unreadable reply (e.g. Nim """ inside JSON): no balanced object extracted.
   if result.proposalCount == 0:
     let stripped = raw.strip()
-    if stripped.len > 0 and ("target_file" in stripped or '{' in stripped or
-                             stripped.startsWith("```")):
+    if stripped.len > 0 and ("target_file" in stripped or "\"ops\"" in stripped or
+                             '{' in stripped or stripped.startsWith("```")):
       result.needsRefuse = true
       result.refuseCode = "parse_error"
       result.malformedBlocks = 1
@@ -942,12 +1330,14 @@ proc diagnoseRawAgainstTree*(sourceRoot, raw: string): ProposalDiagnosis =
     for ed in result.edits:
       # create_file / patched_content_mode are valid apply paths — never refuse.
       if ed.note in ["anchor_ambiguous", "anchor_missing", "anchor_wrong_file",
-                     "target_missing", "empty_or_missing_oldText",
-                     "malformed_edit_element", "missing_edits",
-                     "malformed_json_block"]:
+                     "target_missing", "target_exists", "unsafe_target",
+                     "empty_or_missing_oldText", "malformed_edit_element",
+                     "missing_edits", "malformed_json_block"]:
         result.needsRefuse = true
         if ed.note == "anchor_ambiguous":
           result.refuseCode = "anchor_ambiguous"
+        elif ed.note == "unsafe_target":
+          if result.refuseCode.len == 0: result.refuseCode = "unsafe_target"
         elif ed.note == "anchor_wrong_file":
           if result.refuseCode.len == 0: result.refuseCode = "anchor_wrong_file"
         elif ed.note == "malformed_json_block":
@@ -967,14 +1357,14 @@ proc diagnoseRawAgainstTree*(sourceRoot, raw: string): ProposalDiagnosis =
               "vérifiée dans l'arbre courant (pas de \"\"\" hors chaîne JSON).")
   if result.refuseCode == "anchor_wrong_file":
     parts.add("Une ou plusieurs ancres appartiennent à un autre fichier que " &
-              "target_file. Une étape = un seul target_file. Reformule: " &
-              "soit une proposition pour le fichier où l'ancre a été trouvée, " &
-              "soit revise_plan pour séparer helper (tasks) et CLI (demo_tasks).")
+              "target_file. Reformule: " &
+              "soit une proposition ChangeSetProposal / target_file pour le fichier où l'ancre a été trouvée, " &
+              "soit revise_plan pour revoir le découpage.")
   if result.targets.len > 0:
     parts.add("Targets: " & result.targets.join(", "))
   if result.proposalCount > 1:
-    parts.add("While project step applies a single file, reformulate as one " &
-              "proposal or signal revise_plan if a prerequisite requires it.")
+    parts.add("Multiple top-level JSON proposals are forbidden; reformulate as ONE " &
+              "ChangeSetProposal JSON object (ops/changes) or signal revise_plan.")
   for ed in result.edits:
     var line = "Edit " & $ed.editIndex & " declared_target=" & ed.targetFile &
                ": note=" & ed.note & " match_count=" & $ed.matchCount

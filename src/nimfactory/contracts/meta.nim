@@ -1,7 +1,7 @@
 ## Factory metadata companion for Message routing / correlation.
 ## Kept separate when Message cannot carry all factory fields.
 
-import std/json
+import std/[json, strutils]
 import ./errors
 import ./validate
 
@@ -55,10 +55,16 @@ proc validateMeta*(m: FactoryMeta) =
   if m.schema != MetaSchema:
     raise newFactoryError(fecSchemaMismatch,
       "unsupported factory meta schema: " & m.schema, phase = "meta")
-  if m.messageId.len == 0 or m.runId.len == 0 or m.activationId.len == 0 or
-     m.attemptId.len == 0:
+  if m.messageId.strip().len == 0 or m.runId.strip().len == 0 or
+     m.activationId.strip().len == 0 or m.attemptId.strip().len == 0:
     raise newFactoryError(fecMissingRequiredInput,
       "meta identifiers must be non-empty", phase = "meta")
+  if m.messageId != m.messageId.strip() or m.runId != m.runId.strip() or
+     m.activationId != m.activationId.strip() or m.attemptId != m.attemptId.strip() or
+     m.correlationId != m.correlationId.strip() or
+     (not m.causationIsNull and m.causationId != m.causationId.strip()):
+    raise newFactoryError(fecValidationFailed,
+      "meta identifiers must not have leading/trailing whitespace", phase = "meta")
   if m.epoch < 0:
     raise newFactoryError(fecValidationFailed, "epoch must be >= 0", phase = "meta")
   for feat in m.requiredFeatures:
@@ -87,6 +93,7 @@ proc metaToJson*(m: FactoryMeta): JsonNode =
 
 proc metaFromJson*(node: JsonNode): FactoryMeta =
   requireObject(node, "meta")
+  rejectNonFiniteNumbers(node, "meta")
   var allowed: seq[string] = @[]
   for k in MetaRequiredFields: allowed.add(k)
   for k in MetaOptionalFields: allowed.add(k)

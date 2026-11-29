@@ -1,0 +1,45 @@
+{
+  "schema": "nimfactory.e2e-case/0.1",
+  "id": "E2E-T2-FA2-002",
+  "tier": 2,
+  "feature_area": "E2E-FA2",
+  "covered_features": ["F-08"],
+  "title": "CLI missing required flags and unknown subcommand exit cleanly with code 2",
+  "mode": "requires_binary",
+  "requires_toolchains": [],
+  "runner_kind": "declarative_cli",
+  "timeout_sec": 30,
+  "entrypoint": "nimfactory_cli",
+  "steps": [
+    {
+      "kind": "cli",
+      "args": ["run"],
+      "env": {},
+      "use_mock_llm": false,
+      "expected": {
+        "exit_code": 2,
+        "stderr_absent": ["SIGSEGV", "Traceback"]
+      }
+    },
+    {
+      "kind": "cli",
+      "args": ["validate"],
+      "env": {},
+      "use_mock_llm": false,
+      "expected": {
+        "exit_code": 2,
+        "stderr_absent": ["SIGSEGV", "Traceback"]
+      }
+    },
+    {
+      "kind": "cli",
+      "args": ["nonexistent_cmd"],
+      "env": {},
+      "use_mock_llm": false
+    }
+  ],
+  "expected": {
+    "exit_code": 2,
+    "stderr_absent": ["SIGSEGV", "Traceback"]
+  }
+}

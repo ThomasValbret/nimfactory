@@ -1,0 +1,107 @@
+import std/[json, options, os, strutils]
+import lib/e2e_lib
+import fixtures/tier1_2/helpers
+
+const CaseSpecJson* = """
+{
+  "schema": "nimfactory.e2e-case/0.1",
+  "id": "E2E-T1-FA1-002",
+  "tier": 1,
+  "feature_area": "E2E-FA1",
+  "covered_features": ["F-10", "F-11"],
+  "title": "Linked multi-file Python build and word_tally CLI regression pass cleanly",
+  "mode": "requires_binary",
+  "requires_toolchains": ["python3"],
+  "runner_kind": "nim_case",
+  "timeout_sec": 90
+}
+"""
+
+proc runCase(ctx: CaseContext): TestOutcome =
+  let cliOpt = resolveCli(ctx)
+  if cliOpt.isNone:
+    return skipBinaryMissing(ctx)
+
+  var t = initCheckTracker()
+  let driver = initCliDriver(ctx.repoRoot, binary = cliOpt)
+
+  # 1. linked_two_files
+  let linkedRepo = ctx.workdir / "linked_repo"
+  copyDirExcluding(ctx.repoRoot / "fixtures" / "linked_two_files", linkedRepo)
+  let linkedBefore = snapshotFiles(linkedRepo)
+
+  let mockSrv = newMockLlmServer().start()
+  try:
+    mockSrv.configureInjectDir(ctx.repoRoot / "fixtures" / "linked_two_files" / "inject")
+    let res1 = driver.run(
+      [
+        "project", "run",
+        "--store", ctx.workdir / "linked.db",
+        "--project-id", "p_linked",
+        "--cwd", linkedRepo,
+        "--artifact-dir", ctx.workdir / "art_linked",
+        "--worktree", ctx.workdir / "wt_linked",
+        "--objective", "Renommer greeting en formal_greeting et câbler main.py",
+        "--route", "api",
+      ],
+      cwd = some(ctx.workdir),
+      env = mockSrv.envOverrides(),
+      timeoutS = 60.0,
+    )
+    t.check(res1.returncode == 0, "linked_two_files project run rc=" & $res1.returncode & " stderr=" & res1.stderrRaw)
+    t.check(res1.stdoutParseErrors.len == 0, "linked_two_files stdout NDJSON errors: " & res1.stdoutParseErrors.join(", "))
+    if res1.lastJson.isSome:
+      let j = res1.lastJson.get()
+      t.check(jsonBool(j, "ok"), "linked_two_files ok != true")
+      t.check(jsonStr(j, "verdict") == "done", "linked_two_files verdict != done: " & jsonStr(j, "verdict"))
+      let treeDir = jsonStr(j, "delivered_tree")
+      t.check(treeDir.len > 0 and dirExists(treeDir), "linked_two_files delivered_tree missing: " & treeDir)
+      if treeDir.len > 0 and fileExists(treeDir / "src" / "main.py"):
+        let pyRes = runExternalCommand("python3", ["src/main.py"], cwd = treeDir, timeoutS = 15.0)
+        t.check(pyRes.returncode == 0, "python3 src/main.py failed: " & pyRes.stderrRaw)
+        t.check("bonjour world" in pyRes.stdoutRaw, "expected 'bonjour world', got: " & pyRes.stdoutRaw)
+    else:
+      t.check(false, "linked_two_files emitted no JSON")
+    t.check(snapshotsMatch(linkedBefore, snapshotFiles(linkedRepo)), "linked_two_files mutated source tree")
+
+    # 2. word_tally
+    let tallyRepo = ctx.workdir / "tally_repo"
+    copyDirExcluding(ctx.repoRoot / "fixtures" / "word_tally", tallyRepo)
+    mockSrv.configureInjectDir(ctx.repoRoot / "fixtures" / "word_tally" / "inject")
+    let res2 = driver.run(
+      [
+        "project", "run",
+        "--store", ctx.workdir / "tally.db",
+        "--project-id", "p_tally",
+        "--cwd", tallyRepo,
+        "--artifact-dir", ctx.workdir / "art_tally",
+        "--worktree", ctx.workdir / "wt_tally",
+        "--objective", "tally.py counts lines words chars",
+        "--route", "api",
+      ],
+      cwd = some(ctx.workdir),
+      env = mockSrv.envOverrides(),
+      timeoutS = 60.0,
+    )
+    t.check(res2.returncode == 0, "word_tally project run rc=" & $res2.returncode & " stderr=" & res2.stderrRaw)
+    t.check(res2.stdoutParseErrors.len == 0, "word_tally stdout NDJSON errors")
+    if res2.lastJson.isSome:
+      let j2 = res2.lastJson.get()
+      t.check(jsonBool(j2, "ok"), "word_tally ok != true")
+      t.check(jsonStr(j2, "verdict") == "done", "word_tally verdict != done: " & jsonStr(j2, "verdict"))
+      let tree2 = jsonStr(j2, "delivered_tree")
+      t.check(tree2.len > 0 and fileExists(tree2 / "tally.py"), "tally.py missing in delivered_tree")
+      if tree2.len > 0 and fileExists(tree2 / "tally.py"):
+        let c1 = runExternalCommand("python3", ["tally.py", "samples/one.txt"], cwd = tree2, timeoutS = 15.0)
+        t.check(c1.returncode == 0 and c1.stdoutRaw.strip() == "2 4 21", "sample one.txt mismatch: " & c1.stdoutRaw)
+        let c2 = runExternalCommand("python3", ["tally.py", "samples/two.txt"], cwd = tree2, timeoutS = 15.0)
+        t.check(c2.returncode == 0 and c2.stdoutRaw.strip() == "1 2 9", "sample two.txt mismatch: " & c2.stdoutRaw)
+    else:
+      t.check(false, "word_tally emitted no JSON")
+  finally:
+    mockSrv.destroy()
+
+  trackerToOutcome(ctx, t)
+
+when isMainModule:
+  e2eCaseMain(CaseSpecJson, runCase)

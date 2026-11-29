@@ -4,7 +4,8 @@
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
-export PATH="${HOME}/.nimble/bin:/root/.nimble/bin:${PATH}"
+# shellcheck source=env_toolchains.sh
+source "$ROOT/scripts/env_toolchains.sh"
 
 PIN_SDK="${NIMAGENT_PIN:-bf22665ece77d7149dbe61df959a6024bf6b26f3}"
 
@@ -31,9 +32,12 @@ mkdir -p "$CACHE_ROOT" build/logs
 TESTS=(
   tests/f0/test_contracts.nim
   tests/f0/test_message_roundtrip.nim
+  tests/f0/test_message_codec_fidelity.nim
   tests/f0/test_fixture_consumers.nim
   tests/f0/test_validation_strict.nim
   tests/f0/test_a1_r5.nim
+  tests/f0/test_contracts_v02.nim
+  tests/f0/test_contracts_purity.nim
   tests/f1/test_artifacts.nim
   tests/f3/test_journal.nim
   tests/f4/test_graph.nim

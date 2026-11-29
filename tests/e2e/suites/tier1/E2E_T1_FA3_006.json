@@ -1,0 +1,28 @@
+{
+  "schema": "nimfactory.e2e-case/0.1",
+  "id": "E2E-T1-FA3-006",
+  "tier": 1,
+  "feature_area": "E2E-FA3",
+  "covered_features": ["F-17"],
+  "title": "Studio browser SPA verification (skips cleanly with SKIP_BROWSER_MISSING when browser absent)",
+  "mode": "requires_studio",
+  "requires_toolchains": [],
+  "runner_kind": "studio_e2e",
+  "requires_browser": true,
+  "timeout_sec": 30,
+  "steps": [
+    {
+      "kind": "spa_shell",
+      "expected_status": 200
+    },
+    {
+      "kind": "get_snapshot",
+      "expected_schema": "nimfactory.studio/v1"
+    }
+  ],
+  "expected": {
+    "http_status": 200,
+    "snapshot_schema": "nimfactory.studio/v1",
+    "require_browser": true
+  }
+}

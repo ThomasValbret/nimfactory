@@ -138,6 +138,7 @@ else
 fi
 
 export NF_PROJECT_STEP_PAUSE_MS=12000
+export NF_STEP_LEASE_TTL_MS=3000
 set +e
 "$BIN" project step --store "$KILL_STORE" --project-id "$PID" \
   --cwd "$FIX" --artifact-dir "$KILL_ART" --route "$ROUTE" \
@@ -160,7 +161,7 @@ while time.time() < deadline:
             for s in doc.get("steps") or []:
                 if s.get("status") == "running":
                     pa = (s.get("result") or {}).get("provider_attempt") or {}
-                    print("observed_running", s.get("id"), "owner_pid=", pa.get("owner_pid"))
+                    print("observed_running", s.get("id"), "owner=", pa.get("owner"), "epoch=", pa.get("epoch"))
                     raise SystemExit(0)
     except SystemExit:
         raise
@@ -171,24 +172,24 @@ print("timeout_waiting_running")
 raise SystemExit(1)
 PY
 
-# While first process is alive: resume must say active
+# While lease is active: resume must say active
 set +e
 "$BIN" project resume --store "$KILL_STORE" --project-id "$PID" \
   --cwd "$FIX" --route "$ROUTE" > "$OUT/resume_while_alive.json"
 set -e
-python3 - "$OUT/resume_while_alive.json" "$KILL_PID" <<'PY'
+python3 - "$OUT/resume_while_alive.json" <<'PY'
 import json,sys
 d=json.load(open(sys.argv[1]))
-alive_pid=int(sys.argv[2])
 assert d.get("ok") is True, d
 assert d.get("verdict")=="active", d
 r=d.get("resume") or {}
 assert r.get("action")=="wait", r
 assert r.get("step_state")=="running", r
 assert (r.get("active_step") or "") != "", r
-assert int(r.get("owner_pid") or 0) == alive_pid, (r, alive_pid)
+assert (r.get("owner") or "") != "", r
+assert int(r.get("epoch") or 0) >= 1, r
 assert r.get("billable_plan_calls")==0
-print("concurrent_resume_active ok owner_pid=", r.get("owner_pid"))
+print("concurrent_resume_active ok owner=", r.get("owner"), "epoch=", r.get("epoch"))
 PY
 
 # Second step on same store must not call the provider
@@ -213,6 +214,8 @@ PY
 kill -9 "$KILL_PID" 2>/dev/null || true
 wait "$KILL_PID" 2>/dev/null || true
 unset NF_PROJECT_STEP_PAUSE_MS
+sleep 3.2
+unset NF_STEP_LEASE_TTL_MS
 
 # After kill: resume → interrupted + unknown + retry_step
 set +e

@@ -7,6 +7,9 @@ export contracts
 import nimfactory/adapters/nimagent
 export nimagent
 
+import nimfactory/adapters/checks
+export checks
+
 import nimfactory/artifacts
 export artifacts
 
@@ -21,6 +24,9 @@ export budget
 
 import nimfactory/runtime/executor
 export executor
+
+import nimfactory/context
+export context
 
 import nimfactory/application
 export application

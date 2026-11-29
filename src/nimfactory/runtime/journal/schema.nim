@@ -1,5 +1,6 @@
 ## SQLite schema for NimFactory RunStore (F3).
 
+import std/[os, strutils]
 import ./sqlite_ffi
 
 const schemaStatements* = @[
@@ -56,8 +57,39 @@ const schemaStatements* = @[
     "transition_id TEXT NOT NULL, " &
     "transition_json TEXT NOT NULL, " &
     "PRIMARY KEY (run_id, transition_id))",
+  "CREATE TABLE IF NOT EXISTS nf_verdicts (" &
+    "run_id TEXT NOT NULL, " &
+    "check_id TEXT NOT NULL, " &
+    "tree_ref TEXT NOT NULL, " &
+    "status TEXT NOT NULL, " &
+    "outcome TEXT NOT NULL, " &
+    "result_json TEXT NOT NULL, " &
+    "PRIMARY KEY (run_id, check_id, tree_ref))",
+  "CREATE TABLE IF NOT EXISTS nf_leases (" &
+    "lease_key TEXT PRIMARY KEY, " &
+    "mission_id TEXT NOT NULL, " &
+    "plan_version INTEGER NOT NULL, " &
+    "step_id TEXT NOT NULL, " &
+    "branch TEXT NOT NULL, " &
+    "attempt_id TEXT NOT NULL, " &
+    "epoch INTEGER NOT NULL, " &
+    "owner TEXT NOT NULL, " &
+    "expires_at INTEGER NOT NULL, " &
+    "outcome TEXT NOT NULL DEFAULT '')",
 ]
 
 proc applySchema*(db: SqliteDb) =
   for stmt in schemaStatements:
-    execSql(db, stmt)
+    var attempt = 0
+    while true:
+      try:
+        execSql(db, stmt)
+        break
+      except JournalStorageError as e:
+        let low = e.msg.toLowerAscii()
+        let busy = ("database is locked" in low) or ("database is busy" in low)
+        if busy and attempt < 25:
+          inc attempt
+          sleep(25)
+        else:
+          raise

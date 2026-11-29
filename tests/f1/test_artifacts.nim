@@ -212,4 +212,70 @@ block reloadSnapshotSeparateProcess:
   doAssert exitCode == 0
   doAssert output.strip() == "recipe-child"
 
+block recapturePreservesReadSetHistory:
+  ## A1-R2: capture -> appendRead(A) -> capture(same) -> appendRead(B) -> reloadReadSet(A)
+  let root = tempRoot()
+  let store = newDirectoryArtifactStore(root)
+  let snapSrc = newLocalSnapshotSource(store)
+  let srcPath = root / "stable.txt"
+  writeFile(srcPath, "stable-bytes")
+  let req = SourceCaptureRequest(
+    sources: @[SourceSpec(sourceId: "source", path: srcPath, revisionLabel: "r1")]
+  )
+  let (snap1, _) = snapSrc.capture(req)
+  let rsA = snapSrc.appendRead(snap1, ReadSetEntry(
+    kind: "query", sourceId: "source", artifactRef: artifactRef("art-qA"),
+    revision: "A", selector: "query-A", emptySearch: false
+  ))
+  let (snap2, _) = snapSrc.capture(req)
+  doAssert snap2.snapshotId == snap1.snapshotId
+  let freshAfterRecapture = newLocalSnapshotSource(newDirectoryArtifactStore(root))
+  let reloadedA = freshAfterRecapture.reloadReadSet(rsA.readSetId)
+  doAssert reloadedA.version == 2
+  doAssert reloadedA.entries[^1].selector == "query-A"
+  let rsB = snapSrc.appendRead(snap1, ReadSetEntry(
+    kind: "query", sourceId: "source", artifactRef: artifactRef("art-qB"),
+    revision: "B", selector: "query-B", emptySearch: false
+  ))
+  doAssert rsB.readSetId != rsA.readSetId
+  doAssert freshAfterRecapture.reloadReadSet(rsA.readSetId).entries[^1].selector == "query-A"
+  let freshLatest = newLocalSnapshotSource(newDirectoryArtifactStore(root)).resolveLatestReadSet(snap1.snapshotId)
+  doAssert freshLatest.version == 3
+  doAssert freshLatest.entries[^1].selector == "query-B"
+
+block identityDiffersOnIndexChamberSourceId:
+  let root = tempRoot()
+  let store = newDirectoryArtifactStore(root)
+  let snapSrc = newLocalSnapshotSource(store)
+  let srcPath = root / "same.txt"
+  writeFile(srcPath, "identical-content")
+  let (sBase, _) = snapSrc.capture(SourceCaptureRequest(
+    sources: @[SourceSpec(sourceId: "src-a", path: srcPath, revisionLabel: "r1")],
+    chamberRevisions: @[("ch-1", "v1")],
+    recipeRefs: @["rec-1"],
+    indexRevisions: @[("idx-1", "v1")]
+  ))
+  let (sDiffIndex, _) = snapSrc.capture(SourceCaptureRequest(
+    sources: @[SourceSpec(sourceId: "src-a", path: srcPath, revisionLabel: "r1")],
+    chamberRevisions: @[("ch-1", "v1")],
+    recipeRefs: @["rec-1"],
+    indexRevisions: @[("idx-1", "v2")]
+  ))
+  let (sDiffChamber, _) = snapSrc.capture(SourceCaptureRequest(
+    sources: @[SourceSpec(sourceId: "src-a", path: srcPath, revisionLabel: "r1")],
+    chamberRevisions: @[("ch-1", "v2")],
+    recipeRefs: @["rec-1"],
+    indexRevisions: @[("idx-1", "v1")]
+  ))
+  let (sDiffSourceId, _) = snapSrc.capture(SourceCaptureRequest(
+    sources: @[SourceSpec(sourceId: "src-b", path: srcPath, revisionLabel: "r1")],
+    chamberRevisions: @[("ch-1", "v1")],
+    recipeRefs: @["rec-1"],
+    indexRevisions: @[("idx-1", "v1")]
+  ))
+  doAssert sBase.snapshotId != sDiffIndex.snapshotId
+  doAssert sBase.snapshotId != sDiffChamber.snapshotId
+  doAssert sBase.snapshotId != sDiffSourceId.snapshotId
+  doAssert sDiffIndex.snapshotId != sDiffChamber.snapshotId
+
 echo "test_artifacts: ok"

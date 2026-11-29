@@ -1,8 +1,75 @@
 {
-  "id": "word_tally",
-  "verify": "generic_program",
-  "cli_cases": [
-    {"input": "samples/one.txt", "expected": "2 4 21"},
-    {"input": "samples/two.txt", "expected": "1 2 9"}
-  ]
+  "schema": "nimfactory.recipe/0.2",
+  "recipe_id": "word_tally",
+  "detect": {
+    "files": [
+      "tally.py",
+      "samples/one.txt",
+      "samples/two.txt"
+    ],
+    "language": "python"
+  },
+  "scaffold": null,
+  "build": [],
+  "run": [
+    "python3",
+    "tally.py"
+  ],
+  "checks": [
+    {
+      "schema": "nimfactory.check-spec/0.2",
+      "check_id": "file_exists",
+      "kind": "structural",
+      "cmd": [],
+      "oracle_ref": "",
+      "structural_rule": "file_exists:tally.py",
+      "expect": {
+        "expected_artifacts": [
+          "tally.py"
+        ],
+        "custom_rule": "file_exists:tally.py"
+      },
+      "mandatory": true,
+      "timeout_ms": 5000
+    },
+    {
+      "schema": "nimfactory.check-spec/0.2",
+      "check_id": "cli_case:samples/one.txt::2 4 21",
+      "kind": "command",
+      "cmd": [
+        "python3",
+        "tally.py",
+        "samples/one.txt"
+      ],
+      "oracle_ref": "",
+      "structural_rule": "",
+      "expect": {
+        "has_exit_code": true,
+        "exit_code": 0,
+        "custom_rule": "stdout_exact:2 4 21"
+      },
+      "mandatory": true,
+      "timeout_ms": 10000
+    },
+    {
+      "schema": "nimfactory.check-spec/0.2",
+      "check_id": "cli_case:samples/two.txt::1 2 9",
+      "kind": "command",
+      "cmd": [
+        "python3",
+        "tally.py",
+        "samples/two.txt"
+      ],
+      "oracle_ref": "",
+      "structural_rule": "",
+      "expect": {
+        "has_exit_code": true,
+        "exit_code": 0,
+        "custom_rule": "stdout_exact:1 2 9"
+      },
+      "mandatory": true,
+      "timeout_ms": 10000
+    }
+  ],
+  "env": {}
 }

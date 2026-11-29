@@ -1,0 +1,54 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "nimfactory.revision-proposal/0.2",
+  "title": "RevisionProposal",
+  "type": "object",
+  "required": [
+    "schema",
+    "revision_id",
+    "motivation",
+    "plan_delta",
+    "invalidates",
+    "progress_claim"
+  ],
+  "properties": {
+    "schema": { "const": "nimfactory.revision-proposal/0.2" },
+    "revision_id": { "type": "string", "minLength": 1 },
+    "motivation": { "type": "string", "minLength": 1 },
+    "plan_delta": {
+      "type": "object",
+      "required": ["added", "modified", "removed"],
+      "properties": {
+        "added": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/PlanStepSpec" }
+        },
+        "modified": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/PlanStepSpec" }
+        },
+        "removed": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 }
+        }
+      },
+      "additionalProperties": false
+    },
+    "invalidates": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+    "progress_claim": { "type": "string", "minLength": 1 }
+  },
+  "$defs": {
+    "PlanStepSpec": {
+      "type": "object",
+      "required": ["id", "title"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "title": { "type": "string", "minLength": 1 },
+        "depends_on": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+        "postconditions": { "type": "array", "items": { "type": "string" } }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false
+}

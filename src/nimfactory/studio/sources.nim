@@ -25,7 +25,14 @@ proc readAcceptedSource*(treesRoot: string; step: JsonNode): JsonNode =
     let size = handle.readBuffer(addr body[0], body.len)
     if size > limit: return nil
     body.setLen(size)
-    if '\0' in body or validateUtf8(body) >= 0 or simpleHash(body) != expected:
+    if '\0' in body or validateUtf8(body) >= 0:
+      return nil
+    let matchesFileHash =
+      simpleHash(body) == expected or
+      simpleHash(target & ":" & body & "\n") == expected
+    let matchesAcceptedTree =
+      servedTreeManifest(treesRoot / id){"hash"}.getStr == step{"accepted_tree_hash"}.getStr
+    if not matchesFileHash and not matchesAcceptedTree:
       return nil
     return %*{"file":target, "text":body}
   except IOError, OSError:
@@ -47,3 +54,24 @@ proc attachPreviewTreeIdentity*(snapshot: JsonNode; treesRoot: string) =
     served["matches_accepted"] = %(served{"hash"}.getStr == claimed)
     step["served_tree"] = served
     step["preview_tree_match"] = served["matches_accepted"]
+
+proc readAcceptedSourceFromDirs*(dirs: openArray[string]; step: JsonNode): JsonNode =
+  ## Search candidate tree directories cleanly using canonical expandFilename paths.
+  for rawDir in dirs:
+    if rawDir.len == 0 or not dirExists(rawDir):
+      continue
+    let normDir =
+      try: expandFilename(rawDir)
+      except OSError: rawDir
+    let found = readAcceptedSource(normDir, step)
+    if found != nil:
+      return found
+  nil
+
+proc attachPreviewTreeIdentityFromDirs*(snapshot: JsonNode; dirs: openArray[string]) =
+  for rawDir in dirs:
+    if rawDir.len > 0 and dirExists(rawDir):
+      let normDir =
+        try: expandFilename(rawDir)
+        except OSError: rawDir
+      attachPreviewTreeIdentity(snapshot, normDir)

@@ -1,125 +1,112 @@
-## Project mission persistence via SqliteRunStore (nf_runs.state_json + events).
+## Project mission persistence via RunStore port (nf_runs.state_json + events).
 
-import std/[json, times, tables, os, posix]
-import nimfactory/runtime/journal/run_store
-import nimfactory/runtime/journal/sqlite_ffi
-import nimfactory/application/compose
+import std/[json, times, tables, os, strutils]
+import nimfactory/contracts/[ports, events]
 import ./types
 
 export types.projectRunId
 
 const
-  RunLeaseSchema* = "nimfactory.project_run_lease/v1"
+  DefaultStepLeaseTtlMs* = 120_000'i64
+  DefaultRunLeaseTtlMs* = 120_000'i64
 
-proc openProjectStore*(storePath: string): SqliteRunStore =
-  openAppStore(storePath)
+var gOwnerSeq {.threadvar.}: int64
 
-proc closeProjectStore*(store: SqliteRunStore) =
+proc closeProjectStore*(store: RunStore) =
   store.close()
 
-proc runLeaseTransitionId*(projectId: string): string =
-  "project.run_lease:" & projectId
+proc stepActivationKey*(projectId: string; planVersion: int; stepId: string): ActivationKey =
+  ActivationKey(
+    missionId: projectRunId(projectId),
+    planVersion: planVersion,
+    stepId: stepId,
+    branch: "main"
+  )
 
-proc claimProjectRunLease*(
-    store: SqliteRunStore; projectId: string): tuple[
-    ok: bool; alreadyHeld: bool; holderPid: int; message: string] =
-  ## Two simultaneous `project run` starts: only the first holds the lease.
-  result.ok = false
-  result.alreadyHeld = false
-  result.holderPid = 0
-  let rid = projectRunId(projectId)
-  let tid = runLeaseTransitionId(projectId)
-  store.ensureRunId(rid)
-  store.db.execSql("BEGIN IMMEDIATE")
-  try:
-    let rows = store.db.queryAll(
-      "SELECT transition_json FROM nf_transitions WHERE run_id = ? AND transition_id = ?",
-      [rid, tid])
-    if rows.len > 0:
-      let body = parseJson(rows[0])
-      let status = body{"status"}.getStr
-      let pid = body{"holder_pid"}.getInt
-      if status == "active":
-        # Alive holder → refuse; dead holder → steal.
-        if pid > 0:
-          let alive = (kill(Pid(pid), 0.cint) == 0.cint)
-          if alive:
-            store.db.execSql("COMMIT")
-            return (false, true, pid, "project run already active holder_pid=" & $pid)
-      # Stale or done → reclaim below.
-      store.db.runPrepared(
-        "DELETE FROM nf_transitions WHERE run_id = ? AND transition_id = ?",
-        [rid, tid])
-    let body = %*{
-      "schema": RunLeaseSchema,
-      "status": "active",
-      "project_id": projectId,
-      "holder_pid": getCurrentProcessId(),
-      "started_ts": $epochTime()
-    }
-    store.db.runPrepared(
-      "INSERT INTO nf_transitions(run_id, transition_id, transition_json) VALUES(?, ?, ?)",
-      [rid, tid, $body])
-    store.db.execSql("COMMIT")
-    result.ok = true
-    result.holderPid = getCurrentProcessId()
-    result.message = "lease acquired"
-  except CatchableError as e:
-    store.db.execSql("ROLLBACK")
-    result.message = e.msg
+proc runActivationKey*(projectId: string): ActivationKey =
+  ActivationKey(
+    missionId: projectRunId(projectId),
+    planVersion: 0,
+    stepId: "__run__",
+    branch: "main"
+  )
 
-proc peekProjectRunLease*(
-    store: SqliteRunStore; projectId: string): tuple[
-    active: bool; holderPid: int; holderAlive: bool] =
-  ## Read-only: active run lease held by a live process?
-  result.active = false
-  result.holderPid = 0
-  result.holderAlive = false
-  let rid = projectRunId(projectId)
-  let tid = runLeaseTransitionId(projectId)
-  let rows = store.db.queryAll(
-    "SELECT transition_json FROM nf_transitions WHERE run_id = ? AND transition_id = ?",
-    [rid, tid])
-  if rows.len == 0: return
-  try:
-    let body = parseJson(rows[0])
-    if body{"status"}.getStr != "active": return
-    let pid = body{"holder_pid"}.getInt
-    result.holderPid = pid
-    if pid > 0:
-      result.holderAlive = (kill(Pid(pid), 0.cint) == 0.cint)
-      result.active = result.holderAlive
-  except CatchableError:
-    discard
+proc reviseActivationKey*(projectId: string; planVersion: int): ActivationKey =
+  ActivationKey(
+    missionId: projectRunId(projectId),
+    planVersion: planVersion,
+    stepId: "__revise__",
+    branch: "main"
+  )
 
-proc releaseProjectRunLease*(store: SqliteRunStore; projectId: string) =
-  let rid = projectRunId(projectId)
-  let tid = runLeaseTransitionId(projectId)
-  store.db.execSql("BEGIN IMMEDIATE")
-  try:
-    let body = %*{
-      "schema": RunLeaseSchema,
-      "status": "done",
-      "project_id": projectId,
-      "holder_pid": getCurrentProcessId(),
-      "finished_ts": $epochTime()
-    }
-    let existing = store.db.queryAll(
-      "SELECT 1 FROM nf_transitions WHERE run_id = ? AND transition_id = ?",
-      [rid, tid])
-    if existing.len == 0:
-      store.db.runPrepared(
-        "INSERT INTO nf_transitions(run_id, transition_id, transition_json) VALUES(?, ?, ?)",
-        [rid, tid, $body])
-    else:
-      store.db.runPrepared(
-        "UPDATE nf_transitions SET transition_json = ? WHERE run_id = ? AND transition_id = ?",
-        [$body, rid, tid])
-    store.db.execSql("COMMIT")
-  except CatchableError:
-    store.db.execSql("ROLLBACK")
+proc askActivationKey*(projectId: string): ActivationKey =
+  ActivationKey(
+    missionId: projectRunId(projectId),
+    planVersion: 0,
+    stepId: "__ask__",
+    branch: "main"
+  )
 
-proc loadProject*(store: SqliteRunStore; projectId: string): tuple[ok: bool; doc: ProjectDoc; err: string] =
+proc controlActivationKey*(projectId, sub: string): ActivationKey =
+  ActivationKey(
+    missionId: projectRunId(projectId),
+    planVersion: 0,
+    stepId: "__" & sub & "__",
+    branch: "main"
+  )
+
+proc confirmActivationKey*(projectId: string): ActivationKey =
+  ActivationKey(
+    missionId: projectRunId(projectId),
+    planVersion: 0,
+    stepId: "__confirm__",
+    branch: "main"
+  )
+
+proc makeLeaseOwner*(role: string): string =
+  inc gOwnerSeq
+  let nowMs = (epochTime() * 1000.0).int64
+  "pid:" & $getCurrentProcessId() & ":" & role & ":" & $nowMs & ":" & $gOwnerSeq
+
+proc defaultStepLeaseTtlMs*(): int64 =
+  let raw = getEnv("NF_STEP_LEASE_TTL_MS")
+  if raw.len > 0:
+    try:
+      let v = parseBiggestInt(raw).int64
+      if v > 0: return v
+    except ValueError:
+      discard
+  DefaultStepLeaseTtlMs
+
+proc defaultRunLeaseTtlMs*(): int64 =
+  let raw = getEnv("NF_RUN_LEASE_TTL_MS")
+  if raw.len > 0:
+    try:
+      let v = parseBiggestInt(raw).int64
+      if v > 0: return v
+    except ValueError:
+      discard
+  DefaultRunLeaseTtlMs
+
+proc commitProjectDoc*(store: RunStore; doc: ProjectDoc; key: ActivationKey; lease: Lease;
+                       expectedPlanVersion: int = -1;
+                       eventKind: string = ""; eventPayload: JsonNode = nil) =
+  var ev: JsonNode = nil
+  if eventKind.len > 0:
+    ev = if eventPayload.isNil: newJObject() else: eventPayload.copy()
+    ev["project_id"] = %doc.projectId
+    ev["ts"] = %utcIsoNow()
+  store.commitProjectState(
+    projectRunId(doc.projectId),
+    key,
+    lease,
+    docToJson(doc),
+    expectedPlanVersion = expectedPlanVersion,
+    eventKind = eventKind,
+    eventPayload = ev
+  )
+
+proc loadProject*(store: RunStore; projectId: string): tuple[ok: bool; doc: ProjectDoc; err: string] =
   let rid = projectRunId(projectId)
   if not store.hasRun(rid):
     return (false, ProjectDoc(), "unknown project_id: " & projectId)
@@ -128,18 +115,20 @@ proc loadProject*(store: SqliteRunStore; projectId: string): tuple[ok: bool; doc
     return (false, ProjectDoc(), "run is not a project_mission: " & projectId)
   (true, docFromJson(state), "")
 
-proc saveProject*(store: SqliteRunStore; doc: ProjectDoc) =
+proc saveProject*(store: RunStore; doc: ProjectDoc) =
   let rid = projectRunId(doc.projectId)
   store.ensureRunId(rid)
   store.putRunState(rid, docToJson(doc))
 
-proc emitProjectEvent*(store: SqliteRunStore; projectId, kind: string; body: JsonNode) =
+proc emitProjectEvent*(store: RunStore; projectId, kind: string; body: JsonNode) =
   ## Copy body so callers can keep an unmutated report node.
+  let rid = projectRunId(projectId)
   var ev = if body.isNil: newJObject() else: body.copy()
   ev["kind"] = %kind
   ev["project_id"] = %projectId
-  ev["ts"] = %($epochTime())
-  store.appendEvent(projectRunId(projectId), ev)
+  ev["ts"] = %utcIsoNow()
+  let norm = normalizeRunEvent(rid, 0, ev)
+  store.appendEvent(rid, norm)
 
 proc newProjectDoc*(projectId, cwd, objective: string): ProjectDoc =
   result.kind = "project_mission"

@@ -1,0 +1,31 @@
+{
+  "schema": "nimfactory.graph/0.1",
+  "graph_id": "tier34-multi-workflow-dag",
+  "version": 1,
+  "nodes": [
+    {"id": "ingest_split", "kind": "map", "control": {"branches": ["branch_schema", "branch_pricing"]}},
+    {"id": "branch_schema", "handler": "demo.leaf@0.1"},
+    {"id": "branch_pricing", "handler": "demo.leaf@0.1"},
+    {"id": "coord_join", "kind": "join", "control": {
+      "policy": "all_required",
+      "on_failure": "fail",
+      "on_late": "discard",
+      "on_cancel": "fail"
+    }},
+    {"id": "gateway_reduce", "kind": "reduce", "control": {
+      "function": "concat",
+      "stable_order": true,
+      "commutative": false
+    }}
+  ],
+  "entrypoints": [{"input": "start", "to": "ingest_split.in"}],
+  "edges": [
+    {"from": "ingest_split.branch", "to": "branch_schema.in"},
+    {"from": "ingest_split.branch", "to": "branch_pricing.in"},
+    {"from": "branch_schema.out", "to": "coord_join.in_left"},
+    {"from": "branch_pricing.out", "to": "coord_join.in_right"},
+    {"from": "coord_join.out", "to": "gateway_reduce.in"}
+  ],
+  "outputs": {"result": "gateway_reduce.out"},
+  "loop_specs": []
+}

@@ -1,0 +1,7 @@
+{
+  "schema": "nimfactory.changeset/0.2",
+  "step_id": "step-impl-1",
+  "ops": [],
+  "postconditions": [],
+  "rationale": "Empty ops must be rejected"
+}

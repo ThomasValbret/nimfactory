@@ -1,9 +1,8 @@
 ## Local GraphSpec executor: sequential / bounded concurrent, durable resume (F5).
 
 import std/[json, os, strutils, tables, sequtils, algorithm, locks]
-import nimfactory/contracts/[errors, ids, result]
+import nimfactory/contracts/[errors, ids, result, ports]
 import nimfactory/graph/[types, codec, registry, validator]
-import nimfactory/runtime/journal/run_store
 import ./types
 import ./pipe
 import ./handlers
@@ -47,7 +46,7 @@ type
     messageId: string
 
   LocalExecutor* = ref object
-    store*: SqliteRunStore
+    store*: RunStore
     registry*: ExecutableRegistry
     config*: ExecConfig
     graph*: GraphSpec
@@ -832,7 +831,7 @@ proc seedEntrypoints(ex: LocalExecutor; inputs: JsonNode) =
       body = inputs
     deliverTo(ex, tn, tp, "main", body)
 
-proc newLocalExecutor*(store: SqliteRunStore; registry: ExecutableRegistry;
+proc newLocalExecutor*(store: RunStore; registry: ExecutableRegistry;
                        graph: GraphSpec; config: ExecConfig): LocalExecutor =
   result = LocalExecutor(
     store: store,
@@ -898,7 +897,7 @@ proc falseCompletedDiagnostic(ex: LocalExecutor; state: JsonNode): string =
   result = "false completed run: durable phase is completed but graph outputs incomplete (missing: " &
            missing.join(", ") & "); refuse silent success"
 
-proc beginGraphRun*(store: SqliteRunStore; registry: ExecutableRegistry;
+proc beginGraphRun*(store: RunStore; registry: ExecutableRegistry;
                     graph: GraphSpec; runId: string; inputs: JsonNode;
                     config: ExecConfig): LocalExecutor =
   ## Lease + seed entrypoints + durable ``run:start`` (inputs recoverable).
@@ -911,7 +910,7 @@ proc beginGraphRun*(store: SqliteRunStore; registry: ExecutableRegistry;
   ex.runId = runId
   ex.validateOrRaise()
   if cfg.spillDir.len == 0:
-    ex.pipe.spillDir = store.dbPath & ".spill"
+    ex.pipe.spillDir = store.storagePath() & ".spill"
   else:
     ex.pipe.spillDir = cfg.spillDir
   createDir(ex.pipe.spillDir)
@@ -952,13 +951,13 @@ proc continueGraphRun*(ex: LocalExecutor): ExecReport =
   ex.runLoop()
   ex.toReport()
 
-proc runGraph*(store: SqliteRunStore; registry: ExecutableRegistry;
+proc runGraph*(store: RunStore; registry: ExecutableRegistry;
                graph: GraphSpec; runId: string; inputs: JsonNode;
                config: ExecConfig): ExecReport =
   let ex = beginGraphRun(store, registry, graph, runId, inputs, config)
   continueGraphRun(ex)
 
-proc resumeGraph*(store: SqliteRunStore; registry: ExecutableRegistry;
+proc resumeGraph*(store: RunStore; registry: ExecutableRegistry;
                   graph: GraphSpec; runId: string; config: ExecConfig): ExecReport =
   if not store.hasRun(runId):
     raise newFactoryError(fecMissingRequiredInput,
@@ -973,7 +972,7 @@ proc resumeGraph*(store: SqliteRunStore; registry: ExecutableRegistry;
   ex.resumed = true
   ex.validateOrRaise()
   if cfg.spillDir.len == 0:
-    ex.pipe.spillDir = store.dbPath & ".spill"
+    ex.pipe.spillDir = store.storagePath() & ".spill"
   ex.epoch = store.claimLease(runId, cfg.ownerToken & "-resume")
   if cfg.deadlineMs > 0:
     ex.absoluteDeadline = nowMs() + cfg.deadlineMs
@@ -1060,3 +1059,28 @@ proc reportToJson*(r: ExecReport): JsonNode =
     "resumed": r.resumed,
     "skipped_validated": skipped
   }
+
+type
+  LocalExecutorPort* = ref object of ExecutorPort
+    store*: RunStore
+    registry*: ExecutableRegistry
+    config*: ExecConfig
+
+proc newLocalExecutorPort*(
+    store: RunStore;
+    registry: ExecutableRegistry;
+    config = ExecConfig()): LocalExecutorPort =
+  LocalExecutorPort(
+    store: store,
+    registry: registry,
+    config: config
+  )
+
+method runGraph*(
+    e: LocalExecutorPort;
+    graphJson: JsonNode;
+    runId: string;
+    inputs: JsonNode): JsonNode =
+  let spec = graphFromJson(graphJson)
+  let rep = runGraph(e.store, e.registry, spec, runId, inputs, e.config)
+  reportToJson(rep)

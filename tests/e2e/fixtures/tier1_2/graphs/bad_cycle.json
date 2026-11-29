@@ -1,0 +1,30 @@
+{
+  "schema": "nimfactory.graph/0.1",
+  "graph_id": "e2e-bad-cycle",
+  "version": 1,
+  "nodes": [
+    {
+      "id": "a",
+      "handler": "noop.passthrough@0.1"
+    },
+    {
+      "id": "b",
+      "handler": "noop.passthrough@0.1"
+    }
+  ],
+  "entrypoints": [],
+  "edges": [
+    {
+      "from": "a.out",
+      "to": "b.in"
+    },
+    {
+      "from": "b.out",
+      "to": "a.in"
+    }
+  ],
+  "outputs": {
+    "result": "b.out"
+  },
+  "loop_specs": []
+}

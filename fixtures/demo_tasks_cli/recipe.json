@@ -1,7 +1,135 @@
 {
-  "id": "demo_tasks_cli",
-  "verify": "csv_journey",
-  "description": "CSV opt-in export; keep list as default display",
-  "criteria": ["compile", "list_intact"],
-  "export_criteria": ["compile", "list_intact", "export_command"]
+  "schema": "nimfactory.recipe/0.2",
+  "recipe_id": "demo_tasks_cli",
+  "detect": {
+    "files": [
+      "src/demo_tasks.nim",
+      "src/tasks.nim",
+      "data/tasks.json"
+    ],
+    "language": "nim"
+  },
+  "scaffold": null,
+  "build": [
+    "nim",
+    "c",
+    "--hints:off",
+    "--warnings:off",
+    "--nimcache:build/nimcache",
+    "-o:build/demo_tasks",
+    "src/demo_tasks.nim"
+  ],
+  "run": [
+    "./build/demo_tasks"
+  ],
+  "checks": [
+    {
+      "schema": "nimfactory.check-spec/0.2",
+      "check_id": "compile",
+      "kind": "command",
+      "cmd": [
+        "nim",
+        "c",
+        "--hints:off",
+        "--warnings:off",
+        "--nimcache:build/nimcache",
+        "-o:build/demo_tasks",
+        "src/demo_tasks.nim"
+      ],
+      "oracle_ref": "",
+      "structural_rule": "",
+      "expect": {
+        "has_exit_code": true,
+        "exit_code": 0,
+        "expected_artifacts": [
+          "build/demo_tasks"
+        ]
+      },
+      "mandatory": true,
+      "timeout_ms": 60000
+    },
+    {
+      "schema": "nimfactory.check-spec/0.2",
+      "check_id": "csv_helpers",
+      "kind": "structural",
+      "cmd": [],
+      "oracle_ref": "",
+      "structural_rule": "code_defines:src/tasks.nim::csvQuote,formatCsv",
+      "expect": {
+        "expected_artifacts": [
+          "src/tasks.nim"
+        ],
+        "custom_rule": "code_defines:src/tasks.nim::csvQuote,formatCsv"
+      },
+      "mandatory": false,
+      "timeout_ms": 5000
+    },
+    {
+      "schema": "nimfactory.check-spec/0.2",
+      "check_id": "list_no_args",
+      "kind": "command",
+      "cmd": [
+        "./build/demo_tasks"
+      ],
+      "oracle_ref": "",
+      "structural_rule": "",
+      "expect": {
+        "has_exit_code": true,
+        "exit_code": 0,
+        "stdout_contains": [
+          "1. Acheter du pain",
+          "2. Appeler Alice, Bob",
+          "3. Relire le rapport"
+        ]
+      },
+      "mandatory": true,
+      "timeout_ms": 10000
+    },
+    {
+      "schema": "nimfactory.check-spec/0.2",
+      "check_id": "list_intact",
+      "kind": "command",
+      "cmd": [
+        "./build/demo_tasks",
+        "list"
+      ],
+      "oracle_ref": "",
+      "structural_rule": "",
+      "expect": {
+        "has_exit_code": true,
+        "exit_code": 0,
+        "stdout_contains": [
+          "1. Acheter du pain",
+          "2. Appeler Alice, Bob",
+          "3. Relire le rapport"
+        ]
+      },
+      "mandatory": true,
+      "timeout_ms": 10000
+    },
+    {
+      "schema": "nimfactory.check-spec/0.2",
+      "check_id": "export_command",
+      "kind": "command",
+      "cmd": [
+        "./build/demo_tasks",
+        "export-csv"
+      ],
+      "oracle_ref": "",
+      "structural_rule": "",
+      "expect": {
+        "has_exit_code": true,
+        "exit_code": 0,
+        "stdout_contains": [
+          "id,title",
+          "1,Acheter du pain",
+          "2,\"Appeler Alice, Bob\"",
+          "3,Relire le rapport"
+        ]
+      },
+      "mandatory": false,
+      "timeout_ms": 10000
+    }
+  ],
+  "env": {}
 }

@@ -18,9 +18,11 @@ from __future__ import annotations
 import json
 import os
 import signal
+import socket
 import sqlite3
 import subprocess
 import sys
+import tempfile
 import time
 import urllib.error
 import urllib.request
@@ -28,10 +30,29 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_SKELETON = ROOT / "skeleton" / "app.py"
-PORT = int(os.environ.get("LOAN_PORT", "18181"))
+
+
+def _pick_ephemeral_port() -> int:
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+        s.bind(("127.0.0.1", 0))
+        return int(s.getsockname()[1])
+
+
+_CANDIDATE_TREE = os.environ.get("NF_CANDIDATE_TREE", "").strip()
+_TEMP_RUNTIME_DIR: tempfile.TemporaryDirectory[str] | None = None
+if _CANDIDATE_TREE and (not os.environ.get("LOAN_DB") or not os.environ.get("LOAN_PID")):
+    _TEMP_RUNTIME_DIR = tempfile.TemporaryDirectory(prefix="nf_loan_oracle_")
+
+_DEFAULT_RUNTIME = Path(_TEMP_RUNTIME_DIR.name) if _TEMP_RUNTIME_DIR is not None else (ROOT / "data")
+if os.environ.get("LOAN_PORT"):
+    PORT = int(os.environ["LOAN_PORT"])
+elif _CANDIDATE_TREE:
+    PORT = _pick_ephemeral_port()
+else:
+    PORT = 18181
 BASE = f"http://127.0.0.1:{PORT}"
-PID_FILE = Path(os.environ.get("LOAN_PID", ROOT / "data" / "server.pid"))
-DB_PATH = Path(os.environ.get("LOAN_DB", ROOT / "data" / "loans.sqlite"))
+PID_FILE = Path(os.environ.get("LOAN_PID", str(_DEFAULT_RUNTIME / "server.pid")))
+DB_PATH = Path(os.environ.get("LOAN_DB", str(_DEFAULT_RUNTIME / "loans.sqlite")))
 LOAN_NOTE = os.environ.get("LOAN_NOTE", "oracle-ident-20261123T1958Z")
 CLAIMED_TREE_SHA = os.environ.get("TREE_SHA", "")
 
@@ -45,7 +66,7 @@ def fnv1a64_hex(data: bytes) -> str:
     return f"{h:016X}"
 
 
-_SKIP_TREE_NAMES = {"nimcache", "build", ".git", "inject", ".nimfactory"}
+_SKIP_TREE_NAMES = {"nimcache", "build", ".git", "inject", ".nimfactory", "__pycache__"}
 
 
 def _path_skipped(rel: str) -> bool:
@@ -344,8 +365,12 @@ def controls_from_report(report: dict) -> list:
 
 def main() -> int:
     before_app = Path(os.environ.get("LOAN_APP_BEFORE", str(DEFAULT_SKELETON)))
-    after_app = Path(os.environ.get("LOAN_APP_AFTER", ""))
-    mode = os.environ.get("LOAN_ORACLE_MODE", "full")  # before | after | full | adapter
+    after_raw = os.environ.get("LOAN_APP_AFTER", "").strip()
+    if not after_raw and _CANDIDATE_TREE:
+        after_raw = str(Path(_CANDIDATE_TREE) / "skeleton" / "app.py")
+    after_app = Path(after_raw) if after_raw else Path("")
+    default_mode = "adapter" if (_CANDIDATE_TREE and not os.environ.get("LOAN_APP_AFTER")) else "full"
+    mode = os.environ.get("LOAN_ORACLE_MODE", default_mode)  # before | after | full | adapter
 
     report: dict = {
         "ok": False,
@@ -432,6 +457,8 @@ def main() -> int:
         report["ok"] = False
     finally:
         stop_server()
+        if _TEMP_RUNTIME_DIR is not None:
+            _TEMP_RUNTIME_DIR.cleanup()
 
     report["controls"] = controls_from_report(report)
     print(json.dumps(report, ensure_ascii=False, indent=2))

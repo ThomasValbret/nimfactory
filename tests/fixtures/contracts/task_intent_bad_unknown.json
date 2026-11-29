@@ -1,0 +1,10 @@
+{
+  "schema": "nimfactory.task-intent/0.2",
+  "task_id": "task-001",
+  "goal": "Implement JSON stats CLI in Python",
+  "requirements": [],
+  "expected_outputs": [],
+  "acceptance_checks": [],
+  "source_refs": [],
+  "bogus_field": 42
+}

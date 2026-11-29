@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "nimfactory.check-result/0.2",
+  "title": "CheckResult",
+  "type": "object",
+  "required": [
+    "schema",
+    "check_id",
+    "kind",
+    "status",
+    "outcome",
+    "tree_ref",
+    "observation",
+    "exit_code",
+    "ran_at"
+  ],
+  "properties": {
+    "schema": { "const": "nimfactory.check-result/0.2" },
+    "check_id": { "type": "string", "minLength": 1 },
+    "kind": { "type": "string", "enum": ["command", "oracle", "structural"] },
+    "status": {
+      "type": "string",
+      "enum": ["executed", "failed", "deferred", "not_executed"]
+    },
+    "outcome": { "type": "string", "enum": ["pass", "fail"] },
+    "tree_ref": { "type": "string" },
+    "observation": { "type": "string" },
+    "exit_code": { "type": "integer" },
+    "ran_at": { "type": "integer", "minimum": 0 },
+    "diagnostic": { "type": "string" }
+  },
+  "additionalProperties": false
+}

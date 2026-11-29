@@ -3,7 +3,9 @@
 ## When oracle does not run: kind=vkNotRun, ran=false, exit codes -1.
 
 import std/[os, strutils, json]
+import nimfactory/application/compose
 import nimfactory/mission
+import ../helpers/mock_openai_server
 
 let root = getCurrentDir()
 let fix = root / "fixtures" / "e2e_edits_apply"
@@ -18,16 +20,20 @@ proc freshWt(tag: string): string =
 proc targetBytes(wt: string): string =
   readFile(wt / "src" / "sample.nim")
 
-proc runInj(injectPath, wt: string; recovery = ""): MissionReport =
-  var req = defaultMissionRequest()
-  req.repoRoot = repo
-  req.symptomPath = symptom
-  req.oracleDir = oracle
-  req.worktreeRoot = wt
-  req.route = "inject"
-  req.injectPath = injectPath
-  req.injectRecoveryPath = recovery
-  runMission(req)
+proc runMock(payloadPath, wt: string; recovery = ""): MissionReport =
+  let srv = startMockOpenAiServer()
+  defer: srv.stop()
+  srv.enqueue(ruleFile(@[], payloadPath))
+  if recovery.len > 0:
+    srv.enqueue(ruleFile(@[], recovery))
+  withMockOpenAiEnv(srv):
+    var req = defaultMissionRequest()
+    req.repoRoot = repo
+    req.symptomPath = symptom
+    req.oracleDir = oracle
+    req.worktreeRoot = wt
+    req.route = "api"
+    return runMission(req)
 
 proc assertOracleNotRun(v: VerifyResult) =
   doAssert v.message == "oracle not run"
@@ -48,7 +54,7 @@ let original = readFile(repo / "src" / "sample.nim")
 
 block validEdits:
   let wt = freshWt("ok")
-  let r = runInj(inj / "valid_edits.json", wt)
+  let r = runMock(inj / "valid_edits.json", wt)
   doAssert r.ok, $r.verdict & " " & r.warning
   doAssert r.verdict == "pass"
   doAssert r.decision.mode == "edits"
@@ -64,7 +70,7 @@ block validEdits:
 
 block emptyNewTextDeletion:
   let wt = freshWt("emptynew")
-  let r = runInj(inj / "empty_newtext_delete.json", wt)
+  let r = runMock(inj / "empty_newtext_delete.json", wt)
   doAssert r.ok, $r.verdict & " " & r.warning
   doAssert r.apply.editsApplied == 3
   let after = targetBytes(wt)
@@ -74,7 +80,7 @@ block emptyNewTextDeletion:
 
 block missingAnchor:
   let wt = freshWt("missing")
-  let r = runInj(inj / "missing_anchor.json", wt)
+  let r = runMock(inj / "missing_anchor.json", wt)
   doAssert not r.ok
   doAssert r.verdict == "apply_failed"
   doAssert r.apply.refuseCode == "anchor_missing"
@@ -83,24 +89,36 @@ block missingAnchor:
   doAssert targetBytes(wt) == original
   echo "missing_anchor: ok (no partial write)"
 
-block ambiguousAnchorNoRecoveryPath:
+block ambiguousAnchorNoRecovery:
   let wt = freshWt("ambig")
-  let r = runInj(inj / "ambiguous_anchor.json", wt)
-  doAssert not r.ok
-  doAssert r.verdict == "apply_failed"
-  doAssert r.apply.refuseCode == "anchor_ambiguous"
-  doAssert r.apply.ambiguousMatchCount == 2
-  doAssert r.apply.occurrenceContexts.len == 2
-  doAssert not r.recoveryTriggered
-  doAssert r.apply.editsApplied == 0
-  assertOracleNotRun(r.verify)
-  doAssert targetBytes(wt) == original
+  let srv = startMockOpenAiServer()
+  defer: srv.stop()
+  srv.enqueue(ruleFile(@[], inj / "ambiguous_anchor.json"))
+  srv.enqueue(ruleMatch(@[], """{"cannot_fix": true, "decision": "ambiguous"}"""))
+  withMockOpenAiEnv(srv):
+    var req = defaultMissionRequest()
+    req.repoRoot = repo
+    req.symptomPath = symptom
+    req.oracleDir = oracle
+    req.worktreeRoot = wt
+    req.route = "api"
+    let r = runMission(req)
+    doAssert not r.ok
+    doAssert r.verdict == "model_cannot_fix"
+    doAssert r.attempts.len == 2
+    doAssert r.attempts[0].apply.refuseCode == "anchor_ambiguous"
+    doAssert r.attempts[0].apply.ambiguousMatchCount == 2
+    doAssert r.attempts[0].apply.occurrenceContexts.len == 2
+    doAssert r.recoveryTriggered
+    doAssert r.attempts[0].apply.editsApplied == 0
+    assertOracleNotRun(r.attempts[0].verify)
+    doAssert targetBytes(wt) == original
   echo "ambiguous_anchor_no_recovery: ok"
 
 block ambiguousThenRecovery:
   let wt = freshWt("ambigrec")
-  let r = runInj(inj / "ambiguous_anchor.json", wt,
-                 recovery = inj / "ambiguous_recovery_fix.json")
+  let r = runMock(inj / "ambiguous_anchor.json", wt,
+                  recovery = inj / "ambiguous_recovery_fix.json")
   doAssert r.recoveryTriggered
   doAssert r.recoveryReason == "anchor_ambiguous"
   doAssert r.providerCalls == 2
@@ -111,7 +129,7 @@ block ambiguousThenRecovery:
 
 block truncatedResponse:
   let wt = freshWt("trunc")
-  let r = runInj(inj / "truncated.json", wt)
+  let r = runMock(inj / "truncated.json", wt)
   doAssert not r.ok
   doAssert r.verdict == "apply_failed"
   doAssert not r.decision.parseOk
@@ -122,7 +140,7 @@ block truncatedResponse:
 
 block malformedEdit:
   let wt = freshWt("malformed")
-  let r = runInj(inj / "malformed_edit.json", wt)
+  let r = runMock(inj / "malformed_edit.json", wt)
   doAssert not r.ok
   doAssert r.decision.refuseCode == "malformed_edit" or r.apply.refuseCode == "malformed_edit"
   assertOracleNotRun(r.verify)
@@ -133,7 +151,7 @@ block malformedEdit:
 
 block newTextWrongType:
   let wt = freshWt("newtype")
-  let r = runInj(inj / "newtext_wrong_type.json", wt)
+  let r = runMock(inj / "newtext_wrong_type.json", wt)
   doAssert not r.ok
   doAssert r.decision.refuseCode == "newText_type" or r.apply.refuseCode == "newText_type"
   assertOracleNotRun(r.verify)
@@ -143,7 +161,7 @@ block newTextWrongType:
 
 block newTextMissing:
   let wt = freshWt("newmiss")
-  let r = runInj(inj / "newtext_missing.json", wt)
+  let r = runMock(inj / "newtext_missing.json", wt)
   doAssert not r.ok
   doAssert r.decision.refuseCode == "newText_missing" or r.apply.refuseCode == "newText_missing"
   assertOracleNotRun(r.verify)

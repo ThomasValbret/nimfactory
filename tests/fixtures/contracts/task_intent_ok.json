@@ -1,0 +1,21 @@
+{
+  "schema": "nimfactory.task-intent/0.2",
+  "task_id": "task-001",
+  "goal": "Implement JSON stats CLI in Python",
+  "requirements": [
+    {
+      "id": "req-1",
+      "text": "Compute count, sum, min, max",
+      "required": true
+    }
+  ],
+  "expected_outputs": [
+    {
+      "path": "src/main.py",
+      "channel": "file",
+      "description": "Main CLI module"
+    }
+  ],
+  "acceptance_checks": ["chk-py-unittest"],
+  "source_refs": ["art-spec-1"]
+}

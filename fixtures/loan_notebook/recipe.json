@@ -1,13 +1,84 @@
 {
-  "id": "loan_notebook",
-  "name": "loan_notebook",
-  "language": "python",
-  "verify": "loan_notebook",
-  "roles": {
-    "skeleton": "Démarrage technique : serveur HTTP local + schéma SQLite (skeleton/app.py).",
-    "builder": "Fonctions métier demandées (restitution) via Studio / inject.",
-    "oracle": "Contrôle avant/après sur l'arbre accepté ; redémarrage sur la même base."
+  "schema": "nimfactory.recipe/0.2",
+  "recipe_id": "loan_notebook",
+  "detect": {
+    "files": [
+      "skeleton/app.py"
+    ],
+    "language": "python"
   },
-  "criteria": ["server_starts", "schema_ok"],
-  "export_criteria": ["server_starts", "schema_ok", "mark_returned"]
+  "scaffold": null,
+  "build": [
+    "python3",
+    "-m",
+    "py_compile",
+    "skeleton/app.py"
+  ],
+  "run": [
+    "python3",
+    "-m",
+    "py_compile",
+    "skeleton/app.py"
+  ],
+  "checks": [
+    {
+      "schema": "nimfactory.check-spec/0.2",
+      "check_id": "schema_ok",
+      "kind": "structural",
+      "cmd": [],
+      "oracle_ref": "",
+      "structural_rule": "code_defines:skeleton/app.py::connect,list_loans",
+      "expect": {
+        "expected_artifacts": [
+          "skeleton/app.py",
+          "skeleton/schema.sql"
+        ],
+        "custom_rule": "code_defines:skeleton/app.py::connect,list_loans"
+      },
+      "mandatory": true,
+      "timeout_ms": 5000
+    },
+    {
+      "schema": "nimfactory.check-spec/0.2",
+      "check_id": "server_starts",
+      "kind": "command",
+      "cmd": [
+        "python3",
+        "-m",
+        "py_compile",
+        "skeleton/app.py"
+      ],
+      "oracle_ref": "",
+      "structural_rule": "",
+      "expect": {
+        "has_exit_code": true,
+        "exit_code": 0,
+        "expected_artifacts": [
+          "skeleton/app.py"
+        ]
+      },
+      "mandatory": true,
+      "timeout_ms": 10000
+    },
+    {
+      "schema": "nimfactory.check-spec/0.2",
+      "check_id": "mark_returned",
+      "kind": "oracle",
+      "cmd": [],
+      "oracle_ref": "oracle/verify_studio_change.py",
+      "structural_rule": "",
+      "expect": {
+        "has_exit_code": true,
+        "exit_code": 0,
+        "expected_artifacts": [
+          "skeleton/app.py"
+        ]
+      },
+      "mandatory": true,
+      "timeout_ms": 30000
+    }
+  ],
+  "env": {
+    "LOAN_ORACLE_MODE": "adapter"
+  }
 }

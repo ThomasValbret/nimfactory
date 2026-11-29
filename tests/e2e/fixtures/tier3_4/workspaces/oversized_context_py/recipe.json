@@ -1,0 +1,27 @@
+{
+  "schema": "nimfactory.recipe/0.2",
+  "recipe_id": "stack.python.oversized",
+  "detect": {
+    "files": ["src/main.py"],
+    "language": "python"
+  },
+  "scaffold": null,
+  "build": ["python3", "-m", "compileall", "-q", "src"],
+  "run": ["python3", "src/main.py"],
+  "checks": [
+    {
+      "schema": "nimfactory.check-spec/0.2",
+      "check_id": "chk-oversized-run",
+      "kind": "command",
+      "cmd": ["python3", "src/main.py"],
+      "expect": {
+        "has_exit_code": true,
+        "exit_code": 0,
+        "stdout_contains": ["OK"]
+      },
+      "mandatory": true,
+      "timeout_ms": 10000
+    }
+  ],
+  "env": {"PYTHONDONTWRITEBYTECODE": "1"}
+}
