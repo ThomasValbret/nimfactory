@@ -29,6 +29,8 @@ var
   note = ""
   busy = false
   offline = false
+  showAllEvents = false
+  highlight = ""
 
 type HttpRead {.importc.} = ref object
   status*: int
@@ -111,10 +113,16 @@ proc hasCmd(name: string): bool =
     if c.getStr == name: return true
   false
 
+proc stepDiff(step: JsonNode): string =
+  if step.isNil or step.kind != JObject: return ""
+  let d = step{"diff"}.getStr
+  if d.len > 0: return d
+  step{"readable_diff"}.getStr
+
 proc hasTab(step: JsonNode; which: CodeTab): bool =
   if step.isNil or step.kind != JObject: return false
   case which
-  of diff: step{"diff"}.getStr.len > 0
+  of diff: stepDiff(step).len > 0
   of source: step{"accepted_tree_hash"}.getStr.len > 0 and
     step{"change","target_file"}.getStr.len > 0
   of receipt: step{"verify"} != nil
@@ -361,7 +369,7 @@ proc inspector(step: JsonNode): string =
 
 proc editor(step: JsonNode): string =
   let path = step{"change","target_file"}.getStr
-  let diffBody = step{"diff"}.getStr
+  let diffBody = stepDiff(step)
   let srcBody =
     if sourceState == "ready": sourceBody
     elif sourceState == "loading": "Chargement de l’arbre accepté…"
@@ -376,6 +384,64 @@ proc editor(step: JsonNode): string =
     of source: "<pre><code>" & html(srcBody) & "</code></pre>"
     of receipt: "<pre><code>" & html(pretty(step{"verify"})) & "</code></pre>"
   "<section class='editor'><div class='ed-head'><span>" & html(path) & "</span>" & tabs & "</div>" & body & "</section>"
+
+proc parcoursPanel(): string =
+  let pc = model{"parcours"}
+  if pc.isNil or pc.kind != JObject: return ""
+  var stages = "<div class='parcours-stages'>"
+  for st in pc{"stages"}.getElems:
+    let id = st{"id"}.getStr
+    var cls = "parcours-stage"
+    if st{"present"}.getBool: cls.add(" present")
+    if st{"current"}.getBool: cls.add(" current")
+    if highlight == id or highlight == st{"focus","highlight"}.getStr: cls.add(" focus")
+    stages.add("<button type='button' class='" & cls & "' data-action='parcours_stage' data-stage='" &
+      html(id) & "'>" & html(st{"label"}.getStr) & "</button>")
+  stages.add("</div>")
+  let cockpit = pc{"cockpit"}
+  var cockHtml = ""
+  if cockpit.kind == JObject:
+    cockHtml = "<div class='parcours-cockpit'>" &
+      detailLine("étape parcours", cockpit{"mission","timeline_status"}.getStr) &
+      detailLine("verdict", cockpit{"mission","stop_reason"}.getStr) &
+      detailLine("worker", if cockpit{"capability","worker_active"}.getBool: "actif" else: "inactif") &
+      "</div>"
+  let patch = pc{"patch"}
+  var patchHtml = ""
+  if patch.kind == JObject and patch{"has_patch_proposal"}.getBool:
+    patchHtml = "<div class='parcours-patch'><span class='kicker'>OBSERVABILITÉ PATCH</span>" &
+      detailLine("revue", patch{"patch_review_decision"}.getStr) &
+      detailLine("tests", patch{"test_status"}.getStr) &
+      detailLine("approbation", if patch{"approval_required"}.getBool: "requise" else: "non") &
+      "</div>"
+  let events = model{"events"}.getElems
+  let items = pc{"items"}.getElems
+  var journal = "<div class='journal-list'>"
+  if items.len == 0 and events.len == 0:
+    journal.add("<p class='fine'>Aucun événement moteur pour ce parcours.</p>")
+  else:
+    let source = if items.len > 0: items else: events
+    let startIdx = if showAllEvents: 0 else: max(0, source.len - 6)
+    for i in countdown(source.high, startIdx):
+      let e = source[i]
+      let stage = e{"stage"}.getStr
+      let kind = e{"kind"}.getStr
+      let stepId = e{"step_id"}.getStr
+      let label = e{"label"}.getStr(kind)
+      let cls = if stage.len > 0: "ev stage-" & stage else: "ev"
+      journal.add("<button type='button' class='" & cls & "' data-action='parcours_event' data-seq='" &
+        $e{"seq"}.getBiggestInt & "' data-stage='" & html(stage) & "' data-step='" & html(stepId) & "'>" &
+        "<span class='evnum'>" & $e{"seq"}.getBiggestInt & "</span>" &
+        "<strong>" & html(if label.len > 0: label else: kind) & "</strong>" &
+        "<span class='evkind'>" & html(if stage.len > 0: stage else: stepId) & "</span></button>")
+  journal.add("</div>")
+  var more = ""
+  if (items.len > 6) or (items.len == 0 and events.len > 6):
+    more = button("journal_toggle", if showAllEvents: "Réduire" else: "Voir tout", "more")
+  "<section class='parcours" & (if highlight.len > 0: " hl-" & html(highlight) else: "") & "'>" &
+    "<div class='parcours-head'><span class='kicker'>PARCOURS MOTEUR</span>" &
+    "<span class='fine'>proposition → diff → revue → résultat → reprise</span>" & more & "</div>" &
+    stages & cockHtml & patchHtml & journal & "</section>"
 
 proc planHistory(): string =
   let plans = model{"plan_versions"}.getElems
@@ -439,14 +505,16 @@ proc render() =
 
   let mainHtml = case view
     of newwf:
-      statusStrip() & pendingConfirmationsPanel() & receiptPanel() & newProjectPanel()
+      statusStrip() & pendingConfirmationsPanel() & receiptPanel() & newProjectPanel() &
+        parcoursPanel()
     of plan:
-      statusStrip() & receiptPanel() & revisePanel() & planHistory()
+      statusStrip() & receiptPanel() & revisePanel() & planHistory() & parcoursPanel()
     of code:
-      statusStrip() & editor(step)
+      statusStrip() & editor(step) & parcoursPanel()
     of workflows:
       notice & statusStrip() & pendingConfirmationsPanel() & receiptPanel() &
-        revisePanel() & "<div class='workbench'>" & graph() & inspector(step) & "</div>"
+        revisePanel() & "<div class='workbench'>" & graph() & inspector(step) & "</div>" &
+        parcoursPanel()
   put("app", mainHtml)
 
 proc loadSource() =
@@ -473,6 +541,25 @@ proc loadSource() =
   req.open("GET", cstring("/api/source?step=" & $uriPart(cstring(id)) &
     "&tree=" & $uriPart(cstring(tree)) & "&project_id=" & $uriPart(cstring(pid))))
   req.send()
+
+proc applyFocus(focus: JsonNode) =
+  ## One click = corresponding Studio state (projection-declared focus only).
+  if focus.isNil or focus.kind != JObject: return
+  let stepId = focus{"step_id"}.getStr
+  if stepId.len > 0:
+    selection = stepId
+    resetSource()
+  case focus{"view"}.getStr
+  of "code": view = code
+  of "plan": view = plan
+  of "newwf": view = newwf
+  else: view = workflows
+  let rawTab = focus{"tab"}.getStr
+  for t in CodeTab:
+    if $t == rawTab: tab = t
+  highlight = focus{"highlight"}.getStr
+  render()
+  if view == code: loadSource()
 
 proc fetchProjectsList() =
   let req = newGet()
@@ -648,6 +735,38 @@ proc handleAction(target: Element) =
       "approved": (act == "confirm_approve"),
       "reason": (if act == "confirm_approve": "Approuvé dans Studio" else: "Refusé dans Studio")
     })
+  of "journal_toggle":
+    showAllEvents = not showAllEvents
+    render()
+  of "parcours_stage":
+    let stageId = $target.getAttribute("data-stage")
+    var focus = newJNull()
+    for st in model{"parcours","stages"}.getElems:
+      if st{"id"}.getStr == stageId:
+        focus = st{"focus"}
+        break
+    if focus.kind == JObject:
+      applyFocus(focus)
+    else:
+      highlight = stageId
+      render()
+  of "parcours_event":
+    let seqNo = $target.getAttribute("data-seq")
+    var focus = newJNull()
+    for it in model{"parcours","items"}.getElems:
+      if $it{"seq"}.getBiggestInt == seqNo:
+        focus = it{"focus"}
+        break
+    if focus.kind != JObject:
+      let stepId = $target.getAttribute("data-step")
+      let stage = $target.getAttribute("data-stage")
+      focus = %*{
+        "view": (if stage == "diff" or stage == "resultat": "code" else: "workflows"),
+        "tab": (if stage == "diff": "Diff" elif stage == "resultat": "Reçu" else: ""),
+        "step_id": stepId,
+        "highlight": stage
+      }
+    applyFocus(focus)
   else:
     discard
 

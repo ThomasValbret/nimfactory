@@ -5,7 +5,7 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 # shellcheck source=env_toolchains.sh
 source "$ROOT/scripts/env_toolchains.sh"
 
-NIMAGENT_PIN="${NIMAGENT_PIN:-bf22665ece77d7149dbe61df959a6024bf6b26f3}"
+NIMAGENT_PIN="${NIMAGENT_PIN:-3e39e820807b18629ff36c2eb1bc2360ce46fc7a}"
 NIMAGENT_URL="https://github.com/ThomasValbret/NimAgentLibrary.git"
 NIMAGENT_SRC="${NIMAGENT_SOURCE:-}"
 if [ -z "$NIMAGENT_SRC" ]; then

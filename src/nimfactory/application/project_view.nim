@@ -1,6 +1,7 @@
 ## Read model for project observation. The CLI and Studio use the same transaction.
 import std/[json, strutils]
 import nimfactory/contracts/ports
+import nimfactory/application/parcours
 
 const RecentEventLimit* = 100
 type ProjectMissing* = object of CatchableError
@@ -113,6 +114,11 @@ proc projectStepView(step: JsonNode): JsonNode =
               "decision", "recovery_reason", "via_recovery"]:
     if detail{key} != nil:
       result[key] = detail[key]
+  ## Studio IDE tab reads `diff`; engine stores `readable_diff`. Expose both.
+  if result{"readable_diff"} != nil and result{"diff"} == nil:
+    result["diff"] = result["readable_diff"]
+  elif result{"diff"} != nil and result{"readable_diff"} == nil:
+    result["readable_diff"] = result["diff"]
   if detail{"verify"} != nil:
     result["verify"] = allowedFields(detail["verify"],
       ["ok", "kind", "message", "compile_exit", "criteria", "controls", "details",
@@ -371,6 +377,7 @@ proc projectView(doc: JsonNode): JsonNode =
     for step in plan{"steps"}.getElems:
       item["steps"].add(allowedFields(step, ["id", "title", "depends_on", "criteria"]))
     result["plan_versions"].add(item)
+  ## Parcours filled after events are attached (see readProjectView).
 
 proc bootstrapProjectView*(projectId: string; objective = ""): JsonNode =
   ## Empty project shell for « Nouveau projet → demande → aperçu local ».
@@ -431,6 +438,8 @@ proc bootstrapProjectView*(projectId: string; objective = ""): JsonNode =
       }
     }
   }
+  result["parcours"] = buildStudioParcours(result{"events"}, result{"steps"},
+    result{"workflow"}, result{"capabilities"})
 
 proc readProjectView*(store: RunStore; projectId: string; allowBootstrap = false;
                       objective = ""): JsonNode =
@@ -482,6 +491,13 @@ proc readProjectView*(store: RunStore; projectId: string; allowBootstrap = false
       item["payload"] = nested
     item["seq"] = %ev.seq
     result["events"].add(item)
+  var parcours = buildStudioParcours(result{"events"}, result{"steps"},
+    result{"workflow"}, result{"capabilities"})
+  let confs = result{"pending_confirmations"}
+  if confs != nil and confs.kind == JArray and confs.len > 0:
+    parcours{"patch","approval_required"} = %true
+    parcours{"patch","patch_review_decision"} = %"approval_pending"
+  result["parcours"] = parcours
 
 proc projectSummaryItem(pid: string; view: JsonNode): JsonNode =
   let caps = view{"capabilities"}
