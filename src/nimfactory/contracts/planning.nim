@@ -1,5 +1,6 @@
 ## Normative v0.2 planning, changeset, reflection, and recipe contracts:
 ## TaskIntent, FileOp/ChangeSetProposal, RevisionProposal/ReflectionPolicy, ProjectRecipe.
+## Plus ObjectiveContract (nimfactory.objective/0.1) for structured mission acceptance.
 ## Pure contract types and strict JSON codecs (std/* only).
 
 import std/[json, strutils, tables]
@@ -13,6 +14,7 @@ const
   ChangeSetProposalSchema* = "nimfactory.changeset/0.2"
   RevisionProposalSchema* = "nimfactory.revision-proposal/0.2"
   RecipeSchema* = "nimfactory.recipe/0.2"
+  ObjectiveContractSchema* = "nimfactory.objective/0.1"
 
 type
   RequirementItem* = object
@@ -100,6 +102,16 @@ type
     checks*: seq[CheckSpec]
     env*: Table[string, string]
 
+  ObjectiveContract* = object
+    ## Structured mission acceptance negotiated at plan time.
+    ## checks are executable tokens / check_ids (no free-form prose).
+    schema*: string
+    goal*: string
+    checks*: seq[string]
+    expectedFiles*: seq[string]
+    excludedPaths*: seq[string]
+    toolchain*: string
+
 const
   RequirementItemRequiredFields = ["id", "text", "required"]
   RequirementItemAllowedFields = ["id", "text", "required"]
@@ -143,6 +155,10 @@ const
   ProjectRecipeAllowedFields = [
     "schema", "recipe_id", "detect", "scaffold", "build", "run", "checks", "env"
   ]
+  ObjectiveContractRequiredFields = [
+    "schema", "goal", "checks", "expected_files", "excluded_paths", "toolchain"
+  ]
+  ObjectiveContractAllowedFields = ObjectiveContractRequiredFields
 
 proc isUnsafeRelPath(path: string): bool =
   if '\0' in path:
@@ -869,3 +885,85 @@ proc projectRecipeFromJson*(node: JsonNode; path = "recipe"): ProjectRecipe =
 
 proc projectRecipeFromJsonStrict*(raw: string): ProjectRecipe =
   projectRecipeFromJson(parseJsonStrict(raw))
+
+# --- ObjectiveContract ---
+
+proc validateObjectiveContract*(c: ObjectiveContract; path = "objective_contract") =
+  acceptSchema(c.schema, ObjectiveContractSchema)
+  if c.goal.strip().len == 0:
+    raise newFactoryError(fecMissingRequiredInput,
+      path & ".goal must be non-empty", phase = "planning")
+  if c.goal != c.goal.strip():
+    raise newFactoryError(fecValidationFailed,
+      path & ".goal must not have surrounding whitespace", phase = "planning")
+  if c.checks.len == 0:
+    raise newFactoryError(fecValidationFailed,
+      path & ".checks must contain at least one executable check", phase = "planning")
+  for idx, chk in c.checks:
+    let cs = chk.strip()
+    if cs.len == 0 or cs != chk:
+      raise newFactoryError(fecValidationFailed,
+        path & ".checks[" & $idx & "] must be a trimmed non-empty token",
+        phase = "planning")
+  for idx, pth in c.expectedFiles:
+    let ps = pth.strip()
+    if ps.len == 0 or ps != pth:
+      raise newFactoryError(fecValidationFailed,
+        path & ".expected_files[" & $idx & "] must be a trimmed non-empty path",
+        phase = "planning")
+    if isUnsafeRelPath(ps):
+      raise newFactoryError(fecValidationFailed,
+        path & ".expected_files[" & $idx & "] is unsafe: " & ps, phase = "planning")
+  for idx, pth in c.excludedPaths:
+    let ps = pth.strip()
+    if ps.len == 0 or ps != pth:
+      raise newFactoryError(fecValidationFailed,
+        path & ".excluded_paths[" & $idx & "] must be a trimmed non-empty path",
+        phase = "planning")
+    if isUnsafeRelPath(ps):
+      raise newFactoryError(fecValidationFailed,
+        path & ".excluded_paths[" & $idx & "] is unsafe: " & ps, phase = "planning")
+  if c.toolchain.strip().len == 0:
+    raise newFactoryError(fecMissingRequiredInput,
+      path & ".toolchain must be non-empty", phase = "planning")
+  if c.toolchain != c.toolchain.strip():
+    raise newFactoryError(fecValidationFailed,
+      path & ".toolchain must not have surrounding whitespace", phase = "planning")
+
+proc objectiveContractToJson*(c: ObjectiveContract): JsonNode =
+  var checks = newJArray()
+  for chk in c.checks: checks.add(%chk)
+  var expected = newJArray()
+  for p in c.expectedFiles: expected.add(%p)
+  var excluded = newJArray()
+  for p in c.excludedPaths: excluded.add(%p)
+  %*{
+    "schema": (if c.schema.len > 0: c.schema else: ObjectiveContractSchema),
+    "goal": c.goal,
+    "checks": checks,
+    "expected_files": expected,
+    "excluded_paths": excluded,
+    "toolchain": c.toolchain
+  }
+
+proc objectiveContractFromJson*(node: JsonNode; path = "objective_contract"): ObjectiveContract =
+  requireObject(node, path)
+  rejectUnknownKeys(node, ObjectiveContractAllowedFields, path)
+  for req in ObjectiveContractRequiredFields:
+    if not node.hasKey(req):
+      raise newFactoryError(fecMissingRequiredInput,
+        "missing " & path & "." & req, phase = "planning")
+  result.schema = requireTrimmedId(node, "schema", path)
+  acceptSchema(result.schema, ObjectiveContractSchema)
+  result.goal = requireNonEmptyString(node, "goal", path)
+  result.checks = requireStringSeqField(node, "checks", path)
+  result.expectedFiles = requireStringSeqField(node, "expected_files", path)
+  result.excludedPaths = requireStringSeqField(node, "excluded_paths", path)
+  result.toolchain = requireNonEmptyString(node, "toolchain", path)
+  validateObjectiveContract(result, path)
+
+proc objectiveContractFromJsonStrict*(raw: string): ObjectiveContract =
+  objectiveContractFromJson(parseJsonStrict(raw))
+
+proc hasObjectiveContract*(c: ObjectiveContract): bool =
+  c.schema == ObjectiveContractSchema and c.goal.strip().len > 0 and c.checks.len > 0

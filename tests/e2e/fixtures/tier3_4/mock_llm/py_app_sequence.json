@@ -8,17 +8,26 @@
         "hypothesis": "Single-package Python 3 stdlib CLI with unittest suite",
         "optional_question": "",
         "final_criteria": ["file_exists:src/main.py", "program_runs", "chk-py-unittest"],
+        "objective_contract": {
+          "schema": "nimfactory.objective/0.1",
+          "goal": "Deliver working Python JSON stats CLI",
+          "checks": ["file_exists:src/main.py", "program_runs", "chk-py-unittest"],
+          "expected_files": ["src/main.py", "tests/test_main.py"],
+          "excluded_paths": ["vendor"],
+          "toolchain": "python"
+        },
         "steps": [
           {
             "id": "impl_py_cli",
             "title": "Implement JSON stats CLI in src/main.py and tests/test_main.py",
             "depends_on": [],
-            "postconditions": ["python3 -m unittest discover -s tests exits 0"]
+            "postconditions": ["file_exists:src/main.py", "program_runs", "chk-py-unittest"]
           }
         ],
         "mandate_sketch": {
           "goal": "Deliver working Python JSON stats CLI",
           "constraints": ["Use Python stdlib only", "Pass unittest checks"],
+          "exclusions": ["vendor"],
           "files_likely": ["src/main.py", "tests/test_main.py"]
         }
       }

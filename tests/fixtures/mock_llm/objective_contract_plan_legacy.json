@@ -1,0 +1,33 @@
+{
+  "summary": "Ajouter un export des tâches",
+  "hypothesis": "CSV opt-in",
+  "optional_question": "",
+  "final_criteria": [
+    "compile",
+    "list_intact",
+    "export_command"
+  ],
+  "steps": [
+    {
+      "id": "implement_export",
+      "title": "Ajouter une commande d'export des tâches",
+      "depends_on": [],
+      "postconditions": [
+        "compile"
+      ]
+    }
+  ],
+  "mandate_sketch": {
+    "goal": "Permettre d'exporter les tâches",
+    "constraints": [
+      "Respecter AGENTS.md"
+    ],
+    "exclusions": [
+      "vendor"
+    ],
+    "files_likely": [
+      "src/demo_tasks.nim",
+      "src/tasks.nim"
+    ]
+  }
+}

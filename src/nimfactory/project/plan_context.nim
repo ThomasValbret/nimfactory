@@ -1,9 +1,9 @@
 ## Context constructors for project plan / revise (French pilot requests).
 
 import std/[os, strutils, sequtils, json, options]
-import ../contracts/[ids, context, planning, canonical]
+import ../contracts/[ids, context, planning, canonical, errors]
 import ../context/[repomap, assembler, cache, explore]
-import ./[recipe, types]
+import ./[recipe, types, verify]
 
 type
   ProjectSource* = object
@@ -41,14 +41,20 @@ Ne code pas. Réponds UNIQUEMENT en JSON avec les clés:
   hypothesis (string, peut être vide),
   optional_question (string, peut être vide),
   final_criteria (string[]),
+  objective_contract (object: {schema:"nimfactory.objective/0.1", goal,
+    checks:string[], expected_files:string[], excluded_paths:string[],
+    toolchain:string}),
   steps (array de {id, title, depends_on: string[], postconditions: string[]}),
   mandate_sketch (object: {goal, constraints: string[], exclusions: string[],
                            files_likely: string[]}).
+Les checks de objective_contract sont des tokens exécutables
+(file_exists:… / program_runs / stdout_exact:… / check_id recette), jamais
+de prose libre. final_criteria doit refléter objective_contract.checks.
 Dépôt vide + outil CLI: 1ère étape = seul script top-level autonome
 (ex. pair_diff.py, stdlib, sans import de package absent), postcondition
 file_exists:<script>. Ensuite package/tests/README. program_runs /
-stdout_exact seulement en final_criteria. ≤4 étapes; optional_question vide
-sauf ambiguïté bloquante; JSON concis (anti-troncature).
+stdout_exact seulement en final_criteria / objective_contract. ≤4 étapes;
+optional_question vide sauf ambiguïté bloquante; JSON concis (anti-troncature).
 """.strip()
 
   ReviseSystemPrompt* = """
@@ -61,13 +67,16 @@ le libellé.
 Distingue final_criteria (livrable) et postconditions (par étape).
 Ne code pas. Réponds UNIQUEMENT en JSON avec les clés:
   summary, hypothesis, optional_question, final_criteria,
+  objective_contract ({schema:"nimfactory.objective/0.1", goal, checks,
+    expected_files, excluded_paths, toolchain}),
   steps (array de {id, title, depends_on, postconditions}),
   mandate_sketch ({goal, constraints, exclusions, files_likely}),
   change_notes (string: ce qui change dans le traitement du blocage),
   invalidates (string[], optionnel: étapes done à ré-exécuter).
-Si le motif est une troncature / absence d'entrée top-level depuis un dépôt
-vide, impose une première étape mono-fichier (script racine) avant package
-ou tests. Garde program_runs / stdout_exact pour la dernière étape seulement.
+Les checks restent des tokens exécutables (pas de prose). Si le motif est
+une troncature / absence d'entrée top-level depuis un dépôt vide, impose
+une première étape mono-fichier (script racine) avant package ou tests.
+Garde program_runs / stdout_exact pour la dernière étape seulement.
 """.strip()
 
   ImplementSystemPrompt* = """
@@ -893,3 +902,235 @@ proc assembleStepSeed*(
   if not cache.isNil:
     let (reads, negs) = buildSeedReadSets(cwd, sourceIds, explore.emptyLabels)
     cache.put(cwd, cacheKey, orderHash, result, reads, negs)
+
+# --- ObjectiveContract resolution (plan-time structured acceptance) ---
+
+proc extractQuotedExactStdout*(objective: string): string =
+  ## Prefer a short quoted exact-stdout contract from the mission text (e.g. "4 3 1").
+  var i = 0
+  while i < objective.len:
+    let ch = objective[i]
+    if ch in {'"', '\''}:
+      let j = objective.find(ch, i + 1)
+      if j > i + 1:
+        let inner = objective[i + 1 ..< j].strip()
+        let low = inner.toLowerAscii
+        if inner.len > 0 and inner.len <= 64 and '\n' notin inner and
+           '<' notin inner and '>' notin inner and
+           low notin ["python", "python 3", "stdlib", "utf-8"] and
+           (inner[0].isDigit or ' ' in inner):
+          return inner
+        i = j + 1
+      else:
+        inc i
+    else:
+      inc i
+  ""
+
+proc extractToolScriptHint*(objective: string): string =
+  ## From "outil … pair_diff" / snake_case token + Python → `<tool>.py` top-level hint.
+  let low = objective.toLowerAscii
+  if "python" notin low and ".py" notin low:
+    return ""
+  for raw in objective.split({' ', '\t', '\n', '\r', ',', ';', '"', '\'', '`',
+                              '(', ')', '[', ']', '{', '}', ':', '/', '\\'}):
+    var w = raw.strip(chars = {'.', '!', '?'})
+    if w.len < 3 or w.len > 40: continue
+    if w.endsWith(".py"):
+      let base = splitFile(w).name
+      if base.len > 0 and base notin ["main", "app", "test", "tests"]:
+        return base & ".py"
+    var ok = true
+    var hasUnder = false
+    for c in w:
+      if c == '_': hasUnder = true
+      elif not c.isAlphaNumeric:
+        ok = false
+        break
+    if ok and hasUnder and w[0].isAlphaAscii:
+      let skip = ["multi_fichiers", "std_lib", "utf_8"]
+      if w.toLowerAscii notin skip:
+        return w.toLowerAscii & ".py"
+  ""
+
+proc inferToolchainHint*(cwd, objective: string; expectedFiles: openArray[string]): string =
+  let loaded = tryLoadProjectRecipe(cwd)
+  if loaded.found and loaded.recipe.detect.language.strip().len > 0:
+    return loaded.recipe.detect.language.strip().toLowerAscii
+  for p in expectedFiles:
+    let ext = splitFile(p).ext.toLowerAscii
+    case ext
+    of ".py": return "python"
+    of ".nim": return "nim"
+    of ".go": return "go"
+    of ".js", ".mjs", ".ts": return "javascript"
+    of ".c", ".h", ".cpp", ".hpp": return "c"
+    else: discard
+  let low = objective.toLowerAscii
+  if "python" in low or ".py" in low: return "python"
+  if "nim" in low or ".nim" in low: return "nim"
+  if "golang" in low or " go " in low or ".go" in low: return "go"
+  if "node" in low or "javascript" in low or ".js" in low: return "javascript"
+  "generic"
+
+proc mergeUniquePaths(dst: var seq[string]; items: openArray[string]) =
+  for raw in items:
+    var p = raw.strip().replace('\\', '/')
+    while p.endsWith("/") and p.len > 1:
+      p = p[0 ..< p.len - 1]
+    if p.len == 0 or isUnsafeRelativePath(p):
+      continue
+    if p notin dst:
+      dst.add(p)
+
+proc tryParseObjectiveContractNode*(node: JsonNode): tuple[ok: bool; contract: ObjectiveContract; err: string] =
+  ## Accept either a top-level objective_contract object or a nested mandate field.
+  result.ok = false
+  result.err = "objective_contract missing"
+  if node.isNil or node.kind != JObject:
+    return
+  var cand = node{"objective_contract"}
+  if cand.isNil or cand.kind != JObject:
+    let mandate = node{"mandate_sketch"}
+    if not mandate.isNil and mandate.kind == JObject:
+      cand = mandate{"objective_contract"}
+  if cand.isNil or cand.kind != JObject:
+    return
+  try:
+    result.contract = objectiveContractFromJson(cand)
+    result.ok = true
+    result.err = ""
+  except FactoryError as e:
+    result.err = e.msg
+  except CatchableError as e:
+    result.err = e.msg
+
+proc synthesizeObjectiveContract*(
+    objective: string; planNode: JsonNode; cwd = ""): ObjectiveContract =
+  ## Heuristic fallback when the planner omitted / invalided objective_contract.
+  ## Emits structured tokens only (verify must not prose-match afterwards).
+  let mandate =
+    if planNode.isNil or planNode.kind != JObject: newJObject()
+    else:
+      let m = planNode{"mandate_sketch"}
+      if m.isNil or m.kind != JObject: newJObject() else: m
+  let goalRaw =
+    if mandate{"goal"}.getStr("").strip().len > 0: mandate{"goal"}.getStr("").strip()
+    elif objective.strip().len > 0: objective.strip()
+    else: "Deliver mission objective"
+  var expected: seq[string] = @[]
+  mergeUniquePaths(expected, extractMandatePaths(mandate))
+  let scriptHint = extractToolScriptHint(objective)
+  if scriptHint.len > 0:
+    mergeUniquePaths(expected, [scriptHint])
+  let named = extractLikelyFilename(objective)
+  if named.len > 0:
+    mergeUniquePaths(expected, [named])
+
+  var excluded: seq[string] = @[]
+  mergeUniquePaths(excluded, extractExclusions(mandate))
+
+  var checks: seq[string] = @[]
+  template addCheck(tok: string) =
+    let t = tok.strip()
+    if t.len > 0 and t notin checks:
+      checks.add(t)
+  let fc = planNode{"final_criteria"}
+  if not fc.isNil and fc.kind == JArray:
+    for item in fc:
+      if item.kind == JString:
+        addCheck(item.getStr())
+  # Coerce remaining prose-like final_criteria into structured tokens once.
+  var structured: seq[string] = @[]
+  for c in checks:
+    let cl = c.toLowerAscii.strip()
+    if cl.startsWith("file_exists:") or cl.startsWith("file_created:") or
+       cl.startsWith("stdout_exact:") or cl.startsWith("stdout_contains:") or
+       cl.startsWith("cli_case:") or cl.startsWith("non_empty_file:") or
+       cl.startsWith("non_comment_code:") or cl.startsWith("code_defines:") or
+       cl in ["build", "compile", "file_exists", "file_created", "program_runs",
+              "stdout_bonjour", "run_stdout", "cli_cases"]:
+      if c.strip() notin structured:
+        structured.add(c.strip())
+    elif ("fichier" in cl and "cré" in cl) or "crée" in cl or "create" in cl:
+      if "file_exists" notin structured: structured.add("file_exists")
+    elif "program_runs" in cl or "exécut" in cl or "execut" in cl:
+      if "program_runs" notin structured: structured.add("program_runs")
+    elif "affiche" in cl or "bonjour" in cl or "hello" in cl:
+      if "program_runs" notin structured: structured.add("program_runs")
+      if "bonjour" in cl and "stdout_contains:bonjour" notin structured:
+        structured.add("stdout_contains:bonjour")
+      elif "hello" in cl and "stdout_contains:hello" notin structured:
+        structured.add("stdout_contains:hello")
+  checks = structured
+  let exact = extractQuotedExactStdout(objective)
+  if exact.len > 0:
+    addCheck("program_runs")
+    addCheck("stdout_exact:" & exact)
+  for p in expected:
+    addCheck("file_exists:" & p)
+  if checks.len == 0:
+    let loaded = tryLoadProjectRecipe(cwd)
+    if loaded.found:
+      for cid in recipeMandatoryCheckIds(loaded.recipe):
+        addCheck(cid)
+      if checks.len == 0:
+        for cid in recipeCheckIds(loaded.recipe):
+          addCheck(cid)
+      if loaded.recipe.run.len > 0:
+        addCheck("program_runs")
+    if checks.len == 0:
+      addCheck("file_exists")
+      addCheck("program_runs")
+  # Bind bare file_exists to first expected file when possible.
+  if expected.len > 0:
+    var next: seq[string] = @[]
+    var sawBound = false
+    for c in checks:
+      if c == "file_exists" or c == "file_created":
+        continue
+      if c.startsWith("file_exists:") or c.startsWith("file_created:"):
+        sawBound = true
+      next.add(c)
+    if not sawBound:
+      next.insert("file_exists:" & expected[0], 0)
+    checks = next
+
+  result = ObjectiveContract(
+    schema: ObjectiveContractSchema,
+    goal: goalRaw,
+    checks: checks,
+    expectedFiles: expected,
+    excludedPaths: excluded,
+    toolchain: inferToolchainHint(cwd, objective, expected)
+  )
+  validateObjectiveContract(result)
+
+proc resolveObjectiveContract*(
+    planNode: JsonNode; objective: string; cwd = ""):
+    tuple[contract: ObjectiveContract; usedFallback: bool; reason: string] =
+  let parsed = tryParseObjectiveContractNode(planNode)
+  if parsed.ok:
+    return (parsed.contract, false, "")
+  let synth = synthesizeObjectiveContract(objective, planNode, cwd)
+  let reason =
+    if parsed.err.len > 0: parsed.err
+    else: "objective_contract missing"
+  (synth, true, reason)
+
+proc attachObjectiveContractToMandate*(
+    mandate: JsonNode; contract: ObjectiveContract): JsonNode =
+  ## Persist contract on mandate and merge excluded_paths into exclusions.
+  result = if mandate.isNil or mandate.kind != JObject: newJObject() else: mandate.copy()
+  result["objective_contract"] = objectiveContractToJson(contract)
+  var excl: seq[string] = @[]
+  mergeUniquePaths(excl, extractExclusions(result))
+  mergeUniquePaths(excl, contract.excludedPaths)
+  var arr = newJArray()
+  for e in excl: arr.add(%e)
+  result["exclusions"] = arr
+  if not result.hasKey("goal") or result{"goal"}.getStr("").strip().len == 0:
+    result["goal"] = %contract.goal
+  var fc = newJArray()
+  for c in contract.checks: fc.add(%c)
+  result["final_criteria"] = fc

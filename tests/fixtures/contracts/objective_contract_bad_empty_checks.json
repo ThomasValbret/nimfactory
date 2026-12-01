@@ -1,0 +1,10 @@
+{
+  "schema": "nimfactory.objective/0.1",
+  "goal": "Deliver a Python CLI",
+  "checks": [],
+  "expected_files": [
+    "hello.py"
+  ],
+  "excluded_paths": [],
+  "toolchain": "python"
+}
