@@ -380,8 +380,8 @@ block runAutoReviseAfterExhaustion:
   srv.enqueue(ruleFile(@[], inj / "step_multi_proposal.json"))
   srv.enqueue(ruleFile(@[], inj / "step_recovery_still_multi.json"))
   srv.enqueue(ruleFile(["planificateur NimFactory en révision"], inj / "plan_v3_after_revise.json"))
-  srv.enqueue(ruleFile(["Câbler export-csv dans demo_tasks.nim"], inj / "step_export.json"))
-  srv.enqueue(ruleFile(["Ajouter csvQuote/formatCsv dans tasks.nim"], inj / "step_helpers.json"))
+  srv.enqueue(ruleFile(["Étape: Câbler export-csv dans demo_tasks.nim"], inj / "step_export.json"))
+  srv.enqueue(ruleFile(["Étape: Ajouter csvQuote/formatCsv dans tasks.nim"], inj / "step_helpers.json"))
   withMockOpenAiEnv(srv):
     # Pre-exhaust via step, then run should auto-revise with plan_v3.
     var req = defaultProjectRequest()
@@ -516,8 +516,8 @@ block projectRunApi:
   let srv = startMockOpenAiServer([
     ruleFile(["planificateur NimFactory pour un petit projet"], inj / "plan_v1.json"),
     ruleFile(["planificateur NimFactory en révision"], inj / "plan_v2.json"),
-    ruleFile(["Câbler export-csv dans demo_tasks.nim"], inj / "step_export.json"),
-    ruleFile(["Ajouter csvQuote/formatCsv dans tasks.nim"], inj / "step_helpers.json")
+    ruleFile(["Étape: Câbler export-csv dans demo_tasks.nim"], inj / "step_export.json"),
+    ruleFile(["Étape: Ajouter csvQuote/formatCsv dans tasks.nim"], inj / "step_helpers.json")
   ])
   defer: srv.stop()
   withMockOpenAiEnv(srv):
@@ -1018,7 +1018,7 @@ block helloEmptyCreateAndRun:
   doAssert diag.edits.len == 1 and diag.edits[0].note == "create_file"
   let srv = startMockOpenAiServer([
     ruleFile(["planificateur NimFactory pour un petit projet"], helloFix / "inject" / "plan_v1.json"),
-    ruleFile(["Créer hello.py"], helloFix / "inject" / "step_hello.json")
+    ruleFile(["Étape: Créer hello.py"], helloFix / "inject" / "step_hello.json")
   ])
   defer: srv.stop()
   withMockOpenAiEnv(srv):
@@ -1053,8 +1053,8 @@ block linkedTwoFilesRun:
   createDir(art)
   let srv = startMockOpenAiServer([
     ruleFile(["planificateur NimFactory pour un petit projet"], linked / "inject" / "plan_v1.json"),
-    ruleFile(["Câbler main.py sur formal_greeting"], linked / "inject" / "step_wire_main.json"),
-    ruleFile(["Renommer greeting en formal_greeting"], linked / "inject" / "step_update_greet.json")
+    ruleFile(["Étape: Câbler main.py sur formal_greeting"], linked / "inject" / "step_wire_main.json"),
+    ruleFile(["Étape: Renommer greeting en formal_greeting"], linked / "inject" / "step_update_greet.json")
   ])
   defer: srv.stop()
   withMockOpenAiEnv(srv):
@@ -1169,8 +1169,8 @@ block staleDoneRequiresRecheck:
   createDir(art)
   let srv = startMockOpenAiServer([
     ruleFile(["planificateur NimFactory pour un petit projet"], linked / "inject" / "plan_v1.json"),
-    ruleFile(["Câbler main.py sur formal_greeting"], linked / "inject" / "step_wire_main.json"),
-    ruleFile(["Renommer greeting en formal_greeting"], linked / "inject" / "step_update_greet.json")
+    ruleFile(["Étape: Câbler main.py sur formal_greeting"], linked / "inject" / "step_wire_main.json"),
+    ruleFile(["Étape: Renommer greeting en formal_greeting"], linked / "inject" / "step_update_greet.json")
   ])
   defer: srv.stop()
   withMockOpenAiEnv(srv):
@@ -1261,8 +1261,8 @@ block noticeTargetBinding:
   createDir(art)
   let srvOk = startMockOpenAiServer([
     ruleFile(["planificateur NimFactory pour un petit projet"], noticeOk / "inject" / "plan_v1.json"),
-    ruleFile(["Créer hello.py"], noticeOk / "inject" / "step_create_hello.json"),
-    ruleFile(["Créer NOTICE.txt"], noticeOk / "inject" / "step_create_notice.json")
+    ruleFile(["Étape: Créer hello.py"], noticeOk / "inject" / "step_create_hello.json"),
+    ruleFile(["Étape: Créer NOTICE.txt"], noticeOk / "inject" / "step_create_notice.json")
   ])
   defer: srvOk.stop()
   withMockOpenAiEnv(srvOk):
@@ -1295,7 +1295,7 @@ block noticeTargetBinding:
   copyFile(wrongFix / "seed" / "hello.py", cwdWrong / "hello.py")
   let srvBad = startMockOpenAiServer([
     ruleFile(["planificateur NimFactory pour un petit projet"], wrongFix / "inject" / "plan_v1.json"),
-    ruleFile(["Créer NOTICE.txt"], wrongFix / "inject" / "step_create_notice.json")
+    ruleFile(["Étape: Créer NOTICE.txt"], wrongFix / "inject" / "step_create_notice.json")
   ])
   defer: srvBad.stop()
   withMockOpenAiEnv(srvBad):
@@ -1382,7 +1382,7 @@ block wordTallyRunAndRecheck:
   createDir(art)
   let srv = startMockOpenAiServer([
     ruleFile(["planificateur NimFactory pour un petit projet"], fix / "inject" / "plan_v1.json"),
-    ruleFile(["Créer tally.py"], fix / "inject" / "step_create_tally.json")
+    ruleFile(["Étape: Créer tally.py"], fix / "inject" / "step_create_tally.json")
   ])
   defer: srv.stop()
   withMockOpenAiEnv(srv):

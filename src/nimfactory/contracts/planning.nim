@@ -30,6 +30,7 @@ type
     taskId*: TaskId
     goal*: string
     requirements*: seq[RequirementItem]
+    exclusions*: seq[string]          ## paths/patterns the step must not touch (optional)
     expectedOutputs*: seq[ExpectedOutput]
     acceptanceChecks*: seq[CheckId]
     sourceRefs*: seq[ArtifactRef]
@@ -108,7 +109,10 @@ const
     "schema", "task_id", "goal", "requirements",
     "expected_outputs", "acceptance_checks", "source_refs"
   ]
-  TaskIntentAllowedFields = TaskIntentRequiredFields
+  TaskIntentAllowedFields = [
+    "schema", "task_id", "goal", "requirements", "exclusions",
+    "expected_outputs", "acceptance_checks", "source_refs"
+  ]
   FileOpRequiredFields = ["kind", "path"]
   FileOpAllowedFields = [
     "kind", "path", "base", "content", "content_ref",
@@ -214,6 +218,15 @@ proc validateTaskIntent*(t: TaskIntent; path = "task_intent") =
       raise newFactoryError(fecValidationFailed,
         path & ".source_refs[" & $idx & "] must be a trimmed non-empty ref",
         phase = "planning")
+  for idx, ex in t.exclusions:
+    let es = ex.strip()
+    if es.len == 0 or es != ex:
+      raise newFactoryError(fecValidationFailed,
+        path & ".exclusions[" & $idx & "] must be a trimmed non-empty path",
+        phase = "planning")
+    if isUnsafeRelPath(es):
+      raise newFactoryError(fecValidationFailed,
+        path & ".exclusions[" & $idx & "] is unsafe: " & es, phase = "planning")
 
 proc requirementItemToJson*(r: RequirementItem): JsonNode =
   %*{"id": $r.id, "text": r.text, "required": r.required}
@@ -254,7 +267,9 @@ proc taskIntentToJson*(t: TaskIntent): JsonNode =
   for c in t.acceptanceChecks: chks.add(%($c))
   var refs = newJArray()
   for sr in t.sourceRefs: refs.add(%($sr))
-  %*{
+  var excl = newJArray()
+  for e in t.exclusions: excl.add(%e)
+  result = %*{
     "schema": (if t.schema.len > 0: t.schema else: TaskIntentSchema),
     "task_id": $t.taskId,
     "goal": t.goal,
@@ -263,6 +278,8 @@ proc taskIntentToJson*(t: TaskIntent): JsonNode =
     "acceptance_checks": chks,
     "source_refs": refs
   }
+  if t.exclusions.len > 0:
+    result["exclusions"] = excl
 
 proc taskIntentFromJson*(node: JsonNode; path = "task_intent"): TaskIntent =
   requireObject(node, path)
@@ -278,6 +295,14 @@ proc taskIntentFromJson*(node: JsonNode; path = "task_intent"): TaskIntent =
   requireField(node, "requirements", {JArray}, path)
   for idx, item in node["requirements"].getElems():
     result.requirements.add(requirementItemFromJson(item, path & ".requirements[" & $idx & "]"))
+  result.exclusions = @[]
+  if node.hasKey("exclusions"):
+    requireField(node, "exclusions", {JArray}, path)
+    for idx, item in node["exclusions"].getElems():
+      if item.kind != JString:
+        raise newFactoryError(fecValidationFailed,
+          path & ".exclusions[" & $idx & "] must be string", phase = "planning")
+      result.exclusions.add(item.getStr())
   requireField(node, "expected_outputs", {JArray}, path)
   for idx, item in node["expected_outputs"].getElems():
     result.expectedOutputs.add(expectedOutputFromJson(item, path & ".expected_outputs[" & $idx & "]"))

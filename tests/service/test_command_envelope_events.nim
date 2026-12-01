@@ -28,8 +28,8 @@ proc main() =
   let srv = startMockOpenAiServer([
     ruleFile(["planificateur NimFactory pour un petit projet"], inj / "plan_v1.json"),
     ruleFile(["planificateur NimFactory en révision"], inj / "plan_v2.json"),
-    ruleFile(["Câbler export-csv dans demo_tasks.nim"], inj / "step_export.json"),
-    ruleFile(["Ajouter csvQuote/formatCsv dans tasks.nim"], inj / "step_helpers.json")
+    ruleFile(["Étape: Câbler export-csv dans demo_tasks.nim"], inj / "step_export.json"),
+    ruleFile(["Étape: Ajouter csvQuote/formatCsv dans tasks.nim"], inj / "step_helpers.json")
   ])
   defer: srv.stop()
   withMockOpenAiEnv(srv):
