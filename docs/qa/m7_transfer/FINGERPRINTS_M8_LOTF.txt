@@ -1,0 +1,2 @@
+e49848f898b9702d1a1194687a4829f9009d932a4f9352aac82ecad7a7f793d3  /tmp/m8_transfer/gel/nimfactory_cli
+bf83ee20cdd2d528f297e9cb5229a82a3d55e4ec9f9db2e2255600cac4e3a40c  /tmp/m8_transfer/gel/nimfactory-studio
