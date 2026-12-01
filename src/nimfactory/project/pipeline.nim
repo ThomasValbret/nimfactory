@@ -363,6 +363,8 @@ proc coerceExecutableCriteria*(raw: seq[string]; st: ProjectStep;
         addUnique(rid)
     for k in genericKnown:
       if cl == k: addUnique(k)
+    # Structured tokens: keep as-is (never run prose heuristics on paths like
+    # file_exists:hello.py — that falsely injected stdout_contains:hello).
     if cl.startsWith("stdout_exact:"):
       let exp = rawStrip[rawStrip.find(':')+1 .. ^1].strip()
       if isPlaceholderStdoutExact(exp):
@@ -370,19 +372,29 @@ proc coerceExecutableCriteria*(raw: seq[string]; st: ProjectStep;
           addUnique("stdout_exact:" & objectiveExact)
       else:
         addUnique("stdout_exact:" & exp)
-    elif cl.startsWith("stdout_contains:"):
+      continue
+    if cl.startsWith("stdout_contains:"):
       addUnique("stdout_contains:" & rawStrip[rawStrip.find(':')+1 .. ^1].strip())
+      continue
     if cl.startsWith("cli_case:"):
       addUnique(rawStrip)
-    elif cl == "cli_cases":
+      continue
+    if cl == "cli_cases":
       addUnique("cli_cases")
+      continue
     if cl.startsWith("file_exists:"):
       addUnique("file_exists:" & rawStrip[rawStrip.find(':')+1 .. ^1].strip())
-    elif cl.startsWith("file_created:"):
+      continue
+    if cl.startsWith("file_created:"):
       addUnique("file_created:" & rawStrip[rawStrip.find(':')+1 .. ^1].strip())
-    elif cl.startsWith("non_empty_file:") or cl.startsWith("non_comment_code:") or
-         cl.startsWith("code_defines:"):
+      continue
+    if cl.startsWith("non_empty_file:") or cl.startsWith("non_comment_code:") or
+       cl.startsWith("code_defines:"):
       addUnique(rawStrip)
+      continue
+    if cl in genericKnown:
+      continue
+    # Prose / free-form postconditions only below.
     if cl == "file_exists" or ("fichier" in cl and "cré" in cl):
       addUnique("file_exists")
     if cl == "file_created" or "crée" in cl or "creer" in cl or "create" in cl or

@@ -249,6 +249,18 @@ block criteriaHintsFromObjective:
   doAssert "program_runs" notin entryGot, $entryGot
   echo "criteria_hints_from_objective: ok"
 
+block structuredPathTokensSkipProseHeuristics:
+  ## file_exists:hello.py must NOT inject stdout_contains:hello (E2E-T1-FA3-002).
+  let st = ProjectStep(
+    id: "s", title: "Créer hello.py",
+    criteria: @["file_exists:hello.py", "program_runs"])
+  let got = coerceExecutableCriteria(
+    st.criteria, st, 1, 1, "/tmp/empty",
+    "Je veux un programme Python qui affiche bonjour.", @[])
+  doAssert "file_exists:hello.py" in got, $got
+  doAssert "stdout_contains:hello" notin got, $got
+  echo "structured_path_tokens_skip_prose_heuristics: ok"
+
 block engineReadmeStubHelpers:
   let st = ProjectStep(
     id: "doc", title: "Rédaction README",
