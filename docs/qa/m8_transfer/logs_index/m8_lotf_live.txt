@@ -1,0 +1,14 @@
+M8 Lot F live series
+gel_source_sha=b51e4d14b8dcfbe6be3cf4048ed243e0ecd09c9a
+cli_sha256=e49848f898b9702d1a1194687a4829f9009d932a4f9352aac82ecad7a7f793d3
+studio_sha256=bf83ee20cdd2d528f297e9cb5229a82a3d55e4ec9f9db2e2255600cac4e3a40c
+model=gemini-3.8-flash
+inject=0
+
+series_ab_c_log=/tmp/m8_transfer/logs/20261201T221119Z
+human_gate_log=/tmp/m8_transfer/logs/20261201T221857Z_human_gate
+
+mission_a: cli_exit=3 verdict=blocked oracle=PASS cost_microusd=20325 calls=4
+mission_b: cli_exit=3 verdict=blocked oracle=PASS cost_microusd=9363 calls=3 supervisor.objective_met=yes engine_done=no
+mission_c: cli_exit=3 verdict=revise_equivalent oracle=FAIL(readme) cost_microusd=29439 calls=6 stdout_core=3 2 1
+mission_c_gate: pause=paused_after_step approve=ok resume=lease_conflict plan_cost_doubled=false ask_plan_calls=1 cost_microusd=22545

@@ -1,0 +1,12 @@
+source_sha=b51e4d14b8dcfbe6be3cf4048ed243e0ecd09c9a
+branch=cursor/m8-lotF-transfer
+built_at=2026-12-01T22:09:00Z
+nim=Nim Compiler Version 2.4.2 [Linux: amd64]
+pins:
+# Pinned read-only upstream dependency revisions (do not modify vendor/ checkouts)
+NimAgentLibrary=2c8972af2daab88616e9e2a824a171e227248229
+nimgraph=ea802b771f04369fd9227ddc15984e25f15f5a81
+
+# Upstream URLs & Open-Source Licenses (R3 / F-01 / F-02)
+# - NimAgentLibrary: https://github.com/ThomasValbret/NimAgentLibrary.git (License: Apache-2.0, path: vendor/NimAgentLibrary, strictly read-only)
+# - nimgraph: https://github.com/ThomasValbret/nimgraph.git (License: MIT, path: vendor/nimgraph, strictly read-only)
