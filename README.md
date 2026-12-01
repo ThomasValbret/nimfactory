@@ -83,7 +83,8 @@ moteur pouvant rester `blocked` malgré oracle vert).
 
 ## Licence
 
-Voir [`LICENSE`](LICENSE). Les dépendances sous `vendor/` conservent leurs
+NimFactory est sous [Apache License 2.0](LICENSE) (`nimfactory.nimble` :
+`license = "Apache-2.0"`). Les dépendances sous `vendor/` conservent leurs
 licences propres (`SOURCE_REVISION`). La source NimAgentLibrary est privée
 provisoirement côté publication du produit ; le pin local reste la référence
 de build.
