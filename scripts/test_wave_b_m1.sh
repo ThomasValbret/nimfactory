@@ -35,6 +35,7 @@ TESTS=(
   tests/project/test_check_runner.nim
   tests/project/test_witnesses_t1_t2_t3.nim
   tests/project/test_truncation_noop_recovery.nim
+  tests/project/test_supervisor.nim
 )
 
 ok=0

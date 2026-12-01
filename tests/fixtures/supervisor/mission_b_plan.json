@@ -1,0 +1,63 @@
+{
+  "summary": "Ajouter formal_greeting et brancher main.py",
+  "hypothesis": "Deux étapes; step-1 peut sur-livrer",
+  "optional_question": "",
+  "final_criteria": [
+    "file_exists:main.py",
+    "program_runs",
+    "stdout_exact:Hello, World!"
+  ],
+  "objective_contract": {
+    "schema": "nimfactory.objective/0.1",
+    "goal": "formal_greeting et main.py affichent Hello, World! sans argument",
+    "checks": [
+      "file_exists:main.py",
+      "program_runs",
+      "stdout_exact:Hello, World!"
+    ],
+    "expected_files": [
+      "main.py",
+      "src/greet.py"
+    ],
+    "excluded_paths": [
+      "vendor",
+      "secrets"
+    ],
+    "toolchain": "python"
+  },
+  "steps": [
+    {
+      "id": "step-1",
+      "title": "Definir formal_greeting dans src/greet.py",
+      "depends_on": [],
+      "postconditions": [
+        "file_exists:src/greet.py"
+      ]
+    },
+    {
+      "id": "step-2",
+      "title": "Brancher main.py sur formal_greeting",
+      "depends_on": [
+        "step-1"
+      ],
+      "postconditions": [
+        "file_exists:main.py",
+        "stdout_exact:Hello, World!"
+      ]
+    }
+  ],
+  "mandate_sketch": {
+    "goal": "formal_greeting utilise par main",
+    "constraints": [
+      "Python",
+      "stdlib"
+    ],
+    "exclusions": [
+      "vendor"
+    ],
+    "files_likely": [
+      "src/greet.py",
+      "main.py"
+    ]
+  }
+}

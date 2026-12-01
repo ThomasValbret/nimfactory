@@ -1,0 +1,12 @@
+{
+  "schema": "nimfactory.changeset/0.2",
+  "step_id": "step-2",
+  "ops": [
+    {
+      "kind": "replace",
+      "path": "main.py",
+      "content": "import sys\nfrom src.greet import formal_greeting\n\ndef main() -> None:\n    name = sys.argv[1] if len(sys.argv) > 1 else \"world\"\n    print(formal_greeting(name))\n\nif __name__ == \"__main__\":\n    main()\n"
+    }
+  ],
+  "rationale": "No-op identical replace after over-delivery"
+}

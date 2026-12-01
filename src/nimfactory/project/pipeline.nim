@@ -10,7 +10,13 @@ import ./plan_context
 import ./verify
 import ./tree_id
 import ./reflection
+import ./supervisor
 export extractQuotedExactStdout, extractToolScriptHint
+export SupervisorVerdict, SupervisorKind, ReflectionTaxonomy,
+       superviseAfterStep, superviseBeforeFailure, superviseBeforeClosure,
+       classifyReflectionTaxonomy, relayTruncatedOutput, objectiveChecksFor,
+       SupervisorObjectiveMetEvent, SupervisorNeedsReflectionEvent,
+       SupervisorDiagnosticEvent
 
 type
   ProjectCommand* = enum
@@ -949,6 +955,12 @@ proc deliveredTreeFreshness*(doc: ProjectDoc): tuple[
       " ≠ current files " & result.live
 
 proc tipStepCriteria(doc: ProjectDoc): seq[string] =
+  ## Prefer ObjectiveContract after supervisor seal or when closure is verifying done.
+  ## Vacuous seals are blocked in supervisor.objectiveCoversPendingCriteria, not here.
+  if doc.lastVerdict == "objective_met" or doc.nextAction in ["verify_done", "done"]:
+    let objective = objectiveChecksFor(doc)
+    if objective.len > 0:
+      return objective
   for s in doc.steps:
     if s.id == doc.acceptedStepId and s.criteria.len > 0:
       return s.criteria
@@ -956,6 +968,9 @@ proc tipStepCriteria(doc: ProjectDoc): seq[string] =
     if s.status == ssDone and s.criteria.len > 0:
       result = s.criteria
   if result.len == 0:
+    let objective = objectiveChecksFor(doc)
+    if objective.len > 0:
+      return objective
     result = recipeDefaultCriteria(doc.cwd)
 
 proc recheckDeliveredTree*(doc: ProjectDoc; runner: CheckRunnerPort = nil;
@@ -988,6 +1003,11 @@ proc collectMandatoryCheckIds(doc: ProjectDoc;
         result.add(cid)
     if result.len > 0:
       return
+  # After supervisor objective_met, prefer the proven objective check ids.
+  if doc.lastVerdict == "objective_met":
+    let objective = objectiveChecksFor(doc)
+    if objective.len > 0:
+      return objective
   for s in doc.steps:
     if s.id == doc.acceptedStepId and not s.result.isNil:
       let crs = s.result{"verify"}{"check_results"}
@@ -1005,6 +1025,8 @@ proc collectMandatoryCheckIds(doc: ProjectDoc;
             let cid = item{"check_id"}.getStr("")
             if cid.len > 0 and cid notin result:
               result.add(cid)
+  if result.len == 0 and doc.mandatoryCheckIds.len > 0:
+    return doc.mandatoryCheckIds
 
 proc incompletePlanReason*(doc: ProjectDoc): string =
   ## Called only after the scheduler has no further actionable step.
@@ -1037,6 +1059,112 @@ proc incompletePlanReason*(doc: ProjectDoc): string =
       return "step " & step.id & " control missing tree_ref"
     if step.id == doc.acceptedStepId and tree != doc.acceptedTreeRef:
       return "controls not executed on accepted tree"
+
+proc applySupervisorObjectiveMet*(
+    report: var ProjectReport; doc: var ProjectDoc; store: RunStore;
+    req: ProjectRequest; treeRef, treeHash, triggerStepId, trigger: string;
+    sv: SupervisorVerdict) =
+  ## Seal remaining pending steps under a proven ObjectiveContract (checks executed).
+  ## Does not call tryMarkDone — projectRun / verify_done path still seals transactionally.
+  let tid = treeId("tree-sha256-" & (if treeHash.len > 0: treeHash
+                                     else: treeFingerprint(treeRef)))
+  report.verify = sv.verify
+  report.verify.treeId = tid
+  recordVerifyVerdicts(store, doc.projectId, tid, sv.verify.checkResults)
+  if treeRef.len > 0:
+    doc.acceptedTreeRef = treeRef
+  if treeHash.len > 0:
+    doc.acceptedTreeHash = treeHash
+  elif treeRef.len > 0 and dirExists(treeRef):
+    doc.acceptedTreeHash = treeFingerprint(treeRef)
+  if triggerStepId.len > 0:
+    doc.acceptedStepId = triggerStepId
+  if sv.objectiveChecks.len > 0:
+    doc.mandatoryCheckIds = sv.objectiveChecks
+  let verifyNode = verifyToJson(sv.verify)
+  # Tip step must carry the full objective verify so collectControls / done gate
+  # see every obligatory check as executed (not "absent").
+  for i in 0 ..< doc.steps.len:
+    let sid = doc.steps[i].id
+    let isTrigger = triggerStepId.len > 0 and sid == triggerStepId
+    let isTip = sid == doc.acceptedStepId or isTrigger
+    let isPending = doc.steps[i].status in {ssPending, ssInterrupted, ssRunning, ssBlocked}
+    let shouldSeal = isTrigger or isTip or isPending or sid in sv.satisfiedPendingStepIds
+    if not shouldSeal:
+      continue
+    doc.steps[i].status = ssDone
+    if sv.objectiveChecks.len > 0:
+      # Replace criteria with the proven objective set so collectControls does not
+      # request orphan tokens (e.g. coerce-injected paths) absent from the tip verify.
+      doc.steps[i].criteria = sv.objectiveChecks
+    var stepResult =
+      if doc.steps[i].result.isNil or doc.steps[i].result.kind != JObject:
+        newJObject()
+      else:
+        doc.steps[i].result.copy()
+    stepResult["verify"] = verifyNode
+    stepResult["criteria"] = %doc.steps[i].criteria
+    stepResult["accepted_tree_ref"] = %doc.acceptedTreeRef
+    stepResult["accepted_tree_hash"] = %doc.acceptedTreeHash
+    stepResult["supervisor"] = %*{
+      "kind": $sv.kind,
+      "trigger": trigger,
+      "taxonomy": $sv.taxonomy,
+      "reason": sv.reason
+    }
+    stepResult["objective_met"] = %true
+    doc.steps[i].result = stepResult
+  doc.lastVerdict = "objective_met"
+  doc.nextAction = "verify_done"
+  doc.blockedReason = ""
+  doc.revisePlanPending = false
+  doc.revisePlanReason = ""
+  doc.recoveryExhausted = false
+  doc.recoveryExhaustedStepId = ""
+  doc.recoveryExhaustedReason = ""
+  doc.recoveryExhaustedFingerprint = ""
+  doc.reflectionAttempts = 0
+  doc.identicalReviseCount = 0
+  doc.lastRevisionFingerprint = ""
+  report.ok = true
+  report.verdict = "objective_met"
+  report.message = sv.reason
+  report.doc = doc
+  emitProjectEvent(store, doc.projectId, SupervisorObjectiveMetEvent, sv.payload)
+  if report.report.isNil or report.report.kind != JObject:
+    report.report = reportBase("step", doc)
+  report.report["supervisor"] = sv.payload
+  report.report["objective_met"] = %true
+  report.report["verify"] = verifyNode
+  report.report["accepted_tree_ref"] = %doc.acceptedTreeRef
+  report.report["accepted_tree_hash"] = %doc.acceptedTreeHash
+
+proc emitSupervisorReflection*(
+    store: RunStore; doc: var ProjectDoc; sv: SupervisorVerdict; stepId = "") =
+  ## Relay taxonomy toward ReflectionLoop (no done shortcut).
+  ## Only truncated / recovery / identical-noop-unproven mutate revisePlanPending.
+  if sv.eventKind.len == 0:
+    return
+  var body = supervisorPayload(sv)
+  if stepId.len > 0:
+    body["step_id"] = %stepId
+  emitProjectEvent(store, doc.projectId, sv.eventKind, body)
+  let mayRevise = sv.kind == skNeedsReflection and
+                  sv.taxonomy in {rtTruncatedOutput, rtRecoveryExhausted,
+                                  rtIdenticalNoopUnproven, rtReviseEquivalent,
+                                  rtReflectionExhausted}
+  if mayRevise:
+    let hint = taxonomyReviseHint(sv.taxonomy)
+    if hint.len > 0:
+      doc.revisePlanPending = true
+      if doc.revisePlanReason.len == 0 or $sv.taxonomy notin doc.revisePlanReason:
+        doc.revisePlanReason =
+          if doc.revisePlanReason.len > 0: doc.revisePlanReason & " | " & hint
+          else: hint
+      if stepId.len > 0:
+        doc.revisePlanStepId = stepId
+      doc.revisePlanAtVersion = doc.currentPlanVersion
+      doc.nextAction = "revise"
 
 proc sourceRootForStep(doc: ProjectDoc): string =
   ## Next edits apply on the last accepted tree when present.
@@ -3184,14 +3312,19 @@ proc projectStep*(store: RunStore; req: ProjectRequest): ProjectReport =
             }
         # Truncation recovery already spent: force a plan revise so projectRun
         # does not stop with a stuck next_action=step and no accepted progress.
+        # Lot B: relay truncated_output taxonomy into ReflectionLoop events.
+        if trunc or (result.recoveryAttempted and result.recoveryReason == "output_truncated"):
+          let truncSv = relayTruncatedOutput(doc, step.id, result.message)
+          emitSupervisorReflection(store, doc, truncSv, step.id)
         if result.recoveryAttempted and attemptStatus != "unknown":
           doc.recoveryExhausted = true
           doc.recoveryExhaustedStepId = step.id
           doc.recoveryExhaustedReason = result.message
           doc.revisePlanPending = true
+          let truncHint = taxonomyReviseHint(rtTruncatedOutput)
           doc.revisePlanReason =
             "truncation recovery failed on step " & step.id & ": " & result.message &
-            "; split into a smaller mono-file step"
+            "; " & truncHint
           doc.revisePlanStepId = step.id
           doc.revisePlanAtVersion = doc.currentPlanVersion
           doc.nextAction = "revise"
@@ -3424,6 +3557,11 @@ proc projectStep*(store: RunStore; req: ProjectRequest): ProjectReport =
             result.verdict = "pass"
             result.message = "noop accepted: " & result.verify.message
             leaseOutcome = aoSucceeded
+            if more.found:
+              let svNoop = superviseAfterStep(
+                doc, snap.path, runner = req.checkRunner, artifactStore = req.artifactStore)
+              if svNoop.eventKind.len > 0:
+                emitProjectEvent(store, doc.projectId, svNoop.eventKind, svNoop.payload)
             commitProjectDoc(store, doc, stepKey, acq.lease, doc.currentPlanVersion,
               "project.step_done", %*{
                 "step_id": step.id,
@@ -3443,6 +3581,64 @@ proc projectStep*(store: RunStore; req: ProjectRequest): ProjectReport =
             result.report["provider_calls_this_command"] = %result.providerCallsThisCommand
             result.report["api_calls_this_command"] = %result.apiCallsThisCommand
             return
+          # Step postconditions unmet, but global ObjectiveContract may already hold
+          # (Mission B: over-delivery then identical apply on a later step).
+          let svIdent = superviseBeforeFailure(
+            doc, sourceRoot,
+            refuseCode = result.apply.refuseCode,
+            stepVerdict = "apply_failed",
+            identicalUnproven = true,
+            runner = req.checkRunner, artifactStore = req.artifactStore)
+          if svIdent.kind == skObjectiveMet:
+            let hashNow =
+              if doc.acceptedTreeHash.len > 0: doc.acceptedTreeHash
+              else: treeFingerprint(sourceRoot)
+            applySupervisorObjectiveMet(
+              result, doc, store, req, sourceRoot, hashNow, step.id,
+              "before_apply_failed_identical", svIdent)
+            if not store.heartbeat(stepKey, acq.lease, ttlMs):
+              commitProjectDoc(store, doc, stepKey, acq.lease, doc.currentPlanVersion)
+              return
+            commitProjectDoc(store, doc, stepKey, acq.lease, doc.currentPlanVersion,
+              "project.step_done", %*{
+                "step_id": step.id,
+                "objective_met": true,
+                "trigger": "before_apply_failed_identical",
+                "accepted_tree_hash": doc.acceptedTreeHash
+              })
+            leaseOutcome = aoSucceeded
+            result.doc = doc
+            return
+          emitSupervisorReflection(store, doc, svIdent, step.id)
+        else:
+          # Non-identical apply_failed: still ask supervisor before blocking.
+          let svApply = superviseBeforeFailure(
+            doc,
+            if doc.acceptedTreeRef.len > 0: doc.acceptedTreeRef else: sourceRoot,
+            refuseCode = result.apply.refuseCode,
+            stepVerdict = "apply_failed",
+            runner = req.checkRunner, artifactStore = req.artifactStore)
+          if svApply.kind == skObjectiveMet:
+            applySupervisorObjectiveMet(
+              result, doc, store, req, svApply.treeRef,
+              if doc.acceptedTreeHash.len > 0: doc.acceptedTreeHash
+              else: treeFingerprint(svApply.treeRef),
+              step.id, "before_apply_failed", svApply)
+            if not store.heartbeat(stepKey, acq.lease, ttlMs):
+              commitProjectDoc(store, doc, stepKey, acq.lease, doc.currentPlanVersion)
+              return
+            commitProjectDoc(store, doc, stepKey, acq.lease, doc.currentPlanVersion,
+              "project.step_done", %*{
+                "step_id": step.id,
+                "objective_met": true,
+                "trigger": "before_apply_failed",
+                "accepted_tree_hash": doc.acceptedTreeHash
+              })
+            leaseOutcome = aoSucceeded
+            result.doc = doc
+            return
+          if svApply.kind == skNeedsReflection:
+            emitSupervisorReflection(store, doc, svApply, step.id)
         # Diagnosis should have caught anchors; residual refuse after write attempt.
         refuseNow(result.apply.refuseCode, "apply_failed",
           result.apply.message, applyToJson(result.apply))
@@ -3601,6 +3797,7 @@ proc projectStep*(store: RunStore; req: ProjectRequest): ProjectReport =
       commitProjectDoc(store, doc, stepKey, acq.lease, doc.currentPlanVersion)
       return
 
+    var afterStepSupervisor: JsonNode = nil
     if result.verify.ok:
       let snap = snapshotAcceptedTree(req.artifactDir, step.id, result.apply.worktree)
       let snapTreeId = treeId("tree-sha256-" & snap.hash)
@@ -3654,6 +3851,17 @@ proc projectStep*(store: RunStore; req: ProjectRequest): ProjectReport =
       result.verdict = "pass"
       result.message = result.verify.message
       leaseOutcome = aoSucceeded
+      # After-step supervisor: detect global ObjectiveContract satisfaction.
+      # Emit the event immediately; sealing remaining pending steps is deferred to
+      # before_failure / before_closure so per-step noop recovery stays observable.
+      if more.found:
+        let svAfter = superviseAfterStep(
+          doc, snap.path, runner = req.checkRunner, artifactStore = req.artifactStore)
+        if svAfter.eventKind.len > 0:
+          emitProjectEvent(store, doc.projectId, svAfter.eventKind, svAfter.payload)
+          afterStepSupervisor = svAfter.payload.copy()
+          if svAfter.kind == skObjectiveMet:
+            afterStepSupervisor["objective_met_detected"] = %true
     else:
       if ($result.verify.treeId).len > 0:
         recordVerifyVerdicts(store, doc.projectId, result.verify.treeId, result.verify.checkResults)
@@ -3681,27 +3889,60 @@ proc projectStep*(store: RunStore; req: ProjectRequest): ProjectReport =
               "owner": acq.lease.owner
             }
           }
-      # Motivated revise: compile still broken after repair, OR test check failed with diagnostics.
-      if (vclassAfter.isBuildFailure and (result.repairAttempted or not canCompileRepair(req))) or
-         vclassAfter.isTestFailure:
-        doc.revisePlanPending = true
-        doc.revisePlanReason =
-          if vclassAfter.isTestFailure:
-            "verification failed on step " & step.id & ": " & result.verify.message
-          else:
-            "compile failed on step " & step.id & ": " & loc.message &
-            "; change how the blockage is treated (prefer insertLine* / different split)"
-        doc.revisePlanStepId = step.id
-        doc.revisePlanAtVersion = doc.currentPlanVersion
-        doc.nextAction = "revise"
+      # Supervisor before verify_failed/blocked: objective may already hold on the tree.
+      let svVerify = superviseBeforeFailure(
+        doc, result.apply.worktree,
+        refuseCode = "verify_failed",
+        stepVerdict = "verify_failed",
+        runner = req.checkRunner, artifactStore = req.artifactStore)
+      if svVerify.kind == skObjectiveMet:
+        let hashV =
+          if doc.acceptedTreeHash.len > 0: doc.acceptedTreeHash
+          else: treeFingerprint(result.apply.worktree)
+        applySupervisorObjectiveMet(
+          result, doc, store, req, result.apply.worktree, hashV, step.id,
+          "before_verify_failed", svVerify)
+        if not store.heartbeat(stepKey, acq.lease, ttlMs):
+          commitProjectDoc(store, doc, stepKey, acq.lease, doc.currentPlanVersion)
+          return
+        commitProjectDoc(store, doc, stepKey, acq.lease, doc.currentPlanVersion,
+          "project.step_done", %*{
+            "step_id": step.id,
+            "objective_met": true,
+            "trigger": "before_verify_failed",
+            "accepted_tree_hash": doc.acceptedTreeHash
+          })
+        leaseOutcome = aoSucceeded
+        result.doc = doc
+        return
       else:
-        doc.nextAction = "step"
-      doc.lastVerdict = "verify_failed"
-      doc.blockedReason = result.verify.message
-      result.ok = false
-      result.verdict = "verify_failed"
-      result.message = result.verify.message
-      leaseOutcome = aoFailed
+        if svVerify.kind == skNeedsReflection:
+          emitSupervisorReflection(store, doc, svVerify, step.id)
+        # Motivated revise: compile still broken after repair, OR test check failed with diagnostics.
+        if (vclassAfter.isBuildFailure and (result.repairAttempted or not canCompileRepair(req))) or
+           vclassAfter.isTestFailure:
+          doc.revisePlanPending = true
+          doc.revisePlanReason =
+            if vclassAfter.isTestFailure:
+              "verification failed on step " & step.id & ": " & result.verify.message
+            else:
+              "compile failed on step " & step.id & ": " & loc.message &
+              "; change how the blockage is treated (prefer insertLine* / different split)"
+          if svVerify.taxonomy != rtNone:
+            let th = taxonomyReviseHint(svVerify.taxonomy)
+            if th.len > 0 and th notin doc.revisePlanReason:
+              doc.revisePlanReason = doc.revisePlanReason & " | " & th
+          doc.revisePlanStepId = step.id
+          doc.revisePlanAtVersion = doc.currentPlanVersion
+          doc.nextAction = "revise"
+        else:
+          doc.nextAction = "step"
+        doc.lastVerdict = "verify_failed"
+        doc.blockedReason = result.verify.message
+        result.ok = false
+        result.verdict = "verify_failed"
+        result.message = result.verify.message
+        leaseOutcome = aoFailed
 
     let latestStepDoc = loadProject(store, req.projectId)
     if latestStepDoc.ok:
@@ -3751,6 +3992,8 @@ proc projectStep*(store: RunStore; req: ProjectRequest): ProjectReport =
     result.report["repair_reason"] = %result.repairReason
     result.report["provider_calls_this_command"] = %result.providerCallsThisCommand
     result.report["api_calls_this_command"] = %result.apiCallsThisCommand
+    if not afterStepSupervisor.isNil:
+      result.report["supervisor"] = afterStepSupervisor
     if result.recoveryAttempted:
       result.report["recovery_provider"] = providerToJson(result.recoveryProvider)
     if result.repairAttempted:
@@ -4438,6 +4681,32 @@ proc projectRun*(store: RunStore; req: ProjectRequest): ProjectReport =
           result.verify = stubbed.verify
           result.doc = stubbed.doc
           continue
+      # Last chance before run-level blocked: supervisor on accepted tree.
+      # Dependency blocks stay blocked — never rewrite to objective_met.
+      let failTree =
+        if stepped.doc.acceptedTreeRef.len > 0: stepped.doc.acceptedTreeRef
+        else: stepped.doc.cwd
+      let svRun = superviseBeforeFailure(
+        stepped.doc, failTree,
+        stepVerdict = stepped.verdict,
+        providerCode = stepped.provider.code,
+        providerMessage = stepped.provider.message,
+        providerStatus = stepped.provider.status,
+        recoveryExhausted = stepped.doc.recoveryExhausted,
+        truncated = isProviderOutputTruncated(stepped.provider),
+        runner = req.checkRunner, artifactStore = req.artifactStore)
+      if svRun.kind == skObjectiveMet and stepped.verdict != "blocked":
+        applySupervisorObjectiveMet(
+          result, result.doc, store, reqMut, svRun.treeRef,
+          if result.doc.acceptedTreeHash.len > 0: result.doc.acceptedTreeHash
+          else: treeFingerprint(svRun.treeRef),
+          actionable.step.id, "before_run_blocked", svRun)
+        commitProjectDoc(store, result.doc, runKey, runAcq.lease, result.doc.currentPlanVersion,
+          "project.supervisor_objective_met", svRun.payload)
+        # Fall through to closure / tryMarkDone on next loop idle.
+        continue
+      if svRun.kind == skNeedsReflection:
+        emitSupervisorReflection(store, result.doc, svRun, actionable.step.id)
       result.ok = false
       result.verdict = stepped.verdict
       result.message = stepped.message
@@ -4449,6 +4718,7 @@ proc projectRun*(store: RunStore; req: ProjectRequest): ProjectReport =
       result.report["interventions"] = interventions
       result.report["provider_calls_this_command"] = %totalProvider
       result.report["api_calls_this_command"] = %totalApi
+      result.report["supervisor"] = svRun.payload
       result.report["blocked"] = %*{
         "kind": stepped.verdict,
         "step_id": actionable.step.id,
@@ -4585,6 +4855,19 @@ proc projectRun*(store: RunStore; req: ProjectRequest): ProjectReport =
             commitProjectDoc(store, result.doc, runKey, runAcq.lease, result.doc.currentPlanVersion)
             runOutcome = aoFailed
         else:
+          # Before closure / blocked-at-idle: supervisor re-checks ObjectiveContract.
+          var svClose = superviseBeforeClosure(
+            result.doc, runner = req.checkRunner, artifactStore = req.artifactStore)
+          if svClose.kind == skObjectiveMet and pendingStepIds(result.doc).len > 0:
+            applySupervisorObjectiveMet(
+              result, result.doc, store, req, svClose.treeRef,
+              if result.doc.acceptedTreeHash.len > 0: result.doc.acceptedTreeHash
+              else: treeFingerprint(svClose.treeRef),
+              result.doc.acceptedStepId, "before_closure", svClose)
+            commitProjectDoc(store, result.doc, runKey, runAcq.lease, result.doc.currentPlanVersion,
+              "project.supervisor_objective_met", svClose.payload)
+          elif svClose.kind == skNeedsReflection:
+            emitSupervisorReflection(store, result.doc, svClose)
           let reason = incompletePlanReason(result.doc)
           if reason.len > 0:
             result.ok = false
@@ -4593,6 +4876,8 @@ proc projectRun*(store: RunStore; req: ProjectRequest): ProjectReport =
             result.doc.nextAction = "revise"
             result.doc.lastVerdict = "blocked"
             result.doc.blockedReason = reason
+            if svClose.eventKind.len > 0:
+              result.doc.blockedReason = reason & " | supervisor=" & $svClose.taxonomy
             commitProjectDoc(store, result.doc, runKey, runAcq.lease, result.doc.currentPlanVersion)
             runOutcome = aoFailed
           else:
@@ -4600,7 +4885,11 @@ proc projectRun*(store: RunStore; req: ProjectRequest): ProjectReport =
             var mandatoryIds = collectMandatoryCheckIds(result.doc)
             var recheckForDone: ProjectVerifyResult
             var hasRecheck = false
-            if mandatoryIds.len == 0:
+            # Prefer a fresh objective recheck at closure when contract is present.
+            if svClose.checksOk and svClose.verify.checkResults.len > 0:
+              recordVerifyVerdicts(store, result.doc.projectId, finalTid, svClose.verify.checkResults)
+              mandatoryIds = collectMandatoryCheckIds(result.doc, addr svClose.verify)
+            elif mandatoryIds.len == 0:
               recheckForDone = recheckDeliveredTree(result.doc, runner = req.checkRunner,
                 artifactStore = req.artifactStore)
               hasRecheck = true
