@@ -1,6 +1,6 @@
 # Pinned read-only upstream dependency revisions (do not modify vendor/ checkouts)
-NimAgentLibrary=3e39e820807b18629ff36c2eb1bc2360ce46fc7a
-nimgraph=436d079f1a172d6732a9be5f2cf93b32d309e608
+NimAgentLibrary=2c8972af2daab88616e9e2a824a171e227248229
+nimgraph=ea802b771f04369fd9227ddc15984e25f15f5a81
 
 # Upstream URLs & Open-Source Licenses (R3 / F-01 / F-02)
 # - NimAgentLibrary: https://github.com/ThomasValbret/NimAgentLibrary.git (License: Apache-2.0, path: vendor/NimAgentLibrary, strictly read-only)

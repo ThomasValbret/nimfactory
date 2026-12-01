@@ -1684,12 +1684,12 @@ proc runE2eMain*(
             elif realApiEnv.getOrDefault("NIMFACTORY_MODEL", "").strip().len > 0:
               realApiEnv["NIMFACTORY_MODEL"].strip()
             elif activeProvider == "gemini":
-              "gemini-2.5-flash"
+              "gemini-3.8-flash" # keep aligned with mission/provider.DefaultGeminiModel
             elif activeProvider == "openai":
               "gpt-4o-mini"
             elif realApiEnv.getOrDefault("GEMINI_API_KEY", "").strip().len > 0 and
                  realApiEnv.getOrDefault("OPENAI_API_KEY", "").strip().len == 0:
-              "gemini-2.5-flash"
+              "gemini-3.8-flash" # keep aligned with mission/provider.DefaultGeminiModel
             else:
               "gpt-4o-mini"
           let estOpt = tryEstimateModelMicroUsd(

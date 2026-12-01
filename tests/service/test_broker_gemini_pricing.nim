@@ -299,7 +299,7 @@ block testResolvePlannedBindingAndMemoryOnlyKeys:
 
   putEnv("NIMFACTORY_KEYS_FILE", synKeysPath)
   let bMem = resolvePlannedBinding()
-  doAssert bMem.provider == "gemini" and bMem.model == "gemini-2.5-flash"
+  doAssert bMem.provider == "gemini" and bMem.model == DefaultGeminiModel
   # Memory-only invariant: must NEVER mutate process env via putEnv!
   doAssert getEnv("GEMINI_API_KEY") == ""
   doAssert resolveApiKeyInMemory("gemini") == synGeminiKey
@@ -468,7 +468,7 @@ block testBrokerAdapterAllSixProvidersAndRedaction:
     systemPrompt: "sys",
     userPrompt: "hi"
   ))
-  doAssert rEmptyModelGem.ok and rEmptyModelGem.model == "gemini-2.5-flash", rEmptyModelGem.message
+  doAssert rEmptyModelGem.ok and rEmptyModelGem.model == DefaultGeminiModel, rEmptyModelGem.message
 
   let rEmptyModelOai = broker.invoke(BrokerRequest(
     binding: ModelBinding(provider: "openai", model: ""),
