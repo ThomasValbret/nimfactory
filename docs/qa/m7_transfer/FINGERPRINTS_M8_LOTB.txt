@@ -1,0 +1,3 @@
+source_sha=9220813423d64b8c3e8567e7ed49f362f6d94f2c
+e800886cfdf1310d8eeea210eec4e8a04cc379e5b77a096d457a31237d33e21a  /tmp/m7_transfer/gel/nimfactory_cli
+0730d75a4de1951328ecff0842c034c168d8d14df9a761b32779f6a990575373  /tmp/m7_transfer/gel/nimfactory-studio
