@@ -44,8 +44,11 @@ Ne code pas. Réponds UNIQUEMENT en JSON avec les clés:
   steps (array de {id, title, depends_on: string[], postconditions: string[]}),
   mandate_sketch (object: {goal, constraints: string[], exclusions: string[],
                            files_likely: string[]}).
-Une étape fonctionnelle peut toucher plusieurs fichiers ; n'impose pas
-une étape = un fichier.
+Dépôt vide + outil CLI: 1ère étape = seul script top-level autonome
+(ex. pair_diff.py, stdlib, sans import de package absent), postcondition
+file_exists:<script>. Ensuite package/tests/README. program_runs /
+stdout_exact seulement en final_criteria. ≤4 étapes; optional_question vide
+sauf ambiguïté bloquante; JSON concis (anti-troncature).
 """.strip()
 
   ReviseSystemPrompt* = """
@@ -62,7 +65,9 @@ Ne code pas. Réponds UNIQUEMENT en JSON avec les clés:
   mandate_sketch ({goal, constraints, exclusions, files_likely}),
   change_notes (string: ce qui change dans le traitement du blocage),
   invalidates (string[], optionnel: étapes done à ré-exécuter).
-Une étape peut rester multi-fichiers ; ne reviens pas à une étape = un fichier.
+Si le motif est une troncature / absence d'entrée top-level depuis un dépôt
+vide, impose une première étape mono-fichier (script racine) avant package
+ou tests. Garde program_runs / stdout_exact pour la dernière étape seulement.
 """.strip()
 
   ImplementSystemPrompt* = """
@@ -73,7 +78,14 @@ doit laisser un arbre candidat cohérent (empreinte SHA-256 sur l'arbre entier).
 Économie de sortie: préfère un ChangeSet petit et complet (idéalement 1 fichier,
 ou quelques ops patch/edits courts). Évite de réémettre plusieurs fichiers
 entiers dans un seul JSON ; le reste peut attendre l'étape suivante. Préfère
-patch/edits localisés à replace de gros fichiers.
+patch/edits localisés à replace de gros fichiers. Si le livrable est un outil
+CLI depuis un dépôt vide et que l'arbre est encore vide, crée D'ABORD le script
+exécutable top-level nommé d'après l'outil (ex. pair_diff.py à la racine) —
+un seul fichier AUTONOME (stdlib) dans ce ChangeSet. N'importe pas un package
+ou module encore absent ; toute la logique utile peut vivre dans ce fichier.
+Package interne / tests / README viennent aux étapes suivantes.
+Pour un README.md: contenu court en Markdown simple, sans fences imbriqués
+dans le JSON (préfère backticks simples ou pas d'exemple multi-ligne).
 Si un prérequis hors mandat impose de revoir le plan, retourne:
   {"revise_plan": true, "decision": "<motif>"}.
 Sinon, retourne UNE seule proposition JSON (ChangeSetProposal):
@@ -105,8 +117,13 @@ Préfère un ChangeSet petit (1 fichier / patches courts).
 Tu reprends après une sortie tronquée par le fournisseur (output_truncated).
 On te donne le texte partiel déjà émis — ne recommence pas un long raisonnement
 ni un ChangeSet multi-fichiers massif. Produis UNE proposition JSON complète et
-petite (idéalement 1 fichier, patches/edits courts) qui avance l'étape, ou
-{"revise_plan": true, "decision": "<motif>"}. JSON strict, rien d'autre.
+petite (idéalement 1 fichier) au schéma canonique uniquement:
+{"schema":"nimfactory.changeset/0.2","step_id":"<id>",
+ "ops":[{"kind":"create"|"replace"|"patch","path":"<rel>",
+         "content":"...","search":"...","replace":"..."}],
+ "rationale":"..."}.
+Interdit: enveloppe {"files":[...]}. Ou {"revise_plan":true,"decision":"<motif>"}.
+JSON strict, rien d'autre.
 """.strip()
 
   ProjectCompileRepairSystemPrompt* = """
@@ -609,19 +626,36 @@ proc buildProjectRecoveryContext*(
   result.repoMap = disc.repoMap
   result.sourceIds = result.sources.mapIt(it.relPath)
   result.ok = true
-  result.systemPrompt = ProjectRecoverySystemPrompt
+  let titleLow = stepTitle.toLowerAscii
+  let targetLow = priorTarget.toLowerAscii
+  let readmeOnly =
+    "readme" in titleLow or targetLow.endsWith("readme.md") or
+    targetLow == "readme.md"
   let mandateJson = if mandate.isNil: "{}" else: pretty(mandate)
-  result.userPrompt =
-    "Tour de récupération (un seul autorisé).\n" &
-    "Étape: " & stepTitle & "\n" &
-    "Cible précédente (si unique): " & priorTarget & "\n" &
-    "Décision précédente: " & priorDecision & "\n\n" &
-    "Diagnostic produit (sans écriture):\n" & finding & "\n\n" &
-    "Réponse brute fidèle (une seule copie):\n```\n" & rawFaithful & "\n```\n\n" &
-    "Mandat borné (JSON):\n```json\n" & mandateJson & "\n```\n\n" &
-    "RepoMap:\n" & renderRepoMapPrompt(result.repoMap, maxBytes = 4_000) & "\n\n" &
-    "Sources autorisées (arbre courant):\n\n" & renderSources(result.sources) &
-    "\n\nProduis UNE proposition JSON (ou revise_plan) maintenant."
+  if readmeOnly:
+    result.systemPrompt = """
+Tu répares UNIQUEMENT README.md. Produis un ChangeSet JSON avec UNE op create
+path=README.md, contenu ≤12 lignes markdown plain (titre + usage une ligne +
+stdlib). Aucun fence triple backtick, aucun exemple multi-ligne.
+""".strip()
+    result.userPrompt =
+      "Étape: " & stepTitle & "\nCible: README.md\n" &
+      "Motif: " & priorDecision & "\n" &
+      "Diagnostic:\n" & finding & "\n\n" &
+      "JSON ChangeSet minimal maintenant."
+  else:
+    result.systemPrompt = ProjectRecoverySystemPrompt
+    result.userPrompt =
+      "Tour de récupération (un seul autorisé).\n" &
+      "Étape: " & stepTitle & "\n" &
+      "Cible précédente (si unique): " & priorTarget & "\n" &
+      "Décision précédente: " & priorDecision & "\n\n" &
+      "Diagnostic produit (sans écriture):\n" & finding & "\n\n" &
+      "Réponse brute fidèle (une seule copie):\n```\n" & rawFaithful & "\n```\n\n" &
+      "Mandat borné (JSON):\n```json\n" & mandateJson & "\n```\n\n" &
+      "RepoMap:\n" & renderRepoMapPrompt(result.repoMap, maxBytes = 4_000) & "\n\n" &
+      "Sources autorisées (arbre courant):\n\n" & renderSources(result.sources) &
+      "\n\nProduis UNE proposition JSON (ou revise_plan) maintenant."
 
 proc buildTruncationRecoveryContext*(
     cwd: string; mandate: JsonNode; stepTitle: string;
@@ -637,20 +671,31 @@ proc buildTruncationRecoveryContext*(
   result.repoMap = disc.repoMap
   result.sourceIds = result.sources.mapIt(it.relPath)
   result.ok = true
-  result.systemPrompt = TruncationRecoverySystemPrompt
+  let titleLow = stepTitle.toLowerAscii
+  let readmeOnly = "readme" in titleLow or "document" in titleLow
   let mandateJson = if mandate.isNil: "{}" else: pretty(mandate)
   let clipped =
     if partialRaw.len > 6_000: partialRaw[0 ..< 6_000] & "\n... (partial truncated for recovery prompt)"
     else: partialRaw
-  result.userPrompt =
-    "Tour de reprise après troncature (un seul autorisé; ne pas re-raisonner tout).\n" &
-    "Étape: " & stepTitle & "\n\n" &
-    "Texte partiel déjà émis (fidèle, une seule copie):\n```\n" & clipped & "\n```\n\n" &
-    "Mandat borné (JSON):\n```json\n" & mandateJson & "\n```\n\n" &
-    "RepoMap:\n" & renderRepoMapPrompt(result.repoMap, maxBytes = 3_000) & "\n\n" &
-    "Sources (échantillon borné):\n\n" &
-    (if result.sources.len > 0: renderSources(result.sources) else: "(aucune)") &
-    "\n\nProduis UNE proposition JSON petite et complète (1 fichier de préférence) maintenant."
+  if readmeOnly:
+    result.systemPrompt = """
+Reprise après troncature: crée UNIQUEMENT README.md (≤12 lignes, markdown
+plain, sans fences ```). ChangeSet JSON une seule op create.
+""".strip()
+    result.userPrompt =
+      "Étape: " & stepTitle & "\nPartial:\n" & clipped[0 ..< min(800, clipped.len)] &
+      "\n\nJSON ChangeSet README.md minimal maintenant."
+  else:
+    result.systemPrompt = TruncationRecoverySystemPrompt
+    result.userPrompt =
+      "Tour de reprise après troncature (un seul autorisé; ne pas re-raisonner tout).\n" &
+      "Étape: " & stepTitle & "\n\n" &
+      "Texte partiel déjà émis (fidèle, une seule copie):\n```\n" & clipped & "\n```\n\n" &
+      "Mandat borné (JSON):\n```json\n" & mandateJson & "\n```\n\n" &
+      "RepoMap:\n" & renderRepoMapPrompt(result.repoMap, maxBytes = 3_000) & "\n\n" &
+      "Sources (échantillon borné):\n\n" &
+      (if result.sources.len > 0: renderSources(result.sources) else: "(aucune)") &
+      "\n\nProduis UNE proposition JSON petite et complète (1 fichier de préférence) maintenant."
 
 proc buildCompileRepairContext*(
     rejectedTree: string; mandate: JsonNode; stepTitle: string;

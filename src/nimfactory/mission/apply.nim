@@ -468,24 +468,55 @@ proc isSkippedCopyName(name: string): bool =
 proc normalizeProposalInput*(node: JsonNode; defaultStepId = "step-1"): ChangeSetProposal =
   ## Leniently accepts canonical `nimfactory.changeset/0.2` (`create|replace|patch`)
   ## as well as mock/LLM `foCreate|foReplace|foPatch` even when `"schema"` is set,
-  ## without modifying pure `contracts/planning.nim`.
-  if not node.isNil and node.kind == JObject and
-     node.hasKey("ops") and node["ops"].kind == JArray:
-    var needsLenientOps = false
-    for op in node["ops"]:
-      if op.kind == JObject and op{"kind"}.getStr("") in ["foCreate", "foReplace", "foPatch"]:
-        needsLenientOps = true
-        break
-    if needsLenientOps:
-      var copyNode = node.copy()
-      for i in 0 ..< copyNode["ops"].len:
-        if copyNode["ops"][i].kind == JObject:
-          case copyNode["ops"][i]{"kind"}.getStr("")
-          of "foCreate": copyNode["ops"][i]["kind"] = %"create"
-          of "foReplace": copyNode["ops"][i]["kind"] = %"replace"
-          of "foPatch": copyNode["ops"][i]["kind"] = %"patch"
-          else: discard
-      return normalizeChangeSetProposal(copyNode, defaultStepId)
+  ## and a common Gemini shape `files: [{path, content}]`, without modifying pure
+  ## `contracts/planning.nim`.
+  if not node.isNil and node.kind == JObject:
+    if node.hasKey("ops") and node["ops"].kind == JArray:
+      var needsLenientOps = false
+      for op in node["ops"]:
+        if op.kind == JObject and op{"kind"}.getStr("") in ["foCreate", "foReplace", "foPatch"]:
+          needsLenientOps = true
+          break
+      if needsLenientOps:
+        var copyNode = node.copy()
+        for i in 0 ..< copyNode["ops"].len:
+          if copyNode["ops"][i].kind == JObject:
+            case copyNode["ops"][i]{"kind"}.getStr("")
+            of "foCreate": copyNode["ops"][i]["kind"] = %"create"
+            of "foReplace": copyNode["ops"][i]["kind"] = %"replace"
+            of "foPatch": copyNode["ops"][i]["kind"] = %"patch"
+            else: discard
+        return normalizeChangeSetProposal(copyNode, defaultStepId)
+    # `{ "files": [ { "path": "...", "content": "..." } ] }` → create/replace ops.
+    let filesNode = node{"files"}
+    let hasCanonical =
+      (node.hasKey("ops") and node["ops"].kind == JArray and node["ops"].len > 0) or
+      (node.hasKey("changes") and node["changes"].kind == JArray and node["changes"].len > 0) or
+      (node.hasKey("edits") and node["edits"].kind == JArray and node["edits"].len > 0) or
+      node.hasKey("patched_content") or node.hasKey("target_file")
+    if not hasCanonical and not filesNode.isNil and filesNode.kind == JArray and
+       filesNode.len > 0:
+      var ops = newJArray()
+      for item in filesNode:
+        if item.kind != JObject: continue
+        let path = item{"path"}.getStr(item{"file"}.getStr("")).strip()
+        if path.len == 0: continue
+        if not item.hasKey("content") or item["content"].kind != JString: continue
+        ops.add(%*{
+          "kind": "replace",
+          "path": path,
+          "content": item["content"].getStr()
+        })
+      if ops.len > 0:
+        var copyNode = newJObject()
+        copyNode["schema"] = %ChangeSetProposalSchema
+        copyNode["step_id"] = %node{"step_id"}.getStr(defaultStepId)
+        copyNode["ops"] = ops
+        copyNode["rationale"] = %node{"rationale"}.getStr(
+          node{"decision"}.getStr("files[] proposal"))
+        if node.hasKey("postconditions"):
+          copyNode["postconditions"] = node["postconditions"].copy()
+        return normalizeChangeSetProposal(copyNode, defaultStepId)
   normalizeChangeSetProposal(node, defaultStepId)
 
 proc copyRepoToWorktree*(repoRoot, worktree: string) =
@@ -1201,7 +1232,7 @@ proc syntheticEditJsonForOp(op: FileOp): JsonNode =
 
 proc diagnoseRawAgainstTree*(sourceRoot, raw: string): ProposalDiagnosis =
   ## Read-only: one faithful raw copy + per-edit oldText counts in current tree.
-  ## Supports both multi-file ChangeSetProposal (`ops`/`changes`) and legacy
+  ## Supports multi-file ChangeSetProposal (`ops`/`changes`/`files`) and legacy
   ## single-file (`target_file` + `edits`/`patched_content`).
   ## Never writes. Malformed / unreadable JSON is kept in rawFaithful and refused
   ## so a bounded recovery turn can reformulate.
@@ -1215,9 +1246,10 @@ proc diagnoseRawAgainstTree*(sourceRoot, raw: string): ProposalDiagnosis =
       let tf = node{"target_file"}.getStr
       let hasOps = node.hasKey("ops") and node["ops"].kind == JArray and node["ops"].len > 0
       let hasChanges = node.hasKey("changes") and node["changes"].kind == JArray and node["changes"].len > 0
-      if tf.len == 0 and not hasOps and not hasChanges: continue
+      let hasFiles = node.hasKey("files") and node["files"].kind == JArray and node["files"].len > 0
+      if tf.len == 0 and not hasOps and not hasChanges and not hasFiles: continue
       inc result.proposalCount
-      if hasOps or hasChanges:
+      if hasOps or hasChanges or hasFiles:
         try:
           let cs = normalizeProposalInput(node)
           var staged = initTable[string, string]()

@@ -91,6 +91,34 @@ block outputTruncationTriggersLeanRecovery:
     doAssert r.doc.acceptedTreeRef.len > 0
   echo "output_truncation_triggers_lean_recovery: ok"
 
+block outputTruncationRecoveryFilesShapeApplies:
+  ## Live Gemini recovery often returns {files:[{path,content}]} after truncation.
+  let store = tmpPath("trunc_files") & ".sqlite"
+  let art = tmpPath("trunc_files_art")
+  createDir(art)
+  seedPlan(store, art, "trunc_files")
+  let partial = readFile(inj / "step_truncated_partial.txt")
+  let filesShape = """
+{"files":[{"path":"src/tasks.nim","content":"## Task list helpers.\nimport std/[json, os, strutils]\n\ntype\n  Task* = object\n    id*: int\n    title*: string\n\nproc defaultTasksPath*(): string =\n  getCurrentDir() / \"data\" / \"tasks.json\"\n\nproc loadTasks*(path = defaultTasksPath()): seq[Task] =\n  let node = parseJson(readFile(path))\n  for item in node:\n    result.add(Task(id: item[\"id\"].getInt, title: item[\"title\"].getStr))\n\nproc formatList*(tasks: openArray[Task]): string =\n  var lines: seq[string] = @[]\n  for t in tasks:\n    lines.add($t.id & \". \" & t.title)\n  lines.join(\"\\n\")\n\nproc csvFieldNeedsQuote*(s: string): bool =\n  for c in s:\n    if c in {',', '\"', '\\n', '\\r'}:\n      return true\n  false\n\nproc csvQuote*(s: string): string =\n  if not csvFieldNeedsQuote(s):\n    return s\n  result = \"\\\"\"\n  for c in s:\n    if c == '\"': result.add(\"\\\"\\\"\")\n    else: result.add(c)\n  result.add('\"')\n\nproc formatCsv*(tasks: openArray[Task]): string =\n  var lines: seq[string] = @[\"id,title\"]\n  for t in tasks:\n    lines.add($t.id & \",\" & csvQuote(t.title))\n  lines.join(\"\\n\")\n"}]}
+"""
+  let srv = startMockOpenAiServer()
+  defer: srv.stop()
+  srv.enqueue(ruleMatch(@[], partial, finishReason = "length"))
+  srv.enqueue(ruleMatch(["reprise après troncature"], filesShape))
+  withMockOpenAiEnv(srv):
+    var req = defaultProjectRequest()
+    req.storePath = store
+    req.projectId = "trunc_files"
+    req.cwd = fix
+    req.route = "api"
+    req.worktree = tmpPath("trunc_files_wt")
+    req.artifactDir = art
+    let r = projectStep(req)
+    doAssert r.recoveryTriggered
+    doAssert r.recoveryReason == "output_truncated"
+    doAssert r.ok, r.verdict & " " & r.message & " " & $r.report
+  echo "output_truncation_recovery_files_shape_applies: ok"
+
 block identicalNoopAcceptedWhenPostconditionsTrue:
   let store = tmpPath("noop") & ".sqlite"
   let art = tmpPath("noop_art")
@@ -179,5 +207,78 @@ block identicalHelpersNoopWithoutExportCriteriaFailsOrPassesByCriteria:
     doAssert not second.noopAccepted
     doAssert second.verdict == "apply_failed", second.verdict
   echo "identical_noop_refused_when_postconditions_false: ok"
+
+block bareFileExistsAcceptsPackageInit:
+  let dir = tmpPath("bare_fe")
+  createDir(dir / "src" / "pkg")
+  writeFile(dir / "src" / "pkg" / "__init__.py", "\"\"\"pkg\"\"\"\n")
+  let v = verifyGenericProgram(dir, dir, @["file_exists"])
+  doAssert v.ok, v.message
+  echo "bare_file_exists_accepts_package_init: ok"
+
+block criteriaHintsFromObjective:
+  doAssert extractQuotedExactStdout(
+    "affiche \"4 3 1\". Python 3") == "4 3 1"
+  doAssert isPlaceholderStdoutExact("<nb_1> <nb_2> <nb_communes>")
+  doAssert extractToolScriptHint(
+    "outil Python pair_diff qui compare") == "pair_diff.py"
+  let st = ProjectStep(
+    id: "s3", title: "tests + README",
+    criteria: @["stdout_exact:<nb_1> <nb_2> <nb_communes>", "program_runs"])
+  let got = coerceExecutableCriteria(
+    st.criteria, st, 3, 3, "/tmp/empty",
+    "outil pair_diff → \"4 3 1\". Python 3", @[])
+  doAssert "stdout_exact:4 3 1" in got, $got
+  doAssert "file_exists:pair_diff.py" in got, $got
+  let mid = ProjectStep(
+    id: "s1", title: "Création du package logique",
+    criteria: @["program_runs", "cli_cases", "stdout_exact:<n_left> <n_right>"])
+  let midGot = coerceExecutableCriteria(
+    mid.criteria, mid, 1, 3, "/tmp/empty",
+    "outil pair_diff → \"4 3 1\". Livrer README.md. Python 3", @[])
+  doAssert "program_runs" notin midGot, $midGot
+  doAssert "cli_cases" notin midGot, $midGot
+  doAssert "file_exists:README.md" notin midGot, $midGot
+  let entry = ProjectStep(
+    id: "s1b", title: "Création du script exécutable pair_diff",
+    criteria: @["program_runs", "cli_cases"])
+  let entryGot = coerceExecutableCriteria(
+    entry.criteria, entry, 1, 3, "/tmp/empty",
+    "outil pair_diff → \"4 3 1\". Python 3", @[])
+  doAssert "file_exists:pair_diff.py" in entryGot, $entryGot
+  doAssert "program_runs" notin entryGot, $entryGot
+  echo "criteria_hints_from_objective: ok"
+
+block structuredPathTokensSkipProseHeuristics:
+  ## file_exists:hello.py must NOT inject stdout_contains:hello (E2E-T1-FA3-002).
+  let st = ProjectStep(
+    id: "s", title: "Créer hello.py",
+    criteria: @["file_exists:hello.py", "program_runs"])
+  let got = coerceExecutableCriteria(
+    st.criteria, st, 1, 1, "/tmp/empty",
+    "Je veux un programme Python qui affiche bonjour.", @[])
+  doAssert "file_exists:hello.py" in got, $got
+  doAssert "stdout_contains:hello" notin got, $got
+  echo "structured_path_tokens_skip_prose_heuristics: ok"
+
+block engineReadmeStubHelpers:
+  let st = ProjectStep(
+    id: "doc", title: "Rédaction README",
+    criteria: @["file_exists:README.md", "program_runs", "stdout_exact:4 3 1"])
+  doAssert stepWantsReadmeOnly(st)
+  let js = engineReadmeStubJson("doc", "outil pair_diff Python")
+  doAssert "README.md" in js and "pair_diff" in js
+  echo "engine_readme_stub_helpers: ok"
+
+block weakPreferredTargetIgnoredForProgramRuns:
+  let dir = tmpPath("weak_pref")
+  createDir(dir / "pair_diff")
+  writeFile(dir / "pair_diff" / "comparator.py", "def f():\n  return 1\n")
+  createDir(dir / "tests")
+  writeFile(dir / "tests" / "__init__.py", "")
+  let v = verifyGenericProgram(
+    dir, dir, @["program_runs"], expectedPath = "tests/__init__.py")
+  doAssert v.ok, v.message
+  echo "weak_preferred_target_ignored_for_program_runs: ok"
 
 echo "ALL truncation/noop recovery tests passed"

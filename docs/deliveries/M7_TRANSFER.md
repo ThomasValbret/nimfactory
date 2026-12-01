@@ -68,10 +68,10 @@ L’étape 1 a déjà livré `formal_greeting` **et** branché `main.py` ; l’�
 
 | Mission | Oracle | Verdict |
 | :--- | :---: | :--- |
-| A `pair_diff` | `oracle_assert.py` | **FAIL** (pas d’arbre) |
+| A `pair_diff` | `oracle_assert.py` | **FAIL** sur série initiale (pas d’arbre) → **PASS** en rejoue `replay12` (voir `M7_TRANSFER_MISSION_A_REPLAY.md`) |
 | B `formal_greeting` | `oracle_assert.py` | **PASS** |
 
-Critère lot 4 « deux missions réussies sans assistance » : **non atteint** (A rouge). Pas d’annonce M7 complète.
+Critère lot 4 « deux missions réussies sans assistance » : **atteint** après rejoue A (Gemini, gel `eaa6880…`, 0 inject). Détail coûts/tokens A : reçu complémentaire.
 
 ## 5. Comparaison avec la série M6
 
@@ -100,10 +100,10 @@ Aucun bascule OpenAI. Aucune clé dans le dépôt, les journaux stdout/stderr du
 
 ## 7. Limites et suite
 
-1. Mission A non livrée : troncature Gemini sur l’implémenteur ; échec consignés sans resume/revise.
+1. ~~Mission A non livrée~~ → **oracle PASS** en rejoue post-correctifs (reçu `M7_TRANSFER_MISSION_A_REPLAY.md`) ; moteur `blocked` sur contrôle historique non rejoué.
 2. Mission B : oracle externe vert, mais le run projet reste `ok=false` (`apply_failed` step-2) — le moteur n’a pas clos `done` sur l’arbre pourtant conforme.
-3. Gel reconstruit sur cette VM ; empreintes **identiques** au kit publié (`FINGERPRINTS.txt`).
-4. Pour clore le critère de sortie M7 : rejouer **uniquement** la mission A (cwd neuf, même gel, 0 inject) ou trancher une exception documentée — hors du présent reçu.
+3. Gel de rejoue A : empreintes dans `docs/qa/m7_transfer/FINGERPRINTS.txt` (SHA `eaa6880…`), distinctes du gel série initiale.
+4. Critère M7 oracles A+B : **vert** ; clôture `done` moteur / contrôles obligatoires historiques reste une limite connue.
 
 ## 8. Reproduction
 

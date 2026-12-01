@@ -305,4 +305,27 @@ block failedVerifyPreservesAcceptedTree:
     doAssert r2.doc.steps[1].status == ssPending
   echo "changeset_failed_verify_preserves_accepted: ok"
 
+block filesArrayShapeNormalized:
+  ## Gemini truncation-recovery often emits {files:[{path,content}]} — must apply.
+  let repo = tmpPath("files_shape")
+  createDir(repo)
+  defer: removeDir(repo)
+  let node = %*{
+    "files": [
+      {
+        "path": "pair_diff/comparator.py",
+        "content": "def compare_files(a, b):\n    return (1, 1, 0)\n"
+      }
+    ]
+  }
+  let cs = normalizeProposalInput(node, "step_1_core_logic")
+  doAssert cs.ops.len == 1, $cs.ops.len
+  doAssert cs.ops[0].path == "pair_diff/comparator.py"
+  doAssert cs.ops[0].kind == foReplace
+  let app = applyChangeSet(repo, tmpPath("files_wt"), cs, decision = "files_shape",
+                           freshChild = true)
+  doAssert app.ok, app.message
+  doAssert fileExists(app.worktree / "pair_diff" / "comparator.py")
+  echo "files_array_shape_normalized: ok"
+
 echo "test_changeset_proposal: ok"

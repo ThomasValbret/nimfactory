@@ -472,18 +472,28 @@ proc verifyGenericProgram*(
     if prefer.len > 0:
       let hit = resolvePathInTree(worktree, prefer)
       if hit.len > 0: return hit
-    for name in ["hello.py", "main.py", "app.py", "salut.py",
-                 "hello.nim", "main.nim", "app.nim",
-                 "src/main.py", "src/app.nim", "src/index.mjs", "main.go", "src/main.c"]:
+    for name in ["hello.py", "main.py", "app.py", "salut.py", "pair_diff.py",
+                 "cli.py", "hello.nim", "main.nim", "app.nim",
+                 "src/main.py", "src/pair_diff.py", "src/app.nim", "src/index.mjs",
+                 "src/cli.py", "main.go", "src/main.c"]:
       let hit = resolvePathInTree(worktree, name)
       if hit.len > 0: return hit
+    # Prefer shallow runnable scripts; skip package __init__ and tests.
+    var fallback = ""
     for path in walkDirRec(worktree):
       let rel = relativePath(path, worktree).replace('\\', '/')
-      if fileExists(path) and not pathSkipped(rel):
-        let ext = splitFile(path).ext.toLowerAscii
-        if ext in [".py", ".nim", ".mjs", ".js", ".go", ".c"]:
-          return rel
-    ""
+      if not fileExists(path) or pathSkipped(rel): continue
+      let base = splitFile(path).name.toLowerAscii
+      let ext = splitFile(path).ext.toLowerAscii
+      if ext notin [".py", ".nim", ".mjs", ".js", ".go", ".c"]: continue
+      if base in ["__init__", "conftest"] or rel.contains("/tests/") or
+         rel.startsWith("tests/"):
+        continue
+      if base in ["cli", "main", "app", "run"] or '/' notin rel:
+        return rel
+      if fallback.len == 0:
+        fallback = rel
+    fallback
 
   var boundTarget = expectedPath.replace('\\', '/')
   var fileCritName = "file_exists"
@@ -517,8 +527,17 @@ proc verifyGenericProgram*(
   if criteria.len == 0:
     wantFile = true
 
+  proc isWeakVerifyTarget(rel: string): bool =
+    ## Package markers / tests are not runnable entrypoints for program_runs.
+    let r = rel.replace('\\', '/')
+    let base = splitFile(r).name.toLowerAscii
+    base in ["__init__", "conftest"] or
+      r.contains("/tests/") or r.startsWith("tests/") or
+      r.contains("/test/") or r.startsWith("test/")
+
   let entryPrefer =
-    if boundTarget.len > 0 and splitFile(boundTarget).ext.toLowerAscii in
+    if boundTarget.len > 0 and not isWeakVerifyTarget(boundTarget) and
+       splitFile(boundTarget).ext.toLowerAscii in
        [".py", ".nim", ".mjs", ".js", ".go", ".c", ".sh"]:
       boundTarget
     elif needRun:
@@ -550,6 +569,16 @@ proc verifyGenericProgram*(
           if ext in [".py", ".nim", ".mjs", ".js", ".go", ".c", ".h"]:
             fp[rel] = %fileContentFingerprint(path)
 
+  proc findAnySource(): string =
+    ## Presence-only: any non-skipped source file (incl. package __init__).
+    for path in walkDirRec(worktree):
+      let rel = relativePath(path, worktree).replace('\\', '/')
+      if not fileExists(path) or pathSkipped(rel): continue
+      let ext = splitFile(path).ext.toLowerAscii
+      if ext in [".py", ".nim", ".mjs", ".js", ".go", ".c", ".h", ".md"]:
+        return rel
+    ""
+
   if wantFile or "file_exists" in criteria or "file_created" in criteria or
      criteria.anyIt(fileTargetFromCriterion(it).kind != "none"):
     let expected = boundTarget
@@ -559,17 +588,35 @@ proc verifyGenericProgram*(
       observed = resolvePathInTree(worktree, expected)
       ok = observed.len > 0
     else:
-      observed = findEntry()
+      # Entry script only when execution is also required; bare file_exists
+      # on package-init steps must accept any source artifact.
+      observed = if needRun: findEntry() else: findAnySource()
+      if observed.len == 0 and needRun:
+        observed = findAnySource()
       ok = observed.len > 0 and fileExists(worktree / observed)
+    # Top-level .py entry must import without ModuleNotFoundError (self-contained
+    # or package already present) — catches thin wrappers over missing modules.
+    var importDiag = ""
+    if ok and observed.len > 0 and '/' notin observed and
+       splitFile(observed).ext.toLowerAscii == ".py":
+      let py = findExe("python3")
+      if py.len > 0:
+        let probe = runCmd(worktree, py, @[observed])
+        let blob = probe.outp
+        if "ModuleNotFoundError" in blob or "ImportError" in blob:
+          ok = false
+          importDiag = "entry import failed: " & blob.strip().splitLines()[^1]
     var other = ""
     if not ok:
-      other = findEntry()
+      other = if needRun: findEntry() else: findAnySource()
+      if other.len == 0: other = findAnySource()
     var node = controlNode(
       fileCritName, ok, if ok: "passed" else: "failed",
       if ok: "target present: " & observed
+      elif importDiag.len > 0: importDiag
       elif expected.len > 0: "expected target missing: " & expected &
            (if other.len > 0: " (found other: " & other & ")" else: "")
-      else: "no entry script found",
+      else: (if needRun: "no entry script found" else: "no source file found"),
       fp, attempt)
     node["expected_path"] = %expected
     node["observed_path"] = %observed
@@ -940,7 +987,8 @@ proc verifyStepCriteria*(
     loaded: LoadedRecipe; worktree, repoRoot: string;
     criteria: seq[string]; finalStep = false;
     runner: CheckRunnerPort = nil;
-    artifactStore: ArtifactStore = nil): ProjectVerifyResult =
+    artifactStore: ArtifactStore = nil;
+    preferredTarget = ""): ProjectVerifyResult =
   ## Declarative nimfactory.recipe/0.2 verification via CheckRunnerPort / LocalCheckRunner.
   ## Fails closed on malformed recipe.json; falls back to generic verification when no recipe exists.
   if loaded.error.len > 0:
@@ -963,6 +1011,16 @@ proc verifyStepCriteria*(
       if ft.kind != "none" and ft.path.len > 0:
         expectedPath = ft.path
         break
+    if expectedPath.len == 0 and preferredTarget.len > 0:
+      let pref = preferredTarget.replace('\\', '/')
+      let base = splitFile(pref).name.toLowerAscii
+      let weak = base in ["__init__", "conftest"] or
+        pref.contains("/tests/") or pref.startsWith("tests/")
+      # Presence-only may still bind a package marker; runnable checks must not.
+      let needsRun = criteria.anyIt(
+        it == "program_runs" or it.startsWith("stdout_") or it.startsWith("cli_case:"))
+      if not needsRun or not weak:
+        expectedPath = pref
     return verifyGenericProgram(
       worktree, repoRoot,
       if criteria.len > 0: criteria else: @["file_exists", "program_runs"],

@@ -1,2 +1,3 @@
-8632349df7569303ef0bed53eaa6a54d607bb9d2db077a6c76d9eb810dd65388  /tmp/m7_transfer/gel/nimfactory_cli
-bb000e6c44438c04afddc767f55cb448fb4df943796cf8755007542eeb9e5132  /tmp/m7_transfer/gel/nimfactory-studio
+source_sha=eaa688062153f097d8802a58e3a68223df25ec6f
+a8a2661eb190c588f6a5341e82c4fe49d269b6150694f48a7d366b32438b6a81  /tmp/m7_transfer/gel/nimfactory_cli
+1b7ed9f655526f19855d1ffeb04787918477a17b915249198d094d6ee2c93427  /tmp/m7_transfer/gel/nimfactory-studio
