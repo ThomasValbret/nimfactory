@@ -24,7 +24,9 @@ const
     "resume",
     "abort",
     "reassign_step",
-    "confirm_response"
+    "confirm_response",
+    "approve_step",
+    "reject_step"
   ]
 
 type

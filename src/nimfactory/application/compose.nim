@@ -9,6 +9,7 @@ import nimfactory/runtime/executor
 import nimfactory/adapters/nimagent/broker_adapter
 import nimfactory/adapters/checks
 import nimfactory/adapters/nimagent
+import nimfactory/adapters/nimgraph/human_bridge
 import nimfactory/mission/provider
 import nimfactory/project/[pipeline, verify]
 import nimfactory/application/[project_view, project_command]
@@ -219,7 +220,9 @@ proc executeCommand*(storePath: string; env: CommandEnvelope;
       effBase
   let store = openAppStore(storePath)
   defer: store.close()
-  project_command.executeCommand(store, env, boundReq)
+  result = project_command.executeCommand(store, env, boundReq)
+  if result.ok and env.kind in [ApproveStepCommand, RejectStepCommand]:
+    syncProjectHumanGateFromReport(result.report)
 
 proc executeProjectCommand*(command: string; req: ProjectRequest): ProjectReport =
   if command == RevisePlanCommand:

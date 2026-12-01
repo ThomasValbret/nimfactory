@@ -63,6 +63,14 @@ proc confirmActivationKey*(projectId: string): ActivationKey =
     branch: "main"
   )
 
+proc humanGateActivationKey*(projectId: string): ActivationKey =
+  ActivationKey(
+    missionId: projectRunId(projectId),
+    planVersion: 0,
+    stepId: "__human_gate__",
+    branch: "main"
+  )
+
 proc makeLeaseOwner*(role: string): string =
   inc gOwnerSeq
   let nowMs = (epochTime() * 1000.0).int64

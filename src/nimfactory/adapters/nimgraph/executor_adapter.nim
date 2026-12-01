@@ -5,13 +5,15 @@
 import std/[json, options, tables, algorithm, strutils]
 import ../../contracts/[ports, errors, result]
 import core/[ids, types, graph, validate, runtime]
-import ./[lease_bridge, accounting_bridge]
+import ./[lease_bridge, accounting_bridge, human_bridge]
 
 export NodeRegistry, NodeRegistryEntry, NodeRunner, NodeContext, NodeOutcome
 export NodeId, ChannelId, SlotId, EdgeId, RunId
 export GraphDef, NodeDef, EdgeDef, ChannelDef, SlotDecl, Delta, Envelope
 export RunResult, RunStatus, RuntimeError, ValidationResult
 export LeaseStore, AccountingSink, defaultGraphLeaseStore, budgetLedgerAsAccountingSink
+export HumanInputPort, HumanDecisionStore, defaultGraphHumanStore, withGraphHumanPort,
+       humanPortFromStore, submitHumanDecision
 
 type
   NimgraphExecutorAdapter* = ref object of ExecutorPort
@@ -24,6 +26,8 @@ type
     accountingSink*: Option[AccountingSink]
     accountingLedger*: BudgetLedger
     accountingCeilingMicroUsd*: int64
+    humanStore*: Option[HumanDecisionStore]
+    humanPort*: Option[HumanInputPort]
 
 proc newNimgraphExecutorAdapter*(
     registry: NodeRegistry = @[];
@@ -34,7 +38,9 @@ proc newNimgraphExecutorAdapter*(
     leaseTtlMs: int64 = 0;
     accountingSink: Option[AccountingSink] = none(AccountingSink);
     accountingLedger: BudgetLedger = nil;
-    accountingCeilingMicroUsd: int64 = 1_000_000'i64): NimgraphExecutorAdapter =
+    accountingCeilingMicroUsd: int64 = 1_000_000'i64;
+    humanStore: Option[HumanDecisionStore] = none(HumanDecisionStore);
+    humanPort: Option[HumanInputPort] = none(HumanInputPort)): NimgraphExecutorAdapter =
   NimgraphExecutorAdapter(
     registry: registry,
     strictErrorPaths: strictErrorPaths,
@@ -44,7 +50,9 @@ proc newNimgraphExecutorAdapter*(
     leaseTtlMs: leaseTtlMs,
     accountingSink: accountingSink,
     accountingLedger: accountingLedger,
-    accountingCeilingMicroUsd: accountingCeilingMicroUsd
+    accountingCeilingMicroUsd: accountingCeilingMicroUsd,
+    humanStore: humanStore,
+    humanPort: humanPort
   )
 
 proc buildInitialValues(g: GraphDef; inputs: JsonNode): seq[tuple[slotId: SlotId, value: JsonNode]] =
@@ -89,6 +97,9 @@ method runGraph*(
       some(budgetLedgerAsAccountingSink(e.accountingLedger, e.accountingCeilingMicroUsd))
     else:
       none(AccountingSink)
+  let humanCfg = withGraphHumanPort(e.humanStore, e.humanPort)
+  e.humanStore = humanCfg.store
+  e.humanPort = humanCfg.port
   let cfg = RunConfig(
     runId: RunId(if runId.strip().len > 0: runId.strip() else: "run-1"),
     executor: exec,
@@ -97,7 +108,8 @@ method runGraph*(
     strictErrorPaths: e.strictErrorPaths,
     leaseStore: leaseCfg.store,
     leaseTtlMs: leaseCfg.ttlMs,
-    accountingSink: sink
+    accountingSink: sink,
+    humanPort: humanCfg.port
   )
   let runRes = runtime.runGraph(g, e.registry, cfg)
   let errNode =
