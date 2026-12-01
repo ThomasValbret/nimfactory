@@ -50,6 +50,10 @@ Lecture : sur corpus bruité et `demo_tasks_cli`, v2 place la cible fonctionnell
 | `nimble testf0` | **OK** (8/8) |
 | `scripts/test_wave_a.sh` | **OK** (`WAVE_A_TESTS_OK count=17` sdk=`2c8972af`) |
 
+## Correctif CI
+
+CI `offline-suites` sur `07e345e` : 4 FAIL E2E (`T3-FA1-FA2-001`, `T3-FA1-FA5-002`, `T4-FA1-001`, `T4-FA1-002`). Cause : `ImplementSystemPrompt` contenait `(planificateur v2)`, ce qui faisait matcher le MockLlm sur la règle planner (réponse plan JSON → `parse_error`). Correctif : libellé `contrat v2` + garde `implement_prompt_not_planner` dans `test_planner_v2`.
+
 ## Limites
 
 - Exploration POSIX (rg/grep) bornée ; découverte de symboles Nim reste dans RepoMap (contrat NimAgent).

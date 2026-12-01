@@ -12,6 +12,12 @@ proc tmpPath(tag: string): string =
   getTempDir() / ("nf_p2_" & tag & "_" & $getCurrentProcessId() & "_" &
                   $epochTime().int)
 
+# --- MockLlm role routing: implement prompt must not look like the planner ---
+block implementPromptNotPlanner:
+  doAssert "planificateur" notin ImplementSystemPrompt.toLowerAscii
+  doAssert "planner" notin ImplementSystemPrompt.toLowerAscii
+  echo "implement_prompt_not_planner: ok"
+
 # --- Persistent mission objective + sibling step state in implement context ---
 block persistentIntentAndSiblings:
   let dir = tmpPath("persist")

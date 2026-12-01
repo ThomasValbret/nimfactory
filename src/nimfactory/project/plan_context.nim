@@ -66,7 +66,7 @@ Une étape peut rester multi-fichiers ; ne reviens pas à une étape = un fichie
 """.strip()
 
   ImplementSystemPrompt* = """
-Tu es l'agent de réalisation NimFactory pour une étape bornée (planificateur v2).
+Tu es l'agent de réalisation NimFactory pour une étape bornée (contrat v2).
 Contrat plan↔exécution: une tâche fonctionnelle déclare objectif, exigences,
 exclusions et contrôles ; elle peut toucher plusieurs fichiers. Chaque étape
 doit laisser un arbre candidat cohérent (empreinte SHA-256 sur l'arbre entier).
