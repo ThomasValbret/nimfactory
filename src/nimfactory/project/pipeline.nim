@@ -425,6 +425,13 @@ proc coerceExecutableCriteria*(raw: seq[string]; st: ProjectStep;
     for rid in recipeIds:
       if rid.startsWith("cli_case:"):
         addUnique(rid)
+  # Bare cli_cases without a recipe (or concrete cli_case:*) is not executable.
+  if not loaded.found:
+    var hasConcreteCli = false
+    for c in kept:
+      if c.startsWith("cli_case:"): hasConcreteCli = true; break
+    if not hasConcreteCli:
+      kept = kept.filterIt(it != "cli_cases")
   # Bind bare file_exists / file_created to the path named by the step/plan.
   var wantsFile = false
   for c in kept:
@@ -465,29 +472,33 @@ proc coerceExecutableCriteria*(raw: seq[string]; st: ProjectStep;
     elif index < total:
       # Intermediate bare file_exists with no bindable path: keep presence-only.
       discard
-  # Intermediate steps: bare program_runs without stdout/cli often selects a
-  # weak apply target (tests/__init__.py) and blocks T1. Prefer presence.
+  # Intermediate steps: defer program_runs / stdout to the final step. Presence
+  # of the tool entry script is enough until the tree can actually execute.
   if index < total:
     let titleLow = st.title.toLowerAscii
     let wantsExecNow =
       "cli" in titleLow or "entrée" in titleLow or "entrypoint" in titleLow or
       "exécut" in titleLow or "execut" in titleLow or "run " in titleLow or
-      titleLow.startsWith("run")
-    var hasStdoutOrCli = false
+      titleLow.startsWith("run") or "pair_diff" in titleLow or
+      "script" in titleLow
+    var next: seq[string] = @[]
     for c in kept:
-      if c.startsWith("stdout_") or c.startsWith("cli_case:") or c == "cli_cases":
-        hasStdoutOrCli = true
-        break
-    if not wantsExecNow and not hasStdoutOrCli and "program_runs" in kept:
-      var next: seq[string] = @[]
-      for c in kept:
-        if c == "program_runs": continue
-        next.add(c)
-      if next.len == 0 or not next.anyIt(
-          it == "file_exists" or it.startsWith("file_exists:") or
-          it == "file_created" or it.startsWith("file_created:")):
-        next.add("file_exists")
-      kept = next
+      if c == "program_runs": continue
+      if c.startsWith("stdout_exact:") or c.startsWith("stdout_contains:") or
+         c == "run_stdout" or c == "stdout_bonjour":
+        continue
+      if c == "cli_cases" or c.startsWith("cli_case:"): continue
+      next.add(c)
+    let scriptHint =
+      if not loaded.found: extractToolScriptHint(objective) else: ""
+    if wantsExecNow and scriptHint.len > 0:
+      if not next.anyIt(it == "file_exists:" & scriptHint):
+        next.add("file_exists:" & scriptHint)
+    elif next.len == 0 or not next.anyIt(
+        it == "file_exists" or it.startsWith("file_exists:") or
+        it == "file_created" or it.startsWith("file_created:")):
+      next.add("file_exists")
+    kept = next
   # Mission-level exact stdout quoted in the objective (transfer missions).
   if objectiveExact.len > 0 and index == total:
     addUnique("program_runs")
@@ -3047,8 +3058,17 @@ proc projectStep*(store: RunStore; req: ProjectRequest): ProjectReport =
       if s.id != step.id and s.status in {ssPending, ssInterrupted, ssRunning, ssBlocked}:
         inc otherPending
     let finalStep = otherPending == 0
-    let stepCriteria = if step.criteria.len > 0: step.criteria
-                       else: inferStepCriteria(step, 1, if finalStep: 1 else: 2, doc.cwd, doc.objective)
+    var stepIndex = 1
+    var stepTotal = doc.steps.len
+    for i, s in doc.steps:
+      if s.id == step.id:
+        stepIndex = i + 1
+        break
+    if stepTotal <= 0: stepTotal = 1
+    let stepCriteria = coerceExecutableCriteria(
+      if step.criteria.len > 0: step.criteria
+      else: inferStepCriteria(step, stepIndex, stepTotal, doc.cwd, doc.objective),
+      step, stepIndex, stepTotal, doc.cwd, doc.objective, @[])
     result.verify = verifyStepCriteria(
       recipe, result.apply.worktree, doc.cwd, stepCriteria, finalStep = finalStep,
       runner = req.checkRunner, artifactStore = req.artifactStore,

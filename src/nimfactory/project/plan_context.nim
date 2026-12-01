@@ -44,10 +44,12 @@ Ne code pas. Réponds UNIQUEMENT en JSON avec les clés:
   steps (array de {id, title, depends_on: string[], postconditions: string[]}),
   mandate_sketch (object: {goal, constraints: string[], exclusions: string[],
                            files_likely: string[]}).
-Une étape fonctionnelle peut toucher plusieurs fichiers ; n'impose pas
-une étape = un fichier. Pour un outil CLI depuis un dépôt vide, prévois un
-point d'entrée exécutable top-level (script à la racine ou sous src/), pas
-seulement un package interne.
+Pour un outil CLI depuis un dépôt vide: la PREMIÈRE étape crée UNIQUEMENT le
+script exécutable top-level (ex. pair_diff.py à la racine) — un seul fichier,
+postcondition file_exists:<script>. Les étapes suivantes ajoutent package,
+tests/, README. N'utilise program_runs / stdout_exact / cli_cases que dans
+final_criteria (dernière étape). Évite les ChangeSets multi-fichiers massifs
+dès la première étape (risque de troncature fournisseur).
 """.strip()
 
   ReviseSystemPrompt* = """
@@ -64,7 +66,9 @@ Ne code pas. Réponds UNIQUEMENT en JSON avec les clés:
   mandate_sketch ({goal, constraints, exclusions, files_likely}),
   change_notes (string: ce qui change dans le traitement du blocage),
   invalidates (string[], optionnel: étapes done à ré-exécuter).
-Une étape peut rester multi-fichiers ; ne reviens pas à une étape = un fichier.
+Si le motif est une troncature / absence d'entrée top-level depuis un dépôt
+vide, impose une première étape mono-fichier (script racine) avant package
+ou tests. Garde program_runs / stdout_exact pour la dernière étape seulement.
 """.strip()
 
   ImplementSystemPrompt* = """
@@ -76,8 +80,9 @@ doit laisser un arbre candidat cohérent (empreinte SHA-256 sur l'arbre entier).
 ou quelques ops patch/edits courts). Évite de réémettre plusieurs fichiers
 entiers dans un seul JSON ; le reste peut attendre l'étape suivante. Préfère
 patch/edits localisés à replace de gros fichiers. Si le livrable est un outil
-CLI depuis un dépôt vide, assure un script exécutable top-level (racine ou src/)
-dès qu'une étape doit faire tourner le programme.
+CLI depuis un dépôt vide et que l'arbre est encore vide, crée D'ABORD le script
+exécutable top-level nommé d'après l'outil (ex. pair_diff.py à la racine) —
+un seul fichier dans ce ChangeSet — avant tout package interne ou tests/.
 Si un prérequis hors mandat impose de revoir le plan, retourne:
   {"revise_plan": true, "decision": "<motif>"}.
 Sinon, retourne UNE seule proposition JSON (ChangeSetProposal):

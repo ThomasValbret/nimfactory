@@ -232,12 +232,21 @@ block criteriaHintsFromObjective:
   doAssert "file_exists:pair_diff.py" in got, $got
   let mid = ProjectStep(
     id: "s1", title: "Création du package logique",
-    criteria: @["program_runs"])
+    criteria: @["program_runs", "cli_cases", "stdout_exact:<n_left> <n_right>"])
   let midGot = coerceExecutableCriteria(
     mid.criteria, mid, 1, 3, "/tmp/empty",
-    "Livrer README.md et tests/. Python 3", @[])
+    "outil pair_diff → \"4 3 1\". Livrer README.md. Python 3", @[])
   doAssert "program_runs" notin midGot, $midGot
+  doAssert "cli_cases" notin midGot, $midGot
   doAssert "file_exists:README.md" notin midGot, $midGot
+  let entry = ProjectStep(
+    id: "s1b", title: "Création du script exécutable pair_diff",
+    criteria: @["program_runs", "cli_cases"])
+  let entryGot = coerceExecutableCriteria(
+    entry.criteria, entry, 1, 3, "/tmp/empty",
+    "outil pair_diff → \"4 3 1\". Python 3", @[])
+  doAssert "file_exists:pair_diff.py" in entryGot, $entryGot
+  doAssert "program_runs" notin entryGot, $entryGot
   echo "criteria_hints_from_objective: ok"
 
 block weakPreferredTargetIgnoredForProgramRuns:
