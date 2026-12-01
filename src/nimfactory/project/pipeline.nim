@@ -749,6 +749,8 @@ proc reportBase(cmd: string; doc: ProjectDoc): JsonNode =
     "abort_reason": doc.abortReason,
     "confirmations": doc.confirmations.mapIt(confirmRecordToJson(it)),
     "pending_confirmations": doc.pendingConfirmations,
+    "human_gates": doc.humanGates.mapIt(humanGateRecordToJson(it)),
+    "pending_human_gates": doc.pendingHumanGates,
     "revise_plan_pending": doc.revisePlanPending,
     "revise_plan_reason": doc.revisePlanReason,
     "revise_plan_step_id": doc.revisePlanStepId,
@@ -1333,6 +1335,8 @@ proc mergeExternalControlState(dst: var ProjectDoc; latest: ProjectDoc) =
   dst.abortReason = latest.abortReason
   dst.confirmations = latest.confirmations
   dst.pendingConfirmations = latest.pendingConfirmations
+  dst.humanGates = latest.humanGates
+  dst.pendingHumanGates = latest.pendingHumanGates
   for i, s in dst.steps.mpairs:
     for ls in latest.steps:
       if ls.id == s.id:
@@ -1341,6 +1345,21 @@ proc mergeExternalControlState(dst: var ProjectDoc; latest: ProjectDoc) =
         if ls.assignedTo.len > 0:
           dst.steps[i].assignedTo = ls.assignedTo
         break
+
+proc enqueuePendingHumanGate*(doc: var ProjectDoc; stepId, reason: string) =
+  ## Idempotent pending human gate for Studio/CLI approve_step|reject_step.
+  let sid = stepId.strip()
+  if sid.len == 0: return
+  for item in doc.pendingHumanGates:
+    if item{"step_id"}.getStr("") == sid:
+      return
+  doc.pendingHumanGates.add(%*{
+    "gate_id": "hg-" & sid & "-v" & $doc.currentPlanVersion,
+    "step_id": sid,
+    "reason": reason,
+    "plan_version": doc.currentPlanVersion,
+    "requested_at": utcIsoNow()
+  })
 
 proc createProject*(store: RunStore; req: ProjectRequest): ProjectReport =
   result.command = "create_project"
@@ -1471,13 +1490,26 @@ proc projectPause*(store: RunStore; req: ProjectRequest): ProjectReport =
   doc.pauseRequested = true
   doc.lastVerdict = "paused"
   doc.nextAction = "resume"
+  let gateStep =
+    if doc.acceptedStepId.strip().len > 0: doc.acceptedStepId.strip()
+    else:
+      var found = ""
+      for s in doc.steps:
+        if s.status in {ssPending, ssInterrupted, ssBlocked, ssRunning}:
+          found = s.id
+          break
+      found
+  if gateStep.len > 0:
+    enqueuePendingHumanGate(doc, gateStep, "pause")
   let expVer = if req.expectPlanVersion: req.expectedPlanVersion else: doc.currentPlanVersion
   try:
     commitProjectDoc(store, doc, key, acq.lease, expectedPlanVersion = expVer,
       eventKind = "project.paused", eventPayload = %*{
         "plan_version": doc.currentPlanVersion,
         "command_id": req.commandId,
-        "verdict": "paused"
+        "verdict": "paused",
+        "step_id": gateStep,
+        "pending_human_gate": (gateStep.len > 0)
       })
     outcome = aoSucceeded
   except FactoryError as e:
@@ -1852,6 +1884,172 @@ proc projectConfirmResponse*(store: RunStore; req: ProjectRequest): ProjectRepor
   result.report["confirmation"] = confirmRecordToJson(rec)
   result.report["provider_calls_this_command"] = %0
   result.report["api_calls_this_command"] = %0
+
+proc projectHumanGateDecision*(store: RunStore; req: ProjectRequest; approved: bool): ProjectReport =
+  ## Resolve a pending human gate (approve_step / reject_step) with provenance.
+  let kind = if approved: "approve_step" else: "reject_step"
+  result.command = kind
+  result.projectId = req.projectId
+  result.untested = @[]
+  let stepId = req.targetStepId.strip()
+  if store.isNil or req.projectId.strip().len == 0 or stepId.len == 0:
+    result.ok = false
+    result.verdict = "invalid"
+    result.message = kind & " requires --store, --project-id, and --step-id"
+    return
+  let initial = loadProject(store, req.projectId)
+  if not initial.ok:
+    result.ok = false
+    result.verdict = "missing"
+    result.message = initial.err
+    return
+  let ttlMs = defaultStepLeaseTtlMs()
+  let key = humanGateActivationKey(req.projectId)
+  let acq = store.acquire(key, ttlMs, makeLeaseOwner("human_gate"))
+  if acq.kind == aqBusy:
+    result.ok = false
+    result.verdict = "already_running"
+    result.message = kind & " already active owner=" & acq.lease.owner
+    return
+  var held = true
+  var outcome = aoReleased
+  defer:
+    if held:
+      try: store.release(key, acq.lease, outcome)
+      except CatchableError: discard
+  let loaded = loadProject(store, req.projectId)
+  if not loaded.ok:
+    result.ok = false
+    result.verdict = "missing"
+    result.message = loaded.err
+    return
+  var doc = loaded.doc
+  if doc.aborted:
+    result.ok = false
+    result.verdict = "aborted"
+    result.message = "project is aborted: " & doc.abortReason
+    result.doc = doc
+    return
+  if req.expectPlanVersion and doc.currentPlanVersion != req.expectedPlanVersion:
+    result.ok = false
+    result.verdict = "stale_plan_version"
+    result.message = "expected plan v" & $req.expectedPlanVersion & " but project is at v" & $doc.currentPlanVersion
+    result.doc = doc
+    return
+  var stepIdx = -1
+  for i, s in doc.steps:
+    if s.id == stepId:
+      stepIdx = i
+      break
+  if stepIdx < 0:
+    result.ok = false
+    result.verdict = "missing_step"
+    result.message = "step not found: " & stepId
+    result.doc = doc
+    return
+  var pendingIdx = -1
+  var gateId = ""
+  for i, item in doc.pendingHumanGates:
+    if item{"step_id"}.getStr("") == stepId:
+      pendingIdx = i
+      gateId = item{"gate_id"}.getStr("")
+      break
+  if pendingIdx < 0:
+    result.ok = false
+    result.verdict = "no_pending_gate"
+    result.message = "no pending human gate for step " & stepId
+    result.doc = doc
+    return
+  if gateId.len == 0:
+    gateId = "hg-" & stepId & "-v" & $doc.currentPlanVersion
+  let reason =
+    if req.confirmReason.strip().len > 0: req.confirmReason.strip()
+    elif approved: "approved"
+    else: "rejected"
+  let rec = HumanGateRecord(
+    commandId: req.commandId,
+    gateId: gateId,
+    stepId: stepId,
+    approved: approved,
+    reason: reason,
+    respondedAt: utcIsoNow(),
+    planVersion: doc.currentPlanVersion,
+    source: (if req.route.strip().len > 0: req.route.strip() else: "api")
+  )
+  var alreadyRecorded = false
+  if rec.commandId.len > 0:
+    for existingRec in doc.humanGates:
+      if existingRec.commandId == rec.commandId:
+        alreadyRecorded = true
+        break
+  if not alreadyRecorded:
+    doc.humanGates.add(rec)
+  var remaining: seq[JsonNode] = @[]
+  for i, item in doc.pendingHumanGates:
+    if i != pendingIdx:
+      remaining.add(item)
+  doc.pendingHumanGates = remaining
+  if approved:
+    doc.lastVerdict = "step_approved"
+    doc.nextAction = "resume"
+    doc.blockedReason = ""
+  else:
+    doc.lastVerdict = "step_rejected"
+    doc.blockedReason = "human_rejected: " & reason
+    doc.nextAction = "revise_or_step"
+    doc.steps[stepIdx].status = ssBlocked
+    if doc.steps[stepIdx].result.isNil:
+      doc.steps[stepIdx].result = newJObject()
+    doc.steps[stepIdx].result["human_rejected"] = %true
+    doc.steps[stepIdx].result["human_reason"] = %reason
+  let expVer = if req.expectPlanVersion: req.expectedPlanVersion else: doc.currentPlanVersion
+  var evPayload = %*{
+    "plan_version": doc.currentPlanVersion,
+    "command_id": req.commandId,
+    "gate_id": gateId,
+    "step_id": stepId,
+    "approved": approved,
+    "reason": reason,
+    "source": rec.source,
+    "verdict": doc.lastVerdict
+  }
+  let eventKind = if approved: "human.step_approved" else: "human.step_rejected"
+  try:
+    commitProjectDoc(store, doc, key, acq.lease, expectedPlanVersion = expVer,
+      eventKind = eventKind, eventPayload = evPayload)
+    outcome = aoSucceeded
+  except FactoryError as e:
+    if e.code == fecPlanVersionConflict:
+      outcome = aoFailed
+      result.ok = false
+      result.verdict = "stale_plan_version"
+      result.message = e.msg
+      result.doc = doc
+      return
+    elif e.code == fecLeaseConflict:
+      held = false
+      result.ok = false
+      result.verdict = "lease_conflict"
+      result.message = e.msg
+      result.doc = doc
+      return
+    raise
+  result.doc = doc
+  result.ok = true
+  result.verdict = doc.lastVerdict
+  result.message =
+    if approved: "step " & stepId & " approved"
+    else: "step " & stepId & " rejected"
+  result.report = reportBase(kind, doc)
+  result.report["human_gate"] = humanGateRecordToJson(rec)
+  result.report["provider_calls_this_command"] = %0
+  result.report["api_calls_this_command"] = %0
+
+proc projectApproveStep*(store: RunStore; req: ProjectRequest): ProjectReport =
+  projectHumanGateDecision(store, req, approved = true)
+
+proc projectRejectStep*(store: RunStore; req: ProjectRequest): ProjectReport =
+  projectHumanGateDecision(store, req, approved = false)
 
 proc projectAsk*(store: RunStore; req: ProjectRequest): ProjectReport =
   result.command = "ask"
@@ -4265,6 +4463,19 @@ proc projectRun*(store: RunStore; req: ProjectRequest): ProjectReport =
         result.report["first_faulty_decision"] = %stepped.verdict
       return
     if req.pauseAfterStep:
+      result.doc.paused = true
+      result.doc.pauseRequested = false
+      result.doc.lastVerdict = "paused_after_step"
+      result.doc.nextAction = "resume"
+      enqueuePendingHumanGate(result.doc, actionable.step.id, "pause_after_step")
+      commitProjectDoc(store, result.doc, runKey, runAcq.lease, result.doc.currentPlanVersion,
+        "project.paused_after_step", %*{
+          "plan_version": result.doc.currentPlanVersion,
+          "command_id": req.commandId,
+          "step_id": actionable.step.id,
+          "pending_human_gate": true,
+          "verdict": "paused_after_step"
+        })
       result.ok = true
       result.verdict = "paused_after_step"
       result.message = "paused after step " & actionable.step.id
@@ -4276,6 +4487,9 @@ proc projectRun*(store: RunStore; req: ProjectRequest): ProjectReport =
       result.report["provider_calls_this_command"] = %totalProvider
       result.report["api_calls_this_command"] = %totalApi
       result.report["paused_after_step"] = %actionable.step.id
+      var pendGates = newJArray()
+      for g in result.doc.pendingHumanGates: pendGates.add(g)
+      result.report["pending_human_gates"] = pendGates
       return
     let afterStepLoad = loadProject(store, req.projectId)
     if afterStepLoad.ok:

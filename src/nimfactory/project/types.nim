@@ -34,6 +34,17 @@ type
     respondedAt*: string
     planVersion*: int
 
+  HumanGateRecord* = object
+    ## Provenance of a Studio/CLI human gate decision (approve_step / reject_step).
+    commandId*: string
+    gateId*: string
+    stepId*: string
+    approved*: bool
+    reason*: string
+    respondedAt*: string
+    planVersion*: int
+    source*: string             ## "studio" | "cli" | "api" | opaque
+
   ProjectStep* = object
     id*: string
     title*: string
@@ -80,6 +91,8 @@ type
     objectiveContract*: ObjectiveContract ## structured mission acceptance (plan-time)
     confirmations*: seq[ConfirmRecord]
     pendingConfirmations*: seq[JsonNode]
+    humanGates*: seq[HumanGateRecord]
+    pendingHumanGates*: seq[JsonNode]
     revisePlanPending*: bool     ## implementer signaled a plan prerequisite
     revisePlanReason*: string
     revisePlanStepId*: string
@@ -266,6 +279,30 @@ proc confirmRecordFromJson*(j: JsonNode): ConfirmRecord =
   result.respondedAt = j{"responded_at"}.getStr("")
   result.planVersion = j{"plan_version"}.getInt(0)
 
+proc humanGateRecordToJson*(c: HumanGateRecord): JsonNode =
+  %*{
+    "command_id": c.commandId,
+    "gate_id": c.gateId,
+    "step_id": c.stepId,
+    "approved": c.approved,
+    "reason": c.reason,
+    "responded_at": c.respondedAt,
+    "plan_version": c.planVersion,
+    "source": c.source
+  }
+
+proc humanGateRecordFromJson*(j: JsonNode): HumanGateRecord =
+  if j.isNil or j.kind != JObject:
+    return
+  result.commandId = j{"command_id"}.getStr("")
+  result.gateId = j{"gate_id"}.getStr("")
+  result.stepId = j{"step_id"}.getStr("")
+  result.approved = j{"approved"}.getBool(false)
+  result.reason = j{"reason"}.getStr("")
+  result.respondedAt = j{"responded_at"}.getStr("")
+  result.planVersion = j{"plan_version"}.getInt(0)
+  result.source = j{"source"}.getStr("")
+
 proc stepToJson*(s: ProjectStep): JsonNode =
   var deps = newJArray()
   for d in s.dependsOn: deps.add(%d)
@@ -343,6 +380,10 @@ proc docToJson*(d: ProjectDoc): JsonNode =
   for c in d.confirmations: confs.add(confirmRecordToJson(c))
   var pendConfs = newJArray()
   for pc in d.pendingConfirmations: pendConfs.add(pc)
+  var hGates = newJArray()
+  for hg in d.humanGates: hGates.add(humanGateRecordToJson(hg))
+  var pendHGates = newJArray()
+  for ph in d.pendingHumanGates: pendHGates.add(ph)
   result = %*{
     "kind": d.kind,
     "project_id": d.projectId,
@@ -368,6 +409,8 @@ proc docToJson*(d: ProjectDoc): JsonNode =
     "abort_reason": d.abortReason,
     "confirmations": confs,
     "pending_confirmations": pendConfs,
+    "human_gates": hGates,
+    "pending_human_gates": pendHGates,
     "revise_plan_pending": d.revisePlanPending,
     "revise_plan_reason": d.revisePlanReason,
     "revise_plan_step_id": d.revisePlanStepId,
@@ -430,6 +473,14 @@ proc docFromJson*(j: JsonNode): ProjectDoc =
   let pendNode = j{"pending_confirmations"}
   if pendNode != nil and pendNode.kind == JArray:
     for pc in pendNode: result.pendingConfirmations.add(pc)
+  result.humanGates = @[]
+  let hgNode = j{"human_gates"}
+  if hgNode != nil and hgNode.kind == JArray:
+    for c in hgNode: result.humanGates.add(humanGateRecordFromJson(c))
+  result.pendingHumanGates = @[]
+  let phgNode = j{"pending_human_gates"}
+  if phgNode != nil and phgNode.kind == JArray:
+    for pc in phgNode: result.pendingHumanGates.add(pc)
   result.revisePlanPending = j{"revise_plan_pending"}.getBool(false)
   result.revisePlanReason = j{"revise_plan_reason"}.getStr
   result.revisePlanStepId = j{"revise_plan_step_id"}.getStr

@@ -232,9 +232,14 @@ proc projectCapabilities(doc: JsonNode): JsonNode =
     commands.add(%"reassign_step")
     commands.add(%"abort")
     commands.add(%"confirm_response")
+    if doc{"pending_human_gates"}.getElems.len > 0 or isPaused or
+       lastVerdict in ["paused", "paused_after_step"]:
+      commands.add(%"approve_step")
+      commands.add(%"reject_step")
   if version >= 1 and not isAborted and
      (isPaused or next in ["resume", "retry_step"] or running or
-      lastVerdict in ["interrupted", "paused", "paused_after_step", "provider_unknown"] or
+      lastVerdict in ["interrupted", "paused", "paused_after_step", "provider_unknown",
+                      "step_approved"] or
       (next in ["step", "revise_or_step"] and next != "done")):
     commands.add(%"resume")
   result = %*{
@@ -349,13 +354,16 @@ proc projectView(doc: JsonNode): JsonNode =
     "current_plan_version", "last_verdict", "next_action", "blocked_reason",
     "accepted_step_id", "accepted_tree_hash",
     "paused", "pause_requested", "aborted", "abort_reason",
-    "confirmations", "pending_confirmations"])
+    "confirmations", "pending_confirmations",
+    "human_gates", "pending_human_gates"])
   if not result.hasKey("paused"): result["paused"] = %false
   if not result.hasKey("pause_requested"): result["pause_requested"] = %false
   if not result.hasKey("aborted"): result["aborted"] = %false
   if not result.hasKey("abort_reason"): result["abort_reason"] = %""
   if not result.hasKey("confirmations"): result["confirmations"] = newJArray()
   if not result.hasKey("pending_confirmations"): result["pending_confirmations"] = newJArray()
+  if not result.hasKey("human_gates"): result["human_gates"] = newJArray()
+  if not result.hasKey("pending_human_gates"): result["pending_human_gates"] = newJArray()
   result["schema"] = %"nimfactory.studio/v1"
   result["capabilities"] = projectCapabilities(doc)
   result["usage_by_role"] = usageTableView(doc{"usage_by_role"})
@@ -398,6 +406,8 @@ proc bootstrapProjectView*(projectId: string; objective = ""): JsonNode =
     "abort_reason": "",
     "confirmations": newJArray(),
     "pending_confirmations": newJArray(),
+    "human_gates": newJArray(),
+    "pending_human_gates": newJArray(),
     "bootstrap": true,
     "steps": newJArray(),
     "plan_versions": newJArray(),
@@ -497,6 +507,10 @@ proc readProjectView*(store: RunStore; projectId: string; allowBootstrap = false
   if confs != nil and confs.kind == JArray and confs.len > 0:
     parcours{"patch","approval_required"} = %true
     parcours{"patch","patch_review_decision"} = %"approval_pending"
+  let hGates = result{"pending_human_gates"}
+  if hGates != nil and hGates.kind == JArray and hGates.len > 0:
+    parcours{"patch","human_gate_required"} = %true
+    parcours{"patch","human_gate_decision"} = %"pending"
   result["parcours"] = parcours
 
 proc projectSummaryItem(pid: string; view: JsonNode): JsonNode =

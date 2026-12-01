@@ -4,6 +4,7 @@ import nimfactory/contracts/[ports, errors, validate]
 import nimfactory/application/compose
 import nimfactory/application/project_view
 import nimfactory/application/project_command
+import nimfactory/adapters/nimgraph/human_bridge
 import nimfactory/project/[pipeline, store]
 import nimfactory/studio/sources
 
@@ -160,6 +161,8 @@ proc workerThread(args: ptr WorkerArgs) {.thread, gcsafe.} =
         store = openProjectStore(args.req.storePath)
         let boundReq = withRequestCheckPorts(args.req)
         let prep = executeCommandWork(store, env, boundReq)
+        if prep.ok and env.kind in [ApproveStepCommand, RejectStepCommand]:
+          syncProjectHumanGateFromReport(prep.report)
         finishCommandRecord(store, env, prep.report)
       except CatchableError as err:
         if not store.isNil:
@@ -418,6 +421,7 @@ proc run(config: Config) =
         try:
           {.cast(gcsafe).}:
             prep = executeCommand(preq.storePath, env, preq)
+            # compose.executeCommand already syncs human gates; keep idempotent.
         except FactoryError as e:
           let errCode =
             if e.code in {fecPlanVersionConflict, fecLeaseConflict}: Http409

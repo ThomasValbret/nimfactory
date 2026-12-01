@@ -609,7 +609,7 @@ block m2bEventSchemaCanonicalAndMemoryParity:
       "ts": "not-an-iso-ts"
     }""")
 
-  # CommandEnvelope bad kind fixture rejected; all 11 valid kinds accepted
+  # CommandEnvelope bad kind fixture rejected; all valid kinds accepted
   expectFactoryErr(fecValidationFailed):
     discard commandEnvelopeFromJsonStrict(readFixture("command_envelope_bad_kind.json"))
   for k in ValidCommandKinds:

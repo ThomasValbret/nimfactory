@@ -18,6 +18,8 @@ const
   AbortCommand* = "abort"
   ReassignStepCommand* = "reassign_step"
   ConfirmResponseCommand* = "confirm_response"
+  ApproveStepCommand* = "approve_step"
+  RejectStepCommand* = "reject_step"
 
 proc commandTransitionId*(commandId: string): string =
   "project.cmd:" & commandId
@@ -252,9 +254,11 @@ proc buildGenericReceipt*(
                 "recovery_triggered", "recovery_attempted", "recovery_reason",
                 "repair_triggered", "repair_attempted", "repair_reason",
                 "recovery_provider", "repair_provider", "historical_provenance",
-                "already_running", "revise_plan", "confirmation", "reassigned_step",
+                "already_running", "revise_plan", "confirmation", "human_gate",
+                "reassigned_step",
                 "preview", "paused", "pause_requested", "aborted", "abort_reason",
-                "confirmations", "pending_confirmations", "cwd", "objective",
+                "confirmations", "pending_confirmations",
+                "human_gates", "pending_human_gates", "cwd", "objective",
                 "worktree", "sub", "provider_attempt_status", "refuse_code",
                 "compile_diagnosis", "rejected_candidate", "first_faulty_raw",
                 "first_faulty_decision", "reflection_exhausted",
@@ -759,6 +763,14 @@ proc executeCommandWork*(store: RunStore; env: CommandEnvelope;
     result = projectConfirmResponse(store, work)
     result.command = env.kind
     result.report = buildGenericReceipt(env.kind, work, result, false)
+  of ApproveStepCommand:
+    result = projectApproveStep(store, work)
+    result.command = env.kind
+    result.report = buildGenericReceipt(env.kind, work, result, false)
+  of RejectStepCommand:
+    result = projectRejectStep(store, work)
+    result.command = env.kind
+    result.report = buildGenericReceipt(env.kind, work, result, false)
   else:
     result.ok = false
     result.command = env.kind
@@ -769,7 +781,7 @@ proc executeCommandWork*(store: RunStore; env: CommandEnvelope;
 
 proc executeCommand*(store: RunStore; env: CommandEnvelope;
                      baseReq: ProjectRequest = defaultProjectRequest()): ProjectReport =
-  ## Unified idempotent CommandEnvelope entrypoint covering all 10+1 commands.
+  ## Unified idempotent CommandEnvelope entrypoint covering all project commands.
   if store.isNil or env.commandId.strip().len == 0 or env.projectId.strip().len == 0:
     result.ok = false
     result.command = env.kind

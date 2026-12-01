@@ -95,7 +95,7 @@ Commands:
   inspect --store PATH --run-id ID
   events --store PATH --run-id ID [--after-seq N] [--limit N]
   mission-fix --repo PATH --oracle PATH --route api|local [options]
-  project create|ask|revise|step|status|resume|run|pause|abort|reassign|reassign-step|confirm|snapshot --store PATH [options]
+  project create|ask|revise|step|status|resume|run|pause|abort|reassign|reassign-step|confirm|approve-step|reject-step|snapshot --store PATH [options]
 
 Options:
   --mode sequential|concurrent
@@ -129,12 +129,12 @@ Options:
   --max-steps N         project run safety ceiling
   --envelope PATH       JSON CommandEnvelope file
   --envelope-json JSON  inline JSON CommandEnvelope
-  --step-id ID          target step_id for reassign/confirm
+  --step-id ID          target step_id for reassign/confirm/approve-step/reject-step
   --assignee TEXT       assignee for reassign
   --role TEXT           role for reassign
   --mandate-key KEY     mandate_key for reassign
   --reset-status        reset blocked/interrupted step to pending on reassign
-  --reason TEXT         reason for abort or confirm
+  --reason TEXT         reason for abort, confirm, approve-step or reject-step
   --approved            approve confirmation (project confirm)
   --deny                deny confirmation (project confirm)
   --tool-name TEXT      tool_name for project confirm
@@ -395,6 +395,8 @@ proc subToCommandKind(sub: string; pauseAfterStep: bool): string =
   of "abort": AbortCommand
   of "reassign", "reassign-step": ReassignStepCommand
   of "confirm": ConfirmResponseCommand
+  of "approve-step", "approve_step": ApproveStepCommand
+  of "reject-step", "reject_step": RejectStepCommand
   else: ""
 
 proc buildCliEnvelope(o: CliOptions; preq: ProjectRequest): CommandEnvelope =
@@ -541,7 +543,7 @@ proc runCli*(args: seq[string]): int =
     of "project":
       let hasEnvelope = o.envelopePath.len > 0 or o.envelopeJson.len > 0
       if o.sub.len == 0 and not hasEnvelope:
-        writeHuman("project requires subcommand: create|ask|revise|step|status|resume|run|pause|abort|reassign|reassign-step|confirm|snapshot")
+        writeHuman("project requires subcommand: create|ask|revise|step|status|resume|run|pause|abort|reassign|reassign-step|confirm|approve-step|reject-step|snapshot")
         return ExitInvalid
       if o.sub == "snapshot":
         if o.store.len == 0 or o.projectId.len == 0:

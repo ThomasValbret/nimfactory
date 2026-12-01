@@ -231,6 +231,31 @@ proc pendingConfirmationsPanel(): string =
         extraAttrs = "data-confirm-id='" & html(cid) & "' data-step-id='" & html(stId) & "' data-tool-name='" & html(toolNm) & "'") &
       "</div></section>")
 
+proc pendingHumanGatesPanel(): string =
+  ## Pure projection of pending_human_gates — no verdict computed in the browser.
+  let gates = model{"pending_human_gates"}.getElems
+  if gates.len == 0: return ""
+  result = ""
+  for item in gates:
+    let gid = item{"gate_id"}.getStr
+    let stId = item{"step_id"}.getStr
+    let rsn = item{"reason"}.getStr
+    let canApprove = hasCmd("approve_step")
+    let canReject = hasCmd("reject_step")
+    result.add("<section class='confirm-card'>" &
+      "<span class='kicker'>PORTE HUMAINE</span>" &
+      "<p>Étape <code>" & html(stId) & "</code>" &
+      (if gid.len > 0: " · <code>" & html(gid) & "</code>" else: "") &
+      (if rsn.len > 0: " — " & html(rsn) else: "") & "</p>" &
+      "<div class='actions'>" &
+      button("human_approve", "Approuver l'étape", "primary",
+        disabled = busy or not canApprove,
+        extraAttrs = "data-step-id='" & html(stId) & "' data-gate-id='" & html(gid) & "'") &
+      button("human_reject", "Rejeter l'étape", "ghost",
+        disabled = busy or not canReject,
+        extraAttrs = "data-step-id='" & html(stId) & "' data-gate-id='" & html(gid) & "'") &
+      "</div></section>")
+
 proc statusStrip(): string =
   let wf = model{"workflow"}
   let cost = model{"cost"}
@@ -505,15 +530,16 @@ proc render() =
 
   let mainHtml = case view
     of newwf:
-      statusStrip() & pendingConfirmationsPanel() & receiptPanel() & newProjectPanel() &
-        parcoursPanel()
+      statusStrip() & pendingHumanGatesPanel() & pendingConfirmationsPanel() &
+        receiptPanel() & newProjectPanel() & parcoursPanel()
     of plan:
       statusStrip() & receiptPanel() & revisePanel() & planHistory() & parcoursPanel()
     of code:
       statusStrip() & editor(step) & parcoursPanel()
     of workflows:
-      notice & statusStrip() & pendingConfirmationsPanel() & receiptPanel() &
-        revisePanel() & "<div class='workbench'>" & graph() & inspector(step) & "</div>" &
+      notice & statusStrip() & pendingHumanGatesPanel() & pendingConfirmationsPanel() &
+        receiptPanel() & revisePanel() &
+        "<div class='workbench'>" & graph() & inspector(step) & "</div>" &
         parcoursPanel()
   put("app", mainHtml)
 
@@ -735,6 +761,15 @@ proc handleAction(target: Element) =
       "approved": (act == "confirm_approve"),
       "reason": (if act == "confirm_approve": "Approuvé dans Studio" else: "Refusé dans Studio")
     })
+  of "human_approve", "human_reject":
+    let stId = $target.getAttribute("data-step-id")
+    let approved = act == "human_approve"
+    postCommand(
+      (if approved: "approve_step" else: "reject_step"),
+      %*{
+        "step_id": stId,
+        "reason": (if approved: "Approuvé dans Studio" else: "Rejeté dans Studio")
+      })
   of "journal_toggle":
     showAllEvents = not showAllEvents
     render()
