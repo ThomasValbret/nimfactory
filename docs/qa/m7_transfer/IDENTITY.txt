@@ -1,0 +1,3 @@
+source_sha=75cd2fcc40ca5a481592d5139151326189d587b8
+built_at=2026-12-01T08:24:16+00:00
+nim=Nim Compiler Version 2.4.2 [Linux: amd64]
