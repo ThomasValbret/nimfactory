@@ -149,5 +149,6 @@ proc newProjectDoc*(projectId, cwd, objective: string): ProjectDoc =
   result.steps = @[]
   result.mandates = newJObject()
   result.usageByRole = initTable[string, UsageRollup]()
+  result.usageByTask = initTable[string, Table[string, UsageRollup]]()
   result.worktree = ""
   result.nextAction = "ask"

@@ -26,6 +26,15 @@ type
     accountingKind*: string
     costNote*: string
 
+  ## Resolved model binding for a project role (planner / implementer / reviser / …).
+  ## Precedence per field: role env → global env → provider defaults.
+  RoleBinding* = object
+    role*: string
+    binding*: ModelBinding
+    providerSource*: string   ## "role_env" | "global_env" | "default"
+    modelSource*: string
+    baseUrlSource*: string
+
 const
   PlannedApiModel* = "gpt-4o-mini"
   PlannedApiProvider* = "openai"
@@ -34,6 +43,8 @@ const
   DefaultGeminiModel* = "gemini-3.8-flash"
   DefaultAnthropicModel* = "claude-3-5-haiku-latest"
   LocalMicroPatchModel* = "qwen2.5-coder:7b"
+  ## Canonical project roles used by the pipeline (env suffix = uppercased).
+  KnownProjectRoles* = ["planner", "implementer", "reviser", "recovery", "repair"]
 
 var defaultBroker: BrokerPort = nil
 
@@ -135,6 +146,7 @@ proc defaultBaseUrlForProvider*(provider: string): string =
     ""
 
 proc resolvePlannedBinding*(): ModelBinding =
+  ## Global planned binding: NIMFACTORY_PROVIDER / active key cascade → defaults.
   let envProv = getEnv("NIMFACTORY_PROVIDER").strip().toLowerAscii()
   let envModel = getEnv("NIMFACTORY_MODEL").strip()
   let envBase = getEnv("NIMFACTORY_BASE_URL").strip()
@@ -205,6 +217,82 @@ proc resolvePlannedBinding*(): ModelBinding =
     baseUrl: pickBase("gemini")
   )
 
+proc normalizeRoleEnvToken*(role: string): string =
+  ## `planner` → `PLANNER`; `implementer_recovery` → `IMPLEMENTER_RECOVERY`.
+  result = ""
+  for ch in role.strip():
+    if ch in {'a'..'z', 'A'..'Z', '0'..'9'}:
+      result.add(ch.toUpperAscii())
+    elif ch in {'-', '.', '/', ' '}:
+      if result.len == 0 or result[^1] != '_':
+        result.add('_')
+    elif ch == '_':
+      if result.len == 0 or result[^1] != '_':
+        result.add('_')
+  while result.endsWith("_"):
+    result.setLen(result.len - 1)
+
+proc roleEnvKey*(role, field: string): string =
+  ## `NIMFACTORY_ROLE_<ROLE>_<FIELD>` — field is PROVIDER | MODEL | BASE_URL.
+  "NIMFACTORY_ROLE_" & normalizeRoleEnvToken(role) & "_" & field.strip().toUpperAscii()
+
+proc resolveRoleBinding*(role: string): RoleBinding =
+  ## Per-role binding with precedence: role env → global env → defaults.
+  ## Role env keys: NIMFACTORY_ROLE_<ROLE>_{PROVIDER,MODEL,BASE_URL}.
+  let roleName = role.strip()
+  result.role = roleName
+  let roleProv = getEnv(roleEnvKey(roleName, "PROVIDER")).strip().toLowerAscii()
+  let roleModel = getEnv(roleEnvKey(roleName, "MODEL")).strip()
+  let roleBase = getEnv(roleEnvKey(roleName, "BASE_URL")).strip()
+  let globalProv = getEnv("NIMFACTORY_PROVIDER").strip().toLowerAscii()
+  let globalModel = getEnv("NIMFACTORY_MODEL").strip()
+  let globalBase = getEnv("NIMFACTORY_BASE_URL").strip()
+
+  let planned = resolvePlannedBinding()
+  result.binding = planned
+  result.providerSource =
+    if globalProv.len > 0: "global_env" else: "default"
+  result.modelSource =
+    if globalModel.len > 0: "global_env" else: "default"
+  result.baseUrlSource =
+    if globalBase.len > 0: "global_env" else: "default"
+
+  if roleProv.len > 0:
+    result.binding.provider = roleProv
+    result.providerSource = "role_env"
+    if roleModel.len == 0:
+      if globalModel.len > 0:
+        result.binding.model = globalModel
+        result.modelSource = "global_env"
+      else:
+        result.binding.model = defaultModelForProvider(roleProv)
+        result.modelSource = "default"
+    if roleBase.len == 0:
+      if globalBase.len > 0:
+        result.binding.baseUrl = globalBase
+        result.baseUrlSource = "global_env"
+      else:
+        result.binding.baseUrl = defaultBaseUrlForProvider(roleProv)
+        result.baseUrlSource = "default"
+
+  if roleModel.len > 0:
+    result.binding.model = roleModel
+    result.modelSource = "role_env"
+  if roleBase.len > 0:
+    result.binding.baseUrl = roleBase
+    result.baseUrlSource = "role_env"
+
+proc roleBindingToJson*(rb: RoleBinding): JsonNode =
+  %*{
+    "role": rb.role,
+    "provider": rb.binding.provider,
+    "model": rb.binding.model,
+    "base_url": rb.binding.baseUrl,
+    "provider_source": rb.providerSource,
+    "model_source": rb.modelSource,
+    "base_url_source": rb.baseUrlSource
+  }
+
 proc apiKeyPresent*(provider = ""): bool =
   let p = if provider.len > 0: provider else: resolvePlannedBinding().provider
   resolveApiKeyInMemory(p).len > 0
@@ -234,9 +322,14 @@ proc fromBrokerResponse(r: BrokerResponse): ProviderCallResult =
     costNote: r.costNote
   )
 
-proc callPlannedApi*(ctx: MissionContext; broker: BrokerPort = nil): ProviderCallResult =
-  ## Planned binding resolved from NIMFACTORY_PROVIDER / active key (Gemini/OpenAI/Anthropic/local).
-  let binding = resolvePlannedBinding()
+proc callPlannedApi*(ctx: MissionContext; broker: BrokerPort = nil;
+                     role = ""; bindingOverride = ModelBinding()): ProviderCallResult =
+  ## Planned binding: optional role → RoleBinding; else NIMFACTORY_PROVIDER / key cascade.
+  ## `bindingOverride` (non-empty provider) wins over role/global resolution.
+  let binding =
+    if bindingOverride.provider.strip().len > 0: bindingOverride
+    elif role.strip().len > 0: resolveRoleBinding(role).binding
+    else: resolvePlannedBinding()
   let prov = binding.provider
   let isLocal = prov in ["ollama", "lmstudio", "llamacpp"]
   result.route = if isLocal: "local" else: "api"

@@ -211,7 +211,7 @@ proc buildReviseReceipt*(
   if prep.verdict == "stale_plan_version":
     result["code"] = %($fecPlanVersionConflict)
   if prep.report != nil:
-    for key in ["provider", "artifacts", "untested", "usage_by_role", "steps",
+    for key in ["provider", "artifacts", "untested", "usage_by_role", "usage_by_task", "steps",
                 "plan_versions", "refinements", "proof_kept", "proof_dropped", "code",
                 "reflection_exhausted", "reflection_attempts", "identical_revise_count",
                 "reflection_policy"]:
@@ -238,7 +238,7 @@ proc buildGenericReceipt*(
   if prep.verdict == "stale_plan_version":
     result["code"] = %($fecPlanVersionConflict)
   if prep.report != nil:
-    for key in ["provider", "artifacts", "untested", "usage_by_role", "steps",
+    for key in ["provider", "artifacts", "untested", "usage_by_role", "usage_by_task", "steps",
                 "plan_versions", "refinements", "interventions", "blocked",
                 "proof_kept", "proof_dropped", "paused_after_step", "resume",
                 "provider_calls_this_command", "api_calls_this_command",

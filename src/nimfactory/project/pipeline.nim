@@ -98,17 +98,21 @@ proc ensureUsage(doc: var ProjectDoc; role: string) =
   if role notin doc.usageByRole:
     doc.usageByRole[role] = emptyUsage()
 
-proc recordUsage(doc: var ProjectDoc; role: string; p: ProviderCallResult) =
-  if p.code in ["provider_unavailable", "broker_not_configured"]:
+proc ensureTaskUsage(doc: var ProjectDoc; taskId, role: string) =
+  if taskId.len == 0:
     return
-  ensureUsage(doc, role)
+  if taskId notin doc.usageByTask:
+    doc.usageByTask[taskId] = initTable[string, UsageRollup]()
+  if role notin doc.usageByTask[taskId]:
+    doc.usageByTask[taskId][role] = emptyUsage()
+
+proc applyUsageToRollup(u: var UsageRollup; p: ProviderCallResult) =
   let pCostKnown = p.costKnown and p.accountingKind != "unknown"
   if p.usageReported:
-    addUsage(doc.usageByRole[role], p.promptTokens, p.completionTokens, p.model,
+    addUsage(u, p.promptTokens, p.completionTokens, p.model,
       provider = p.providerKind, cachedTokens = p.cachedTokens,
       costKnown = pCostKnown, reasoningTokens = p.reasoningTokens)
   else:
-    var u = doc.usageByRole[role]
     u.calls += 1
     if p.model.len > 0: u.model = p.model
     if p.providerKind.len > 0:
@@ -119,7 +123,23 @@ proc recordUsage(doc: var ProjectDoc; role: string; p: ProviderCallResult) =
       u.accountingKind = "unknown"
     elif u.calls == 1:
       u.accountingKind = if p.accountingKind.len > 0: p.accountingKind else: "reported"
+
+proc recordUsage(doc: var ProjectDoc; role: string; p: ProviderCallResult;
+                 taskId = "") =
+  ## Accumulate usage by role and, when taskId is set, by task→role.
+  if p.code in ["provider_unavailable", "broker_not_configured"]:
+    return
+  ensureUsage(doc, role)
+  block:
+    var u = doc.usageByRole[role]
+    applyUsageToRollup(u, p)
     doc.usageByRole[role] = u
+  if taskId.strip().len > 0:
+    let tid = taskId.strip()
+    ensureTaskUsage(doc, tid, role)
+    var tu = doc.usageByTask[tid][role]
+    applyUsageToRollup(tu, p)
+    doc.usageByTask[tid][role] = tu
 
 proc canProjectRecovery(req: ProjectRequest): bool =
   req.route == "api"
@@ -140,8 +160,10 @@ proc callPlannedWithLedger(req: ProjectRequest; roleHint, systemPrompt, userProm
     userPrompt: userPrompt,
     ok: true
   )
+  ## roleHint drives RoleBinding (env par rôle → global → défauts).
+  let callRole = roleHint.strip()
   if req.budgetLedger.isNil:
-    return callPlannedApi(ctx)
+    return callPlannedApi(ctx, role = callRole)
 
   let scope =
     if req.projectId.strip().len > 0: "default/" & req.projectId.strip()
@@ -150,7 +172,7 @@ proc callPlannedWithLedger(req: ProjectRequest; roleHint, systemPrompt, userProm
   let resNode = req.budgetLedger.reserve(scope, attId, 1, "50000")
   let resId = resNode{"reservation_id"}.getStr("")
   try:
-    result = callPlannedApi(ctx)
+    result = callPlannedApi(ctx, role = callRole)
   except CatchableError as e:
     if resId.len > 0:
       try: req.budgetLedger.markUnknown(resId, "provider_exception:" & e.msg)
@@ -181,27 +203,30 @@ proc callPlannedWithLedger(req: ProjectRequest; roleHint, systemPrompt, userProm
   else:
     req.budgetLedger.markUnknown(resId, if result.costNote.len > 0: result.costNote else: "cost_unknown_after_send")
 
-proc invokeProjectModel(req: ProjectRequest; systemPrompt, userPrompt: string): ProviderCallResult =
+proc invokeProjectModel(req: ProjectRequest; systemPrompt, userPrompt: string;
+                        role = "implementer"): ProviderCallResult =
   case req.route
   of "api":
-    result = callPlannedWithLedger(req, "project", systemPrompt, userPrompt)
+    result = callPlannedWithLedger(req, role, systemPrompt, userPrompt)
   else:
     result.ok = false
     result.available = false
     result.message = "unknown route: " & req.route
     result.status = "failed"
 
-proc invokeProjectRecovery(req: ProjectRequest; systemPrompt, userPrompt: string): ProviderCallResult =
+proc invokeProjectRecovery(req: ProjectRequest; systemPrompt, userPrompt: string;
+                           role = "recovery"): ProviderCallResult =
   if req.route == "api":
-    return callPlannedWithLedger(req, "recovery", systemPrompt, userPrompt)
+    return callPlannedWithLedger(req, role, systemPrompt, userPrompt)
   result.ok = false
   result.available = false
   result.message = "no recovery provider configured"
   result.status = "failed"
 
-proc invokeCompileRepair(req: ProjectRequest; systemPrompt, userPrompt: string): ProviderCallResult =
+proc invokeCompileRepair(req: ProjectRequest; systemPrompt, userPrompt: string;
+                         role = "repair"): ProviderCallResult =
   if req.route == "api":
-    return callPlannedWithLedger(req, "repair", systemPrompt, userPrompt)
+    return callPlannedWithLedger(req, role, systemPrompt, userPrompt)
   result.ok = false
   result.available = false
   result.message = "no compile-repair provider configured"
@@ -608,6 +633,51 @@ proc usageTableJson(doc: ProjectDoc): JsonNode =
       "accounting_kind": totalKind
     }
 
+proc usageByTaskJson(doc: ProjectDoc): JsonNode =
+  ## task_id → { role → rollup, _total → task rollup }.
+  result = newJObject()
+  for taskId, roles in doc.usageByTask:
+    var taskObj = newJObject()
+    var tCalls = 0
+    var tPrompt = 0
+    var tCompletion = 0
+    var tCached = 0
+    var tReasoning = 0
+    var tMicro = 0'i64
+    var tUnknown = false
+    var tKind = "reported"
+    var roleCount = 0
+    for role, roll in roles:
+      if role == "_total":
+        continue
+      inc roleCount
+      let row = usageToJson(roll)
+      taskObj[role] = row
+      tCalls += roll.calls
+      tPrompt += roll.promptTokens
+      tCompletion += roll.completionTokens
+      tCached += roll.cachedTokens
+      tReasoning += roll.reasoningTokens
+      if (roll.calls > 0 and not roll.costKnown) or roll.accountingKind == "unknown":
+        tUnknown = true
+        tKind = "unknown"
+      else:
+        tMicro += roll.costMicroUsd
+        tKind = mergeAcctKind(tKind, row{"accounting_kind"}.getStr("reported"))
+    if roleCount > 0:
+      taskObj["_total"] = %*{
+        "calls": tCalls,
+        "prompt_tokens": tPrompt,
+        "completion_tokens": tCompletion,
+        "cached_tokens": tCached,
+        "reasoning_tokens": tReasoning,
+        "total_tokens": tPrompt + tCompletion,
+        "estimated_usd": float(tMicro) / 1_000_000.0,
+        "cost_microusd": (if tUnknown: "unknown" else: $tMicro),
+        "accounting_kind": tKind
+      }
+    result[taskId] = taskObj
+
 proc inferDiffOrigin(doc: ProjectDoc): string =
   for step in doc.steps:
     if step.result.isNil: continue
@@ -768,6 +838,7 @@ proc reportBase(cmd: string; doc: ProjectDoc): JsonNode =
     "identical_revise_count": doc.identicalReviseCount,
     "reflection_policy": reflectionPolicyToJson(ensureReflectionPolicy(doc.reflectionPolicy)),
     "usage_by_role": usageTableJson(doc),
+    "usage_by_task": usageByTaskJson(doc),
     "steps": doc.steps.mapIt(stepToJson(it)),
     "plan_versions": doc.planVersions.mapIt(planToJson(it)),
     "diff_origin": inferDiffOrigin(doc),
@@ -868,7 +939,8 @@ proc runOneRecoveryTurn*(
     report: var ProjectReport; doc: var ProjectDoc; req: ProjectRequest;
     sourceRoot: string; mandate: JsonNode; stepTitle: string;
     reason, finding, priorTarget, priorDecision, rawFaithful: string;
-    recoveryRound: var int; rawText: var string; usedRecovery: var bool): bool =
+    recoveryRound: var int; rawText: var string; usedRecovery: var bool;
+    taskId = ""): bool =
   ## At most one recovery turn. Fills report.recovery* and refreshes rawText.
   if recoveryRound >= 1:
     return false
@@ -881,12 +953,12 @@ proc runOneRecoveryTurn*(
     sourceRoot, mandate, stepTitle,
     priorTarget, priorDecision, finding, rawFaithful)
   report.recoveryProvider = invokeProjectRecovery(
-    req, rctx.systemPrompt, rctx.userPrompt)
+    req, rctx.systemPrompt, rctx.userPrompt, role = "recovery")
   report.recoveryAttempted = true
   inc report.providerCallsThisCommand
   if report.recoveryProvider.route == "api" or req.route == "api":
     inc report.apiCallsThisCommand
-    recordUsage(doc, "implementer_recovery", report.recoveryProvider)
+    recordUsage(doc, "implementer_recovery", report.recoveryProvider, taskId = taskId)
   if not report.recoveryProvider.ok:
     return false
   rawText = report.recoveryProvider.rawText
@@ -897,7 +969,8 @@ proc runTruncationRecoveryTurn*(
     report: var ProjectReport; doc: var ProjectDoc; req: ProjectRequest;
     sourceRoot: string; mandate: JsonNode; stepTitle: string;
     partialRaw: string;
-    recoveryRound: var int; rawText: var string; usedRecovery: var bool): bool =
+    recoveryRound: var int; rawText: var string; usedRecovery: var bool;
+    taskId = ""): bool =
   ## One lean recovery after output_truncated — does not re-send full implement seed.
   if recoveryRound >= 1:
     return false
@@ -909,12 +982,13 @@ proc runTruncationRecoveryTurn*(
   let rctx = buildTruncationRecoveryContext(
     sourceRoot, mandate, stepTitle, partialRaw)
   report.recoveryProvider = invokeProjectRecovery(
-    req, rctx.systemPrompt, rctx.userPrompt)
+    req, rctx.systemPrompt, rctx.userPrompt, role = "recovery")
   report.recoveryAttempted = true
   inc report.providerCallsThisCommand
   if report.recoveryProvider.route == "api" or req.route == "api":
     inc report.apiCallsThisCommand
-    recordUsage(doc, "implementer_truncation_recovery", report.recoveryProvider)
+    recordUsage(doc, "implementer_truncation_recovery", report.recoveryProvider,
+                taskId = taskId)
   if not report.recoveryProvider.ok:
     return false
   rawText = report.recoveryProvider.rawText
@@ -2268,13 +2342,14 @@ proc projectAsk*(store: RunStore; req: ProjectRequest): ProjectReport =
     result.doc = doc
     return
 
-  result.provider = invokeProjectModel(req, ctx.systemPrompt, ctx.userPrompt)
+  result.provider = invokeProjectModel(req, ctx.systemPrompt, ctx.userPrompt,
+                                       role = "planner")
   result.providerCallsThisCommand = 1
   if req.route == "api" or result.provider.route == "api":
     result.apiCallsThisCommand = 1
   var askRaw = result.provider.rawText
   if not result.provider.ok:
-    recordUsage(doc, "planner", result.provider)
+    recordUsage(doc, "planner", result.provider, taskId = "ask_plan")
     var truncRecovered = false
     if isProviderOutputTruncated(result.provider) and result.provider.available and
        canProjectRecovery(req) and store.heartbeat(askKey, askAcq.lease, askTtlMs):
@@ -2295,12 +2370,13 @@ id/title/depends_on/postconditions).
 (file_exists:… / program_runs / stdout_exact:…).
 """.strip()
       result.recoveryProvider = invokeProjectRecovery(
-        req, askTruncSystem, rctx.userPrompt)
+        req, askTruncSystem, rctx.userPrompt, role = "recovery")
       result.recoveryAttempted = true
       inc result.providerCallsThisCommand
       if result.recoveryProvider.route == "api" or req.route == "api":
         inc result.apiCallsThisCommand
-        recordUsage(doc, "planner_truncation_recovery", result.recoveryProvider)
+        recordUsage(doc, "planner_truncation_recovery", result.recoveryProvider,
+                    taskId = "ask_plan")
       if result.recoveryProvider.ok and result.recoveryProvider.rawText.strip().len > 0:
         askRaw = result.recoveryProvider.rawText
         truncRecovered = true
@@ -2377,7 +2453,7 @@ id/title/depends_on/postconditions).
   mandate = attachObjectiveContractToMandate(mandate, resolved.contract)
   doc.mandates = newJObject()
   doc.mandates[mandateKey] = mandate
-  recordUsage(doc, "planner", result.provider)
+  recordUsage(doc, "planner", result.provider, taskId = "ask_plan")
   doc.nextAction = "revise_or_step"
   doc.lastVerdict = "plan_v1"
 
@@ -2620,7 +2696,8 @@ proc projectRevise*(store: RunStore; req: ProjectRequest): ProjectReport =
       result.message = "revise lease expired or fenced before provider call"
       result.doc = doc
       return
-    result.provider = invokeProjectModel(req, ctx.systemPrompt, ctx.userPrompt)
+    result.provider = invokeProjectModel(req, ctx.systemPrompt, ctx.userPrompt,
+                                         role = "reviser")
     result.providerCallsThisCommand = 1
     if result.provider.route == "api":
       result.apiCallsThisCommand = 1
@@ -2629,7 +2706,7 @@ proc projectRevise*(store: RunStore; req: ProjectRequest): ProjectReport =
       return
     var reviseRaw = result.provider.rawText
     if not result.provider.ok:
-      recordUsage(doc, "reviser", result.provider)
+      recordUsage(doc, "reviser", result.provider, taskId = "revise")
       var truncRecovered = false
       if isProviderOutputTruncated(result.provider) and result.provider.available and
          canProjectRecovery(req) and store.heartbeat(reviseKey, revAcq.lease, revTtlMs):
@@ -2653,12 +2730,13 @@ Ne re-raisonne pas longuement. Produis UNIQUEMENT le JSON de plan révisé
 mandate_sketch, change_notes; steps avec id/title/depends_on/postconditions).
 """.strip()
         result.recoveryProvider = invokeProjectRecovery(
-          req, reviseTruncSystem, rctx.userPrompt)
+          req, reviseTruncSystem, rctx.userPrompt, role = "recovery")
         result.recoveryAttempted = true
         inc result.providerCallsThisCommand
         if result.recoveryProvider.route == "api" or req.route == "api":
           inc result.apiCallsThisCommand
-          recordUsage(doc, "reviser_truncation_recovery", result.recoveryProvider)
+          recordUsage(doc, "reviser_truncation_recovery", result.recoveryProvider,
+                      taskId = "revise")
         if result.recoveryProvider.ok and result.recoveryProvider.rawText.strip().len > 0:
           reviseRaw = result.recoveryProvider.rawText
           truncRecovered = true
@@ -2727,7 +2805,7 @@ mandate_sketch, change_notes; steps avec id/title/depends_on/postconditions).
     let guard = checkEquivalenceAndBounds(
       doc, parsedRev.isRevisionSchema, doc.steps, plan.steps, prior.raw, planNode)
     if not guard.allowed:
-      recordUsage(doc, "reviser", result.provider)
+      recordUsage(doc, "reviser", result.provider, taskId = "revise")
       if guard.verdict == "reflection_exhausted":
         doc.lastVerdict = "reflection_exhausted"
         doc.blockedReason = guard.reason
@@ -2808,7 +2886,7 @@ mandate_sketch, change_notes; steps avec id/title/depends_on/postconditions).
     doc.mandatoryCheckIds = resolvedRev.contract.checks
     if doc.mandates.isNil: doc.mandates = newJObject()
     doc.mandates[mandateKey] = mandate
-    recordUsage(doc, "reviser", result.provider)
+    recordUsage(doc, "reviser", result.provider, taskId = "revise")
     # Accepted revision clears implementer + exhausted-recovery blocks.
     doc.revisePlanPending = false
     doc.revisePlanReason = ""
@@ -3246,7 +3324,8 @@ proc projectStep*(store: RunStore; req: ProjectRequest): ProjectReport =
         result.report["provider_calls_this_command"] = %0
         result.report["api_calls_this_command"] = %0
         return
-      result.provider = invokeProjectModel(req, ctx.systemPrompt, ctx.userPrompt)
+      result.provider = invokeProjectModel(req, ctx.systemPrompt, ctx.userPrompt,
+                                           role = "implementer")
       result.providerCallsThisCommand = 1
       if req.route == "api":
         result.apiCallsThisCommand = 1
@@ -3272,7 +3351,7 @@ proc projectStep*(store: RunStore; req: ProjectRequest): ProjectReport =
     var providerFailed = not result.provider.ok
 
     if not historicalFirst:
-      recordUsage(doc, "implementer", result.provider)
+      recordUsage(doc, "implementer", result.provider, taskId = step.id)
 
     if providerFailed:
       let trunc = isProviderOutputTruncated(result.provider) and
@@ -3283,7 +3362,8 @@ proc projectStep*(store: RunStore; req: ProjectRequest): ProjectReport =
         if store.heartbeat(stepKey, acq.lease, ttlMs):
           truncRecovered = runTruncationRecoveryTurn(
             result, doc, req, sourceRoot, mandate, step.title,
-            result.provider.rawText, recoveryRound, rawText, usedRecovery)
+            result.provider.rawText, recoveryRound, rawText, usedRecovery,
+            taskId = step.id)
       if not truncRecovered:
         result.ok = false
         result.verdict = if not result.provider.available: "api_unavailable" else: "model_failed"
@@ -3363,7 +3443,8 @@ proc projectStep*(store: RunStore; req: ProjectRequest): ProjectReport =
         else:
           runOneRecoveryTurn(result, doc, req, sourceRoot, mandate, step.title,
                              reason, finding, priorTarget, priorDecision, rawFaithful,
-                             recoveryRound, rawText, usedRecovery)
+                             recoveryRound, rawText, usedRecovery,
+                             taskId = step.id)
 
     proc gateSignals(raw: string): tuple[reviseHit: bool; reviseDecision: string;
                                          cannotHit: bool; cannotDecision: string] =
@@ -3715,12 +3796,13 @@ proc projectStep*(store: RunStore; req: ProjectRequest): ProjectReport =
           result.apply.worktree, mandate, step.title,
           rejectedCandidate, readable, loc.finding)
         result.repairProvider = invokeCompileRepair(
-          req, repairCtx.systemPrompt, repairCtx.userPrompt)
+          req, repairCtx.systemPrompt, repairCtx.userPrompt, role = "repair")
         result.repairAttempted = true
         inc result.providerCallsThisCommand
         if result.repairProvider.route == "api":
           inc result.apiCallsThisCommand
-          recordUsage(doc, "implementer_compile_repair", result.repairProvider)
+          recordUsage(doc, "implementer_compile_repair", result.repairProvider,
+                      taskId = step.id)
         if result.repairProvider.ok:
           let sigR = gateSignals(result.repairProvider.rawText)
           if sigR.reviseHit:
