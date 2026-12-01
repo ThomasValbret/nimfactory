@@ -1006,7 +1006,8 @@ proc isChangeSetJson(raw: string): bool =
       return false
     let hasOps = node.hasKey("ops") and node["ops"].kind == JArray and node["ops"].len > 0
     let hasChanges = node.hasKey("changes") and node["changes"].kind == JArray and node["changes"].len > 0
-    hasOps or hasChanges
+    let hasFiles = node.hasKey("files") and node["files"].kind == JArray and node["files"].len > 0
+    hasOps or hasChanges or hasFiles
   except CatchableError:
     false
 

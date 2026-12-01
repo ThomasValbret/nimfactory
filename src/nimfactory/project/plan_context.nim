@@ -105,8 +105,13 @@ Préfère un ChangeSet petit (1 fichier / patches courts).
 Tu reprends après une sortie tronquée par le fournisseur (output_truncated).
 On te donne le texte partiel déjà émis — ne recommence pas un long raisonnement
 ni un ChangeSet multi-fichiers massif. Produis UNE proposition JSON complète et
-petite (idéalement 1 fichier, patches/edits courts) qui avance l'étape, ou
-{"revise_plan": true, "decision": "<motif>"}. JSON strict, rien d'autre.
+petite (idéalement 1 fichier) au schéma canonique uniquement:
+{"schema":"nimfactory.changeset/0.2","step_id":"<id>",
+ "ops":[{"kind":"create"|"replace"|"patch","path":"<rel>",
+         "content":"...","search":"...","replace":"..."}],
+ "rationale":"..."}.
+Interdit: enveloppe {"files":[...]}. Ou {"revise_plan":true,"decision":"<motif>"}.
+JSON strict, rien d'autre.
 """.strip()
 
   ProjectCompileRepairSystemPrompt* = """

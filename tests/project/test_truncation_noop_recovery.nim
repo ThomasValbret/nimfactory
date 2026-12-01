@@ -91,6 +91,34 @@ block outputTruncationTriggersLeanRecovery:
     doAssert r.doc.acceptedTreeRef.len > 0
   echo "output_truncation_triggers_lean_recovery: ok"
 
+block outputTruncationRecoveryFilesShapeApplies:
+  ## Live Gemini recovery often returns {files:[{path,content}]} after truncation.
+  let store = tmpPath("trunc_files") & ".sqlite"
+  let art = tmpPath("trunc_files_art")
+  createDir(art)
+  seedPlan(store, art, "trunc_files")
+  let partial = readFile(inj / "step_truncated_partial.txt")
+  let filesShape = """
+{"files":[{"path":"src/tasks.nim","content":"## Task list helpers.\nimport std/[json, os, strutils]\n\ntype\n  Task* = object\n    id*: int\n    title*: string\n\nproc defaultTasksPath*(): string =\n  getCurrentDir() / \"data\" / \"tasks.json\"\n\nproc loadTasks*(path = defaultTasksPath()): seq[Task] =\n  let node = parseJson(readFile(path))\n  for item in node:\n    result.add(Task(id: item[\"id\"].getInt, title: item[\"title\"].getStr))\n\nproc formatList*(tasks: openArray[Task]): string =\n  var lines: seq[string] = @[]\n  for t in tasks:\n    lines.add($t.id & \". \" & t.title)\n  lines.join(\"\\n\")\n\nproc csvFieldNeedsQuote*(s: string): bool =\n  for c in s:\n    if c in {',', '\"', '\\n', '\\r'}:\n      return true\n  false\n\nproc csvQuote*(s: string): string =\n  if not csvFieldNeedsQuote(s):\n    return s\n  result = \"\\\"\"\n  for c in s:\n    if c == '\"': result.add(\"\\\"\\\"\")\n    else: result.add(c)\n  result.add('\"')\n\nproc formatCsv*(tasks: openArray[Task]): string =\n  var lines: seq[string] = @[\"id,title\"]\n  for t in tasks:\n    lines.add($t.id & \",\" & csvQuote(t.title))\n  lines.join(\"\\n\")\n"}]}
+"""
+  let srv = startMockOpenAiServer()
+  defer: srv.stop()
+  srv.enqueue(ruleMatch(@[], partial, finishReason = "length"))
+  srv.enqueue(ruleMatch(["reprise après troncature"], filesShape))
+  withMockOpenAiEnv(srv):
+    var req = defaultProjectRequest()
+    req.storePath = store
+    req.projectId = "trunc_files"
+    req.cwd = fix
+    req.route = "api"
+    req.worktree = tmpPath("trunc_files_wt")
+    req.artifactDir = art
+    let r = projectStep(req)
+    doAssert r.recoveryTriggered
+    doAssert r.recoveryReason == "output_truncated"
+    doAssert r.ok, r.verdict & " " & r.message & " " & $r.report
+  echo "output_truncation_recovery_files_shape_applies: ok"
+
 block identicalNoopAcceptedWhenPostconditionsTrue:
   let store = tmpPath("noop") & ".sqlite"
   let art = tmpPath("noop_art")
