@@ -484,4 +484,6 @@ proc classifyVerifyFailure*(
     result.isTestFailure = true
   else:
     result.isBuildFailure = result.loc.hit
-    result.isTestFailure = not result.loc.hit and nonBuildCheckFailed and compileOut.len > 0
+    # Structural failures (bare file_exists, stdout_exact, …) must motivate
+    # revise inside projectRun — compileOut is often empty for those checks.
+    result.isTestFailure = not result.loc.hit and nonBuildCheckFailed

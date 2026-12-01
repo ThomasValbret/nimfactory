@@ -3022,7 +3022,8 @@ proc projectStep*(store: RunStore; req: ProjectRequest): ProjectReport =
                        else: inferStepCriteria(step, 1, if finalStep: 1 else: 2, doc.cwd, doc.objective)
     result.verify = verifyStepCriteria(
       recipe, result.apply.worktree, doc.cwd, stepCriteria, finalStep = finalStep,
-      runner = req.checkRunner, artifactStore = req.artifactStore)
+      runner = req.checkRunner, artifactStore = req.artifactStore,
+      preferredTarget = result.apply.targetFile)
     if result.verify.ok:
       enforceNonCommentDiff(result.verify, sourceRoot, result.apply.worktree,
         result.apply.changedFiles, result.apply.targetFile, req.artifactStore)
@@ -3121,7 +3122,8 @@ proc projectStep*(store: RunStore; req: ProjectRequest): ProjectReport =
             result.verify = verifyStepCriteria(
               recipe, repaired.worktree, doc.cwd, stepCriteria,
               finalStep = finalStep,
-              runner = req.checkRunner, artifactStore = req.artifactStore)
+              runner = req.checkRunner, artifactStore = req.artifactStore,
+              preferredTarget = repaired.targetFile)
             if result.verify.ok:
               enforceNonCommentDiff(result.verify, sourceRoot, repaired.worktree,
                 repaired.changedFiles, repaired.targetFile, req.artifactStore)

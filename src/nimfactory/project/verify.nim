@@ -560,6 +560,16 @@ proc verifyGenericProgram*(
           if ext in [".py", ".nim", ".mjs", ".js", ".go", ".c", ".h"]:
             fp[rel] = %fileContentFingerprint(path)
 
+  proc findAnySource(): string =
+    ## Presence-only: any non-skipped source file (incl. package __init__).
+    for path in walkDirRec(worktree):
+      let rel = relativePath(path, worktree).replace('\\', '/')
+      if not fileExists(path) or pathSkipped(rel): continue
+      let ext = splitFile(path).ext.toLowerAscii
+      if ext in [".py", ".nim", ".mjs", ".js", ".go", ".c", ".h", ".md"]:
+        return rel
+    ""
+
   if wantFile or "file_exists" in criteria or "file_created" in criteria or
      criteria.anyIt(fileTargetFromCriterion(it).kind != "none"):
     let expected = boundTarget
@@ -569,17 +579,22 @@ proc verifyGenericProgram*(
       observed = resolvePathInTree(worktree, expected)
       ok = observed.len > 0
     else:
-      observed = findEntry()
+      # Entry script only when execution is also required; bare file_exists
+      # on package-init steps must accept any source artifact.
+      observed = if needRun: findEntry() else: findAnySource()
+      if observed.len == 0 and needRun:
+        observed = findAnySource()
       ok = observed.len > 0 and fileExists(worktree / observed)
     var other = ""
     if not ok:
-      other = findEntry()
+      other = if needRun: findEntry() else: findAnySource()
+      if other.len == 0: other = findAnySource()
     var node = controlNode(
       fileCritName, ok, if ok: "passed" else: "failed",
       if ok: "target present: " & observed
       elif expected.len > 0: "expected target missing: " & expected &
            (if other.len > 0: " (found other: " & other & ")" else: "")
-      else: "no entry script found",
+      else: (if needRun: "no entry script found" else: "no source file found"),
       fp, attempt)
     node["expected_path"] = %expected
     node["observed_path"] = %observed
@@ -950,7 +965,8 @@ proc verifyStepCriteria*(
     loaded: LoadedRecipe; worktree, repoRoot: string;
     criteria: seq[string]; finalStep = false;
     runner: CheckRunnerPort = nil;
-    artifactStore: ArtifactStore = nil): ProjectVerifyResult =
+    artifactStore: ArtifactStore = nil;
+    preferredTarget = ""): ProjectVerifyResult =
   ## Declarative nimfactory.recipe/0.2 verification via CheckRunnerPort / LocalCheckRunner.
   ## Fails closed on malformed recipe.json; falls back to generic verification when no recipe exists.
   if loaded.error.len > 0:
@@ -973,6 +989,8 @@ proc verifyStepCriteria*(
       if ft.kind != "none" and ft.path.len > 0:
         expectedPath = ft.path
         break
+    if expectedPath.len == 0 and preferredTarget.len > 0:
+      expectedPath = preferredTarget.replace('\\', '/')
     return verifyGenericProgram(
       worktree, repoRoot,
       if criteria.len > 0: criteria else: @["file_exists", "program_runs"],

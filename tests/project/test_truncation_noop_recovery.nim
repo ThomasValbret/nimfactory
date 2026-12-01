@@ -208,6 +208,14 @@ block identicalHelpersNoopWithoutExportCriteriaFailsOrPassesByCriteria:
     doAssert second.verdict == "apply_failed", second.verdict
   echo "identical_noop_refused_when_postconditions_false: ok"
 
+block bareFileExistsAcceptsPackageInit:
+  let dir = tmpPath("bare_fe")
+  createDir(dir / "src" / "pkg")
+  writeFile(dir / "src" / "pkg" / "__init__.py", "\"\"\"pkg\"\"\"\n")
+  let v = verifyGenericProgram(dir, dir, @["file_exists"])
+  doAssert v.ok, v.message
+  echo "bare_file_exists_accepts_package_init: ok"
+
 block criteriaHintsFromObjective:
   doAssert extractQuotedExactStdout(
     "affiche \"4 3 1\". Python 3") == "4 3 1"
