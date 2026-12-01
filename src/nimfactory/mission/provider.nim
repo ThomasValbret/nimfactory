@@ -29,7 +29,9 @@ type
 const
   PlannedApiModel* = "gpt-4o-mini"
   PlannedApiProvider* = "openai"
-  DefaultGeminiModel* = "gemini-2.5-flash"
+  ## Live host key target (NIMFACTORY_MODEL / real_api). Offline fixtures may still
+  ## name specific model strings for pricing tables; they must not hard-depend on this default.
+  DefaultGeminiModel* = "gemini-3.8-flash"
   DefaultAnthropicModel* = "claude-3-5-haiku-latest"
   LocalMicroPatchModel* = "qwen2.5-coder:7b"
 

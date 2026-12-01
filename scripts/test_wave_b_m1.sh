@@ -7,7 +7,7 @@ cd "$ROOT"
 # shellcheck source=env_toolchains.sh
 source "$ROOT/scripts/env_toolchains.sh"
 
-PIN_SDK="${NIMAGENT_PIN:-bf22665ece77d7149dbe61df959a6024bf6b26f3}"
+PIN_SDK="${NIMAGENT_PIN:-2c8972af2daab88616e9e2a824a171e227248229}"
 if [ ! -d vendor/NimAgentLibrary/src ]; then
   ./scripts/fetch_sdk.sh
 fi

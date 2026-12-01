@@ -4,7 +4,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 export PATH="${HOME}/.nimble/bin:/root/.nimble/bin:${PATH}"
-PIN_SDK="${NIMAGENT_PIN:-bf22665ece77d7149dbe61df959a6024bf6b26f3}"
+PIN_SDK="${NIMAGENT_PIN:-2c8972af2daab88616e9e2a824a171e227248229}"
 SDK_SHA="$(git -C vendor/NimAgentLibrary rev-parse HEAD)"
 [ "$SDK_SHA" = "$PIN_SDK" ] || { echo "SDK mismatch $SDK_SHA" >&2; exit 2; }
 

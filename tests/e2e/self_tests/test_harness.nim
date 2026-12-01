@@ -2214,8 +2214,10 @@ echo $(%*{"status": "rsOk", "usage": {"prompt_tokens": 10, "completion_tokens": 
       let ledgerRaw = readFile(ledgerPath)
       check synthKey notin ledgerRaw
       let ledgerJson = parseJson(ledgerRaw)
-      check ledgerJson["spent_micro_usd"].getStr() == "1550"
-      check ledgerJson["entries"][^1]["model"].getStr() == "gemini-2.5-flash"
+      # Default Gemini model (mission/provider.DefaultGeminiModel = gemini-3.8-flash)
+      let expectedDefault = estimateModelMicroUsd("gemini-3.8-flash", 1000, 500)
+      check ledgerJson["spent_micro_usd"].getStr() == $expectedDefault
+      check ledgerJson["entries"][^1]["model"].getStr() == "gemini-3.8-flash"
     finally:
       if hadReal: putEnv("NIMFACTORY_E2E_REAL_API", oldReal) else: delEnv("NIMFACTORY_E2E_REAL_API")
       if hadGem: putEnv("GEMINI_API_KEY", oldGem) else: delEnv("GEMINI_API_KEY")
@@ -2490,7 +2492,8 @@ suite "TestIteration2Regressions":
       let ledgerUnkJson = parseJson(readFile(ledgerUnk))
       check ledgerUnkJson["entries"][^1]["action"].getStr() == "unknown"
 
-      # Part B: Dual-key env with NIMFACTORY_PROVIDER="gemini" settles as gemini-2.5-flash (1550 micro-USD)
+      # Part B: Dual-key env with NIMFACTORY_PROVIDER="gemini" settles via DefaultGeminiModel
+      # (gemini-3.8-flash → 1000*750 + 500*3750 = 2625 micro-USD).
       let suitesDual = tmp / "suites_dual"
       createDir(suitesDual / "tier4")
       let dualSpec = $(%*{
@@ -2515,6 +2518,7 @@ suite "TestIteration2Regressions":
 
       putEnv("NIMFACTORY_PROVIDER", "gemini")
       let ledgerGem = tmp / "ledger_dual_gem.json"
+      let expectedGeminiDefault = estimateModelMicroUsd("gemini-3.8-flash", 1000, 500)
       let rcGem = runE2eMain(
         @[
           "--repo-root", tmp, "--suites-dir", suitesDual, "--ledger-path", ledgerGem,
@@ -2525,8 +2529,8 @@ suite "TestIteration2Regressions":
       )
       check rcGem == 0
       let ledgerGemJson = parseJson(readFile(ledgerGem))
-      check ledgerGemJson["spent_micro_usd"].getStr() == "1550"
-      check ledgerGemJson["entries"][^1]["model"].getStr() == "gemini-2.5-flash"
+      check ledgerGemJson["spent_micro_usd"].getStr() == $expectedGeminiDefault
+      check ledgerGemJson["entries"][^1]["model"].getStr() == "gemini-3.8-flash"
 
       # Part C: Dual-key env with NIMFACTORY_PROVIDER="openai" settles as gpt-4o-mini (450 micro-USD)
       putEnv("NIMFACTORY_PROVIDER", "openai")

@@ -227,7 +227,7 @@ method invoke*(b: NimAgentBrokerAdapter; req: BrokerRequest): BrokerResponse =
   of "gemini":
     let effModel =
       if req.binding.model.strip().len > 0: req.binding.model.strip()
-      else: nonEmptyEnv("NIMFACTORY_MODEL", "gemini-2.5-flash")
+      else: nonEmptyEnv("NIMFACTORY_MODEL", "gemini-3.8-flash") # align mission/provider.DefaultGeminiModel
     let apiKey = resolveKeyInMemory("gemini")
     let effBaseUrl =
       if req.binding.baseUrl.strip().len > 0: req.binding.baseUrl.strip()
