@@ -44,13 +44,11 @@ Ne code pas. Réponds UNIQUEMENT en JSON avec les clés:
   steps (array de {id, title, depends_on: string[], postconditions: string[]}),
   mandate_sketch (object: {goal, constraints: string[], exclusions: string[],
                            files_likely: string[]}).
-Pour un outil CLI depuis un dépôt vide: la PREMIÈRE étape crée UNIQUEMENT le
-script exécutable top-level AUTONOME (ex. pair_diff.py à la racine, stdlib,
-sans import d'un package encore absent) — un seul fichier, postcondition
-file_exists:<script>. Les étapes suivantes ajoutent package, tests/, README.
-N'utilise program_runs / stdout_exact / cli_cases que dans final_criteria
-(dernière étape). Évite les ChangeSets multi-fichiers massifs dès la première
-étape (risque de troncature fournisseur).
+Dépôt vide + outil CLI: 1ère étape = seul script top-level autonome
+(ex. pair_diff.py, stdlib, sans import de package absent), postcondition
+file_exists:<script>. Ensuite package/tests/README. program_runs /
+stdout_exact seulement en final_criteria. ≤4 étapes; optional_question vide
+sauf ambiguïté bloquante; JSON concis (anti-troncature).
 """.strip()
 
   ReviseSystemPrompt* = """

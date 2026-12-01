@@ -1823,19 +1823,55 @@ proc projectAsk*(store: RunStore; req: ProjectRequest): ProjectReport =
   result.providerCallsThisCommand = 1
   if req.route == "api" or result.provider.route == "api":
     result.apiCallsThisCommand = 1
+  var askRaw = result.provider.rawText
   if not result.provider.ok:
     recordUsage(doc, "planner", result.provider)
-    result.ok = false
-    result.verdict = if not result.provider.available: "api_unavailable" else: "model_failed"
-    result.message = result.provider.message
-    result.doc = doc
-    result.report = reportBase("ask", doc)
-    result.report["provider"] = providerToJson(result.provider)
-    result.report["provider_calls_this_command"] = %result.providerCallsThisCommand
-    result.report["api_calls_this_command"] = %result.apiCallsThisCommand
-    return
+    var truncRecovered = false
+    if isProviderOutputTruncated(result.provider) and result.provider.available and
+       canProjectRecovery(req) and store.heartbeat(askKey, askAcq.lease, askTtlMs):
+      result.recoveryTriggered = true
+      result.recoveryReason = "output_truncated"
+      let rctx = buildTruncationRecoveryContext(
+        cwd,
+        %*{"goal": effectiveObj, "mode": "ask_plan"},
+        "plan initial",
+        result.provider.rawText)
+      let askTruncSystem = """
+Tu reprends un plan JSON tronqué (output_truncated).
+Ne re-raisonne pas. Produis UNIQUEMENT un JSON de plan COURT et complet
+(clés: summary, hypothesis, optional_question, final_criteria, steps,
+mandate_sketch; steps avec id/title/depends_on/postconditions).
+≤4 étapes; optional_question vide; postconditions = tokens courts
+(file_exists:… / program_runs / stdout_exact:…).
+""".strip()
+      result.recoveryProvider = invokeProjectRecovery(
+        req, askTruncSystem, rctx.userPrompt)
+      result.recoveryAttempted = true
+      inc result.providerCallsThisCommand
+      if result.recoveryProvider.route == "api" or req.route == "api":
+        inc result.apiCallsThisCommand
+        recordUsage(doc, "planner_truncation_recovery", result.recoveryProvider)
+      if result.recoveryProvider.ok and result.recoveryProvider.rawText.strip().len > 0:
+        askRaw = result.recoveryProvider.rawText
+        truncRecovered = true
+    if not truncRecovered:
+      result.ok = false
+      result.verdict = if not result.provider.available: "api_unavailable" else: "model_failed"
+      result.message = result.provider.message
+      result.doc = doc
+      askOutcome = aoFailed
+      result.report = reportBase("ask", doc)
+      result.report["provider"] = providerToJson(result.provider)
+      result.report["recovery_triggered"] = %result.recoveryTriggered
+      result.report["recovery_attempted"] = %result.recoveryAttempted
+      result.report["recovery_reason"] = %result.recoveryReason
+      if result.recoveryAttempted:
+        result.report["recovery_provider"] = providerToJson(result.recoveryProvider)
+      result.report["provider_calls_this_command"] = %result.providerCallsThisCommand
+      result.report["api_calls_this_command"] = %result.apiCallsThisCommand
+      return
 
-  let parsed = parsePlanPayload(result.provider.rawText)
+  let parsed = parsePlanPayload(askRaw)
   if not parsed.ok:
     result.ok = false
     result.verdict = "parse_failed"
