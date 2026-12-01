@@ -10,6 +10,7 @@ import ./plan_context
 import ./verify
 import ./tree_id
 import ./reflection
+export extractQuotedExactStdout, extractToolScriptHint
 
 type
   ProjectCommand* = enum
@@ -270,55 +271,8 @@ proc planFinalCriteria*(node: JsonNode): seq[string] =
 
 proc inferStepCriteria*(st: ProjectStep; index, total: int;
                         cwd = ""; objective = "";
-                        finalCriteria: seq[string] = @[]): seq[string]
-
-proc extractQuotedExactStdout*(objective: string): string =
-  ## Prefer a short quoted exact-stdout contract from the mission text (e.g. "4 3 1").
-  var i = 0
-  while i < objective.len:
-    let ch = objective[i]
-    if ch in {'"', '\''}:
-      let j = objective.find(ch, i + 1)
-      if j > i + 1:
-        let inner = objective[i + 1 ..< j].strip()
-        let low = inner.toLowerAscii
-        if inner.len > 0 and inner.len <= 64 and '\n' notin inner and
-           '<' notin inner and '>' notin inner and
-           low notin ["python", "python 3", "stdlib", "utf-8"] and
-           (inner[0].isDigit or ' ' in inner):
-          return inner
-        i = j + 1
-      else:
-        inc i
-    else:
-      inc i
-  ""
-
-proc extractToolScriptHint*(objective: string): string =
-  ## From "outil … pair_diff" / snake_case token + Python → `<tool>.py` top-level hint.
-  let low = objective.toLowerAscii
-  if "python" notin low and ".py" notin low:
-    return ""
-  for raw in objective.split({' ', '\t', '\n', '\r', ',', ';', '"', '\'', '`',
-                              '(', ')', '[', ']', '{', '}', ':', '/', '\\'}):
-    var w = raw.strip(chars = {'.', '!', '?'})
-    if w.len < 3 or w.len > 40: continue
-    if w.endsWith(".py"):
-      let base = splitFile(w).name
-      if base.len > 0 and base notin ["main", "app", "test", "tests"]:
-        return base & ".py"
-    var ok = true
-    var hasUnder = false
-    for c in w:
-      if c == '_': hasUnder = true
-      elif not c.isAlphaNumeric:
-        ok = false
-        break
-    if ok and hasUnder and w[0].isAlphaAscii:
-      let skip = ["multi_fichiers", "std_lib", "utf_8"]
-      if w.toLowerAscii notin skip:
-        return w.toLowerAscii & ".py"
-  ""
+                        finalCriteria: seq[string] = @[];
+                        allowProseHeuristics = true): seq[string]
 
 proc isPlaceholderStdoutExact*(exp: string): bool =
   let e = exp.strip()
@@ -330,9 +284,11 @@ proc isPlaceholderStdoutExact*(exp: string): bool =
 
 proc coerceExecutableCriteria*(raw: seq[string]; st: ProjectStep;
                                index, total: int; cwd, objective: string;
-                               finalCriteria: seq[string]): seq[string] =
-  ## Map prose / free-form postconditions onto executable check IDs and generic tokens.
-  ## Explicit recipe.checks check_ids are always preserved.
+                               finalCriteria: seq[string];
+                               allowProseHeuristics = true): seq[string] =
+  ## Map postconditions onto executable check IDs and generic tokens.
+  ## Explicit recipe.checks check_ids and structured tokens are always preserved.
+  ## Prose heuristics are a fallback only (disabled on the ObjectiveContract nominal path).
   let loaded = tryLoadProjectRecipe(cwd)
   let recipeIds = if loaded.found: recipeCheckIds(loaded.recipe) else: @[]
   const genericKnown = [
@@ -394,7 +350,9 @@ proc coerceExecutableCriteria*(raw: seq[string]; st: ProjectStep;
       continue
     if cl in genericKnown:
       continue
-    # Prose / free-form postconditions only below.
+    # Prose / free-form postconditions only as fallback (not when a contract drives checks).
+    if not allowProseHeuristics:
+      continue
     if cl == "file_exists" or ("fichier" in cl and "cré" in cl):
       addUnique("file_exists")
     if cl == "file_created" or "crée" in cl or "creer" in cl or "create" in cl or
@@ -425,12 +383,20 @@ proc coerceExecutableCriteria*(raw: seq[string]; st: ProjectStep;
       elif "hello" in cl and "exact" notin cl:
         addUnique("stdout_contains:hello")
   if kept.len == 0:
+    if not allowProseHeuristics and finalCriteria.len > 0:
+      return coerceExecutableCriteria(
+        finalCriteria, st, index, total, cwd, objective, @[],
+        allowProseHeuristics = false)
+    if not allowProseHeuristics:
+      return recipeDefaultCriteria(cwd, finalStep = (index == total))
     var tmp = st
     tmp.criteria = @[]
-    return inferStepCriteria(tmp, index, total, cwd, objective, finalCriteria)
+    return inferStepCriteria(tmp, index, total, cwd, objective, finalCriteria,
+      allowProseHeuristics = allowProseHeuristics)
   if index == total and finalCriteria.len > 0:
     let mapped = coerceExecutableCriteria(
-      finalCriteria, st, index, total, cwd, objective, @[])
+      finalCriteria, st, index, total, cwd, objective, @[],
+      allowProseHeuristics = allowProseHeuristics)
     for f in mapped:
       addUnique(f)
   if "cli_cases" in kept and loaded.found:
@@ -525,24 +491,35 @@ proc coerceExecutableCriteria*(raw: seq[string]; st: ProjectStep;
 
 proc inferStepCriteria*(st: ProjectStep; index, total: int;
                         cwd = ""; objective = "";
-                        finalCriteria: seq[string] = @[]): seq[string] =
+                        finalCriteria: seq[string] = @[];
+                        allowProseHeuristics = true): seq[string] =
   ## Prefer explicit step criteria/postconditions; else final_criteria on last step,
-  ## else recipe defaults.
+  ## else recipe defaults. Prose heuristics are opt-in (disabled for ObjectiveContract).
   if st.criteria.len > 0:
     return coerceExecutableCriteria(
-      st.criteria, st, index, total, cwd, objective, finalCriteria)
+      st.criteria, st, index, total, cwd, objective, finalCriteria,
+      allowProseHeuristics = allowProseHeuristics)
   if index == total and finalCriteria.len > 0:
     return coerceExecutableCriteria(
-      finalCriteria, st, index, total, cwd, objective, @[])
+      finalCriteria, st, index, total, cwd, objective, @[],
+      allowProseHeuristics = allowProseHeuristics)
   recipeDefaultCriteria(cwd, finalStep = (index == total))
 
 proc stepsFromPlanNode*(node: JsonNode; mandateKey: string;
-                       cwd = ""; objective = ""): seq[ProjectStep] =
+                       cwd = ""; objective = "";
+                       objectiveContract: ObjectiveContract =
+                         ObjectiveContract();
+                       allowProseHeuristics = true): seq[ProjectStep] =
   result = @[]
   let arr = node{"steps"}
   if arr.isNil or arr.kind != JArray:
     return
-  let finalCrit = planFinalCriteria(node)
+  let finalCrit =
+    if hasObjectiveContract(objectiveContract): objectiveContract.checks
+    else: planFinalCriteria(node)
+  let prose =
+    if hasObjectiveContract(objectiveContract): false
+    else: allowProseHeuristics
   var i = 0
   let total = arr.len
   for s in arr:
@@ -554,7 +531,8 @@ proc stepsFromPlanNode*(node: JsonNode; mandateKey: string;
       st.title = st.id
     st.status = ssPending
     st.mandateKey = mandateKey
-    st.criteria = inferStepCriteria(st, i, total, cwd, objective, finalCrit)
+    st.criteria = inferStepCriteria(
+      st, i, total, cwd, objective, finalCrit, allowProseHeuristics = prose)
     if st.result.isNil: st.result = newJObject()
     result.add(st)
 
@@ -1984,9 +1962,10 @@ proc projectAsk*(store: RunStore; req: ProjectRequest): ProjectReport =
       let askTruncSystem = """
 Tu reprends un plan JSON tronqué (output_truncated).
 Ne re-raisonne pas. Produis UNIQUEMENT un JSON de plan COURT et complet
-(clés: summary, hypothesis, optional_question, final_criteria, steps,
-mandate_sketch; steps avec id/title/depends_on/postconditions).
-≤4 étapes; optional_question vide; postconditions = tokens courts
+(clés: summary, hypothesis, optional_question, final_criteria,
+objective_contract, steps, mandate_sketch; steps avec
+id/title/depends_on/postconditions).
+≤4 étapes; optional_question vide; postconditions/checks = tokens courts
 (file_exists:… / program_runs / stdout_exact:…).
 """.strip()
       result.recoveryProvider = invokeProjectRecovery(
@@ -2042,12 +2021,16 @@ mandate_sketch; steps avec id/title/depends_on/postconditions).
     return
 
   let mandateKey = "mandate_v1"
+  let resolved = resolveObjectiveContract(parsed.node, effectiveObj, cwd)
   var plan = PlanVersion(
     version: 1,
     summary: parsed.node{"summary"}.getStr,
     hypothesis: parsed.node{"hypothesis"}.getStr,
     raw: parsed.node,
-    steps: stepsFromPlanNode(parsed.node, mandateKey, cwd, req.objective)
+    steps: stepsFromPlanNode(
+      parsed.node, mandateKey, cwd, effectiveObj,
+      objectiveContract = resolved.contract,
+      allowProseHeuristics = resolved.usedFallback)
   )
   if plan.steps.len == 0:
     result.ok = false
@@ -2059,15 +2042,13 @@ mandate_sketch; steps avec id/title/depends_on/postconditions).
   doc.planVersions = @[plan]
   doc.currentPlanVersion = 1
   doc.steps = plan.steps
+  doc.objectiveContract = resolved.contract
+  doc.mandatoryCheckIds = resolved.contract.checks
   var mandate = parsed.node{"mandate_sketch"}.copy()
   mandate["plan_version"] = %1
   mandate["agents_md_excerpt"] = %ctx.agentsMd
   mandate["source_ids"] = %ctx.sourceIds
-  let fc1 = planFinalCriteria(parsed.node)
-  if fc1.len > 0:
-    var arr = newJArray()
-    for c in fc1: arr.add(%c)
-    mandate["final_criteria"] = arr
+  mandate = attachObjectiveContractToMandate(mandate, resolved.contract)
   doc.mandates = newJObject()
   doc.mandates[mandateKey] = mandate
   recordUsage(doc, "planner", result.provider)
@@ -2090,6 +2071,14 @@ mandate_sketch; steps avec id/title/depends_on/postconditions).
       result.message = "project is aborted: " & doc.abortReason
       result.doc = doc
       return
+  if resolved.usedFallback:
+    emitProjectEvent(store, doc.projectId, "objective_contract_fallback", %*{
+      "plan_version": 1,
+      "reason": resolved.reason,
+      "goal": resolved.contract.goal,
+      "checks": resolved.contract.checks,
+      "toolchain": resolved.contract.toolchain
+    })
   let askExpVer = if req.expectPlanVersion: req.expectedPlanVersion else: -1
   try:
     commitProjectDoc(store, doc, askKey, askAcq.lease, expectedPlanVersion = askExpVer,
@@ -2098,7 +2087,8 @@ mandate_sketch; steps avec id/title/depends_on/postconditions).
         "summary": plan.summary,
         "steps": plan.steps.len,
         "route": result.provider.route,
-        "model": result.provider.model
+        "model": result.provider.model,
+        "objective_contract_fallback": resolved.usedFallback
       })
     askOutcome = aoSucceeded
   except FactoryError as e:
@@ -2128,6 +2118,8 @@ mandate_sketch; steps avec id/title/depends_on/postconditions).
   result.report = reportBase("ask", doc)
   result.report["provider"] = providerToJson(result.provider)
   result.report["artifacts"] = %*{"plan": planPath, "mandate": manPath}
+  result.report["objective_contract"] = objectiveContractToJson(resolved.contract)
+  result.report["objective_contract_fallback"] = %resolved.usedFallback
   result.report["provider_calls_this_command"] = %result.providerCallsThisCommand
   result.report["api_calls_this_command"] = %result.apiCallsThisCommand
   if result.untested.len > 0:
@@ -2386,12 +2378,16 @@ mandate_sketch, change_notes; steps avec id/title/depends_on/postconditions).
 
     let newVersion = doc.currentPlanVersion + 1
     let mandateKey = "mandate_v" & $newVersion
+    let resolvedRev = resolveObjectiveContract(planNode, doc.objective, doc.cwd)
     var plan = PlanVersion(
       version: newVersion,
       summary: planNode{"summary"}.getStr,
       hypothesis: planNode{"hypothesis"}.getStr,
       raw: planNode,
-      steps: stepsFromPlanNode(planNode, mandateKey, doc.cwd, doc.objective)
+      steps: stepsFromPlanNode(
+        planNode, mandateKey, doc.cwd, doc.objective,
+        objectiveContract = resolvedRev.contract,
+        allowProseHeuristics = resolvedRev.usedFallback)
     )
     if plan.steps.len == 0:
       result.ok = false
@@ -2481,11 +2477,9 @@ mandate_sketch, change_notes; steps avec id/title/depends_on/postconditions).
     mandate["refinement"] = %refinement
     if implementerReason.len > 0:
       mandate["implementer_revise_reason"] = %implementerReason
-    let fcR = planFinalCriteria(planNode)
-    if fcR.len > 0:
-      var arr = newJArray()
-      for c in fcR: arr.add(%c)
-      mandate["final_criteria"] = arr
+    mandate = attachObjectiveContractToMandate(mandate, resolvedRev.contract)
+    doc.objectiveContract = resolvedRev.contract
+    doc.mandatoryCheckIds = resolvedRev.contract.checks
     if doc.mandates.isNil: doc.mandates = newJObject()
     doc.mandates[mandateKey] = mandate
     recordUsage(doc, "reviser", result.provider)
@@ -2512,6 +2506,14 @@ mandate_sketch, change_notes; steps avec id/title/depends_on/postconditions).
         result.doc = doc
         return
 
+    if resolvedRev.usedFallback:
+      emitProjectEvent(store, doc.projectId, "objective_contract_fallback", %*{
+        "plan_version": newVersion,
+        "reason": resolvedRev.reason,
+        "goal": resolvedRev.contract.goal,
+        "checks": resolvedRev.contract.checks,
+        "toolchain": resolvedRev.contract.toolchain
+      })
     commitProjectDoc(store, doc, reviseKey, revAcq.lease,
       expectedPlanVersion = lockedPlanVersion,
       eventKind = "project.revise",
@@ -2522,7 +2524,8 @@ mandate_sketch, change_notes; steps avec id/title/depends_on/postconditions).
         "implementer_revise_reason": implementerReason,
         "route": result.provider.route,
         "proof_kept": keptProof,
-        "proof_dropped": droppedProof
+        "proof_dropped": droppedProof,
+        "objective_contract_fallback": resolvedRev.usedFallback
       })
     revOutcome = aoSucceeded
 
@@ -2536,6 +2539,8 @@ mandate_sketch, change_notes; steps avec id/title/depends_on/postconditions).
     result.report = reportBase("revise", doc)
     result.report["provider"] = providerToJson(result.provider)
     result.report["artifacts"] = %*{"plan": planPath, "mandate": manPath}
+    result.report["objective_contract"] = objectiveContractToJson(resolvedRev.contract)
+    result.report["objective_contract_fallback"] = %resolvedRev.usedFallback
     result.report["proof_kept"] = keptProof
     result.report["proof_dropped"] = droppedProof
     result.report["provider_calls_this_command"] = %result.providerCallsThisCommand
@@ -2874,7 +2879,11 @@ proc projectStep*(store: RunStore; req: ProjectRequest): ProjectReport =
     let stdoutConstraint = mandate{"stdout_constraint"}.getStr
     let ctx = buildImplementContext(
       sourceRoot, mandate, step.title, step.criteria, stdoutConstraint, doc = doc)
-    let stepExclusions = stepIntent.exclusions
+    var stepExclusions = stepIntent.exclusions
+    if hasObjectiveContract(doc.objectiveContract):
+      for p in doc.objectiveContract.excludedPaths:
+        if p notin stepExclusions:
+          stepExclusions.add(p)
     result.providerCallsThisCommand = 0
     result.apiCallsThisCommand = 0
     let historicalFirst = req.replayFirstPath.len > 0
@@ -3266,10 +3275,20 @@ proc projectStep*(store: RunStore; req: ProjectRequest): ProjectReport =
         stepIndex = i + 1
         break
     if stepTotal <= 0: stepTotal = 1
-    let stepCriteria = coerceExecutableCriteria(
+    let contractDriven = hasObjectiveContract(doc.objectiveContract)
+    let contractFinal =
+      if contractDriven and finalStep: doc.objectiveContract.checks else: @[]
+    let rawCriteria =
       if step.criteria.len > 0: step.criteria
-      else: inferStepCriteria(step, stepIndex, stepTotal, doc.cwd, doc.objective),
-      step, stepIndex, stepTotal, doc.cwd, doc.objective, @[])
+      elif contractFinal.len > 0: contractFinal
+      else: inferStepCriteria(
+        step, stepIndex, stepTotal, doc.cwd, doc.objective,
+        finalCriteria = contractFinal,
+        allowProseHeuristics = not contractDriven)
+    let stepCriteria = coerceExecutableCriteria(
+      rawCriteria, step, stepIndex, stepTotal, doc.cwd, doc.objective,
+      finalCriteria = contractFinal,
+      allowProseHeuristics = not contractDriven)
     result.verify = verifyStepCriteria(
       recipe, result.apply.worktree, doc.cwd, stepCriteria, finalStep = finalStep,
       runner = req.checkRunner, artifactStore = req.artifactStore,

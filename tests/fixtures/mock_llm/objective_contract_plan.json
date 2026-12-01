@@ -1,0 +1,51 @@
+{
+  "summary": "Livrer hello.py qui affiche exactement bonjour",
+  "hypothesis": "Script Python top-level autonome",
+  "optional_question": "",
+  "final_criteria": [
+    "file_exists:hello.py",
+    "program_runs",
+    "stdout_exact:bonjour"
+  ],
+  "objective_contract": {
+    "schema": "nimfactory.objective/0.1",
+    "goal": "Livrer hello.py qui affiche exactement bonjour",
+    "checks": [
+      "file_exists:hello.py",
+      "program_runs",
+      "stdout_exact:bonjour"
+    ],
+    "expected_files": [
+      "hello.py"
+    ],
+    "excluded_paths": [
+      "vendor",
+      "secrets/token.txt"
+    ],
+    "toolchain": "python"
+  },
+  "steps": [
+    {
+      "id": "create_hello",
+      "title": "Créer hello.py",
+      "depends_on": [],
+      "postconditions": [
+        "file_exists:hello.py",
+        "program_runs",
+        "stdout_exact:bonjour"
+      ]
+    }
+  ],
+  "mandate_sketch": {
+    "goal": "Livrer hello.py qui affiche exactement bonjour",
+    "constraints": [
+      "stdlib only"
+    ],
+    "exclusions": [
+      "vendor"
+    ],
+    "files_likely": [
+      "hello.py"
+    ]
+  }
+}

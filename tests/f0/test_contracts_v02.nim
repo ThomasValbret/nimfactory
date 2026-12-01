@@ -781,6 +781,48 @@ block m1ContractsV02AndPricing:
   expectFactoryErr(fecValidationFailed):
     discard taskIntentFromJsonStrict(readFixture("task_intent_bad_unknown.json"))
 
+  # ObjectiveContract (nimfactory.objective/0.1) roundtrip + negatives
+  let oc = objectiveContractFromJsonStrict(readFixture("objective_contract_ok.json"))
+  doAssert oc.schema == ObjectiveContractSchema
+  doAssert oc.goal.startsWith("Deliver a Python CLI")
+  doAssert oc.checks.len == 3
+  doAssert "file_exists:hello.py" in oc.checks
+  doAssert oc.expectedFiles == @["hello.py"]
+  doAssert "vendor" in oc.excludedPaths
+  doAssert oc.toolchain == "python"
+  doAssert objectiveContractFromJsonStrict($objectiveContractToJson(oc)) == oc
+  expectFactoryErr(fecValidationFailed):
+    discard objectiveContractFromJsonStrict(readFixture("objective_contract_bad_unknown.json"))
+  expectFactoryErr(fecValidationFailed):
+    discard objectiveContractFromJsonStrict(readFixture("objective_contract_bad_empty_checks.json"))
+  expectFactoryErr(fecSchemaMismatch):
+    discard objectiveContractFromJsonStrict("""{
+      "schema": "nimfactory.objective/0.2",
+      "goal": "x",
+      "checks": ["program_runs"],
+      "expected_files": [],
+      "excluded_paths": [],
+      "toolchain": "generic"
+    }""")
+  expectFactoryErr(fecValidationFailed):
+    discard objectiveContractFromJsonStrict("""{
+      "schema": "nimfactory.objective/0.1",
+      "goal": "x",
+      "checks": [" program_runs"],
+      "expected_files": [],
+      "excluded_paths": [],
+      "toolchain": "generic"
+    }""")
+  expectFactoryErr(fecValidationFailed):
+    discard objectiveContractFromJsonStrict("""{
+      "schema": "nimfactory.objective/0.1",
+      "goal": "x",
+      "checks": ["program_runs"],
+      "expected_files": ["../secret"],
+      "excluded_paths": [],
+      "toolchain": "generic"
+    }""")
+
   # RevisionProposal + ReflectionPolicy roundtrip + negative
   let rp = revisionProposalFromJsonStrict(readFixture("revision_proposal_ok.json"))
   doAssert $rp.revisionId == "rev-001"

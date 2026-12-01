@@ -1,0 +1,14 @@
+{
+  "schema": "nimfactory.objective/0.1",
+  "goal": "Deliver a Python CLI that prints exactly bonjour",
+  "checks": [
+    "file_exists:hello.py",
+    "program_runs"
+  ],
+  "expected_files": [
+    "hello.py"
+  ],
+  "excluded_paths": [],
+  "toolchain": "python",
+  "bogus_field": true
+}

@@ -77,6 +77,7 @@ type
     abortReason*: string
     finalTree*: string
     mandatoryCheckIds*: seq[string]
+    objectiveContract*: ObjectiveContract ## structured mission acceptance (plan-time)
     confirmations*: seq[ConfirmRecord]
     pendingConfirmations*: seq[JsonNode]
     revisePlanPending*: bool     ## implementer signaled a plan prerequisite
@@ -384,6 +385,8 @@ proc docToJson*(d: ProjectDoc): JsonNode =
     result["final_tree"] = %d.finalTree
   if d.mandatoryCheckIds.len > 0:
     result["mandatory_check_ids"] = %d.mandatoryCheckIds
+  if hasObjectiveContract(d.objectiveContract):
+    result["objective_contract"] = objectiveContractToJson(d.objectiveContract)
 
 proc docFromJson*(j: JsonNode): ProjectDoc =
   result.kind = j{"kind"}.getStr("project_mission")
@@ -410,6 +413,15 @@ proc docFromJson*(j: JsonNode): ProjectDoc =
     for item in mcNode:
       if item.kind == JString and item.getStr("").len > 0:
         result.mandatoryCheckIds.add(item.getStr())
+  result.objectiveContract = ObjectiveContract()
+  let ocNode = j{"objective_contract"}
+  if ocNode != nil and ocNode.kind == JObject:
+    try:
+      result.objectiveContract = objectiveContractFromJson(ocNode)
+      if result.mandatoryCheckIds.len == 0:
+        result.mandatoryCheckIds = result.objectiveContract.checks
+    except CatchableError:
+      result.objectiveContract = ObjectiveContract()
   result.confirmations = @[]
   let confsNode = j{"confirmations"}
   if confsNode != nil and confsNode.kind == JArray:
