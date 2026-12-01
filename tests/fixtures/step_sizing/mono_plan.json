@@ -1,0 +1,29 @@
+{
+  "summary": "Une étape mono-fichier dans le budget.",
+  "hypothesis": "",
+  "optional_question": "",
+  "final_criteria": ["file_exists:hello.py"],
+  "objective_contract": {
+    "schema": "nimfactory.objective/0.1",
+    "goal": "hello",
+    "checks": ["file_exists:hello.py"],
+    "expected_files": ["hello.py"],
+    "excluded_paths": [],
+    "toolchain": "python"
+  },
+  "steps": [
+    {
+      "id": "add_hello",
+      "title": "Créer hello.py",
+      "depends_on": [],
+      "postconditions": ["file_exists:hello.py"],
+      "target_files": ["hello.py"]
+    }
+  ],
+  "mandate_sketch": {
+    "goal": "hello",
+    "constraints": [],
+    "exclusions": [],
+    "files_likely": ["hello.py"]
+  }
+}

@@ -28,9 +28,10 @@ const
 Tu es le planificateur NimFactory pour un petit projet logiciel.
 Lis les consignes locales (AGENTS.md), la recette (recipe.json) et les
 sources/RepoMap fournis sous budget. Propose un plan d'étapes bornées.
-Chaque étape peut créer ou modifier un ou plusieurs fichiers cohérents selon
-son TaskIntent. Un dépôt vide peut recevoir ses premiers fichiers ; un dépôt
-existant peut être dans un autre langage.
+Budget de sortie: une étape = idéalement UN fichier cible (ChangeSet mono-fichier).
+Si plusieurs fichiers sont nécessaires, découpe en étapes chaînées (depends_on),
+jamais un ChangeSet multi-fichiers massif. Un dépôt vide peut recevoir ses
+premiers fichiers ; un dépôt existant peut être dans un autre langage.
 Distingue clairement:
   - final_criteria: critères d'acceptation du livrable final,
   - postconditions: ce que chaque étape doit laisser vrai (tokens exécutables
@@ -74,8 +75,9 @@ Ne code pas. Réponds UNIQUEMENT en JSON avec les clés:
   change_notes (string: ce qui change dans le traitement du blocage),
   invalidates (string[], optionnel: étapes done à ré-exécuter).
 Les checks restent des tokens exécutables (pas de prose). Si le motif est
-une troncature / absence d'entrée top-level depuis un dépôt vide, impose
-une première étape mono-fichier (script racine) avant package ou tests.
+une troncature / step_exceeds_output_budget / absence d'entrée top-level
+depuis un dépôt vide, impose des étapes mono-fichier chaînées (script racine
+d'abord) avant package ou tests — jamais re-émettre un ChangeSet multi-fichiers.
 Garde program_runs / stdout_exact pour la dernière étape seulement.
 """.strip()
 

@@ -2,7 +2,7 @@
 ## P2: delegates live LLM calls through BrokerPort (never imports external SDK).
 
 import std/[os, json, strutils, tables, uri]
-import nimfactory/contracts/[ports, pricing]
+import nimfactory/contracts/[ports, pricing, output_budget]
 import ./context
 
 type
@@ -322,14 +322,29 @@ proc fromBrokerResponse(r: BrokerResponse): ProviderCallResult =
     costNote: r.costNote
   )
 
+proc budgetRoleFor*(role: string): string =
+  ## Map RoleBinding / pipeline role hints onto Lot C output-budget roles.
+  case role.strip().toLowerAscii()
+  of "planner", "ask": "planner"
+  of "reviser", "revise": "reviser"
+  else: "implementer"
+
+proc withEffectiveOutputBudget*(binding: ModelBinding; role = "implementer"): ModelBinding =
+  ## Attach Lot C effective maxTokens when the caller left it unset.
+  result = binding
+  if result.maxTokens <= 0:
+    result.maxTokens = providerMaxOutputTokens(result.provider, budgetRoleFor(role))
+
 proc callPlannedApi*(ctx: MissionContext; broker: BrokerPort = nil;
                      role = ""; bindingOverride = ModelBinding()): ProviderCallResult =
   ## Planned binding: optional role → RoleBinding; else NIMFACTORY_PROVIDER / key cascade.
   ## `bindingOverride` (non-empty provider) wins over role/global resolution.
-  let binding =
+  ## Lot C: always send an effective output budget (maxTokens) to the provider.
+  var binding =
     if bindingOverride.provider.strip().len > 0: bindingOverride
     elif role.strip().len > 0: resolveRoleBinding(role).binding
     else: resolvePlannedBinding()
+  binding = withEffectiveOutputBudget(binding, role)
   let prov = binding.provider
   let isLocal = prov in ["ollama", "lmstudio", "llamacpp"]
   result.route = if isLocal: "local" else: "api"
@@ -401,13 +416,14 @@ proc callLocalMicroPatch*(ctx: MissionContext;
     result.message = "no BrokerPort registered for local model call"
     return
   let url = if baseUrl.len > 0: baseUrl else: nonEmptyEnv("OLLAMA_HOST", "http://localhost:11434")
+  var binding = withEffectiveOutputBudget(ModelBinding(
+    provider: "ollama",
+    model: model,
+    baseUrl: url,
+    temperature: 0.1
+  ), "implementer")
   let req = BrokerRequest(
-    binding: ModelBinding(
-      provider: "ollama",
-      model: model,
-      baseUrl: url,
-      temperature: 0.1
-    ),
+    binding: binding,
     systemPrompt: ctx.systemPrompt,
     userPrompt: ctx.userPrompt
   )

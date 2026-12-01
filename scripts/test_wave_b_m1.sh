@@ -36,6 +36,7 @@ TESTS=(
   tests/project/test_witnesses_t1_t2_t3.nim
   tests/project/test_truncation_noop_recovery.nim
   tests/project/test_supervisor.nim
+  tests/project/test_step_sizing.nim
 )
 
 ok=0

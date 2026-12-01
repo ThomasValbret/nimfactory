@@ -11,12 +11,14 @@ import ./verify
 import ./tree_id
 import ./reflection
 import ./supervisor
+import ./step_sizing
 export extractQuotedExactStdout, extractToolScriptHint
 export SupervisorVerdict, SupervisorKind, ReflectionTaxonomy,
        superviseAfterStep, superviseBeforeFailure, superviseBeforeClosure,
        classifyReflectionTaxonomy, relayTruncatedOutput, objectiveChecksFor,
        SupervisorObjectiveMetEvent, SupervisorNeedsReflectionEvent,
        SupervisorDiagnosticEvent
+export step_sizing
 
 type
   ProjectCommand* = enum
@@ -160,7 +162,7 @@ proc callPlannedWithLedger(req: ProjectRequest; roleHint, systemPrompt, userProm
     userPrompt: userPrompt,
     ok: true
   )
-  ## roleHint drives RoleBinding (env par rôle → global → défauts).
+  ## roleHint drives RoleBinding (env par rôle → global → défauts) + Lot C budget.
   let callRole = roleHint.strip()
   if req.budgetLedger.isNil:
     return callPlannedApi(ctx, role = callRole)
@@ -2453,6 +2455,11 @@ id/title/depends_on/postconditions).
   mandate = attachObjectiveContractToMandate(mandate, resolved.contract)
   doc.mandates = newJObject()
   doc.mandates[mandateKey] = mandate
+  # Lot C: bound steps that exceed the effective output budget (mono-file split).
+  let askBound = applyBoundPlanToDoc(
+    doc, mandateKey,
+    provider = result.provider.providerKind,
+    model = result.provider.model)
   recordUsage(doc, "planner", result.provider, taskId = "ask_plan")
   doc.nextAction = "revise_or_step"
   doc.lastVerdict = "plan_v1"
@@ -2481,16 +2488,21 @@ id/title/depends_on/postconditions).
       "checks": resolved.contract.checks,
       "toolchain": resolved.contract.toolchain
     })
+  if askBound.changed:
+    for sp in askBound.splits:
+      emitProjectEvent(store, doc.projectId, StepSizingBoundEvent, splitPayload(sp))
   let askExpVer = if req.expectPlanVersion: req.expectedPlanVersion else: -1
   try:
     commitProjectDoc(store, doc, askKey, askAcq.lease, expectedPlanVersion = askExpVer,
       eventKind = "project.ask", eventPayload = %*{
         "plan_version": 1,
         "summary": plan.summary,
-        "steps": plan.steps.len,
+        "steps": doc.steps.len,
         "route": result.provider.route,
         "model": result.provider.model,
-        "objective_contract_fallback": resolved.usedFallback
+        "objective_contract_fallback": resolved.usedFallback,
+        "step_sizing_applied": askBound.changed,
+        "step_sizing_splits": askBound.splits.len
       })
     askOutcome = aoSucceeded
   except FactoryError as e:
@@ -2886,6 +2898,14 @@ mandate_sketch, change_notes; steps avec id/title/depends_on/postconditions).
     doc.mandatoryCheckIds = resolvedRev.contract.checks
     if doc.mandates.isNil: doc.mandates = newJObject()
     doc.mandates[mandateKey] = mandate
+    # Lot C: bound oversized steps after revise parse.
+    let revBound = applyBoundPlanToDoc(
+      doc, mandateKey,
+      provider = result.provider.providerKind,
+      model = result.provider.model)
+    if revBound.changed:
+      for sp in revBound.splits:
+        emitProjectEvent(store, doc.projectId, StepSizingBoundEvent, splitPayload(sp))
     recordUsage(doc, "reviser", result.provider, taskId = "revise")
     # Accepted revision clears implementer + exhausted-recovery blocks.
     doc.revisePlanPending = false
@@ -3390,13 +3410,30 @@ proc projectStep*(store: RunStore; req: ProjectRequest): ProjectReport =
                 "finished_at": now().utc.format("yyyy-MM-dd'T'HH:mm:ss'Z'")
               }
             }
-        # Truncation recovery already spent: force a plan revise so projectRun
-        # does not stop with a stuck next_action=step and no accepted progress.
-        # Lot B: relay truncated_output taxonomy into ReflectionLoop events.
+        # Truncation recovery already spent: Lot B taxonomy + Lot C bounded split.
+        var appliedLocalSplit = false
         if trunc or (result.recoveryAttempted and result.recoveryReason == "output_truncated"):
-          let truncSv = relayTruncatedOutput(doc, step.id, result.message)
+          let truncSv = relayTruncatedOutput(
+            doc, step.id, result.message,
+            provider = result.provider.providerKind,
+            model = result.provider.model)
           emitSupervisorReflection(store, doc, truncSv, step.id)
-        if result.recoveryAttempted and attemptStatus != "unknown":
+          let bound = applyBoundedTruncationRevision(
+            doc, step.id, result.message,
+            provider = result.provider.providerKind,
+            model = result.provider.model)
+          if bound.applyLocal:
+            appliedLocalSplit = true
+            emitProjectEvent(store, doc.projectId, BoundedTruncationReviseEvent,
+                             bound.payload)
+            for sp in bound.splits:
+              emitProjectEvent(store, doc.projectId, StepSizingBoundEvent,
+                               splitPayload(sp))
+            result.verdict = "plan_sized"
+            result.message = bound.reason
+            result.ok = true
+        if result.recoveryAttempted and attemptStatus != "unknown" and
+           not appliedLocalSplit:
           doc.recoveryExhausted = true
           doc.recoveryExhaustedStepId = step.id
           doc.recoveryExhaustedReason = result.message
@@ -3410,10 +3447,13 @@ proc projectStep*(store: RunStore; req: ProjectRequest): ProjectReport =
           doc.nextAction = "revise"
           doc.lastVerdict = "recovery_exhausted"
           result.verdict = "recovery_exhausted"
-        else:
+        elif not appliedLocalSplit:
           doc.nextAction = "step"
         commitProjectDoc(store, doc, stepKey, acq.lease, doc.currentPlanVersion)
-        leaseOutcome = if attemptStatus == "unknown": aoUnknown else: aoFailed
+        if appliedLocalSplit:
+          leaseOutcome = aoSucceeded
+        else:
+          leaseOutcome = if attemptStatus == "unknown": aoUnknown else: aoFailed
         result.doc = doc
         result.report = reportBase("step", doc)
         result.report["provider"] = providerToJson(result.provider)
@@ -3421,6 +3461,8 @@ proc projectStep*(store: RunStore; req: ProjectRequest): ProjectReport =
         result.report["recovery_triggered"] = %result.recoveryTriggered
         result.report["recovery_attempted"] = %result.recoveryAttempted
         result.report["recovery_reason"] = %result.recoveryReason
+        result.report["plan_sized"] = %appliedLocalSplit
+        result.report["step_sizing_code"] = %StepExceedsOutputBudgetCode
         if result.recoveryAttempted:
           result.report["recovery_provider"] = providerToJson(result.recoveryProvider)
         result.report["provider_calls_this_command"] = %result.providerCallsThisCommand

@@ -3,8 +3,8 @@
 ## SQLite, or HTTP imports — only contracts + project domain modules.
 
 import std/[json, os, strutils, sequtils]
-import ../contracts/[ids, planning, checks, ports]
-import ./[types, verify, recipe]
+import ../contracts/[ids, planning, checks, ports, output_budget]
+import ./[types, verify, recipe, step_sizing]
 
 const
   SupervisorObjectiveMetEvent* = "supervisor.objective_met"
@@ -416,14 +416,60 @@ proc superviseBeforeClosure*(
     result.payload = supervisorPayload(result)
 
 proc relayTruncatedOutput*(
-    doc: ProjectDoc; stepId: string; providerMessage: string): SupervisorVerdict =
-  ## Lot B relay: truncated_output → ReflectionLoop taxonomy (Lot C sizes steps).
-  result = emptySupervisorVerdict(
-    skNeedsReflection, rtTruncatedOutput,
-    taxonomyReviseHint(rtTruncatedOutput) & " on step " & stepId & ": " & providerMessage)
+    doc: ProjectDoc; stepId: string; providerMessage: string;
+    provider = ""; model = ""): SupervisorVerdict =
+  ## Lot B relay + Lot C bounded revision payload (mono-file split when possible).
+  let bound = boundedRevisionAfterTruncation(
+    doc, stepId, providerMessage, provider = provider, model = model)
+  let hint =
+    if bound.reason.len > 0: bound.reason
+    else: taxonomyReviseHint(rtTruncatedOutput) & " on step " & stepId &
+          ": " & providerMessage
+  result = emptySupervisorVerdict(skNeedsReflection, rtTruncatedOutput, hint)
   result.treeRef = doc.acceptedTreeRef
   result.objectiveChecks = objectiveChecksFor(doc)
   result.eventKind = SupervisorNeedsReflectionEvent
   result.payload = supervisorPayload(result)
   result.payload["step_id"] = %stepId
   result.payload["provider_message"] = %providerMessage
+  result.payload["code"] = %StepExceedsOutputBudgetCode
+  result.payload["bounded_revision"] = bound.payload
+  result.payload["apply_local_split"] = %bound.applyLocal
+  if bound.applyLocal:
+    result.payload["produced_step_ids"] = %bound.splits[0].producedStepIds
+
+proc applyBoundedTruncationRevision*(
+    doc: var ProjectDoc; stepId: string; providerMessage = "";
+    provider = ""; model = ""): TruncationBoundRevision =
+  ## Apply a deterministic mono-file plan split after truncated_output when files known.
+  result = boundedRevisionAfterTruncation(
+    doc, stepId, providerMessage, provider = provider, model = model)
+  if not result.applyLocal:
+    return
+  let newVersion = doc.currentPlanVersion + 1
+  var plan = PlanVersion(
+    version: newVersion,
+    summary: "bounded truncation revise: split oversized step " & stepId,
+    hypothesis: result.reason,
+    steps: result.steps,
+    raw: %*{
+      "summary": "bounded truncation revise",
+      "step_sizing_applied": true,
+      "bounded_from_truncation": true,
+      "source_step_id": stepId,
+      "steps": result.steps.mapIt(stepToJson(it))
+    }
+  )
+  doc.planVersions.add(plan)
+  doc.currentPlanVersion = newVersion
+  doc.steps = result.steps
+  # Truncation split clears recovery-exhausted sticky state into a sized plan.
+  doc.recoveryExhausted = false
+  doc.recoveryExhaustedStepId = ""
+  doc.recoveryExhaustedReason = ""
+  doc.revisePlanPending = false
+  doc.revisePlanReason = ""
+  doc.revisePlanStepId = ""
+  doc.revisePlanAtVersion = 0
+  doc.nextAction = "step"
+  doc.lastVerdict = "plan_v" & $newVersion & "_sized"
