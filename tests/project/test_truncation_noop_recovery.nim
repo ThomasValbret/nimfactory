@@ -249,6 +249,15 @@ block criteriaHintsFromObjective:
   doAssert "program_runs" notin entryGot, $entryGot
   echo "criteria_hints_from_objective: ok"
 
+block engineReadmeStubHelpers:
+  let st = ProjectStep(
+    id: "doc", title: "Rédaction README",
+    criteria: @["file_exists:README.md", "program_runs", "stdout_exact:4 3 1"])
+  doAssert stepWantsReadmeOnly(st)
+  let js = engineReadmeStubJson("doc", "outil pair_diff Python")
+  doAssert "README.md" in js and "pair_diff" in js
+  echo "engine_readme_stub_helpers: ok"
+
 block weakPreferredTargetIgnoredForProgramRuns:
   let dir = tmpPath("weak_pref")
   createDir(dir / "pair_diff")
