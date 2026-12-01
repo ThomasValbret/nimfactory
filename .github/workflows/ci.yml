@@ -128,6 +128,16 @@ jobs:
             -o:build/test_role_routing \
             tests/mission/test_role_routing.nim
 
+      - name: M8 Lot C step sizing vectors
+        env:
+          NIMFACTORY_DISABLE_KEYS_FILE: "1"
+        run: |
+          unset NIMFACTORY_E2E_REAL_API || true
+          nim c -r --hints:off --warnings:off --path:src \
+            --path:vendor/NimAgentLibrary/src --path:vendor/nimgraph/src \
+            -o:build/test_step_sizing \
+            tests/project/test_step_sizing.nim
+
       - name: M7 adapter bridges (lease + accounting)
         env:
           NIMFACTORY_DISABLE_KEYS_FILE: "1"

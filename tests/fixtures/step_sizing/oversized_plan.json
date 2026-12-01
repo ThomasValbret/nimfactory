@@ -1,0 +1,29 @@
+{
+  "summary": "Créer pair_diff multi-fichiers en une seule étape trop large.",
+  "hypothesis": "Un ChangeSet multi-fichiers dépasse le budget de sortie effectif.",
+  "optional_question": "",
+  "final_criteria": ["file_exists:pair_diff.py", "program_runs", "stdout_exact:4 3 1"],
+  "objective_contract": {
+    "schema": "nimfactory.objective/0.1",
+    "goal": "Outil pair_diff CLI",
+    "checks": ["file_exists:pair_diff.py", "program_runs", "stdout_exact:4 3 1"],
+    "expected_files": ["pair_diff.py", "pair_diff/__init__.py", "README.md"],
+    "excluded_paths": [],
+    "toolchain": "python"
+  },
+  "steps": [
+    {
+      "id": "implement_all",
+      "title": "Livrer pair_diff complet",
+      "depends_on": [],
+      "postconditions": ["file_exists:pair_diff.py"],
+      "target_files": ["pair_diff.py", "pair_diff/__init__.py", "README.md"]
+    }
+  ],
+  "mandate_sketch": {
+    "goal": "Outil pair_diff CLI",
+    "constraints": ["stdlib only", "mono-file preferred after sizing"],
+    "exclusions": [],
+    "files_likely": ["pair_diff.py", "pair_diff/__init__.py", "README.md"]
+  }
+}
