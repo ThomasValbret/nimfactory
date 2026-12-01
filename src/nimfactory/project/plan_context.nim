@@ -84,6 +84,8 @@ exécutable top-level nommé d'après l'outil (ex. pair_diff.py à la racine) �
 un seul fichier AUTONOME (stdlib) dans ce ChangeSet. N'importe pas un package
 ou module encore absent ; toute la logique utile peut vivre dans ce fichier.
 Package interne / tests / README viennent aux étapes suivantes.
+Pour un README.md: contenu court en Markdown simple, sans fences imbriqués
+dans le JSON (préfère backticks simples ou pas d'exemple multi-ligne).
 Si un prérequis hors mandat impose de revoir le plan, retourne:
   {"revise_plan": true, "decision": "<motif>"}.
 Sinon, retourne UNE seule proposition JSON (ChangeSetProposal):

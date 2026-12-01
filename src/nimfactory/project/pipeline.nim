@@ -2975,9 +2975,13 @@ proc projectStep*(store: RunStore; req: ProjectRequest): ProjectReport =
             if reason == "multi_proposal": "multi_proposal_refused"
             elif reason == "revise_plan": "revise_plan_needed"
             else: "apply_failed"
+          # Recovery was attempted but provider failed / returned unusable text:
+          # still mark exhausted so projectRun auto-revises instead of stalling.
           refuseNow(reason, verdict, result.apply.message,
             %*{"ok": false, "refuse_code": reason, "wrote": false,
-               "targets": diag.targets, "message": result.apply.message})
+               "targets": diag.targets, "message": result.apply.message,
+               "recovery_exhausted": result.recoveryAttempted,
+               "prior_refuse": reason})
           return
 
       let appliedProp = applyStepProposal(
