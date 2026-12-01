@@ -2,7 +2,7 @@
 
 Date : 2026-12-01  
 Branche : `cursor/m8-lotB-supervisor`  
-Base : `037d8e2` (main tip, Lot A mergé)  
+Base : `6965ce0` (main tip, Lot D mergé — rebase avant merge #21)  
 Pins : NimAgent `2c8972af` / nimgraph `ea802b77` (inchangés, `vendor/` porcelain vide)
 
 ## Objectif
@@ -26,6 +26,8 @@ Couvre le défaut Mission B (sur-livraison puis `apply_failed`/`identical`) et r
 
 - Aucune voie rapide : `objective_met` appelle `verifyStepCriteria` sur les checks du contrat.
 - Garde anti-contrat faible : on ne scelle pas si des critères d’étapes pending restent hors du contrat (évite un faux positif sur contrats synthétisés).
+- Garde dépendances : pas de scellage si une étape ouverte a des `depends_on` non satisfaites ; `blocked` / `unsafe_target` restent des refuses durs.
+- Clôture idle : pas de re-exécution superviseur sur tip accepté (évite binaires nim/go qui cassent la fraîcheur de preuve) — `tryMarkDone` reste le gate.
 - Après étape : event `supervisor.objective_met` possible ; scellage des pending reporté à `before_failure` / `before_closure` (préserve le vecteur noop M7).
 - Témoins T1/T2/T3 : **GREEN**.
 
@@ -48,10 +50,11 @@ Couvre le défaut Mission B (sur-livraison puis `apply_failed`/`identical`) et r
 | `tests/project/test_reflection_loop.nim` | **OK** |
 | `tests/project/test_objective_pipeline.nim` | **OK** |
 | `tests/project/test_witnesses_t1_t2_t3.nim` | **OK** (`WITNESSES_GREEN`) |
+| E2E replay post-rebase (`T2-FA1-004`, `T4-FA1-001`, `T4-FA1-002`, `T4-FA2-005`) | **PASS** (4/4) |
 
-Empreinte binaire (build local de réqualif) :
+Empreinte binaire (build local de réqualif post durcissement CI) :
 
-- `build/nimfactory_cli` : `b3b7eff39ced9a621c86388dce3ad14686f0b79b8d810bba1cf9a119436cc2d3`
+- `build/nimfactory_cli` : `e800886cfdf1310d8eeea210eec4e8a04cc379e5b77a096d457a31237d33e21a`
 
 ## Limites
 

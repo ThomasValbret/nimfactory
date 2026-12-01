@@ -955,7 +955,8 @@ proc deliveredTreeFreshness*(doc: ProjectDoc): tuple[
       " ≠ current files " & result.live
 
 proc tipStepCriteria(doc: ProjectDoc): seq[string] =
-  ## Prefer ObjectiveContract only after supervisor sealed objective_met on the tip.
+  ## Prefer ObjectiveContract after supervisor seal or when closure is verifying done.
+  ## Vacuous seals are blocked in supervisor.objectiveCoversPendingCriteria, not here.
   if doc.lastVerdict == "objective_met" or doc.nextAction in ["verify_done", "done"]:
     let objective = objectiveChecksFor(doc)
     if objective.len > 0:
@@ -1141,13 +1142,18 @@ proc applySupervisorObjectiveMet*(
 proc emitSupervisorReflection*(
     store: RunStore; doc: var ProjectDoc; sv: SupervisorVerdict; stepId = "") =
   ## Relay taxonomy toward ReflectionLoop (no done shortcut).
+  ## Only truncated / recovery / identical-noop-unproven mutate revisePlanPending.
   if sv.eventKind.len == 0:
     return
   var body = supervisorPayload(sv)
   if stepId.len > 0:
     body["step_id"] = %stepId
   emitProjectEvent(store, doc.projectId, sv.eventKind, body)
-  if sv.kind == skNeedsReflection and sv.taxonomy != rtNone:
+  let mayRevise = sv.kind == skNeedsReflection and
+                  sv.taxonomy in {rtTruncatedOutput, rtRecoveryExhausted,
+                                  rtIdenticalNoopUnproven, rtReviseEquivalent,
+                                  rtReflectionExhausted}
+  if mayRevise:
     let hint = taxonomyReviseHint(sv.taxonomy)
     if hint.len > 0:
       doc.revisePlanPending = true
@@ -4676,6 +4682,7 @@ proc projectRun*(store: RunStore; req: ProjectRequest): ProjectReport =
           result.doc = stubbed.doc
           continue
       # Last chance before run-level blocked: supervisor on accepted tree.
+      # Dependency blocks stay blocked — never rewrite to objective_met.
       let failTree =
         if stepped.doc.acceptedTreeRef.len > 0: stepped.doc.acceptedTreeRef
         else: stepped.doc.cwd
@@ -4688,7 +4695,7 @@ proc projectRun*(store: RunStore; req: ProjectRequest): ProjectReport =
         recoveryExhausted = stepped.doc.recoveryExhausted,
         truncated = isProviderOutputTruncated(stepped.provider),
         runner = req.checkRunner, artifactStore = req.artifactStore)
-      if svRun.kind == skObjectiveMet:
+      if svRun.kind == skObjectiveMet and stepped.verdict != "blocked":
         applySupervisorObjectiveMet(
           result, result.doc, store, reqMut, svRun.treeRef,
           if result.doc.acceptedTreeHash.len > 0: result.doc.acceptedTreeHash
