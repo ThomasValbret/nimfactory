@@ -98,6 +98,20 @@ jobs:
           unset NIMFACTORY_E2E_REAL_API || true
           bash scripts/test_wave_b_m1.sh
 
+      - name: M7 adapter bridges (lease + accounting)
+        env:
+          NIMFACTORY_DISABLE_KEYS_FILE: "1"
+        run: |
+          nim c -r --hints:off --warnings:off --path:src \
+            --path:vendor/NimAgentLibrary/src --path:vendor/nimgraph/src \
+            -o:build/test_accounting_bridge tests/adapters/test_accounting_bridge.nim
+          nim c -r --hints:off --warnings:off --path:src \
+            --path:vendor/NimAgentLibrary/src --path:vendor/nimgraph/src \
+            -o:build/test_lease_bridge tests/adapters/test_lease_bridge.nim
+          nim c -r --hints:off --warnings:off --path:src \
+            --path:vendor/NimAgentLibrary/src --path:vendor/nimgraph/src \
+            -o:build/test_nimgraph_executor_adapter tests/f5/test_nimgraph_executor_adapter.nim
+
       - name: Build CLI / Studio / E2E binaries
         run: |
           nim c -d:release -d:ssl --hints:off --warnings:off \

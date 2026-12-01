@@ -1,15 +1,17 @@
 ## ExecutorPort adapter backed by vendor/nimgraph pure core DAG/runtime.
-## Imports ONLY std/*, nimfactory/contracts/*, and core/{ids,types,graph,validate,runtime}
-## (NEVER nimgraph/{llm,tools,store}).
+## Imports ONLY std/*, nimfactory/contracts/*, adapters/nimgraph bridges, and
+## core/{ids,types,graph,validate,runtime} (NEVER nimgraph/{llm,tools,store}).
 
 import std/[json, options, tables, algorithm, strutils]
 import ../../contracts/[ports, errors, result]
 import core/[ids, types, graph, validate, runtime]
+import ./[lease_bridge, accounting_bridge]
 
 export NodeRegistry, NodeRegistryEntry, NodeRunner, NodeContext, NodeOutcome
 export NodeId, ChannelId, SlotId, EdgeId, RunId
 export GraphDef, NodeDef, EdgeDef, ChannelDef, SlotDecl, Delta, Envelope
 export RunResult, RunStatus, RuntimeError, ValidationResult
+export LeaseStore, AccountingSink, defaultGraphLeaseStore, budgetLedgerAsAccountingSink
 
 type
   NimgraphExecutorAdapter* = ref object of ExecutorPort
@@ -17,17 +19,32 @@ type
     strictErrorPaths*: bool
     concurrent*: bool
     maxWorkers*: int
+    leaseStore*: Option[LeaseStore]
+    leaseTtlMs*: int64
+    accountingSink*: Option[AccountingSink]
+    accountingLedger*: BudgetLedger
+    accountingCeilingMicroUsd*: int64
 
 proc newNimgraphExecutorAdapter*(
     registry: NodeRegistry = @[];
     strictErrorPaths = false;
     concurrent = false;
-    maxWorkers = 4): NimgraphExecutorAdapter =
+    maxWorkers = 4;
+    leaseStore: Option[LeaseStore] = none(LeaseStore);
+    leaseTtlMs: int64 = 0;
+    accountingSink: Option[AccountingSink] = none(AccountingSink);
+    accountingLedger: BudgetLedger = nil;
+    accountingCeilingMicroUsd: int64 = 1_000_000'i64): NimgraphExecutorAdapter =
   NimgraphExecutorAdapter(
     registry: registry,
     strictErrorPaths: strictErrorPaths,
     concurrent: concurrent,
-    maxWorkers: maxWorkers
+    maxWorkers: maxWorkers,
+    leaseStore: leaseStore,
+    leaseTtlMs: leaseTtlMs,
+    accountingSink: accountingSink,
+    accountingLedger: accountingLedger,
+    accountingCeilingMicroUsd: accountingCeilingMicroUsd
   )
 
 proc buildInitialValues(g: GraphDef; inputs: JsonNode): seq[tuple[slotId: SlotId, value: JsonNode]] =
@@ -65,12 +82,22 @@ method runGraph*(
   let exec =
     if e.concurrent: concurrentExecutor(e.maxWorkers)
     else: sequentialExecutor()
+  let leaseCfg = withGraphLease(e.leaseStore, e.leaseTtlMs)
+  let sink =
+    if e.accountingSink.isSome: e.accountingSink
+    elif not e.accountingLedger.isNil:
+      some(budgetLedgerAsAccountingSink(e.accountingLedger, e.accountingCeilingMicroUsd))
+    else:
+      none(AccountingSink)
   let cfg = RunConfig(
     runId: RunId(if runId.strip().len > 0: runId.strip() else: "run-1"),
     executor: exec,
     channelRouter: some(directControlRouter()),
     initialValues: buildInitialValues(g, inputs),
-    strictErrorPaths: e.strictErrorPaths
+    strictErrorPaths: e.strictErrorPaths,
+    leaseStore: leaseCfg.store,
+    leaseTtlMs: leaseCfg.ttlMs,
+    accountingSink: sink
   )
   let runRes = runtime.runGraph(g, e.registry, cfg)
   let errNode =

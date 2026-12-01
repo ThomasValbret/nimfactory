@@ -66,7 +66,7 @@ Tout test payant (fournisseur réel) exige une enveloppe explicite accordée par
 - Interdiction stricte pour un worker de supprimer ou assouplir une assertion de test existante ; @verifier doit inspecter les diffs de tests en premier.
 ## État courant (section à maintenir à jour à chaque phase)
 
-Mandat M7 en cours (base M6 `84249cd`, tip main `92771db`) : pins figés `NimAgentLibrary=2c8972af2daab88616e9e2a824a171e227248229` (tag `v0.3.0`) et `nimgraph=ea802b771f04369fd9227ddc15984e25f15f5a81` (tag `v0.2.2`), lecture seule stricte sous `vendor/`.
-- `DefaultGeminiModel` = `gemini-3.8-flash` (aligné sur la clé hôte / appels live `generativelanguage.googleapis.com/v1beta`) ; les tests hors ligne nomment explicitement un modèle quand ils ciblent une ligne du tableau de prix, sans dépendre du défaut.
-- Capacités M0–M6 conservées (contrats purs, Ports/Adapters, `done` transactionnel, témoins T1/T2/T3, Studio projection pure, suite E2E 100 cas). Reçu M6 : [M6_FINAL_DELIVERY.md](docs/deliveries/M6_FINAL_DELIVERY.md) ; reçus M7 sous `docs/deliveries/M7_*.md`.
-- Limite connue : `E2E-T1-FA3-006` peut rester `SKIP_BROWSER_MISSING` si le navigateur headless est absent de l'hôte.
+Mandat M7 : pins figés `NimAgentLibrary=2c8972af2daab88616e9e2a824a171e227248229` (tag `v0.3.0`) et `nimgraph=ea802b771f04369fd9227ddc15984e25f15f5a81` (tag `v0.2.2`), lecture seule stricte sous `vendor/`.
+- Lot 1 livré (`docs/deliveries/M7_LOT1_PIN_HYGIENE.md`) ; `DefaultGeminiModel` = `gemini-3.8-flash`.
+- Lot 2 déduplication : `nf_leases` conservé pour étapes projet (heartbeat + txn) ; `LeaseStore` nimgraph pour DAG ; `BudgetLedger` injecté comme `AccountingSink` ; frontières de reprise consignées — décisions `docs/decisions/2026-12-01-m7-*.md`, reçu `docs/deliveries/M7_LOT2_DEDUP.md`.
+- Capacités M0–M6 conservées. Limite connue : `E2E-T1-FA3-006` peut rester `SKIP_BROWSER_MISSING` si le navigateur headless est absent.
