@@ -1,0 +1,5 @@
+source_sha=4b873fbe0ec8c48d85911483967f860e48cce960
+engine_merge_sha=75cd2fcc40ca5a481592d5139151326189d587b8
+built_at=2026-12-01T12:26:37+00:00
+nim=Nim Compiler Version 2.4.2 [Linux: amd64]
+note=gel fingerprints unchanged vs kit freeze; rebuilt on transfer VM because /tmp/m7_transfer was absent
