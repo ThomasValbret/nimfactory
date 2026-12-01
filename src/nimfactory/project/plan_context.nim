@@ -45,7 +45,9 @@ Ne code pas. Réponds UNIQUEMENT en JSON avec les clés:
   mandate_sketch (object: {goal, constraints: string[], exclusions: string[],
                            files_likely: string[]}).
 Une étape fonctionnelle peut toucher plusieurs fichiers ; n'impose pas
-une étape = un fichier.
+une étape = un fichier. Pour un outil CLI depuis un dépôt vide, prévois un
+point d'entrée exécutable top-level (script à la racine ou sous src/), pas
+seulement un package interne.
 """.strip()
 
   ReviseSystemPrompt* = """
@@ -73,7 +75,9 @@ doit laisser un arbre candidat cohérent (empreinte SHA-256 sur l'arbre entier).
 Économie de sortie: préfère un ChangeSet petit et complet (idéalement 1 fichier,
 ou quelques ops patch/edits courts). Évite de réémettre plusieurs fichiers
 entiers dans un seul JSON ; le reste peut attendre l'étape suivante. Préfère
-patch/edits localisés à replace de gros fichiers.
+patch/edits localisés à replace de gros fichiers. Si le livrable est un outil
+CLI depuis un dépôt vide, assure un script exécutable top-level (racine ou src/)
+dès qu'une étape doit faire tourner le programme.
 Si un prérequis hors mandat impose de revoir le plan, retourne:
   {"revise_plan": true, "decision": "<motif>"}.
 Sinon, retourne UNE seule proposition JSON (ChangeSetProposal):

@@ -472,18 +472,28 @@ proc verifyGenericProgram*(
     if prefer.len > 0:
       let hit = resolvePathInTree(worktree, prefer)
       if hit.len > 0: return hit
-    for name in ["hello.py", "main.py", "app.py", "salut.py",
-                 "hello.nim", "main.nim", "app.nim",
-                 "src/main.py", "src/app.nim", "src/index.mjs", "main.go", "src/main.c"]:
+    for name in ["hello.py", "main.py", "app.py", "salut.py", "pair_diff.py",
+                 "cli.py", "hello.nim", "main.nim", "app.nim",
+                 "src/main.py", "src/pair_diff.py", "src/app.nim", "src/index.mjs",
+                 "src/cli.py", "main.go", "src/main.c"]:
       let hit = resolvePathInTree(worktree, name)
       if hit.len > 0: return hit
+    # Prefer shallow runnable scripts; skip package __init__ and tests.
+    var fallback = ""
     for path in walkDirRec(worktree):
       let rel = relativePath(path, worktree).replace('\\', '/')
-      if fileExists(path) and not pathSkipped(rel):
-        let ext = splitFile(path).ext.toLowerAscii
-        if ext in [".py", ".nim", ".mjs", ".js", ".go", ".c"]:
-          return rel
-    ""
+      if not fileExists(path) or pathSkipped(rel): continue
+      let base = splitFile(path).name.toLowerAscii
+      let ext = splitFile(path).ext.toLowerAscii
+      if ext notin [".py", ".nim", ".mjs", ".js", ".go", ".c"]: continue
+      if base in ["__init__", "conftest"] or rel.contains("/tests/") or
+         rel.startsWith("tests/"):
+        continue
+      if base in ["cli", "main", "app", "run"] or '/' notin rel:
+        return rel
+      if fallback.len == 0:
+        fallback = rel
+    fallback
 
   var boundTarget = expectedPath.replace('\\', '/')
   var fileCritName = "file_exists"

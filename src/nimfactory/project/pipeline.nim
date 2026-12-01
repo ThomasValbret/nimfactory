@@ -2016,17 +2016,58 @@ proc projectRevise*(store: RunStore; req: ProjectRequest): ProjectReport =
     if not store.heartbeat(reviseKey, revAcq.lease, revTtlMs):
       commitProjectDoc(store, doc, reviseKey, revAcq.lease, expectedPlanVersion = lockedPlanVersion)
       return
+    var reviseRaw = result.provider.rawText
     if not result.provider.ok:
       recordUsage(doc, "reviser", result.provider)
-      result.ok = false
-      result.verdict = if not result.provider.available: "api_unavailable" else: "model_failed"
-      result.message = result.provider.message
-      result.doc = doc
-      revOutcome = aoFailed
-      commitProjectDoc(store, doc, reviseKey, revAcq.lease, expectedPlanVersion = lockedPlanVersion)
-      return
+      var truncRecovered = false
+      if isProviderOutputTruncated(result.provider) and result.provider.available and
+         canProjectRecovery(req) and store.heartbeat(reviseKey, revAcq.lease, revTtlMs):
+        ## One lean truncation recovery for revise JSON (same motif as implementer).
+        result.recoveryTriggered = true
+        result.recoveryReason = "output_truncated"
+        let rctx = buildTruncationRecoveryContext(
+          doc.cwd,
+          %*{
+            "goal": doc.objective,
+            "mode": "revise_plan",
+            "prior_plan": priorJson
+          },
+          "révision de plan",
+          result.provider.rawText)
+        # Override system prompt: revise needs plan JSON, not ChangeSet.
+        let reviseTruncSystem = """
+Tu reprends une révision de plan tronquée (output_truncated).
+Ne re-raisonne pas longuement. Produis UNIQUEMENT le JSON de plan révisé
+(clés: summary, hypothesis, optional_question, final_criteria, steps,
+mandate_sketch, change_notes; steps avec id/title/depends_on/postconditions).
+""".strip()
+        result.recoveryProvider = invokeProjectRecovery(
+          req, reviseTruncSystem, rctx.userPrompt)
+        result.recoveryAttempted = true
+        inc result.providerCallsThisCommand
+        if result.recoveryProvider.route == "api" or req.route == "api":
+          inc result.apiCallsThisCommand
+          recordUsage(doc, "reviser_truncation_recovery", result.recoveryProvider)
+        if result.recoveryProvider.ok and result.recoveryProvider.rawText.strip().len > 0:
+          reviseRaw = result.recoveryProvider.rawText
+          truncRecovered = true
+      if not truncRecovered:
+        result.ok = false
+        result.verdict = if not result.provider.available: "api_unavailable" else: "model_failed"
+        result.message = result.provider.message
+        result.doc = doc
+        revOutcome = aoFailed
+        commitProjectDoc(store, doc, reviseKey, revAcq.lease, expectedPlanVersion = lockedPlanVersion)
+        result.report = reportBase("revise", doc)
+        result.report["provider"] = providerToJson(result.provider)
+        result.report["recovery_triggered"] = %result.recoveryTriggered
+        result.report["recovery_attempted"] = %result.recoveryAttempted
+        result.report["recovery_reason"] = %result.recoveryReason
+        if result.recoveryAttempted:
+          result.report["recovery_provider"] = providerToJson(result.recoveryProvider)
+        return
 
-    let parsedRev = parseRevisionInput(result.provider.rawText, doc)
+    let parsedRev = parseRevisionInput(reviseRaw, doc)
     if not parsedRev.ok:
       result.ok = false
       result.verdict = "parse_failed"
