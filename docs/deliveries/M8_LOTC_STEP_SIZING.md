@@ -2,7 +2,7 @@
 
 Date : 2026-12-01  
 Branche : `cursor/m8-lotC-step-sizing`  
-Base : `97f2c34` (main tip, Lot B + reçu live #22)  
+Base : `e4e9065` (main tip, Lot E role routing mergé — rebase post-CI)  
 Pins : NimAgent `2c8972af` / nimgraph `ea802b77` (inchangés, `vendor/` porcelain vide)
 
 ## Objectif
@@ -63,7 +63,17 @@ Estimation plan : `400 + N×2500` jetons ; 2 fichiers restent sous budget, 3+ d�
 
 Empreinte binaire (build local de réqualif) :
 
-- `build/nimfactory_cli` : `04d8af81e5a2ee4ea8930fbb927f6ab45ef70228e723a4502c5349217cba33fc`
+- `build/nimfactory_cli` : `161ef1900e0e565bc897b429b2c18b6361582c06d879d38f1b14be452c84fc7a`
+
+## Correctif CI (rebase Lot E)
+
+`E2E-T4-FA1-002` échouait : fixtures Go/Node listaient 3 `files_likely` → scission
+plan-time, mock implementer mono-réponse incompatible. Aligné sur 2 fichiers
+cibles (modules seed déjà présents hors `files_likely`). Requalif locale :
+`build/run_e2e --id E2E-T4-FA1-002 --strict-binaries` → **PASS**.
+
+Fusion RoleBinding (Lot E) : `callPlannedApi(role=, bindingOverride=)` conserve
+la résolution par rôle ; `withEffectiveOutputBudget` s’applique ensuite.
 
 ## Limites
 

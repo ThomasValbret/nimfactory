@@ -19,7 +19,7 @@
         "mandate_sketch": {
           "goal": "Deliver tested Go CLI doubling sum tool",
           "constraints": ["Zero third-party dependencies"],
-          "files_likely": ["go.mod", "main.go", "main_test.go"]
+          "files_likely": ["main.go", "main_test.go"]
         }
       }
     },

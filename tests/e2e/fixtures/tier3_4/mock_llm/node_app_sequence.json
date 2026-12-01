@@ -19,7 +19,7 @@
         "mandate_sketch": {
           "goal": "Deliver tested Node.js ESM slugify CLI",
           "constraints": ["Zero third-party dependencies"],
-          "files_likely": ["package.json", "src/index.mjs", "tests/index.test.mjs"]
+          "files_likely": ["src/index.mjs", "tests/index.test.mjs"]
         }
       }
     },
