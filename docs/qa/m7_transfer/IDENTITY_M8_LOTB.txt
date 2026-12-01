@@ -1,0 +1,5 @@
+source_sha=9220813423d64b8c3e8567e7ed49f362f6d94f2c
+engine_merge_sha=9220813423d64b8c3e8567e7ed49f362f6d94f2c
+built_at=20261201T202700Z
+nim=Nim Compiler Version 2.4.0 [Linux: amd64]
+note=gel for M8 Lot B live A/B replay after merge #21
