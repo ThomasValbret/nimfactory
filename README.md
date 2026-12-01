@@ -1,71 +1,90 @@
 # NimFactory
 
-Moteur local de production logicielle en Nim (contrats, artefacts, graphes, préparation, budgets).
+NimFactory conduit un projet logiciel de la demande en langage naturel jusqu'au
+livrable exécutable (plan, agents, implémentation, vérification, révision,
+livraison), dans plusieurs langages. Deux surfaces partagent le même moteur :
+
+- **Builder** — enchaînement autonome borné par des critères d'acceptation
+  vérifiés (preuve avant verdict).
+- **Studio** — IDE de contrôle de workflow (pause, révision de plan, reprise,
+  comparaison), projection des mêmes commandes et reçus que la CLI.
+
+Contrainte transverse : économie de tokens préparée et mesurée, jamais alléguée.
 
 ## Toolchain
 
-- Nim **≥ 2.4.0** (vérifié : 2.4.0 via choosenim, `PATH` avec `/root/.nimble/bin`)
-- NimAgent path : `/opt/NimAgentLibrary` @ `bf22665`
+- Nim **≥ 2.4.0**, Nimble (vérifié : Linux x86_64, Nim 2.4.0, GCC 13.3.0).
+- Dépendances amont **épinglées en lecture seule** sous `vendor/` (ne pas
+  modifier). Pins consignés dans [`SOURCE_REVISION`](SOURCE_REVISION) :
+
+| Dépendance | Tag | SHA |
+| :--- | :--- | :--- |
+| [NimAgentLibrary](https://github.com/ThomasValbret/NimAgentLibrary) | `v0.3.0` | `2c8972af2daab88616e9e2a824a171e227248229` |
+| [nimgraph](https://github.com/ThomasValbret/nimgraph) | `v0.2.2` | `ea802b771f04369fd9227ddc15984e25f15f5a81` |
+
+Installer les pins locaux :
 
 ```bash
-export PATH="/root/.nimble/bin:$PATH"
-cd /opt/nimFactory
-nim c -r --path:src --path:/opt/NimAgentLibrary/src tests/f0/test_contracts.nim
+nimble setup   # ou : bash scripts/fetch_sdk.sh
 ```
 
-## Studio graphique
+`config.nims` pointe vers `vendor/NimAgentLibrary/src` et `vendor/nimgraph/src`.
 
-Le Studio ouvre un projet créé par la CLI. Le serveur natif et le client navigateur sont écrits en Nim. Le binaire embarque ses ressources. La compilation du Studio utilise Nim 2.4 et un compilateur C. L’exécution requiert la bibliothèque SQLite du système. La lecture reste non intrusive ; la révision de plan passe par la même logique métier que `nimfactory project revise`.
+## Build et tests
 
-```sh
-export PATH="/root/.nimble/bin:$PATH"
-cd /opt/nimFactory
-nim e scripts/build_studio.nims
-nim c -d:release -d:ssl --hints:off --nimcache:build/nimcache_cli \
-  --path:src --path:/opt/NimAgentLibrary/src \
-  -o:build/nimfactory src/nimfactory_cli.nim
-
-build/nimfactory-studio \
-  --store /opt/nimFactory-studio-demo/project.sqlite \
-  --project-id studio_revise_demo \
-  --trees /opt/nimFactory-studio-demo/artifacts/trees \
-  --cwd /opt/nimFactory/fixtures/demo_tasks_cli \
-  --route inject \
-  --inject /opt/nimFactory/fixtures/demo_tasks_cli/inject/plan_v2.json \
-  --artifact-dir /opt/nimFactory-studio-demo/artifacts \
-  --port 18085
+```bash
+nimble build      # binaires CLI + Studio
+nimble testf0     # contrats F0
+nimble test       # suite hors ligne (Wave A + vecteurs d'acceptation)
+nimble studio     # serveur Studio + client navigateur embarqué
 ```
 
-Ouvrir `http://127.0.0.1:18085`. Sur ce VPS le port 8085 est déjà pris ; la démo utilise **18085**. Tunnel SSH depuis le Chromebook :
+Équivalents utiles :
 
-```sh
-ssh -N -L 18085:127.0.0.1:18085 user@vps
+```bash
+bash scripts/test_wave_a.sh
+# Après build : suite E2E hors ligne (voir CI)
+# build/run_e2e --verify-coverage --strict-binaries
 ```
 
-Pour activer la lecture du fichier cible accepté, `--trees` pointe vers le répertoire `artifacts/trees` produit par les étapes. Dans Workflow, « Réviser le plan » apparaît quand le snapshot expose la capacité `revise_plan`. La commande POST `/api/command` exige `command_id`, `expected_plan_version` et `refinement`, reste sur loopback, et refuse une Origin étrangère.
+Aucune clé fournisseur n'est requise pour la suite hors ligne. Tout test payant
+(API réelle) exige une enveloppe explicite du propriétaire.
 
-`nimfactory project snapshot --store PATH --project-id ID` émet la même projection JSON que `GET /api/snapshot`. CLI et Studio partagent `executeRevisePlan` pour les reçus idempotents.
+## Studio
+
+Le Studio ouvre un projet créé par la CLI. Serveur natif et client navigateur
+sont en Nim ; le binaire embarque ses ressources. SQLite système est requis à
+l'exécution. La projection Studio ne calcule jamais un verdict.
+
+```bash
+nimble studio
+# ou binaire build/nimfactory-studio avec --store / --project-id / --port …
+```
+
+CLI et Studio partagent les mêmes commandes métier (`project snapshot`,
+`revise`, etc.).
 
 ## Documents
 
-- [AGENTS.md](AGENTS.md) — cadre agents
+- [AGENTS.md](AGENTS.md) — cadre agents et invariants
+- [docs/WORKING_DOCUMENT.md](docs/WORKING_DOCUMENT.md) — document de travail
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
-- [docs/WORK_PACKAGES.md](docs/WORK_PACKAGES.md) — lots F0–F17
-- [docs/deliveries/](docs/deliveries/) — reçus
-
-## Tests
-
-```bash
-export PATH="/root/.nimble/bin:$PATH"
-cd /opt/nimFactory
-for t in tests/f0/test_contracts.nim tests/f0/test_message_roundtrip.nim \
-         tests/f0/test_fixture_consumers.nim tests/f1/test_artifacts.nim \
-         tests/f3/test_journal.nim tests/f4/test_graph.nim \
-         tests/f14/test_budget.nim tests/f17/test_qualification_smoke.nim; do
-  nim c -r --path:src --path:/opt/NimAgentLibrary/src "$t" || exit 1
-done
-```
+- [docs/deliveries/](docs/deliveries/) — reçus de livraison
 
 ## État
 
-Vague A livrée (F0, F1, F3, F4, F14, début F17). Voir [docs/deliveries/WAVE_A.md](docs/deliveries/WAVE_A.md).
+Mandat **M7** clos sur `main` (`251955d`) : pins ci-dessus figés ; oracles de
+transfert A+B **PASS** (critère lot 4). Voir
+[docs/deliveries/M7_TRANSFER.md](docs/deliveries/M7_TRANSFER.md).
+
+Capacités M0–M6 conservées. Limites connues consignées dans `AGENTS.md`
+(ex. E2E navigateur headless absent → `SKIP_BROWSER_MISSING` ; clôture `done`
+moteur pouvant rester `blocked` malgré oracle vert).
+
+## Licence
+
+NimFactory est sous [Apache License 2.0](LICENSE) (`nimfactory.nimble` :
+`license = "Apache-2.0"`). Les dépendances sous `vendor/` conservent leurs
+licences propres (`SOURCE_REVISION`). La source NimAgentLibrary est privée
+provisoirement côté publication du produit ; le pin local reste la référence
+de build.
