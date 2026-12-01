@@ -594,6 +594,18 @@ proc verifyGenericProgram*(
       if observed.len == 0 and needRun:
         observed = findAnySource()
       ok = observed.len > 0 and fileExists(worktree / observed)
+    # Top-level .py entry must import without ModuleNotFoundError (self-contained
+    # or package already present) — catches thin wrappers over missing modules.
+    var importDiag = ""
+    if ok and observed.len > 0 and '/' notin observed and
+       splitFile(observed).ext.toLowerAscii == ".py":
+      let py = findExe("python3")
+      if py.len > 0:
+        let probe = runCmd(worktree, py, @[observed])
+        let blob = probe.outp
+        if "ModuleNotFoundError" in blob or "ImportError" in blob:
+          ok = false
+          importDiag = "entry import failed: " & blob.strip().splitLines()[^1]
     var other = ""
     if not ok:
       other = if needRun: findEntry() else: findAnySource()
@@ -601,6 +613,7 @@ proc verifyGenericProgram*(
     var node = controlNode(
       fileCritName, ok, if ok: "passed" else: "failed",
       if ok: "target present: " & observed
+      elif importDiag.len > 0: importDiag
       elif expected.len > 0: "expected target missing: " & expected &
            (if other.len > 0: " (found other: " & other & ")" else: "")
       else: (if needRun: "no entry script found" else: "no source file found"),

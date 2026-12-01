@@ -626,19 +626,36 @@ proc buildProjectRecoveryContext*(
   result.repoMap = disc.repoMap
   result.sourceIds = result.sources.mapIt(it.relPath)
   result.ok = true
-  result.systemPrompt = ProjectRecoverySystemPrompt
+  let titleLow = stepTitle.toLowerAscii
+  let targetLow = priorTarget.toLowerAscii
+  let readmeOnly =
+    "readme" in titleLow or targetLow.endsWith("readme.md") or
+    targetLow == "readme.md"
   let mandateJson = if mandate.isNil: "{}" else: pretty(mandate)
-  result.userPrompt =
-    "Tour de récupération (un seul autorisé).\n" &
-    "Étape: " & stepTitle & "\n" &
-    "Cible précédente (si unique): " & priorTarget & "\n" &
-    "Décision précédente: " & priorDecision & "\n\n" &
-    "Diagnostic produit (sans écriture):\n" & finding & "\n\n" &
-    "Réponse brute fidèle (une seule copie):\n```\n" & rawFaithful & "\n```\n\n" &
-    "Mandat borné (JSON):\n```json\n" & mandateJson & "\n```\n\n" &
-    "RepoMap:\n" & renderRepoMapPrompt(result.repoMap, maxBytes = 4_000) & "\n\n" &
-    "Sources autorisées (arbre courant):\n\n" & renderSources(result.sources) &
-    "\n\nProduis UNE proposition JSON (ou revise_plan) maintenant."
+  if readmeOnly:
+    result.systemPrompt = """
+Tu répares UNIQUEMENT README.md. Produis un ChangeSet JSON avec UNE op create
+path=README.md, contenu ≤12 lignes markdown plain (titre + usage une ligne +
+stdlib). Aucun fence triple backtick, aucun exemple multi-ligne.
+""".strip()
+    result.userPrompt =
+      "Étape: " & stepTitle & "\nCible: README.md\n" &
+      "Motif: " & priorDecision & "\n" &
+      "Diagnostic:\n" & finding & "\n\n" &
+      "JSON ChangeSet minimal maintenant."
+  else:
+    result.systemPrompt = ProjectRecoverySystemPrompt
+    result.userPrompt =
+      "Tour de récupération (un seul autorisé).\n" &
+      "Étape: " & stepTitle & "\n" &
+      "Cible précédente (si unique): " & priorTarget & "\n" &
+      "Décision précédente: " & priorDecision & "\n\n" &
+      "Diagnostic produit (sans écriture):\n" & finding & "\n\n" &
+      "Réponse brute fidèle (une seule copie):\n```\n" & rawFaithful & "\n```\n\n" &
+      "Mandat borné (JSON):\n```json\n" & mandateJson & "\n```\n\n" &
+      "RepoMap:\n" & renderRepoMapPrompt(result.repoMap, maxBytes = 4_000) & "\n\n" &
+      "Sources autorisées (arbre courant):\n\n" & renderSources(result.sources) &
+      "\n\nProduis UNE proposition JSON (ou revise_plan) maintenant."
 
 proc buildTruncationRecoveryContext*(
     cwd: string; mandate: JsonNode; stepTitle: string;
@@ -654,20 +671,31 @@ proc buildTruncationRecoveryContext*(
   result.repoMap = disc.repoMap
   result.sourceIds = result.sources.mapIt(it.relPath)
   result.ok = true
-  result.systemPrompt = TruncationRecoverySystemPrompt
+  let titleLow = stepTitle.toLowerAscii
+  let readmeOnly = "readme" in titleLow or "document" in titleLow
   let mandateJson = if mandate.isNil: "{}" else: pretty(mandate)
   let clipped =
     if partialRaw.len > 6_000: partialRaw[0 ..< 6_000] & "\n... (partial truncated for recovery prompt)"
     else: partialRaw
-  result.userPrompt =
-    "Tour de reprise après troncature (un seul autorisé; ne pas re-raisonner tout).\n" &
-    "Étape: " & stepTitle & "\n\n" &
-    "Texte partiel déjà émis (fidèle, une seule copie):\n```\n" & clipped & "\n```\n\n" &
-    "Mandat borné (JSON):\n```json\n" & mandateJson & "\n```\n\n" &
-    "RepoMap:\n" & renderRepoMapPrompt(result.repoMap, maxBytes = 3_000) & "\n\n" &
-    "Sources (échantillon borné):\n\n" &
-    (if result.sources.len > 0: renderSources(result.sources) else: "(aucune)") &
-    "\n\nProduis UNE proposition JSON petite et complète (1 fichier de préférence) maintenant."
+  if readmeOnly:
+    result.systemPrompt = """
+Reprise après troncature: crée UNIQUEMENT README.md (≤12 lignes, markdown
+plain, sans fences ```). ChangeSet JSON une seule op create.
+""".strip()
+    result.userPrompt =
+      "Étape: " & stepTitle & "\nPartial:\n" & clipped[0 ..< min(800, clipped.len)] &
+      "\n\nJSON ChangeSet README.md minimal maintenant."
+  else:
+    result.systemPrompt = TruncationRecoverySystemPrompt
+    result.userPrompt =
+      "Tour de reprise après troncature (un seul autorisé; ne pas re-raisonner tout).\n" &
+      "Étape: " & stepTitle & "\n\n" &
+      "Texte partiel déjà émis (fidèle, une seule copie):\n```\n" & clipped & "\n```\n\n" &
+      "Mandat borné (JSON):\n```json\n" & mandateJson & "\n```\n\n" &
+      "RepoMap:\n" & renderRepoMapPrompt(result.repoMap, maxBytes = 3_000) & "\n\n" &
+      "Sources (échantillon borné):\n\n" &
+      (if result.sources.len > 0: renderSources(result.sources) else: "(aucune)") &
+      "\n\nProduis UNE proposition JSON petite et complète (1 fichier de préférence) maintenant."
 
 proc buildCompileRepairContext*(
     rejectedTree: string; mandate: JsonNode; stepTitle: string;
