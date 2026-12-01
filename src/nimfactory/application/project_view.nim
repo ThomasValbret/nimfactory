@@ -374,6 +374,12 @@ proc projectView(doc: JsonNode): JsonNode =
       "cached_tokens": 0, "reasoning_tokens": 0, "total_tokens": 0,
       "estimated_usd": 0.0, "cost_microusd": "0", "accounting_kind": "reported"
     }
+  ## Per-task cost: each task maps roles → rollups (+ `_total` when present).
+  result["usage_by_task"] = newJObject()
+  let byTask = doc{"usage_by_task"}
+  if not byTask.isNil and byTask.kind == JObject:
+    for taskId, roles in byTask.pairs:
+      result["usage_by_task"][taskId] = usageTableView(roles)
   result["steps"] = newJArray()
   for step in doc{"steps"}.getElems:
     result["steps"].add(projectStepView(step))

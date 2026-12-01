@@ -74,6 +74,7 @@ type
     steps*: seq[ProjectStep]
     mandates*: JsonNode          ## key -> mandate object
     usageByRole*: Table[string, UsageRollup]
+    usageByTask*: Table[string, Table[string, UsageRollup]] ## task_id → role → rollup
     worktree*: string
     acceptedTreeRef*: string     ## absolute path of last accepted tree snapshot
     acceptedTreeHash*: string
@@ -376,6 +377,12 @@ proc docToJson*(d: ProjectDoc): JsonNode =
   for r in d.refinements: refinements.add(%r)
   var usage = newJObject()
   for k, v in d.usageByRole: usage[k] = usageToJson(v)
+  var usageTask = newJObject()
+  for taskId, roles in d.usageByTask:
+    var roleObj = newJObject()
+    for role, roll in roles:
+      roleObj[role] = usageToJson(roll)
+    usageTask[taskId] = roleObj
   var confs = newJArray()
   for c in d.confirmations: confs.add(confirmRecordToJson(c))
   var pendConfs = newJArray()
@@ -395,6 +402,7 @@ proc docToJson*(d: ProjectDoc): JsonNode =
     "steps": steps,
     "mandates": if d.mandates.isNil: newJObject() else: d.mandates,
     "usage_by_role": usage,
+    "usage_by_task": usageTask,
     "worktree": d.worktree,
     "accepted_tree_ref": d.acceptedTreeRef,
     "accepted_tree_hash": d.acceptedTreeHash,
@@ -519,6 +527,18 @@ proc docFromJson*(j: JsonNode): ProjectDoc =
   if usage != nil and usage.kind == JObject:
     for k, v in usage.pairs:
       result.usageByRole[k] = usageFromJson(v)
+  result.usageByTask = initTable[string, Table[string, UsageRollup]]()
+  let usageTask = j{"usage_by_task"}
+  if usageTask != nil and usageTask.kind == JObject:
+    for taskId, rolesNode in usageTask.pairs:
+      if rolesNode.isNil or rolesNode.kind != JObject:
+        continue
+      var roles = initTable[string, UsageRollup]()
+      for role, rollNode in rolesNode.pairs:
+        if role == "_total":
+          continue
+        roles[role] = usageFromJson(rollNode)
+      result.usageByTask[taskId] = roles
 
 proc currentPlan*(d: ProjectDoc): PlanVersion =
   for p in d.planVersions:
