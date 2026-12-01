@@ -14,6 +14,7 @@ type
     maxUses*: int
     promptTokens*: int
     completionTokens*: int
+    finishReason*: string ## default stop; use "length" for output_truncated tests
 
   ServerThreadArgs = object
     stopPtr: ptr Atomic[bool]
@@ -42,7 +43,8 @@ proc ruleToJson(r: MockRule): JsonNode =
     "raw_body": r.rawBody,
     "max_uses": r.maxUses,
     "prompt_tokens": r.promptTokens,
-    "completion_tokens": r.completionTokens
+    "completion_tokens": r.completionTokens,
+    "finish_reason": r.finishReason
   }
 
 proc ruleFromJson(n: JsonNode): MockRule =
@@ -59,10 +61,12 @@ proc ruleFromJson(n: JsonNode): MockRule =
   result.maxUses = n{"max_uses"}.getInt(0)
   result.promptTokens = n{"prompt_tokens"}.getInt(120)
   result.completionTokens = n{"completion_tokens"}.getInt(48)
+  result.finishReason = n{"finish_reason"}.getStr("")
 
 proc ruleMatch*(contains: openArray[string]; content: string;
                 maxUses = 0; roleFilter = "";
-                promptTokens = 120; completionTokens = 48): MockRule =
+                promptTokens = 120; completionTokens = 48;
+                finishReason = ""): MockRule =
   MockRule(
     roleFilter: roleFilter,
     promptContains: @contains,
@@ -70,18 +74,21 @@ proc ruleMatch*(contains: openArray[string]; content: string;
     httpStatus: "200 OK",
     maxUses: maxUses,
     promptTokens: promptTokens,
-    completionTokens: completionTokens
+    completionTokens: completionTokens,
+    finishReason: finishReason
   )
 
 proc ruleFile*(contains: openArray[string]; path: string;
                maxUses = 0; roleFilter = "";
-               promptTokens = 120; completionTokens = 48): MockRule =
+               promptTokens = 120; completionTokens = 48;
+               finishReason = ""): MockRule =
   ruleMatch(
     contains, readFile(path),
     maxUses = maxUses,
     roleFilter = roleFilter,
     promptTokens = promptTokens,
-    completionTokens = completionTokens
+    completionTokens = completionTokens,
+    finishReason = finishReason
   )
 
 proc ruleRaw*(contains: openArray[string]; httpStatus, rawBody: string;
@@ -173,9 +180,10 @@ proc matchesRule(r: MockRule; systemText, combinedText: string): bool =
   true
 
 proc chatCompletionPayload(content: string; promptTokens, completionTokens: int;
-                           seqNum: int): string =
+                           seqNum: int; finishReason = "stop"): string =
   let pTok = if promptTokens > 0: promptTokens else: 120
   let cTok = if completionTokens > 0: completionTokens else: 48
+  let fr = if finishReason.len > 0: finishReason else: "stop"
   let j = %*{
     "id": "chatcmpl-mock-" & $seqNum,
     "object": "chat.completion",
@@ -188,7 +196,7 @@ proc chatCompletionPayload(content: string; promptTokens, completionTokens: int;
           "role": "assistant",
           "content": content
         },
-        "finish_reason": "stop"
+        "finish_reason": fr
       }
     ],
     "usage": {
@@ -305,7 +313,8 @@ proc serverWorker(args: ServerThreadArgs) {.thread, gcsafe.} =
             payload =
               if picked.rawBody.len > 0: picked.rawBody
               else: chatCompletionPayload(
-                picked.responseContent, picked.promptTokens, picked.completionTokens, reqSeq
+                picked.responseContent, picked.promptTokens, picked.completionTokens, reqSeq,
+                finishReason = (if picked.finishReason.len > 0: picked.finishReason else: "stop")
               )
           else:
             status = "500 Internal Server Error"

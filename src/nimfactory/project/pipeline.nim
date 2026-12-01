@@ -72,6 +72,7 @@ type
     repairTriggered*: bool
     repairAttempted*: bool
     repairReason*: string
+    noopAccepted*: bool ## identical apply skipped because postconditions already true
     providerCallsThisCommand*: int
     apiCallsThisCommand*: int
     verify*: ProjectVerifyResult
@@ -115,6 +116,15 @@ proc recordUsage(doc: var ProjectDoc; role: string; p: ProviderCallResult) =
 
 proc canProjectRecovery(req: ProjectRequest): bool =
   req.route == "api"
+
+proc isProviderOutputTruncated*(p: ProviderCallResult): bool =
+  ## NimAgent motif: code=output_truncated / status partial / message truncated.
+  if p.code == "output_truncated":
+    return true
+  let st = p.status.strip().toLowerAscii()
+  if st in ["partial", "rspartial"]:
+    return true
+  "truncated" in p.message.toLowerAscii()
 
 proc callPlannedWithLedger(req: ProjectRequest; roleHint, systemPrompt, userPrompt: string): ProviderCallResult =
   var ctx = MissionContext(
@@ -767,6 +777,34 @@ proc runOneRecoveryTurn*(
   if report.recoveryProvider.route == "api" or req.route == "api":
     inc report.apiCallsThisCommand
     recordUsage(doc, "implementer_recovery", report.recoveryProvider)
+  if not report.recoveryProvider.ok:
+    return false
+  rawText = report.recoveryProvider.rawText
+  usedRecovery = true
+  true
+
+proc runTruncationRecoveryTurn*(
+    report: var ProjectReport; doc: var ProjectDoc; req: ProjectRequest;
+    sourceRoot: string; mandate: JsonNode; stepTitle: string;
+    partialRaw: string;
+    recoveryRound: var int; rawText: var string; usedRecovery: var bool): bool =
+  ## One lean recovery after output_truncated — does not re-send full implement seed.
+  if recoveryRound >= 1:
+    return false
+  if not canProjectRecovery(req):
+    return false
+  report.recoveryTriggered = true
+  report.recoveryReason = "output_truncated"
+  inc recoveryRound
+  let rctx = buildTruncationRecoveryContext(
+    sourceRoot, mandate, stepTitle, partialRaw)
+  report.recoveryProvider = invokeProjectRecovery(
+    req, rctx.systemPrompt, rctx.userPrompt)
+  report.recoveryAttempted = true
+  inc report.providerCallsThisCommand
+  if report.recoveryProvider.route == "api" or req.route == "api":
+    inc report.apiCallsThisCommand
+    recordUsage(doc, "implementer_truncation_recovery", report.recoveryProvider)
   if not report.recoveryProvider.ok:
     return false
   rawText = report.recoveryProvider.rawText
@@ -2555,51 +2593,69 @@ proc projectStep*(store: RunStore; req: ProjectRequest): ProjectReport =
       elif not result.provider.available: "unknown"
       else: "failed"
 
-    if not result.provider.ok:
-      result.ok = false
-      result.verdict = if not result.provider.available: "api_unavailable" else: "model_failed"
-      result.message = result.provider.message
-      for i, s in doc.steps.mpairs:
-        if s.id == step.id:
-          if attemptStatus == "unknown":
-            doc.steps[i].status = ssInterrupted
-          else:
-            doc.steps[i].status = ssPending
-          doc.steps[i].result = %*{
-            "error": result.message,
-            "provider_attempt": {
-              "status": attemptStatus,
-              "started_at": attemptStarted,
-              "route": result.provider.route,
-              "source_tree": sourceRoot,
-              "attempt_id": acq.lease.attemptId,
-              "epoch": acq.lease.epoch,
-              "owner": acq.lease.owner,
-              "finished_at": now().utc.format("yyyy-MM-dd'T'HH:mm:ss'Z'")
-            }
-          }
-      if not historicalFirst:
-        recordUsage(doc, "implementer", result.provider)
-      doc.nextAction = "step"
-      commitProjectDoc(store, doc, stepKey, acq.lease, doc.currentPlanVersion)
-      leaseOutcome = if attemptStatus == "unknown": aoUnknown else: aoFailed
-      result.doc = doc
-      result.report = reportBase("step", doc)
-      result.report["provider"] = providerToJson(result.provider)
-      result.report["provider_attempt_status"] = %attemptStatus
-      result.report["provider_calls_this_command"] = %result.providerCallsThisCommand
-      result.report["api_calls_this_command"] = %result.apiCallsThisCommand
-      return
-
-    if not historicalFirst:
-      recordUsage(doc, "implementer", result.provider)
-
     # --- Plan↔exec contract gates (before any write) ---
     var rawText = result.provider.rawText
     var decision = FixDecision()
     var usedRecovery = false
     var recoveryRound = 0  # at most one
     var readable = ""
+    var providerFailed = not result.provider.ok
+
+    if not historicalFirst:
+      recordUsage(doc, "implementer", result.provider)
+
+    if providerFailed:
+      let trunc = isProviderOutputTruncated(result.provider) and
+                  result.provider.available and
+                  not historicalFirst
+      var truncRecovered = false
+      if trunc and canProjectRecovery(req):
+        if store.heartbeat(stepKey, acq.lease, ttlMs):
+          truncRecovered = runTruncationRecoveryTurn(
+            result, doc, req, sourceRoot, mandate, step.title,
+            result.provider.rawText, recoveryRound, rawText, usedRecovery)
+      if not truncRecovered:
+        result.ok = false
+        result.verdict = if not result.provider.available: "api_unavailable" else: "model_failed"
+        result.message = result.provider.message
+        for i, s in doc.steps.mpairs:
+          if s.id == step.id:
+            if attemptStatus == "unknown":
+              doc.steps[i].status = ssInterrupted
+            else:
+              doc.steps[i].status = ssPending
+            doc.steps[i].result = %*{
+              "error": result.message,
+              "recovery_triggered": result.recoveryTriggered,
+              "recovery_attempted": result.recoveryAttempted,
+              "recovery_reason": result.recoveryReason,
+              "provider_attempt": {
+                "status": attemptStatus,
+                "started_at": attemptStarted,
+                "route": result.provider.route,
+                "source_tree": sourceRoot,
+                "attempt_id": acq.lease.attemptId,
+                "epoch": acq.lease.epoch,
+                "owner": acq.lease.owner,
+                "finished_at": now().utc.format("yyyy-MM-dd'T'HH:mm:ss'Z'")
+              }
+            }
+        doc.nextAction = "step"
+        commitProjectDoc(store, doc, stepKey, acq.lease, doc.currentPlanVersion)
+        leaseOutcome = if attemptStatus == "unknown": aoUnknown else: aoFailed
+        result.doc = doc
+        result.report = reportBase("step", doc)
+        result.report["provider"] = providerToJson(result.provider)
+        result.report["provider_attempt_status"] = %attemptStatus
+        result.report["recovery_triggered"] = %result.recoveryTriggered
+        result.report["recovery_attempted"] = %result.recoveryAttempted
+        result.report["recovery_reason"] = %result.recoveryReason
+        if result.recoveryAttempted:
+          result.report["recovery_provider"] = providerToJson(result.recoveryProvider)
+        result.report["provider_calls_this_command"] = %result.providerCallsThisCommand
+        result.report["api_calls_this_command"] = %result.apiCallsThisCommand
+        return
+      # Truncation recovery produced usable text — continue into applyGate.
 
     template refuseNow(refuseCode, verdictText, messageText: string; applyNode: JsonNode) =
       finishStepRefuse(result, doc, store, req, stepKey, acq.lease,
@@ -2724,6 +2780,107 @@ proc projectStep*(store: RunStore; req: ProjectRequest): ProjectReport =
       decision = appliedProp.decision
       result.apply = appliedProp.apply
       if not result.apply.ok:
+        let identicalNoop =
+          result.apply.identicalToOriginal or result.apply.refuseCode == "identical"
+        if identicalNoop:
+          # Sur-livraison d'une étape précédente: re-verify only, no model retry.
+          let recipeNoop = tryLoadProjectRecipe(doc.cwd)
+          var otherPendingNoop = 0
+          for s in doc.steps:
+            if s.id != step.id and s.status in {ssPending, ssInterrupted, ssRunning, ssBlocked}:
+              inc otherPendingNoop
+          let finalStepNoop = otherPendingNoop == 0
+          let stepCriteriaNoop =
+            if step.criteria.len > 0: step.criteria
+            else: inferStepCriteria(step, 1, if finalStepNoop: 1 else: 2, doc.cwd, doc.objective)
+          result.verify = verifyStepCriteria(
+            recipeNoop, sourceRoot, doc.cwd, stepCriteriaNoop, finalStep = finalStepNoop,
+            runner = req.checkRunner, artifactStore = req.artifactStore)
+          if result.verify.ok:
+            result.noopAccepted = true
+            readable = "noop: identical apply; postconditions already satisfied on source tree"
+            doc.lastDiff = readable
+            doc.worktree = sourceRoot
+            discard writeArtifact(req.artifactDir, "last_diff.txt", readable & "\n" &
+                                  "before_hash=" & result.apply.beforeHash &
+                                  " after_hash=" & result.apply.afterHash & "\n" &
+                                  "source_tree=" & sourceRoot & "\n" &
+                                  "noop_accepted=true\n")
+            if not store.heartbeat(stepKey, acq.lease, ttlMs):
+              commitProjectDoc(store, doc, stepKey, acq.lease, doc.currentPlanVersion)
+              return
+            let snap = snapshotAcceptedTree(req.artifactDir, step.id, sourceRoot)
+            let snapTreeId = treeId("tree-sha256-" & snap.hash)
+            result.verify.treeId = snapTreeId
+            recordVerifyVerdicts(store, doc.projectId, snapTreeId, result.verify.checkResults)
+            doc.acceptedTreeRef = snap.path
+            doc.acceptedTreeHash = snap.hash
+            doc.acceptedStepId = step.id
+            let diffPath = writeArtifact(
+              req.artifactDir, "accepted_diff_" & step.id & ".txt", readable)
+            for i, s in doc.steps.mpairs:
+              if s.id == step.id:
+                doc.steps[i].status = ssDone
+                doc.steps[i].criteria = stepCriteriaNoop
+                doc.steps[i].result = %*{
+                  "verify": verifyToJson(result.verify),
+                  "apply": applyToJson(result.apply),
+                  "criteria": stepCriteriaNoop,
+                  "accepted_tree_ref": snap.path,
+                  "accepted_tree_hash": snap.hash,
+                  "accepted_diff_path": diffPath,
+                  "readable_diff": readable,
+                  "source_tree": sourceRoot,
+                  "noop_accepted": true,
+                  "via_recovery": usedRecovery,
+                  "recovery_reason": result.recoveryReason,
+                  "provider_attempt": {
+                    "status": "completed",
+                    "started_at": attemptStarted,
+                    "route": result.provider.route,
+                    "source_tree": sourceRoot,
+                    "attempt_id": acq.lease.attemptId,
+                    "epoch": acq.lease.epoch,
+                    "owner": acq.lease.owner
+                  }
+                }
+            doc.lastVerdict = "step_pass"
+            let more = nextPendingStep(doc)
+            doc.nextAction =
+              if more.found: "step"
+              elif incompletePlanReason(doc).len > 0: "revise"
+              else: "verify_done"
+            doc.blockedReason = ""
+            doc.recoveryExhausted = false
+            doc.recoveryExhaustedStepId = ""
+            doc.recoveryExhaustedReason = ""
+            doc.recoveryExhaustedFingerprint = ""
+            doc.reflectionAttempts = 0
+            doc.identicalReviseCount = 0
+            doc.lastRevisionFingerprint = ""
+            result.ok = true
+            result.verdict = "pass"
+            result.message = "noop accepted: " & result.verify.message
+            leaseOutcome = aoSucceeded
+            commitProjectDoc(store, doc, stepKey, acq.lease, doc.currentPlanVersion,
+              "project.step_done", %*{
+                "step_id": step.id,
+                "noop_accepted": true,
+                "accepted_tree_hash": snap.hash
+              })
+            result.doc = doc
+            result.report = reportBase("step", doc)
+            result.report["provider"] = providerToJson(result.provider)
+            result.report["apply"] = applyToJson(result.apply)
+            result.report["verify"] = verifyToJson(result.verify)
+            result.report["noop_accepted"] = %true
+            result.report["via_recovery"] = %usedRecovery
+            result.report["recovery_triggered"] = %result.recoveryTriggered
+            result.report["recovery_attempted"] = %result.recoveryAttempted
+            result.report["recovery_reason"] = %result.recoveryReason
+            result.report["provider_calls_this_command"] = %result.providerCallsThisCommand
+            result.report["api_calls_this_command"] = %result.apiCallsThisCommand
+            return
         # Diagnosis should have caught anchors; residual refuse after write attempt.
         refuseNow(result.apply.refuseCode, "apply_failed",
           result.apply.message, applyToJson(result.apply))

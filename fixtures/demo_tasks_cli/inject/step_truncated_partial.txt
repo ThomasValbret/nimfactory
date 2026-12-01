@@ -1,0 +1,1 @@
+{"schema":"nimfactory.changeset/0.2","step_id":"add_csv_helpers","ops":[{"kind":"create","path":"src/tasks.nim","content":"## Task list helpers.\nimport std/[json, os, strutils]\n\ntype\n  Task* = object\n    id*: int\n    title*: string\n\nproc formatList*(tasks: openArray[Task]): string =\n  \"\"\"pair_diff package: compare two
