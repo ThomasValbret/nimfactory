@@ -272,6 +272,62 @@ proc inferStepCriteria*(st: ProjectStep; index, total: int;
                         cwd = ""; objective = "";
                         finalCriteria: seq[string] = @[]): seq[string]
 
+proc extractQuotedExactStdout*(objective: string): string =
+  ## Prefer a short quoted exact-stdout contract from the mission text (e.g. "4 3 1").
+  var i = 0
+  while i < objective.len:
+    let ch = objective[i]
+    if ch in {'"', '\''}:
+      let j = objective.find(ch, i + 1)
+      if j > i + 1:
+        let inner = objective[i + 1 ..< j].strip()
+        let low = inner.toLowerAscii
+        if inner.len > 0 and inner.len <= 64 and '\n' notin inner and
+           '<' notin inner and '>' notin inner and
+           low notin ["python", "python 3", "stdlib", "utf-8"] and
+           (inner[0].isDigit or ' ' in inner):
+          return inner
+        i = j + 1
+      else:
+        inc i
+    else:
+      inc i
+  ""
+
+proc extractToolScriptHint*(objective: string): string =
+  ## From "outil … pair_diff" / snake_case token + Python → `<tool>.py` top-level hint.
+  let low = objective.toLowerAscii
+  if "python" notin low and ".py" notin low:
+    return ""
+  for raw in objective.split({' ', '\t', '\n', '\r', ',', ';', '"', '\'', '`',
+                              '(', ')', '[', ']', '{', '}', ':', '/', '\\'}):
+    var w = raw.strip(chars = {'.', '!', '?'})
+    if w.len < 3 or w.len > 40: continue
+    if w.endsWith(".py"):
+      let base = splitFile(w).name
+      if base.len > 0 and base notin ["main", "app", "test", "tests"]:
+        return base & ".py"
+    var ok = true
+    var hasUnder = false
+    for c in w:
+      if c == '_': hasUnder = true
+      elif not c.isAlphaNumeric:
+        ok = false
+        break
+    if ok and hasUnder and w[0].isAlphaAscii:
+      let skip = ["multi_fichiers", "std_lib", "utf_8"]
+      if w.toLowerAscii notin skip:
+        return w.toLowerAscii & ".py"
+  ""
+
+proc isPlaceholderStdoutExact*(exp: string): bool =
+  let e = exp.strip()
+  if e.len == 0: return true
+  if '<' in e or '>' in e: return true
+  let low = e.toLowerAscii
+  low in ["trois", "three", "...", "nb_1 nb_2 nb_communes", "n1 n2 n_common"] or
+    low.startsWith("nb_") or "nb_" in low
+
 proc coerceExecutableCriteria*(raw: seq[string]; st: ProjectStep;
                                index, total: int; cwd, objective: string;
                                finalCriteria: seq[string]): seq[string] =
@@ -283,6 +339,7 @@ proc coerceExecutableCriteria*(raw: seq[string]; st: ProjectStep;
     "build", "compile", "file_exists", "file_created", "program_runs",
     "stdout_bonjour", "run_stdout"
   ]
+  let objectiveExact = extractQuotedExactStdout(objective)
   var kept: seq[string] = @[]
   template addUnique(tok: string) =
     if tok notin kept: kept.add(tok)
@@ -307,7 +364,12 @@ proc coerceExecutableCriteria*(raw: seq[string]; st: ProjectStep;
     for k in genericKnown:
       if cl == k: addUnique(k)
     if cl.startsWith("stdout_exact:"):
-      addUnique("stdout_exact:" & rawStrip[rawStrip.find(':')+1 .. ^1].strip())
+      let exp = rawStrip[rawStrip.find(':')+1 .. ^1].strip()
+      if isPlaceholderStdoutExact(exp):
+        if objectiveExact.len > 0:
+          addUnique("stdout_exact:" & objectiveExact)
+      else:
+        addUnique("stdout_exact:" & exp)
     elif cl.startsWith("stdout_contains:"):
       addUnique("stdout_contains:" & rawStrip[rawStrip.find(':')+1 .. ^1].strip())
     if cl.startsWith("cli_case:"):
@@ -397,6 +459,16 @@ proc coerceExecutableCriteria*(raw: seq[string]; st: ProjectStep;
       if not sawBound:
         next.add("file_exists:" & target)
       kept = next
+  # Mission-level exact stdout quoted in the objective (transfer missions).
+  if objectiveExact.len > 0 and index == total:
+    addUnique("program_runs")
+    addUnique("stdout_exact:" & objectiveExact)
+  # Empty-cwd Python tool: require a top-level runnable script named after the tool.
+  if not loaded.found and index == total:
+    let scriptHint = extractToolScriptHint(objective)
+    if scriptHint.len > 0:
+      addUnique("file_exists:" & scriptHint)
+      addUnique("program_runs")
   kept
 
 proc inferStepCriteria*(st: ProjectStep; index, total: int;

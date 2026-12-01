@@ -208,4 +208,20 @@ block identicalHelpersNoopWithoutExportCriteriaFailsOrPassesByCriteria:
     doAssert second.verdict == "apply_failed", second.verdict
   echo "identical_noop_refused_when_postconditions_false: ok"
 
+block criteriaHintsFromObjective:
+  doAssert extractQuotedExactStdout(
+    "affiche \"4 3 1\". Python 3") == "4 3 1"
+  doAssert isPlaceholderStdoutExact("<nb_1> <nb_2> <nb_communes>")
+  doAssert extractToolScriptHint(
+    "outil Python pair_diff qui compare") == "pair_diff.py"
+  let st = ProjectStep(
+    id: "s3", title: "tests + README",
+    criteria: @["stdout_exact:<nb_1> <nb_2> <nb_communes>", "program_runs"])
+  let got = coerceExecutableCriteria(
+    st.criteria, st, 3, 3, "/tmp/empty",
+    "outil pair_diff → \"4 3 1\". Python 3", @[])
+  doAssert "stdout_exact:4 3 1" in got, $got
+  doAssert "file_exists:pair_diff.py" in got, $got
+  echo "criteria_hints_from_objective: ok"
+
 echo "ALL truncation/noop recovery tests passed"
