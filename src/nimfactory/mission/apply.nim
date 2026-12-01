@@ -624,8 +624,22 @@ proc applyEditsToContent*(
             "identical", 0, 0, "", @[])
   (true, updated, "applied edits", details, edits.len, "", 0, 0, "", @[])
 
+proc pathMatchesExclusion*(path: string; exclusions: openArray[string]): bool =
+  ## Exact path or directory-prefix match against TaskIntent exclusions.
+  let p = path.strip().replace('\\', '/')
+  if p.len == 0:
+    return false
+  for raw in exclusions:
+    let ex = raw.strip().replace('\\', '/')
+    if ex.len == 0:
+      continue
+    if p == ex or p.startsWith(ex & "/"):
+      return true
+  false
+
 proc applyDecision*(repoRoot, worktreeRoot: string; dec: FixDecision;
-                    freshChild = false): ApplyResult =
+                    freshChild = false;
+                    exclusions: openArray[string] = @[]): ApplyResult =
   result.targetFile = dec.targetFile
   result.decision = dec.decision
   result.mode = dec.mode
@@ -638,6 +652,11 @@ proc applyDecision*(repoRoot, worktreeRoot: string; dec: FixDecision;
     result.ok = false
     result.refuseCode = "unsafe_target"
     result.message = "refusing unsafe target_file: " & dec.targetFile
+    return
+  if pathMatchesExclusion(dec.targetFile, exclusions):
+    result.ok = false
+    result.refuseCode = "excluded_path"
+    result.message = "refusing excluded target_file: " & dec.targetFile
     return
   let alloc = allocateWorktree(worktreeRoot, freshChild)
   result.worktree = alloc.path
@@ -719,7 +738,8 @@ proc applyChangeSet*(
     proposal: ChangeSetProposal;
     decision = "";
     freshChild = false;
-    expectedBase = treeId("")): ApplyResult =
+    expectedBase = treeId("");
+    exclusions: openArray[string] = @[]): ApplyResult =
   ## Atomically stage and validate all FileOps of a ChangeSetProposal in memory
   ## before allocating/copying/writing any candidate worktree on disk.
   result.decision = if decision.len > 0: decision else: proposal.rationale
@@ -739,6 +759,12 @@ proc applyChangeSet*(
       result.targetFile = op.path
       result.refuseCode = "unsafe_target"
       result.message = "op[" & $idx & "]: " & vp.err
+      return
+    if pathMatchesExclusion(vp.normRel, exclusions):
+      result.ok = false
+      result.targetFile = vp.normRel
+      result.refuseCode = "excluded_path"
+      result.message = "op[" & $idx & "] touches excluded path: " & vp.normRel
       return
     if ($expectedBase).len > 0 and ($op.base).len > 0 and $op.base != $expectedBase:
       result.ok = false
@@ -982,9 +1008,9 @@ proc buildMultiProposalFinding*(targets: seq[string]; exactProposal: string): st
   var parts: seq[string] = @[]
   parts.add("Apply refused with refuse_code=multi_proposal.")
   parts.add("Response contained " & $targets.len &
-            " proposals with target_file. No file was written.")
-  parts.add("While project step applies a single file, reformulate as one " &
-            "proposal or signal revise_plan if a prerequisite requires it.")
+            " distinct proposals. No file was written.")
+  parts.add("Reformulate as ONE ChangeSetProposal (ops may touch multiple " &
+            "files) or signal revise_plan if a prerequisite requires it.")
   parts.add("Targets observed: " & targets.join(", "))
   parts.add("Your exact first proposal payload:")
   parts.add("```json")

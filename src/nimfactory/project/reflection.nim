@@ -125,6 +125,8 @@ proc applyPlanDeltaToJson(prop: RevisionProposal; doc: ProjectDoc): JsonNode =
     mandateSketch["goal"] = %g
   if not mandateSketch.hasKey("constraints"):
     mandateSketch["constraints"] = newJArray()
+  if not mandateSketch.hasKey("exclusions"):
+    mandateSketch["exclusions"] = newJArray()
   if not mandateSketch.hasKey("files_likely"):
     mandateSketch["files_likely"] = newJArray()
 

@@ -2,7 +2,7 @@
 
 import std/[os, strutils, sequtils, json, options]
 import ../contracts/[ids, context, planning, canonical]
-import ../context/[repomap, assembler, cache]
+import ../context/[repomap, assembler, cache, explore]
 import ./[recipe, types]
 
 type
@@ -20,6 +20,7 @@ type
     sourceIds*: seq[string]
     repoMap*: RepoMap
     taskIntent*: TaskIntent
+    explore*: ExploreReport
     seed*: Seed
 
 const
@@ -41,7 +42,10 @@ Ne code pas. Réponds UNIQUEMENT en JSON avec les clés:
   optional_question (string, peut être vide),
   final_criteria (string[]),
   steps (array de {id, title, depends_on: string[], postconditions: string[]}),
-  mandate_sketch (object: {goal, constraints: string[], files_likely: string[]}).
+  mandate_sketch (object: {goal, constraints: string[], exclusions: string[],
+                           files_likely: string[]}).
+Une étape fonctionnelle peut toucher plusieurs fichiers ; n'impose pas
+une étape = un fichier.
 """.strip()
 
   ReviseSystemPrompt* = """
@@ -55,30 +59,32 @@ Distingue final_criteria (livrable) et postconditions (par étape).
 Ne code pas. Réponds UNIQUEMENT en JSON avec les clés:
   summary, hypothesis, optional_question, final_criteria,
   steps (array de {id, title, depends_on, postconditions}),
-  mandate_sketch ({goal, constraints, files_likely}),
+  mandate_sketch ({goal, constraints, exclusions, files_likely}),
   change_notes (string: ce qui change dans le traitement du blocage),
   invalidates (string[], optionnel: étapes done à ré-exécuter).
+Une étape peut rester multi-fichiers ; ne reviens pas à une étape = un fichier.
 """.strip()
 
   ImplementSystemPrompt* = """
-Tu es l'agent de réalisation NimFactory pour une étape bornée.
-Contrat plan↔exécution: chaque étape doit laisser un arbre cohérent et peut
-modifier plusieurs fichiers interdépendants en une seule proposition atomique.
+Tu es l'agent de réalisation NimFactory pour une étape bornée (contrat v2).
+Contrat plan↔exécution: une tâche fonctionnelle déclare objectif, exigences,
+exclusions et contrôles ; elle peut toucher plusieurs fichiers. Chaque étape
+doit laisser un arbre candidat cohérent (empreinte SHA-256 sur l'arbre entier).
 Si un prérequis hors mandat impose de revoir le plan, retourne:
   {"revise_plan": true, "decision": "<motif>"}.
 Sinon, retourne UNE seule proposition JSON (ChangeSetProposal):
-  - format canonique (mono ou multifichiers):
+  - format canonique (préféré, mono ou multifichiers):
     {"schema": "nimfactory.changeset/0.2", "step_id": "<id>",
      "ops": [{"kind": "create"|"replace"|"patch", "path": "<rel>",
               "content": "...", "search": "...", "replace": "..."}],
      "postconditions": [...], "rationale": "..."}
-  - ou format compatible mono-fichier:
+  - ou format compatible héritage mono-fichier:
     {"target_file": "<rel>", "decision": "...",
      "edits": [{"oldText": "...", "newText": "..."}] | "patched_content": "..."}.
 Pour insertLineBefore/After, ne jamais couper un en-tête `proc/def … =` / `:`
 (sauter le corps indenté).
-Respecte les postconditions exécutables de l'étape et les contraintes
-de la recette. Ancres = sous-chaînes EXACTES des Sources.
+Respecte les postconditions exécutables, les exclusions du TaskIntent, et les
+contraintes de la recette. Ancres = sous-chaînes EXACTES des Sources.
 """.strip()
 
   ProjectRecoverySystemPrompt* = """
@@ -266,6 +272,43 @@ proc buildAskTaskIntent*(
   )
   validateTaskIntent(result)
 
+proc extractExclusions*(mandate: JsonNode): seq[string] =
+  result = @[]
+  if mandate.isNil or mandate.kind != JObject:
+    return
+  let node = mandate{"exclusions"}
+  if node.isNil or node.kind != JArray:
+    return
+  for item in node:
+    var p = item.getStr("").strip().replace('\\', '/')
+    while p.endsWith("/") and p.len > 1:
+      p = p[0 ..< p.len - 1]
+    if p.len > 0 and not isUnsafeRelativePath(p) and p notin result:
+      result.add(p)
+
+proc renderSiblingStepState*(doc: ProjectDoc; currentStepId: string): string =
+  ## Persistent view of mission requirements + sibling step statuses.
+  var lines: seq[string] = @[]
+  if doc.objective.strip().len > 0:
+    lines.add("Objectif mission: " & doc.objective.strip())
+  if doc.mandatoryCheckIds.len > 0:
+    lines.add("Contrôles mission: " & doc.mandatoryCheckIds.join(", "))
+  lines.add("État des étapes sœurs:")
+  if doc.steps.len == 0:
+    lines.add("  (aucune)")
+  else:
+    for s in doc.steps:
+      let marker = if s.id == currentStepId: " <courante>" else: ""
+      let deps =
+        if s.dependsOn.len > 0: " deps=[" & s.dependsOn.join(",") & "]"
+        else: ""
+      let crit =
+        if s.criteria.len > 0: " checks=[" & s.criteria.join(",") & "]"
+        else: ""
+      lines.add("  - " & s.id & " [" & $s.status & "]" & marker &
+                " " & s.title & deps & crit)
+  lines.join("\n")
+
 proc buildStepTaskIntent*(
     doc: ProjectDoc; step: ProjectStep;
     mandate: JsonNode; sourceRoot: string): TaskIntent =
@@ -275,6 +318,13 @@ proc buildStepTaskIntent*(
     elif doc.objective.strip().len > 0: doc.objective.strip()
     else: "Execute step " & tid
   var reqs: seq[RequirementItem] = @[]
+  # Mission-level objective persists into every step intent.
+  if doc.objective.strip().len > 0:
+    reqs.add(RequirementItem(
+      id: requirementId("mission-objective"),
+      text: doc.objective.strip(),
+      required: true
+    ))
   for idx, c in step.criteria:
     let cs = c.strip()
     if cs.len > 0:
@@ -302,6 +352,10 @@ proc buildStepTaskIntent*(
       description: "Target workspace file for step " & tid
     ))
   var checks: seq[CheckId] = @[]
+  for c in doc.mandatoryCheckIds:
+    let cs = c.strip()
+    if cs.len > 0:
+      checks.add(checkId(cs))
   for c in step.criteria:
     let cs = c.strip()
     if cs.len > 0:
@@ -321,6 +375,7 @@ proc buildStepTaskIntent*(
     taskId: taskId(tid),
     goal: goalText,
     requirements: reqs,
+    exclusions: extractExclusions(mandate),
     expectedOutputs: outs,
     acceptanceChecks: checks,
     sourceRefs: refs
@@ -440,21 +495,48 @@ proc buildReviseContext*(
 proc buildImplementContext*(
     cwd: string; mandate: JsonNode; stepTitle: string;
     postconditions: seq[string] = @[];
-    stdoutConstraint = ""): PlanContext =
+    stdoutConstraint = "";
+    doc: ProjectDoc = ProjectDoc()): PlanContext =
   ## postconditions = executable step checks; stdoutConstraint = optional recipe rule.
+  ## When `doc` is provided, sibling step state and mission objective persist into
+  ## the prompt; exploration drives focus paths (not alphabetical collection).
   let rec = loadRecipePromptSummary(cwd)
   if not rec.ok:
     return PlanContext(ok: false, error: rec.error)
   result.agentsMd = loadAgentsMd(cwd)
-  let focus = extractMandatePaths(mandate)
-  let dummyStep = ProjectStep(
-    id: if not mandate.isNil: mandate{"step_id"}.getStr("step-1") else: "step-1",
-    title: stepTitle,
-    criteria: postconditions
-  )
-  let stepIntent = buildStepTaskIntent(
-    ProjectDoc(objective: if not mandate.isNil: mandate{"goal"}.getStr("") else: ""),
-    dummyStep, mandate, cwd)
+  var focus = extractMandatePaths(mandate)
+  let stepId =
+    if not mandate.isNil and mandate{"step_id"}.getStr("").len > 0:
+      mandate{"step_id"}.getStr
+    else:
+      "step-1"
+  var liveDoc = doc
+  if liveDoc.objective.strip().len == 0 and not mandate.isNil:
+    liveDoc.objective = mandate{"goal"}.getStr("")
+  if liveDoc.steps.len == 0 and not mandate.isNil:
+    # Minimal synthetic step so sibling rendering still shows the current id.
+    liveDoc.steps = @[ProjectStep(
+      id: stepId, title: stepTitle, criteria: postconditions, status: ssRunning)]
+  let intentDoc =
+    if doc.projectId.len > 0 or doc.steps.len > 0 or doc.objective.len > 0: doc
+    else: liveDoc
+  let intentStep =
+    block:
+      var found = ProjectStep(id: stepId, title: stepTitle, criteria: postconditions)
+      for s in intentDoc.steps:
+        if s.id == stepId:
+          found = s
+          if found.criteria.len == 0:
+            found.criteria = postconditions
+          if found.title.len == 0:
+            found.title = stepTitle
+          break
+      found
+  let stepIntent = buildStepTaskIntent(intentDoc, intentStep, mandate, cwd)
+  result.explore = exploreWorkspace(cwd, stepIntent)
+  for p in result.explore.focusPaths:
+    if p.len > 0 and p notin focus:
+      focus.add(p)
   let disc = collectProjectSourcesWithMap(
     cwd,
     intent = some(stepIntent),
@@ -475,10 +557,19 @@ proc buildImplementContext*(
   let stdoutBlock =
     if stdoutConstraint.len > 0: stdoutConstraint.strip() & "\n\n"
     else: ""
+  let siblingBlock = renderSiblingStepState(intentDoc, stepId) & "\n\n"
+  let exclBlock =
+    if stepIntent.exclusions.len > 0:
+      "Exclusions (ne pas toucher):\n- " & stepIntent.exclusions.join("\n- ") & "\n\n"
+    else:
+      ""
+  let exploreBlock = renderExplorePrompt(result.explore) & "\n\n"
   let recipe = rec.text
   let mandateJson = if mandate.isNil: "{}" else: pretty(mandate)
   result.userPrompt =
     "Étape: " & stepTitle & "\n\n" &
+    siblingBlock &
+    exclBlock &
     postBlock &
     stdoutBlock &
     "TaskIntent (JSON):\n```json\n" & pretty(taskIntentToJson(stepIntent)) & "\n```\n\n" &
@@ -486,7 +577,8 @@ proc buildImplementContext*(
     "Extraits AGENTS.md utiles:\n" &
     (if result.agentsMd.len > 0: result.agentsMd else: "(absent)") &
     "\n\nrecipe.json:\n" & (if recipe.len > 0: recipe else: "(absent)") &
-    "\n\nRepoMap:\n" & renderRepoMapPrompt(result.repoMap, maxBytes = 6_000) &
+    "\n\n" & exploreBlock &
+    "RepoMap:\n" & renderRepoMapPrompt(result.repoMap, maxBytes = 6_000) &
     "\n\nSources autorisées:\n\n" &
     (if result.sources.len > 0: renderSources(result.sources) else: "(aucune — fichier à créer)") &
     "\n\nProduis UNE proposition JSON (ChangeSetProposal ops/changes ou edits) maintenant."
@@ -546,7 +638,9 @@ proc buildCompileRepairContext*(
     "Sources du candidat rejeté:\n\n" & renderSources(result.sources) &
     "\n\nProduis UNE proposition JSON de réparation (ou revise_plan)."
 
-proc buildSeedReadSets(cwd: string; sourceIds: seq[string]): tuple[readPaths: seq[string], negPaths: seq[string]] =
+proc buildSeedReadSets*(
+    cwd: string; sourceIds: seq[string];
+    exploreNegatives: openArray[string] = @[]): tuple[readPaths: seq[string], negPaths: seq[string]] =
   for sp in sourceIds:
     result.readPaths.add(sp)
   for optRel in ["AGENTS.md", "recipe.json"]:
@@ -554,6 +648,10 @@ proc buildSeedReadSets(cwd: string; sourceIds: seq[string]): tuple[readPaths: se
       result.readPaths.add(optRel)
     else:
       result.negPaths.add(optRel)
+  for neg in exploreNegatives:
+    let n = neg.strip().replace('\\', '/')
+    if n.len > 0 and n notin result.negPaths:
+      result.negPaths.add(n)
 
 proc assemblePlanSeed*(
     cwd, objective: string;
@@ -645,15 +743,25 @@ proc assembleStepSeed*(
     if hit.isSome:
       return hit.get()
 
-  let focus = extractMandatePaths(mandate)
-  let disc = collectProjectSourcesWithMap(cwd, focusPaths = focus)
+  var focus = extractMandatePaths(mandate)
+  let dummyStep = ProjectStep(id: "step-seed", title: title)
+  let intent = buildStepTaskIntent(
+    ProjectDoc(objective: if not mandate.isNil: mandate{"goal"}.getStr("") else: title),
+    dummyStep, mandate, cwd)
+  let explore = exploreWorkspace(cwd, intent)
+  for p in explore.focusPaths:
+    if p.len > 0 and p notin focus:
+      focus.add(p)
+  let disc = collectProjectSourcesWithMap(
+    cwd, intent = some(intent), focusPaths = focus)
   var selectedSources: seq[ProjectSource] = @[]
   if focus.len > 0:
     for src in disc.sources:
       if src.relPath in focus:
         selectedSources.add(src)
-  elif disc.sources.len > 0:
-    selectedSources.add(disc.sources[0])
+  # v2: keep RepoMap order (intent-scored), never collapse to a single alpha file.
+  if selectedSources.len == 0:
+    selectedSources = disc.sources
   let sourceIds = selectedSources.mapIt(it.relPath)
   var candidates = @[
     Fragment(
@@ -669,6 +777,13 @@ proc assembleStepSeed*(
       content: userTaskPrompt,
       derivation: "exact",
       required: true
+    ),
+    Fragment(
+      fragmentId: fragmentId("ev-explore"),
+      kind: fkEvidence,
+      content: renderExplorePrompt(explore),
+      derivation: "explore",
+      required: false
     ),
     Fragment(
       fragmentId: fragmentId("ev-repomap"),
@@ -689,5 +804,5 @@ proc assembleStepSeed*(
 
   result = assembleSeed(order, binding, candidates, budgetScope = "step")
   if not cache.isNil:
-    let (reads, negs) = buildSeedReadSets(cwd, sourceIds)
+    let (reads, negs) = buildSeedReadSets(cwd, sourceIds, explore.emptyLabels)
     cache.put(cwd, cacheKey, orderHash, result, reads, negs)

@@ -974,7 +974,8 @@ proc isChangeSetJson(raw: string): bool =
 
 proc applyStepProposal(
     sourceRoot, worktreeRoot, rawText, stepId: string;
-    freshChild: bool): tuple[apply: ApplyResult; decision: FixDecision; proposalJson: string] =
+    freshChild: bool;
+    exclusions: seq[string] = @[]): tuple[apply: ApplyResult; decision: FixDecision; proposalJson: string] =
   if isChangeSetJson(rawText):
     try:
       let node = parseJson(extractJsonObject(rawText))
@@ -985,7 +986,8 @@ proc applyStepProposal(
         sourceRoot, worktreeRoot, cs,
         decision = decStr,
         freshChild = freshChild,
-        expectedBase = baseTid
+        expectedBase = baseTid,
+        exclusions = exclusions
       )
       let propJson = pretty(changeSetProposalToJson(cs))
       let dec = FixDecision(
@@ -1009,7 +1011,7 @@ proc applyStepProposal(
       )
       return (app, dec, "")
   let dec = parseFixDecision(rawText)
-  let app = applyDecision(sourceRoot, worktreeRoot, dec, freshChild)
+  let app = applyDecision(sourceRoot, worktreeRoot, dec, freshChild, exclusions = exclusions)
   (app, dec, dec.exactProposalJson)
 
 proc snapshotAcceptedTree(
@@ -2498,7 +2500,8 @@ proc projectStep*(store: RunStore; req: ProjectRequest): ProjectReport =
     # Context from the accepted tree (or original cwd), not a stale pristine copy.
     let stdoutConstraint = mandate{"stdout_constraint"}.getStr
     let ctx = buildImplementContext(
-      sourceRoot, mandate, step.title, step.criteria, stdoutConstraint)
+      sourceRoot, mandate, step.title, step.criteria, stdoutConstraint, doc = doc)
+    let stepExclusions = stepIntent.exclusions
     result.providerCallsThisCommand = 0
     result.apiCallsThisCommand = 0
     let historicalFirst = req.replayFirstPath.len > 0
@@ -2716,7 +2719,8 @@ proc projectStep*(store: RunStore; req: ProjectRequest): ProjectReport =
           return
 
       let appliedProp = applyStepProposal(
-        sourceRoot, req.worktree, rawText, step.id, req.worktreeIsParent)
+        sourceRoot, req.worktree, rawText, step.id, req.worktreeIsParent,
+        exclusions = stepExclusions)
       decision = appliedProp.decision
       result.apply = appliedProp.apply
       if not result.apply.ok:
@@ -2833,7 +2837,7 @@ proc projectStep*(store: RunStore; req: ProjectRequest): ProjectReport =
           # Repair edits the rejected candidate tree (not pristine source).
           let repairedProp = applyStepProposal(
             result.apply.worktree, repairWt, result.repairProvider.rawText,
-            step.id, req.worktreeIsParent)
+            step.id, req.worktreeIsParent, exclusions = stepExclusions)
           let repaired = repairedProp.apply
           if repaired.ok:
             usedCompileRepair = true
