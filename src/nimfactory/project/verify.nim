@@ -527,8 +527,17 @@ proc verifyGenericProgram*(
   if criteria.len == 0:
     wantFile = true
 
+  proc isWeakVerifyTarget(rel: string): bool =
+    ## Package markers / tests are not runnable entrypoints for program_runs.
+    let r = rel.replace('\\', '/')
+    let base = splitFile(r).name.toLowerAscii
+    base in ["__init__", "conftest"] or
+      r.contains("/tests/") or r.startsWith("tests/") or
+      r.contains("/test/") or r.startsWith("test/")
+
   let entryPrefer =
-    if boundTarget.len > 0 and splitFile(boundTarget).ext.toLowerAscii in
+    if boundTarget.len > 0 and not isWeakVerifyTarget(boundTarget) and
+       splitFile(boundTarget).ext.toLowerAscii in
        [".py", ".nim", ".mjs", ".js", ".go", ".c", ".sh"]:
       boundTarget
     elif needRun:
@@ -990,7 +999,15 @@ proc verifyStepCriteria*(
         expectedPath = ft.path
         break
     if expectedPath.len == 0 and preferredTarget.len > 0:
-      expectedPath = preferredTarget.replace('\\', '/')
+      let pref = preferredTarget.replace('\\', '/')
+      let base = splitFile(pref).name.toLowerAscii
+      let weak = base in ["__init__", "conftest"] or
+        pref.contains("/tests/") or pref.startsWith("tests/")
+      # Presence-only may still bind a package marker; runnable checks must not.
+      let needsRun = criteria.anyIt(
+        it == "program_runs" or it.startsWith("stdout_") or it.startsWith("cli_case:"))
+      if not needsRun or not weak:
+        expectedPath = pref
     return verifyGenericProgram(
       worktree, repoRoot,
       if criteria.len > 0: criteria else: @["file_exists", "program_runs"],

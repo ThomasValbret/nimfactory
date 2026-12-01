@@ -433,7 +433,10 @@ proc coerceExecutableCriteria*(raw: seq[string]; st: ProjectStep;
       wantsFile = true
   if wantsFile:
     var target = extractLikelyFilename(st.title)
-    if target.len == 0: target = extractLikelyFilename(objective)
+    # Objective-level filenames (README.md, …) bind only on the final step —
+    # otherwise every intermediate bare file_exists inherits the doc artifact.
+    if target.len == 0 and index == total:
+      target = extractLikelyFilename(objective)
     if target.len == 0:
       for c in raw:
         let g = extractLikelyFilename(c)
@@ -458,6 +461,32 @@ proc coerceExecutableCriteria*(raw: seq[string]; st: ProjectStep;
           next.add(c)
       if not sawBound:
         next.add("file_exists:" & target)
+      kept = next
+    elif index < total:
+      # Intermediate bare file_exists with no bindable path: keep presence-only.
+      discard
+  # Intermediate steps: bare program_runs without stdout/cli often selects a
+  # weak apply target (tests/__init__.py) and blocks T1. Prefer presence.
+  if index < total:
+    let titleLow = st.title.toLowerAscii
+    let wantsExecNow =
+      "cli" in titleLow or "entrée" in titleLow or "entrypoint" in titleLow or
+      "exécut" in titleLow or "execut" in titleLow or "run " in titleLow or
+      titleLow.startsWith("run")
+    var hasStdoutOrCli = false
+    for c in kept:
+      if c.startsWith("stdout_") or c.startsWith("cli_case:") or c == "cli_cases":
+        hasStdoutOrCli = true
+        break
+    if not wantsExecNow and not hasStdoutOrCli and "program_runs" in kept:
+      var next: seq[string] = @[]
+      for c in kept:
+        if c == "program_runs": continue
+        next.add(c)
+      if next.len == 0 or not next.anyIt(
+          it == "file_exists" or it.startsWith("file_exists:") or
+          it == "file_created" or it.startsWith("file_created:")):
+        next.add("file_exists")
       kept = next
   # Mission-level exact stdout quoted in the objective (transfer missions).
   if objectiveExact.len > 0 and index == total:

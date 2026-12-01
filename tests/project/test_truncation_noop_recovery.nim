@@ -230,6 +230,25 @@ block criteriaHintsFromObjective:
     "outil pair_diff → \"4 3 1\". Python 3", @[])
   doAssert "stdout_exact:4 3 1" in got, $got
   doAssert "file_exists:pair_diff.py" in got, $got
+  let mid = ProjectStep(
+    id: "s1", title: "Création du package logique",
+    criteria: @["program_runs"])
+  let midGot = coerceExecutableCriteria(
+    mid.criteria, mid, 1, 3, "/tmp/empty",
+    "Livrer README.md et tests/. Python 3", @[])
+  doAssert "program_runs" notin midGot, $midGot
+  doAssert "file_exists:README.md" notin midGot, $midGot
   echo "criteria_hints_from_objective: ok"
+
+block weakPreferredTargetIgnoredForProgramRuns:
+  let dir = tmpPath("weak_pref")
+  createDir(dir / "pair_diff")
+  writeFile(dir / "pair_diff" / "comparator.py", "def f():\n  return 1\n")
+  createDir(dir / "tests")
+  writeFile(dir / "tests" / "__init__.py", "")
+  let v = verifyGenericProgram(
+    dir, dir, @["program_runs"], expectedPath = "tests/__init__.py")
+  doAssert v.ok, v.message
+  echo "weak_preferred_target_ignored_for_program_runs: ok"
 
 echo "ALL truncation/noop recovery tests passed"
