@@ -98,6 +98,16 @@ jobs:
           unset NIMFACTORY_E2E_REAL_API || true
           bash scripts/test_wave_b_m1.sh
 
+      - name: M7 truncation / identical-noop vectors
+        env:
+          NIMFACTORY_DISABLE_KEYS_FILE: "1"
+        run: |
+          unset NIMFACTORY_E2E_REAL_API || true
+          nim c -r --hints:off --warnings:off --path:src \
+            --path:vendor/NimAgentLibrary/src --path:vendor/nimgraph/src \
+            -o:build/test_truncation_noop_recovery \
+            tests/project/test_truncation_noop_recovery.nim
+
       - name: M7 adapter bridges (lease + accounting)
         env:
           NIMFACTORY_DISABLE_KEYS_FILE: "1"

@@ -70,6 +70,10 @@ Tu es l'agent de réalisation NimFactory pour une étape bornée (contrat v2).
 Contrat plan↔exécution: une tâche fonctionnelle déclare objectif, exigences,
 exclusions et contrôles ; elle peut toucher plusieurs fichiers. Chaque étape
 doit laisser un arbre candidat cohérent (empreinte SHA-256 sur l'arbre entier).
+Économie de sortie: préfère un ChangeSet petit et complet (idéalement 1 fichier,
+ou quelques ops patch/edits courts). Évite de réémettre plusieurs fichiers
+entiers dans un seul JSON ; le reste peut attendre l'étape suivante. Préfère
+patch/edits localisés à replace de gros fichiers.
 Si un prérequis hors mandat impose de revoir le plan, retourne:
   {"revise_plan": true, "decision": "<motif>"}.
 Sinon, retourne UNE seule proposition JSON (ChangeSetProposal):
@@ -94,6 +98,15 @@ Le diagnostic indique pour chaque ancre le fichier où elle a été trouvée
 avec ops/changes ou format target_file avec edits/patched_content), ou retourne
 {"revise_plan": true, "decision": "<motif>"} pour revoir le plan.
 Sinon: oldText/newText, insertBefore/After, ou insertLineBefore/After.
+Préfère un ChangeSet petit (1 fichier / patches courts).
+""".strip()
+
+  TruncationRecoverySystemPrompt* = """
+Tu reprends après une sortie tronquée par le fournisseur (output_truncated).
+On te donne le texte partiel déjà émis — ne recommence pas un long raisonnement
+ni un ChangeSet multi-fichiers massif. Produis UNE proposition JSON complète et
+petite (idéalement 1 fichier, patches/edits courts) qui avance l'étape, ou
+{"revise_plan": true, "decision": "<motif>"}. JSON strict, rien d'autre.
 """.strip()
 
   ProjectCompileRepairSystemPrompt* = """
@@ -581,7 +594,7 @@ proc buildImplementContext*(
     "RepoMap:\n" & renderRepoMapPrompt(result.repoMap, maxBytes = 6_000) &
     "\n\nSources autorisées:\n\n" &
     (if result.sources.len > 0: renderSources(result.sources) else: "(aucune — fichier à créer)") &
-    "\n\nProduis UNE proposition JSON (ChangeSetProposal ops/changes ou edits) maintenant."
+    "\n\nProduis UNE proposition JSON petite et complète (ChangeSetProposal ops/changes ou edits; préférer 1 fichier) maintenant."
 
 proc buildProjectRecoveryContext*(
     cwd: string; mandate: JsonNode; stepTitle: string;
@@ -609,6 +622,35 @@ proc buildProjectRecoveryContext*(
     "RepoMap:\n" & renderRepoMapPrompt(result.repoMap, maxBytes = 4_000) & "\n\n" &
     "Sources autorisées (arbre courant):\n\n" & renderSources(result.sources) &
     "\n\nProduis UNE proposition JSON (ou revise_plan) maintenant."
+
+proc buildTruncationRecoveryContext*(
+    cwd: string; mandate: JsonNode; stepTitle: string;
+    partialRaw: string): PlanContext =
+  ## Lean recovery after provider truncation: partial text + mandate + RepoMap.
+  ## Avoids re-sending the full implementer seed (no full re-reasoning dump).
+  result.agentsMd = loadAgentsMd(cwd)
+  let focus = extractMandatePaths(mandate)
+  let disc = collectProjectSourcesWithMap(
+    cwd, maxFiles = 8, maxBytes = 12_000, maxFileBytes = 8_000,
+    budgetTokens = 900, focusPaths = focus)
+  result.sources = disc.sources
+  result.repoMap = disc.repoMap
+  result.sourceIds = result.sources.mapIt(it.relPath)
+  result.ok = true
+  result.systemPrompt = TruncationRecoverySystemPrompt
+  let mandateJson = if mandate.isNil: "{}" else: pretty(mandate)
+  let clipped =
+    if partialRaw.len > 6_000: partialRaw[0 ..< 6_000] & "\n... (partial truncated for recovery prompt)"
+    else: partialRaw
+  result.userPrompt =
+    "Tour de reprise après troncature (un seul autorisé; ne pas re-raisonner tout).\n" &
+    "Étape: " & stepTitle & "\n\n" &
+    "Texte partiel déjà émis (fidèle, une seule copie):\n```\n" & clipped & "\n```\n\n" &
+    "Mandat borné (JSON):\n```json\n" & mandateJson & "\n```\n\n" &
+    "RepoMap:\n" & renderRepoMapPrompt(result.repoMap, maxBytes = 3_000) & "\n\n" &
+    "Sources (échantillon borné):\n\n" &
+    (if result.sources.len > 0: renderSources(result.sources) else: "(aucune)") &
+    "\n\nProduis UNE proposition JSON petite et complète (1 fichier de préférence) maintenant."
 
 proc buildCompileRepairContext*(
     rejectedTree: string; mandate: JsonNode; stepTitle: string;

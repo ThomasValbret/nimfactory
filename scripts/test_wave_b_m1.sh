@@ -34,6 +34,7 @@ TESTS=(
   tests/f17/test_m1_resume_recipe.nim
   tests/project/test_check_runner.nim
   tests/project/test_witnesses_t1_t2_t3.nim
+  tests/project/test_truncation_noop_recovery.nim
 )
 
 ok=0

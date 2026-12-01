@@ -69,4 +69,5 @@ Tout test payant (fournisseur réel) exige une enveloppe explicite accordée par
 Mandat M7 : pins figés `NimAgentLibrary=2c8972af2daab88616e9e2a824a171e227248229` (tag `v0.3.0`) et `nimgraph=ea802b771f04369fd9227ddc15984e25f15f5a81` (tag `v0.2.2`), lecture seule stricte sous `vendor/`.
 - Lot 1 livré (`docs/deliveries/M7_LOT1_PIN_HYGIENE.md`) ; `DefaultGeminiModel` = `gemini-3.8-flash`.
 - Lot 2 déduplication : `nf_leases` conservé pour étapes projet (heartbeat + txn) ; `LeaseStore` nimgraph pour DAG ; `BudgetLedger` injecté comme `AccountingSink` ; frontières de reprise consignées — décisions `docs/decisions/2026-12-01-m7-*.md`, reçu `docs/deliveries/M7_LOT2_DEDUP.md`.
+- Lot 3 planificateur v2 + lot 4 transfert (série Gemini) consignés ; correctifs moteur troncature/`identical`→noop : `docs/deliveries/M7_TRANSFER_ENGINE_FIX.md` (rejoue mission A en cours).
 - Capacités M0–M6 conservées. Limite connue : `E2E-T1-FA3-006` peut rester `SKIP_BROWSER_MISSING` si le navigateur headless est absent.

@@ -1,0 +1,183 @@
+## Offline vectors for M7 transfer fixes:
+## A) output_truncated → lean truncation recovery (no full re-seed)
+## B) identical apply + postconditions already true → noop accept / re-verify only
+
+import std/[os, json, strutils, times]
+import nimfactory/application/compose
+import nimfactory/mission/provider
+import nimfactory/project/[pipeline, plan_context, verify, recipe, types]
+import ../helpers/mock_openai_server
+
+let root = getCurrentDir()
+let fix = root / "fixtures" / "demo_tasks_cli"
+let inj = fix / "inject"
+
+proc tmpPath(tag: string): string =
+  getTempDir() / ("nf_tn_" & tag & "_" & $getCurrentProcessId() & "_" &
+                  $epochTime().int)
+
+proc seedPlan(store, art, pid: string) =
+  let srv = startMockOpenAiServer([
+    ruleFile(["planificateur NimFactory pour un petit projet"], inj / "plan_v1.json"),
+    ruleFile(["planificateur NimFactory en révision"], inj / "plan_v2.json")
+  ])
+  defer: srv.stop()
+  withMockOpenAiEnv(srv):
+    var ask = defaultProjectRequest()
+    ask.storePath = store
+    ask.projectId = pid
+    ask.cwd = fix
+    ask.objective = "Je veux pouvoir exporter mes tâches."
+    ask.route = "api"
+    ask.artifactDir = art
+    doAssert projectAsk(ask).ok
+    var rev = ask
+    rev.refinement = "CSV sur stdout; garder list par défaut."
+    doAssert projectRevise(rev).ok
+
+block truncationMotifHelper:
+  var p = ProviderCallResult(ok: false, code: "output_truncated",
+                             status: "partial", message: "Output truncated by provider")
+  doAssert isProviderOutputTruncated(p)
+  p = ProviderCallResult(ok: false, code: "provider_error", status: "failed",
+                         message: "boom")
+  doAssert not isProviderOutputTruncated(p)
+  echo "truncation_motif_helper: ok"
+
+block truncationRecoveryContextLean:
+  let ctx = buildTruncationRecoveryContext(
+    fix, %*{"goal": "export", "step_id": "add_csv_helpers"},
+    "Ajouter helpers", "{\"schema\":\"nimfactory.changeset/0.2\",\"ops\":[")
+  doAssert ctx.ok
+  doAssert "reprise après troncature" in ctx.userPrompt
+  doAssert "ne pas re-raisonner" in ctx.userPrompt
+  doAssert ctx.systemPrompt == TruncationRecoverySystemPrompt
+  doAssert "output_truncated" in ctx.systemPrompt
+  doAssert "planificateur" notin ctx.systemPrompt.toLowerAscii
+  echo "truncation_recovery_context_lean: ok"
+
+block implementPromptPrefersSmallChangeset:
+  doAssert "ChangeSet petit" in ImplementSystemPrompt or
+           "1 fichier" in ImplementSystemPrompt
+  doAssert "planificateur" notin ImplementSystemPrompt.toLowerAscii
+  echo "implement_prompt_prefers_small_changeset: ok"
+
+block outputTruncationTriggersLeanRecovery:
+  let store = tmpPath("trunc") & ".sqlite"
+  let art = tmpPath("trunc_art")
+  createDir(art)
+  seedPlan(store, art, "trunc_demo")
+  let partial = readFile(inj / "step_truncated_partial.txt")
+  let srv = startMockOpenAiServer()
+  defer: srv.stop()
+  # First implementer call truncated; recovery matched on "troncature".
+  srv.enqueue(ruleMatch(@[], partial, finishReason = "length",
+                         promptTokens = 200, completionTokens = 40))
+  srv.enqueue(ruleFile(["reprise après troncature"], inj / "step_helpers.json"))
+  withMockOpenAiEnv(srv):
+    var req = defaultProjectRequest()
+    req.storePath = store
+    req.projectId = "trunc_demo"
+    req.cwd = fix
+    req.route = "api"
+    req.worktree = tmpPath("trunc_wt")
+    req.artifactDir = art
+    let r = projectStep(req)
+    doAssert r.recoveryTriggered, "expected truncation recovery"
+    doAssert r.recoveryAttempted
+    doAssert r.recoveryReason == "output_truncated", r.recoveryReason
+    doAssert r.providerCallsThisCommand >= 2, $r.providerCallsThisCommand
+    doAssert r.ok, r.verdict & " " & r.message & " " & $r.report
+    doAssert r.doc.acceptedTreeRef.len > 0
+  echo "output_truncation_triggers_lean_recovery: ok"
+
+block identicalNoopAcceptedWhenPostconditionsTrue:
+  let store = tmpPath("noop") & ".sqlite"
+  let art = tmpPath("noop_art")
+  createDir(art)
+  seedPlan(store, art, "noop_demo")
+  let srv = startMockOpenAiServer()
+  defer: srv.stop()
+  # Step 1 sur-livre helpers + export ; step 2 propose un replace identical.
+  srv.enqueue(ruleFile(@[], inj / "step_helpers_and_export.json"))
+  srv.enqueue(ruleFile(@[], inj / "step_export_identical.json"))
+  withMockOpenAiEnv(srv):
+    var req = defaultProjectRequest()
+    req.storePath = store
+    req.projectId = "noop_demo"
+    req.cwd = fix
+    req.route = "api"
+    req.worktree = tmpPath("noop_h")
+    req.artifactDir = art
+    let first = projectStep(req)
+    doAssert first.ok, first.verdict & " " & first.message
+    doAssert not first.noopAccepted
+    var req2 = req
+    req2.worktree = tmpPath("noop_w")
+    let second = projectStep(req2)
+    doAssert second.ok, second.verdict & " " & second.message & " " & $second.report
+    doAssert second.noopAccepted, "identical apply must noop-accept when postconditions hold"
+    doAssert second.verdict == "pass"
+    doAssert second.apply.identicalToOriginal or second.apply.refuseCode == "identical"
+    doAssert second.providerCallsThisCommand == 1,
+      "noop accept must not spend a recovery call: " & $second.providerCallsThisCommand
+    # Project can continue to done.
+    var runReq = req2
+    runReq.worktree = tmpPath("noop_run")
+    runReq.maxSteps = 4
+    # Remaining: verify_done path via projectRun would re-ask; just status/step until done.
+    var guard = 0
+    var last = second
+    while last.doc.nextAction notin ["verify_done", ""] and guard < 4:
+      inc guard
+      var n = req2
+      n.worktree = tmpPath("noop_n" & $guard)
+      last = projectStep(n)
+      if last.verdict == "nothing_pending":
+        break
+    let v = verifyStepCriteria(
+      loadProjectRecipe(fix), last.doc.acceptedTreeRef, fix,
+      @["compile", "csv_helpers", "list_intact", "export_command"],
+      finalStep = true
+    )
+    doAssert v.ok, v.message
+  echo "identical_noop_accepted_when_postconditions_true: ok"
+
+block identicalHelpersNoopWithoutExportCriteriaFailsOrPassesByCriteria:
+  ## After helpers done, re-propose the same helpers patch → identical.
+  ## Step wire_export_csv criteria include export_command → verify fails → apply_failed.
+  let store = tmpPath("noop_bad") & ".sqlite"
+  let art = tmpPath("noop_bad_art")
+  createDir(art)
+  seedPlan(store, art, "noop_bad")
+  let srv = startMockOpenAiServer()
+  defer: srv.stop()
+  srv.enqueue(ruleFile(@[], inj / "step_helpers.json"))
+  # Second step: identical helpers on tasks.nim (already applied) — postconditions for
+  # wire step require export_command which is false → must NOT noop-accept.
+  let identicalHelpers = """
+{"schema":"nimfactory.changeset/0.2","step_id":"wire_export_csv","ops":[
+  {"kind":"patch","path":"src/tasks.nim",
+   "search":"proc formatCsv*(tasks: openArray[Task]): string =\n  var lines: seq[string] = @[\"id,title\"]\n  for t in tasks:\n    lines.add($t.id & \",\" & csvQuote(t.title))\n  lines.join(\"\\n\")\n",
+   "replace":"proc formatCsv*(tasks: openArray[Task]): string =\n  var lines: seq[string] = @[\"id,title\"]\n  for t in tasks:\n    lines.add($t.id & \",\" & csvQuote(t.title))\n  lines.join(\"\\n\")\n"}
+]}
+"""
+  srv.enqueue(ruleMatch(@[], identicalHelpers))
+  withMockOpenAiEnv(srv):
+    var req = defaultProjectRequest()
+    req.storePath = store
+    req.projectId = "noop_bad"
+    req.cwd = fix
+    req.route = "api"
+    req.worktree = tmpPath("noop_bad_h")
+    req.artifactDir = art
+    doAssert projectStep(req).ok
+    var req2 = req
+    req2.worktree = tmpPath("noop_bad_w")
+    let second = projectStep(req2)
+    doAssert not second.ok, "must not accept noop when export postcondition missing"
+    doAssert not second.noopAccepted
+    doAssert second.verdict == "apply_failed", second.verdict
+  echo "identical_noop_refused_when_postconditions_false: ok"
+
+echo "ALL truncation/noop recovery tests passed"
