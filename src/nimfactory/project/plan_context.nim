@@ -45,11 +45,12 @@ Ne code pas. Réponds UNIQUEMENT en JSON avec les clés:
   mandate_sketch (object: {goal, constraints: string[], exclusions: string[],
                            files_likely: string[]}).
 Pour un outil CLI depuis un dépôt vide: la PREMIÈRE étape crée UNIQUEMENT le
-script exécutable top-level (ex. pair_diff.py à la racine) — un seul fichier,
-postcondition file_exists:<script>. Les étapes suivantes ajoutent package,
-tests/, README. N'utilise program_runs / stdout_exact / cli_cases que dans
-final_criteria (dernière étape). Évite les ChangeSets multi-fichiers massifs
-dès la première étape (risque de troncature fournisseur).
+script exécutable top-level AUTONOME (ex. pair_diff.py à la racine, stdlib,
+sans import d'un package encore absent) — un seul fichier, postcondition
+file_exists:<script>. Les étapes suivantes ajoutent package, tests/, README.
+N'utilise program_runs / stdout_exact / cli_cases que dans final_criteria
+(dernière étape). Évite les ChangeSets multi-fichiers massifs dès la première
+étape (risque de troncature fournisseur).
 """.strip()
 
   ReviseSystemPrompt* = """
@@ -82,7 +83,9 @@ entiers dans un seul JSON ; le reste peut attendre l'étape suivante. Préfère
 patch/edits localisés à replace de gros fichiers. Si le livrable est un outil
 CLI depuis un dépôt vide et que l'arbre est encore vide, crée D'ABORD le script
 exécutable top-level nommé d'après l'outil (ex. pair_diff.py à la racine) —
-un seul fichier dans ce ChangeSet — avant tout package interne ou tests/.
+un seul fichier AUTONOME (stdlib) dans ce ChangeSet. N'importe pas un package
+ou module encore absent ; toute la logique utile peut vivre dans ce fichier.
+Package interne / tests / README viennent aux étapes suivantes.
 Si un prérequis hors mandat impose de revoir le plan, retourne:
   {"revise_plan": true, "decision": "<motif>"}.
 Sinon, retourne UNE seule proposition JSON (ChangeSetProposal):

@@ -2794,7 +2794,23 @@ proc projectStep*(store: RunStore; req: ProjectRequest): ProjectReport =
                 "finished_at": now().utc.format("yyyy-MM-dd'T'HH:mm:ss'Z'")
               }
             }
-        doc.nextAction = "step"
+        # Truncation recovery already spent: force a plan revise so projectRun
+        # does not stop with a stuck next_action=step and no accepted progress.
+        if result.recoveryAttempted and attemptStatus != "unknown":
+          doc.recoveryExhausted = true
+          doc.recoveryExhaustedStepId = step.id
+          doc.recoveryExhaustedReason = result.message
+          doc.revisePlanPending = true
+          doc.revisePlanReason =
+            "truncation recovery failed on step " & step.id & ": " & result.message &
+            "; split into a smaller mono-file step"
+          doc.revisePlanStepId = step.id
+          doc.revisePlanAtVersion = doc.currentPlanVersion
+          doc.nextAction = "revise"
+          doc.lastVerdict = "recovery_exhausted"
+          result.verdict = "recovery_exhausted"
+        else:
+          doc.nextAction = "step"
         commitProjectDoc(store, doc, stepKey, acq.lease, doc.currentPlanVersion)
         leaseOutcome = if attemptStatus == "unknown": aoUnknown else: aoFailed
         result.doc = doc
