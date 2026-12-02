@@ -55,7 +55,7 @@ nim c -r … tests/service/test_agent_builder_safety.nim → ok
 
 ## Chemin de récupération de données (design)
 
-Principe Factory : **alimenter le LLM seulement là où le déterminisme ne suffit pas**.
+Principe Factory : **alimenter le LLM seulement là où le déterminisme ne suffit pas**, sans sacrifier la qualité.
 
 | Couche | Lot 2 (état) | Rôle |
 | :--- | :--- | :--- |
@@ -64,9 +64,11 @@ Principe Factory : **alimenter le LLM seulement là où le déterminisme ne suff
 | Oracle / vérif | CheckRunner + critères hors arbre mutable ; verdict Factory, pas prose agent | Preuve hors modèle |
 | LLM | Ambiguïté résiduelle (quoi éditer / comment formuler) une fois le contexte outillé | Pas de source de vérité |
 
+**Qualité avant truncation :** le déterminisme-first est attendu, mais si filtrer/tronquer le résidu dégraderait le résultat, conserver l’évidence plus riche (ne pas couper pour « économie » seule).
+
 Déjà partiellement vrai : prompt système « Prefer workSearch/workRead before edit » ; seed = objectif/mandat/portée structurés ; diff/scope Factory après gel du candidat ; JSON-patch reste comparateur Qual A.
 
-**Écarts Lot 3+ (pas de redesign Lot 2)** : pas encore de pipeline « recovery pack » qui assemble d’abord artefacts Factory/outils/oracle puis n’envoie au LLM que le résidu ; reprise `resume_kind` consignés mais sans rejeu déterministe enrichi ; repair/recovery tooled converge encore vers verify Factory sans paquet de contexte résiduel typé.
+**Écarts Lot 3+ (pas de redesign Lot 2)** : pas encore de pipeline « recovery pack » qui assemble d’abord artefacts Factory/outils/oracle puis n’envoie au LLM que le résidu ; reprise `resume_kind` consignés mais sans rejeu déterministe enrichi ; repair/recovery tooled converge encore vers verify Factory sans paquet de contexte résiduel typé ; politique explicite « richer evidence when truncation hurts » à encoder dans ce pack.
 
 ## Limites
 
