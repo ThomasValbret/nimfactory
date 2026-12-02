@@ -37,6 +37,8 @@ TESTS=(
   tests/project/test_truncation_noop_recovery.nim
   tests/project/test_supervisor.nim
   tests/project/test_step_sizing.nim
+  tests/project/test_m9_lot1_closure.nim
+  tests/studio/test_m9_lot1_studio.nim
 )
 
 ok=0

@@ -12,6 +12,7 @@ import ./tree_id
 import ./reflection
 import ./supervisor
 import ./step_sizing
+import ./delivery
 export extractQuotedExactStdout, extractToolScriptHint
 export SupervisorVerdict, SupervisorKind, ReflectionTaxonomy,
        superviseAfterStep, superviseBeforeFailure, superviseBeforeClosure,
@@ -19,6 +20,7 @@ export SupervisorVerdict, SupervisorKind, ReflectionTaxonomy,
        SupervisorObjectiveMetEvent, SupervisorNeedsReflectionEvent,
        SupervisorDiagnosticEvent
 export step_sizing
+export delivery
 
 type
   ProjectCommand* = enum
@@ -1031,8 +1033,11 @@ proc deliveredTreeFreshness*(doc: ProjectDoc): tuple[
       " ≠ current files " & result.live
 
 proc tipStepCriteria(doc: ProjectDoc): seq[string] =
-  ## Prefer ObjectiveContract after supervisor seal or when closure is verifying done.
+  ## Prefer plan-derived final obligations over step postconditions.
   ## Vacuous seals are blocked in supervisor.objectiveCoversPendingCriteria, not here.
+  let finals = finalObligationIds(doc)
+  if finals.len > 0:
+    return finals
   if doc.lastVerdict == "objective_met" or doc.nextAction in ["verify_done", "done"]:
     let objective = objectiveChecksFor(doc)
     if objective.len > 0:
@@ -1072,7 +1077,13 @@ proc recordVerifyVerdicts(store: RunStore; projectId: string;
 
 proc collectMandatoryCheckIds(doc: ProjectDoc;
                               recheckVerify: ptr ProjectVerifyResult = nil): seq[string] =
+  ## When a fresh recheck/delivery verify is provided, prefer plan-derived final
+  ## obligation ids (caller must have recorded matching verdicts). Otherwise keep
+  ## the historical tip/check_results path so existing sealed runs stay valid.
+  let finals = finalObligationIds(doc)
   if recheckVerify != nil:
+    if finals.len > 0:
+      return finals
     for cr in recheckVerify[].checkResults:
       let cid = $cr.checkId
       if cid.len > 0 and cid notin result:
@@ -1101,12 +1112,14 @@ proc collectMandatoryCheckIds(doc: ProjectDoc;
             let cid = item{"check_id"}.getStr("")
             if cid.len > 0 and cid notin result:
               result.add(cid)
+  if result.len == 0 and finals.len > 0:
+    return finals
   if result.len == 0 and doc.mandatoryCheckIds.len > 0:
     return doc.mandatoryCheckIds
 
 proc incompletePlanReason*(doc: ProjectDoc): string =
   ## Called only after the scheduler has no further actionable step.
-  ## Done gate: obligatory controls + whole-tree freshness of the delivered proof.
+  ## Done gate: final obligations + whole-tree freshness of the delivered proof.
   if doc.steps.len == 0:
     return "plan has no steps"
   for step in doc.steps:
@@ -1117,6 +1130,14 @@ proc incompletePlanReason*(doc: ProjectDoc): string =
   let freshness = deliveredTreeFreshness(doc)
   if not freshness.fresh:
     return freshness.motif
+  ## Expected files from the versioned plan must be present on the tip tree.
+  for o in deriveFinalObligations(doc):
+    if o.kind != okExpectedFile:
+      continue
+    let rel = o.id.replace("file_exists:", "")
+    if rel.len > 0 and not fileExists(doc.acceptedTreeRef / rel) and
+       not dirExists(doc.acceptedTreeRef / rel):
+      return "missing required file: " & rel
   let controls = collectControls(doc)
   for n in controls.executed:
     let st = n{"status"}.getStr
@@ -4176,6 +4197,7 @@ proc projectStatus*(store: RunStore; req: ProjectRequest): ProjectReport =
   let tip = loaded.doc.acceptedTreeRef
   let tipHash = loaded.doc.acceptedTreeHash
   result.report["proof_tree_hash"] = %tipHash
+  result.report["plan_version"] = %loaded.doc.currentPlanVersion
   if tip.len > 0 and dirExists(tip):
     let live = treeFingerprint(tip)
     result.report["files_current_hash"] = %live
@@ -4184,11 +4206,30 @@ proc projectStatus*(store: RunStore; req: ProjectRequest): ProjectReport =
       result.report["proof_freshness"] = %"stale"
       result.report["proof_freshness_motif"] =
         %("accepted tree hash " & tipHash & " ≠ current files " & live)
+      ## Stale tip invalidates the published done verdict for current files.
+      result.report["verdict_invalidated"] = %true
+      result.report["current_verdict_valid"] = %false
+      if result.verdict in ["done", "objective_met", "verified"]:
+        result.verdict = "proof_stale"
+        result.message = "current verdict invalidated: proof stale vs tip files"
+        result.ok = false
+      let dv = runFinalChecksOnFrozen(
+        loaded.doc, tip, runner = req.checkRunner,
+        artifactStore = req.artifactStore, proofHash = tipHash, liveHash = live)
+      result.report["delivery_verdict"] = publishDeliveryVerdict(dv)
+      if dv.failed.len > 0:
+        result.report["behavior_check_failed"] = %dv.failed
+      elif not dv.verify.ok:
+        result.report["behavior_check_failed"] = %[dv.verify.message]
     else:
       result.report["proof_freshness"] = %"fresh"
+      result.report["verdict_invalidated"] = %false
+      result.report["current_verdict_valid"] = %true
   else:
     result.report["proof_matches_files"] = %false
     result.report["proof_freshness"] = %"absent"
+    result.report["verdict_invalidated"] = %(tipHash.len > 0)
+    result.report["current_verdict_valid"] = %false
   if loaded.doc.revisePlanPending:
     result.report["revise_plan"] = %*{
       "pending": true,
@@ -4921,6 +4962,7 @@ proc projectRun*(store: RunStore; req: ProjectRequest): ProjectReport =
   result.providerCallsThisCommand = totalProvider
   result.apiCallsThisCommand = totalApi
   var recheckNode: JsonNode = nil
+  var deliveryNode: JsonNode = nil
   if result.verdict.len == 0:
     try:
       if not store.heartbeat(runKey, runAcq.lease, runTtlMs):
@@ -5009,8 +5051,37 @@ proc projectRun*(store: RunStore; req: ProjectRequest): ProjectReport =
             var mandatoryIds = collectMandatoryCheckIds(result.doc)
             var recheckForDone: ProjectVerifyResult
             var hasRecheck = false
+            let planFinals = finalObligationIds(result.doc)
+            if planFinals.len > 0 and result.doc.acceptedTreeRef.len > 0:
+              ## Lot 1: run plan-derived finals on the frozen tip with tree id +
+              ## plan version; missing/failed/unknown blocks the seal.
+              let dv = runFinalChecksOnFrozen(
+                result.doc, result.doc.acceptedTreeRef,
+                runner = req.checkRunner, artifactStore = req.artifactStore,
+                proofHash = result.doc.acceptedTreeHash)
+              deliveryNode = publishDeliveryVerdict(dv)
+              if sealBlockedByObligations(dv):
+                result.ok = false
+                result.verdict = "blocked"
+                result.message = dv.reason
+                result.doc.nextAction = "revise"
+                result.doc.lastVerdict = "blocked"
+                result.doc.blockedReason = dv.reason
+                commitProjectDoc(store, result.doc, runKey, runAcq.lease,
+                  result.doc.currentPlanVersion)
+                runOutcome = aoFailed
+                hasRecheck = true
+                recheckForDone = dv.verify
+                recheckForDone.ok = false
+                recheckForDone.message = dv.reason
+              else:
+                recordVerifyVerdicts(store, result.doc.projectId, finalTid,
+                  dv.ledger.results)
+                mandatoryIds = planFinals
+                hasRecheck = true
+                recheckForDone = dv.verify
             # Prefer a fresh objective recheck at closure when contract is present.
-            if svClose.checksOk and svClose.verify.checkResults.len > 0:
+            elif svClose.checksOk and svClose.verify.checkResults.len > 0:
               recordVerifyVerdicts(store, result.doc.projectId, finalTid, svClose.verify.checkResults)
               mandatoryIds = collectMandatoryCheckIds(result.doc, addr svClose.verify)
             elif mandatoryIds.len == 0:
@@ -5020,11 +5091,14 @@ proc projectRun*(store: RunStore; req: ProjectRequest): ProjectReport =
               if recheckForDone.ok:
                 recordVerifyVerdicts(store, result.doc.projectId, finalTid, recheckForDone.checkResults)
                 mandatoryIds = collectMandatoryCheckIds(result.doc, addr recheckForDone)
-            result.doc.nextAction = "verify_done"
-            result.doc.lastVerdict = "verified"
-            commitProjectDoc(store, result.doc, runKey, runAcq.lease, result.doc.currentPlanVersion)
+            if result.verdict != "blocked":
+              result.doc.nextAction = "verify_done"
+              result.doc.lastVerdict = "verified"
+              commitProjectDoc(store, result.doc, runKey, runAcq.lease, result.doc.currentPlanVersion)
             let doneRes =
-              if hasRecheck and not recheckForDone.ok:
+              if result.verdict == "blocked":
+                DoneResult(ok: false, reason: result.message, finalTree: $finalTid)
+              elif hasRecheck and not recheckForDone.ok:
                 DoneResult(ok: false, reason: recheckForDone.message, finalTree: $finalTid)
               else:
                 store.tryMarkDone(projectRunId(result.doc.projectId), $finalTid, mandatoryIds)
@@ -5035,7 +5109,7 @@ proc projectRun*(store: RunStore; req: ProjectRequest): ProjectReport =
               result.doc.nextAction = "done"
               result.doc.lastVerdict = "done"
               runOutcome = aoSucceeded
-            else:
+            elif result.verdict != "blocked":
               result.ok = false
               result.verdict = "blocked"
               result.message = doneRes.reason
@@ -5075,6 +5149,8 @@ proc projectRun*(store: RunStore; req: ProjectRequest): ProjectReport =
     result.report["proof_freshness_motif"] = %fr.motif
   if recheckNode != nil:
     result.report["verify_recheck"] = recheckNode
+  if deliveryNode != nil:
+    result.report["delivery_verdict"] = deliveryNode
   if result.doc.acceptedTreeRef.len > 0:
     result.report["delivered_tree"] = %result.doc.acceptedTreeRef
     result.report["delivered_hash"] = %result.doc.acceptedTreeHash

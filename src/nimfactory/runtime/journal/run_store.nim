@@ -154,6 +154,19 @@ proc extractDoneAttempt(node: JsonNode): tuple[isDone: bool; finalTree: string; 
       collectIds(arr, result.mandatory)
       break
 
+proc planVersionFromRunState(s: SqliteRunStore; runId: string): int =
+  ## Prefer current_plan_version from the project document; default 0 (unknown).
+  let rows = queryAll(s.db, "SELECT state_json FROM nf_runs WHERE run_id = ?", [runId])
+  if rows.len == 0 or rows[0].len == 0:
+    return 0
+  try:
+    let st = parseJson(rows[0])
+    if st.kind == JObject:
+      return st{"current_plan_version"}.getInt(0)
+  except CatchableError:
+    discard
+  0
+
 proc enforceDoneInTxn(s: SqliteRunStore; runId, finalTree: string;
                       mandatoryChecks: seq[string]): DoneResult =
   result.finalTree = finalTree
@@ -194,7 +207,7 @@ proc enforceDoneInTxn(s: SqliteRunStore; runId, finalTree: string;
   let ledger = VerdictLedger(
     schema: VerdictLedgerSchema,
     missionId: missionId(runId),
-    planVersion: 1,
+    planVersion: s.planVersionFromRunState(runId),
     finalTree: treeId(finalTree),
     mandatoryCheckIds: mIds,
     results: resList,
