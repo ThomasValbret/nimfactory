@@ -13,6 +13,7 @@ import ./reflection
 import ./supervisor
 import ./step_sizing
 import ./delivery
+import ./coder_step
 export extractQuotedExactStdout, extractToolScriptHint
 export SupervisorVerdict, SupervisorKind, ReflectionTaxonomy,
        superviseAfterStep, superviseBeforeFailure, superviseBeforeClosure,
@@ -21,6 +22,7 @@ export SupervisorVerdict, SupervisorKind, ReflectionTaxonomy,
        SupervisorDiagnosticEvent
 export step_sizing
 export delivery
+export coder_step.stepWantsTooledCoder, coder_step.collectScopeFiles
 
 type
   ProjectCommand* = enum
@@ -66,6 +68,7 @@ type
     artifactStore*: ArtifactStore   ## optional per-request artifact store
     budgetLedger*: BudgetLedger     ## optional per-request budget ledger
     agentBuilder*: AgentBuilderPort ## optional per-request agent builder
+    coderMode*: string              ## "" | json_patch | tooled — Qual A/B switch
 
   ProjectReport* = object
     ok*: bool
@@ -1428,8 +1431,10 @@ proc tryEngineReadmeStub*(
     store: RunStore; req: ProjectRequest; failed: ProjectReport): ProjectReport =
   ## After recovery exhaustion on a README/documentation step, write a tiny
   ## README.md stub (engine, not mission inject) then re-verify final criteria.
+  ## Disabled for tooled-coder missions (M9 Lot 2 — no pilot-path workarounds).
   result = failed
   result.ok = false
+  if req.coderMode.strip().toLowerAscii() == "tooled": return
   if store.isNil or failed.doc.projectId.len == 0: return
   let loaded = loadProject(store, failed.doc.projectId)
   if not loaded.ok: return
@@ -3332,6 +3337,13 @@ proc projectStep*(store: RunStore; req: ProjectRequest): ProjectReport =
     result.providerCallsThisCommand = 0
     result.apiCallsThisCommand = 0
     let historicalFirst = req.replayFirstPath.len > 0
+    let implementerRole =
+      if step.assignedRole.strip().len > 0: step.assignedRole.strip()
+      else: "implementer"
+    let useTooledCoder =
+      not historicalFirst and stepWantsTooledCoder(step, mandate, req.coderMode)
+    var tooledApplied = false
+    var tooledOutcome = CoderStepOutcome()
     if historicalFirst:
       let rawReplay =
         if fileExists(req.replayFirstPath): readFile(req.replayFirstPath) else: ""
@@ -3351,6 +3363,53 @@ proc projectStep*(store: RunStore; req: ProjectRequest): ProjectReport =
       )
       result.providerCallsThisCommand = 0
       result.untested.add("first attempt = historical replay (no new bill)")
+    elif useTooledCoder:
+      if not store.heartbeat(stepKey, acq.lease, ttlMs):
+        leaseHeld = false
+        result.ok = false
+        result.verdict = "lease_conflict"
+        result.message = "step lease expired or fenced before tooled coder"
+        result.providerCallsThisCommand = 0
+        result.apiCallsThisCommand = 0
+        result.doc = doc
+        result.report = reportBase("step", doc)
+        result.report["lease_conflict"] = %true
+        result.report["execution_mode"] = %"tooled"
+        result.report["tooled_coder_invoked"] = %true
+        result.report["provider_calls_this_command"] = %0
+        result.report["api_calls_this_command"] = %0
+        return
+      let resumeKind =
+        if acq.kind == aqRecovered: "reconcile_attempt"
+        elif step.status == ssInterrupted: "recovered_result"
+        elif actionable.kind == "retry": "authorized_relaunch"
+        else: ""
+      # Renew lease for the duration of the agent session (bounded).
+      let tooledTtl = max(ttlMs, 120_000'i64)
+      discard store.heartbeat(stepKey, acq.lease, tooledTtl)
+      let tooledReq = TooledCoderRequest(
+        projectId: doc.projectId,
+        cwd: doc.cwd,
+        route: req.route,
+        worktree: req.worktree,
+        artifactDir: req.artifactDir,
+        maxSteps: req.maxSteps,
+        agentBuilder: req.agentBuilder,
+        budgetLedger: req.budgetLedger,
+        artifactStore: req.artifactStore,
+        objective: doc.objective)
+      tooledOutcome = runTooledCoderStep(
+        tooledReq, doc, step, mandate, sourceRoot, resumeKind = resumeKind)
+      # Always assert invocation even on failure (Lot 2 acceptance).
+      result.provider = tooledOutcome.provider
+      result.apply = tooledOutcome.apply
+      result.providerCallsThisCommand =
+        max(1, tooledOutcome.agent.toolInvocations + 1)
+      if req.route == "api":
+        result.apiCallsThisCommand = result.providerCallsThisCommand
+      discard store.heartbeat(stepKey, acq.lease, tooledTtl)
+      tooledApplied = true
+      maybePauseAfterProviderForTest()
     else:
       if not store.heartbeat(stepKey, acq.lease, ttlMs):
         leaseHeld = false
@@ -3366,7 +3425,7 @@ proc projectStep*(store: RunStore; req: ProjectRequest): ProjectReport =
         result.report["api_calls_this_command"] = %0
         return
       result.provider = invokeProjectModel(req, ctx.systemPrompt, ctx.userPrompt,
-                                           role = "implementer")
+                                           role = implementerRole)
       result.providerCallsThisCommand = 1
       if req.route == "api":
         result.apiCallsThisCommand = 1
@@ -3390,6 +3449,12 @@ proc projectStep*(store: RunStore; req: ProjectRequest): ProjectReport =
     var recoveryRound = 0  # at most one
     var readable = ""
     var providerFailed = not result.provider.ok
+    if tooledApplied:
+      # Failures are handled in applyGate's tooled branch (not JSON truncation recovery).
+      providerFailed = false
+      if tooledOutcome.readableDiff.len > 0:
+        readable = tooledOutcome.readableDiff
+      rawText = result.provider.rawText
 
     if not historicalFirst:
       recordUsage(doc, "implementer", result.provider, taskId = step.id)
@@ -3530,6 +3595,23 @@ proc projectStep*(store: RunStore; req: ProjectRequest): ProjectReport =
       (revHit, revDec, c.hit, c.decision)
 
     block applyGate:
+      if tooledApplied:
+        ## Tools already mutated the private candidate; skip JSON-patch applyGate.
+        ## Keep the ChangeSet path as the Qual A comparator when coderMode != tooled.
+        if not result.apply.ok:
+          refuseNow(
+            (if result.apply.refuseCode.len > 0: result.apply.refuseCode else: "tooled_failed"),
+            "apply_failed", result.apply.message, applyToJson(result.apply))
+          result.report["execution_mode"] = %"tooled"
+          result.report["tooled_coder_invoked"] = %true
+          result.report["tool_invocations"] = %tooledOutcome.agent.toolInvocations
+          result.report["resume_kind"] = %tooledOutcome.resumeKind
+          result.report["base_commit"] = %tooledOutcome.baseCommit
+          result.report["candidate_root"] = %tooledOutcome.candidateRoot
+          if tooledOutcome.scopeViolations.len > 0:
+            result.report["scope_violations"] = %tooledOutcome.scopeViolations
+          return
+        break applyGate
       # 1) Explicit plan revision / cannot_fix (no write).
       let sig0 = gateSignals(rawText)
       if sig0.reviseHit:
@@ -4137,6 +4219,16 @@ proc projectStep*(store: RunStore; req: ProjectRequest): ProjectReport =
     result.report["repair_reason"] = %result.repairReason
     result.report["provider_calls_this_command"] = %result.providerCallsThisCommand
     result.report["api_calls_this_command"] = %result.apiCallsThisCommand
+    if tooledApplied:
+      result.report["execution_mode"] = %"tooled"
+      result.report["tooled_coder_invoked"] = %true
+      result.report["tool_invocations"] = %tooledOutcome.agent.toolInvocations
+      result.report["resume_kind"] = %tooledOutcome.resumeKind
+      result.report["base_commit"] = %tooledOutcome.baseCommit
+      result.report["candidate_root"] = %tooledOutcome.candidateRoot
+    else:
+      result.report["execution_mode"] = %"json_patch"
+      result.report["tooled_coder_invoked"] = %false
     if not afterStepSupervisor.isNil:
       result.report["supervisor"] = afterStepSupervisor
     if result.recoveryAttempted:
