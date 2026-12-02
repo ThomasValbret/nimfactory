@@ -391,6 +391,64 @@ proc projectView(doc: JsonNode): JsonNode =
     for step in plan{"steps"}.getElems:
       item["steps"].add(allowedFields(step, ["id", "title", "depends_on", "criteria"]))
     result["plan_versions"].add(item)
+  ## M9 Lot 3: typed recipe + qualified execution for Studio (nodes, deps, mandate…).
+  let tr = doc{"typed_recipe"}
+  if tr != nil and tr.kind == JObject:
+    result["typed_recipe"] = tr
+  let qe = doc{"qualified_execution"}
+  if qe != nil and qe.kind == JObject:
+    result["qualified_execution"] = qe
+    result["recipe_nodes"] = qe{"observations"}
+    if result{"recipe_nodes"} == nil or result{"recipe_nodes"}.kind != JArray:
+      result["recipe_nodes"] = newJArray()
+    ## Prefer topology-enriched nodes when present under qualified_execution.
+    if qe{"topology"}.kind == JArray:
+      var nodes = newJArray()
+      var obsBy = newJObject()
+      if qe{"observations"}.kind == JArray:
+        for o in qe["observations"]:
+          obsBy[o{"node_id"}.getStr] = o
+      for t in qe["topology"]:
+        let id = t{"id"}.getStr
+        var item = %*{
+          "id": id,
+          "kind": t{"kind"}.getStr,
+          "depends_on": t{"depends_on"},
+          "title": id,
+          "status": "pending",
+          "mandate_goal": "",
+          "tool_calls": newJArray(),
+          "diff": "",
+          "evidence": newJArray(),
+          "cost_microusd": "0",
+          "stop_reason": ""
+        }
+        if tr != nil and tr{"nodes"}.kind == JArray:
+          for n in tr["nodes"]:
+            if n{"id"}.getStr == id:
+              item["title"] = n{"title"}
+              item["mandate"] = n{"mandate"}
+              item["mandate_goal"] = %n{"mandate","goal"}.getStr
+              item["limits"] = n{"limits"}
+              item["needs_specialist"] = n{"needs_specialist"}
+              item["hypothesis"] = n{"hypothesis"}
+              item["framing_questions"] = n{"framing_questions"}
+              break
+        if obsBy.hasKey(id):
+          let o = obsBy[id]
+          item["status"] = o{"status"}
+          item["tool_calls"] = o{"tool_calls"}
+          item["diff"] = o{"diff"}
+          item["evidence"] = o{"evidence"}
+          item["cost_microusd"] = o{"cost_microusd"}
+          item["stop_reason"] = o{"stop_reason"}
+          item["mandate_goal"] = o{"mandate_goal"}
+        nodes.add(item)
+      result["recipe_nodes"] = nodes
+    result["stop_reason"] = qe{"stop_reason"}
+    result["retained_hypothesis"] = qe{"retained_hypothesis"}
+    result["framing_questions"] = qe{"framing_questions"}
+    result["qualify_status"] = qe{"status"}
   ## Parcours filled after events are attached (see readProjectView).
 
 proc bootstrapProjectView*(projectId: string; objective = ""): JsonNode =

@@ -1,0 +1,88 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "nimfactory.typed-recipe/0.1",
+  "title": "TypedRecipe",
+  "type": "object",
+  "required": ["schema", "recipe_id", "version", "objective", "nodes"],
+  "properties": {
+    "schema": { "const": "nimfactory.typed-recipe/0.1" },
+    "recipe_id": { "type": "string", "minLength": 1 },
+    "version": { "type": "integer", "minimum": 1 },
+    "objective": { "type": "string", "minLength": 1 },
+    "nodes": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["id", "kind", "title"],
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "kind": { "enum": ["prep", "coder", "verify", "decision"] },
+          "title": { "type": "string", "minLength": 1 },
+          "depends_on": { "type": "array", "items": { "type": "string" } },
+          "mandate": {
+            "type": "object",
+            "required": ["goal"],
+            "properties": {
+              "goal": { "type": "string", "minLength": 1 },
+              "capabilities": { "type": "array", "items": { "type": "string" } },
+              "constraints": { "type": "array", "items": { "type": "string" } },
+              "files_likely": { "type": "array", "items": { "type": "string" } },
+              "exclusions": { "type": "array", "items": { "type": "string" } },
+              "execution_mode": { "type": "string" }
+            },
+            "additionalProperties": false
+          },
+          "limits": {
+            "type": "object",
+            "properties": {
+              "max_steps": { "type": "integer", "minimum": 0 },
+              "max_tokens": { "type": "integer", "minimum": 0 },
+              "timeout_ms": { "type": "integer", "minimum": 0 },
+              "budget_microusd": { "type": "string", "pattern": "^[0-9]+$" }
+            },
+            "additionalProperties": false
+          },
+          "dependency_ports": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["name", "schema", "required"],
+              "properties": {
+                "name": { "type": "string" },
+                "schema": { "type": "string" },
+                "required": { "type": "boolean" }
+              },
+              "additionalProperties": false
+            }
+          },
+          "evidence_ports": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["name", "schema", "required"],
+              "properties": {
+                "name": { "type": "string" },
+                "schema": { "type": "string" },
+                "required": { "type": "boolean" }
+              },
+              "additionalProperties": false
+            }
+          },
+          "needs_specialist": { "type": "boolean" },
+          "framing_questions": { "type": "array", "items": { "type": "string" } },
+          "hypothesis": { "type": "string" },
+          "answered_questions": { "type": "array", "items": { "type": "string" } }
+        },
+        "additionalProperties": false
+      }
+    },
+    "bindings": {
+      "type": "object",
+      "additionalProperties": { "type": "string" }
+    },
+    "reserved_budget_microusd": { "type": "string", "pattern": "^[0-9]+$" },
+    "clarification_notes": { "type": "string" }
+  },
+  "additionalProperties": false
+}

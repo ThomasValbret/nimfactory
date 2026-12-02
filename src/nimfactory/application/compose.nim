@@ -29,6 +29,8 @@ proc withRequestCheckPorts*(req: ProjectRequest): ProjectRequest =
     result.agentBuilder = newDefaultAgentBuilder(workspaceRoot = result.cwd)
   if result.tooledAgentRun.isNil:
     result.tooledAgentRun = defaultTooledAgentRunner()
+  if result.specialistRun.isNil and not result.agentBuilder.isNil:
+    result.specialistRun = defaultSpecialistRunner(result.agentBuilder)
   if not result.checkRunner.isNil and not result.artifactStore.isNil:
     return
   let baseDir =

@@ -2,6 +2,6 @@
 
 import nimfactory/adapters/nimagent/[
   message_codec, envelope_codec, broker_adapter, agent_builder,
-  work_tool_catalog, tooled_coder_runner]
+  work_tool_catalog, tooled_coder_runner, specialist_runner]
 export message_codec, envelope_codec, broker_adapter, agent_builder,
-       work_tool_catalog, tooled_coder_runner
+       work_tool_catalog, tooled_coder_runner, specialist_runner
