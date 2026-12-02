@@ -2,6 +2,8 @@
 
 Date : 2026-12-02  
 Branche : `cursor/m9-lot1-delivery-truth-6105`  
+PR : [#26](https://github.com/ThomasValbret/nimfactory/pull/26)  
+SHA testé : `ef304de9e9334e92e25bde6b7225cdb3814bcdb5`  
 Base : `b5d5e24997248812f625f9238ce85e87444e852e` (main)  
 Pins : NimAgent `2c8972af` (tag `v0.3.0`) / nimgraph `ea802b77` (tag `v0.2.2`) — `vendor/` porcelain vide, non modifié  
 SDK bump : **non** (qualifié sur le pin Factory déjà en place)
