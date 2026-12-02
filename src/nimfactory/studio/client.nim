@@ -394,6 +394,18 @@ proc graph(): string =
   if qStatus.len > 0:
     framingHtml.add("<p class='fine'>Qualification : <code>" & html(qStatus) & "</code> · " &
       html(model{"stop_reason"}.getStr) & "</p>")
+  let race = model{"race_receipt"}
+  if race != nil and race.kind == JObject:
+    let tracks = race{"tracks"}.getElems
+    framingHtml.add("<p class='fine'>Course : <code>" & html(race{"receipt_id"}.getStr) &
+      "</code> · " & $tracks.len & " pistes · replay side-effects=" &
+      $(race{"side_effects_on_replay"}.getBool(false)) & "</p>")
+  let improve = model{"recipe_improvement"}
+  if improve != nil and improve.kind == JObject:
+    framingHtml.add("<p class='fine'>Amélioration : <code>" &
+      html(improve{"proposal_id"}.getStr) & "</code> · " &
+      html(improve{"status"}.getStr) &
+      " · auto-promote interdit</p>")
   var rows = ""
   for step in steps:
     let id = step{"id"}.getStr

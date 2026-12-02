@@ -1,0 +1,18 @@
+{
+  "schema": "nimfactory.changeset/0.2",
+  "step_id": "coder_1",
+  "ops": [
+    {
+      "kind": "create",
+      "path": "src/greeter.py",
+      "content": "def greet(name: str) -> str:\n    return f\"Hello, {name}!\"\n"
+    },
+    {
+      "kind": "create",
+      "path": "tests/test_greeter.py",
+      "content": "from src.greeter import greet\n\ndef test_greet_ada():\n    assert greet(\"Ada\") == \"Hello, Ada!\"\n"
+    }
+  ],
+  "postconditions": [],
+  "rationale": "Qual A JSON-patch comparator — two files in one ChangeSet"
+}

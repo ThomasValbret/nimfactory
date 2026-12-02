@@ -176,6 +176,16 @@ jobs:
             -o:build/test_m9_lot3_typed_recipe \
             tests/project/test_m9_lot3_typed_recipe.nim
 
+      - name: M9 Lot 4 race receipt + Qual A/B/C
+        env:
+          NIMFACTORY_DISABLE_KEYS_FILE: "1"
+        run: |
+          unset NIMFACTORY_E2E_REAL_API || true
+          nim c -r --hints:off --warnings:off --path:src \
+            --path:vendor/NimAgentLibrary/src --path:vendor/nimgraph/src \
+            -o:build/test_m9_lot4_race_improve \
+            tests/project/test_m9_lot4_race_improve.nim
+
       - name: M7 adapter bridges (lease + accounting)
         env:
           NIMFACTORY_DISABLE_KEYS_FILE: "1"

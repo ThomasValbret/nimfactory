@@ -1,0 +1,67 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "nimfactory.race-receipt/0.1",
+  "title": "RaceReceipt",
+  "type": "object",
+  "required": ["schema", "receipt_id", "recipe_id", "recipe_version", "tracks"],
+  "properties": {
+    "schema": { "const": "nimfactory.race-receipt/0.1" },
+    "receipt_id": { "type": "string", "minLength": 1 },
+    "recipe_id": { "type": "string", "minLength": 1 },
+    "recipe_version": { "type": "integer", "minimum": 1 },
+    "project_id": { "type": "string" },
+    "run_id": { "type": "string" },
+    "command_ids": { "type": "array", "items": { "type": "string" } },
+    "attempt_ids": { "type": "array", "items": { "type": "string" } },
+    "envelope_ids": { "type": "array", "items": { "type": "string" } },
+    "tracks": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["track_id", "mode"],
+        "properties": {
+          "track_id": { "type": "string" },
+          "mode": { "type": "string" },
+          "oracle_pass": { "type": "boolean" },
+          "independently_verified": { "type": "boolean" },
+          "first_result_kept": { "type": "boolean" },
+          "interventions": { "type": "integer", "minimum": 0 },
+          "resumes": { "type": "integer", "minimum": 0 },
+          "lost_work_events": { "type": "integer", "minimum": 0 },
+          "duration_ms": { "type": "integer", "minimum": 0 },
+          "specialist_calls": { "type": "integer", "minimum": 0 },
+          "specialist_cost_attributed": { "type": "boolean" },
+          "cost": {
+            "type": "object",
+            "properties": {
+              "observed_microusd": { "type": "string" },
+              "estimated_microusd": { "type": "string" },
+              "unknown_count": { "type": "integer", "minimum": 0 },
+              "calls": { "type": "integer", "minimum": 0 },
+              "prompt_tokens": { "type": "integer", "minimum": 0 },
+              "completion_tokens": { "type": "integer", "minimum": 0 }
+            },
+            "additionalProperties": false
+          },
+          "tool_calls": { "type": "array" },
+          "diffs": { "type": "array", "items": { "type": "string" } },
+          "checks": { "type": "array" },
+          "errors": { "type": "array", "items": { "type": "string" } },
+          "attempts": { "type": "array" },
+          "envelopes": { "type": "array" },
+          "session_scopes": { "type": "array", "items": { "type": "string" } },
+          "stop_reason": { "type": "string" },
+          "notes": { "type": "string" }
+        },
+        "additionalProperties": false
+      }
+    },
+    "comparison_scope": { "type": "string" },
+    "simulated_provider": { "type": "boolean" },
+    "side_effects_on_replay": { "const": false },
+    "fingerprint": { "type": "string" },
+    "provenance": { "type": "string" }
+  },
+  "additionalProperties": false
+}

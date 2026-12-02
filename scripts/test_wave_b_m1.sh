@@ -41,6 +41,7 @@ TESTS=(
   tests/studio/test_m9_lot1_studio.nim
   tests/project/test_m9_lot2_tooled_coder.nim
   tests/project/test_m9_lot3_typed_recipe.nim
+  tests/project/test_m9_lot4_race_improve.nim
   tests/service/test_agent_builder_safety.nim
 )
 
