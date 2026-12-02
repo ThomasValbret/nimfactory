@@ -570,6 +570,8 @@ proc applyEnvelopePayload*(env: CommandEnvelope; base: ProjectRequest): ProjectR
       result.historicalProvenance = p{"historical_provenance"}.getStr
     if p{"worktree"}.getStr("").len > 0: result.worktree = p{"worktree"}.getStr
     if p{"artifact_dir"}.getStr("").len > 0: result.artifactDir = p{"artifact_dir"}.getStr
+    if p{"coder_mode"}.getStr("").len > 0: result.coderMode = p{"coder_mode"}.getStr
+    elif p{"execution_mode"}.getStr("").len > 0: result.coderMode = p{"execution_mode"}.getStr
     if p{"pause_after_step"}.getBool(false):
       result.pauseAfterStep = true
       if result.maxSteps == 0: result.maxSteps = 1

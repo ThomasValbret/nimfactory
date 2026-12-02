@@ -19,11 +19,13 @@ type
     host: HostServices
     ledger: BudgetLedger
     aborted: AbortFlag
+    cancelToken: BrokerCancelToken
     seqCounter: int
     lastPromptTokens: int
     lastCompletionTokens: int
     lastErrorCode: string
     lastErrorMsg: string
+    toolRoundTrips: int
 
   NimagentAgentBuilder* = ref object of AgentBuilderPort
     broker*: BrokerPort
@@ -114,30 +116,31 @@ proc estimateSendReserveMicroUsd(spec: AgentSpec; fallbackMicroUsd: string): str
     return $est.microUsd
   fallbackMicroUsd
 
-proc formatMessagesForBroker(messages: seq[Message]): tuple[systemPrompt: string, userPrompt: string] =
-  var sysParts: seq[string] = @[]
-  var turnParts: seq[string] = @[]
+proc sdkRoleToBroker(role: Role): string =
+  case role
+  of Role.System: "system"
+  of Role.User: "user"
+  of Role.Assistant: "assistant"
+  of Role.Tool: "tool"
+
+proc messagesToBroker(messages: seq[Message]): seq[BrokerMessage] =
+  result = @[]
   for m in messages:
-    case m.role
-    of Role.System:
-      if m.content.strip().len > 0:
-        sysParts.add(m.content)
-    of Role.User:
-      turnParts.add(m.content)
-    of Role.Assistant:
-      if m.toolCalls.len > 0:
-        turnParts.add("[assistant tool_calls=" & $m.toolCalls.len & "] " & m.content)
-      elif m.content.len > 0:
-        turnParts.add("[assistant] " & m.content)
-    of Role.Tool:
-      turnParts.add("[tool:" & m.toolName & ":" & m.toolCallId & "] " & m.content)
-  result.systemPrompt = sysParts.join("\n\n")
-  if turnParts.len == 1 and messages.countIt(it.role != Role.System) == 1:
-    result.userPrompt = turnParts[0]
-  else:
-    result.userPrompt = turnParts.join("\n\n")
+    var calls: seq[BrokerToolCall] = @[]
+    for tc in m.toolCalls:
+      calls.add(BrokerToolCall(id: tc.id, name: tc.name, arguments: tc.arguments))
+    result.add(BrokerMessage(
+      role: sdkRoleToBroker(m.role),
+      content: m.content,
+      toolCallId: m.toolCallId,
+      toolName: m.toolName,
+      toolCalls: calls,
+      finishReason: m.finishReason
+    ))
 
 proc tryParseBrokerToolEnvelope(rawText: string): tuple[hasTools: bool, content: string, toolCalls: seq[ToolCall]] =
+  ## Legacy envelope fallback for ScriptedBroker / historical captures that still
+  ## embed tool_calls in rawText JSON. Prefer BrokerResponse.toolCalls.
   let trimmed = rawText.strip()
   if not (trimmed.startsWith("{") and trimmed.endsWith("}")):
     return (false, "", @[])
@@ -214,11 +217,20 @@ method generate*(
       resNode = p.ledger.reserve(scope, attemptId, 1, reserveStr)
     reservationId = resNode{"reservation_id"}.getStr("")
 
-  let (sysPrompt, userPrompt) = formatMessagesForBroker(messages)
+  var reqOpts = BrokerRequestOptions(
+    timeoutMs: (if p.options.timeoutMs > 0: p.options.timeoutMs
+                elif p.spec.limits.timeoutMs > 0: int(p.spec.limits.timeoutMs)
+                else: 0),
+    maxRetries: (if p.options.maxRetries >= 0: p.options.maxRetries else: -1),
+    temperature: -1.0,
+    forceJson: forceJson,
+    cancel: p.cancelToken
+  )
   var req = BrokerRequest(
     binding: p.spec.binding,
-    systemPrompt: sysPrompt,
-    userPrompt: userPrompt,
+    messages: messagesToBroker(messages),
+    toolsSchema: toolsSchema,
+    options: reqOpts,
     budgetScope: scope,
     attemptId: attemptId
   )
@@ -255,7 +267,7 @@ method generate*(
     p.lastErrorMsg = if resp.message.len > 0: resp.message else: resp.status
     if reservationId.len > 0 and not p.ledger.isNil:
       {.cast(gcsafe).}:
-        if resp.code in ["provider_unavailable", "broker_not_configured", "budget_exhausted"]:
+        if resp.code in ["provider_unavailable", "broker_not_configured", "budget_exhausted", "aborted"]:
           try: p.ledger.releaseBeforeSend(reservationId)
           except CatchableError: discard
         else:
@@ -267,6 +279,8 @@ method generate*(
 
   p.lastPromptTokens += resp.promptTokens
   p.lastCompletionTokens += resp.completionTokens
+  if resp.toolCalls.len > 0:
+    inc p.toolRoundTrips
 
   if reservationId.len > 0 and not p.ledger.isNil:
     let accKind =
@@ -298,8 +312,14 @@ method generate*(
     reasoningTokens: resp.reasoningTokens,
     isReported: resp.usageReported
   )
+  if resp.toolCalls.len > 0:
+    var calls: seq[ToolCall] = @[]
+    for tc in resp.toolCalls:
+      calls.add(ToolCall(id: tc.id, name: tc.name, arguments: tc.arguments))
+    return assistantMsg(resp.rawText, toolCalls = calls, usage = usageObj)
   let parsedTools = tryParseBrokerToolEnvelope(resp.rawText)
   if parsedTools.hasTools:
+    inc p.toolRoundTrips
     return assistantMsg(parsedTools.content, toolCalls = parsedTools.toolCalls, usage = usageObj)
   return assistantMsg(resp.rawText, usage = usageObj)
 
@@ -310,7 +330,27 @@ method generate*(
     forceJson: bool;
     requestOptions: GenerationOptions
 ): Future[Message] {.async.} =
-  await p.generate(messages, toolsSchema, forceJson)
+  ## Forward per-request cancellation / timeout / retries into BrokerRequestOptions.
+  if p.cancelToken.isNil:
+    p.cancelToken = BrokerCancelToken(requested: false)
+  if p.aborted != nil and p.aborted.flag:
+    p.cancelToken.requested = true
+  elif requestOptions.cancellation != nil and
+       requestOptions.cancellation.cancellationRequested():
+    p.cancelToken.requested = true
+  let savedTimeout = p.options.timeoutMs
+  let savedRetries = p.options.maxRetries
+  if requestOptions.timeoutMs > 0:
+    p.options.timeoutMs = requestOptions.timeoutMs
+  if requestOptions.maxRetries >= 0:
+    p.options.maxRetries = requestOptions.maxRetries
+  try:
+    # Stash request-scoped timeout/retries onto cancel-aware options path via
+    # BrokerLlmProvider.generate → BrokerRequestOptions (read from p.options).
+    result = await p.generate(messages, toolsSchema, forceJson)
+  finally:
+    p.options.timeoutMs = savedTimeout
+    p.options.maxRetries = savedRetries
 
 proc buildWorkspaceTools(b: NimagentAgentBuilder; spec: AgentSpec): ToolRegistry =
   result = newToolRegistry()
@@ -323,36 +363,51 @@ proc buildWorkspaceTools(b: NimagentAgentBuilder; spec: AgentSpec): ToolRegistry
       result.register(t)
       result.setToolSecurity(tname, t.securityLevel)
 
+proc countToolCompletions(agent: Agent): int =
+  if agent.isNil or agent.journal.isNil:
+    return 0
+  for ev in agent.journal.events:
+    if ev.kind == jekToolCompleted:
+      inc result
+
 proc runWithSeedText(
     b: NimagentAgentBuilder;
     spec: AgentSpec;
     host: HostServices;
     promptText: string;
     systemOverride: string;
-    abortedFlag: AbortFlag
+    abortedFlag: AbortFlag;
+    resumeKind = "";
+    candidateTree = ""
 ): AgentResult =
   if abortedFlag != nil and abortedFlag.flag:
-    return AgentResult(ok: false, status: "aborted", error: "Agent handle aborted")
+    return AgentResult(
+      ok: false, status: "aborted", error: "Agent handle aborted",
+      executionMode: "tooled", resumeKind: resumeKind, candidateTree: candidateTree)
 
   var brokerToUse = b.broker
   if brokerToUse.isNil:
     brokerToUse = getDefaultBroker()
   if brokerToUse.isNil:
-    return AgentResult(ok: false, status: "broker_not_configured", error: "No BrokerPort configured")
+    return AgentResult(
+      ok: false, status: "broker_not_configured", error: "No BrokerPort configured",
+      executionMode: "tooled", resumeKind: resumeKind, candidateTree: candidateTree)
 
+  let cancelTok = BrokerCancelToken(requested: false)
   let provider = BrokerLlmProvider(
     broker: brokerToUse,
     spec: spec,
     host: host,
     ledger: host.ledger,
     aborted: abortedFlag,
+    cancelToken: cancelTok,
     options: defaultGenerationOptions()
   )
   let registry = b.buildWorkspaceTools(spec)
   var cfg = defaultConfig()
   cfg.maxSteps = if spec.limits.maxSteps > 0: spec.limits.maxSteps else: 8
   cfg.model = spec.binding.model
-  cfg.workspaceRoot = b.workspaceRoot
+  cfg.workspaceRoot = (if candidateTree.len > 0: candidateTree else: b.workspaceRoot)
   cfg.enableTracing = false
   if systemOverride.len > 0:
     cfg.systemPrompt = systemOverride
@@ -391,17 +446,24 @@ proc runWithSeedText(
     executionMode = mode,
     offline = false
   )
+  agent.runCancellation = newRunCancellation(proc(): bool =
+    (abortedFlag != nil and abortedFlag.flag) or cancelTok.requested)
 
   try:
     let rr = agent.runSync(promptText)
     let isOk = rr.status == rsCompleted
+    let toolCount = countToolCompletions(agent)
     AgentResult(
       ok: isOk,
       status: (if isOk: "completed" elif provider.lastErrorCode.len > 0: provider.lastErrorCode else: $rr.status),
       rawText: rr.text,
       error: (if isOk: "" elif provider.lastErrorMsg.len > 0: provider.lastErrorMsg else: rr.message),
       promptTokens: max(rr.usage.promptTokens, provider.lastPromptTokens),
-      completionTokens: max(rr.usage.completionTokens, provider.lastCompletionTokens)
+      completionTokens: max(rr.usage.completionTokens, provider.lastCompletionTokens),
+      toolInvocations: toolCount,
+      candidateTree: candidateTree,
+      executionMode: (if hasTools: "tooled" else: "direct"),
+      resumeKind: resumeKind
     )
   except CatchableError as e:
     AgentResult(
@@ -410,7 +472,11 @@ proc runWithSeedText(
       rawText: "",
       error: (if provider.lastErrorMsg.len > 0: provider.lastErrorMsg else: e.msg),
       promptTokens: provider.lastPromptTokens,
-      completionTokens: provider.lastCompletionTokens
+      completionTokens: provider.lastCompletionTokens,
+      toolInvocations: countToolCompletions(agent),
+      candidateTree: candidateTree,
+      executionMode: (if hasTools: "tooled" else: "direct"),
+      resumeKind: resumeKind
     )
 
 method buildAgent*(b: NimagentAgentBuilder; spec: AgentSpec; host: HostServices): AgentHandle =
@@ -418,6 +484,7 @@ method buildAgent*(b: NimagentAgentBuilder; spec: AgentSpec; host: HostServices)
   let specCopy = spec
   let hostCopy = host
   let builderRef = b
+  let workspace = b.workspaceRoot
 
   AgentHandle(
     run: proc(seed: Seed): AgentResult =
@@ -435,11 +502,35 @@ method buildAgent*(b: NimagentAgentBuilder; spec: AgentSpec; host: HostServices)
       let prompt =
         if userParts.len > 0: userParts.join("\n\n")
         else: seedRenderText(seed)
-      runWithSeedText(builderRef, specCopy, hostCopy, prompt, sysParts.join("\n\n"), abortedFlag)
+      runWithSeedText(
+        builderRef, specCopy, hostCopy, prompt, sysParts.join("\n\n"),
+        abortedFlag, resumeKind = "", candidateTree = workspace)
     ,
     runPrompt: proc(prompt: string): AgentResult =
-      runWithSeedText(builderRef, specCopy, hostCopy, prompt, "", abortedFlag)
+      runWithSeedText(
+        builderRef, specCopy, hostCopy, prompt, "", abortedFlag,
+        resumeKind = "", candidateTree = workspace)
     ,
     abort: proc() =
       abortedFlag.flag = true
   )
+
+proc runTooledCoder*(
+    b: NimagentAgentBuilder;
+    spec: AgentSpec;
+    host: HostServices;
+    promptText: string;
+    systemOverride: string;
+    candidateTree: string;
+    resumeKind = ""
+): AgentResult =
+  ## Entry used by projectStep tooled path: bind workspace to the private candidate.
+  let abortedFlag = AbortFlag(flag: false)
+  let prevRoot = b.workspaceRoot
+  b.workspaceRoot = candidateTree
+  try:
+    result = runWithSeedText(
+      b, spec, host, promptText, systemOverride, abortedFlag,
+      resumeKind = resumeKind, candidateTree = candidateTree)
+  finally:
+    b.workspaceRoot = prevRoot

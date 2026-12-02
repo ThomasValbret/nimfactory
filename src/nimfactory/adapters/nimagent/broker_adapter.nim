@@ -114,17 +114,159 @@ proc isRateLimit429(code, msg: string): bool =
     ("rate limit" in m) or ("rate_limit" in c) or
     ("too many requests" in m)
 
+proc brokerRoleToSdk(role: string): Role =
+  case role.strip().toLowerAscii()
+  of "system": Role.System
+  of "assistant": Role.Assistant
+  of "tool": Role.Tool
+  else: Role.User
+
+proc brokerMessagesToSdk(messages: seq[BrokerMessage]): seq[Message] =
+  result = @[]
+  for m in messages:
+    var calls: seq[ToolCall] = @[]
+    for tc in m.toolCalls:
+      calls.add(ToolCall(id: tc.id, name: tc.name, arguments: tc.arguments))
+    result.add(Message(
+      role: brokerRoleToSdk(m.role),
+      content: m.content,
+      toolCallId: m.toolCallId,
+      toolName: m.toolName,
+      toolCalls: calls,
+      finishReason: m.finishReason
+    ))
+
+proc requestGenerationOptions(provider: LLMProvider; req: BrokerRequest): GenerationOptions =
+  result = snapshotGenerationOptions(provider.options)
+  if req.binding.temperature > 0.0:
+    result.temperature = some(req.binding.temperature)
+  elif req.options.temperature > 0.0:
+    result.temperature = some(req.options.temperature)
+  if req.binding.maxTokens > 0:
+    result.maxTokens = some(req.binding.maxTokens)
+  if req.options.timeoutMs > 0:
+    result.timeoutMs = req.options.timeoutMs
+  if req.options.maxRetries >= 0:
+    result.maxRetries = req.options.maxRetries
+  if not req.options.cancel.isNil:
+    let token = req.options.cancel
+    result.cancellation = newRunCancellation(proc(): bool = token.requested)
+
+proc fillUsageAndCost(
+    result: var BrokerResponse;
+    provKind, effModel: string;
+    usage: TokenUsage
+) =
+  let hasUsage =
+    usage.isReported or
+    usage.promptTokens > 0 or
+    usage.completionTokens > 0 or
+    usage.totalTokens > 0
+  result.usageReported = hasUsage
+  if hasUsage:
+    result.promptTokens = usage.promptTokens
+    result.completionTokens = usage.completionTokens
+    result.cachedTokens = usage.cacheTokens
+    result.reasoningTokens = usage.reasoningTokens
+  if provKind in ["ollama", "lmstudio", "llamacpp"]:
+    result.costKnown = true
+    result.costMicroUsd = "0"
+    result.accountingKind = "reported"
+    result.costNote = "local " & provKind & "; provider_cost_microusd = 0"
+  elif hasUsage:
+    let est = estimateCostMicroUsd(
+      provKind, effModel,
+      result.promptTokens, result.completionTokens, result.cachedTokens
+    )
+    if est.known:
+      result.costKnown = true
+      result.costMicroUsd = $est.microUsd
+      result.accountingKind = est.accountingKind
+      result.costNote = "estimated " & provKind & "/" & effModel &
+                        " cost_microusd = " & $est.microUsd
+    else:
+      result.costKnown = false
+      result.costMicroUsd = "unknown"
+      result.accountingKind = "unknown"
+      result.costNote = "unknown (unlisted model pricing)"
+  else:
+    result.costKnown = false
+    result.costMicroUsd = "unknown"
+    result.accountingKind = "unknown"
+    result.costNote = "unknown (usage not reported)"
+
+proc runStructuredWithProvider(
+    provider: LLMProvider;
+    provKind, effModel, route, apiKey: string;
+    req: BrokerRequest
+): BrokerResponse =
+  ## Native structured path: messages + toolsSchema + per-request options.
+  ## Does not flatten turns into two strings and does not nest a tool-less agent.
+  result.route = route
+  result.model = effModel
+  result.providerKind = provKind
+  result.structured = true
+  let secrets = if apiKey.len > 0: @[apiKey] else: @[]
+  if not req.options.cancel.isNil and req.options.cancel.requested:
+    result.ok = false
+    result.available = true
+    result.status = "cancelled"
+    result.code = "aborted"
+    result.message = "BrokerPort send cancelled before provider call"
+    result.costKnown = false
+    result.costMicroUsd = "unknown"
+    result.accountingKind = "unknown"
+    result.costNote = "unknown (cancelled before send)"
+    return
+  try:
+    silenceAgentConsole()
+    applyGenerationBindingOptions(provider, req.binding)
+    let msgs = brokerMessagesToSdk(req.messages)
+    let opts = requestGenerationOptions(provider, req)
+    let reply = waitFor provider.generate(
+      msgs, req.toolsSchema, req.options.forceJson, opts)
+    result.available = true
+    result.status = "rsCompleted"
+    result.code = ""
+    result.message = ""
+    result.rawText = redactSecrets(reply.content, secrets)
+    result.finishReason = reply.finishReason
+    for tc in reply.toolCalls:
+      result.toolCalls.add(BrokerToolCall(
+        id: tc.id, name: tc.name, arguments: tc.arguments))
+    fillUsageAndCost(result, provKind, effModel, reply.usage)
+    result.ok = reply.content.len > 0 or reply.toolCalls.len > 0
+    if not result.ok and result.message.len == 0:
+      result.message =
+        if route == "local": "local model call did not complete with usable text"
+        else: "API call did not complete with usable text"
+  except CatchableError as e:
+    result.ok = false
+    result.available = false
+    result.status = "failed"
+    result.code = "provider_error"
+    result.costKnown = false
+    result.costMicroUsd = "unknown"
+    result.accountingKind = "unknown"
+    result.costNote = "unknown (provider error)"
+    result.message = redactSecrets(e.msg, secrets)
+
 proc runWithProvider(
     provider: LLMProvider;
     provKind, effModel, route, apiKey: string;
     req: BrokerRequest
 ): BrokerResponse =
+  if req.messages.len > 0:
+    return runStructuredWithProvider(provider, provKind, effModel, route, apiKey, req)
+
   result.route = route
   result.model = effModel
   result.providerKind = provKind
   let secrets = if apiKey.len > 0: @[apiKey] else: @[]
-  const Max429Retries = 2
-  const BackoffMs = [150, 300]
+  let max429 =
+    if req.options.maxRetries >= 0: req.options.maxRetries
+    else: 2
+  const BackoffMs = [150, 300, 600, 1200]
   try:
     silenceAgentConsole()
     applyGenerationBindingOptions(provider, req.binding)
@@ -133,6 +275,17 @@ proc runWithProvider(
     var reply: nimagent.RunResult
     var attempt = 0
     while true:
+      if not req.options.cancel.isNil and req.options.cancel.requested:
+        result.ok = false
+        result.available = true
+        result.status = "cancelled"
+        result.code = "aborted"
+        result.message = "BrokerPort send cancelled before provider call"
+        result.costKnown = false
+        result.costMicroUsd = "unknown"
+        result.accountingKind = "unknown"
+        result.costNote = "unknown (cancelled before send)"
+        return
       try:
         let agent = newAgent(
           provider = provider,
@@ -143,14 +296,16 @@ proc runWithProvider(
         let rateLimited =
           (not (reply.status == rsCompleted and reply.text.len > 0)) and
           isRateLimit429(reply.code, reply.message)
-        if rateLimited and attempt < Max429Retries:
-          sleep(BackoffMs[attempt])
+        if rateLimited and attempt < max429:
+          let delay = BackoffMs[min(attempt, BackoffMs.high)]
+          sleep(delay)
           inc attempt
           continue
         break
       except CatchableError as e:
-        if isRateLimit429("", e.msg) and attempt < Max429Retries:
-          sleep(BackoffMs[attempt])
+        if isRateLimit429("", e.msg) and attempt < max429:
+          let delay = BackoffMs[min(attempt, BackoffMs.high)]
+          sleep(delay)
           inc attempt
           continue
         raise
@@ -159,46 +314,7 @@ proc runWithProvider(
     result.code = reply.code
     result.message = redactSecrets(reply.message, secrets)
     result.rawText = redactSecrets(reply.text, secrets)
-
-    # SDK gemini.nim & anthropic.nim omit TokenUsage.isReported = true; infer safely.
-    let hasUsage =
-      reply.usage.isReported or
-      reply.usage.promptTokens > 0 or
-      reply.usage.completionTokens > 0 or
-      reply.usage.totalTokens > 0
-    result.usageReported = hasUsage
-    if hasUsage:
-      result.promptTokens = reply.usage.promptTokens
-      result.completionTokens = reply.usage.completionTokens
-      result.cachedTokens = reply.usage.cacheTokens
-      result.reasoningTokens = reply.usage.reasoningTokens
-
-    if provKind in ["ollama", "lmstudio", "llamacpp"]:
-      result.costKnown = true
-      result.costMicroUsd = "0"
-      result.accountingKind = "reported"
-      result.costNote = "local " & provKind & "; provider_cost_microusd = 0"
-    elif hasUsage:
-      let est = estimateCostMicroUsd(
-        provKind, effModel,
-        result.promptTokens, result.completionTokens, result.cachedTokens
-      )
-      if est.known:
-        result.costKnown = true
-        result.costMicroUsd = $est.microUsd
-        result.accountingKind = est.accountingKind
-        result.costNote = "estimated " & provKind & "/" & effModel &
-                          " cost_microusd = " & $est.microUsd
-      else:
-        result.costKnown = false
-        result.costMicroUsd = "unknown"
-        result.accountingKind = "unknown"
-        result.costNote = "unknown (unlisted model pricing)"
-    else:
-      result.costKnown = false
-      result.costMicroUsd = "unknown"
-      result.accountingKind = "unknown"
-      result.costNote = "unknown (usage not reported)"
+    fillUsageAndCost(result, provKind, effModel, reply.usage)
 
     result.ok = reply.status == rsCompleted and reply.text.len > 0
     if not result.ok and result.message.len == 0:

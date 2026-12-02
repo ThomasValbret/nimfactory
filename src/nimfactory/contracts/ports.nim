@@ -140,10 +140,40 @@ type
     leaseExpiresAt*: int64
     recentEvents*: seq[ProjectEventRow]
 
+  BrokerToolCall* = object
+    id*: string
+    name*: string
+    arguments*: string ## JSON object string
+
+  BrokerMessage* = object
+    ## Thin Factory contract for structured turns. Adapters map to SDK Message;
+    ## this type must not fork or re-implement nimagent.Message.
+    role*: string ## system | user | assistant | tool
+    content*: string
+    toolCallId*: string
+    toolName*: string
+    toolCalls*: seq[BrokerToolCall]
+    finishReason*: string
+
+  BrokerCancelToken* = ref object
+    ## Shared cancel flag for in-flight BrokerPort sends (host-owned).
+    requested*: bool
+
+  BrokerRequestOptions* = object
+    ## Per-request generation options forwarded to the provider adapter.
+    timeoutMs*: int = 0 ## 0 → provider default
+    maxRetries*: int = -1 ## <0 → provider default; 0 disables
+    temperature*: float = -1.0 ## <0 → unset
+    forceJson*: bool = false
+    cancel*: BrokerCancelToken
+
   BrokerRequest* = object
     binding*: ModelBinding
-    systemPrompt*: string
+    systemPrompt*: string ## legacy Qual A / planner path
     userPrompt*: string
+    messages*: seq[BrokerMessage] ## structured turns; when non-empty, preferred over flatten
+    toolsSchema*: JsonNode ## native tool schemas (OpenAI/Gemini/Anthropic shape)
+    options*: BrokerRequestOptions
     budgetScope*: string
     attemptId*: string
 
@@ -166,6 +196,9 @@ type
     costMicroUsd*: string
     accountingKind*: string
     costNote*: string
+    toolCalls*: seq[BrokerToolCall] ## native assistant tool calls when structured
+    finishReason*: string
+    structured*: bool ## true when assistant payload came from native Message, not text flatten
 
   RunLimits* = object
     maxSteps*: int
@@ -219,6 +252,11 @@ type
     error*: string
     promptTokens*: int
     completionTokens*: int
+    toolInvocations*: int
+    changedFiles*: seq[string]
+    candidateTree*: string
+    executionMode*: string ## json_patch | tooled | …
+    resumeKind*: string ## recovered_result | reconcile_attempt | authorized_relaunch | ""
 
   AgentHandle* = object
     run*: proc(seed: Seed): AgentResult
