@@ -53,13 +53,28 @@ nim c -r … tests/project/test_m9_lot2_tooled_coder.nim → M9_LOT2_TOOLED_CODE
 nim c -r … tests/service/test_agent_builder_safety.nim → ok
 ```
 
+## Chemin de récupération de données (design)
+
+Principe Factory : **alimenter le LLM seulement là où le déterminisme ne suffit pas**.
+
+| Couche | Lot 2 (état) | Rôle |
+| :--- | :--- | :--- |
+| Factory / ports | Mandat, `files_likely`, critères, exclusions, bail, diff/portée post-candidat | Contexte structuré avant tout appel modèle |
+| Outils (`work*`) | `workSearch`/`workRead` avant edit ; révisions exactes pour `workEdit` ; `workCommand` si `shell:` | Observation déterministe du candidat |
+| Oracle / vérif | CheckRunner + critères hors arbre mutable ; verdict Factory, pas prose agent | Preuve hors modèle |
+| LLM | Ambiguïté résiduelle (quoi éditer / comment formuler) une fois le contexte outillé | Pas de source de vérité |
+
+Déjà partiellement vrai : prompt système « Prefer workSearch/workRead before edit » ; seed = objectif/mandat/portée structurés ; diff/scope Factory après gel du candidat ; JSON-patch reste comparateur Qual A.
+
+**Écarts Lot 3+ (pas de redesign Lot 2)** : pas encore de pipeline « recovery pack » qui assemble d’abord artefacts Factory/outils/oracle puis n’envoie au LLM que le résidu ; reprise `resume_kind` consignés mais sans rejeu déterministe enrichi ; repair/recovery tooled converge encore vers verify Factory sans paquet de contexte résiduel typé.
+
 ## Limites
 
 - Opt-in : `coderMode=tooled`, `mandate.execution_mode=tooled`, ou `assignedRole` ∈ {coder, implementer_tooled, agent, tooled}.
 - Chemin JSON-patch (Qual A) inchangé hors opt-in.
 - `workCommand` seulement si critère `shell:` ; oracles restent sur CheckRunner externe.
 - Reprise : `resume_kind` ∈ {recovered_result, reconcile_attempt, authorized_relaunch} consigné ; pas de relance Git indeterminate.
-- Lot 3 (recette typée) / Lot 4 (course → amélioration) hors périmètre.
+- Lot 3 (recette typée) / Lot 4 (course → amélioration) hors périmètre ; recovery pack résiduel → Lot 3+.
 - Pas de bump SDK ; pin v0.3.0 suffisant (`work_*` présents).
 
 ## Covered vs hypothetical
