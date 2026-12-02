@@ -69,6 +69,7 @@ type
     budgetLedger*: BudgetLedger     ## optional per-request budget ledger
     agentBuilder*: AgentBuilderPort ## optional per-request agent builder
     tooledAgentRun*: TooledAgentRunner ## adapter-injected work-tool bind + agent run
+    specialistRun*: SpecialistDiagnoseRunner ## Lot 3 RO specialist (adapter-injected)
     coderMode*: string              ## "" | json_patch | tooled — Qual A/B switch
 
   ProjectReport* = object

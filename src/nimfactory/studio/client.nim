@@ -107,8 +107,12 @@ proc currentProjectId(): string =
   if activeProjectId.len > 0: return activeProjectId
   model{"project_id"}.getStr
 
+proc graphNodes(): seq[JsonNode] =
+  let rn = safeElems(model{"recipe_nodes"})
+  if rn.len > 0: rn else: safeElems(model{"steps"})
+
 proc selected(): JsonNode =
-  for step in safeElems(model{"steps"}):
+  for step in graphNodes():
     if step{"id"}.getStr == selection: return step
   newJNull()
 
@@ -370,30 +374,52 @@ proc revisePanel(): string =
     "</div></section>")
 
 proc graph(): string =
-  let steps = model{"steps"}.getElems
+  let recipeNodes = model{"recipe_nodes"}.getElems
+  let steps = if recipeNodes.len > 0: recipeNodes else: model{"steps"}.getElems
   let refinements = model{"refinements"}.getElems
   let mandate = if refinements.len > 0: refinements[^1].getStr else: model{"objective"}.getStr
   if steps.len == 0:
     return "<section class='empty'><span class='kicker'>AUCUNE ÉTAPE</span><p>Aucun plan pour <code>" &
       html(currentProjectId()) & "</code>. Utilisez l’onglet Nouveau pour générer un plan.</p></section>"
+  var framingHtml = ""
+  let fq = model{"framing_questions"}.getElems
+  if fq.len > 0:
+    framingHtml = "<div class='framing'><span class='kicker'>QUESTIONS BLOQUANTES</span><ul>"
+    for q in fq: framingHtml.add("<li>" & html(q.getStr) & "</li>")
+    framingHtml.add("</ul></div>")
+  let hyp = model{"retained_hypothesis"}.getStr
+  if hyp.len > 0:
+    framingHtml.add("<p class='hypothesis'><strong>Hypothèse retenue :</strong> " & html(hyp) & "</p>")
+  let qStatus = model{"qualify_status"}.getStr
+  if qStatus.len > 0:
+    framingHtml.add("<p class='fine'>Qualification : <code>" & html(qStatus) & "</code> · " &
+      html(model{"stop_reason"}.getStr) & "</p>")
   var rows = ""
   for step in steps:
     let id = step{"id"}.getStr
     let deps = step{"depends_on"}.getElems.mapIt(it.getStr)
     let depText = if deps.len > 0: "après " & deps.join(", ") else: "racine"
     let cls = if id == selection: "node selected" else: "node"
+    let kind = step{"kind"}.getStr
     let target = step{"change","target_file"}.getStr
     let tree = step{"accepted_tree_hash"}.getStr
     let proof = if tree.len >= 8: tree[0..7] else: "non prouvé"
     let state = step{"status"}.getStr
-    let stateClass = if state in ["blocked", "interrupted", "aborted"]: "st attn" else: "st"
+    let stateClass = if state in ["blocked", "interrupted", "aborted", "invalidated"]: "st attn" else: "st"
+    let metaExtra =
+      if kind.len > 0: kind & " · " & depText
+      else: depText & " · " & target & " · " & proof
+    let title = step{"title"}.getStr(step{"mandate_goal"}.getStr)
     rows.add("<button type='button' class='" & cls & "' data-action='select' data-step='" & html(id) & "'>" &
       "<span class='row'><b>" & html(id) & "</b><span class='" & stateClass & "'>" & html(verdictLabel(state)) & "</span></span>" &
-      "<span class='title'>" & html(step{"title"}.getStr) & "</span>" &
-      "<span class='meta'>" & html(depText) & " · " & html(target) & " · " & html(proof) & "</span></button>")
-  "<section class='graph'><div class='graph-head'><span class='kicker'>MANDAT v" &
-    $model{"current_plan_version"}.getInt & "</span><p class='mandate'>" & html(mandate) &
-    "</p></div>" & rows & "</section>"
+      "<span class='title'>" & html(title) & "</span>" &
+      "<span class='meta'>" & html(metaExtra) & "</span></button>")
+  let headLabel =
+    if recipeNodes.len > 0: "RECETTE TYPÉE v" & $model{"typed_recipe","version"}.getInt(model{"qualified_execution","recipe_version"}.getInt)
+    else: "MANDAT v" & $model{"current_plan_version"}.getInt
+  "<section class='graph'><div class='graph-head'><span class='kicker'>" & headLabel &
+    "</span><p class='mandate'>" & html(mandate) &
+    "</p>" & framingHtml & "</div>" & rows & "</section>"
 
 proc inspector(step: JsonNode): string =
   if step.isNil or step.kind != JObject: return "<section class='detail'><p>Sélectionnez une étape.</p></section>"
@@ -409,6 +435,20 @@ proc inspector(step: JsonNode): string =
       ctrlHtml.add("<li><code>" & html(cname) & "</code> · <b>" & html(controlResultLabel(st)) &
         "</b> · " & html(c{"message"}.getStr(c{"observation"}.getStr)) & "</li>")
     ctrlHtml.add("</ul></div>")
+  var toolHtml = ""
+  let tools = step{"tool_calls"}.getElems
+  if tools.len > 0:
+    toolHtml = "<div class='card'><span class='kicker'>APPELS OUTILS OBSERVÉS</span><ul class='checks'>"
+    for t in tools:
+      toolHtml.add("<li><code>" & html(t{"name"}.getStr) & "</code> · " &
+        html(t{"mode"}.getStr("observed")) & "</li>")
+    toolHtml.add("</ul></div>")
+  var evidenceHtml = ""
+  let evidence = step{"evidence"}.getElems
+  if evidence.len > 0:
+    evidenceHtml = "<div class='card'><span class='kicker'>PREUVES / ÉVIDENCE</span><pre><code>" &
+      html(pretty(%evidence)) & "</code></pre></div>"
+  let mandateGoal = step{"mandate_goal"}.getStr(step{"mandate","goal"}.getStr)
   let reassignHtml =
     if hasCmd("reassign_step"):
       "<div class='card'><span class='kicker'>RÉAFFECTER L’ÉTAPE</span>" &
@@ -421,11 +461,15 @@ proc inspector(step: JsonNode): string =
   "<section class='detail'><div class='card'>" &
     "<span class='kicker'>PREUVE ET STATUT</span>" &
     detailLine("état", verdictLabel(step{"status"}.getStr)) &
+    detailLine("kind", step{"kind"}.getStr) &
+    detailLine("mandat", mandateGoal) &
+    detailLine("coût µUSD", step{"cost_microusd"}.getStr("0")) &
+    detailLine("stop", step{"stop_reason"}.getStr) &
     detailLine("cible", step{"change","target_file"}.getStr) &
     detailLine("arbre prouvé", if tree.len > 0: tree else: "non prouvé") &
     detailLine("vérification", verify) &
     detailLine("code refus", step{"refuse_code"}.getStr) &
-    "</div>" & ctrlHtml & reassignHtml & "</section>"
+    "</div>" & toolHtml & evidenceHtml & ctrlHtml & reassignHtml & "</section>"
 
 proc editor(step: JsonNode): string =
   let path = step{"change","target_file"}.getStr
@@ -672,12 +716,13 @@ proc refresh() =
       if activeProjectId.len == 0:
         activeProjectId = snap{"project_id"}.getStr
       var foundSel = false
-      for s in safeElems(model{"steps"}):
+      let nodes = graphNodes()
+      for s in nodes:
         if s{"id"}.getStr == selection:
           foundSel = true
           break
-      if not foundSel and safeElems(model{"steps"}).len > 0:
-        selection = model{"steps"}[0]{"id"}.getStr
+      if not foundSel and nodes.len > 0:
+        selection = nodes[0]{"id"}.getStr
       note = ""
     setConnection(true, "Connecté · " & currentProjectId())
     render()

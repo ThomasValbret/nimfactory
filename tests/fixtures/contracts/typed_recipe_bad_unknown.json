@@ -1,0 +1,14 @@
+{
+  "schema": "nimfactory.typed-recipe/0.1",
+  "recipe_id": "bad",
+  "version": 1,
+  "objective": "x",
+  "nodes": [
+    {
+      "id": "prep_1",
+      "kind": "prep",
+      "title": "prep",
+      "extra_bogus": true
+    }
+  ]
+}

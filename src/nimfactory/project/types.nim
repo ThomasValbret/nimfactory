@@ -106,6 +106,8 @@ type
     identicalReviseCount*: int
     lastRevisionFingerprint*: string
     reflectionPolicy*: ReflectionPolicy
+    typedRecipe*: JsonNode           ## nimfactory.typed-recipe/0.1 when loaded
+    qualifiedExecution*: JsonNode    ## last QualifiedExecution projection
 
 proc defaultReflectionPolicy*(): ReflectionPolicy =
   ReflectionPolicy(
@@ -438,6 +440,10 @@ proc docToJson*(d: ProjectDoc): JsonNode =
     result["mandatory_check_ids"] = %d.mandatoryCheckIds
   if hasObjectiveContract(d.objectiveContract):
     result["objective_contract"] = objectiveContractToJson(d.objectiveContract)
+  if not d.typedRecipe.isNil and d.typedRecipe.kind == JObject:
+    result["typed_recipe"] = d.typedRecipe
+  if not d.qualifiedExecution.isNil and d.qualifiedExecution.kind == JObject:
+    result["qualified_execution"] = d.qualifiedExecution
 
 proc docFromJson*(j: JsonNode): ProjectDoc =
   result.kind = j{"kind"}.getStr("project_mission")
@@ -539,6 +545,12 @@ proc docFromJson*(j: JsonNode): ProjectDoc =
           continue
         roles[role] = usageFromJson(rollNode)
       result.usageByTask[taskId] = roles
+  let tr = j{"typed_recipe"}
+  if tr != nil and tr.kind == JObject:
+    result.typedRecipe = tr
+  let qe = j{"qualified_execution"}
+  if qe != nil and qe.kind == JObject:
+    result.qualifiedExecution = qe
 
 proc currentPlan*(d: ProjectDoc): PlanVersion =
   for p in d.planVersions:

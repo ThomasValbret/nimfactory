@@ -1,0 +1,161 @@
+{
+  "schema": "nimfactory.typed-recipe/0.1",
+  "recipe_id": "hello.typed.v1",
+  "version": 1,
+  "objective": "Créer un fichier hello.txt avec le contenu Hello",
+  "reserved_budget_microusd": "50000",
+  "bindings": {
+    "broker": "sim",
+    "evidence.query": "local_ro",
+    "coder.tools": "work_ro_plus_edit"
+  },
+  "clarification_notes": "",
+  "nodes": [
+    {
+      "id": "prep_1",
+      "kind": "prep",
+      "title": "Préparer le contexte",
+      "depends_on": [],
+      "mandate": {
+        "goal": "Assembler RepoMap et seed déterministe",
+        "capabilities": ["evidence.query", "repo_map"],
+        "constraints": ["no_provider_spend"],
+        "files_likely": ["hello.txt"],
+        "exclusions": [],
+        "execution_mode": ""
+      },
+      "limits": {
+        "max_steps": 1,
+        "max_tokens": 0,
+        "timeout_ms": 5000,
+        "budget_microusd": "0"
+      },
+      "dependency_ports": [],
+      "evidence_ports": [
+        {
+          "name": "prep_pack",
+          "schema": "nimfactory.prep-order/0.2",
+          "required": true
+        }
+      ],
+      "needs_specialist": false,
+      "framing_questions": [],
+      "hypothesis": "Dépôt vide ; hello.txt sera créé à la racine",
+      "answered_questions": []
+    },
+    {
+      "id": "coder_1",
+      "kind": "coder",
+      "title": "Écrire hello.txt",
+      "depends_on": ["prep_1"],
+      "mandate": {
+        "goal": "Créer hello.txt avec Hello",
+        "capabilities": ["coder.tools", "broker"],
+        "constraints": ["scope:hello.txt"],
+        "files_likely": ["hello.txt"],
+        "exclusions": [],
+        "execution_mode": "tooled"
+      },
+      "limits": {
+        "max_steps": 8,
+        "max_tokens": 4000,
+        "timeout_ms": 60000,
+        "budget_microusd": "30000"
+      },
+      "dependency_ports": [
+        {
+          "name": "prep_pack",
+          "schema": "nimfactory.prep-order/0.2",
+          "required": true
+        }
+      ],
+      "evidence_ports": [
+        {
+          "name": "candidate_diff",
+          "schema": "text/x-unified-diff",
+          "required": true
+        }
+      ],
+      "needs_specialist": false,
+      "framing_questions": [],
+      "hypothesis": "",
+      "answered_questions": []
+    },
+    {
+      "id": "verify_1",
+      "kind": "verify",
+      "title": "Vérifier hello.txt",
+      "depends_on": ["coder_1"],
+      "mandate": {
+        "goal": "Contrôler présence et contenu",
+        "capabilities": ["evidence.query"],
+        "constraints": [],
+        "files_likely": ["hello.txt"],
+        "exclusions": [],
+        "execution_mode": ""
+      },
+      "limits": {
+        "max_steps": 2,
+        "max_tokens": 0,
+        "timeout_ms": 15000,
+        "budget_microusd": "0"
+      },
+      "dependency_ports": [
+        {
+          "name": "candidate_diff",
+          "schema": "text/x-unified-diff",
+          "required": true
+        }
+      ],
+      "evidence_ports": [
+        {
+          "name": "check_results",
+          "schema": "nimfactory.check-result/0.2",
+          "required": true
+        }
+      ],
+      "needs_specialist": false,
+      "framing_questions": [],
+      "hypothesis": "",
+      "answered_questions": []
+    },
+    {
+      "id": "decision_1",
+      "kind": "decision",
+      "title": "Sceller ou bloquer",
+      "depends_on": ["verify_1"],
+      "mandate": {
+        "goal": "Appliquer la règle done",
+        "capabilities": [],
+        "constraints": ["proof_before_verdict"],
+        "files_likely": [],
+        "exclusions": [],
+        "execution_mode": ""
+      },
+      "limits": {
+        "max_steps": 1,
+        "max_tokens": 0,
+        "timeout_ms": 1000,
+        "budget_microusd": "0"
+      },
+      "dependency_ports": [
+        {
+          "name": "check_results",
+          "schema": "nimfactory.check-result/0.2",
+          "required": true
+        }
+      ],
+      "evidence_ports": [
+        {
+          "name": "verdict",
+          "schema": "nimfactory.verdict-ledger/0.2",
+          "required": true
+        }
+      ],
+      "needs_specialist": false,
+      "framing_questions": [],
+      "hypothesis": "",
+      "answered_questions": []
+    }
+  ]
+}

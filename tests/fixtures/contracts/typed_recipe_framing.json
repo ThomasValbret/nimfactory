@@ -1,0 +1,157 @@
+{
+  "schema": "nimfactory.typed-recipe/0.1",
+  "recipe_id": "hello.typed.framing",
+  "version": 1,
+  "objective": "Créer un outil CLI dont le nom n'est pas encore fixé",
+  "reserved_budget_microusd": "40000",
+  "bindings": {
+    "broker": "sim",
+    "evidence.query": "local_ro",
+    "coder.tools": "work_ro_plus_edit"
+  },
+  "clarification_notes": "",
+  "nodes": [
+    {
+      "id": "prep_1",
+      "kind": "prep",
+      "title": "Préparer",
+      "depends_on": [],
+      "mandate": {
+        "goal": "Contexte déterministe",
+        "capabilities": ["evidence.query"],
+        "constraints": [],
+        "files_likely": [],
+        "exclusions": [],
+        "execution_mode": ""
+      },
+      "limits": {
+        "max_steps": 1,
+        "max_tokens": 0,
+        "timeout_ms": 5000,
+        "budget_microusd": "0"
+      },
+      "dependency_ports": [],
+      "evidence_ports": [
+        {
+          "name": "prep_pack",
+          "schema": "nimfactory.prep-order/0.2",
+          "required": true
+        }
+      ],
+      "needs_specialist": false,
+      "framing_questions": [
+        "Quel est le nom exact du binaire CLI à créer ?"
+      ],
+      "hypothesis": "Le binaire s'appellera probablement pair_diff",
+      "answered_questions": []
+    },
+    {
+      "id": "coder_1",
+      "kind": "coder",
+      "title": "Implémenter",
+      "depends_on": ["prep_1"],
+      "mandate": {
+        "goal": "Écrire le script CLI",
+        "capabilities": ["coder.tools", "broker"],
+        "constraints": [],
+        "files_likely": [],
+        "exclusions": [],
+        "execution_mode": "tooled"
+      },
+      "limits": {
+        "max_steps": 6,
+        "max_tokens": 3000,
+        "timeout_ms": 60000,
+        "budget_microusd": "25000"
+      },
+      "dependency_ports": [
+        {
+          "name": "prep_pack",
+          "schema": "nimfactory.prep-order/0.2",
+          "required": true
+        }
+      ],
+      "evidence_ports": [
+        {
+          "name": "candidate_diff",
+          "schema": "text/x-unified-diff",
+          "required": true
+        }
+      ],
+      "needs_specialist": true,
+      "framing_questions": [],
+      "hypothesis": "",
+      "answered_questions": []
+    },
+    {
+      "id": "verify_1",
+      "kind": "verify",
+      "title": "Vérifier",
+      "depends_on": ["coder_1"],
+      "mandate": {
+        "goal": "Contrôles",
+        "capabilities": ["evidence.query"],
+        "constraints": [],
+        "files_likely": [],
+        "exclusions": [],
+        "execution_mode": ""
+      },
+      "limits": {
+        "max_steps": 2,
+        "max_tokens": 0,
+        "timeout_ms": 10000,
+        "budget_microusd": "0"
+      },
+      "dependency_ports": [
+        {
+          "name": "candidate_diff",
+          "schema": "text/x-unified-diff",
+          "required": true
+        }
+      ],
+      "evidence_ports": [
+        {
+          "name": "check_results",
+          "schema": "nimfactory.check-result/0.2",
+          "required": true
+        }
+      ],
+      "needs_specialist": false,
+      "framing_questions": [],
+      "hypothesis": "",
+      "answered_questions": []
+    },
+    {
+      "id": "decision_1",
+      "kind": "decision",
+      "title": "Décider",
+      "depends_on": ["verify_1"],
+      "mandate": {
+        "goal": "Verdict",
+        "capabilities": [],
+        "constraints": [],
+        "files_likely": [],
+        "exclusions": [],
+        "execution_mode": ""
+      },
+      "limits": {
+        "max_steps": 1,
+        "max_tokens": 0,
+        "timeout_ms": 1000,
+        "budget_microusd": "0"
+      },
+      "dependency_ports": [
+        {
+          "name": "check_results",
+          "schema": "nimfactory.check-result/0.2",
+          "required": true
+        }
+      ],
+      "evidence_ports": [],
+      "needs_specialist": false,
+      "framing_questions": [],
+      "hypothesis": "",
+      "answered_questions": []
+    }
+  ]
+}

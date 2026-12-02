@@ -257,11 +257,42 @@ type
     candidateTree*: string
     executionMode*: string ## json_patch | tooled | …
     resumeKind*: string ## recovered_result | reconcile_attempt | authorized_relaunch | ""
+    toolCalls*: seq[JsonNode] ## observed tool invocations for Studio/replay
+    stopReason*: string
+    costMicroUsd*: string
+    evidence*: seq[JsonNode]
 
   AgentHandle* = object
     run*: proc(seed: Seed): AgentResult
     runPrompt*: proc(prompt: string): AgentResult
     abort*: proc()
+
+  SpecialistDiagnoseRequest* = object
+    ## Bounded RO specialist diagnosis (Lot 3). Domain-facing; adapters own SDK.
+    question*: string
+    contextPack*: string          ## limited residual context only
+    candidateRoot*: string
+    readableFiles*: seq[string]
+    allowedTools*: seq[string]    ## must be RO subset
+    maxInferences*: int
+    maxToolCalls*: int
+    timeoutMs*: int
+    budgetMicroUsd*: string
+    parentMandateGoal*: string
+
+  SpecialistDiagnoseResult* = object
+    ok*: bool
+    answer*: string
+    status*: string
+    error*: string
+    toolCalls*: seq[JsonNode]
+    costMicroUsd*: string
+    stopReason*: string
+    evidence*: seq[JsonNode]
+    delegationLevel*: int         ## always 1 when SDK used
+
+  SpecialistDiagnoseRunner* = proc(
+    req: SpecialistDiagnoseRequest): SpecialistDiagnoseResult {.closure.}
 
   EvidenceQuery* = object
     repoRoot*: string
