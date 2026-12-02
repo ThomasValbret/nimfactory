@@ -1,12 +1,10 @@
-## M9 Lot 2 — tooled NimAgent coder path for projectStep.
-## Private Git candidate + AgentBuilder + Factory-owned diff/scope.
-## SDK work-tool binding lives in adapters/nimagent/work_tool_catalog.nim.
+## M9 Lot 2 — tooled coder domain helpers for projectStep.
+## Pure project domain: no adapters / nimagent / sqlite / HTTP.
+## Adapter binding of work* tools is injected via TooledAgentRunner.
 
 import std/[os, osproc, strutils, sequtils, json, times, algorithm]
 import nimfactory/contracts/[ports, ids, context, planning]
 import nimfactory/mission/[apply, provider]
-import nimfactory/adapters/nimagent/agent_builder
-import nimfactory/adapters/nimagent/work_tool_catalog
 import ./types
 import ./tree_id
 
@@ -19,6 +17,20 @@ const
     "Use exact revisions from workRead in workEdit. Do not emit ChangeSet JSON."
 
 type
+  ## Adapter-supplied: bind work tools on the candidate and run the agent loop.
+  TooledAgentRunner* = proc(
+    agentBuilder: AgentBuilderPort;
+    candidateRoot: string;
+    scopeFiles: seq[string];
+    needsCreate: bool;
+    shellCriteria: seq[string];
+    spec: AgentSpec;
+    host: HostServices;
+    prompt: string;
+    systemOverride: string;
+    resumeKind: string
+  ): AgentResult {.closure.}
+
   TooledCoderRequest* = object
     ## Subset of ProjectRequest fields needed by the tooled coder (avoids cycle).
     projectId*: string
@@ -31,6 +43,7 @@ type
     budgetLedger*: BudgetLedger
     artifactStore*: ArtifactStore
     objective*: string
+    runAgent*: TooledAgentRunner ## injected from compose / adapters
 
   CoderStepOutcome* = object
     ok*: bool
@@ -80,6 +93,13 @@ proc collectScopeFiles*(step: ProjectStep; mandate: JsonNode): seq[string] =
       if cl.toLowerAscii.startsWith(prefix):
         addPath(cl[prefix.len .. ^1])
   seen
+
+proc collectShellCriteria*(criteria: seq[string]): seq[string] =
+  result = @[]
+  for c in criteria:
+    let cl = c.strip()
+    if cl.startsWith("shell:"):
+      result.add(cl)
 
 proc collectExclusions(mandate: JsonNode; extra: seq[string]): seq[string] =
   result = @[]
@@ -219,7 +239,7 @@ proc buildTooledSeedPrompt*(
   lines.add("Return a short factual summary of edits and check outcomes when done.")
   lines.join("\n")
 
-proc agentResultToProvider(ar: AgentResult; binding: ModelBinding; route: string): ProviderCallResult =
+proc agentResultToProvider*(ar: AgentResult; binding: ModelBinding; route: string): ProviderCallResult =
   ProviderCallResult(
     ok: ar.ok,
     available: ar.status notin ["broker_not_configured", "provider_unavailable"],
@@ -254,6 +274,11 @@ proc runTooledCoderStep*(
     result.ok = false
     result.status = "agent_builder_missing"
     result.message = "tooled coder requires AgentBuilderPort"
+    return
+  if req.runAgent.isNil:
+    result.ok = false
+    result.status = "tooled_runner_missing"
+    result.message = "tooled coder requires injected TooledAgentRunner"
     return
 
   let scopeFiles = collectScopeFiles(step, mandate)
@@ -301,24 +326,11 @@ proc runTooledCoderStep*(
   var toolRefs: seq[ToolRef] = @[
     toolRef("workSearch"), toolRef("workRead"), toolRef("workEdit")
   ]
-  let approved = criteriaToApprovedCommands(step.criteria, doc.cwd)
-  if approved.len > 0:
+  let shellCriteria = collectShellCriteria(step.criteria)
+  if shellCriteria.len > 0:
     toolRefs.add(toolRef("workCommand"))
   if needsCreate:
     toolRefs.add(toolRef("workCreate"))
-
-  let builder = NimagentAgentBuilder(req.agentBuilder)
-  try:
-    registerCandidateWorkTools(
-      builder, cand.path, scopeFiles, needsCreate, approved)
-  except CatchableError as e:
-    result.ok = false
-    result.status = "tool_bind_failed"
-    result.message = e.msg
-    result.apply = ApplyResult(
-      ok: false, refuseCode: "tool_bind_failed", message: e.msg,
-      mode: "tooled_candidate")
-    return
 
   let spec = AgentSpec(
     roleId: roleId(roleName),
@@ -349,9 +361,21 @@ proc runTooledCoderStep*(
   let objective =
     if req.objective.len > 0: req.objective else: doc.objective
   let prompt = buildTooledSeedPrompt(step, mandate, scopeFiles, objective)
-  let agentRes = runTooledCoder(
-    builder, spec, host, prompt, TooledCoderSystemPrompt,
-    cand.path, resumeKind = resumeKind)
+
+  var agentRes: AgentResult
+  try:
+    agentRes = req.runAgent(
+      req.agentBuilder, cand.path, scopeFiles, needsCreate, shellCriteria,
+      spec, host, prompt, TooledCoderSystemPrompt, resumeKind)
+  except CatchableError as e:
+    result.ok = false
+    result.status = "tool_bind_failed"
+    result.message = e.msg
+    result.apply = ApplyResult(
+      ok: false, refuseCode: "tool_bind_failed", message: e.msg,
+      mode: "tooled_candidate")
+    return
+
   result.agent = agentRes
   result.provider = agentResultToProvider(agentRes, binding, req.route)
 

@@ -5,7 +5,7 @@
 import std/[os, osproc, json, strutils, sequtils, tempfiles]
 import nimagent
 import nimfactory/contracts/[ports, ids, context]
-import nimfactory/adapters/nimagent/agent_builder
+import nimfactory/adapters/nimagent/[agent_builder, tooled_coder_runner]
 import nimfactory/project/[pipeline, types, store, coder_step]
 import nimfactory/runtime/journal/run_store
 
@@ -190,6 +190,7 @@ block tooledCoderInvokedEvenOnFailure:
   req.route = "api"
   req.coderMode = "tooled"
   req.agentBuilder = builder
+  req.tooledAgentRun = defaultTooledAgentRunner()
   req.worktree = getTempDir() / ("nf_m9l2_wt_fail_" & $getCurrentProcessId())
   createDir(req.worktree)
   defer: removeDir(req.worktree)
@@ -220,6 +221,7 @@ block tooledCoderEditsPrivateCandidate:
   req.route = "api"
   req.coderMode = "tooled"
   req.agentBuilder = builder
+  req.tooledAgentRun = defaultTooledAgentRunner()
   req.worktree = getTempDir() / ("nf_m9l2_wt_ok_" & $getCurrentProcessId())
   createDir(req.worktree)
   defer: removeDir(req.worktree)

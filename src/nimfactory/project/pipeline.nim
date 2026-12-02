@@ -68,6 +68,7 @@ type
     artifactStore*: ArtifactStore   ## optional per-request artifact store
     budgetLedger*: BudgetLedger     ## optional per-request budget ledger
     agentBuilder*: AgentBuilderPort ## optional per-request agent builder
+    tooledAgentRun*: TooledAgentRunner ## adapter-injected work-tool bind + agent run
     coderMode*: string              ## "" | json_patch | tooled — Qual A/B switch
 
   ProjectReport* = object
@@ -3397,7 +3398,8 @@ proc projectStep*(store: RunStore; req: ProjectRequest): ProjectReport =
         agentBuilder: req.agentBuilder,
         budgetLedger: req.budgetLedger,
         artifactStore: req.artifactStore,
-        objective: doc.objective)
+        objective: doc.objective,
+        runAgent: req.tooledAgentRun)
       tooledOutcome = runTooledCoderStep(
         tooledReq, doc, step, mandate, sourceRoot, resumeKind = resumeKind)
       # Always assert invocation even on failure (Lot 2 acceptance).

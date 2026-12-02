@@ -17,8 +17,10 @@ Après bail + mandat dans `projectStep`, exécuter une session NimAgent outillé
 | `adapters/nimagent/broker_adapter.nim` | Chemin structuré : `provider.generate(messages, toolsSchema, opts)` ; legacy 2-strings conservé |
 | `adapters/nimagent/agent_builder.nim` | Plus de flatten obligatoire ; `runTooledCoder` ; cancel/retries/timeout ; compteurs outils |
 | `adapters/nimagent/work_tool_catalog.nim` | Bind `workSearch/Read/Edit/Command` (+ `workCreate`) sur candidat |
-| `project/coder_step.nim` | Base Git privée, candidat détaché, scope `files_likely`, diff Factory |
+| `adapters/nimagent/tooled_coder_runner.nim` | Injection compose : bind outils + `runTooledCoder` (hors `project/`) |
+| `project/coder_step.nim` | Domaine pur : base Git privée, candidat, scope, diff ; runner injecté via `TooledAgentRunner` |
 | `project/pipeline.nim` | Branche tooled après mandat ; stub README désactivé si `coderMode=tooled` ; rôle depuis `assignedRole` |
+| `application/compose.nim` | `withRequestCheckPorts` câble `tooledAgentRun` |
 | `application/project_command.nim` | Decode `coder_mode` / `execution_mode` |
 | `tests/project/test_m9_lot2_tooled_coder.nim` | Vecteurs offline (messages structurés, invocation même en échec, candidat privé) |
 | CI / Wave B | Étape M9 Lot 2 + safety |
@@ -38,6 +40,18 @@ nim c -r … tests/project/test_witnesses_t1_t2_t3.nim → WITNESSES_GREEN
 ```
 
 Pins observés : `2c8972af…` / `ea802b77…`. Aucune campagne fournisseur payante.
+
+## Correctif pureté (CI PR #27)
+
+Cause : `project/coder_step.nim` importait `adapters/nimagent/{agent_builder,work_tool_catalog}` → P2 `test_contracts_purity` (et cascade `offline-suites`).
+
+Fix : déplacer le bind/run NimAgent vers `adapters/nimagent/tooled_coder_runner.nim` ; `project/` reçoit un `TooledAgentRunner` injecté (`ProjectRequest.tooledAgentRun` / `compose.withRequestCheckPorts`).
+
+```text
+nim c -r … tests/f0/test_contracts_purity.nim → test_contracts_purity: ok
+nim c -r … tests/project/test_m9_lot2_tooled_coder.nim → M9_LOT2_TOOLED_CODER_OK
+nim c -r … tests/service/test_agent_builder_safety.nim → ok
+```
 
 ## Limites
 
