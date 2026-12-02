@@ -63,26 +63,80 @@ proc allStepPostconditionIds*(doc: ProjectDoc): seq[string] =
       seen[tok] = true
       result.add(tok)
 
+proc planGroundedExpectedFiles*(doc: ProjectDoc): seq[string] =
+  ## Versioned plan `mandate_sketch.files_likely` (current plan only). Empty when
+  ## the plan does not declare file targets — callers then keep contract paths.
+  let pv = doc.currentPlanVersion
+  for plan in doc.planVersions:
+    if plan.version != pv:
+      continue
+    let node = plan.raw
+    if node.isNil or node.kind != JObject:
+      return
+    let mandate = node{"mandate_sketch"}
+    if mandate.isNil or mandate.kind != JObject:
+      return
+    let fl = mandate{"files_likely"}
+    if fl.isNil or fl.kind != JArray:
+      return
+    for item in fl:
+      let p = item.getStr("").strip().replace('\\', '/')
+      if p.len == 0:
+        continue
+      if p notin result:
+        result.add(p)
+    return
+
+proc pathAllowedByPlanGrounding(path: string; grounded: seq[string]): bool =
+  ## When the plan lists files_likely, drop heuristic objective filenames that
+  ## are not among those targets (e.g. formal_greeting.py / bare main.py inferred
+  ## from prose). Exact path match only — basename aliases are not grounded.
+  if grounded.len == 0:
+    return true
+  let p = path.strip().replace('\\', '/')
+  p.len > 0 and p in grounded
+
+proc filePathFromCheckId(id: string): string =
+  const prefixes = ["file_exists:", "file_created:", "non_empty_file:"]
+  for pref in prefixes:
+    if id.startsWith(pref):
+      return id[pref.len .. ^1].strip().replace('\\', '/')
+  ""
+
 proc deriveFinalObligations*(doc: ProjectDoc): seq[FinalObligation] =
   ## Prefer ObjectiveContract checks + expected_files; else plan_version final_criteria;
   ## never invent from intermediate step postconditions alone.
+  ## When the versioned plan declares files_likely, file-path obligations must be
+  ## grounded there so synthesizeObjectiveContract heuristics cannot invent seal
+  ## blockers (E2E linked_two_files / resume / node paths).
   let pv = doc.currentPlanVersion
+  let grounded = planGroundedExpectedFiles(doc)
   if hasObjectiveContract(doc.objectiveContract):
     ## expected_files first so file presence obligations stay tagged as such
     ## even when the same path also appears in checks.
     for f in doc.objectiveContract.expectedFiles:
-      let path = f.strip()
+      let path = f.strip().replace('\\', '/')
       if path.len == 0:
+        continue
+      if not pathAllowedByPlanGrounding(path, grounded):
         continue
       addUniqueObligation(result, "file_exists:" & path, "expected_files",
                           okExpectedFile, pv)
     for c in doc.objectiveContract.checks:
-      addUniqueObligation(result, c, "objective_contract", okFinalCheck, pv)
+      let tok = c.strip()
+      let fpath = filePathFromCheckId(tok)
+      if fpath.len > 0 and not pathAllowedByPlanGrounding(fpath, grounded):
+        continue
+      addUniqueObligation(result, tok, "objective_contract", okFinalCheck, pv)
     if result.len > 0:
       return
   if doc.mandatoryCheckIds.len > 0:
     for c in doc.mandatoryCheckIds:
-      addUniqueObligation(result, c, "mandatory_check_ids", okFinalCheck, pv)
+      let tok = c.strip()
+      let fpath = filePathFromCheckId(tok)
+      if fpath.len > 0 and not pathAllowedByPlanGrounding(fpath, grounded):
+        continue
+      addUniqueObligation(result, tok, "mandatory_check_ids", okFinalCheck, pv)
   ## Last plan version may carry final_criteria.
   for plan in doc.planVersions:
     if plan.version != pv:
@@ -95,7 +149,17 @@ proc deriveFinalObligations*(doc: ProjectDoc): seq[FinalObligation] =
       break
     for item in arr:
       if item.kind == JString:
-        addUniqueObligation(result, item.getStr, "plan_final_criteria",
+        let tok = item.getStr.strip()
+        let fpath = filePathFromCheckId(tok)
+        if fpath.len > 0 and not pathAllowedByPlanGrounding(fpath, grounded):
+          continue
+        ## Expand bare file_exists against grounded plan files when available.
+        if tok in ["file_exists", "file_created"] and grounded.len > 0:
+          for g in grounded:
+            addUniqueObligation(result, "file_exists:" & g, "plan_final_criteria",
+                                okExpectedFile, pv)
+          continue
+        addUniqueObligation(result, tok, "plan_final_criteria",
                             okFinalCheck, pv)
     break
   if result.len == 0:

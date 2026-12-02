@@ -43,6 +43,11 @@ Trois régressions de clôture + contrôles finaux dérivés des obligations ver
 | E2E `E2E-T1-FA3-006` (browser) | **PASS** |
 | E2E `E2E-T1-FA3-001` (Studio SPA) | **PASS** |
 
+## Correctif CI (post-`594a3fc`)
+
+Échec `offline-suites` : `E2E-T1-FA1-002` / `E2E-T1-FA4-002` / `E2E-T4-FA1-002` bloqués par des `expected_files` heuristiques (`formal_greeting.py`, `main.py`) hors `files_likely` du plan.  
+`deriveFinalObligations` ancre désormais les obligations fichier sur `mandate_sketch.files_likely` quand le plan les déclare. Les trois E2E + `test_m9_lot1_closure` repassent offline.
+
 ## Limites connues
 
 - Suite lourde `test_project_run_regressions.nim` : cas `equivalentRunKeepsAcceptedStep` peut échouer quand une étape réécrit les critères (`file_exists` → `file_exists:…`) et fait diverger `planStepsFingerprint` ; reproduit aussi avec `pipeline.nim` de `origin/main` — **hors CI Wave B / offline-suites M9**, non introduit par Lot 1. À traiter en lot distinct si la suite complète redevient gate.
