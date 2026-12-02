@@ -874,14 +874,21 @@ proc executeCommand*(store: RunStore; env: CommandEnvelope;
     except CatchableError: discard
     raise
 
+proc coerceCommandEnvelopeSchema(raw: string): string =
+  ## Studio historically emitted nimfactory.command/0.2; service codec is
+  ## nimfactory.command-envelope/0.2. Rewrite known aliases; leave unknowns.
+  let s = raw.strip()
+  if s.len == 0 or s == "nimfactory.command/0.2" or s == "nimfactory.command/0.1":
+    return CommandEnvelopeSchema
+  s
+
 proc normalizeToCommandEnvelope*(body: JsonNode; defaultProjectId = ""): CommandEnvelope =
   ## Normalizes either strict nimfactory.command-envelope/0.2 or legacy Studio JSON.
   if body.isNil or body.kind != JObject:
     raise newFactoryError(fecValidationFailed, "command body must be JSON object", phase = "ports")
   if body.hasKey("kind") and not body.hasKey("command"):
     var obj = body.copy()
-    if not obj.hasKey("schema") or obj{"schema"}.getStr("").len == 0:
-      obj["schema"] = %CommandEnvelopeSchema
+    obj["schema"] = %coerceCommandEnvelopeSchema(obj{"schema"}.getStr(""))
     if (not obj.hasKey("project_id") or obj{"project_id"}.getStr("").len == 0) and defaultProjectId.len > 0:
       obj["project_id"] = %defaultProjectId
     return commandEnvelopeFromJson(obj)
@@ -903,7 +910,7 @@ proc normalizeToCommandEnvelope*(body: JsonNode; defaultProjectId = ""): Command
     if k notin EnvelopeTopKeys and not payload.hasKey(k):
       payload[k] = v.copy()
   var norm = %*{
-    "schema": (if body{"schema"}.getStr("").len > 0: body{"schema"}.getStr("") else: CommandEnvelopeSchema),
+    "schema": coerceCommandEnvelopeSchema(body{"schema"}.getStr("")),
     "command_id": body{"command_id"}.getStr(""),
     "kind": cmdKind,
     "project_id": pid,

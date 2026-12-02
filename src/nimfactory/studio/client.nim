@@ -1,7 +1,14 @@
 ## Pure-projection Studio SPA client compiled to /studio.js (`nim js`).
 ## Renders engine-supplied snapshots and dispatches commands; never synthesizes verdicts.
+## Command envelopes use the same codec as the service (nimfactory.command-envelope/0.2).
 
 import std/[dom, json, strutils, sequtils]
+
+const
+  StudioSchema* = "nimfactory.studio/v1"
+  CommandSchema* = "nimfactory.command-envelope/0.2"
+  CmdStorageKey = "nf.studio.activeCommand"
+  CmdProjectStorageKey = "nf.studio.activeCommandProject"
 
 type
   ViewMode = enum workflows = "Workflows", newwf = "Nouveau", plan = "Plan", code = "Code"
@@ -48,8 +55,30 @@ proc actionTarget(node: Node): Element {.importjs: "#.closest?.('[data-action]')
 proc activeId(): cstring {.importjs: "(document.activeElement?.id || '')".}
 proc fieldValue(id: cstring): cstring {.importjs: "(document.getElementById(#)?.value || '')".}
 proc mintCommandId(prefix: cstring): cstring {.importjs: "(# + '-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10))".}
+proc sessionGet(key: cstring): cstring {.importjs: "(window.sessionStorage && window.sessionStorage.getItem(#)) || ''".}
+proc sessionSet(key, value: cstring) {.importjs: "window.sessionStorage && window.sessionStorage.setItem(#,#)".}
+proc sessionDel(key: cstring) {.importjs: "window.sessionStorage && window.sessionStorage.removeItem(#)".}
 proc bodyOrEmpty(text: cstring): string =
   if text.isNil: "" else: $text
+
+proc safeElems(node: JsonNode): seq[JsonNode] =
+  ## Absent / null snapshot fields must not crash the SPA.
+  if node.isNil or node.kind != JArray: @[] else: node.getElems
+
+proc persistActiveCommand() =
+  if activeCommandId.len > 0:
+    sessionSet(cstring(CmdStorageKey), cstring(activeCommandId))
+    sessionSet(cstring(CmdProjectStorageKey), cstring(activeCommandProjectId))
+  else:
+    sessionDel(cstring(CmdStorageKey))
+    sessionDel(cstring(CmdProjectStorageKey))
+
+proc restoreActiveCommand() =
+  let cid = $sessionGet(cstring(CmdStorageKey))
+  let pid = $sessionGet(cstring(CmdProjectStorageKey))
+  if cid.len > 0:
+    activeCommandId = cid
+    activeCommandProjectId = pid
 
 proc setConnection(online: bool; text: string) =
   offline = not online
@@ -79,7 +108,7 @@ proc currentProjectId(): string =
   model{"project_id"}.getStr
 
 proc selected(): JsonNode =
-  for step in model{"steps"}.getElems:
+  for step in safeElems(model{"steps"}):
     if step{"id"}.getStr == selection: return step
   newJNull()
 
@@ -109,7 +138,7 @@ proc controlResultLabel(st: string): string =
   else: "non exécuté"
 
 proc hasCmd(name: string): bool =
-  for c in model{"capabilities","commands"}.getElems:
+  for c in safeElems(model{"capabilities","commands"}):
     if c.getStr == name: return true
   false
 
@@ -213,7 +242,7 @@ proc costBreakdownPanel(): string =
   rows & "</div>"
 
 proc pendingConfirmationsPanel(): string =
-  let confs = model{"pending_confirmations"}.getElems
+  let confs = safeElems(model{"pending_confirmations"})
   if confs.len == 0: return ""
   result = ""
   for item in confs:
@@ -233,7 +262,7 @@ proc pendingConfirmationsPanel(): string =
 
 proc pendingHumanGatesPanel(): string =
   ## Pure projection of pending_human_gates — no verdict computed in the browser.
-  let gates = model{"pending_human_gates"}.getElems
+  let gates = safeElems(model{"pending_human_gates"})
   if gates.len == 0: return ""
   result = ""
   for item in gates:
@@ -257,14 +286,20 @@ proc pendingHumanGatesPanel(): string =
       "</div></section>")
 
 proc statusStrip(): string =
-  let wf = model{"workflow"}
-  let cost = model{"cost"}
+  let wf = if model{"workflow"}.isNil or model{"workflow"}.kind != JObject:
+             newJObject()
+           else: model{"workflow"}
+  let cost = if model{"cost"}.isNil or model{"cost"}.kind != JObject:
+               newJObject()
+             else: model{"cost"}
   let active = wf{"active_step"}
   let decision = wf{"next_decision"}.getStr
   let proposal = wf{"engine_proposal"}.getStr
   let lastV = model{"last_verdict"}.getStr
-  let activeText = if active.kind == JObject:
-    active{"id"}.getStr & " — " & active{"title"}.getStr else: "aucune"
+  let activeText =
+    if not active.isNil and active.kind == JObject:
+      active{"id"}.getStr & " — " & active{"title"}.getStr
+    else: "aucune"
   let costMicro = cost{"cost_microusd"}.getStr($cost{"cost_microusd"}.getBiggestInt(0))
   let accKind = cost{"accounting_kind"}.getStr("reported")
   result = "<section class='status-strip'>"
@@ -614,18 +649,34 @@ proc refresh() =
       setConnection(false, "Hors ligne")
       return
     let snap = parseJson($req.responseText)
-    if snap{"schema"}.getStr != "nimfactory.studio/v1":
-      note = "Schéma inattendu: " & snap{"schema"}.getStr
+    let schema = snap{"schema"}.getStr
+    if schema.len > 0 and schema != StudioSchema:
+      note = "Schéma inattendu: " & schema
     else:
+      ## Absent schema on bootstrap / thin snapshots is tolerated; fill defaults.
       model = snap
+      if not model.hasKey("schema"): model["schema"] = %StudioSchema
+      if not model.hasKey("steps"): model["steps"] = newJArray()
+      if not model.hasKey("events"): model["events"] = newJArray()
+      if not model.hasKey("capabilities"):
+        model["capabilities"] = %*{"commands": newJArray()}
+      if not model.hasKey("usage_by_role"):
+        model["usage_by_role"] = %*{
+          "_total": {
+            "calls": 0, "prompt_tokens": 0, "completion_tokens": 0,
+            "total_tokens": 0, "cost_microusd": "0", "accounting_kind": "reported"
+          }
+        }
+      if not model.hasKey("cost"):
+        model["cost"] = model{"usage_by_role","_total"}
       if activeProjectId.len == 0:
         activeProjectId = snap{"project_id"}.getStr
       var foundSel = false
-      for s in model{"steps"}.getElems:
+      for s in safeElems(model{"steps"}):
         if s{"id"}.getStr == selection:
           foundSel = true
           break
-      if not foundSel and model{"steps"}.getElems.len > 0:
+      if not foundSel and safeElems(model{"steps"}).len > 0:
         selection = model{"steps"}[0]{"id"}.getStr
       note = ""
     setConnection(true, "Connecté · " & currentProjectId())
@@ -642,11 +693,20 @@ proc pollCommandReceipt() =
   let pid = if activeCommandProjectId.len > 0: activeCommandProjectId else: currentProjectId()
   let req = newGet()
   proc finish() =
-    if req.readyState != 4 or req.status != 200: return
+    if req.readyState != 4: return
+    if req.status == 404:
+      activeCommandId = ""
+      activeCommandProjectId = ""
+      persistActiveCommand()
+      busy = false
+      return
+    if req.status != 200: return
     let body = parseJson($req.responseText)
     if body{"status"}.getStr == "done":
       lastReceipt = body
       activeCommandId = ""
+      activeCommandProjectId = ""
+      persistActiveCommand()
       busy = false
       refresh()
   req.onreadystatechange = finish
@@ -654,13 +714,14 @@ proc pollCommandReceipt() =
     "&project_id=" & $uriPart(cstring(pid))))
   req.send()
 
-proc postCommand(kind: string; extra: JsonNode = nil; targetPid: string = "") =
+proc postCommand(kind: string; extra: JsonNode = nil; targetPid: string = "";
+                 thenAskPlan = false) =
   if busy: return
   captureDraft()
   let pid = if targetPid.len > 0: targetPid else: currentProjectId()
   let cid = $mintCommandId(cstring(kind))
   var env = %*{
-    "schema": "nimfactory.command/0.2",
+    "schema": CommandSchema,
     "command_id": cid,
     "kind": kind,
     "project_id": pid,
@@ -669,6 +730,8 @@ proc postCommand(kind: string; extra: JsonNode = nil; targetPid: string = "") =
   if kind in ["revise_plan", "pause_after_step", "run", "resume"] and
      model{"current_plan_version"}.getInt > 0:
     env["expected_plan_version"] = %model{"current_plan_version"}.getInt
+  elif kind in ["create_project", "ask_plan"]:
+    env["expected_plan_version"] = %0
   busy = true
   note = ""
   render()
@@ -684,6 +747,7 @@ proc postCommand(kind: string; extra: JsonNode = nil; targetPid: string = "") =
     if req.status == 202:
       activeCommandId = cid
       activeCommandProjectId = pid
+      persistActiveCommand()
       lastReceipt = parsed
       busy = false
       render()
@@ -693,8 +757,16 @@ proc postCommand(kind: string; extra: JsonNode = nil; targetPid: string = "") =
     lastReceipt = parsed
     if req.status >= 400:
       note = parsed{"message"}.getStr("Erreur HTTP " & $req.status)
-    else:
-      activeProjectId = pid
+      refresh()
+      return
+    activeProjectId = pid
+    if thenAskPlan:
+      let obj =
+        if extra != nil and extra{"objective"}.getStr.len > 0: extra{"objective"}.getStr
+        elif objectiveDraft.strip().len > 0: objectiveDraft.strip()
+        else: "Nouveau workflow"
+      postCommand("ask_plan", %*{"objective": obj}, targetPid = pid)
+      return
     refresh()
   req.onreadystatechange = finish
   req.open("POST", cstring("/api/command"))
@@ -739,7 +811,8 @@ proc handleAction(target: Element) =
     let pid = if newProjIdDraft.strip().len > 0: newProjIdDraft.strip() else: "wf-" & $mintCommandId("p")
     let obj = if objectiveDraft.strip().len > 0: objectiveDraft.strip() else: "Nouveau workflow"
     activeProjectId = pid
-    postCommand("create_project", %*{"objective": obj}, targetPid = pid)
+    ## Create-then-plan: persist project then ask_plan with the same objective.
+    postCommand("create_project", %*{"objective": obj}, targetPid = pid, thenAskPlan = true)
   of "revise":
     captureDraft()
     postCommand("revise_plan", %*{"refinement": refinementDraft})
@@ -812,7 +885,10 @@ document.addEventListener("click", proc(ev: Event) =
 )
 
 window.addEventListener("load", proc(ev: Event) =
+  restoreActiveCommand()
   refresh()
+  if activeCommandId.len > 0:
+    pollCommandReceipt()
   discard window.setInterval(proc() =
     refresh()
     pollCommandReceipt()

@@ -174,10 +174,15 @@ proc checkMemDone(s: MemoryRunStore; runId, finalTree: string;
       let cr = byCheck[cid]
       if cr.status != csExecuted or cr.outcome != coPass or ($cr.observation).strip().len == 0:
         result.missingChecks.add(cid)
+  var planVer = 0
+  if runId in s.state:
+    let st = s.state[runId]
+    if not st.isNil and st.kind == JObject:
+      planVer = st{"current_plan_version"}.getInt(0)
   let ledger = VerdictLedger(
     schema: VerdictLedgerSchema,
     missionId: missionId(runId),
-    planVersion: 1,
+    planVersion: planVer,
     finalTree: treeId(finalTree),
     mandatoryCheckIds: mIds,
     results: resList,
