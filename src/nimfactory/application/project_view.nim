@@ -449,6 +449,11 @@ proc projectView(doc: JsonNode): JsonNode =
     result["retained_hypothesis"] = qe{"retained_hypothesis"}
     result["framing_questions"] = qe{"framing_questions"}
     result["qualify_status"] = qe{"status"}
+    ## M9 Lot 4: race receipt + recipe improvement (evaluation projection only).
+    if qe{"race_receipt"} != nil and qe{"race_receipt"}.kind == JObject:
+      result["race_receipt"] = qe{"race_receipt"}
+    if qe{"recipe_improvement"} != nil and qe{"recipe_improvement"}.kind == JObject:
+      result["recipe_improvement"] = qe{"recipe_improvement"}
   ## Parcours filled after events are attached (see readProjectView).
 
 proc bootstrapProjectView*(projectId: string; objective = ""): JsonNode =

@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "nimfactory.recipe-improvement/0.1",
+  "title": "RecipeImprovement",
+  "type": "object",
+  "required": [
+    "schema", "proposal_id", "status", "base_recipe_id",
+    "base_version", "candidate_version", "provenance"
+  ],
+  "properties": {
+    "schema": { "const": "nimfactory.recipe-improvement/0.1" },
+    "proposal_id": { "type": "string", "minLength": 1 },
+    "status": {
+      "enum": ["proposed", "evaluated", "promoted", "rejected", "blocked"]
+    },
+    "base_recipe_id": { "type": "string", "minLength": 1 },
+    "base_version": { "type": "integer", "minimum": 1 },
+    "candidate_version": { "type": "integer", "minimum": 1 },
+    "pilot_case_id": { "type": "string" },
+    "source_race_receipt_id": { "type": "string" },
+    "source_race_fingerprint": { "type": "string" },
+    "provenance": { "type": "string", "minLength": 1 },
+    "rationale": { "type": "string" },
+    "recipe_diff": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "path": { "type": "string" },
+          "op": { "type": "string" },
+          "before": { "type": "string" },
+          "after": { "type": "string" }
+        },
+        "additionalProperties": false
+      }
+    },
+    "candidate_recipe": { "type": "object" },
+    "evaluation": {
+      "type": "object",
+      "properties": {
+        "case_id": { "type": "string" },
+        "distinct_from_pilot": { "type": "boolean" },
+        "oracle_pass": { "type": "boolean" },
+        "independently_verified": { "type": "boolean" },
+        "notes": { "type": "string" },
+        "measured_at": { "type": "string" }
+      },
+      "additionalProperties": false
+    },
+    "auto_promote_forbidden": { "const": true },
+    "promoted_at": { "type": "string" },
+    "fingerprint": { "type": "string" }
+  },
+  "additionalProperties": false
+}

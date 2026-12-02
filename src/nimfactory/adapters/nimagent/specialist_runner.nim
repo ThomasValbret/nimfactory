@@ -1,19 +1,22 @@
-## Lot 3 specialist diagnosis adapter.
+## Lot 3/4 specialist diagnosis adapter.
 ## Contract: one-level diagnosis, local read-only tools only, bounded answer + budget.
-## Full SDK `startDelegation` needs a parent mandate + DecisionContext store; the
-## Factory port remains stable. Offline tests use `scriptedSpecialistRunner`.
-## Live path binds workSearch/workRead only (never write/shell) via BrokerPort.
+## Lot 4 Qual C: DecisionContext pack + SDK `startDelegation` (parent mandate +
+## scoped store). Offline tests use `scriptedSpecialistRunner` /
+## `scriptedDelegationSpecialistRunner`. Live path binds workSearch/workRead only.
 
-import std/[os, strutils, sequtils, json, monotimes]
+import std/[os, strutils, sequtils, json, monotimes, options, times, asyncdispatch]
 import nimagent
 import nimagent/tools/work_tools
 import nimagent/storage/backend
-import nimfactory/contracts/[ports, ids]
+import nimagent/delegation
+import nimagent/context/[task_assembler, store_contract, selection]
+import nimfactory/contracts/[ports, ids, canonical]
 import nimfactory/project/typed_recipe_compile
 import ./agent_builder
 
 const
   RoToolNames* = ["workSearch", "workRead"]
+  SpecialistScope* = "specialist.ro"
 
 proc filterRoTools*(requested: seq[string]): tuple[ok: bool; tools: seq[string]; error: string] =
   result.tools = @[]
@@ -166,6 +169,201 @@ Réponds de façon bornée; ne sacrifie pas la qualité du diagnostic.
     result.error = e.msg
     result.stopReason = "exception"
 
+proc packSpecialistDecisionContext*(
+    req: SpecialistDiagnoseRequest;
+    store: ContextFragmentStore = nil
+): tuple[ok: bool; context: DecisionContextRequest; fingerprint: string; error: string] =
+  ## Factory residual pack: only non-deterministic residual + RO scopes.
+  ## Deterministic facts belong in prep — not in the LLM residual.
+  result.ok = false
+  result.error = ""
+  result.fingerprint = ""
+  let filtered = filterRoTools(req.allowedTools)
+  if not filtered.ok:
+    result.error = filtered.error
+    return
+  let ctxStore =
+    if store != nil: store
+    else: ContextFragmentStore(newAutonomousContextStore())
+  let residual = req.contextPack.strip()
+  let question = req.question.strip()
+  if residual.len > 0:
+    discard ctxStore.putContextSource(
+      "specialist_residual.md", residual, scope = SpecialistScope)
+  if question.len > 0:
+    discard ctxStore.putContextSource(
+      "specialist_question.md", question, scope = SpecialistScope)
+  if req.parentMandateGoal.len > 0:
+    discard ctxStore.putContextSource(
+      "parent_mandate.md", req.parentMandateGoal, scope = SpecialistScope)
+  let searchQ = if question.len > 0: question else: "specialist diagnosis"
+  result.context = ctxStore.contextRequest(
+    searchQ,
+    maxContextTokens = 2048,
+    reservedOutputTokens = 256,
+    allowedScopes = @[SpecialistScope])
+  result.context.relevantToolNames = filtered.tools
+  result.context.purpose = "specialist_ro_diagnose"
+  result.context.decisionDirective =
+    "Read-only diagnosis only; never write or run shell."
+  result.fingerprint = canonical.sha256Hex(canonicalJson(%*{
+    "scope": SpecialistScope,
+    "tools": filtered.tools,
+    "question": question,
+    "residual_len": residual.len,
+    "parent_goal": req.parentMandateGoal
+  }))
+  result.ok = true
+
+type
+  FixtureDelegationProvider = ref object of LLMProvider
+    label: string
+    answer: string
+    calls*: int
+
+method generate*(
+    p: FixtureDelegationProvider;
+    messages: seq[Message];
+    toolsSchema: JsonNode;
+    forceJson: bool;
+    requestOptions: GenerationOptions
+): Future[Message] {.async.} =
+  inc p.calls
+  return assistantMsg(
+    (if p.answer.len > 0: p.answer else: p.label & " diagnosed"),
+    usage = TokenUsage(promptTokens: 12, completionTokens: 8,
+                       totalTokens: 20, isReported: true))
+
+proc runSpecialistViaDelegation*(
+    req: SpecialistDiagnoseRequest;
+    answerHint = ""
+): SpecialistDiagnoseResult =
+  ## Lot 4 Qual C: real SDK `startDelegation` with DecisionContext + RO tools.
+  ## Parent mandate stays active; child cannot receive write tools.
+  result = SpecialistDiagnoseResult(
+    ok: false, status: "error", costMicroUsd: "0",
+    stopReason: "", delegationLevel: 1, toolCalls: @[], evidence: @[])
+  let filtered = filterRoTools(req.allowedTools)
+  if not filtered.ok:
+    result.status = "refused_write_tools"
+    result.error = filtered.error
+    result.stopReason = "write_tools_rejected"
+    return
+  if req.question.strip().len == 0:
+    result.status = "invalid"
+    result.error = "empty specialist question"
+    result.stopReason = "empty_question"
+    return
+
+  let packed = packSpecialistDecisionContext(req)
+  if not packed.ok:
+    result.status = "context_pack_failed"
+    result.error = packed.error
+    result.stopReason = "decision_context_failed"
+    return
+
+  var opts = defaultGenerationOptions()
+  opts.maxTokens = some(256)
+  let childProvider = FixtureDelegationProvider(
+    label: "specialist-child",
+    answer: (if answerHint.len > 0: answerHint else: "test_command=python -m pytest -q"),
+    options: opts)
+  let parentProvider = FixtureDelegationProvider(
+    label: "specialist-parent", answer: "parent-idle", options: opts)
+
+  let storeRoot = getTempDir() / ("nf_spec_del_" & $getCurrentProcessId() &
+                                  "_" & $getMonoTime().ticks)
+  createDir(storeRoot)
+  defer:
+    try: removeDir(storeRoot)
+    except CatchableError: discard
+  let storage = newFileStorageBackend(storeRoot, "nf-specialist-parent")
+  defer: storage.close()
+
+  var readCounter = 0
+  var tools: seq[Tool] = @[]
+  for name in filtered.tools:
+    let toolName = name
+    tools.add(Tool(
+      name: toolName,
+      description: "RO specialist tool",
+      schema: %*{"type": "object", "properties": {}},
+      securityLevel: secStandard,
+      permissions: {tpSafe, tpReadOnly, tpNoNetwork},
+      action: proc(args: JsonNode): Future[string] {.async.} =
+        inc readCounter
+        return "ro-observed:" & toolName
+    ))
+
+  let parent = newAgent(
+    name = "factory-specialist-parent",
+    provider = parentProvider,
+    tools = tools,
+    storage = storage,
+    config = AgentConfig(
+      enableTracing: false,
+      maxProviderSends: 8,
+      maxProviderPosts: 8,
+      maxContextTokens: 3072,
+      workspaceRoot: storeRoot / "workspace"
+    ))
+  parent.mandateRequired = true
+  parent.mandateCheck = proc(active: Agent; name: string; args: JsonNode): MandateCheckResult =
+    if name in WriteToolNames or name notin RoToolNames:
+      return denyMandate(msTool, "specialist_write_denied", name,
+                         "specialist parent refuses write tools")
+    allowMandate()
+
+  let budget = if req.budgetMicroUsd.len > 0: req.budgetMicroUsd else: "50"
+  let maxInf = if req.maxInferences > 0: req.maxInferences else: 1
+  let timeout = if req.timeoutMs > 0: req.timeoutMs else: 5_000
+  let childSpec = DelegationChildSpec(
+    id: "specialist-ro-1",
+    prompt: "Diagnose (RO only): " & req.question.strip(),
+    context: packed.context,
+    provider: childProvider,
+    toolNames: @[],  ## diagnosis text path; tools optional for offline fixture
+    maxInferences: maxInf,
+    maxPosts: maxInf,
+    maxToolCalls: 0,
+    maxSteps: maxInf,
+    timeoutMs: timeout
+  )
+
+  try:
+    let delegator = newDelegator(parent, maxToolCalls = 2)
+    let handle = delegator.startDelegation(
+      "qual-c-" & $int64(epochTime() * 1000), [childSpec])
+    let delRes = waitFor handle.awaitStopped()
+    result.ok = delRes.status == rsCompleted
+    result.status = if result.ok: "ok" else: $delRes.status
+    result.delegationLevel = 1
+    result.costMicroUsd = budget
+    result.stopReason = "startDelegation_level_1"
+    result.answer =
+      if delRes.children.len > 0: delRes.children[0].outcome.text
+      else: childProvider.answer
+    result.toolCalls = @[%*{
+      "name": "startDelegation",
+      "mode": "ro",
+      "decision_context_fingerprint": packed.fingerprint,
+      "child_calls": childProvider.calls
+    }]
+    result.evidence = @[%*{
+      "kind": "specialist_delegation",
+      "decision_context_fingerprint": packed.fingerprint,
+      "scopes": @[SpecialistScope],
+      "status": $delRes.status,
+      "answer": result.answer
+    }]
+    if not result.ok:
+      result.error = if delRes.code.len > 0: delRes.code else: "delegation_incomplete"
+  except CatchableError as e:
+    result.ok = false
+    result.status = "error"
+    result.error = e.msg
+    result.stopReason = "delegation_exception"
+
 proc scriptedSpecialistRunner*(
     answer: string;
     toolNames: seq[string] = @["workSearch", "workRead"]
@@ -192,6 +390,13 @@ proc scriptedSpecialistRunner*(
       evidence: @[%*{"kind": "specialist_ro", "text": answer}],
       delegationLevel: 1
     )
+
+proc scriptedDelegationSpecialistRunner*(
+    answer: string
+): SpecialistDiagnoseRunner =
+  ## Offline Qual C: packs DecisionContext then runs startDelegation fixture.
+  result = proc(req: SpecialistDiagnoseRequest): SpecialistDiagnoseResult =
+    runSpecialistViaDelegation(req, answerHint = answer)
 
 proc defaultSpecialistRunner*(agentBuilder: AgentBuilderPort): SpecialistDiagnoseRunner =
   result = proc(req: SpecialistDiagnoseRequest): SpecialistDiagnoseResult =

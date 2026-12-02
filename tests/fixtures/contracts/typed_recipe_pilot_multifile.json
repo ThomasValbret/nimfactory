@@ -1,0 +1,161 @@
+{
+  "schema": "nimfactory.typed-recipe/0.1",
+  "recipe_id": "greeter.typed.v1",
+  "version": 1,
+  "objective": "Créer src/greeter.py et tests/test_greeter.py pour un greet(name) testable",
+  "reserved_budget_microusd": "80000",
+  "bindings": {
+    "broker": "sim",
+    "evidence.query": "local_ro",
+    "coder.tools": "work_ro_plus_edit"
+  },
+  "clarification_notes": "",
+  "nodes": [
+    {
+      "id": "prep_1",
+      "kind": "prep",
+      "title": "Préparer le contexte multifichier",
+      "depends_on": [],
+      "mandate": {
+        "goal": "Assembler RepoMap et seed ; dépôt initialement vide",
+        "capabilities": ["evidence.query", "repo_map"],
+        "constraints": ["no_provider_spend"],
+        "files_likely": ["src/greeter.py", "tests/test_greeter.py"],
+        "exclusions": [],
+        "execution_mode": ""
+      },
+      "limits": {
+        "max_steps": 1,
+        "max_tokens": 0,
+        "timeout_ms": 5000,
+        "budget_microusd": "0"
+      },
+      "dependency_ports": [],
+      "evidence_ports": [
+        {
+          "name": "prep_pack",
+          "schema": "nimfactory.prep-order/0.2",
+          "required": true
+        }
+      ],
+      "needs_specialist": false,
+      "framing_questions": [],
+      "hypothesis": "Dossier vide ; deux fichiers Python à créer",
+      "answered_questions": []
+    },
+    {
+      "id": "coder_1",
+      "kind": "coder",
+      "title": "Écrire greeter + tests",
+      "depends_on": ["prep_1"],
+      "mandate": {
+        "goal": "Créer src/greeter.py et tests/test_greeter.py",
+        "capabilities": ["coder.tools", "broker"],
+        "constraints": ["scope:src/greeter.py", "scope:tests/test_greeter.py"],
+        "files_likely": ["src/greeter.py", "tests/test_greeter.py"],
+        "exclusions": [],
+        "execution_mode": "tooled"
+      },
+      "limits": {
+        "max_steps": 12,
+        "max_tokens": 6000,
+        "timeout_ms": 90000,
+        "budget_microusd": "50000"
+      },
+      "dependency_ports": [
+        {
+          "name": "prep_pack",
+          "schema": "nimfactory.prep-order/0.2",
+          "required": true
+        }
+      ],
+      "evidence_ports": [
+        {
+          "name": "candidate_diff",
+          "schema": "text/x-unified-diff",
+          "required": true
+        }
+      ],
+      "needs_specialist": true,
+      "framing_questions": [],
+      "hypothesis": "",
+      "answered_questions": []
+    },
+    {
+      "id": "verify_1",
+      "kind": "verify",
+      "title": "Oracle externe multifichier",
+      "depends_on": ["coder_1"],
+      "mandate": {
+        "goal": "Contrôler fichiers et comportement via oracle hors arbre",
+        "capabilities": ["evidence.query"],
+        "constraints": [],
+        "files_likely": ["src/greeter.py", "tests/test_greeter.py"],
+        "exclusions": [],
+        "execution_mode": ""
+      },
+      "limits": {
+        "max_steps": 2,
+        "max_tokens": 0,
+        "timeout_ms": 15000,
+        "budget_microusd": "0"
+      },
+      "dependency_ports": [
+        {
+          "name": "candidate_diff",
+          "schema": "text/x-unified-diff",
+          "required": true
+        }
+      ],
+      "evidence_ports": [
+        {
+          "name": "check_results",
+          "schema": "nimfactory.check-result/0.2",
+          "required": true
+        }
+      ],
+      "needs_specialist": false,
+      "framing_questions": [],
+      "hypothesis": "",
+      "answered_questions": []
+    },
+    {
+      "id": "decision_1",
+      "kind": "decision",
+      "title": "Sceller ou bloquer",
+      "depends_on": ["verify_1"],
+      "mandate": {
+        "goal": "Appliquer la règle done",
+        "capabilities": [],
+        "constraints": ["proof_before_verdict"],
+        "files_likely": [],
+        "exclusions": [],
+        "execution_mode": ""
+      },
+      "limits": {
+        "max_steps": 1,
+        "max_tokens": 0,
+        "timeout_ms": 1000,
+        "budget_microusd": "0"
+      },
+      "dependency_ports": [
+        {
+          "name": "check_results",
+          "schema": "nimfactory.check-result/0.2",
+          "required": true
+        }
+      ],
+      "evidence_ports": [
+        {
+          "name": "verdict",
+          "schema": "nimfactory.verdict-ledger/0.2",
+          "required": true
+        }
+      ],
+      "needs_specialist": false,
+      "framing_questions": [],
+      "hypothesis": "",
+      "answered_questions": []
+    }
+  ]
+}
