@@ -234,6 +234,9 @@ proc buildGenericReceipt*(
     "blocked_reason": prep.doc.blockedReason,
     "pause_after_step": req.pauseAfterStep
   }
+  ## M10 A2: optional fields present as null — Studio must not throw.
+  result["plan_delta"] = newJNull()
+  result["active_step"] = newJNull()
   annotateSpend(result, prep.providerCallsThisCommand, prep.apiCallsThisCommand, replayed)
   if prep.verdict == "stale_plan_version":
     result["code"] = %($fecPlanVersionConflict)

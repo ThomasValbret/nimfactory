@@ -152,6 +152,20 @@ jobs:
             -o:build/test_m9_lot1_studio \
             tests/studio/test_m9_lot1_studio.nim
 
+      - name: M10 Lot A delivery + Studio vectors
+        env:
+          NIMFACTORY_DISABLE_KEYS_FILE: "1"
+        run: |
+          unset NIMFACTORY_E2E_REAL_API || true
+          nim c -r --hints:off --warnings:off --path:src \
+            --path:vendor/NimAgentLibrary/src --path:vendor/nimgraph/src \
+            -o:build/test_m10_lota_delivery \
+            tests/project/test_m10_lota_delivery.nim
+          nim c -r --hints:off --warnings:off --path:src \
+            --path:vendor/NimAgentLibrary/src --path:vendor/nimgraph/src \
+            -o:build/test_m10_lota_studio \
+            tests/studio/test_m10_lota_studio.nim
+
       - name: M9 Lot 2 tooled coder vectors
         env:
           NIMFACTORY_DISABLE_KEYS_FILE: "1"

@@ -2,6 +2,11 @@
 ## distinguish step postconditions from final checks, run finals on a frozen
 ## candidate (tree identity + plan version), publish verdict with evidence and
 ## freshness. Missing / failed / unknown obligations block the seal.
+##
+## M10 A1: separate explicit obligations, framing assumptions, and files_likely.
+## Absence of a path in files_likely may influence coder context only — it must
+## not alter obligations or final controls. Heuristic prose filenames are filtered
+## at synthesizeObjectiveContract time, not here.
 
 import std/[json, os, sequtils, strutils, tables, times]
 import ../contracts/[ids, checks, planning, ports]
@@ -18,6 +23,20 @@ type
     source*: string
     planVersion*: int
 
+  ObligationCause* = object
+    id*: string
+    cause*: string             ## missing | failed | unknown | absent_tree | stale
+    detail*: string
+
+  ActiveRequirements* = object
+    ## Stable requirements projection for the active revision.
+    revisionId*: string        ## plan_version identity
+    planVersion*: int
+    explicitObligations*: seq[FinalObligation]
+    framingAssumptions*: seq[string]
+    filesLikely*: seq[string]  ## coder context only; never seal inputs
+    stepLikelyFiles*: seq[string]
+
   DeliveryVerdict* = object
     ok*: bool
     decision*: string          ## "seal" | "block"
@@ -31,9 +50,11 @@ type
     missing*: seq[string]
     failed*: seq[string]
     unknown*: seq[string]
+    causes*: seq[ObligationCause]
     evidence*: JsonNode
     ledger*: VerdictLedger
     verify*: ProjectVerifyResult
+    candidateOnly*: bool       ## tip still candidate; not sealed delivery
 
 proc addUniqueObligation(dst: var seq[FinalObligation]; id, source: string;
                          kind: ObligationKind; planVersion: int) =
@@ -64,8 +85,8 @@ proc allStepPostconditionIds*(doc: ProjectDoc): seq[string] =
       result.add(tok)
 
 proc planGroundedExpectedFiles*(doc: ProjectDoc): seq[string] =
-  ## Versioned plan `mandate_sketch.files_likely` (current plan only). Empty when
-  ## the plan does not declare file targets — callers then keep contract paths.
+  ## Versioned plan `mandate_sketch.files_likely` (current plan only). Used for
+  ## coder context / sizing — not for filtering final obligations (M10 A1).
   let pv = doc.currentPlanVersion
   for plan in doc.planVersions:
     if plan.version != pv:
@@ -87,14 +108,41 @@ proc planGroundedExpectedFiles*(doc: ProjectDoc): seq[string] =
         result.add(p)
     return
 
-proc pathAllowedByPlanGrounding(path: string; grounded: seq[string]): bool =
-  ## When the plan lists files_likely, drop heuristic objective filenames that
-  ## are not among those targets (e.g. formal_greeting.py / bare main.py inferred
-  ## from prose). Exact path match only — basename aliases are not grounded.
-  if grounded.len == 0:
-    return true
-  let p = path.strip().replace('\\', '/')
-  p.len > 0 and p in grounded
+proc framingAssumptionsFromPlan*(doc: ProjectDoc): seq[string] =
+  ## Hypothesis / optional framing text — not seal obligations.
+  let pv = doc.currentPlanVersion
+  for plan in doc.planVersions:
+    if plan.version != pv:
+      continue
+    let node = plan.raw
+    if node.isNil or node.kind != JObject:
+      return
+    let hyp = plan.hypothesis.strip()
+    if hyp.len > 0:
+      result.add(hyp)
+    let oq = node{"optional_question"}.getStr("").strip()
+    if oq.len > 0:
+      result.add(oq)
+    let cn = node{"change_notes"}.getStr("").strip()
+    if cn.len > 0:
+      result.add(cn)
+    return
+
+proc stepLikelyFilesFromDoc*(doc: ProjectDoc): seq[string] =
+  ## Probable step files from step metadata / criteria paths — context only.
+  var seen = initTable[string, bool]()
+  for s in doc.steps:
+    for key in ["target_files", "files", "files_likely"]:
+      if s.result.isNil: continue
+      let arr = s.result{key}
+      if arr.isNil or arr.kind != JArray: continue
+      for item in arr:
+        let p = item.getStr("").strip().replace('\\', '/')
+        if p.len == 0 or p in seen: continue
+        seen[p] = true
+        result.add(p)
+  if result.len == 0:
+    result = planGroundedExpectedFiles(doc)
 
 proc filePathFromCheckId(id: string): string =
   const prefixes = ["file_exists:", "file_created:", "non_empty_file:"]
@@ -106,11 +154,9 @@ proc filePathFromCheckId(id: string): string =
 proc deriveFinalObligations*(doc: ProjectDoc): seq[FinalObligation] =
   ## Prefer ObjectiveContract checks + expected_files; else plan_version final_criteria;
   ## never invent from intermediate step postconditions alone.
-  ## When the versioned plan declares files_likely, file-path obligations must be
-  ## grounded there so synthesizeObjectiveContract heuristics cannot invent seal
-  ## blockers (E2E linked_two_files / resume / node paths).
+  ## Explicit obligations are independent of files_likely (M10 A1).
   let pv = doc.currentPlanVersion
-  let grounded = planGroundedExpectedFiles(doc)
+  let filesLikely = planGroundedExpectedFiles(doc)
   if hasObjectiveContract(doc.objectiveContract):
     ## expected_files first so file presence obligations stay tagged as such
     ## even when the same path also appears in checks.
@@ -118,23 +164,26 @@ proc deriveFinalObligations*(doc: ProjectDoc): seq[FinalObligation] =
       let path = f.strip().replace('\\', '/')
       if path.len == 0:
         continue
-      if not pathAllowedByPlanGrounding(path, grounded):
-        continue
       addUniqueObligation(result, "file_exists:" & path, "expected_files",
                           okExpectedFile, pv)
     for c in doc.objectiveContract.checks:
       let tok = c.strip()
-      let fpath = filePathFromCheckId(tok)
-      if fpath.len > 0 and not pathAllowedByPlanGrounding(fpath, grounded):
+      if tok.len == 0:
         continue
-      addUniqueObligation(result, tok, "objective_contract", okFinalCheck, pv)
+      let fpath = filePathFromCheckId(tok)
+      if fpath.len > 0:
+        ## Prefer expected_file kind when the check is a path existence token.
+        addUniqueObligation(result, tok,
+          (if tok.startsWith("file_exists:"): "expected_files" else: "objective_contract"),
+          (if tok.startsWith("file_exists:"): okExpectedFile else: okFinalCheck), pv)
+      else:
+        addUniqueObligation(result, tok, "objective_contract", okFinalCheck, pv)
     if result.len > 0:
       return
   if doc.mandatoryCheckIds.len > 0:
     for c in doc.mandatoryCheckIds:
       let tok = c.strip()
-      let fpath = filePathFromCheckId(tok)
-      if fpath.len > 0 and not pathAllowedByPlanGrounding(fpath, grounded):
+      if tok.len == 0:
         continue
       addUniqueObligation(result, tok, "mandatory_check_ids", okFinalCheck, pv)
   ## Last plan version may carry final_criteria.
@@ -150,17 +199,22 @@ proc deriveFinalObligations*(doc: ProjectDoc): seq[FinalObligation] =
     for item in arr:
       if item.kind == JString:
         let tok = item.getStr.strip()
-        let fpath = filePathFromCheckId(tok)
-        if fpath.len > 0 and not pathAllowedByPlanGrounding(fpath, grounded):
+        if tok.len == 0:
           continue
-        ## Expand bare file_exists against grounded plan files when available.
-        if tok in ["file_exists", "file_created"] and grounded.len > 0:
-          for g in grounded:
+        ## Expand bare file_exists against plan files_likely when available
+        ## (context expansion of an explicit bare token — not a filter).
+        if tok in ["file_exists", "file_created"] and filesLikely.len > 0:
+          for g in filesLikely:
             addUniqueObligation(result, "file_exists:" & g, "plan_final_criteria",
                                 okExpectedFile, pv)
           continue
-        addUniqueObligation(result, tok, "plan_final_criteria",
-                            okFinalCheck, pv)
+        let fpath = filePathFromCheckId(tok)
+        if fpath.len > 0 and tok.startsWith("file_exists:"):
+          addUniqueObligation(result, tok, "plan_final_criteria",
+                              okExpectedFile, pv)
+        else:
+          addUniqueObligation(result, tok, "plan_final_criteria",
+                              okFinalCheck, pv)
     break
   if result.len == 0:
     ## Tip-step criteria only as last resort (still tagged plan_version).
@@ -169,6 +223,31 @@ proc deriveFinalObligations*(doc: ProjectDoc): seq[FinalObligation] =
         for c in s.criteria:
           addUniqueObligation(result, c, "tip_step_criteria", okFinalCheck, pv)
         break
+
+proc buildActiveRequirements*(doc: ProjectDoc): ActiveRequirements =
+  ## Atomic projection of the active revision's requirements identity.
+  result.planVersion = doc.currentPlanVersion
+  result.revisionId = "plan_v" & $doc.currentPlanVersion
+  result.explicitObligations = deriveFinalObligations(doc)
+  result.framingAssumptions = framingAssumptionsFromPlan(doc)
+  result.filesLikely = planGroundedExpectedFiles(doc)
+  result.stepLikelyFiles = stepLikelyFilesFromDoc(doc)
+
+proc activeRequirementsToJson*(r: ActiveRequirements): JsonNode =
+  result = %*{
+    "schema": "nimfactory.active-requirements/0.1",
+    "revision_id": r.revisionId,
+    "plan_version": r.planVersion,
+    "explicit_obligations": newJArray(),
+    "framing_assumptions": %r.framingAssumptions,
+    "files_likely": %r.filesLikely,
+    "step_likely_files": %r.stepLikelyFiles
+  }
+  for o in r.explicitObligations:
+    result["explicit_obligations"].add(%*{
+      "id": o.id, "kind": $o.kind, "source": o.source,
+      "plan_version": o.planVersion
+    })
 
 proc finalObligationIds*(doc: ProjectDoc): seq[string] =
   for o in deriveFinalObligations(doc):
@@ -189,6 +268,39 @@ proc obligationsDistinctFromStepPostconditions*(doc: ProjectDoc): bool =
   ## Finals may equal tip criteria but still be tagged as plan obligations.
   finals.anyIt(it.source in ["objective_contract", "expected_files",
                               "plan_final_criteria", "mandatory_check_ids"])
+
+proc obligationsIndependentOfFilesLikely*(doc: ProjectDoc): bool =
+  ## Sanity: toggling files_likely must not change obligation ids (A1 invariant).
+  let base = finalObligationIds(doc)
+  var mutated = doc
+  ## Ensure a plan version exists so files_likely can be rewritten.
+  if mutated.planVersions.len == 0:
+    return true
+  let pv = mutated.currentPlanVersion
+  for i, plan in mutated.planVersions.mpairs:
+    if plan.version != pv: continue
+    var raw =
+      if plan.raw.isNil or plan.raw.kind != JObject: newJObject()
+      else: plan.raw.copy()
+    var mandate =
+      if raw{"mandate_sketch"}.isNil or raw{"mandate_sketch"}.kind != JObject:
+        newJObject()
+      else: raw{"mandate_sketch"}.copy()
+    ## Invert membership: drop one path or inject a decoy.
+    var fl = newJArray()
+    let existing = planGroundedExpectedFiles(doc)
+    if existing.len > 0:
+      for p in existing[0 ..< max(0, existing.len - 1)]:
+        fl.add(%p)
+      fl.add(%"__decoy_not_an_obligation__.txt")
+    else:
+      fl.add(%"__decoy_not_an_obligation__.txt")
+    mandate["files_likely"] = fl
+    raw["mandate_sketch"] = mandate
+    plan.raw = raw
+    mutated.planVersions[i] = plan
+    break
+  finalObligationIds(mutated) == base
 
 proc classifyObligationOutcomes(ids: seq[string];
                                 verify: ProjectVerifyResult): tuple[
@@ -319,6 +431,29 @@ proc buildDeliveryLedger*(doc: ProjectDoc; treeRef, treeHash: string;
     recordedAt: nowMs
   )
 
+proc collectObligationCauses(v: DeliveryVerdict): seq[ObligationCause] =
+  for id in v.missing:
+    result.add(ObligationCause(id: id, cause: "missing",
+      detail: "required obligation absent from frozen tree / controls"))
+  for id in v.failed:
+    result.add(ObligationCause(id: id, cause: "failed",
+      detail: "obligation control executed and failed"))
+  for id in v.unknown:
+    result.add(ObligationCause(id: id, cause: "unknown",
+      detail: "obligation control unexecuted or unrecognized"))
+  if v.freshness == "absent" and v.missing.len == 0 and v.obligations.len > 0:
+    for o in v.obligations:
+      result.add(ObligationCause(id: o.id, cause: "absent_tree",
+        detail: "frozen candidate tree missing"))
+  if v.freshness == "stale":
+    result.add(ObligationCause(id: "<tree>", cause: "stale",
+      detail: "proof hash diverges from live candidate tree"))
+
+proc causesToJson(causes: seq[ObligationCause]): JsonNode =
+  result = newJArray()
+  for it in causes:
+    result.add(%*{"id": it.id, "cause": it.cause, "detail": it.detail})
+
 proc runFinalChecksOnFrozen*(
     doc: ProjectDoc; treeRef: string;
     runner: CheckRunnerPort = nil;
@@ -333,6 +468,10 @@ proc runFinalChecksOnFrozen*(
   result.missing = @[]
   result.failed = @[]
   result.unknown = @[]
+  result.causes = @[]
+  result.candidateOnly = doc.lastVerdict != "done"
+  let reqs = buildActiveRequirements(doc)
+  result.evidence["requirements"] = activeRequirementsToJson(reqs)
   let ids = finalObligationIds(doc)
   result.evidence["obligation_ids"] = %ids
   result.evidence["obligations"] = newJArray()
@@ -341,12 +480,16 @@ proc runFinalChecksOnFrozen*(
       "id": o.id, "kind": $o.kind, "source": o.source,
       "plan_version": o.planVersion
     })
+  result.evidence["files_likely"] = %reqs.filesLikely
+  result.evidence["framing_assumptions"] = %reqs.framingAssumptions
   if treeRef.len == 0 or not dirExists(treeRef):
     result.ok = false
     result.decision = "block"
     result.reason = "frozen candidate tree missing"
     result.freshness = "absent"
     result.missing = ids
+    result.causes = collectObligationCauses(result)
+    result.evidence["causes"] = causesToJson(result.causes)
     return
   let live =
     if liveHash.len > 0: liveHash
@@ -365,11 +508,14 @@ proc runFinalChecksOnFrozen*(
   result.evidence["files_current_hash"] = %live
   result.evidence["proof_freshness"] = %result.freshness
   result.evidence["plan_version"] = %result.planVersion
+  result.evidence["revision_id"] = %reqs.revisionId
   if ids.len == 0:
     result.ok = false
     result.decision = "block"
     result.reason = "no final obligations derived from plan"
     result.unknown = @["<empty_final_obligations>"]
+    result.causes = collectObligationCauses(result)
+    result.evidence["causes"] = causesToJson(result.causes)
     return
   ## Expected files must exist on the frozen tree before check runner.
   for o in result.obligations:
@@ -385,6 +531,8 @@ proc runFinalChecksOnFrozen*(
     result.decision = "block"
     result.reason = "missing required file obligation: " & result.missing.join(", ")
     result.evidence["missing"] = %result.missing
+    result.causes = collectObligationCauses(result)
+    result.evidence["causes"] = causesToJson(result.causes)
     return
   let recipe = tryLoadProjectRecipe(doc.cwd)
   result.verify = verifyStepCriteria(
@@ -404,6 +552,8 @@ proc runFinalChecksOnFrozen*(
     result.ok = false
     result.decision = "block"
     result.reason = "proof stale vs frozen candidate; current verdict invalidated"
+    result.causes = collectObligationCauses(result)
+    result.evidence["causes"] = causesToJson(result.causes)
     return
   if result.missing.len > 0 or result.failed.len > 0 or result.unknown.len > 0 or
      not result.verify.ok:
@@ -419,6 +569,8 @@ proc runFinalChecksOnFrozen*(
     if not result.verify.ok:
       parts.add(result.verify.message)
     result.reason = "final obligations incomplete: " & parts.join("; ")
+    result.causes = collectObligationCauses(result)
+    result.evidence["causes"] = causesToJson(result.causes)
     return
   let eval = evaluateDone(result.ledger)
   if not eval.ok:
@@ -430,13 +582,21 @@ proc runFinalChecksOnFrozen*(
       result.missing.add(eval.reason)
     else:
       result.unknown.add(eval.reason)
+    result.causes = collectObligationCauses(result)
+    result.evidence["causes"] = causesToJson(result.causes)
     return
   result.ok = true
   result.decision = "seal"
   result.reason = "final obligations satisfied on frozen candidate"
+  result.candidateOnly = false
+  result.causes = @[]
+  result.evidence["causes"] = newJArray()
 
 proc publishDeliveryVerdict*(v: DeliveryVerdict; historical: JsonNode = nil): JsonNode =
   ## Machine receipt: evidence + freshness, distinct from a historical command receipt.
+  let causes =
+    if v.causes.len > 0: v.causes
+    else: collectObligationCauses(v)
   result = %*{
     "schema": "nimfactory.delivery-verdict/0.1",
     "ok": v.ok,
@@ -451,10 +611,12 @@ proc publishDeliveryVerdict*(v: DeliveryVerdict; historical: JsonNode = nil): Js
     "missing": v.missing,
     "failed": v.failed,
     "unknown": v.unknown,
+    "candidate_only": v.candidateOnly,
     "evidence": (if v.evidence.isNil: newJObject() else: v.evidence),
-    "current_verdict_valid": (v.ok and v.freshness == "fresh"),
+    "current_verdict_valid": (v.ok and v.freshness == "fresh" and not v.candidateOnly),
     "verdict_invalidated": (v.freshness == "stale" or not v.ok)
   }
+  result["causes"] = causesToJson(causes)
   if not historical.isNil and historical.kind == JObject:
     result["historical_receipt"] = %true
     result["historical_verdict"] = historical{"verdict"}

@@ -4293,6 +4293,10 @@ proc projectStatus*(store: RunStore; req: ProjectRequest): ProjectReport =
   let tipHash = loaded.doc.acceptedTreeHash
   result.report["proof_tree_hash"] = %tipHash
   result.report["plan_version"] = %loaded.doc.currentPlanVersion
+  ## M10 A1: same requirements identity on status (CLI/HTTP/Studio).
+  let activeReqs = buildActiveRequirements(loaded.doc)
+  result.report["requirements"] = activeRequirementsToJson(activeReqs)
+  result.report["revision_id"] = %activeReqs.revisionId
   if tip.len > 0 and dirExists(tip):
     let live = treeFingerprint(tip)
     result.report["files_current_hash"] = %live
