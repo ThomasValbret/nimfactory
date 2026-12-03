@@ -22,7 +22,7 @@ Lot B uniquement (B1 + B2 + B3). Lots C/D hors périmètre.
 | `contracts/ports.nim` | `AgentResult.brokerSends` / `costKnown` / `accountingKind` |
 | `adapters/nimagent/agent_builder.nim` | Remplit envois physiques + compta après settle/markUnknown ; `attempt_id` unique (mono ticks + Atomic) |
 | `budget/file_ledger.nim` | `reserve` refuse une reprise sur tentative déjà terminale (anti-collision same-ms) |
-| `adapters/checks/check_runner.nim` | Strip secrets env ; réseau fermé par défaut (`unshare -n` si dispo, `NF_CHECK_NETWORK=open` pour ouvrir) ; `stripDangerEnv` sur `ckCommand` |
+| `adapters/checks/check_runner.nim` | Strip secrets (toujours) ; réseau fermé par défaut sur `ckCommand` (`unshare -n` si dispo) ; `stripDangerEnv` **oracles seulement** |
 | `tests/project/test_m10_lotb_tooled_coder.nim` | Vecteurs B1+B2+B3 offline sur `projectStep` / ledger / leases |
 | CI / `scripts/test_wave_b_m1.sh` | Inclut la suite M10 Lot B |
 
@@ -88,6 +88,6 @@ Preuve locale : `E2E-T4-FA1-002` / `E2E-T4-FA1-001` PASS ; `M10_LOTB_TOOLED_CODE
 | Ref | SHA |
 | :--- | :--- |
 | Base main | `59a68d5b33b38a6ed797ed705da439594bcd55b4` |
-| Tip testé | `532eb0994492fb25083ade9c496f493175de8564` |
+| Tip testé | (branch HEAD after push) |
 | NimAgentLibrary | `2c8972af2daab88616e9e2a824a171e227248229` |
 | nimgraph | `ea802b771f04369fd9227ddc15984e25f15f5a81` |
