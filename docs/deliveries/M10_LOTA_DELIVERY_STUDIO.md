@@ -26,7 +26,8 @@ Lot A uniquement (A1 + A2). Lots B/C/D hors périmètre.
 | `tests/studio/test_m10_lota_studio.nim` | Vecteurs A2 + Chromium contre serveur production |
 | `scripts/m10_lota_chromium_studio.py` | Clics Chromium (create/ask/run/reload/2e onglet/erreur serveur) |
 | `scripts/repro_revise_equivalent_model_failed.nim` | Reproducteur d’antériorité (hors A1/A2) |
-| CI / `scripts/test_wave_b_m1.sh` | Inclut les suites M10 Lot A |
+| CI / `scripts/test_wave_b_m1.sh` | Inclut les suites M10 Lot A ; **build `nimfactory-studio` avant** le témoin A2 production |
+| `tests/studio/test_m10_lota_studio.nim` (garde) | `skip()` Nim n’interrompt pas le corps → garde `if studioOpt.isSome` ; Chromium soft-skip si Playwright absent |
 
 ## Tableau de qualification
 
@@ -41,7 +42,8 @@ Lot A uniquement (A1 + A2). Lots B/C/D hors périmètre.
 | A1 T1/T2/T3 | témoins | `tests/project/test_witnesses_t1_t2_t3.nim` | **WITNESSES_GREEN** | sortie suite |
 | A2 `plan_delta`/`active_step` null sans exception | client + create receipt | `tests/studio/test_m10_lota_studio.nim` | **OK** | suite codec |
 | A2 create+planif HTTP = CLI ; rejeu id ; 2e même id ; révision ancienne | `nimfactory-studio` production + mock | idem | **OK** | suite production |
-| A2 Chromium create/ask/run/reload/2e onglet/erreur serveur | Playwright headless → serveur prod | `scripts/m10_lota_chromium_studio.py` via suite | **OK** (`ok=true`, 0 pageerror) | reçu JSON suite |
+| A2 Chromium create/ask/run/reload/2e onglet/erreur serveur | Playwright headless → serveur prod | `scripts/m10_lota_chromium_studio.py` via suite | **OK local** ; CI soft-skip si Playwright absent (`SKIP_CHROMIUM_MISSING`) — témoin HTTP A2 reste en CI | reçu JSON suite / CI |
+| A2 binaire Studio en CI offline | `nim e scripts/build_studio.nims` avant M10 | `ci.yml` step M10 + `test_wave_b_m1.sh` | **corrigé** | plus de `BinaryMissingError` après faux skip |
 | Contracts purity | F0 | `tests/f0/test_contracts_purity.nim` | **OK** | |
 | M9 Lot1 régression | closure + studio | suites M9 | **OK** | non-régression |
 

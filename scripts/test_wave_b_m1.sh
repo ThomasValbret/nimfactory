@@ -51,6 +51,12 @@ ok=0
 for t in "${TESTS[@]}"; do
   [ -f "$t" ] || { echo "MISSING $t" >&2; exit 3; }
   name="$(basename "$t" .nim)"
+  # A2 Studio production witness requires nimfactory-studio (build once before).
+  if [ "$t" = "tests/studio/test_m10_lota_studio.nim" ] && [ ! -x build/nimfactory-studio ]; then
+    echo "=== BUILD nimfactory-studio (M10 Lot A2) ==="
+    nim e scripts/build_studio.nims
+    test -x build/nimfactory-studio
+  fi
   echo "=== RUN $t ==="
   nim c -r --hints:off --warnings:off \
     --nimcache:"$CACHE/$name" -o:"build/$name" \

@@ -157,6 +157,9 @@ jobs:
           NIMFACTORY_DISABLE_KEYS_FILE: "1"
         run: |
           unset NIMFACTORY_E2E_REAL_API || true
+          # A2 production Studio witness needs the real binary (same as E2E Studio).
+          nim e scripts/build_studio.nims
+          test -x build/nimfactory-studio
           nim c -r --hints:off --warnings:off --path:src \
             --path:vendor/NimAgentLibrary/src --path:vendor/nimgraph/src \
             -o:build/test_m10_lota_delivery \
