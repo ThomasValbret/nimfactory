@@ -247,6 +247,16 @@ proc projectCapabilities(doc: JsonNode): JsonNode =
        lastVerdict in ["paused", "paused_after_step"]:
       commands.add(%"approve_step")
       commands.add(%"reject_step")
+  ## M10 Lot D: IDE / delivery / catalog — available on any live project.
+  if not isAborted:
+    commands.add(%"inspect_candidate")
+    commands.add(%"preview_candidate")
+    commands.add(%"accept_candidate")
+    commands.add(%"deliver_local")
+    commands.add(%"rollback_local")
+    commands.add(%"compare_tracks")
+    commands.add(%"promote_recipe")
+    commands.add(%"invalidate_convention")
   if version >= 1 and not isAborted and
      (isPaused or next in ["resume", "retry_step"] or running or
       lastVerdict in ["interrupted", "paused", "paused_after_step", "provider_unknown",
@@ -413,13 +423,15 @@ proc projectView(doc: JsonNode): JsonNode =
     if result{"recipe_nodes"} == nil or result{"recipe_nodes"}.kind != JArray:
       result["recipe_nodes"] = newJArray()
     ## Prefer topology-enriched nodes when present under qualified_execution.
-    if qe{"topology"}.kind == JArray:
+    let topo = qe{"topology"}
+    if topo != nil and topo.kind == JArray:
       var nodes = newJArray()
       var obsBy = newJObject()
-      if qe{"observations"}.kind == JArray:
-        for o in qe["observations"]:
+      let obsArr = qe{"observations"}
+      if obsArr != nil and obsArr.kind == JArray:
+        for o in obsArr:
           obsBy[o{"node_id"}.getStr] = o
-      for t in qe["topology"]:
+      for t in topo:
         let id = t{"id"}.getStr
         var item = %*{
           "id": id,
@@ -465,6 +477,18 @@ proc projectView(doc: JsonNode): JsonNode =
       result["race_receipt"] = qe{"race_receipt"}
     if qe{"recipe_improvement"} != nil and qe{"recipe_improvement"}.kind == JObject:
       result["recipe_improvement"] = qe{"recipe_improvement"}
+  ## M10 Lot D: local delivery seal + catalog memory (same CLI/Studio projection).
+  if doc{"local_delivery"} != nil and doc{"local_delivery"}.kind == JObject:
+    result["local_delivery"] = doc{"local_delivery"}
+    result["delivery_seal"] = doc{"local_delivery","seal"}
+    result["delivery_diffs"] = doc{"local_delivery","diffs"}
+  if doc{"catalog_memory"} != nil and doc{"catalog_memory"}.kind == JObject:
+    result["catalog_memory"] = doc{"catalog_memory"}
+    var activeConv = newJArray()
+    for c in doc{"catalog_memory","conventions"}:
+      if c{"active"}.getBool(false):
+        activeConv.add(c)
+    result["active_conventions"] = activeConv
   ## M10 A1: requirements + delivery freshness — same projection as status/CLI.
   try:
     let pdoc = docFromJson(doc)

@@ -1,7 +1,7 @@
 ## Shared project write commands (Studio + CLI). Idempotent by command_id.
 import std/[json, tables, os, sequtils, strutils]
 import nimfactory/contracts/[ports, errors]
-import nimfactory/project/[pipeline, types, store, tree_id]
+import nimfactory/project/[pipeline, types, store, tree_id, product_commands]
 
 export ports.CommandPhase, ports.CommandRecord, ports.CommandEnvelope, ports.CommandEnvelopeSchema
 
@@ -23,6 +23,14 @@ const
   AttachTypedRecipeCommand* = "attach_typed_recipe"
   ClarifyFramingCommand* = "clarify_framing"
   PublishRevisionCommand* = "publish_revision"
+  InspectCandidateCommand* = "inspect_candidate"
+  PreviewCandidateCommand* = "preview_candidate"
+  AcceptCandidateCommand* = "accept_candidate"
+  DeliverLocalCommand* = "deliver_local"
+  RollbackLocalCommand* = "rollback_local"
+  CompareTracksCommand* = "compare_tracks"
+  PromoteRecipeCommand* = "promote_recipe"
+  InvalidateConventionCommand* = "invalidate_convention"
 
 proc commandTransitionId*(commandId: string): string =
   "project.cmd:" & commandId
@@ -594,6 +602,35 @@ proc applyEnvelopePayload*(env: CommandEnvelope; base: ProjectRequest): ProjectR
         result.ambiguitySignals.add(s.getStr)
     if p{"force_publish"}.getBool(false):
       result.forcePublish = true
+    if p{"candidate_tree_ref"}.getStr("").len > 0:
+      result.candidateTreeRef = p{"candidate_tree_ref"}.getStr
+    elif p{"candidate_tree"}.getStr("").len > 0:
+      result.candidateTreeRef = p{"candidate_tree"}.getStr
+    if p{"oracle_path"}.getStr("").len > 0:
+      result.oraclePath = p{"oracle_path"}.getStr
+    if p{"preview_command"}.getStr("").len > 0:
+      result.previewCommand = p{"preview_command"}.getStr
+    if p{"example_input"}.getStr("").len > 0:
+      result.exampleInput = p{"example_input"}.getStr
+    if p{"delivery_branch"}.getStr("").len > 0:
+      result.deliveryBranch = p{"delivery_branch"}.getStr
+    if p{"force_rollback"}.getBool(false):
+      result.forceRollback = true
+    if p.hasKey("track_observations") and p{"track_observations"}.kind == JArray:
+      result.trackObservations = p{"track_observations"}
+    if p{"brief_id"}.getStr("").len > 0:
+      result.briefId = p{"brief_id"}.getStr
+    if p.hasKey("recipe_improvement") and p{"recipe_improvement"}.kind == JObject:
+      result.recipeImprovementJson = p{"recipe_improvement"}
+    if p{"expected_improvement_fingerprint"}.getStr("").len > 0:
+      result.expectedImprovementFingerprint =
+        p{"expected_improvement_fingerprint"}.getStr
+    if p{"explicit_authorization"}.getStr("").len > 0:
+      result.explicitAuthorization = p{"explicit_authorization"}.getStr
+    elif p{"authorization"}.getStr("").len > 0:
+      result.explicitAuthorization = p{"authorization"}.getStr
+    if p{"convention_id"}.getStr("").len > 0:
+      result.conventionId = p{"convention_id"}.getStr
     if p{"pause_after_step"}.getBool(false):
       result.pauseAfterStep = true
       if result.maxSteps == 0: result.maxSteps = 1
@@ -819,6 +856,70 @@ proc executeCommandWork*(store: RunStore; env: CommandEnvelope;
     result.report = receipt
   of PublishRevisionCommand:
     result = projectPublishRevision(store, work)
+    result.command = env.kind
+    let receipt = buildGenericReceipt(env.kind, work, result, false)
+    if result.report != nil and result.report.kind == JObject:
+      for k, v in result.report.pairs:
+        if not receipt.hasKey(k): receipt[k] = v
+    result.report = receipt
+  of InspectCandidateCommand:
+    result = projectInspectCandidate(store, work)
+    result.command = env.kind
+    let receipt = buildGenericReceipt(env.kind, work, result, false)
+    if result.report != nil and result.report.kind == JObject:
+      for k, v in result.report.pairs:
+        if not receipt.hasKey(k): receipt[k] = v
+    result.report = receipt
+  of PreviewCandidateCommand:
+    result = projectPreviewCandidate(store, work)
+    result.command = env.kind
+    let receipt = buildGenericReceipt(env.kind, work, result, false)
+    if result.report != nil and result.report.kind == JObject:
+      for k, v in result.report.pairs:
+        if not receipt.hasKey(k): receipt[k] = v
+    result.report = receipt
+  of AcceptCandidateCommand:
+    result = projectAcceptCandidate(store, work)
+    result.command = env.kind
+    let receipt = buildGenericReceipt(env.kind, work, result, false)
+    if result.report != nil and result.report.kind == JObject:
+      for k, v in result.report.pairs:
+        if not receipt.hasKey(k): receipt[k] = v
+    result.report = receipt
+  of DeliverLocalCommand:
+    result = projectDeliverLocal(store, work)
+    result.command = env.kind
+    let receipt = buildGenericReceipt(env.kind, work, result, false)
+    if result.report != nil and result.report.kind == JObject:
+      for k, v in result.report.pairs:
+        if not receipt.hasKey(k): receipt[k] = v
+    result.report = receipt
+  of RollbackLocalCommand:
+    result = projectRollbackLocal(store, work)
+    result.command = env.kind
+    let receipt = buildGenericReceipt(env.kind, work, result, false)
+    if result.report != nil and result.report.kind == JObject:
+      for k, v in result.report.pairs:
+        if not receipt.hasKey(k): receipt[k] = v
+    result.report = receipt
+  of CompareTracksCommand:
+    result = projectCompareTracks(store, work)
+    result.command = env.kind
+    let receipt = buildGenericReceipt(env.kind, work, result, false)
+    if result.report != nil and result.report.kind == JObject:
+      for k, v in result.report.pairs:
+        if not receipt.hasKey(k): receipt[k] = v
+    result.report = receipt
+  of PromoteRecipeCommand:
+    result = projectPromoteRecipe(store, work)
+    result.command = env.kind
+    let receipt = buildGenericReceipt(env.kind, work, result, false)
+    if result.report != nil and result.report.kind == JObject:
+      for k, v in result.report.pairs:
+        if not receipt.hasKey(k): receipt[k] = v
+    result.report = receipt
+  of InvalidateConventionCommand:
+    result = projectInvalidateConvention(store, work)
     result.command = env.kind
     let receipt = buildGenericReceipt(env.kind, work, result, false)
     if result.report != nil and result.report.kind == JObject:

@@ -1,0 +1,401 @@
+## M10 Lot D public commands: inspect/preview/accept/deliver/rollback + catalog.
+## Uses RunStore leases; zero provider spend.
+
+import std/[os, json, strutils, sequtils, tables]
+import nimfactory/contracts/[ports, errors, recipe_improvement, race_receipt]
+import ./types
+import ./store
+import ./local_delivery
+import ./catalog_memory
+import ./recipe_improvement
+import ./delivery
+import ./race_receipt
+import ./pipeline  ## ProjectRequest / ProjectReport
+
+proc dReport(cmd: string; doc: ProjectDoc): JsonNode =
+  %*{
+    "command": "project",
+    "sub": cmd,
+    "project_id": doc.projectId,
+    "cwd": doc.cwd,
+    "current_plan_version": doc.currentPlanVersion,
+    "next_action": doc.nextAction,
+    "accepted_tree_ref": doc.acceptedTreeRef,
+    "accepted_tree_hash": doc.acceptedTreeHash,
+    "last_verdict": doc.lastVerdict,
+    "provider_calls_this_command": 0,
+    "api_calls_this_command": 0,
+    "local_delivery": (if doc.localDelivery.isNil: newJObject() else: doc.localDelivery),
+    "catalog_memory": (if doc.catalogMemory.isNil: newJObject() else: doc.catalogMemory)
+  }
+
+proc withLease(store: RunStore; projectId, sub: string;
+               body: proc(doc: var ProjectDoc; key: ActivationKey; lease: Lease): ProjectReport): ProjectReport =
+  result.command = sub
+  result.projectId = projectId
+  result.providerCallsThisCommand = 0
+  result.apiCallsThisCommand = 0
+  if store.isNil or projectId.strip().len == 0:
+    result.ok = false
+    result.verdict = "invalid"
+    result.message = sub & " requires --store and --project-id"
+    return
+  let loaded = loadProject(store, projectId)
+  if not loaded.ok:
+    result.ok = false
+    result.verdict = "missing"
+    result.message = loaded.err
+    return
+  var doc = loaded.doc
+  if doc.aborted:
+    result.ok = false
+    result.verdict = "aborted"
+    result.message = "project is aborted: " & doc.abortReason
+    result.doc = doc
+    return
+  let ttlMs = defaultStepLeaseTtlMs()
+  let key = controlActivationKey(projectId, sub)
+  let acq = store.acquire(key, ttlMs, makeLeaseOwner(sub))
+  if acq.kind == aqBusy:
+    result.ok = false
+    result.verdict = "already_running"
+    result.message = sub & " busy owner=" & acq.lease.owner
+    result.doc = doc
+    return
+  var held = true
+  var outcome = aoReleased
+  defer:
+    if held:
+      try: store.release(key, acq.lease, outcome)
+      except CatchableError: discard
+  try:
+    result = body(doc, key, acq.lease)
+    if result.ok: outcome = aoSucceeded
+    else: outcome = aoFailed
+  except FactoryError as e:
+    outcome = aoFailed
+    result.ok = false
+    result.command = sub
+    result.projectId = projectId
+    result.verdict = if e.code == fecPlanVersionConflict: "stale_plan_version" else: "refused"
+    result.message = e.msg
+    result.doc = doc
+    result.report = dReport(sub, doc)
+    result.report["error"] = %e.msg
+    result.providerCallsThisCommand = 0
+    result.apiCallsThisCommand = 0
+
+proc projectInspectCandidate*(store: RunStore; req: ProjectRequest): ProjectReport =
+  withLease(store, req.projectId, "inspect_candidate") do (
+      doc: var ProjectDoc; key: ActivationKey; lease: Lease) -> ProjectReport:
+    let cand =
+      if req.candidateTreeRef.len > 0: req.candidateTreeRef
+      elif doc.acceptedTreeRef.len > 0: doc.acceptedTreeRef
+      else: ""
+    let base = if req.cwd.len > 0: req.cwd else: doc.cwd
+    let state = inspectCandidateTree(doc, cand, base)
+    storeDeliveryState(doc, state)
+    doc.nextAction = "preview_candidate"
+    doc.lastDiff = state.diffs.mapIt(it.change & " " & it.path).join("\n")
+    commitProjectDoc(store, doc, key, lease,
+      expectedPlanVersion = (if req.expectPlanVersion: req.expectedPlanVersion else: -1),
+      eventKind = "local_delivery.inspected",
+      eventPayload = %*{
+        "candidate_id": state.candidateId,
+        "candidate_tree_hash": state.candidateTreeHash,
+        "diff_count": state.diffs.len,
+        "command_id": req.commandId
+      })
+    result.ok = true
+    result.verdict = "inspected"
+    result.message = "candidate inspected; " & $state.diffs.len & " file diffs"
+    result.doc = doc
+    result.command = "inspect_candidate"
+    result.projectId = req.projectId
+    result.providerCallsThisCommand = 0
+    result.apiCallsThisCommand = 0
+    result.report = dReport("inspect_candidate", doc)
+    result.report["seal"] = %($state.seal)
+    result.report["diffs"] = %state.diffs.mapIt(diffEntryToJson(it))
+    result.report["candidate_tree_hash"] = %state.candidateTreeHash
+    result.report["requirements_links"] = %state.diffs.mapIt(%*{
+      "path": it.path, "obligation_ids": it.obligationIds, "step_id": it.stepId
+    })
+
+proc projectPreviewCandidate*(store: RunStore; req: ProjectRequest): ProjectReport =
+  withLease(store, req.projectId, "preview_candidate") do (
+      doc: var ProjectDoc; key: ActivationKey; lease: Lease) -> ProjectReport:
+    var state = loadDeliveryState(doc)
+    if state.seal == ssNone and req.candidateTreeRef.len > 0:
+      state = inspectCandidateTree(doc, req.candidateTreeRef,
+        if req.cwd.len > 0: req.cwd else: doc.cwd)
+    let previewed = previewCandidateTree(
+      state, req.oraclePath, req.previewCommand, req.exampleInput)
+    storeDeliveryState(doc, previewed)
+    doc.nextAction =
+      if previewed.seal == ssExecuted: "accept_candidate" else: "preview_candidate"
+    commitProjectDoc(store, doc, key, lease,
+      expectedPlanVersion = (if req.expectPlanVersion: req.expectedPlanVersion else: -1),
+      eventKind = "local_delivery.previewed",
+      eventPayload = %*{
+        "seal": $previewed.seal,
+        "oracle_ok": previewed.preview.oracleOk,
+        "tree_hash_at_preview": previewed.preview.treeHashAtPreview,
+        "command_id": req.commandId
+      })
+    result.ok = previewed.preview.ok
+    result.verdict = if previewed.seal == ssExecuted: "executed" else: "preview_failed"
+    result.message =
+      if previewed.preview.ok: "preview ok vs oracle"
+      else: "preview failed: " & previewed.preview.oracleOutput
+    result.doc = doc
+    result.command = "preview_candidate"
+    result.projectId = req.projectId
+    result.providerCallsThisCommand = 0
+    result.apiCallsThisCommand = 0
+    result.report = dReport("preview_candidate", doc)
+    result.report["seal"] = %($previewed.seal)
+    result.report["preview"] = previewToJson(previewed.preview)
+    result.report["tree_hash_at_preview"] = %previewed.preview.treeHashAtPreview
+
+proc projectAcceptCandidate*(store: RunStore; req: ProjectRequest): ProjectReport =
+  withLease(store, req.projectId, "accept_candidate") do (
+      doc: var ProjectDoc; key: ActivationKey; lease: Lease) -> ProjectReport:
+    let state = loadDeliveryState(doc)
+    let accepted = acceptCandidateTree(state)
+    storeDeliveryState(doc, accepted)
+    doc.acceptedTreeRef = accepted.candidateTreeRef
+    doc.acceptedTreeHash = accepted.candidateTreeHash
+    doc.nextAction = "deliver_local"
+    commitProjectDoc(store, doc, key, lease,
+      expectedPlanVersion = (if req.expectPlanVersion: req.expectedPlanVersion else: -1),
+      eventKind = "local_delivery.accepted",
+      eventPayload = %*{
+        "candidate_tree_hash": accepted.candidateTreeHash,
+        "command_id": req.commandId
+      })
+    result.ok = true
+    result.verdict = "accepted"
+    result.message = "exact candidate accepted"
+    result.doc = doc
+    result.command = "accept_candidate"
+    result.projectId = req.projectId
+    result.providerCallsThisCommand = 0
+    result.apiCallsThisCommand = 0
+    result.report = dReport("accept_candidate", doc)
+    result.report["seal"] = %($accepted.seal)
+    result.report["candidate_tree_hash"] = %accepted.candidateTreeHash
+
+proc projectDeliverLocal*(store: RunStore; req: ProjectRequest): ProjectReport =
+  withLease(store, req.projectId, "deliver_local") do (
+      doc: var ProjectDoc; key: ActivationKey; lease: Lease) -> ProjectReport:
+    let state = loadDeliveryState(doc)
+    let target = if req.cwd.len > 0: req.cwd else: doc.cwd
+    let delivered = deliverLocalTree(state, target, req.deliveryBranch)
+    storeDeliveryState(doc, delivered)
+    doc.nextAction = "status"
+    doc.lastVerdict = "delivered_local"
+    commitProjectDoc(store, doc, key, lease,
+      expectedPlanVersion = (if req.expectPlanVersion: req.expectedPlanVersion else: -1),
+      eventKind = "local_delivery.delivered",
+      eventPayload = %*{
+        "delivered_commit": delivered.deliveredCommit,
+        "delivered_branch": delivered.deliveredBranch,
+        "candidate_tree_hash": delivered.candidateTreeHash,
+        "command_id": req.commandId
+      })
+    result.ok = true
+    result.verdict = "delivered"
+    result.message = "local delivery committed " & delivered.deliveredCommit
+    result.doc = doc
+    result.command = "deliver_local"
+    result.projectId = req.projectId
+    result.providerCallsThisCommand = 0
+    result.apiCallsThisCommand = 0
+    result.report = dReport("deliver_local", doc)
+    result.report["seal"] = %($delivered.seal)
+    result.report["delivered_commit"] = %delivered.deliveredCommit
+    result.report["delivered_branch"] = %delivered.deliveredBranch
+    result.report["user_protections"] = delivered.userProtections
+
+proc projectRollbackLocal*(store: RunStore; req: ProjectRequest): ProjectReport =
+  withLease(store, req.projectId, "rollback_local") do (
+      doc: var ProjectDoc; key: ActivationKey; lease: Lease) -> ProjectReport:
+    let state = loadDeliveryState(doc)
+    let target = if req.cwd.len > 0: req.cwd else: doc.cwd
+    ## Detect advanced branch before attempting.
+    if branchAdvancedPastDelivery(target, state.deliveredCommit) and not req.forceRollback:
+      result.ok = false
+      result.verdict = "remit_verification"
+      result.message = "branch advanced past delivery — refuse rollback; remit to verification"
+      result.doc = doc
+      result.command = "rollback_local"
+      result.projectId = req.projectId
+      result.providerCallsThisCommand = 0
+      result.apiCallsThisCommand = 0
+      result.report = dReport("rollback_local", doc)
+      result.report["seal"] = %($state.seal)
+      result.report["remit"] = %true
+      return result
+    let rolled = rollbackLocalDelivery(state, target, req.forceRollback)
+    storeDeliveryState(doc, rolled)
+    doc.acceptedTreeRef = rolled.candidateTreeRef
+    doc.acceptedTreeHash = rolled.candidateTreeHash
+    doc.nextAction = "verify"
+    doc.lastVerdict = "rolled_back"
+    commitProjectDoc(store, doc, key, lease,
+      expectedPlanVersion = (if req.expectPlanVersion: req.expectedPlanVersion else: -1),
+      eventKind = "local_delivery.rolled_back",
+      eventPayload = %*{
+        "restored_hash": rolled.candidateTreeHash,
+        "command_id": req.commandId
+      })
+    result.ok = true
+    result.verdict = "rolled_back"
+    result.message = "rolled back to prior delivery proof; user paths protected"
+    result.doc = doc
+    result.command = "rollback_local"
+    result.projectId = req.projectId
+    result.providerCallsThisCommand = 0
+    result.apiCallsThisCommand = 0
+    result.report = dReport("rollback_local", doc)
+    result.report["seal"] = %($rolled.seal)
+    result.report["restored_hash"] = %rolled.candidateTreeHash
+    result.report["user_protections"] = rolled.userProtections
+
+proc projectCompareTracks*(store: RunStore; req: ProjectRequest): ProjectReport =
+  withLease(store, req.projectId, "compare_tracks") do (
+      doc: var ProjectDoc; key: ActivationKey; lease: Lease) -> ProjectReport:
+    var tracks: seq[TrackObservationInput] = @[]
+    if req.trackObservations != nil and req.trackObservations.kind == JArray:
+      for t in req.trackObservations:
+        tracks.add(TrackObservationInput(
+          trackId: t{"track_id"}.getStr,
+          mode: t{"mode"}.getStr,
+          oraclePass: t{"oracle_pass"}.getBool(false),
+          independentlyVerified: t{"independently_verified"}.getBool(false),
+          firstResultKept: t{"first_result_kept"}.getBool(true),
+          interventions: t{"interventions"}.getInt,
+          resumes: t{"resumes"}.getInt,
+          lostWorkEvents: t{"lost_work_events"}.getInt,
+          durationMs: t{"duration_ms"}.getBiggestInt.int64,
+          specialistCalls: t{"specialist_calls"}.getInt,
+          specialistCostMicroUsd: t{"specialist_cost_microusd"}.getStr("0"),
+          specialistAccountingKind: t{"specialist_accounting_kind"}.getStr("reported"),
+          coderCostMicroUsd: t{"coder_cost_microusd"}.getStr("0"),
+          coderAccountingKind: t{"coder_accounting_kind"}.getStr("reported"),
+          promptTokens: t{"prompt_tokens"}.getInt,
+          completionTokens: t{"completion_tokens"}.getInt,
+          calls: t{"calls"}.getInt,
+          stopReason: t{"stop_reason"}.getStr,
+          notes: t{"notes"}.getStr
+        ))
+    let receipt = compareTracksHonest(
+      doc.projectId,
+      if req.briefId.len > 0: req.briefId else: doc.projectId,
+      req.oraclePath,
+      tracks,
+      sameCeiling = true)
+    var cat = loadCatalogFromDoc(doc)
+    cat.compareReceiptId = receipt.receiptId
+    storeCatalog(doc, cat)
+    if doc.qualifiedExecution.isNil or doc.qualifiedExecution.kind != JObject:
+      doc.qualifiedExecution = newJObject()
+    doc.qualifiedExecution["race_receipt"] = raceReceiptToJson(receipt)
+    commitProjectDoc(store, doc, key, lease,
+      expectedPlanVersion = (if req.expectPlanVersion: req.expectedPlanVersion else: -1),
+      eventKind = "catalog.compare",
+      eventPayload = %*{
+        "receipt_id": receipt.receiptId,
+        "tracks": tracks.len,
+        "command_id": req.commandId
+      })
+    result.ok = true
+    result.verdict = "compared"
+    result.message = "honest A/B/C comparison recorded"
+    result.doc = doc
+    result.command = "compare_tracks"
+    result.projectId = req.projectId
+    result.providerCallsThisCommand = 0
+    result.apiCallsThisCommand = 0
+    result.report = dReport("compare_tracks", doc)
+    result.report["race_receipt"] = raceReceiptToJson(receipt)
+
+proc projectPromoteRecipe*(store: RunStore; req: ProjectRequest): ProjectReport =
+  withLease(store, req.projectId, "promote_recipe") do (
+      doc: var ProjectDoc; key: ActivationKey; lease: Lease) -> ProjectReport:
+    if req.recipeImprovementJson.isNil or req.recipeImprovementJson.kind != JObject:
+      raise newFactoryError(fecMissingRequiredInput,
+        "promote_recipe requires recipe_improvement payload", phase = "catalog_memory")
+    var proposal = recipeImprovementFromJson(req.recipeImprovementJson)
+    let expectedFp = req.expectedImprovementFingerprint
+    if expectedFp.len > 0 and refusePromotionWhenTampered(proposal, expectedFp):
+      result.ok = false
+      result.verdict = "promotion_refused"
+      result.message = "recipe/proof modified since evaluation — promotion refused"
+      result.doc = doc
+      result.command = "promote_recipe"
+      result.projectId = req.projectId
+      result.providerCallsThisCommand = 0
+      result.apiCallsThisCommand = 0
+      result.report = dReport("promote_recipe", doc)
+      return result
+    proposal = promoteImprovement(proposal, req.explicitAuthorization)
+    var cat = loadCatalogFromDoc(doc)
+    let decision = persistPromotionDecision(cat, proposal, req.explicitAuthorization)
+    storeCatalog(doc, cat)
+    if doc.qualifiedExecution.isNil or doc.qualifiedExecution.kind != JObject:
+      doc.qualifiedExecution = newJObject()
+    doc.qualifiedExecution["recipe_improvement"] = recipeImprovementToJson(proposal)
+    doc.qualifiedExecution["promotion_decision"] = promotionToJson(decision)
+    commitProjectDoc(store, doc, key, lease,
+      expectedPlanVersion = (if req.expectPlanVersion: req.expectedPlanVersion else: -1),
+      eventKind = "catalog.promoted",
+      eventPayload = %*{
+        "decision_id": decision.decisionId,
+        "proposal_id": proposal.proposalId,
+        "command_id": req.commandId
+      })
+    result.ok = true
+    result.verdict = "promoted"
+    result.message = "explicit promotion persisted"
+    result.doc = doc
+    result.command = "promote_recipe"
+    result.projectId = req.projectId
+    result.providerCallsThisCommand = 0
+    result.apiCallsThisCommand = 0
+    result.report = dReport("promote_recipe", doc)
+    result.report["promotion_decision"] = promotionToJson(decision)
+    result.report["recipe_improvement"] = recipeImprovementToJson(proposal)
+    result.report["active_context"] = activeContextPayload(cat)
+
+proc projectInvalidateConvention*(store: RunStore; req: ProjectRequest): ProjectReport =
+  withLease(store, req.projectId, "invalidate_convention") do (
+      doc: var ProjectDoc; key: ActivationKey; lease: Lease) -> ProjectReport:
+    var cat = loadCatalogFromDoc(doc)
+    let conv = invalidateConvention(cat, req.conventionId, req.abortReason)
+    storeCatalog(doc, cat)
+    commitProjectDoc(store, doc, key, lease,
+      expectedPlanVersion = (if req.expectPlanVersion: req.expectedPlanVersion else: -1),
+      eventKind = "catalog.convention_invalidated",
+      eventPayload = %*{
+        "convention_id": conv.conventionId,
+        "reason": conv.invalidationReason,
+        "command_id": req.commandId
+      })
+    result.ok = true
+    result.verdict = "invalidated"
+    result.message = "convention invalidated; no longer in active context"
+    result.doc = doc
+    result.command = "invalidate_convention"
+    result.projectId = req.projectId
+    result.providerCallsThisCommand = 0
+    result.apiCallsThisCommand = 0
+    result.report = dReport("invalidate_convention", doc)
+    result.report["convention"] = conventionToJson(conv)
+    result.report["active_context"] = activeContextPayload(cat)
+    ## Ensure invalidated id is absent from active payload.
+    for c in result.report{"active_context","conventions"}:
+      if c{"convention_id"}.getStr == conv.conventionId:
+        raise newFactoryError(fecValidationFailed,
+          "invalidated convention still in active context", phase = "catalog_memory")

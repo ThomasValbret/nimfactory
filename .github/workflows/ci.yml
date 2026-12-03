@@ -207,6 +207,20 @@ jobs:
             -o:build/test_m10_lotc_studio \
             tests/studio/test_m10_lotc_studio.nim
 
+      - name: M10 Lot D product catalog (D1+D2)
+        env:
+          NIMFACTORY_DISABLE_KEYS_FILE: "1"
+        run: |
+          unset NIMFACTORY_E2E_REAL_API || true
+          nim c -r --hints:off --warnings:off --path:src \
+            --path:vendor/NimAgentLibrary/src --path:vendor/nimgraph/src \
+            -o:build/test_m10_lotd_product_catalog \
+            tests/project/test_m10_lotd_product_catalog.nim
+          nim c -r --hints:off --warnings:off --path:src \
+            --path:vendor/NimAgentLibrary/src --path:vendor/nimgraph/src \
+            -o:build/test_m10_lotd_studio \
+            tests/studio/test_m10_lotd_studio.nim
+
       - name: M9 Lot 3 typed recipe vectors
         env:
           NIMFACTORY_DISABLE_KEYS_FILE: "1"

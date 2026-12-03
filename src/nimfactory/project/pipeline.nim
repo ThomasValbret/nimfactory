@@ -80,6 +80,18 @@ type
     clarifyAnswers*: JsonNode       ## M10 Lot C: framing answers (array or object)
     ambiguitySignals*: seq[string]  ## M10 Lot C: build/test ambiguity hints for specialist
     forcePublish*: bool             ## when true, publish even if already published
+    candidateTreeRef*: string       ## M10 Lot D: candidate tree to inspect/preview
+    oraclePath*: string             ## M10 Lot D: external oracle for preview
+    previewCommand*: string         ## M10 Lot D: optional CLI binary command
+    exampleInput*: string           ## M10 Lot D: example stdin/file for preview
+    deliveryBranch*: string         ## M10 Lot D: git branch for local delivery
+    forceRollback*: bool            ## M10 Lot D: force rollback past advanced branch
+    trackObservations*: JsonNode    ## M10 Lot D: A/B/C track observations
+    briefId*: string                ## M10 Lot D: compare brief id
+    recipeImprovementJson*: JsonNode ## M10 Lot D: improvement proposal for promote
+    expectedImprovementFingerprint*: string ## M10 Lot D: refuse if tampered
+    explicitAuthorization*: string  ## M10 Lot D: promotion authorization
+    conventionId*: string           ## M10 Lot D: convention to invalidate
 
   ProjectReport* = object
     ok*: bool

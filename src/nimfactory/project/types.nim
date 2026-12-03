@@ -109,6 +109,8 @@ type
     typedRecipe*: JsonNode           ## nimfactory.typed-recipe/0.1 when loaded
     qualifiedExecution*: JsonNode    ## last QualifiedExecution projection
     tooledCandidate*: JsonNode       ## M10 Lot B: durable candidate identity for resume/reconcile
+    localDelivery*: JsonNode         ## M10 Lot D: inspect/preview/accept/deliver seal
+    catalogMemory*: JsonNode         ## M10 Lot D: facts / conventions / promotions
 
 proc defaultReflectionPolicy*(): ReflectionPolicy =
   ReflectionPolicy(
@@ -447,6 +449,10 @@ proc docToJson*(d: ProjectDoc): JsonNode =
     result["qualified_execution"] = d.qualifiedExecution
   if not d.tooledCandidate.isNil and d.tooledCandidate.kind == JObject:
     result["tooled_candidate"] = d.tooledCandidate
+  if not d.localDelivery.isNil and d.localDelivery.kind == JObject:
+    result["local_delivery"] = d.localDelivery
+  if not d.catalogMemory.isNil and d.catalogMemory.kind == JObject:
+    result["catalog_memory"] = d.catalogMemory
 
 proc docFromJson*(j: JsonNode): ProjectDoc =
   result.kind = j{"kind"}.getStr("project_mission")
@@ -557,6 +563,12 @@ proc docFromJson*(j: JsonNode): ProjectDoc =
   let tc = j{"tooled_candidate"}
   if tc != nil and tc.kind == JObject:
     result.tooledCandidate = tc
+  let ld = j{"local_delivery"}
+  if ld != nil and ld.kind == JObject:
+    result.localDelivery = ld
+  let cm = j{"catalog_memory"}
+  if cm != nil and cm.kind == JObject:
+    result.catalogMemory = cm
 
 proc currentPlan*(d: ProjectDoc): PlanVersion =
   for p in d.planVersions:
