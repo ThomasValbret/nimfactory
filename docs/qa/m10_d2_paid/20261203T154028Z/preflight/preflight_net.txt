@@ -1,0 +1,2 @@
+2606:4700:7::f3 api.openai.com
+2a06:98c1:58::f3 api.openai.com

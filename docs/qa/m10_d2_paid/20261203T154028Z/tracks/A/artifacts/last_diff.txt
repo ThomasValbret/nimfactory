@@ -1,0 +1,24 @@
++++ b/synth.py
+(new file)
+#!/usr/bin/env python3
+import sys
+import json
+
+def main():
+    if len(sys.argv) != 2:
+        sys.exit(1)
+    try:
+        with open(sys.argv[1], "r", encoding="utf-8") as f:
+            data = f.read()
+    except Exception:
+        sys.exit(1)
+    words = len(data.split())
+    chars = len(data)
+    print(json.dumps({"words": words, "chars": chars}))
+
+if __name__ == "__main__":
+    main()
+
+before_hash=64A57DD6 after_hash=BD5584CC
+source_tree=/tmp/m10_d2_gpt41_bank_20261203T154028Z/tracks/A/cwd
+via_recovery=false

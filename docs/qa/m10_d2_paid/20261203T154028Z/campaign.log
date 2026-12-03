@@ -1,0 +1,32 @@
+=== M10 D2 gpt-4.1 campaign start ===
+cli=/tmp/nimfactory-m10-d2-gpt41-8df5/build/nimfactory_cli model=gpt-4.1 sha=64168a097abbf749fe6bf159e3053cbeb561bbea
+prior_spent=48002 remaining=3951998
+=== TRACK A mode=json_patch model=gpt-4.1 remaining=3951998 ===
+A create ec=0
+A ask ec=0
+A run ec=3
+A oracle_ext=1 holdout=1
+A store_usage {"cost": 21762, "prompt_tokens": 5813, "completion_tokens": 1267, "calls": 3}
+A spent_delta_microusd=21762 total=69764
+=== TRACK B mode=tooled_prep model=gpt-4.1 remaining=3930236 ===
+B create ec=0
+B attach ec=0
+B ask ec=0
+B publish ec=0
+B run ec=139
+B oracle_ext=1 holdout=1
+B candidate_oracle_paths /tmp/m10_d2_gpt41_bank_20261203T154028Z/tracks/B/artifacts/trees/coder_1
+B store_usage {"cost": 66500, "prompt_tokens": 21894, "completion_tokens": 2839, "calls": 5}
+B spent_delta_microusd=66500 total=136264
+=== TRACK C mode=tooled_specialist model=gpt-4.1 remaining=3863736 ===
+C create ec=0
+C attach ec=0
+C ask ec=0
+C publish ec=0
+C run ec=139
+C oracle_ext=1 holdout=1
+C candidate_oracle_paths /tmp/m10_d2_gpt41_bank_20261203T154028Z/tracks/C/artifacts/trees/coder_1
+C store_usage {"cost": 57700, "prompt_tokens": 19582, "completion_tokens": 2317, "calls": 5}
+C spent_delta_microusd=57700 total=193964
+STOP_REASON=completed_three_tracks spent=193964
+=== campaign done ===

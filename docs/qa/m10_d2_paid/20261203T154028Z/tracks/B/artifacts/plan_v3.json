@@ -1,0 +1,99 @@
+{
+  "summary": "Révision du plan pour traiter les échecs d'exit code et d'acceptation stdout par l'oracle. Ajout de postconditions explicites pour valider la sortie, le code de retour et l'absence de texte superflu. Accent mis sur les critères de retour à 0 et sur la conformité stricte à la sortie unique JSON.",
+  "hypothesis": "Le script synth.py doit uniquement écrire une ligne JSON valide sur stdout conformément au format demandé, ne générer aucune sortie superflue ni code de retour incorrect, même en cas d'erreur. Les vérifications imposent clarté sur l'unicité et la structure de la sortie.",
+  "optional_question": null,
+  "final_criteria": [
+    "file_exists:synth.py",
+    "program_runs:exit_code:0",
+    "program_runs:stdout_json_line_match:{\"words\":*,\"chars\":*}",
+    "program_runs:no_extra_stdout",
+    "oracle_synth:stdout_contains:PASS",
+    "oracle_synth:exit_code:0"
+  ],
+  "objective_contract": {
+    "schema": "nimfactory.objective/0.1",
+    "goal": "Fournir un script synth.py qui imprime sur stdout une unique ligne JSON {\"words\":N,\"chars\":N} conforme au format, avec un code de retour 0, sans texte superflu.",
+    "checks": [
+      "file_exists:synth.py",
+      "program_runs:exit_code:0",
+      "program_runs:stdout_matches_strictly:/^{\"words\":\\d+,\"chars\":\\d+}\\s*$/",
+      "program_runs:no_extra_stdout",
+      "oracle_synth:stdout_contains:PASS",
+      "oracle_synth:exit_code:0"
+    ],
+    "expected_files": [
+      "synth.py"
+    ],
+    "excluded_paths": [],
+    "toolchain": [
+      "python3"
+    ]
+  },
+  "steps": [
+    {
+      "id": "prep_1",
+      "title": "Préparer le contexte et les fichiers de métadonnées",
+      "depends_on": [],
+      "postconditions": [
+        "file_exists:AGENTS.md",
+        "file_exists:recipe.json"
+      ]
+    },
+    {
+      "id": "coder_1",
+      "title": "Écrire synth.py (impression JSON unique, aucun extra, code retour 0)",
+      "depends_on": [
+        "prep_1"
+      ],
+      "postconditions": [
+        "file_exists:synth.py",
+        "program_runs:exit_code:0",
+        "program_runs:stdout_matches_strictly:/^{\"words\":\\d+,\"chars\":\\d+}\\s*$/"
+      ]
+    },
+    {
+      "id": "verify_1",
+      "title": "Vérifier la sortie du script (sortie et code retour)",
+      "depends_on": [
+        "coder_1"
+      ],
+      "postconditions": [
+        "program_runs:exit_code:0",
+        "program_runs:stdout_matches_strictly:/^{\"words\":\\d+,\"chars\":\\d+}\\s*$/",
+        "program_runs:no_extra_stdout"
+      ]
+    },
+    {
+      "id": "oracle_1",
+      "title": "Validation finale par l'oracle d'acceptance",
+      "depends_on": [
+        "verify_1"
+      ],
+      "postconditions": [
+        "oracle_synth:exit_code:0",
+        "oracle_synth:stdout_contains:PASS"
+      ]
+    }
+  ],
+  "mandate_sketch": {
+    "goal": "Un script synth.py à la racine qui, exécuté via python3 synth.py <fichier>, produit STRICTEMENT une ligne JSON correct (ex: {\"words\":5,\"chars\":42}), rien d'autre sur stdout, retourne 0.",
+    "constraints": [
+      "Aucune sortie superflue (ni erreur ni succès)",
+      "Gestion stricte du code retour: toujours 0 sauf cas impossible à éviter",
+      "Aucun changement d'arbre hors synth.py"
+    ],
+    "exclusions": [
+      "Pas de logging",
+      "Pas d'import/sortie inutile"
+    ],
+    "files_likely": [
+      "synth.py"
+    ]
+  },
+  "change_notes": "Le plan précise que chaque étape doit explicitement garantir l'UNICITÉ de la sortie stdout (JSON unique, pas d'extra), et renforcer les vérifications du code de retour, pour traiter le blocage ‘exit_code mismatch: expected 0’. On précise le motif de la sortie et interdit tout texte additionnel (programme ou librairie). Des postconditions strictes sont ajoutées à chaque étape intermédiaire. La validation oracle devient l'étape finale, en coupe-circuit des sources de rejet actuelles.",
+  "invalidates": [
+    "coder_1",
+    "verify_1",
+    "decision_1"
+  ]
+}
