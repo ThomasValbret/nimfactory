@@ -1,19 +1,32 @@
 {
   "role_map": {
-    "planificateur|planner": {
+    "Tu proposes un plan|planificateur": {
       "prompt_tokens": 180,
       "completion_tokens": 95,
       "content": {
         "summary": "Build a Python CLI JSON stats utility with unit tests",
         "hypothesis": "Single-package Python 3 stdlib CLI with unittest suite",
         "optional_question": "",
-        "final_criteria": ["file_exists:src/main.py", "program_runs", "chk-py-unittest"],
+        "final_criteria": [
+          "file_exists:src/main.py",
+          "program_runs",
+          "chk-py-unittest"
+        ],
         "objective_contract": {
           "schema": "nimfactory.objective/0.1",
           "goal": "Deliver working Python JSON stats CLI",
-          "checks": ["file_exists:src/main.py", "program_runs", "chk-py-unittest"],
-          "expected_files": ["src/main.py", "tests/test_main.py"],
-          "excluded_paths": ["vendor"],
+          "checks": [
+            "file_exists:src/main.py",
+            "program_runs",
+            "chk-py-unittest"
+          ],
+          "expected_files": [
+            "src/main.py",
+            "tests/test_main.py"
+          ],
+          "excluded_paths": [
+            "vendor"
+          ],
           "toolchain": "python"
         },
         "steps": [
@@ -21,18 +34,30 @@
             "id": "impl_py_cli",
             "title": "Implement JSON stats CLI in src/main.py and tests/test_main.py",
             "depends_on": [],
-            "postconditions": ["file_exists:src/main.py", "program_runs", "chk-py-unittest"]
+            "postconditions": [
+              "file_exists:src/main.py",
+              "program_runs",
+              "chk-py-unittest"
+            ]
           }
         ],
         "mandate_sketch": {
           "goal": "Deliver working Python JSON stats CLI",
-          "constraints": ["Use Python stdlib only", "Pass unittest checks"],
-          "exclusions": ["vendor"],
-          "files_likely": ["src/main.py", "tests/test_main.py"]
+          "constraints": [
+            "Use Python stdlib only",
+            "Pass unittest checks"
+          ],
+          "exclusions": [
+            "vendor"
+          ],
+          "files_likely": [
+            "src/main.py",
+            "tests/test_main.py"
+          ]
         }
       }
     },
-    "réalisation|implementer": {
+    "Réalise cette étape dans le mandat|implementer": {
       "prompt_tokens": 240,
       "completion_tokens": 160,
       "content": {
@@ -41,7 +66,9 @@
         "target_file": "src/main.py",
         "decision": "implement_py_stats_cli",
         "rationale": "Implement JSON stats computation and comprehensive unittest coverage",
-        "postconditions": ["python3 -m unittest discover -s tests exits 0"],
+        "postconditions": [
+          "python3 -m unittest discover -s tests exits 0"
+        ],
         "ops": [
           {
             "kind": "foReplace",

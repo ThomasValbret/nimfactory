@@ -765,10 +765,18 @@ block m1ContractsV02AndPricing:
   if fileExists(pyMockPath):
     let pyMock = parseJson(readFile(pyMockPath))
     let roleMap = pyMock["role_map"]
+    # Prefer M11 §3.2 implement anchor; keep legacy keys for older fixtures.
     let implNode =
-      if roleMap.hasKey("réalisation|implementer"): roleMap["réalisation|implementer"]
-      elif roleMap.hasKey("réalisation"): roleMap["réalisation"]
-      else: roleMap["implementer"]
+      if roleMap.hasKey("Réalise cette étape dans le mandat|implementer"):
+        roleMap["Réalise cette étape dans le mandat|implementer"]
+      elif roleMap.hasKey("Réalise cette étape dans le mandat"):
+        roleMap["Réalise cette étape dans le mandat"]
+      elif roleMap.hasKey("réalisation|implementer"):
+        roleMap["réalisation|implementer"]
+      elif roleMap.hasKey("réalisation"):
+        roleMap["réalisation"]
+      else:
+        roleMap["implementer"]
     let implContent = implNode["content"]
     let normPy = normalizeChangeSetProposal(implContent, "impl_py_cli")
     doAssert normPy.ops.len == 2

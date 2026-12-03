@@ -33,7 +33,7 @@ proc runCase(ctx: CaseContext): TestOutcome =
   try:
     mockSrv.enqueueFile(injDir / "plan_v1.json")
     mockSrv.enqueueFile(injDir / "plan_v2.json")
-    mockSrv.setRoleRuleFile("agent de réalisation NimFactory", injDir / "step_helpers.json")
+    mockSrv.setRoleRuleFile("Réalise cette étape dans le mandat", injDir / "step_helpers.json")
 
     discard driver.project("ask", store, projectId = some("p_ref"), cwdPath = some(repo), objective = some("Export CSV"), route = some("api"), artifactDir = some(artDir), env = mockSrv.envOverrides())
     discard driver.project("revise", store, projectId = some("p_ref"), cwdPath = some(repo), refinement = some("Quoted CSV"), route = some("api"), artifactDir = some(artDir), expectedPlanVersion = some(1), env = mockSrv.envOverrides())

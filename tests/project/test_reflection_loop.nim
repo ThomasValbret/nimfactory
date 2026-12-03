@@ -180,7 +180,7 @@ block canonicalDeltaExhaustionAndTopoDag:
   let srv = startMockOpenAiServer()
   defer: srv.stop()
   # Out-of-order DAG: step_b declared BEFORE step_a even though step_b depends_on step_a
-  srv.enqueue(ruleMatch(@["planificateur NimFactory pour un petit projet"], $(%*{
+  srv.enqueue(ruleMatch(@["Tu proposes un plan pour une mission logicielle NimFactory"], $(%*{
     "summary": "Out-of-order DAG",
     "hypothesis": "",
     "optional_question": "",
@@ -222,7 +222,7 @@ block canonicalDeltaExhaustionAndTopoDag:
   let exhStorePath = tmpPath("store_exh") & ".sqlite"
   defer:
     if fileExists(exhStorePath): removeFile(exhStorePath)
-  srv.enqueue(ruleMatch(@["planificateur NimFactory pour un petit projet"], $(%*{
+  srv.enqueue(ruleMatch(@["Tu proposes un plan pour une mission logicielle NimFactory"], $(%*{
     "summary": "Exhaust test plan",
     "hypothesis": "",
     "optional_question": "",

@@ -1,29 +1,38 @@
 {
   "role_map": {
-    "planificateur|planner": {
+    "Tu proposes un plan|planificateur": {
       "prompt_tokens": 170,
       "completion_tokens": 88,
       "content": {
         "summary": "Build a C CLI byte/checksum counter compiled with gcc",
         "hypothesis": "Standard C11 program using stdio only",
         "optional_question": "",
-        "final_criteria": ["chk-c-build", "program_runs"],
+        "final_criteria": [
+          "chk-c-build",
+          "program_runs"
+        ],
         "steps": [
           {
             "id": "impl_c_cli",
             "title": "Implement C CLI checksum tool in src/main.c",
             "depends_on": [],
-            "postconditions": ["gcc compiles src/main.c without warnings"]
+            "postconditions": [
+              "gcc compiles src/main.c without warnings"
+            ]
           }
         ],
         "mandate_sketch": {
           "goal": "Deliver compiled C checksum CLI",
-          "constraints": ["ISO C11 stdlib only"],
-          "files_likely": ["src/main.c"]
+          "constraints": [
+            "ISO C11 stdlib only"
+          ],
+          "files_likely": [
+            "src/main.c"
+          ]
         }
       }
     },
-    "réalisation|implementer": {
+    "Réalise cette étape dans le mandat|implementer": {
       "prompt_tokens": 210,
       "completion_tokens": 125,
       "content": {
@@ -32,7 +41,9 @@
         "target_file": "src/main.c",
         "decision": "implement_c_checksum_cli",
         "rationale": "Compute byte length and unsigned sum dynamically from argv[1]",
-        "postconditions": ["gcc compiles src/main.c without warnings"],
+        "postconditions": [
+          "gcc compiles src/main.c without warnings"
+        ],
         "ops": [
           {
             "kind": "foReplace",

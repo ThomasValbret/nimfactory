@@ -20,10 +20,14 @@ proc tmpStore(): string =
 
 proc ensureCliBinary(): string =
   result = getCurrentDir() / "build" / "nimfactory_cli"
+  ## Rebuild when CLI entry OR prompt/pipeline sources that shape ask_plan change.
   let stale =
     not fileExists(result) or
     fileNewer("src/nimfactory/cli/cli.nim", result) or
-    fileNewer("src/nimfactory_cli.nim", result)
+    fileNewer("src/nimfactory_cli.nim", result) or
+    fileNewer("src/nimfactory/project/plan_context.nim", result) or
+    fileNewer("src/nimfactory/project/pipeline.nim", result) or
+    fileNewer("src/nimfactory/project/coder_step.nim", result)
   if stale:
     createDir(getCurrentDir() / "build")
     let cmd =
@@ -88,8 +92,8 @@ block subprocessM2bCliContracts:
   copyDir(fix, fixCopy)
   let inj = fix / "inject"
   let srv = startMockOpenAiServer([
-    ruleFile(["planificateur NimFactory pour un petit projet"], inj / "plan_v1.json"),
-    ruleFile(["planificateur NimFactory en révision"], inj / "plan_v2.json"),
+    ruleFile(["Tu proposes un plan pour une mission logicielle NimFactory"], inj / "plan_v1.json"),
+    ruleFile(["Tu révises la version active du plan"], inj / "plan_v2.json"),
     ruleFile(["add_csv_helpers"], inj / "step_helpers.json")
   ])
   defer: srv.stop()

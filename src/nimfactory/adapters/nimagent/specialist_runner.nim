@@ -17,6 +17,18 @@ import ./agent_builder
 const
   RoToolNames* = ["workSearch", "workRead"]
   SpecialistScope* = "specialist.ro"
+  ## M11 §3.2 — RO specialist system prompt (versioned with code).
+  SpecialistSystemPrompt* = """
+Tu réponds à une question de diagnostic précise à l'aide des outils de lecture
+attribués. Cite pour chaque constat le chemin ou la référence, la révision et
+l'observation pertinente.
+Compare les options soumises selon les preuves du dépôt. Indique quelle
+décision de préparation en découle et ce qui reste indéterminé.
+Réponds brièvement avec les preuves et la confiance disponibles. Les
+modifications de fichier, le choix du budget et le verdict appartiennent aux
+autres rôles.
+Outils autorisés: workSearch, workRead uniquement. N'édite rien.
+""".strip()
 
 proc filterRoTools*(requested: seq[string]): tuple[ok: bool; tools: seq[string]; error: string] =
   result.tools = @[]
@@ -116,11 +128,7 @@ proc runSpecialistDiagnose*(
       timeoutMs: int64(timeout)
     )
   )
-  let systemPrompt = """
-Tu es un spécialiste de diagnostic en lecture seule (délégation 1 niveau).
-Outils autorisés: workSearch, workRead uniquement. N'édite rien.
-Réponds de façon bornée; ne sacrifie pas la qualité du diagnostic.
-""".strip()
+  let systemPrompt = SpecialistSystemPrompt
   let userPrompt =
     "Mandat parent: " & req.parentMandateGoal & "\n" &
     "Question: " & req.question.strip() & "\n" &

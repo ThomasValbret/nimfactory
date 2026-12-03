@@ -1,19 +1,30 @@
 {
   "role_map": {
-    "planificateur|planner": {
+    "Tu proposes un plan|planificateur": {
       "prompt_tokens": 175,
       "completion_tokens": 90,
       "content": {
         "summary": "Build a Nim CLI text/line filter utility",
         "hypothesis": "Pure Nim stdlib CLI compiled with nim c",
         "optional_question": "",
-        "final_criteria": ["chk-nim-compile", "program_runs"],
+        "final_criteria": [
+          "chk-nim-compile",
+          "program_runs"
+        ],
         "objective_contract": {
           "schema": "nimfactory.objective/0.1",
           "goal": "Deliver compiled Nim text filter CLI",
-          "checks": ["chk-nim-compile", "program_runs", "file_exists:src/app.nim"],
-          "expected_files": ["src/app.nim"],
-          "excluded_paths": ["vendor"],
+          "checks": [
+            "chk-nim-compile",
+            "program_runs",
+            "file_exists:src/app.nim"
+          ],
+          "expected_files": [
+            "src/app.nim"
+          ],
+          "excluded_paths": [
+            "vendor"
+          ],
           "toolchain": "nim"
         },
         "steps": [
@@ -21,18 +32,28 @@
             "id": "impl_nim_cli",
             "title": "Implement Nim CLI filter in src/app.nim",
             "depends_on": [],
-            "postconditions": ["chk-nim-compile", "program_runs", "file_exists:src/app.nim"]
+            "postconditions": [
+              "chk-nim-compile",
+              "program_runs",
+              "file_exists:src/app.nim"
+            ]
           }
         ],
         "mandate_sketch": {
           "goal": "Deliver compiled Nim text filter CLI",
-          "constraints": ["Pure Nim stdlib only"],
-          "exclusions": ["vendor"],
-          "files_likely": ["src/app.nim"]
+          "constraints": [
+            "Pure Nim stdlib only"
+          ],
+          "exclusions": [
+            "vendor"
+          ],
+          "files_likely": [
+            "src/app.nim"
+          ]
         }
       }
     },
-    "réalisation|implementer": {
+    "Réalise cette étape dans le mandat|implementer": {
       "prompt_tokens": 220,
       "completion_tokens": 130,
       "content": {
@@ -41,7 +62,9 @@
         "target_file": "src/app.nim",
         "decision": "implement_nim_filter_cli",
         "rationale": "Implement real line-matching filter in pure Nim stdlib",
-        "postconditions": ["nim c compiles cleanly and binary filters matching lines"],
+        "postconditions": [
+          "nim c compiles cleanly and binary filters matching lines"
+        ],
         "ops": [
           {
             "kind": "foReplace",

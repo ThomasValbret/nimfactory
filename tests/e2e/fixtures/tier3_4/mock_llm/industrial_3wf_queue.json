@@ -9,7 +9,9 @@
         "target_file": "svc_core/schema.py",
         "decision": "pin_order_schema_version",
         "rationale": "Add explicit schema version constant to svc_core/schema.py",
-        "postconditions": ["Schema file present"],
+        "postconditions": [
+          "Schema file present"
+        ],
         "ops": [
           {
             "kind": "foPatch",
@@ -35,7 +37,9 @@
         "target_file": "svc_core/schema.py",
         "decision": "define_default_currency",
         "rationale": "Ensure validated order carries default EUR currency",
-        "postconditions": ["Order schema validates quantities and prices"],
+        "postconditions": [
+          "Order schema validates quantities and prices"
+        ],
         "ops": [
           {
             "kind": "foPatch",
@@ -61,7 +65,9 @@
         "target_file": "svc_pricing/pricing.py",
         "decision": "define_default_tax_rate",
         "rationale": "Add explicit default tax rate constant in pricing module",
-        "postconditions": ["Tax rules configured"],
+        "postconditions": [
+          "Tax rules configured"
+        ],
         "ops": [
           {
             "kind": "foPatch",
@@ -87,7 +93,9 @@
         "target_file": "svc_pricing/pricing.py",
         "decision": "include_invoice_currency",
         "rationale": "Propagate currency metadata into invoice summary",
-        "postconditions": ["Invoice totals calculated cleanly"],
+        "postconditions": [
+          "Invoice totals calculated cleanly"
+        ],
         "ops": [
           {
             "kind": "foPatch",
@@ -113,7 +121,9 @@
         "target_file": "svc_gateway/gateway.py",
         "decision": "enable_gateway_tax_calculation",
         "rationale": "Enable TAX_ENABLED in svc_gateway/gateway.py",
-        "postconditions": ["Gateway computes tax totals"],
+        "postconditions": [
+          "Gateway computes tax totals"
+        ],
         "ops": [
           {
             "kind": "foPatch",
@@ -139,7 +149,9 @@
         "target_file": "svc_gateway/gateway.py",
         "decision": "pin_gateway_version",
         "rationale": "Pin gateway contract version for integration verification",
-        "postconditions": ["Out-of-tree industrial oracle passes"],
+        "postconditions": [
+          "Out-of-tree industrial oracle passes"
+        ],
         "ops": [
           {
             "kind": "foPatch",
@@ -165,7 +177,9 @@
         "target_file": "svc_core/schema.py",
         "decision": "aux_schema_marker",
         "rationale": "Auxiliary step update",
-        "postconditions": ["Schema valid"],
+        "postconditions": [
+          "Schema valid"
+        ],
         "ops": [
           {
             "kind": "foPatch",
@@ -182,7 +196,7 @@
         ]
       }
     },
-    "en révision de plan": {
+    "Tu révises la version active": {
       "prompt_tokens": 210,
       "completion_tokens": 115,
       "content": {
@@ -190,25 +204,39 @@
         "hypothesis": "Only ingest_parser needs revision",
         "optional_question": "",
         "change_notes": "Update ingest_parser tax validation",
-        "final_criteria": ["schema_ok", "pricing_ok", "gateway_oracle_ok"],
+        "final_criteria": [
+          "schema_ok",
+          "pricing_ok",
+          "gateway_oracle_ok"
+        ],
         "steps": [
           {
             "id": "schema_init",
             "title": "Initialize order schema contract",
             "depends_on": [],
-            "postconditions": ["Schema file present"]
+            "postconditions": [
+              "Schema file present"
+            ]
           },
           {
             "id": "ingest_parser",
             "title": "Implement order ingest with tax validation",
-            "depends_on": ["schema_init"],
-            "postconditions": ["Tax calculation validated by oracle"]
+            "depends_on": [
+              "schema_init"
+            ],
+            "postconditions": [
+              "Tax calculation validated by oracle"
+            ]
           }
         ],
         "mandate_sketch": {
           "goal": "Preserve schema_init and refine ingest_parser",
-          "constraints": ["Selective proof retention"],
-          "files_likely": ["svc_core/schema.py"]
+          "constraints": [
+            "Selective proof retention"
+          ],
+          "files_likely": [
+            "svc_core/schema.py"
+          ]
         }
       }
     },
@@ -219,25 +247,38 @@
         "summary": "Industrial schema ingestion workflow plan",
         "hypothesis": "Two-phase schema init and ingest parser",
         "optional_question": "",
-        "final_criteria": ["schema_ok", "chk-industrial-unit"],
+        "final_criteria": [
+          "schema_ok",
+          "chk-industrial-unit"
+        ],
         "steps": [
           {
             "id": "schema_init",
             "title": "Initialize order schema contract",
             "depends_on": [],
-            "postconditions": ["Schema file present"]
+            "postconditions": [
+              "Schema file present"
+            ]
           },
           {
             "id": "ingest_parser",
             "title": "Implement order ingest and gateway formatting",
-            "depends_on": ["schema_init"],
-            "postconditions": ["Order schema validates order items"]
+            "depends_on": [
+              "schema_init"
+            ],
+            "postconditions": [
+              "Order schema validates order items"
+            ]
           }
         ],
         "mandate_sketch": {
           "goal": "Complete schema ingestion workflow",
-          "constraints": ["Preserve schema_init proof during downstream revise"],
-          "files_likely": ["svc_core/schema.py"]
+          "constraints": [
+            "Preserve schema_init proof during downstream revise"
+          ],
+          "files_likely": [
+            "svc_core/schema.py"
+          ]
         }
       }
     },
@@ -248,25 +289,38 @@
         "summary": "Industrial pricing engine workflow plan",
         "hypothesis": "Configure tax rules and invoice builder",
         "optional_question": "",
-        "final_criteria": ["pricing_ok", "chk-industrial-unit"],
+        "final_criteria": [
+          "pricing_ok",
+          "chk-industrial-unit"
+        ],
         "steps": [
           {
             "id": "tax_rules",
             "title": "Configure pricing_engine tax_rules",
             "depends_on": [],
-            "postconditions": ["Default tax rate defined"]
+            "postconditions": [
+              "Default tax rate defined"
+            ]
           },
           {
             "id": "invoice_builder",
             "title": "Build pricing_engine invoice_builder",
-            "depends_on": ["tax_rules"],
-            "postconditions": ["Invoice summary includes currency"]
+            "depends_on": [
+              "tax_rules"
+            ],
+            "postconditions": [
+              "Invoice summary includes currency"
+            ]
           }
         ],
         "mandate_sketch": {
           "goal": "Deliver pricing engine workflow",
-          "constraints": ["Preserve existing unit tests"],
-          "files_likely": ["svc_pricing/pricing.py"]
+          "constraints": [
+            "Preserve existing unit tests"
+          ],
+          "files_likely": [
+            "svc_pricing/pricing.py"
+          ]
         }
       }
     },
@@ -277,25 +331,38 @@
         "summary": "Industrial gateway CLI workflow plan",
         "hypothesis": "Enable gateway tax flag and finalize integration verify",
         "optional_question": "",
-        "final_criteria": ["gateway_oracle_ok", "chk-industrial-unit"],
+        "final_criteria": [
+          "gateway_oracle_ok",
+          "chk-industrial-unit"
+        ],
         "steps": [
           {
             "id": "gateway_cli",
             "title": "Wire gateway_cli tax flag",
             "depends_on": [],
-            "postconditions": ["TAX_ENABLED = True in svc_gateway/gateway.py"]
+            "postconditions": [
+              "TAX_ENABLED = True in svc_gateway/gateway.py"
+            ]
           },
           {
             "id": "integration_verify",
             "title": "Finalize gateway integration_verify",
-            "depends_on": ["gateway_cli"],
-            "postconditions": ["Out-of-tree industrial oracle passes"]
+            "depends_on": [
+              "gateway_cli"
+            ],
+            "postconditions": [
+              "Out-of-tree industrial oracle passes"
+            ]
           }
         ],
         "mandate_sketch": {
           "goal": "Deliver integrated gateway CLI",
-          "constraints": ["Pass industrial oracle"],
-          "files_likely": ["svc_gateway/gateway.py"]
+          "constraints": [
+            "Pass industrial oracle"
+          ],
+          "files_likely": [
+            "svc_gateway/gateway.py"
+          ]
         }
       }
     },
@@ -306,19 +373,27 @@
         "summary": "Auxiliary workflow plan for abort/reassign/confirm controls",
         "hypothesis": "Single step auxiliary branch",
         "optional_question": "",
-        "final_criteria": ["chk-industrial-unit"],
+        "final_criteria": [
+          "chk-industrial-unit"
+        ],
         "steps": [
           {
             "id": "aux_step_1",
             "title": "Auxiliary schema step",
             "depends_on": [],
-            "postconditions": ["Schema valid"]
+            "postconditions": [
+              "Schema valid"
+            ]
           }
         ],
         "mandate_sketch": {
           "goal": "Auxiliary branch",
-          "constraints": ["Control verification"],
-          "files_likely": ["svc_core/schema.py"]
+          "constraints": [
+            "Control verification"
+          ],
+          "files_likely": [
+            "svc_core/schema.py"
+          ]
         }
       }
     }

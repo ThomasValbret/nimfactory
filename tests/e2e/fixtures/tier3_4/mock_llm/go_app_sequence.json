@@ -1,29 +1,39 @@
 {
   "role_map": {
-    "planificateur|planner": {
+    "Tu proposes un plan|planificateur": {
       "prompt_tokens": 185,
       "completion_tokens": 96,
       "content": {
         "summary": "Build a Go CLI doubling sum utility with unit tests",
         "hypothesis": "Zero-dependency Go module with go test coverage",
         "optional_question": "",
-        "final_criteria": ["chk-go-test", "program_runs"],
+        "final_criteria": [
+          "chk-go-test",
+          "program_runs"
+        ],
         "steps": [
           {
             "id": "impl_go_cli",
             "title": "Implement Go CLI doubling sum utility in main.go and main_test.go",
             "depends_on": [],
-            "postconditions": ["go test ./... passes"]
+            "postconditions": [
+              "go test ./... passes"
+            ]
           }
         ],
         "mandate_sketch": {
           "goal": "Deliver tested Go CLI doubling sum tool",
-          "constraints": ["Zero third-party dependencies"],
-          "files_likely": ["main.go", "main_test.go"]
+          "constraints": [
+            "Zero third-party dependencies"
+          ],
+          "files_likely": [
+            "main.go",
+            "main_test.go"
+          ]
         }
       }
     },
-    "réalisation|implementer": {
+    "Réalise cette étape dans le mandat|implementer": {
       "prompt_tokens": 225,
       "completion_tokens": 135,
       "content": {
@@ -32,7 +42,9 @@
         "target_file": "main.go",
         "decision": "implement_go_double_sum_cli",
         "rationale": "Implement DoubleSum CLI and Go unit test suite",
-        "postconditions": ["go test ./... passes"],
+        "postconditions": [
+          "go test ./... passes"
+        ],
         "ops": [
           {
             "kind": "foReplace",

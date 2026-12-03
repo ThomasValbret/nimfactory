@@ -96,9 +96,9 @@ proc runCase(ctx: CaseContext): TestOutcome =
       delayS = 1.2,
     )
     mockSrv.setRoleMap({
-      "planificateur": planResp,
-      "réalisation": slowImpl,
-      "revise": planResp,
+      "Tu proposes un plan": planResp,
+      "Réalise cette étape dans le mandat": slowImpl,
+      "Tu révises la version active": planResp,
     }.toTable)
     let env = mockSrv.envOverrides()
 

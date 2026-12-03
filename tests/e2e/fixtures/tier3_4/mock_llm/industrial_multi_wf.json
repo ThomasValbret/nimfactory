@@ -9,7 +9,9 @@
         "target_file": "svc_core/schema.py",
         "decision": "pin_order_schema_version",
         "rationale": "Record schema version metadata in validate_order without breaking existing order validation",
-        "postconditions": ["Schema file present"],
+        "postconditions": [
+          "Schema file present"
+        ],
         "ops": [
           {
             "kind": "foPatch",
@@ -41,7 +43,9 @@
         "target_file": "svc_gateway/gateway.py",
         "decision": "wire_order_pipeline",
         "rationale": "Enable tax computation in gateway order processing",
-        "postconditions": ["Out-of-tree industrial oracle passes"],
+        "postconditions": [
+          "Out-of-tree industrial oracle passes"
+        ],
         "ops": [
           {
             "kind": "foPatch",
@@ -58,7 +62,7 @@
         ]
       }
     },
-    "en révision de plan": {
+    "Tu révises la version active": {
       "prompt_tokens": 210,
       "completion_tokens": 115,
       "content": {
@@ -66,25 +70,39 @@
         "hypothesis": "Only ingest_parser needs revision",
         "optional_question": "",
         "change_notes": "Update ingest_parser tax validation",
-        "final_criteria": ["schema_ok", "pricing_ok", "gateway_oracle_ok"],
+        "final_criteria": [
+          "schema_ok",
+          "pricing_ok",
+          "gateway_oracle_ok"
+        ],
         "steps": [
           {
             "id": "schema_init",
             "title": "Initialize order schema contract",
             "depends_on": [],
-            "postconditions": ["Schema file present"]
+            "postconditions": [
+              "Schema file present"
+            ]
           },
           {
             "id": "ingest_parser",
             "title": "Implement order ingest with tax validation",
-            "depends_on": ["schema_init"],
-            "postconditions": ["Tax calculation validated by oracle"]
+            "depends_on": [
+              "schema_init"
+            ],
+            "postconditions": [
+              "Tax calculation validated by oracle"
+            ]
           }
         ],
         "mandate_sketch": {
           "goal": "Preserve schema_init and refine ingest_parser",
-          "constraints": ["Selective proof retention"],
-          "files_likely": ["svc_gateway/gateway.py"]
+          "constraints": [
+            "Selective proof retention"
+          ],
+          "files_likely": [
+            "svc_gateway/gateway.py"
+          ]
         }
       }
     },
@@ -95,25 +113,40 @@
         "summary": "Industrial multi-step order pipeline plan",
         "hypothesis": "Two-phase pipeline with independent schema init and dependent parser",
         "optional_question": "",
-        "final_criteria": ["schema_ok", "pricing_ok", "gateway_oracle_ok"],
+        "final_criteria": [
+          "schema_ok",
+          "pricing_ok",
+          "gateway_oracle_ok"
+        ],
         "steps": [
           {
             "id": "schema_init",
             "title": "Initialize order schema contract",
             "depends_on": [],
-            "postconditions": ["Schema file present"]
+            "postconditions": [
+              "Schema file present"
+            ]
           },
           {
             "id": "ingest_parser",
             "title": "Implement order ingest and gateway formatting",
-            "depends_on": ["schema_init"],
-            "postconditions": ["Out-of-tree industrial oracle passes"]
+            "depends_on": [
+              "schema_init"
+            ],
+            "postconditions": [
+              "Out-of-tree industrial oracle passes"
+            ]
           }
         ],
         "mandate_sketch": {
           "goal": "Complete multi-workflow order pipeline",
-          "constraints": ["Preserve schema_init proof during downstream revise"],
-          "files_likely": ["svc_core/schema.py", "svc_gateway/gateway.py"]
+          "constraints": [
+            "Preserve schema_init proof during downstream revise"
+          ],
+          "files_likely": [
+            "svc_core/schema.py",
+            "svc_gateway/gateway.py"
+          ]
         }
       }
     }

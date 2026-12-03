@@ -9,15 +9,27 @@ import ./types
 import ./tree_id
 
 const
-  TooledCoderSystemPrompt* =
-    "You are a Factory coder agent. Discover missing information with tools, " &
-    "edit only authorized files, run approved checks when available, and correct " &
-    "local failures yourself. Escalate perimeter, dependency, or criteria changes " &
-    "to Factory via a revise_plan request. Prefer workSearch/workRead before edit. " &
-    "Use exact revisions from workRead in workEdit. Do not emit ChangeSet JSON. " &
-    "Partial-effect policy: if any mandated edit/create is refused (stale revision, " &
-    "out of mandate, path escape), stop mutating further files; leave confirmed " &
-    "effects as-is and report the refusal — Factory reconciles before relaunch."
+  ## M11 §3.2 — tooled coder system prompt (FR mandate + native tool contract).
+  TooledCoderSystemPrompt* = """
+Tu réalises le nœud de code présenté. Le mandat décrit les exigences, la base,
+les zones où tu peux lire ou écrire et les vérifications disponibles.
+Cherche d'abord les éléments inconnus utiles avec les outils de lecture. Les
+fichiers explicitement requis dans le briefing font partie du résultat attendu.
+Respecte les consignes applicables à la zone et cite la révision lue lors
+d'une édition. Crée ou modifie au moyen des outils attribués. Vérifie les
+modifications ensemble quand elles réalisent la même tâche.
+Exécute les contrôles locaux approuvés qui apportent une information utile.
+Indique les contrôles lancés et leurs résultats observés, puis les contrôles
+qui restent à faire.
+En cas de refus d'outil ou d'effet partiel incertain, arrête les écritures
+concernées et indique le chemin, la cause et le dernier effet confirmé. Si le
+problème exige un nouveau mandat ou une autre exigence, demande une révision
+motivée.
+Rends un résumé factuel et les références disponibles. Les outils réalisent
+les changements et le moteur décide de la validation finale.
+Prefer workSearch/workRead before edit. Use exact revisions from workRead in
+workEdit. Do not emit ChangeSet JSON in tooled mode.
+""".strip()
 
 type
   ## Adapter-supplied: bind work tools on the candidate and run the agent loop.
@@ -257,38 +269,121 @@ proc buildReadableTreeDiff(baseRoot, candidateRoot: string; files: seq[string]):
 
 proc buildTooledSeedPrompt*(
     step: ProjectStep; mandate: JsonNode; scopeFiles: seq[string];
-    objective: string
+    objective: string;
+    agentsMd = "";
+    baseRef = "";
+    candidateRef = "";
+    exclusions: seq[string] = @[];
+    checkTasks: seq[string] = @[];
+    dependencyProofs: seq[string] = @[];
+    failureDiag = "";
+    stepCeiling = 0
 ): string =
-  ## Discovery-first: do not name authorized file paths in the prompt.
-  ## Scope is enforced by work* tools (modifiableFiles); agent must workSearch/workRead.
-  discard scopeFiles
+  ## M11 §3.2: sections tâche / obligations / exclusions / base / consignes /
+  ## vérifications / preuves / échec. Named obligations stay visible even when
+  ## absent from repo map; write scope still enforced by work* tools.
   var lines: seq[string] = @[]
+  lines.add("## Tâche")
   lines.add("Step: " & step.id & " — " & step.title)
   if objective.len > 0:
     lines.add("Objective:\n" & objective.strip())
   if not mandate.isNil and mandate.kind == JObject:
     let goal = mandate{"goal"}.getStr
     if goal.len > 0: lines.add("Mandate goal:\n" & goal)
+
+  lines.add("## Obligations")
+  var namedObl: seq[string] = @[]
+  for c in step.criteria:
+    let cl = c.strip()
+    if cl.len > 0: namedObl.add(cl)
+  if not mandate.isNil and mandate.kind == JObject:
+    let ef = mandate{"expected_files"}
+    if not ef.isNil and ef.kind == JArray:
+      for it in ef:
+        let p = it.getStr.strip()
+        if p.len > 0 and ("file_exists:" & p) notin namedObl:
+          namedObl.add("file_exists:" & p)
+  if namedObl.len == 0:
+    lines.add("(none explicit)")
+  else:
+    for o in namedObl: lines.add("- " & o)
+  ## Only list paths that are true obligations (criteria / expected_files),
+  ## not the broader files_likely scope used for tool allowlists (discovery-first).
+  var requiredPaths: seq[string] = @[]
+  for o in namedObl:
+    for prefix in ["file_exists:", "file_created:", "file:"]:
+      if o.toLowerAscii.startsWith(prefix):
+        let p = o[prefix.len .. ^1].strip()
+        if p.len > 0 and p notin requiredPaths: requiredPaths.add(p)
+  if not mandate.isNil and mandate.kind == JObject:
+    let ef = mandate{"expected_files"}
+    if not ef.isNil and ef.kind == JArray:
+      for it in ef:
+        let p = it.getStr.strip()
+        if p.len > 0 and p notin requiredPaths: requiredPaths.add(p)
+  discard scopeFiles  ## allowlist only; not dumped into the seed
+  if requiredPaths.len > 0:
+    lines.add("Fichiers explicitement requis (résultat attendu):")
+    for f in requiredPaths: lines.add("- " & f)
+
+  lines.add("## Exclusions")
+  var excl = exclusions
+  if not mandate.isNil and mandate.kind == JObject:
+    let ex = mandate{"exclusions"}
+    if not ex.isNil and ex.kind == JArray:
+      for it in ex:
+        let p = it.getStr.strip()
+        if p.len > 0 and p notin excl: excl.add(p)
+  if excl.len == 0: lines.add("(none)")
+  else:
+    for p in excl: lines.add("- " & p)
+
+  lines.add("## Base / candidat")
+  if baseRef.len > 0: lines.add("base: " & baseRef)
+  if candidateRef.len > 0: lines.add("candidate: " & candidateRef)
+  if baseRef.len == 0 and candidateRef.len == 0:
+    lines.add("base/candidate: enforced by tools (discover with workSearch/workRead)")
+  if stepCeiling > 0:
+    lines.add("step_ceiling / max inferences: " & $stepCeiling)
+
+  lines.add("## Consignes applicables")
+  if agentsMd.strip().len > 0:
+    let excerpt = agentsMd.strip()
+    let cap = min(excerpt.len, 1500)
+    lines.add(excerpt[0 ..< cap])
+    if excerpt.len > cap: lines.add("…(tronqué; référence AGENTS.md complète en dépôt)")
+  else:
+    lines.add("(aucune AGENTS.md sélectionnée — respecter le mandat)")
+
+  lines.add("## Tâches de vérification")
+  var checks = checkTasks
+  if not mandate.isNil and mandate.kind == JObject:
     let constraints = mandate{"constraints"}
-    if not constraints.isNil and constraints.kind == JArray and constraints.len > 0:
-      lines.add("Constraints:")
-      for c in constraints: lines.add("- " & c.getStr)
-  lines.add("Authorized paths are enforced by tools — discover with workSearch/workRead; " &
-            "do not invent paths outside the mandate.")
-  if step.criteria.len > 0:
-    var hasFilePost = false
-    var other: seq[string] = @[]
-    for c in step.criteria:
-      let cl = c.strip().toLowerAscii()
-      if cl.startsWith("file_exists:") or cl.startsWith("file_created:") or
-         cl.startsWith("file:"):
-        hasFilePost = true
-      else:
-        other.add(c.strip())
-    lines.add("Local checks / postconditions:")
-    if hasFilePost:
-      lines.add("- named file postconditions are attached (discover paths via tools)")
-    for c in other: lines.add("- " & c)
+    if not constraints.isNil and constraints.kind == JArray:
+      for c in constraints:
+        let s = c.getStr.strip()
+        if s.len > 0 and s notin checks: checks.add(s)
+  for c in step.criteria:
+    let cl = c.strip().toLowerAscii()
+    if not (cl.startsWith("file_exists:") or cl.startsWith("file_created:") or
+            cl.startsWith("file:")):
+      if c.strip() notin checks: checks.add(c.strip())
+  if checks.len == 0: lines.add("(aucune tâche de vérification déclarée)")
+  else:
+    for c in checks: lines.add("- " & c)
+
+  lines.add("## Preuves de dépendance")
+  if dependencyProofs.len == 0: lines.add("(aucune)")
+  else:
+    for p in dependencyProofs: lines.add("- " & p)
+
+  lines.add("## Échec éventuel / reprise")
+  if failureDiag.strip().len > 0:
+    lines.add(failureDiag.strip())
+  else:
+    lines.add("(aucune)")
+
+  lines.add("Authorized write paths are enforced by tools — do not invent paths outside the mandate.")
   lines.add("Return a short factual summary of edits and check outcomes when done.")
   lines.join("\n")
 
@@ -442,7 +537,17 @@ proc runTooledCoderStep*(
   )
   let objective =
     if req.objective.len > 0: req.objective else: doc.objective
-  let prompt = buildTooledSeedPrompt(step, mandate, scopeFiles, objective)
+  var agentsBody = ""
+  let agentsPath = sourceRoot / "AGENTS.md"
+  if fileExists(agentsPath):
+    agentsBody = readFile(agentsPath)
+  let prompt = buildTooledSeedPrompt(
+    step, mandate, scopeFiles, objective,
+    agentsMd = agentsBody,
+    baseRef = result.privateBaseRoot,
+    candidateRef = cand.path,
+    exclusions = exclusions,
+    stepCeiling = (if req.maxSteps > 0: req.maxSteps else: 12))
 
   var agentRes: AgentResult
   try:
