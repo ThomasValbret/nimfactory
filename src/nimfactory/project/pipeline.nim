@@ -785,10 +785,12 @@ proc collectControls(doc: ProjectDoc): tuple[requested, executed: JsonNode; obs:
           result.obs = node{"observations"}.getStr
     elif step.status == ssDone:
       # Legacy receipt: global ok copied per criterion — surface the limit.
+      # Omit attempt when provider_attempt is absent (typed prep etc.) — same
+      # guard as the details.controls branch; embedding nil JsonNode SIGSEGVs $ .
       let msg = if v.isNil: "" else: v{"message"}.getStr
       let globalOk = if v.isNil: false else: v{"ok"}.getBool
       for c in step.criteria:
-        result.executed.add(%*{
+        var node = %*{
           "name": c,
           "ok": globalOk,
           "status": if globalOk: "passed_legacy" else: "failed_legacy",
@@ -796,10 +798,11 @@ proc collectControls(doc: ProjectDoc): tuple[requested, executed: JsonNode; obs:
           "tree_hash": hash,
           "observations": msg,
           "step_id": step.id,
-          "attempt": attempt,
           "file_fingerprints": newJObject(),
           "receipt_limits": ["pre_per_control_observations"]
-        })
+        }
+        if attempt != nil: node["attempt"] = attempt
+        result.executed.add(node)
       if step.id == doc.acceptedStepId and msg.len > 0:
         result.obs = msg
     else:
