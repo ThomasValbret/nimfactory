@@ -1,0 +1,55 @@
+{
+  "schema": "nimfactory.recipe/0.2",
+  "recipe_id": "m10_d2_synth_jsonl",
+  "detect": {
+    "files": [
+      "synth.py"
+    ],
+    "language": "python"
+  },
+  "scaffold": null,
+  "build": [],
+  "run": [
+    "python3",
+    "synth.py"
+  ],
+  "checks": [
+    {
+      "schema": "nimfactory.check-spec/0.2",
+      "check_id": "file_exists_synth",
+      "kind": "structural",
+      "cmd": [],
+      "oracle_ref": "",
+      "structural_rule": "file_exists:synth.py",
+      "expect": {
+        "expected_artifacts": [
+          "synth.py"
+        ],
+        "custom_rule": "file_exists:synth.py"
+      },
+      "mandatory": true,
+      "timeout_ms": 5000
+    },
+    {
+      "schema": "nimfactory.check-spec/0.2",
+      "check_id": "oracle_synth",
+      "kind": "oracle",
+      "cmd": [
+        "python3",
+        "/tmp/nimfactory-m10-d2-paid-2840/docs/qa/m10_d2_paid/20261203T142417Z/eval/oracle_synth.py"
+      ],
+      "oracle_ref": "/tmp/nimfactory-m10-d2-paid-2840/docs/qa/m10_d2_paid/20261203T142417Z/eval/oracle_synth.py",
+      "structural_rule": "",
+      "expect": {
+        "has_exit_code": true,
+        "exit_code": 0,
+        "stdout_contains": [
+          "PASS"
+        ]
+      },
+      "mandatory": true,
+      "timeout_ms": 30000
+    }
+  ],
+  "env": {}
+}

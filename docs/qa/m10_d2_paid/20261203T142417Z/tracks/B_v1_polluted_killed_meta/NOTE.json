@@ -1,0 +1,9 @@
+{
+  "status": "killed",
+  "reason": "parent_git_pollution_via_git_worktree_add",
+  "observed_coder_1_files": 1334,
+  "synth_py_created": true,
+  "oracle_on_synth_after_fix": "PASS",
+  "cost_unique_microusd": 909,
+  "full_tree_not_committed": "omitted from git (too large / polluted with factory sources)"
+}

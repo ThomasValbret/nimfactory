@@ -1,0 +1,25 @@
+OPENAI_API_KEY loaded from /opt/nimFactory/.keys
+=== M10 D2 paid campaign start ===
+cli=/tmp/nimfactory-m10-d2-paid-2840/build/nimfactory_cli
+remaining_microusd=4000000
+--- TRACK A json_patch ---
+A create ec=0
+A ask ec=0
+A run ec=3
+A external_oracle ec=1
+A holdout_oracle ec=1
+A spent_delta_microusd=12177 total=12177
+--- TRACK B tooled_prep ---
+B create ec=0
+B attach ec=0
+B ask ec=0
+B publish ec=0
+B run ec=143
+B external_oracle ec=1
+B holdout_oracle ec=1
+B spent_delta_microusd=0 total=12177
+--- TRACK C tooled_specialist_if_needed ---
+C create ec=0
+C attach ec=0
+C ask ec=0
+C publish ec=0

@@ -1,0 +1,7 @@
+sha=38eed22e3d1717e23238b1c851ee5e8f4551bf1e
+date=2026-12-03T14:22:44+00:00
+nim=Nim Compiler Version 1.6.14 [Linux: amd64]
+pins_nimagent=2c8972af2daab88616e9e2a824a171e227248229
+pins_nimgraph=ea802b771f04369fd9227ddc15984e25f15f5a81
+provider_plan=openai (gemini key absent; M6 default gemini unavailable)
+model_plan=gpt-4o-mini

@@ -1,0 +1,190 @@
+{
+  "schema": "nimfactory.typed-recipe/0.1",
+  "recipe_id": "m10.d2.synth.typed.v1",
+  "version": 1,
+  "objective": "Cr\u00e9er synth.py CLI JSON Lines {\"words\":N,\"chars\":N}",
+  "reserved_budget_microusd": "800000",
+  "bindings": {
+    "broker": "sim",
+    "evidence.query": "local_ro",
+    "coder.tools": "work_ro_plus_edit"
+  },
+  "clarification_notes": "",
+  "nodes": [
+    {
+      "id": "prep_1",
+      "kind": "prep",
+      "title": "Pr\u00e9parer le contexte",
+      "depends_on": [],
+      "mandate": {
+        "goal": "Assembler RepoMap et seed d\u00e9terministe",
+        "capabilities": [
+          "evidence.query",
+          "repo_map"
+        ],
+        "constraints": [
+          "no_provider_spend"
+        ],
+        "files_likely": [
+          "synth.py",
+          "AGENTS.md",
+          "recipe.json"
+        ],
+        "exclusions": [],
+        "execution_mode": ""
+      },
+      "limits": {
+        "max_steps": 1,
+        "max_tokens": 0,
+        "timeout_ms": 5000,
+        "budget_microusd": "0"
+      },
+      "dependency_ports": [],
+      "evidence_ports": [
+        {
+          "name": "prep_pack",
+          "schema": "nimfactory.prep-order/0.2",
+          "required": true
+        }
+      ],
+      "needs_specialist": false,
+      "framing_questions": [],
+      "hypothesis": "D\u00e9p\u00f4t minimal; synth.py \u00e0 cr\u00e9er",
+      "answered_questions": []
+    },
+    {
+      "id": "coder_1",
+      "kind": "coder",
+      "title": "\u00c9crire synth.py",
+      "depends_on": [
+        "prep_1"
+      ],
+      "mandate": {
+        "goal": "Cr\u00e9er synth.py lisant un fichier et \u00e9mettant une ligne JSON words/chars",
+        "capabilities": [
+          "coder.tools",
+          "broker"
+        ],
+        "constraints": [
+          "scope:synth.py",
+          "python3"
+        ],
+        "files_likely": [
+          "synth.py"
+        ],
+        "exclusions": [],
+        "execution_mode": "tooled"
+      },
+      "limits": {
+        "max_steps": 6,
+        "max_tokens": 4000,
+        "timeout_ms": 60000,
+        "budget_microusd": "600000"
+      },
+      "dependency_ports": [
+        {
+          "name": "prep_pack",
+          "schema": "nimfactory.prep-order/0.2",
+          "required": true
+        }
+      ],
+      "evidence_ports": [
+        {
+          "name": "candidate_diff",
+          "schema": "text/x-unified-diff",
+          "required": true
+        }
+      ],
+      "needs_specialist": false,
+      "framing_questions": [],
+      "hypothesis": "",
+      "answered_questions": []
+    },
+    {
+      "id": "verify_1",
+      "kind": "verify",
+      "title": "V\u00e9rifier hello.txt",
+      "depends_on": [
+        "coder_1"
+      ],
+      "mandate": {
+        "goal": "Contr\u00f4ler synth.py via oracle externe",
+        "capabilities": [
+          "evidence.query"
+        ],
+        "constraints": [],
+        "files_likely": [
+          "synth.py"
+        ],
+        "exclusions": [],
+        "execution_mode": ""
+      },
+      "limits": {
+        "max_steps": 2,
+        "max_tokens": 0,
+        "timeout_ms": 15000,
+        "budget_microusd": "0"
+      },
+      "dependency_ports": [
+        {
+          "name": "candidate_diff",
+          "schema": "text/x-unified-diff",
+          "required": true
+        }
+      ],
+      "evidence_ports": [
+        {
+          "name": "check_results",
+          "schema": "nimfactory.check-result/0.2",
+          "required": true
+        }
+      ],
+      "needs_specialist": false,
+      "framing_questions": [],
+      "hypothesis": "",
+      "answered_questions": []
+    },
+    {
+      "id": "decision_1",
+      "kind": "decision",
+      "title": "Sceller ou bloquer",
+      "depends_on": [
+        "verify_1"
+      ],
+      "mandate": {
+        "goal": "Appliquer la r\u00e8gle done",
+        "capabilities": [],
+        "constraints": [
+          "proof_before_verdict"
+        ],
+        "files_likely": [],
+        "exclusions": [],
+        "execution_mode": ""
+      },
+      "limits": {
+        "max_steps": 1,
+        "max_tokens": 0,
+        "timeout_ms": 1000,
+        "budget_microusd": "0"
+      },
+      "dependency_ports": [
+        {
+          "name": "check_results",
+          "schema": "nimfactory.check-result/0.2",
+          "required": true
+        }
+      ],
+      "evidence_ports": [
+        {
+          "name": "verdict",
+          "schema": "nimfactory.verdict-ledger/0.2",
+          "required": true
+        }
+      ],
+      "needs_specialist": false,
+      "framing_questions": [],
+      "hypothesis": "",
+      "answered_questions": []
+    }
+  ]
+}

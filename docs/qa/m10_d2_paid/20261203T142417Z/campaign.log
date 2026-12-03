@@ -1,0 +1,45 @@
+=== M10 D2 paid campaign start ===
+cli=/tmp/nimfactory-m10-d2-paid-2840/build/nimfactory_cli
+remaining_microusd=4000000
+--- TRACK A json_patch ---
+A create ec=0
+A ask ec=0
+A run ec=3
+A external_oracle ec=1
+A holdout_oracle ec=1
+A spent_delta_microusd=12177 total=12177
+--- TRACK B tooled_prep ---
+B create ec=0
+B attach ec=0
+B ask ec=0
+B publish ec=0
+B run ec=143
+B external_oracle ec=1
+B holdout_oracle ec=1
+B spent_delta_microusd=0 total=12177
+--- TRACK C tooled_specialist_if_needed ---
+C create ec=0
+C attach ec=0
+C ask ec=0
+C publish ec=0
+B run hung ~15m searching polluted coder_1 tree (factory sources); killed for relocation
+=== TRACK B mode=tooled_prep (outside git) ===
+B create ec=0
+B attach ec=0
+B ask ec=0
+B publish ec=0
+B run ec=139
+B oracle_ext=1 holdout=1
+B candidate_oracle_paths /tmp/m10_d2_paid_bank_20261203T142417Z/tracks/B/artifacts/trees/coder_1
+B store_usage {"cost": 5816, "prompt_tokens": 27940, "completion_tokens": 2705, "calls": 4}
+remaining_after_B=3988966
+=== TRACK C mode=tooled_specialist (outside git) ===
+C create ec=0
+C attach ec=0
+C ask ec=0
+C publish ec=0
+C run ec=139
+C oracle_ext=1 holdout=1
+C candidate_oracle_paths /tmp/m10_d2_paid_bank_20261203T142417Z/tracks/C/artifacts/trees/coder_1
+C store_usage {"cost": 5772, "prompt_tokens": 27090, "completion_tokens": 2843, "calls": 4}
+BC_DONE spent=16806

@@ -1,0 +1,73 @@
+{
+  "schema": "nimfactory.command-envelope/0.2",
+  "command_id": "D2-compare",
+  "kind": "compare_tracks",
+  "project_id": "m10d2_compare",
+  "payload": {
+    "cwd": "/tmp/m10_d2_paid_bank_20261203T142417Z/tracks/COMPARE/cwd",
+    "brief_id": "m10-d2-synth-jsonl",
+    "oracle_path": "/tmp/m10_d2_paid_bank_20261203T142417Z/eval/oracle_synth.py",
+    "track_observations": [
+      {
+        "track_id": "A",
+        "mode": "json_patch",
+        "oracle_pass": false,
+        "independently_verified": true,
+        "first_result_kept": true,
+        "interventions": 0,
+        "resumes": 0,
+        "lost_work_events": 0,
+        "calls": 5,
+        "prompt_tokens": 20810,
+        "completion_tokens": 1971,
+        "coder_cost_microusd": "4309",
+        "coder_accounting_kind": "estimated",
+        "specialist_calls": 0,
+        "specialist_cost_microusd": "0",
+        "specialist_accounting_kind": "reported",
+        "stop_reason": "step_ceiling_verify_failed",
+        "notes": "first_result_kept; nested under factory git; oracle_cmd initially wrong; json_patch did not deliver synth.py"
+      },
+      {
+        "track_id": "B",
+        "mode": "tooled_prep",
+        "oracle_pass": true,
+        "independently_verified": true,
+        "first_result_kept": true,
+        "interventions": 0,
+        "resumes": 0,
+        "lost_work_events": 0,
+        "calls": 4,
+        "prompt_tokens": 27940,
+        "completion_tokens": 2705,
+        "coder_cost_microusd": "5816",
+        "coder_accounting_kind": "estimated",
+        "specialist_calls": 0,
+        "specialist_cost_microusd": "0",
+        "specialist_accounting_kind": "reported",
+        "stop_reason": "oracle_pass",
+        "notes": "outside_git=1 tree=6ae794e502f65fe9 specialist_triggered=False cwd_files=[PosixPath('/tmp/m10_d2_paid_bank_20261203T142417Z/tracks/B/cwd/recipe.json'), PosixPath('/tmp/m10_d2_paid_bank_20261203T142417Z/tracks/B/cwd/AGENTS.md')]"
+      },
+      {
+        "track_id": "C",
+        "mode": "tooled_specialist",
+        "oracle_pass": true,
+        "independently_verified": true,
+        "first_result_kept": true,
+        "interventions": 0,
+        "resumes": 0,
+        "lost_work_events": 0,
+        "calls": 4,
+        "prompt_tokens": 27090,
+        "completion_tokens": 2843,
+        "coder_cost_microusd": "5772",
+        "coder_accounting_kind": "estimated",
+        "specialist_calls": 0,
+        "specialist_cost_microusd": "0",
+        "specialist_accounting_kind": "reported",
+        "stop_reason": "oracle_pass",
+        "notes": "outside_git=1 tree=6ae794e502f65fe9 specialist_triggered=False cwd_files=[PosixPath('/tmp/m10_d2_paid_bank_20261203T142417Z/tracks/C/cwd/recipe.json'), PosixPath('/tmp/m10_d2_paid_bank_20261203T142417Z/tracks/C/cwd/AGENTS.md')]"
+      }
+    ]
+  }
+}

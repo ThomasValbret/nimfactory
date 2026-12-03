@@ -1,0 +1,95 @@
+{
+  "goal": "Produire un script Python qui analyse un fichier pour en extraire le nombre de mots et de caractères.",
+  "constraints": [
+    "Aucun fichier additionnel ne doit être créé."
+  ],
+  "exclusions": [
+    "Ne pas inclure de dépendances externes."
+  ],
+  "files_likely": [
+    "synth.py"
+  ],
+  "plan_version": 2,
+  "change_notes": "Ajout d'une étape de vérification séparée après la création du fichier pour garantir que le script fonctionne comme attendu et fournit la bonne sortie.",
+  "agents_md_excerpt": "# Mission synth JSON Lines\n\n- Produire uniquement `synth.py` à la racine.\n- Ne pas inventer d'autres fichiers inutiles.\n- La vérification d'acceptance est externe (oracle hors arbre).\n",
+  "source_ids": [
+    "recipe.json",
+    "AGENTS.md"
+  ],
+  "refinement": "Prérequis implémenteur: verification failed on step step_1: oracle_synth: stdout missing expected substring: PASS; exit_code mismatch: expected 0, got 2 | oracle_synth: stdout missing expected substring: PASS; exit_code mismatch: expected 0, got 2 | verify_failed: revise postconditions or the implementation to satisfy executed checks",
+  "implementer_revise_reason": "verification failed on step step_1: oracle_synth: stdout missing expected substring: PASS; exit_code mismatch: expected 0, got 2 | oracle_synth: stdout missing expected substring: PASS; exit_code mismatch: expected 0, got 2 | verify_failed: revise postconditions or the implementation to satisfy executed checks",
+  "objective_contract": {
+    "schema": "nimfactory.objective/0.1",
+    "goal": "Créer le script synth.py en respectant les spécifications.",
+    "checks": [
+      "file_exists:synth.py",
+      "oracle_synth"
+    ],
+    "expected_files": [
+      "synth.py"
+    ],
+    "excluded_paths": [],
+    "toolchain": "python3"
+  },
+  "final_criteria": [
+    "file_exists:synth.py",
+    "oracle_synth"
+  ],
+  "step_id": "step_2",
+  "step_title": "Vérifier le fonctionnement du script",
+  "source_tree": "/tmp/nimfactory-m10-d2-paid-2840/docs/qa/m10_d2_paid/20261203T142417Z/tracks/A/artifacts/trees/step_1",
+  "postconditions": [
+    "oracle_synth",
+    "file_exists:synth.py"
+  ],
+  "stdout_constraint": "",
+  "prior_accepted_step": "step_1",
+  "prior_accepted_tree": "/tmp/nimfactory-m10-d2-paid-2840/docs/qa/m10_d2_paid/20261203T142417Z/tracks/A/artifacts/trees/step_1",
+  "task_intent": {
+    "schema": "nimfactory.task-intent/0.2",
+    "task_id": "step_2",
+    "goal": "Vérifier le fonctionnement du script",
+    "requirements": [
+      {
+        "id": "mission-objective",
+        "text": "Créer synth.py : python3 synth.py <fichier> écrit une ligne JSON {\"words\":N,\"chars\":N} (words=mots blancs, chars=len fichier). Exit 0. Rien d autre sur stdout.",
+        "required": true
+      },
+      {
+        "id": "crit-1",
+        "text": "oracle_synth",
+        "required": true
+      },
+      {
+        "id": "crit-2",
+        "text": "file_exists:synth.py",
+        "required": true
+      },
+      {
+        "id": "constraint-1",
+        "text": "Aucun fichier additionnel ne doit être créé.",
+        "required": false
+      }
+    ],
+    "expected_outputs": [
+      {
+        "path": "synth.py",
+        "channel": "workspace",
+        "description": "Target workspace file for step step_2"
+      }
+    ],
+    "acceptance_checks": [
+      "file_exists:synth.py",
+      "oracle_synth",
+      "oracle_synth",
+      "file_exists:synth.py"
+    ],
+    "source_refs": [
+      "recipe.json",
+      "AGENTS.md"
+    ],
+    "exclusions": [
+      "Ne pas inclure de dépendances externes."
+    ]
+  }
+}

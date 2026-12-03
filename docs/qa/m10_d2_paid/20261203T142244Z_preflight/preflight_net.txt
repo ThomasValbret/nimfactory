@@ -1,0 +1,28 @@
+--- ip ---
+lo               UNKNOWN        127.0.0.1/8 ::1/128 
+eth0             UP             2.24.51.42/24 2a02:4780:83:8235::1/48 fe80::74e8:d4ff:fec5:4d75/64 
+virbr0           DOWN           192.168.122.1/24 
+tailscale0       UNKNOWN        100.116.149.119/32 fd7a:115c:a1e0::cd29:9579/128 fe80::d4ef:8e90:442a:2922/64 
+br-0b7cb4376c3f  UP             172.16.9.1/24 fe80::d41a:e1ff:fe24:a51/64 
+br-797d47008f73  UP             172.16.16.1/24 fe80::1834:56ff:fe09:57c/64 
+br-595b21820b32  UP             172.16.13.1/24 fe80::f043:c0ff:fed5:107f/64 
+br-f5568ed3ce0f  UP             172.16.12.1/24 fe80::203f:10ff:fe79:3ba9/64 
+br-79f8beb28142  UP             172.16.15.1/24 fe80::bc6b:3fff:feb0:55b0/64 
+br-a87f5dd29fee  UP             172.16.11.1/24 fe80::6cfe:1ff:feaa:e5be/64 
+br-aeea402eaff0  UP             172.16.8.1/24 fe80::cc6e:9dff:fe24:f5ca/64 
+br-dd70b9a91110  UP             172.16.10.1/24 fe80::50e5:72ff:fee5:8140/64 
+--- dns openai ---
+2606:4700:7::f3 api.openai.com
+2a06:98c1:58::f3 api.openai.com
+--- dns gemini ---
+2001:4860:4845:400:: generativelanguage.googleapis.com
+2001:4860:4842:400:: generativelanguage.googleapis.com
+2001:4860:4844:400:: generativelanguage.googleapis.com
+2001:4860:4846:400:: generativelanguage.googleapis.com
+2001:4860:4843:400:: generativelanguage.googleapis.com
+2001:4860:4840:400:: generativelanguage.googleapis.com
+2001:4860:4841:400:: generativelanguage.googleapis.com
+2001:4860:4847:400:: generativelanguage.googleapis.com
+--- curl openai models ---
+curl_http=200
+models_ok count 100 sample ['gpt-5-2025-08-07', 'gpt-4o-mini-transcribe-2025-12-15', 'chat-latest', 'gpt-5.5-pro', 'gpt-realtime-translate', 'gpt-audio-2025-08-28', 'gpt-4o-mini-transcribe-2025-03-20', 'gpt-5.4-pro-2026-03-05']

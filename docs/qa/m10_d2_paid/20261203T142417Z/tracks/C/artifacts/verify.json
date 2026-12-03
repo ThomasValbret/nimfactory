@@ -1,0 +1,105 @@
+{
+  "ok": true,
+  "kind": "m10_d2_synth_jsonl",
+  "message": "check passed: file_exists:synth.py",
+  "compile_exit": -1,
+  "tree_id": "tree-sha256-e800ffded4a035443cab86c323633af2256480932559c93a5f95655addcdcb9f",
+  "check_results": [
+    {
+      "schema": "nimfactory.check-result/0.2",
+      "check_id": "file_exists:synth.py",
+      "kind": "structural",
+      "status": "executed",
+      "outcome": "pass",
+      "tree_ref": "tree-sha256-e800ffded4a035443cab86c323633af2256480932559c93a5f95655addcdcb9f",
+      "observation": "art-sha256-864c8b532bda98362e6fd8a7d356ef1ae75c4a92b2f807d11014d69ac461d748",
+      "exit_code": 0,
+      "ran_at": 1796309059250,
+      "diagnostic": ""
+    }
+  ],
+  "details": {
+    "recipe_id": "m10_d2_synth_jsonl",
+    "language": "python",
+    "criteria": [
+      "file_exists:synth.py"
+    ],
+    "examined_tree": "/tmp/m10_d2_paid_bank_20261203T142417Z/tracks/C/artifacts/coder_scratch/candidates/candidate_m10d2_C_v2_coder_1_att-1",
+    "served_tree": {
+      "root": "/tmp/m10_d2_paid_bank_20261203T142417Z/tracks/C/artifacts/coder_scratch/candidates/candidate_m10d2_C_v2_coder_1_att-1",
+      "alg": "sha256",
+      "hash": "e800ffded4a035443cab86c323633af2256480932559c93a5f95655addcdcb9f",
+      "tree_id": "tree-sha256-e800ffded4a035443cab86c323633af2256480932559c93a5f95655addcdcb9f",
+      "files": [
+        "AGENTS.md",
+        "recipe.json",
+        "synth.py"
+      ],
+      "file_count": 3,
+      "file_hashes": {
+        "AGENTS.md": "3c06eea7cf9909566a423d6ce3c9431f55d8c111be21ce782d59267e80cc211a",
+        "recipe.json": "15447829991142b9f0fb185d22c236c74bfe03e585adf99967585f8eee05fecd",
+        "synth.py": "1fca3cf5250e824f5264a59010f00ba848a20ee5ba25de485aef108f9484da2b"
+      }
+    },
+    "controls": [
+      {
+        "name": "file_exists:synth.py",
+        "ok": true,
+        "status": "passed",
+        "observations": "check passed: file_exists:synth.py",
+        "file_fingerprints": {
+          "synth.py": "1fca3cf5250e824f5264a59010f00ba848a20ee5ba25de485aef108f9484da2b"
+        },
+        "attempt": {
+          "kind": "recipe_v02",
+          "recipe_id": "m10_d2_synth_jsonl",
+          "language": "python",
+          "worktree": "/tmp/m10_d2_paid_bank_20261203T142417Z/tracks/C/artifacts/coder_scratch/candidates/candidate_m10d2_C_v2_coder_1_att-1"
+        },
+        "exit": 0,
+        "examined_tree": "/tmp/m10_d2_paid_bank_20261203T142417Z/tracks/C/artifacts/coder_scratch/candidates/candidate_m10d2_C_v2_coder_1_att-1",
+        "expected_path": "synth.py",
+        "observed_path": "synth.py"
+      }
+    ]
+  },
+  "controls": [
+    {
+      "name": "file_exists:synth.py",
+      "ok": true,
+      "status": "passed",
+      "observations": "check passed: file_exists:synth.py",
+      "file_fingerprints": {
+        "synth.py": "1fca3cf5250e824f5264a59010f00ba848a20ee5ba25de485aef108f9484da2b"
+      },
+      "attempt": {
+        "kind": "recipe_v02",
+        "recipe_id": "m10_d2_synth_jsonl",
+        "language": "python",
+        "worktree": "/tmp/m10_d2_paid_bank_20261203T142417Z/tracks/C/artifacts/coder_scratch/candidates/candidate_m10d2_C_v2_coder_1_att-1"
+      },
+      "exit": 0,
+      "examined_tree": "/tmp/m10_d2_paid_bank_20261203T142417Z/tracks/C/artifacts/coder_scratch/candidates/candidate_m10d2_C_v2_coder_1_att-1",
+      "expected_path": "synth.py",
+      "observed_path": "synth.py"
+    }
+  ],
+  "served_tree": {
+    "root": "/tmp/m10_d2_paid_bank_20261203T142417Z/tracks/C/artifacts/coder_scratch/candidates/candidate_m10d2_C_v2_coder_1_att-1",
+    "alg": "sha256",
+    "hash": "e800ffded4a035443cab86c323633af2256480932559c93a5f95655addcdcb9f",
+    "tree_id": "tree-sha256-e800ffded4a035443cab86c323633af2256480932559c93a5f95655addcdcb9f",
+    "files": [
+      "AGENTS.md",
+      "recipe.json",
+      "synth.py"
+    ],
+    "file_count": 3,
+    "file_hashes": {
+      "AGENTS.md": "3c06eea7cf9909566a423d6ce3c9431f55d8c111be21ce782d59267e80cc211a",
+      "recipe.json": "15447829991142b9f0fb185d22c236c74bfe03e585adf99967585f8eee05fecd",
+      "synth.py": "1fca3cf5250e824f5264a59010f00ba848a20ee5ba25de485aef108f9484da2b"
+    }
+  }
+}

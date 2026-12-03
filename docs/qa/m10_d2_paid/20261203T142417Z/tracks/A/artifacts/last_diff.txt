@@ -1,0 +1,6 @@
+--- a/synth.py
++++ b/synth.py
+(no line changes)
+before_hash=C63CB274 after_hash=8F8CFC5A
+source_tree=/tmp/nimfactory-m10-d2-paid-2840/docs/qa/m10_d2_paid/20261203T142417Z/tracks/A/artifacts/trees/step_1
+via_recovery=false

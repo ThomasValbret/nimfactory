@@ -1,0 +1,15 @@
+{
+  "ceiling_eur": 4.0,
+  "ceiling_microusd": "4000000",
+  "spent_microusd": "16806",
+  "spent_eur_approx": 0.016806,
+  "breakdown": {
+    "A": "4309",
+    "B_v1_polluted": 909,
+    "B_v2": "5816",
+    "C": "5772"
+  },
+  "provider": "openai",
+  "model": "gpt-4o-mini",
+  "currency_note": "1 EUR treated as 1 USD for micro-USD ledger (conservative)"
+}
