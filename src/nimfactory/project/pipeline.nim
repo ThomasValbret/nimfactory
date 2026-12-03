@@ -187,6 +187,14 @@ proc isProviderOutputTruncated*(p: ProviderCallResult): bool =
     return true
   "truncated" in p.message.toLowerAscii()
 
+## Per-process physical-send counter so command:role attempt ids stay unique
+## across retries / multi-call commands (ledger refuses settled attempt reuse).
+var gPlannedSendSeq = 0
+
+proc nextPlannedSendSeq(): int =
+  inc gPlannedSendSeq
+  gPlannedSendSeq
+
 proc callPlannedWithLedger(req: ProjectRequest; roleHint, systemPrompt, userPrompt: string): ProviderCallResult =
   var ctx = MissionContext(
     route: "api",
@@ -204,11 +212,11 @@ proc callPlannedWithLedger(req: ProjectRequest; roleHint, systemPrompt, userProm
     else: "default"
   if req.budgetLedger of FileBudgetLedger:
     ensureBudgetLeaf(FileBudgetLedger(req.budgetLedger), scope)
-  ## Stable logical attempt id: command + role + logical seq (not pure timestamp).
+  ## Linked attempt id: command + role + physical send seq (unique per POST).
   let cmdPart =
     if req.commandId.strip().len > 0: req.commandId.strip()
     else: "nocmd-" & $int64(epochTime() * 1000.0)
-  let attId = cmdPart & ":" & roleHint & ":1"
+  let attId = cmdPart & ":" & roleHint & ":" & $nextPlannedSendSeq()
   let resNode = req.budgetLedger.reserve(scope, attId, 1, "50000")
   let resId = resNode{"reservation_id"}.getStr("")
   try:
