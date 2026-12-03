@@ -130,7 +130,13 @@ proc baseProjectRequestFor(config: Config; pid: string): ProjectRequest =
   result = defaultProjectRequest()
   result.storePath = config.store
   result.projectId = effPid
-  result.cwd = config.cwd
+  ## M11 §5.1.2: each project owns a worktree workspace; never force every
+  ## project onto the shared studio --cwd (multi-project audit failure).
+  result.worktree = projectWorktreeDir(config, effPid)
+  result.cwd = result.worktree
+  if effPid == config.project and config.cwd.len > 0:
+    ## Primary project may keep --cwd as source root when explicitly supplied.
+    result.cwd = config.cwd
   result.route = config.route
   result.artifactDir = projectArtifactDir(config, effPid)
   if effPid == config.project:
@@ -302,7 +308,13 @@ proc run(config: Config) =
           let pid = if reqPid.len > 0: reqPid else: config.project
           let snapshot = readProjectView(config.store, pid)
           let srcDirs = projectSourceDirs(config, pid)
-          for step in snapshot["steps"]:
+          ## Prefer merged recipe_nodes (execution overlay) then plain steps.
+          var lookup = newJArray()
+          if snapshot{"recipe_nodes"} != nil and snapshot{"recipe_nodes"}.kind == JArray:
+            for n in snapshot["recipe_nodes"]: lookup.add(n)
+          for step in snapshot{"steps"}:
+            lookup.add(step)
+          for step in lookup:
             if step{"id"}.getStr == stepId and
                step{"accepted_tree_hash"}.getStr == treeHash:
               let source = readAcceptedSourceFromDirs(srcDirs, step)
