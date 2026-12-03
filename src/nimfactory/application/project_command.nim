@@ -20,6 +20,9 @@ const
   ConfirmResponseCommand* = "confirm_response"
   ApproveStepCommand* = "approve_step"
   RejectStepCommand* = "reject_step"
+  AttachTypedRecipeCommand* = "attach_typed_recipe"
+  ClarifyFramingCommand* = "clarify_framing"
+  PublishRevisionCommand* = "publish_revision"
 
 proc commandTransitionId*(commandId: string): string =
   "project.cmd:" & commandId
@@ -575,6 +578,22 @@ proc applyEnvelopePayload*(env: CommandEnvelope; base: ProjectRequest): ProjectR
     if p{"artifact_dir"}.getStr("").len > 0: result.artifactDir = p{"artifact_dir"}.getStr
     if p{"coder_mode"}.getStr("").len > 0: result.coderMode = p{"coder_mode"}.getStr
     elif p{"execution_mode"}.getStr("").len > 0: result.coderMode = p{"execution_mode"}.getStr
+    if p{"typed_recipe_path"}.getStr("").len > 0:
+      result.typedRecipePath = p{"typed_recipe_path"}.getStr
+    elif p{"recipe_path"}.getStr("").len > 0:
+      result.typedRecipePath = p{"recipe_path"}.getStr
+    if p.hasKey("typed_recipe") and p{"typed_recipe"}.kind == JObject:
+      result.typedRecipeJson = p{"typed_recipe"}
+    if p.hasKey("clarify_answers"):
+      result.clarifyAnswers = p{"clarify_answers"}
+    elif p.hasKey("answers"):
+      result.clarifyAnswers = p{"answers"}
+    if p.hasKey("ambiguity_signals") and p{"ambiguity_signals"}.kind == JArray:
+      result.ambiguitySignals = @[]
+      for s in p{"ambiguity_signals"}:
+        result.ambiguitySignals.add(s.getStr)
+    if p{"force_publish"}.getBool(false):
+      result.forcePublish = true
     if p{"pause_after_step"}.getBool(false):
       result.pauseAfterStep = true
       if result.maxSteps == 0: result.maxSteps = 1
@@ -702,6 +721,12 @@ proc executeCommandWork*(store: RunStore; env: CommandEnvelope;
     result = projectAsk(store, work)
     result.command = env.kind
     let receipt = buildGenericReceipt(env.kind, work, result, false)
+    if result.report != nil and result.report.kind == JObject:
+      for k in ["typed_recipe", "recipe_id", "fingerprint", "qualify_status",
+                "framing_questions", "retained_hypothesis", "stop_reason",
+                "artifacts"]:
+        if result.report.hasKey(k) and not receipt.hasKey(k):
+          receipt[k] = result.report[k]
     if result.ok:
       receipt["preview"] = %*{
         "plan_version": result.doc.currentPlanVersion,
@@ -776,6 +801,30 @@ proc executeCommandWork*(store: RunStore; env: CommandEnvelope;
     result = projectRejectStep(store, work)
     result.command = env.kind
     result.report = buildGenericReceipt(env.kind, work, result, false)
+  of AttachTypedRecipeCommand:
+    result = projectAttachTypedRecipe(store, work)
+    result.command = env.kind
+    let receipt = buildGenericReceipt(env.kind, work, result, false)
+    if result.report != nil and result.report.kind == JObject:
+      for k, v in result.report.pairs:
+        if not receipt.hasKey(k): receipt[k] = v
+    result.report = receipt
+  of ClarifyFramingCommand:
+    result = projectClarifyFraming(store, work)
+    result.command = env.kind
+    let receipt = buildGenericReceipt(env.kind, work, result, false)
+    if result.report != nil and result.report.kind == JObject:
+      for k, v in result.report.pairs:
+        if not receipt.hasKey(k): receipt[k] = v
+    result.report = receipt
+  of PublishRevisionCommand:
+    result = projectPublishRevision(store, work)
+    result.command = env.kind
+    let receipt = buildGenericReceipt(env.kind, work, result, false)
+    if result.report != nil and result.report.kind == JObject:
+      for k, v in result.report.pairs:
+        if not receipt.hasKey(k): receipt[k] = v
+    result.report = receipt
   else:
     result.ok = false
     result.command = env.kind

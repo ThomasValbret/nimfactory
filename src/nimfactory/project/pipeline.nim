@@ -14,6 +14,9 @@ import ./supervisor
 import ./step_sizing
 import ./delivery
 import ./coder_step
+import ./typed_recipe_compile
+import ./typed_recipe_attach
+import ./typed_recipe_workflow
 export extractQuotedExactStdout, extractToolScriptHint
 export SupervisorVerdict, SupervisorKind, ReflectionTaxonomy,
        superviseAfterStep, superviseBeforeFailure, superviseBeforeClosure,
@@ -23,6 +26,7 @@ export SupervisorVerdict, SupervisorKind, ReflectionTaxonomy,
 export step_sizing
 export delivery
 export coder_step.stepWantsTooledCoder, coder_step.collectScopeFiles
+export typed_recipe_compile, typed_recipe_attach, typed_recipe_workflow
 
 type
   ProjectCommand* = enum
@@ -71,6 +75,11 @@ type
     tooledAgentRun*: TooledAgentRunner ## adapter-injected work-tool bind + agent run
     specialistRun*: SpecialistDiagnoseRunner ## Lot 3 RO specialist (adapter-injected)
     coderMode*: string              ## "" | json_patch | tooled — Qual A/B switch
+    typedRecipePath*: string        ## M10 Lot C: optional path to typed recipe JSON
+    typedRecipeJson*: JsonNode      ## M10 Lot C: optional inline typed recipe
+    clarifyAnswers*: JsonNode       ## M10 Lot C: framing answers (array or object)
+    ambiguitySignals*: seq[string]  ## M10 Lot C: build/test ambiguity hints for specialist
+    forcePublish*: bool             ## when true, publish even if already published
 
   ProjectReport* = object
     ok*: bool
@@ -1669,6 +1678,358 @@ proc createProject*(store: RunStore; req: ProjectRequest): ProjectReport =
   result.report["provider_calls_this_command"] = %0
   result.report["api_calls_this_command"] = %0
 
+proc loadRecipeFromRequest(req: ProjectRequest): tuple[ok: bool; recipe: TypedRecipe; error: string] =
+  result.ok = false
+  if not req.typedRecipeJson.isNil and req.typedRecipeJson.kind == JObject:
+    try:
+      result.recipe = typedRecipeFromJson(req.typedRecipeJson)
+      validateTypedRecipe(result.recipe)
+      result.ok = true
+    except CatchableError as e:
+      result.error = e.msg
+    return
+  let path = req.typedRecipePath.strip()
+  if path.len == 0:
+    result.error = "typed recipe required (typed_recipe_path or typed_recipe)"
+    return
+  if not fileExists(path):
+    result.error = "typed recipe file not found: " & path
+    return
+  try:
+    result.recipe = loadTypedRecipeFile(path)
+    result.ok = true
+  except CatchableError as e:
+    result.error = e.msg
+
+proc projectAttachTypedRecipe*(store: RunStore; req: ProjectRequest): ProjectReport =
+  ## Attach + qualify typed recipe on the public path. Zero provider spend.
+  result.command = "attach_typed_recipe"
+  result.projectId = req.projectId
+  result.providerCallsThisCommand = 0
+  result.apiCallsThisCommand = 0
+  if store.isNil or req.projectId.strip().len == 0:
+    result.ok = false
+    result.verdict = "invalid"
+    result.message = "attach_typed_recipe requires --store and --project-id"
+    return
+  let loaded = loadProject(store, req.projectId)
+  if not loaded.ok:
+    result.ok = false
+    result.verdict = "missing"
+    result.message = loaded.err
+    return
+  var doc = loaded.doc
+  if doc.aborted:
+    result.ok = false
+    result.verdict = "aborted"
+    result.message = "project is aborted: " & doc.abortReason
+    result.doc = doc
+    return
+  let got = loadRecipeFromRequest(req)
+  if not got.ok:
+    result.ok = false
+    result.verdict = "invalid_recipe"
+    result.message = got.error
+    result.doc = doc
+    result.report = reportBase("attach_typed_recipe", doc)
+    result.report["provider_calls_this_command"] = %0
+    return
+  let cycle = detectCycle(buildTopology(got.recipe))
+  if not cycle.ok:
+    result.ok = false
+    result.verdict = "illegal_graph"
+    result.message = cycle.error
+    result.doc = doc
+    result.report = reportBase("attach_typed_recipe", doc)
+    result.report["stop_reason"] = %cycle.error
+    result.report["provider_calls_this_command"] = %0
+    emitProjectEvent(store, doc.projectId, "typed_recipe.rejected", %*{
+      "reason": cycle.error, "recipe_id": got.recipe.recipeId
+    })
+    return
+  let ttlMs = defaultStepLeaseTtlMs()
+  let key = controlActivationKey(req.projectId, "attach_typed_recipe")
+  let acq = store.acquire(key, ttlMs, makeLeaseOwner("attach_typed_recipe"))
+  if acq.kind == aqBusy:
+    result.ok = false
+    result.verdict = "already_running"
+    result.message = "attach_typed_recipe busy owner=" & acq.lease.owner
+    return
+  var held = true
+  var outcome = aoReleased
+  defer:
+    if held:
+      try: store.release(key, acq.lease, outcome)
+      except CatchableError: discard
+  let q = attachQualifiedRecipe(doc, got.recipe)
+  if q.status == qsBlockedFraming:
+    doc.nextAction = "clarify_framing"
+  elif q.status == qsReady:
+    doc.nextAction = "publish_revision"
+  let expVer = if req.expectPlanVersion: req.expectedPlanVersion else: -1
+  try:
+    commitProjectDoc(store, doc, key, acq.lease, expectedPlanVersion = expVer,
+      eventKind = "typed_recipe.attached", eventPayload = %*{
+        "recipe_id": got.recipe.recipeId,
+        "recipe_version": got.recipe.version,
+        "qualify_status": $q.status,
+        "framing_questions": q.framingQuestions,
+        "retained_hypothesis": q.retainedHypothesis,
+        "fingerprint": q.fingerprint,
+        "command_id": req.commandId
+      })
+    outcome = aoSucceeded
+  except FactoryError as e:
+    outcome = aoFailed
+    result.ok = false
+    result.verdict = if e.code == fecPlanVersionConflict: "stale_plan_version" else: "lease_conflict"
+    result.message = e.msg
+    result.doc = doc
+    return
+  result.doc = doc
+  result.ok = q.status in {qsReady, qsBlockedFraming}
+  result.verdict = $q.status
+  result.message =
+    if q.status == qsBlockedFraming: "framing questions open"
+    elif q.status == qsReady: "typed recipe attached and ready"
+    else: q.stopReason
+  result.report = reportBase("attach_typed_recipe", doc)
+  result.report["qualify_status"] = %($q.status)
+  result.report["framing_questions"] = %q.framingQuestions
+  result.report["retained_hypothesis"] = %q.retainedHypothesis
+  result.report["recipe_id"] = %got.recipe.recipeId
+  result.report["recipe_version"] = %got.recipe.version
+  result.report["fingerprint"] = %q.fingerprint
+  result.report["topology"] = %q.topology.mapIt(%*{
+    "id": it.id, "kind": it.kind, "depends_on": it.dependsOn
+  })
+  result.report["provider_calls_this_command"] = %0
+  result.report["api_calls_this_command"] = %0
+
+proc projectClarifyFraming*(store: RunStore; req: ProjectRequest): ProjectReport =
+  ## Answer blocking framing questions; same mission; bump recipe version; zero spend.
+  result.command = "clarify_framing"
+  result.projectId = req.projectId
+  result.providerCallsThisCommand = 0
+  result.apiCallsThisCommand = 0
+  if store.isNil:
+    result.ok = false
+    result.verdict = "invalid"
+    result.message = "clarify_framing requires --store"
+    return
+  let loaded = loadProject(store, req.projectId)
+  if not loaded.ok:
+    result.ok = false
+    result.verdict = "missing"
+    result.message = loaded.err
+    return
+  var doc = loaded.doc
+  if doc.typedRecipe.isNil or doc.typedRecipe.kind != JObject:
+    result.ok = false
+    result.verdict = "invalid"
+    result.message = "no typed_recipe attached"
+    result.doc = doc
+    return
+  let answers = parseClarifyAnswers(req.clarifyAnswers)
+  if answers.len == 0:
+    result.ok = false
+    result.verdict = "invalid"
+    result.message = "clarify_framing requires answers"
+    result.doc = doc
+    return
+  let ttlMs = defaultStepLeaseTtlMs()
+  let key = controlActivationKey(req.projectId, "clarify_framing")
+  let acq = store.acquire(key, ttlMs, makeLeaseOwner("clarify_framing"))
+  if acq.kind == aqBusy:
+    result.ok = false
+    result.verdict = "already_running"
+    result.message = "clarify_framing busy"
+    return
+  var held = true
+  var outcome = aoReleased
+  defer:
+    if held:
+      try: store.release(key, acq.lease, outcome)
+      except CatchableError: discard
+  let beforeVer = doc.currentPlanVersion
+  let q = clarifyAndReattach(doc, answers, notes = req.refinement)
+  ## Instruction/mandate change invalidates prior decisions via preserve fingerprints.
+  var qMut = q
+  let invalidated = invalidateDownstream(qMut, @[])
+  ## When answers change hypothesis/framing, preserveValidResults already invalidated.
+  doc.qualifiedExecution = qualifiedExecutionToJson(qMut)
+  if qMut.status == qsReady:
+    doc.nextAction = "publish_revision"
+    doc.blockedReason = ""
+  elif qMut.status == qsBlockedFraming:
+    doc.nextAction = "clarify_framing"
+  let expVer = if req.expectPlanVersion: req.expectedPlanVersion else: -1
+  try:
+    commitProjectDoc(store, doc, key, acq.lease, expectedPlanVersion = expVer,
+      eventKind = "typed_recipe.clarified", eventPayload = %*{
+        "from_plan_version": beforeVer,
+        "plan_version": doc.currentPlanVersion,
+        "recipe_version": qMut.recipeVersion,
+        "qualify_status": $qMut.status,
+        "answers": req.clarifyAnswers,
+        "invalidated_nodes": invalidated,
+        "command_id": req.commandId
+      })
+    outcome = aoSucceeded
+  except FactoryError as e:
+    outcome = aoFailed
+    result.ok = false
+    result.verdict = if e.code == fecPlanVersionConflict: "stale_plan_version" else: "lease_conflict"
+    result.message = e.msg
+    result.doc = doc
+    return
+  result.doc = doc
+  result.ok = qMut.status == qsReady
+  result.verdict = $qMut.status
+  result.message =
+    if qMut.status == qsReady: "framing clarified; ready to publish"
+    else: "framing still blocked"
+  result.report = reportBase("clarify_framing", doc)
+  result.report["qualify_status"] = %($qMut.status)
+  result.report["recipe_version"] = %qMut.recipeVersion
+  result.report["plan_version"] = %doc.currentPlanVersion
+  result.report["framing_questions"] = %qMut.framingQuestions
+  result.report["retained_hypothesis"] = %qMut.retainedHypothesis
+  result.report["provider_calls_this_command"] = %0
+  result.report["api_calls_this_command"] = %0
+
+proc projectPublishRevision*(store: RunStore; req: ProjectRequest): ProjectReport =
+  ## Publish qualified typed recipe as plan revision with real depends_on (provenance).
+  result.command = "publish_revision"
+  result.projectId = req.projectId
+  result.providerCallsThisCommand = 0
+  result.apiCallsThisCommand = 0
+  if store.isNil:
+    result.ok = false
+    result.verdict = "invalid"
+    result.message = "publish_revision requires --store"
+    return
+  let loaded = loadProject(store, req.projectId)
+  if not loaded.ok:
+    result.ok = false
+    result.verdict = "missing"
+    result.message = loaded.err
+    return
+  var doc = loaded.doc
+  if doc.typedRecipe.isNil or doc.qualifiedExecution.isNil:
+    result.ok = false
+    result.verdict = "invalid"
+    result.message = "attach and qualify a typed recipe before publish_revision"
+    result.doc = doc
+    return
+  var recipe = typedRecipeFromJson(doc.typedRecipe)
+  var q = qualifiedExecutionFromJson(doc.qualifiedExecution)
+  if q.status == qsBlockedFraming:
+    result.ok = false
+    result.verdict = "blocked_framing"
+    result.message = "cannot publish while framing questions are open"
+    result.doc = doc
+    result.report = reportBase("publish_revision", doc)
+    result.report["framing_questions"] = %q.framingQuestions
+    return
+  if q.status != qsReady:
+    result.ok = false
+    result.verdict = $q.status
+    result.message = q.stopReason
+    result.doc = doc
+    return
+  let cycle = detectCycle(q.topology)
+  if not cycle.ok:
+    result.ok = false
+    result.verdict = "illegal_graph"
+    result.message = cycle.error
+    result.doc = doc
+    return
+  let ttlMs = defaultStepLeaseTtlMs()
+  let key = controlActivationKey(req.projectId, "publish_revision")
+  let acq = store.acquire(key, ttlMs, makeLeaseOwner("publish_revision"))
+  if acq.kind == aqBusy:
+    result.ok = false
+    result.verdict = "already_running"
+    result.message = "publish_revision busy"
+    return
+  var held = true
+  var outcome = aoReleased
+  defer:
+    if held:
+      try: store.release(key, acq.lease, outcome)
+      except CatchableError: discard
+  let fromVersion = doc.currentPlanVersion
+  let nextVersion = doc.currentPlanVersion + 1
+  let mat = materializePlanFromRecipe(recipe, q, doc.projectId, doc.cwd, nextVersion)
+  if not mat.ok:
+    result.ok = false
+    result.verdict = "invalid"
+    result.message = mat.error
+    result.doc = doc
+    return
+  doc.currentPlanVersion = nextVersion
+  doc.steps = mat.steps
+  doc.planVersions.add(mat.planVersion)
+  if doc.mandates.isNil: doc.mandates = newJObject()
+  doc.mandates[mat.mandateKey] = mat.mandate
+  doc.lastVerdict = "plan_v" & $nextVersion
+  doc.nextAction = "revise_or_step"
+  doc.blockedReason = ""
+  doc.qualifiedExecution = qualifiedExecutionToJson(q)
+  let expVer = if req.expectPlanVersion: req.expectedPlanVersion else: -1
+  try:
+    commitProjectDoc(store, doc, key, acq.lease, expectedPlanVersion = expVer,
+      eventKind = "typed_recipe.published", eventPayload = %*{
+        "from_plan_version": fromVersion,
+        "plan_version": nextVersion,
+        "recipe_id": recipe.recipeId,
+        "recipe_version": recipe.version,
+        "fingerprint": q.fingerprint,
+        "steps": mat.steps.len,
+        "topology_order": mat.topologyOrder,
+        "provenance": "typed_recipe",
+        "command_id": req.commandId
+      })
+    outcome = aoSucceeded
+  except FactoryError as e:
+    outcome = aoFailed
+    result.ok = false
+    result.verdict = if e.code == fecPlanVersionConflict: "stale_plan_version" else: "lease_conflict"
+    result.message = e.msg
+    result.doc = doc
+    return
+  let planPath = writeArtifact(req.artifactDir, "plan_v" & $nextVersion & ".json",
+                               pretty(mat.planVersion.raw))
+  let manPath = writeArtifact(req.artifactDir, "mandate_typed_v" & $nextVersion & ".json",
+                              pretty(mat.mandate))
+  result.doc = doc
+  result.ok = true
+  result.verdict = "revision_published"
+  result.message = "typed recipe published as plan v" & $nextVersion
+  result.mandatePath = manPath
+  result.report = reportBase("publish_revision", doc)
+  result.report["from_plan_version"] = %fromVersion
+  result.report["current_plan_version"] = %nextVersion
+  result.report["recipe_id"] = %recipe.recipeId
+  result.report["recipe_version"] = %recipe.version
+  result.report["fingerprint"] = %q.fingerprint
+  result.report["steps"] = %mat.steps.mapIt(%*{
+    "id": it.id, "title": it.title, "depends_on": it.dependsOn,
+    "role": it.assignedRole, "criteria": it.criteria
+  })
+  result.report["artifacts"] = %*{"plan": planPath, "mandate": manPath}
+  result.report["provider_calls_this_command"] = %0
+  result.report["api_calls_this_command"] = %0
+  result.report["plan_delta"] = %*{
+    "added": mat.steps.mapIt(%*{"id": it.id, "title": it.title}),
+    "removed": newJArray(),
+    "kept": newJArray(),
+    "accepted_steps_dropped": newJArray(),
+    "from_plan_version": fromVersion,
+    "to_plan_version": nextVersion
+  }
+
 proc projectPause*(store: RunStore; req: ProjectRequest): ProjectReport =
   result.command = "pause"
   result.projectId = req.projectId
@@ -2364,6 +2725,146 @@ proc projectAsk*(store: RunStore; req: ProjectRequest): ProjectReport =
       d
     else:
       newProjectDoc(req.projectId, cwd, effectiveObj)
+
+  ## M10 Lot C: optional typed recipe → compile/validate before any planner spend.
+  let recipeImposed =
+    req.typedRecipePath.strip().len > 0 or
+    (not req.typedRecipeJson.isNil and req.typedRecipeJson.kind == JObject) or
+    (not doc.typedRecipe.isNil and doc.typedRecipe.kind == JObject)
+  if recipeImposed:
+    var recipe: TypedRecipe
+    if req.typedRecipePath.strip().len > 0 or
+       (not req.typedRecipeJson.isNil and req.typedRecipeJson.kind == JObject):
+      let got = loadRecipeFromRequest(req)
+      if not got.ok:
+        askHeld = false
+        result.ok = false
+        result.verdict = "invalid_recipe"
+        result.message = got.error
+        result.doc = doc
+        result.providerCallsThisCommand = 0
+        result.apiCallsThisCommand = 0
+        result.report = reportBase("ask", doc)
+        result.report["provider_calls_this_command"] = %0
+        return
+      recipe = got.recipe
+    else:
+      recipe = typedRecipeFromJson(doc.typedRecipe)
+    let cycle = detectCycle(buildTopology(recipe))
+    if not cycle.ok:
+      askHeld = false
+      result.ok = false
+      result.verdict = "illegal_graph"
+      result.message = cycle.error
+      result.doc = doc
+      result.providerCallsThisCommand = 0
+      result.apiCallsThisCommand = 0
+      emitProjectEvent(store, doc.projectId, "typed_recipe.rejected", %*{
+        "reason": cycle.error, "phase": "ask_plan"
+      })
+      result.report = reportBase("ask", doc)
+      result.report["stop_reason"] = %cycle.error
+      result.report["provider_calls_this_command"] = %0
+      return
+    var q = attachQualifiedRecipe(doc, recipe)
+    if q.status == qsBlockedFraming:
+      askHeld = true
+      let askExpVer = if req.expectPlanVersion: req.expectedPlanVersion else: -1
+      try:
+        commitProjectDoc(store, doc, askKey, askAcq.lease, expectedPlanVersion = askExpVer,
+          eventKind = "typed_recipe.attached", eventPayload = %*{
+            "qualify_status": $q.status,
+            "framing_questions": q.framingQuestions,
+            "phase": "ask_plan_blocked"
+          })
+        askOutcome = aoSucceeded
+      except FactoryError as e:
+        result.ok = false
+        result.verdict = "stale_plan_version"
+        result.message = e.msg
+        result.doc = doc
+        return
+      result.doc = doc
+      result.ok = false
+      result.verdict = "blocked_framing"
+      result.message = "framing questions open; no planner spend"
+      result.providerCallsThisCommand = 0
+      result.apiCallsThisCommand = 0
+      result.report = reportBase("ask", doc)
+      result.report["qualify_status"] = %($q.status)
+      result.report["framing_questions"] = %q.framingQuestions
+      result.report["retained_hypothesis"] = %q.retainedHypothesis
+      result.report["provider_calls_this_command"] = %0
+      result.report["api_calls_this_command"] = %0
+      return
+    if q.status != qsReady:
+      askHeld = false
+      result.ok = false
+      result.verdict = $q.status
+      result.message = q.stopReason
+      result.doc = doc
+      result.providerCallsThisCommand = 0
+      result.apiCallsThisCommand = 0
+      result.report = reportBase("ask", doc)
+      result.report["provider_calls_this_command"] = %0
+      return
+    ## Ready: publish revision without LLM planner (deterministic materialize).
+    let nextVersion = max(1, doc.currentPlanVersion + 1)
+    let mat = materializePlanFromRecipe(recipe, q, doc.projectId, cwd, nextVersion)
+    if not mat.ok:
+      askHeld = false
+      result.ok = false
+      result.verdict = "invalid"
+      result.message = mat.error
+      result.doc = doc
+      return
+    doc.cwd = cwd
+    doc.objective = effectiveObj
+    doc.currentPlanVersion = nextVersion
+    doc.steps = mat.steps
+    doc.planVersions = @[mat.planVersion]
+    if doc.mandates.isNil: doc.mandates = newJObject()
+    doc.mandates[mat.mandateKey] = mat.mandate
+    doc.lastVerdict = "plan_v" & $nextVersion
+    doc.nextAction = "revise_or_step"
+    let askExpVer2 = if req.expectPlanVersion: req.expectedPlanVersion else: -1
+    try:
+      commitProjectDoc(store, doc, askKey, askAcq.lease, expectedPlanVersion = askExpVer2,
+        eventKind = "typed_recipe.published", eventPayload = %*{
+          "plan_version": nextVersion,
+          "recipe_id": recipe.recipeId,
+          "recipe_version": recipe.version,
+          "fingerprint": q.fingerprint,
+          "via": "ask_plan",
+          "provider_spend": false
+        })
+      askOutcome = aoSucceeded
+    except FactoryError as e:
+      result.ok = false
+      result.verdict = "stale_plan_version"
+      result.message = e.msg
+      result.doc = doc
+      return
+    let planPath = writeArtifact(req.artifactDir, "plan_v" & $nextVersion & ".json",
+                                 pretty(mat.planVersion.raw))
+    let manPath = writeArtifact(req.artifactDir, "mandate_typed_v" & $nextVersion & ".json",
+                                pretty(mat.mandate))
+    result.doc = doc
+    result.ok = true
+    result.verdict = "plan_ready"
+    result.message = "typed recipe plan v" & $nextVersion & " (no planner spend)"
+    result.mandatePath = manPath
+    result.providerCallsThisCommand = 0
+    result.apiCallsThisCommand = 0
+    result.report = reportBase("ask", doc)
+    result.report["artifacts"] = %*{"plan": planPath, "mandate": manPath}
+    result.report["typed_recipe"] = %true
+    result.report["recipe_id"] = %recipe.recipeId
+    result.report["fingerprint"] = %q.fingerprint
+    result.report["provider_calls_this_command"] = %0
+    result.report["api_calls_this_command"] = %0
+    return
+
   let ctx = buildAskContext(cwd, effectiveObj)
   if not ctx.ok:
     result.ok = false
@@ -3326,6 +3827,122 @@ proc projectStep*(store: RunStore; req: ProjectRequest): ProjectReport =
       "mandate_key": step.mandateKey,
       "path": manPath
     })
+
+    ## M10 Lot C: typed-recipe prep = deterministic (manifests, AGENTS.md); no LLM.
+    if not doc.typedRecipe.isNil and doc.typedRecipe.kind == JObject:
+      let recipe = typedRecipeFromJson(doc.typedRecipe)
+      let found = findRecipeNode(recipe, step.id)
+      if found.found and found.node.kind == tnkPrep:
+        var q =
+          if doc.qualifiedExecution.isNil: QualifiedExecution()
+          else: qualifiedExecutionFromJson(doc.qualifiedExecution)
+        let pack = buildDeterministicPrepPack(sourceRoot, found.node, recipe)
+        markPrepObservation(q, found.node, recipe, pack)
+        mandate = nestAgentsMdInMandate(mandate, pack.agentsMdExcerpt)
+        doc.mandates[step.mandateKey] = mandate
+        doc.qualifiedExecution = qualifiedExecutionToJson(q)
+        let slimEvidence = %*{
+          "kind": "prep_pack",
+          "ok": pack.ok,
+          "base_fingerprint": pack.baseFingerprint,
+          "agents_md_present": pack.agentsMdPresent,
+          "agents_md_bytes": pack.agentsMdBytes,
+          "manifest_paths": pack.manifestPaths,
+          "deterministic": true
+        }
+        for i, s in doc.steps.mpairs:
+          if s.id == step.id:
+            if pack.ok:
+              doc.steps[i].status = ssDone
+              doc.steps[i].result = %*{
+                "typed_kind": "prep",
+                "deterministic": true,
+                "evidence": slimEvidence,
+                "base_fingerprint": pack.baseFingerprint,
+                "agents_md_present": pack.agentsMdPresent
+              }
+            else:
+              doc.steps[i].status = ssBlocked
+              doc.steps[i].result = %*{"error": pack.error, "typed_kind": "prep"}
+        if pack.ok:
+          doc.lastVerdict = "prep_done"
+          doc.nextAction = "revise_or_step"
+          doc.blockedReason = ""
+        else:
+          doc.lastVerdict = "prep_failed"
+          doc.nextAction = "revise"
+          doc.blockedReason = pack.error
+        commitProjectDoc(store, doc, stepKey, acq.lease, doc.currentPlanVersion,
+          eventKind = "typed_recipe.prep", eventPayload = %*{
+            "step_id": step.id,
+            "ok": pack.ok,
+            "base_fingerprint": pack.baseFingerprint,
+            "agents_md_present": pack.agentsMdPresent,
+            "manifest_paths": pack.manifestPaths
+          })
+        leaseOutcome = if pack.ok: aoSucceeded else: aoFailed
+        result.doc = doc
+        result.ok = pack.ok
+        result.verdict = if pack.ok: "prep_done" else: "prep_failed"
+        result.message = if pack.ok: "deterministic prep complete" else: pack.error
+        result.providerCallsThisCommand = 0
+        result.apiCallsThisCommand = 0
+        ## Minimal report (no reportBase aliasing of doc JsonNode seqs into finishCommand copy).
+        result.report = %*{
+          "command": "project",
+          "sub": "step",
+          "project_id": doc.projectId,
+          "ok": pack.ok,
+          "verdict": result.verdict,
+          "message": result.message,
+          "typed_kind": "prep",
+          "deterministic": true,
+          "evidence": slimEvidence,
+          "current_plan_version": doc.currentPlanVersion,
+          "next_action": doc.nextAction,
+          "last_verdict": doc.lastVerdict,
+          "provider_calls_this_command": 0,
+          "api_calls_this_command": 0,
+          "steps": doc.steps.mapIt(%*{
+            "id": it.id, "title": it.title, "status": $it.status,
+            "depends_on": it.dependsOn, "role": it.assignedRole
+          })
+        }
+        return
+      ## Ambiguous build/test → RO specialist before coder (observation influences prep).
+      if found.found and found.node.kind == tnkCoder and
+         ambiguityNeedsSpecialist(found.node, req.ambiguitySignals) and
+         not req.specialistRun.isNil:
+        let spec = req.specialistRun(SpecialistDiagnoseRequest(
+          question: req.ambiguitySignals.join(" | "),
+          contextPack: "AGENTS.md nested; prep evidence before coder",
+          allowedTools: specialistToolAllowlist(),
+          budgetMicroUsd: found.node.limits.budgetMicroUsd,
+          parentMandateGoal: found.node.mandate.goal,
+          candidateRoot: sourceRoot
+        ))
+        applySpecialistObservation(doc, step.id, %*{
+          "ok": spec.ok,
+          "status": spec.status,
+          "tool_calls": spec.toolCalls,
+          "evidence": spec.evidence,
+          "cost_microusd": spec.costMicroUsd,
+          "stop_reason": spec.stopReason,
+          "diff": ""
+        })
+        ## Specialist observation feeds mandate before coder (no write tools).
+        mandate["specialist_observation"] = %*{
+          "ok": spec.ok,
+          "stop_reason": spec.stopReason,
+          "evidence": spec.evidence,
+          "influences_prep": true
+        }
+        emitProjectEvent(store, doc.projectId, "typed_recipe.specialist", %*{
+          "step_id": step.id,
+          "ok": spec.ok,
+          "cost_microusd": spec.costMicroUsd,
+          "write_tools": false
+        })
 
     # Context from the accepted tree (or original cwd), not a stale pristine copy.
     let stdoutConstraint = mandate{"stdout_constraint"}.getStr

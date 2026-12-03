@@ -316,6 +316,9 @@ proc statusStrip(): string =
     html(currentProjectId()) & "</span><p class='mandate'>" &
     html(wf{"objective"}.getStr(model{"objective"}.getStr)) & "</p></div><div class='controls'>")
   if hasCmd("run"): result.add(button("run", "Exécuter", "primary", disabled = busy))
+  if hasCmd("publish_revision"): result.add(button("publish_revision", "Publier révision", "primary", disabled = busy))
+  if hasCmd("clarify_framing"): result.add(button("clarify_framing", "Répondre cadrage", "ghost", disabled = busy))
+  if hasCmd("attach_typed_recipe"): result.add(button("attach_typed_recipe", "Attacher recette", "ghost", disabled = busy))
   if hasCmd("pause_after_step"): result.add(button("pause_after_step", "Pause après étape", "ghost", disabled = busy))
   if hasCmd("pause"): result.add(button("pause", "Pause", "ghost", disabled = busy))
   if hasCmd("resume"): result.add(button("resume", "Reprendre", "ghost", disabled = busy))
@@ -865,6 +868,23 @@ proc handleAction(target: Element) =
   of "pause": postCommand("pause")
   of "resume": postCommand("resume", %*{"execute": true})
   of "abort": postCommand("abort", %*{"reason": "Opérateur Studio"})
+  of "publish_revision": postCommand("publish_revision")
+  of "attach_typed_recipe":
+    captureDraft()
+    ## Path provided via refine draft when attaching from Studio (explicit payload).
+    postCommand("attach_typed_recipe", %*{
+      "typed_recipe_path": refinementDraft.strip()
+    })
+  of "clarify_framing":
+    captureDraft()
+    var answers = newJArray()
+    let fq = model{"framing_questions"}.getElems
+    if fq.len > 0:
+      answers.add(%*{
+        "question": fq[0].getStr,
+        "answer": (if refinementDraft.strip().len > 0: refinementDraft.strip() else: "accepté")
+      })
+    postCommand("clarify_framing", %*{"clarify_answers": answers})
   of "ask":
     captureDraft()
     postCommand("ask_plan", %*{"objective": objectiveDraft})

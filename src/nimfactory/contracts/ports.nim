@@ -26,7 +26,10 @@ const
     "reassign_step",
     "confirm_response",
     "approve_step",
-    "reject_step"
+    "reject_step",
+    "attach_typed_recipe",
+    "clarify_framing",
+    "publish_revision"
   ]
 
 type
