@@ -1,0 +1,1 @@
+{"kind":"structural","check_id":"non_comment_code:synth.py","tree_id":"tree-sha256-794b93e8970c4acc60d950b849a2d36160de2790ce761260fd6d137ed13dbc57","structural_rule":"non_comment_code:synth.py","rule_detail":{"rule":"non_comment_code:synth.py","path":"synth.py","code_chars":381},"expect_failures":[]}

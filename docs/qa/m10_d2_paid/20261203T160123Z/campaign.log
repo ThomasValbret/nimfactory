@@ -1,0 +1,33 @@
+=== M10 D2 gpt-4.1 campaign start ===
+cli=/tmp/nimfactory-m10-d2-postnil-a4a1/build/nimfactory_cli model=gpt-4.1 sha=680ae378b7cd2ea848598b11cf0bfc384fbcb041
+prior_spent=193964 remaining=3806036
+=== TRACK A mode=json_patch model=gpt-4.1 remaining=3806036 ===
+A create ec=0
+A ask ec=0
+A run ec=3
+A oracle_ext=1 holdout=1
+A candidate_oracle_paths /tmp/m10_d2_postnil_bank_20261203T160123Z/tracks/A/artifacts/trees/s1
+A store_usage {"cost": 84322, "prompt_tokens": 26177, "completion_tokens": 4188, "calls": 5}
+A spent_delta_microusd=84322 total=278286
+=== TRACK B mode=tooled_prep model=gpt-4.1 remaining=3721714 ===
+B create ec=0
+B attach ec=0
+B ask ec=0
+B publish ec=0
+B run ec=3
+B oracle_ext=1 holdout=1
+B candidate_oracle_paths /tmp/m10_d2_postnil_bank_20261203T160123Z/tracks/B/artifacts/trees/coder_1
+B store_usage {"cost": 55068, "prompt_tokens": 19202, "completion_tokens": 2395, "calls": 5}
+B spent_delta_microusd=55068 total=333354
+=== TRACK C mode=tooled_specialist model=gpt-4.1 remaining=3666646 ===
+C create ec=0
+C attach ec=0
+C ask ec=0
+C publish ec=0
+C run ec=3
+C oracle_ext=1 holdout=1
+C candidate_oracle_paths /tmp/m10_d2_postnil_bank_20261203T160123Z/tracks/C/artifacts/trees/coder_1
+C store_usage {"cost": 50132, "prompt_tokens": 17242, "completion_tokens": 2268, "calls": 5}
+C spent_delta_microusd=50132 total=383486
+STOP_REASON=completed_three_tracks spent=383486
+=== campaign done ===

@@ -1,0 +1,18 @@
+{
+  "ceiling_eur": 4.0,
+  "ceiling_microusd": "4000000",
+  "prior_spent_microusd": "193964",
+  "prior_spent_eur_approx": 0.193964,
+  "spent_microusd": "383486",
+  "spent_eur_approx": 0.383486,
+  "spent_this_campaign_microusd": "189522",
+  "spent_this_campaign_eur_approx": 0.189522,
+  "currency_note": "micro-USD ledger units; EUR approx = micro/1e6",
+  "model": "gpt-4.1",
+  "sha": "680ae378b7cd2ea848598b11cf0bfc384fbcb041",
+  "fix_sha": "680ae378b7cd2ea848598b11cf0bfc384fbcb041",
+  "freeze_before_spend": false,
+  "ref_stamp": "20261203T142417Z",
+  "prior_stamp": "20261203T154028Z",
+  "spend_started_at": "2026-12-03T16:02:39+00:00"
+}

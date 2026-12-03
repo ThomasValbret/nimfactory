@@ -1,0 +1,89 @@
+{
+  "summary": "Révision du plan pour corriger la gestion des codes de sortie et des sorties stdout lors de la création de synth.py.",
+  "hypothesis": "Les échecs répétés montrent que synth.py ne respecte pas le contrat d'exit 0, ni n'imprime le JSON requis et seulement celui-ci sur stdout. Les postconditions des étapes doivent forcer un contrôle strict de la sortie et du code de retour.",
+  "optional_question": null,
+  "final_criteria": [
+    "file_exists:synth.py",
+    "python3 synth.py <fichier> produit une unique ligne JSON correcte sur stdout",
+    "le seul contenu stdout matche: ^\\{\"words\":[0-9]+,\"chars\":[0-9]+\\}\\s*$",
+    "le code de sortie est strictement 0",
+    "aucune sortie sur stderr",
+    "tests d'oracle réussis (stdout contient uniquement le JSON; exit=0; verdict: PASS)"
+  ],
+  "objective_contract": {
+    "schema": "nimfactory.objective/0.1",
+    "goal": "Créer synth.py qui, appelé en CLI avec un chemin de fichier, affiche en stdout une unique ligne JSON {\"words\":N,\"chars\":N} (avec le nombre de mots blancs et de caractères du fichier fourni), ne sort rien d'autre, code de sortie 0 strict.",
+    "checks": [
+      "file_exists:synth.py",
+      "program_runs: python3 synth.py hello.txt && exit==0 && stdout_exact =~ ^\\{\"words\":[0-9]+,\"chars\":[0-9]+\\}\\s*$ && stderr==''",
+      "oracle_synth: exit==0 && stdout == attendu && verdict==PASS"
+    ],
+    "expected_files": [
+      "synth.py"
+    ],
+    "excluded_paths": [],
+    "toolchain": "python3"
+  },
+  "steps": [
+    {
+      "id": "prep_1",
+      "title": "Préparer le contexte",
+      "depends_on": [],
+      "postconditions": [
+        "file_exists:AGENTS.md",
+        "file_exists:recipe.json"
+      ]
+    },
+    {
+      "id": "coder_1",
+      "title": "Écrire synth.py",
+      "depends_on": [
+        "prep_1"
+      ],
+      "postconditions": [
+        "file_exists:synth.py",
+        "scope:synth.py"
+      ]
+    },
+    {
+      "id": "verify_1",
+      "title": "Vérifier l'appel CLI simple",
+      "depends_on": [
+        "coder_1"
+      ],
+      "postconditions": [
+        "python3 synth.py hello.txt && exit==0 && stdout_exact =~ ^\\{\"words\":[0-9]+,\"chars\":[0-9]+\\}\\s*$ && stderr==''"
+      ]
+    },
+    {
+      "id": "oracle_1",
+      "title": "Vérifier le comportement d'oracle",
+      "depends_on": [
+        "verify_1"
+      ],
+      "postconditions": [
+        "oracle_synth: exit==0 && stdout == attendu && verdict==PASS"
+      ]
+    }
+  ],
+  "mandate_sketch": {
+    "goal": "Fournir synth.py qui lit un fichier texte donné et affiche, en stdout, uniquement un JSON {\"words\":N,\"chars\":N} (mots blancs et len fichier, sur une ligne, rien d'autre, exit 0).",
+    "constraints": [
+      "stdout STRICT: une et une seule ligne JSON strictement au format attendu",
+      "Exit STRICT: code retour 0, aucun autre code accepté",
+      "Aucune sortie stderr ni non-JSON",
+      "Aucun fichier autre que synth.py créé"
+    ],
+    "exclusions": [
+      "Éviter d'imprimer d'autres informations",
+      "Ne pas renvoyer un code de sortie ≠ 0 en cas d'usage normal"
+    ],
+    "files_likely": [
+      "synth.py"
+    ]
+  },
+  "change_notes": "Suppression d'étape 'decision_1' pour expliciter le flux vérif+oracle. La vérification intermédiaire porte explicitement sur : 1) la syntaxe/format de la sortie stdout 2) le code retour strictement 0. Ajout d'une étape dédiée à la vérification oracle pour dissocier les contrôles intermédiaires. Contrôle renforcé : postcondition sur le test CLI pour garantir la conformité stricte de stdout et exit, afin de traiter le blocage lié au non-respect du code 0 et à la présence éventuelle d'autres sorties. Les étapes se recentrent sur l'absence totale d'erreur de format/code, conformément à l'oracle.",
+  "invalidates": [
+    "decision_1"
+  ]
+}

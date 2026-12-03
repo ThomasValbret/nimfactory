@@ -1,0 +1,48 @@
+{
+  "summary": "Créer le script synth.py à la racine qui, via python3 synth.py <fichier>, affiche une ligne JSON avec le nombre de mots blancs et de caractères du fichier cible, sans autre sortie, répondant à la spécification et contrôlé par un oracle externe.",
+  "hypothesis": "Aucun autre fichier que synth.py n’est autorisé à la racine. Il s’agit d’un script standalone ne nécessitant pas d'autres modules installés en dehors de la stdlib Python.",
+  "optional_question": "",
+  "final_criteria": [
+    "file_exists:synth.py",
+    "oracle_synth"
+  ],
+  "objective_contract": {
+    "schema": "nimfactory.objective/0.1",
+    "goal": "A la racine, fournir synth.py qui, à l'invocation python3 synth.py <fichier>, affiche une seule ligne JSON {\"words\":N,\"chars\":N} où N compte respectivement les mots blancs et le nombre de caractères du fichier passé en argument, sans produire d'autre sortie, et sort avec 0.",
+    "checks": [
+      "file_exists:synth.py",
+      "oracle_synth"
+    ],
+    "expected_files": [
+      "synth.py"
+    ],
+    "excluded_paths": [],
+    "toolchain": "python3"
+  },
+  "steps": [
+    {
+      "id": "s1",
+      "title": "Créer synth.py à la racine pour analyser un fichier (mots, caractères) selon la spécification",
+      "depends_on": [],
+      "postconditions": [
+        "file_exists:synth.py"
+      ]
+    }
+  ],
+  "mandate_sketch": {
+    "goal": "Créer synth.py qui affiche sur stdout une ligne JSON unique résumant mots blancs et caractères d'un fichier donné en argument, rien d'autre sur stdout ni stderr.",
+    "constraints": [
+      "Un seul fichier synth.py à la racine",
+      "Sortie unique: une ligne JSON, aucun texte additionnel",
+      "Exit code 0",
+      "Utiliser la stdlib Python uniquement"
+    ],
+    "exclusions": [
+      "Aucun autre fichier source, readme ou test",
+      "Aucune dépendance externe ou structure de package"
+    ],
+    "files_likely": [
+      "synth.py"
+    ]
+  }
+}

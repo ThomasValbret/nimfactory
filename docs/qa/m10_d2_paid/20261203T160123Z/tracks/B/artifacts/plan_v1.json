@@ -1,0 +1,61 @@
+{
+  "summary": "typed recipe m10.d2.synth.typed.v1 v1",
+  "hypothesis": "prep_1: Dépôt minimal; synth.py à créer",
+  "provenance": "typed_recipe",
+  "recipe_id": "m10.d2.synth.typed.v1",
+  "recipe_version": 1,
+  "fingerprint": "324206fb13c116590df8959b706ecbfb4ff1a98ac87fc31bf1a01e228a6f40ee",
+  "steps": [
+    {
+      "id": "prep_1",
+      "title": "Préparer le contexte",
+      "depends_on": [],
+      "postconditions": [
+        "evidence:prep_pack",
+        "no_provider_spend",
+        "file_exists:synth.py",
+        "file_exists:AGENTS.md",
+        "file_exists:recipe.json"
+      ],
+      "role": "preparer"
+    },
+    {
+      "id": "coder_1",
+      "title": "Écrire synth.py",
+      "depends_on": [
+        "prep_1"
+      ],
+      "postconditions": [
+        "evidence:candidate_diff",
+        "scope:synth.py",
+        "python3",
+        "file_exists:synth.py"
+      ],
+      "role": "implementer"
+    },
+    {
+      "id": "verify_1",
+      "title": "Vérifier hello.txt",
+      "depends_on": [
+        "coder_1"
+      ],
+      "postconditions": [
+        "evidence:check_results",
+        "file_exists:synth.py"
+      ],
+      "role": "verifier"
+    },
+    {
+      "id": "decision_1",
+      "title": "Sceller ou bloquer",
+      "depends_on": [
+        "verify_1"
+      ],
+      "postconditions": [
+        "evidence:verdict",
+        "proof_before_verdict"
+      ],
+      "role": "decider"
+    }
+  ]
+}
