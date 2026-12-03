@@ -26,6 +26,9 @@ type
     lastErrorCode: string
     lastErrorMsg: string
     toolRoundTrips: int
+    lastCostMicroUsd: string
+    lastCostKnown: bool
+    lastAccountingKind: string
 
   NimagentAgentBuilder* = ref object of AgentBuilderPort
     broker*: BrokerPort
@@ -300,9 +303,25 @@ method generate*(
           "role": $p.spec.roleId
         }
         p.ledger.settle(reservationId, usageJson)
+        p.lastCostKnown = true
+        p.lastCostMicroUsd = resp.costMicroUsd
+        p.lastAccountingKind = accKind
       else:
         p.ledger.markUnknown(reservationId,
           if resp.costNote.len > 0: resp.costNote else: "cost_unknown_after_send")
+        p.lastCostKnown = false
+        p.lastCostMicroUsd = "unknown"
+        p.lastAccountingKind = "unknown"
+  else:
+    if resp.costKnown and resp.costMicroUsd.len > 0:
+      p.lastCostKnown = true
+      p.lastCostMicroUsd = resp.costMicroUsd
+      p.lastAccountingKind =
+        if resp.accountingKind.len > 0: resp.accountingKind else: "reported"
+    else:
+      p.lastCostKnown = false
+      p.lastCostMicroUsd = "unknown"
+      p.lastAccountingKind = "unknown"
 
   let usageObj = TokenUsage(
     promptTokens: resp.promptTokens,
@@ -461,9 +480,13 @@ proc runWithSeedText(
       promptTokens: max(rr.usage.promptTokens, provider.lastPromptTokens),
       completionTokens: max(rr.usage.completionTokens, provider.lastCompletionTokens),
       toolInvocations: toolCount,
+      brokerSends: provider.seqCounter,
       candidateTree: candidateTree,
       executionMode: (if hasTools: "tooled" else: "direct"),
-      resumeKind: resumeKind
+      resumeKind: resumeKind,
+      costMicroUsd: (if provider.lastCostMicroUsd.len > 0: provider.lastCostMicroUsd else: "unknown"),
+      costKnown: provider.lastCostKnown,
+      accountingKind: (if provider.lastAccountingKind.len > 0: provider.lastAccountingKind else: "unknown")
     )
   except CatchableError as e:
     AgentResult(
@@ -474,9 +497,14 @@ proc runWithSeedText(
       promptTokens: provider.lastPromptTokens,
       completionTokens: provider.lastCompletionTokens,
       toolInvocations: countToolCompletions(agent),
+      brokerSends: provider.seqCounter,
       candidateTree: candidateTree,
       executionMode: (if hasTools: "tooled" else: "direct"),
-      resumeKind: resumeKind
+      resumeKind: resumeKind,
+      costMicroUsd: (if provider.lastCostMicroUsd.len > 0: provider.lastCostMicroUsd else: "unknown"),
+      costKnown: provider.lastCostKnown,
+      accountingKind: (if provider.lastAccountingKind.len > 0: provider.lastAccountingKind
+                       elif provider.seqCounter > 0: "unknown" else: "unknown")
     )
 
 method buildAgent*(b: NimagentAgentBuilder; spec: AgentSpec; host: HostServices): AgentHandle =

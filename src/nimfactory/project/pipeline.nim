@@ -3389,6 +3389,25 @@ proc projectStep*(store: RunStore; req: ProjectRequest): ProjectReport =
       # Renew lease for the duration of the agent session (bounded).
       let tooledTtl = max(ttlMs, 120_000'i64)
       discard store.heartbeat(stepKey, acq.lease, tooledTtl)
+      # Persist candidate intent before the agent mutates so a crash mid-run
+      # can reopen the same tree (B3: effect confirmed vs indeterminate).
+      if not doc.tooledCandidate.isNil and doc.tooledCandidate.kind == JObject and
+         doc.tooledCandidate{"step_id"}.getStr("") == step.id and
+         resumeKind.len > 0:
+        discard
+      else:
+        doc.tooledCandidate = %*{
+          "step_id": step.id,
+          "attempt_id": acq.lease.attemptId,
+          "epoch": acq.lease.epoch,
+          "owner": acq.lease.owner,
+          "resume_kind": resumeKind,
+          "effect_status": "indeterminate",
+          "prepared_at": $epochTime()
+        }
+        commitProjectDoc(store, doc, stepKey, acq.lease, doc.currentPlanVersion,
+          eventKind = "project.tooled_candidate_prepared",
+          eventPayload = doc.tooledCandidate)
       let tooledReq = TooledCoderRequest(
         projectId: doc.projectId,
         cwd: doc.cwd,
@@ -3400,16 +3419,27 @@ proc projectStep*(store: RunStore; req: ProjectRequest): ProjectReport =
         budgetLedger: req.budgetLedger,
         artifactStore: req.artifactStore,
         objective: doc.objective,
-        runAgent: req.tooledAgentRun)
+        runAgent: req.tooledAgentRun,
+        stepId: step.id,
+        attemptId: acq.lease.attemptId,
+        priorCandidate: (if resumeKind.len > 0: doc.tooledCandidate else: nil))
       tooledOutcome = runTooledCoderStep(
         tooledReq, doc, step, mandate, sourceRoot, resumeKind = resumeKind)
       # Always assert invocation even on failure (Lot 2 acceptance).
       result.provider = tooledOutcome.provider
       result.apply = tooledOutcome.apply
-      result.providerCallsThisCommand =
-        max(1, tooledOutcome.agent.toolInvocations + 1)
+      let brokerSends =
+        if tooledOutcome.agent.brokerSends > 0: tooledOutcome.agent.brokerSends
+        else: max(1, tooledOutcome.agent.toolInvocations)
+      result.providerCallsThisCommand = brokerSends
       if req.route == "api":
         result.apiCallsThisCommand = result.providerCallsThisCommand
+      if not tooledOutcome.candidateIdentity.isNil:
+        var ident = tooledOutcome.candidateIdentity
+        ident["attempt_id"] = %acq.lease.attemptId
+        ident["epoch"] = %acq.lease.epoch
+        ident["owner"] = %acq.lease.owner
+        doc.tooledCandidate = ident
       discard store.heartbeat(stepKey, acq.lease, tooledTtl)
       tooledApplied = true
       maybePauseAfterProviderForTest()
@@ -3608,9 +3638,12 @@ proc projectStep*(store: RunStore; req: ProjectRequest): ProjectReport =
           result.report["execution_mode"] = %"tooled"
           result.report["tooled_coder_invoked"] = %true
           result.report["tool_invocations"] = %tooledOutcome.agent.toolInvocations
+          result.report["broker_sends"] = %tooledOutcome.agent.brokerSends
           result.report["resume_kind"] = %tooledOutcome.resumeKind
           result.report["base_commit"] = %tooledOutcome.baseCommit
           result.report["candidate_root"] = %tooledOutcome.candidateRoot
+          result.report["effect_status"] = %tooledOutcome.effectStatus
+          result.report["accounting_kind"] = %tooledOutcome.agent.accountingKind
           if tooledOutcome.scopeViolations.len > 0:
             result.report["scope_violations"] = %tooledOutcome.scopeViolations
           return
@@ -4226,9 +4259,16 @@ proc projectStep*(store: RunStore; req: ProjectRequest): ProjectReport =
       result.report["execution_mode"] = %"tooled"
       result.report["tooled_coder_invoked"] = %true
       result.report["tool_invocations"] = %tooledOutcome.agent.toolInvocations
+      result.report["broker_sends"] = %tooledOutcome.agent.brokerSends
       result.report["resume_kind"] = %tooledOutcome.resumeKind
       result.report["base_commit"] = %tooledOutcome.baseCommit
       result.report["candidate_root"] = %tooledOutcome.candidateRoot
+      result.report["effect_status"] = %tooledOutcome.effectStatus
+      result.report["accounting_kind"] = %tooledOutcome.agent.accountingKind
+      result.report["cost_known"] = %tooledOutcome.agent.costKnown
+      result.report["cost_microusd"] = %tooledOutcome.agent.costMicroUsd
+      if not tooledOutcome.candidateIdentity.isNil:
+        result.report["tooled_candidate"] = tooledOutcome.candidateIdentity
     else:
       result.report["execution_mode"] = %"json_patch"
       result.report["tooled_coder_invoked"] = %false

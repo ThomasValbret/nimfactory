@@ -580,15 +580,38 @@ when defined(posix):
           continue
         return true
 
+
+proc checkNetworkClosedByDefault*(): bool =
+  ## M10 B1: checks run with network closed unless NF_CHECK_NETWORK=open.
+  getEnv("NF_CHECK_NETWORK").strip().toLowerAscii() != "open"
+
+proc unshareNetAvailable*(): bool =
+  when defined(posix):
+    let u = findExe("unshare")
+    if u.len == 0: return false
+    let (outp, code) = execCmdEx(quoteShell(u) & " -n true")
+    discard outp
+    return code == 0
+  else:
+    return false
+
 proc runProcessCaptured*(cmd: seq[string]; workingDir: string;
                          timeoutMs: int64;
                          extraEnv: openArray[(string, string)] = @[];
                          stripDangerEnv = false;
-                         sanitizeTreeDir = ""): ProcessCaptureResult =
+                         sanitizeTreeDir = "";
+                         closeNetwork = false): ProcessCaptureResult =
   if cmd.len == 0 or cmd[0].strip().len == 0:
     return ProcessCaptureResult(spawnOk: false, exitCode: -1, errorMsg: "empty command")
   var env = newStringTable(modeCaseSensitive)
+  const SecretEnvExact = [
+    "OPENAI_API_KEY", "ANTHROPIC_API_KEY", "GEMINI_API_KEY", "GOOGLE_API_KEY",
+    "NF_FAKE_SECRET", "AWS_SECRET_ACCESS_KEY", "AWS_ACCESS_KEY_ID"
+  ]
   for k, v in envPairs():
+    let upSecret = k.toUpperAscii()
+    if upSecret in SecretEnvExact:
+      continue
     if stripDangerEnv:
       let up = k.toUpperAscii()
       if up == "PATH":
@@ -614,8 +637,12 @@ proc runProcessCaptured*(cmd: seq[string]; workingDir: string;
     env["PYTHONDONTWRITEBYTECODE"] = "1"
     env["PYTHONNOUSERSITE"] = "1"
   for (k, v) in extraEnv:
+    let upExtra = k.toUpperAscii()
+    if upExtra in SecretEnvExact:
+      continue
     env[k] = v
   let effTimeoutMs = if timeoutMs > 0: timeoutMs else: 60_000'i64
+  let wrapNet = closeNetwork and checkNetworkClosedByDefault() and unshareNetAvailable()
   var p: Process = nil
   var stdinClosed = false
   try:
@@ -634,21 +661,42 @@ proc runProcessCaptured*(cmd: seq[string]; workingDir: string;
           if not exeOk:
             return ProcessCaptureResult(spawnOk: false, exitCode: -1,
               errorMsg: "executable not found: " & cmd[0])
-          p = startProcess(
-            "/bin/sh",
-            workingDir = "",
-            args = @["-c", "cd \"$1\" && shift && exec \"$@\"", "_", workingDir] & cmd,
-            env = env,
-            options = {}
-          )
+          if wrapNet:
+            let unshareBin = findExe("unshare")
+            p = startProcess(
+              unshareBin,
+              workingDir = "",
+              args = @["-n", "/bin/sh", "-c",
+                       "cd \"$1\" && shift && exec \"$@\"", "_", workingDir] & cmd,
+              env = env,
+              options = {}
+            )
+          else:
+            p = startProcess(
+              "/bin/sh",
+              workingDir = "",
+              args = @["-c", "cd \"$1\" && shift && exec \"$@\"", "_", workingDir] & cmd,
+              env = env,
+              options = {}
+            )
         else:
-          p = startProcess(
-            cmd[0],
-            workingDir = "",
-            args = (if cmd.len > 1: cmd[1 .. ^1] else: @[]),
-            env = env,
-            options = {poUsePath}
-          )
+          if wrapNet:
+            let unshareBin = findExe("unshare")
+            p = startProcess(
+              unshareBin,
+              workingDir = "",
+              args = @["-n", cmd[0]] & (if cmd.len > 1: cmd[1 .. ^1] else: @[]),
+              env = env,
+              options = {poUsePath}
+            )
+          else:
+            p = startProcess(
+              cmd[0],
+              workingDir = "",
+              args = (if cmd.len > 1: cmd[1 .. ^1] else: @[]),
+              env = env,
+              options = {poUsePath}
+            )
         p.inputStream.close()
         stdinClosed = true
       else:
@@ -1142,7 +1190,10 @@ method runCheck*(r: LocalCheckRunner; spec: CheckSpec;
     let cap = runProcessCaptured(
       spec.cmd, treeDir,
       if spec.timeoutMs > 0: spec.timeoutMs else: r.defaultTimeoutMs,
-      cmdEnv
+      cmdEnv,
+      stripDangerEnv = true,
+      sanitizeTreeDir = treeDir,
+      closeNetwork = true
     )
     result.exitCode = cap.exitCode
     var failures: seq[string] = @[]

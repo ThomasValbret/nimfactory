@@ -44,6 +44,7 @@ TESTS=(
   tests/project/test_m9_lot4_race_improve.nim
   tests/project/test_m10_lota_delivery.nim
   tests/studio/test_m10_lota_studio.nim
+  tests/project/test_m10_lotb_tooled_coder.nim
   tests/service/test_agent_builder_safety.nim
 )
 
