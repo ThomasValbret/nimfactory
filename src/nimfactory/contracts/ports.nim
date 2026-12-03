@@ -29,7 +29,15 @@ const
     "reject_step",
     "attach_typed_recipe",
     "clarify_framing",
-    "publish_revision"
+    "publish_revision",
+    "inspect_candidate",
+    "preview_candidate",
+    "accept_candidate",
+    "deliver_local",
+    "rollback_local",
+    "compare_tracks",
+    "promote_recipe",
+    "invalidate_convention"
   ]
 
 type

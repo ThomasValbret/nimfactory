@@ -319,17 +319,34 @@ proc statusStrip(): string =
   if hasCmd("publish_revision"): result.add(button("publish_revision", "Publier révision", "primary", disabled = busy))
   if hasCmd("clarify_framing"): result.add(button("clarify_framing", "Répondre cadrage", "ghost", disabled = busy))
   if hasCmd("attach_typed_recipe"): result.add(button("attach_typed_recipe", "Attacher recette", "ghost", disabled = busy))
+  if hasCmd("inspect_candidate"): result.add(button("inspect_candidate", "Inspecter diff", "ghost", disabled = busy))
+  if hasCmd("preview_candidate"): result.add(button("preview_candidate", "Prévisualiser", "ghost", disabled = busy))
+  if hasCmd("accept_candidate"): result.add(button("accept_candidate", "Accepter candidat", "ghost", disabled = busy))
+  if hasCmd("deliver_local"): result.add(button("deliver_local", "Livrer local", "primary", disabled = busy))
+  if hasCmd("rollback_local"): result.add(button("rollback_local", "Rollback local", "ghost", disabled = busy))
   if hasCmd("pause_after_step"): result.add(button("pause_after_step", "Pause après étape", "ghost", disabled = busy))
   if hasCmd("pause"): result.add(button("pause", "Pause", "ghost", disabled = busy))
   if hasCmd("resume"): result.add(button("resume", "Reprendre", "ghost", disabled = busy))
   if hasCmd("abort"): result.add(button("abort", "Abandonner", "ghost", disabled = busy))
   result.add("</div></div>")
+  let seal = model{"delivery_seal"}.getStr(model{"local_delivery","seal"}.getStr(""))
   result.add("<div class='strip-facts'>" &
     detailLine("verdict moteur", verdictLabel(lastV)) &
     detailLine("étape active", activeText) &
     detailLine("prochaine décision", decision) &
+    detailLine("sceau livraison", if seal.len > 0: seal else: "aucun") &
     detailLine("jetons / coût", $cost{"total_tokens"}.getInt & " tok · " & costMicro & " µUSD (" & accKind & ")") &
     "</div>")
+  let diffs = model{"delivery_diffs"}.getElems
+  if diffs.len > 0:
+    result.add("<div class='card'><span class='kicker'>DIFF MULTIFICHIER (" & $diffs.len &
+      ")</span><ul class='checks'>")
+    for d in diffs:
+      let links = d{"obligation_ids"}.getElems.mapIt(it.getStr).join(", ")
+      result.add("<li><code>" & html(d{"change"}.getStr) & " " & html(d{"path"}.getStr) &
+        "</code> · étape " & html(d{"step_id"}.getStr) &
+        (if links.len > 0: " · obligations " & html(links) else: "") & "</li>")
+    result.add("</ul></div>")
   let ev = wf{"engine_verdict"}
   if ev.kind == JObject and ev{"output_incorrect"}.getBool:
     result.add("<p class='verdict-alert'><strong>Sortie incorrecte :</strong> " &
@@ -869,6 +886,15 @@ proc handleAction(target: Element) =
   of "resume": postCommand("resume", %*{"execute": true})
   of "abort": postCommand("abort", %*{"reason": "Opérateur Studio"})
   of "publish_revision": postCommand("publish_revision")
+  of "inspect_candidate": postCommand("inspect_candidate")
+  of "preview_candidate":
+    captureDraft()
+    postCommand("preview_candidate", %*{
+      "oracle_path": refinementDraft.strip()
+    })
+  of "accept_candidate": postCommand("accept_candidate")
+  of "deliver_local": postCommand("deliver_local")
+  of "rollback_local": postCommand("rollback_local")
   of "attach_typed_recipe":
     captureDraft()
     ## Path provided via refine draft when attaching from Studio (explicit payload).
