@@ -137,10 +137,10 @@ Préfère un ChangeSet petit (1 fichier / patches courts).
 """.strip()
 
   TruncationRecoverySystemPrompt* = """
-La sortie précédente a été interrompue. Reprends la décision utile sous forme
-complète dans le schéma canonique. Conserve les effets déjà confirmés et
-limite la nouvelle proposition à ce qui reste nécessaire. Signale la révision
-si la tâche excède réellement le plafond.
+La sortie précédente a été interrompue (motif fournisseur: output_truncated).
+Reprends la décision utile sous forme complète dans le schéma canonique.
+Conserve les effets déjà confirmés et limite la nouvelle proposition à ce qui
+reste nécessaire. Signale la révision si la tâche excède réellement le plafond.
 On te donne le texte partiel déjà émis — ne recommence pas un long raisonnement
 ni un ChangeSet multi-fichiers massif. Produis UNE proposition JSON complète et
 petite (idéalement 1 fichier) au schéma canonique uniquement:
