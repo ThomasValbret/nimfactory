@@ -29,6 +29,8 @@ var
   activeCommandProjectId = ""
   objectiveDraft = ""
   refinementDraft = ""
+  framingAnswerDraft = ""
+  oraclePathDraft = ""
   newProjIdDraft = ""
   newProjObjDraft = ""
   reassignRoleDraft = "implementer"
@@ -38,6 +40,7 @@ var
   offline = false
   showAllEvents = false
   highlight = ""
+  refreshGen = 0
 
 type HttpRead {.importc.} = ref object
   status*: int
@@ -112,8 +115,21 @@ proc currentProjectId(): string =
   model{"project_id"}.getStr
 
 proc graphNodes(): seq[JsonNode] =
+  ## Server owns recipe_nodes←steps merge (M11 §5.1.1). Prefer merged nodes;
+  ## fall back to steps when topology is absent. Never prefer stale pending
+  ## recipe_nodes over steps that already carry accepted_tree / change.
   let rn = safeElems(model{"recipe_nodes"})
-  if rn.len > 0: rn else: safeElems(model{"steps"})
+  let steps = safeElems(model{"steps"})
+  if rn.len == 0: return steps
+  var rnHasExec = false
+  for n in rn:
+    if n{"accepted_tree_hash"}.getStr.len > 0 or n{"change"} != nil or
+       n{"controls_executed"} != nil or
+       (n{"status"}.getStr.len > 0 and n{"status"}.getStr != "pending"):
+      rnHasExec = true
+      break
+  if rnHasExec or steps.len == 0: return rn
+  steps
 
 proc selected(): JsonNode =
   for step in graphNodes():
@@ -171,6 +187,10 @@ proc captureDraft() =
     objectiveDraft = $fieldValue("ask-objective")
   if document.getElementById("revise-input") != nil:
     refinementDraft = $fieldValue("revise-input")
+  if document.getElementById("framing-answer") != nil:
+    framingAnswerDraft = $fieldValue("framing-answer")
+  if document.getElementById("oracle-path") != nil:
+    oraclePathDraft = $fieldValue("oracle-path")
   if document.getElementById("new-proj-id") != nil:
     newProjIdDraft = $fieldValue("new-proj-id")
   if document.getElementById("new-proj-obj") != nil:
@@ -336,11 +356,21 @@ proc statusStrip(): string =
   if hasCmd("abort"): result.add(button("abort", "Abandonner", "ghost", disabled = busy))
   result.add("</div></div>")
   let seal = model{"delivery_seal"}.getStr(model{"local_delivery","seal"}.getStr(""))
+  let ws =
+    if model{"workspace"}.isNil or model{"workspace"}.kind != JObject: newJObject()
+    else: model{"workspace"}
   result.add("<div class='strip-facts'>" &
     detailLine("verdict moteur", verdictLabel(lastV)) &
     detailLine("étape active", activeText) &
     detailLine("prochaine décision", decision) &
     detailLine("sceau livraison", if seal.len > 0: seal else: "aucun") &
+    detailLine("source", ws{"source"}.getStr(model{"cwd"}.getStr)) &
+    detailLine("candidat", ws{"candidate_ref"}.getStr) &
+    detailLine("destination", ws{"destination"}.getStr(model{"worktree"}.getStr)) &
+    detailLine("coder prévu/réel",
+      model{"coder_mode_intended"}.getStr("-") & " / " &
+      model{"coder_mode_actual"}.getStr("-")) &
+    detailLine("curseur événements", $model{"cursor"}.getInt) &
     detailLine("jetons / coût", $cost{"total_tokens"}.getInt & " tok · " & costMicro & " µUSD (" & accKind & ")") &
     detailLine("budget restant",
       if budgetRem.len > 0: budgetRem & " µUSD" &
@@ -348,6 +378,30 @@ proc statusStrip(): string =
         (if budgetUnknown > 0: " · inconnu×" & $budgetUnknown else: "")
       else: "n/a") &
     "</div>")
+  let blocked = model{"blocked_reason"}.getStr
+  let freshness = model{"proof_freshness"}.getStr
+  let candidateOnly = model{"candidate_only"}.getBool
+  if blocked.len > 0 or candidateOnly or freshness == "stale" or
+     lastV in ["blocked", "failed", "verify_failed"]:
+    result.add("<div class='card blocked-panel'><span class='kicker'>PARCOURS BLOQUÉ / CANDIDAT</span>")
+    if blocked.len > 0:
+      result.add("<p>" & html(blocked) & "</p>")
+    result.add(detailLine("freshness preuve", if freshness.len > 0: freshness else: "n/a"))
+    result.add(detailLine("arbre accepté", model{"accepted_tree_ref"}.getStr))
+    result.add(detailLine("candidat seul", if candidateOnly: "oui" else: "non"))
+    result.add("</div>")
+  if hasCmd("clarify_framing"):
+    let fq = model{"framing_questions"}.getElems
+    let qText = if fq.len > 0: fq[0].getStr else: ""
+    result.add("<div class='card framing-panel'><span class='kicker'>CADRAGE (RÉPONSE EXPLICITE)</span>")
+    if qText.len > 0:
+      result.add("<p>" & html(qText) & "</p>")
+    result.add("<input id='framing-answer' type='text' placeholder='Réponse obligatoire (pas de défaut)' value='" &
+      html(framingAnswerDraft) & "'></div>")
+  if hasCmd("preview_candidate") or hasCmd("accept_candidate") or hasCmd("deliver_local"):
+    result.add("<div class='card delivery-panel'><span class='kicker'>LIVRAISON — ORACLE / CONFIRMATION</span>" &
+      "<input id='oracle-path' type='text' placeholder='Chemin oracle (requis pour prévisualiser)' value='" &
+      html(oraclePathDraft) & "'></div>")
   let diffs = model{"delivery_diffs"}.getElems
   if diffs.len > 0:
     result.add("<div class='card'><span class='kicker'>DIFF MULTIFICHIER (" & $diffs.len &
@@ -381,9 +435,18 @@ proc newProjectPanel(): string =
   result.add("<label class='kicker' for='ask-objective'>Demande au projet actif (" & html(currentProjectId()) & ")</label>")
   result.add("<textarea id='ask-objective' rows='3' placeholder='Décrire ce que le projet doit réaliser'>" &
     html(objectiveDraft) & "</textarea><div class='actions'>" &
-    button("create_workflow", "Créer workflow + Planifier", "primary", disabled = busy) &
-    button("ask", "Planifier projet actif", "ghost", disabled = busy or not hasCmd("ask_plan")) &
+    button("create_workflow", "Créer workflow", "primary", disabled = busy) &
+    button("ask", "Planifier projet actif", "ghost",
+      disabled = busy or not (hasCmd("ask_plan") or model{"pending_intent","kind"}.getStr == "ask_plan")) &
     "</div>")
+  let intent = model{"pending_intent"}
+  if intent != nil and intent.kind == JObject and intent{"kind"}.getStr == "ask_plan":
+    result.add("<div class='preview'><span class='kicker'>INTENTION EN ATTENTE</span>" &
+      "<p>Planification demandée pour <code>" & html(intent{"project_id"}.getStr) &
+      "</code> — objectif : " & html(intent{"objective"}.getStr) &
+      "</p><div class='actions'>" &
+      button("ask", "Reprendre planification", "primary", disabled = busy) &
+      "</div></div>")
   if lastReceipt{"command"}.getStr == "ask_plan":
     let preview = lastReceipt{"preview"}
     if preview.kind == JObject:
@@ -410,8 +473,7 @@ proc revisePanel(): string =
     "</div></section>")
 
 proc graph(): string =
-  let recipeNodes = model{"recipe_nodes"}.getElems
-  let steps = if recipeNodes.len > 0: recipeNodes else: model{"steps"}.getElems
+  let steps = graphNodes()
   let refinements = model{"refinements"}.getElems
   let mandate = if refinements.len > 0: refinements[^1].getStr else: model{"objective"}.getStr
   if steps.len == 0:
@@ -463,7 +525,8 @@ proc graph(): string =
       "<span class='title'>" & html(title) & "</span>" &
       "<span class='meta'>" & html(metaExtra) & "</span></button>")
   let headLabel =
-    if recipeNodes.len > 0: "RECETTE TYPÉE v" & $model{"typed_recipe","version"}.getInt(model{"qualified_execution","recipe_version"}.getInt)
+    if safeElems(model{"recipe_nodes"}).len > 0:
+      "RECETTE TYPÉE v" & $model{"typed_recipe","version"}.getInt(model{"qualified_execution","recipe_version"}.getInt)
     else: "MANDAT v" & $model{"current_plan_version"}.getInt
   "<section class='graph'><div class='graph-head'><span class='kicker'>" & headLabel &
     "</span><p class='mandate'>" & html(mandate) &
@@ -730,17 +793,29 @@ proc fetchProjectsList() =
 
 proc refresh() =
   if activeId() in [cstring("revise-input"), cstring("ask-objective"),
-                    cstring("new-proj-id"), cstring("reassign-role"), cstring("reassign-owner")]:
+                    cstring("new-proj-id"), cstring("reassign-role"),
+                    cstring("reassign-owner"), cstring("framing-answer"),
+                    cstring("oracle-path")]:
     return
   let pid = activeProjectId
   let url = if pid.len > 0: "/api/snapshot?project_id=" & $uriPart(cstring(pid)) else: "/api/snapshot"
+  inc refreshGen
+  let gen = refreshGen
+  let expectedPid = pid
   let req = newGet()
   proc finish() =
     if req.readyState != 4: return
+    ## Drop late responses after a newer refresh or project switch (M11 §5.1.4).
+    if gen != refreshGen: return
     if req.status != 200:
       setConnection(false, "Hors ligne")
       return
     let snap = parseJson($req.responseText)
+    let snapPid = snap{"project_id"}.getStr
+    if expectedPid.len > 0 and snapPid.len > 0 and snapPid != expectedPid:
+      return
+    if activeProjectId.len > 0 and snapPid.len > 0 and snapPid != activeProjectId:
+      return
     let schema = snap{"schema"}.getStr
     if schema.len > 0 and schema != StudioSchema:
       note = "Schéma inattendu: " & schema
@@ -900,38 +975,66 @@ proc handleAction(target: Element) =
   of "inspect_candidate": postCommand("inspect_candidate")
   of "preview_candidate":
     captureDraft()
-    postCommand("preview_candidate", %*{
-      "oracle_path": refinementDraft.strip()
-    })
+    let oracle = oraclePathDraft.strip()
+    if oracle.len == 0:
+      note = "Chemin oracle requis pour prévisualiser (pas de champ partagé)"
+      render()
+      return
+    postCommand("preview_candidate", %*{"oracle_path": oracle})
   of "accept_candidate": postCommand("accept_candidate")
-  of "deliver_local": postCommand("deliver_local")
+  of "deliver_local":
+    if not hasCmd("deliver_local"):
+      note = "Livraison locale indisponible (sceau candidat insuffisant)"
+      render()
+      return
+    postCommand("deliver_local")
   of "rollback_local": postCommand("rollback_local")
   of "attach_typed_recipe":
     captureDraft()
     ## Path provided via refine draft when attaching from Studio (explicit payload).
+    if refinementDraft.strip().len == 0:
+      note = "Chemin de recette typée requis"
+      render()
+      return
     postCommand("attach_typed_recipe", %*{
       "typed_recipe_path": refinementDraft.strip()
     })
   of "clarify_framing":
     captureDraft()
+    let answer = framingAnswerDraft.strip()
+    if answer.len == 0:
+      ## Never invent a pilot answer (no silent default).
+      note = "Réponse de cadrage obligatoire"
+      render()
+      return
     var answers = newJArray()
     let fq = model{"framing_questions"}.getElems
     if fq.len > 0:
       answers.add(%*{
         "question": fq[0].getStr,
-        "answer": (if refinementDraft.strip().len > 0: refinementDraft.strip() else: "accepté")
+        "answer": answer
       })
+    else:
+      note = "Aucune question de cadrage"
+      render()
+      return
     postCommand("clarify_framing", %*{"clarify_answers": answers})
   of "ask":
     captureDraft()
-    postCommand("ask_plan", %*{"objective": objectiveDraft})
+    var obj = objectiveDraft.strip()
+    if obj.len == 0:
+      obj = model{"pending_intent","objective"}.getStr
+    if obj.len == 0:
+      obj = model{"objective"}.getStr
+    postCommand("ask_plan", %*{"objective": obj})
   of "create_workflow":
     captureDraft()
     let pid = if newProjIdDraft.strip().len > 0: newProjIdDraft.strip() else: "wf-" & $mintCommandId("p")
     let obj = if objectiveDraft.strip().len > 0: objectiveDraft.strip() else: "Nouveau workflow"
     activeProjectId = pid
-    ## Create-then-plan: persist project then ask_plan with the same objective.
-    postCommand("create_project", %*{"objective": obj}, targetPid = pid, thenAskPlan = true)
+    ## Create only — durable pending_intent (next_action=ask) surfaces resume CTA.
+    ## Optional one-click chain remains available via thenAskPlan=false + ask button.
+    postCommand("create_project", %*{"objective": obj}, targetPid = pid, thenAskPlan = false)
   of "revise":
     captureDraft()
     postCommand("revise_plan", %*{"refinement": refinementDraft})

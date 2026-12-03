@@ -130,7 +130,15 @@ proc baseProjectRequestFor(config: Config; pid: string): ProjectRequest =
   result = defaultProjectRequest()
   result.storePath = config.store
   result.projectId = effPid
-  result.cwd = config.cwd
+  ## M11 §5.1.2: destination worktree is always per-project. Source cwd stays
+  ## the studio --cwd when supplied (shared fixture / multi-workflow source),
+  ## otherwise falls back to the project worktree. Payload cwd still wins via
+  ## applyEnvelopePayload for explicit per-project roots.
+  result.worktree = projectWorktreeDir(config, effPid)
+  if config.cwd.len > 0:
+    result.cwd = config.cwd
+  else:
+    result.cwd = result.worktree
   result.route = config.route
   result.artifactDir = projectArtifactDir(config, effPid)
   if effPid == config.project:
@@ -302,7 +310,13 @@ proc run(config: Config) =
           let pid = if reqPid.len > 0: reqPid else: config.project
           let snapshot = readProjectView(config.store, pid)
           let srcDirs = projectSourceDirs(config, pid)
-          for step in snapshot["steps"]:
+          ## Prefer merged recipe_nodes (execution overlay) then plain steps.
+          var lookup = newJArray()
+          if snapshot{"recipe_nodes"} != nil and snapshot{"recipe_nodes"}.kind == JArray:
+            for n in snapshot["recipe_nodes"]: lookup.add(n)
+          for step in snapshot{"steps"}:
+            lookup.add(step)
+          for step in lookup:
             if step{"id"}.getStr == stepId and
                step{"accepted_tree_hash"}.getStr == treeHash:
               let source = readAcceptedSourceFromDirs(srcDirs, step)

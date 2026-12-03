@@ -247,13 +247,38 @@ proc projectCapabilities(doc: JsonNode): JsonNode =
        lastVerdict in ["paused", "paused_after_step"]:
       commands.add(%"approve_step")
       commands.add(%"reject_step")
-  ## M10 Lot D: IDE / delivery / catalog — available on any live project.
+  ## M10 Lot D / M11 §5.1.5: delivery actions gated by seal / candidate presence.
+  let seal = doc{"local_delivery","seal"}.getStr
+  let ld = doc{"local_delivery"}
+  let hasCandidate =
+    ld != nil and ld.kind == JObject and
+    (ld{"candidate_tree"}.getStr.len > 0 or
+     ld{"candidate_tree_ref"}.getStr.len > 0 or
+     ld{"candidate_hash"}.getStr.len > 0 or
+     ld{"candidate_tree_hash"}.getStr.len > 0 or
+     (ld{"diffs"} != nil and ld{"diffs"}.kind == JArray and ld{"diffs"}.len > 0))
+  var disabled = newJArray()
   if not isAborted:
     commands.add(%"inspect_candidate")
-    commands.add(%"preview_candidate")
-    commands.add(%"accept_candidate")
-    commands.add(%"deliver_local")
-    commands.add(%"rollback_local")
+    ## Start of delivery funnel always discoverable; later steps need a candidate.
+    if hasCandidate or seal.len > 0:
+      commands.add(%"preview_candidate")
+      commands.add(%"accept_candidate")
+      if seal != "delivered":
+        commands.add(%"deliver_local")
+      else:
+        disabled.add(%*{"name": "deliver_local",
+                        "reason": "déjà livré localement"})
+      commands.add(%"rollback_local")
+    else:
+      disabled.add(%*{"name": "preview_candidate",
+                      "reason": "aucun candidat inspectable"})
+      disabled.add(%*{"name": "accept_candidate",
+                      "reason": "aucun candidat inspectable"})
+      disabled.add(%*{"name": "deliver_local",
+                      "reason": "sceau candidat insuffisant"})
+      disabled.add(%*{"name": "rollback_local",
+                      "reason": "rien à annuler"})
     commands.add(%"compare_tracks")
     commands.add(%"promote_recipe")
     commands.add(%"invalidate_convention")
@@ -265,6 +290,7 @@ proc projectCapabilities(doc: JsonNode): JsonNode =
     commands.add(%"resume")
   result = %*{
     "commands": commands,
+    "disabled_commands": disabled,
     "revise_plan_pending": pendingRevise,
     "revise_plan_reason": doc{"revise_plan_reason"}.getStr,
     "revise_plan_step_id": doc{"revise_plan_step_id"}.getStr,
@@ -466,8 +492,42 @@ proc projectView(doc: JsonNode): JsonNode =
           item["cost_microusd"] = o{"cost_microusd"}
           item["stop_reason"] = o{"stop_reason"}
           item["mandate_goal"] = o{"mandate_goal"}
+        ## M11 §5.1.1: merge fresher persisted step execution into topology nodes.
+        for stepView in result{"steps"}:
+          if stepView{"id"}.getStr != id: continue
+          let stepStatus = stepView{"status"}.getStr
+          if stepStatus.len > 0 and stepStatus != "pending":
+            item["status"] = %stepStatus
+          for key in ["accepted_tree_ref", "accepted_tree_hash", "readable_diff",
+                      "diff", "refuse_code", "change", "controls_executed",
+                      "verify", "provider", "has_proof", "served_tree",
+                      "change_origin", "decision"]:
+            if stepView{key} != nil:
+              item[key] = stepView[key]
+          if item{"title"}.getStr.len == 0 or item{"title"}.getStr == id:
+            let st = stepView{"title"}.getStr
+            if st.len > 0: item["title"] = %st
+          break
         nodes.add(item)
       result["recipe_nodes"] = nodes
+    ## Even without topology, overlay step execution onto observation nodes.
+    if result{"recipe_nodes"} != nil and result{"recipe_nodes"}.kind == JArray:
+      for item in result["recipe_nodes"]:
+        let id = item{"id"}.getStr
+        if id.len == 0: continue
+        for stepView in result{"steps"}:
+          if stepView{"id"}.getStr != id: continue
+          let stepStatus = stepView{"status"}.getStr
+          if stepStatus.len > 0 and
+             (item{"status"}.getStr in ["", "pending"] or stepStatus != "pending"):
+            item["status"] = %stepStatus
+          for key in ["accepted_tree_ref", "accepted_tree_hash", "readable_diff",
+                      "diff", "refuse_code", "change", "controls_executed",
+                      "verify", "provider", "has_proof", "served_tree",
+                      "change_origin", "decision"]:
+            if stepView{key} != nil:
+              item[key] = stepView[key]
+          break
     result["stop_reason"] = qe{"stop_reason"}
     result["retained_hypothesis"] = qe{"retained_hypothesis"}
     result["framing_questions"] = qe{"framing_questions"}
@@ -477,6 +537,45 @@ proc projectView(doc: JsonNode): JsonNode =
       result["race_receipt"] = qe{"race_receipt"}
     if qe{"recipe_improvement"} != nil and qe{"recipe_improvement"}.kind == JObject:
       result["recipe_improvement"] = qe{"recipe_improvement"}
+  ## M11 §5.1.2 / §5.1.4: workspace roots + resumable create→plan intent.
+  let cwd = doc{"cwd"}.getStr
+  let worktree = doc{"worktree"}.getStr
+  result["cwd"] = %cwd
+  result["worktree"] = %worktree
+  let candidateRef =
+    if doc{"local_delivery","candidate_tree"}.getStr.len > 0:
+      doc{"local_delivery","candidate_tree"}.getStr
+    elif doc{"local_delivery","candidate_tree_ref"}.getStr.len > 0:
+      doc{"local_delivery","candidate_tree_ref"}.getStr
+    else: doc{"accepted_tree_ref"}.getStr
+  let candidateHash =
+    if doc{"local_delivery","candidate_hash"}.getStr.len > 0:
+      doc{"local_delivery","candidate_hash"}.getStr
+    elif doc{"local_delivery","candidate_tree_hash"}.getStr.len > 0:
+      doc{"local_delivery","candidate_tree_hash"}.getStr
+    else: doc{"accepted_tree_hash"}.getStr
+  result["workspace"] = %*{
+    "source": cwd,
+    "candidate_ref": candidateRef,
+    "candidate_hash": candidateHash,
+    "destination": worktree,
+    "worktree": worktree
+  }
+  let intendedCoder = doc{"coder_mode"}.getStr
+  let actualCoder =
+    if doc{"tooled_candidate","session_continuity"}.getStr.len > 0:
+      doc{"tooled_candidate","session_continuity"}.getStr
+    else: intendedCoder
+  result["coder_mode_intended"] = %intendedCoder
+  result["coder_mode_actual"] = %actualCoder
+  if result{"current_plan_version"}.getInt == 0 and
+     result{"next_action"}.getStr == "ask" and
+     result{"objective"}.getStr.len > 0 and not result{"aborted"}.getBool:
+    result["pending_intent"] = %*{
+      "kind": "ask_plan",
+      "objective": result{"objective"}.getStr,
+      "project_id": result{"project_id"}.getStr
+    }
   ## M10 Lot D / M11 §2.3: local delivery seal + policy + catalog memory.
   let pol = doc{"delivery_policy"}.getStr("build_and_verify")
   result["delivery_policy"] = %(if pol.len > 0: pol else: "build_and_verify")
