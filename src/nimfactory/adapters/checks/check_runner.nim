@@ -152,6 +152,43 @@ proc isStrictlyInsideTree*(relPath, treeDir: string): tuple[ok: bool; absPath, r
     return (false, "", "canonical path outside candidate tree: " & relPath)
   (true, cand, "")
 
+const
+  CandidateTreeToken* = "$NF_CANDIDATE_TREE"
+  CandidateTreeBraceToken* = "{candidate_tree}"
+
+proc expandCheckCmdTokens*(cmd: openArray[string]; treeDir: string): seq[string] =
+  ## Explicit argv convention only — never invent missing args.
+  ## `$NF_CANDIDATE_TREE` / `{candidate_tree}` → absolute candidate root.
+  let root = absolutePath(treeDir)
+  result = newSeq[string](cmd.len)
+  for i, tok in cmd:
+    if tok == CandidateTreeToken or tok == CandidateTreeBraceToken:
+      result[i] = root
+    else:
+      result[i] = tok
+
+proc classifyCheckDiagnostic*(
+    spawnOk, timedOut: bool; spawnErr: string; expectFailures: seq[string]
+): string =
+  ## Distinct classes: config / spawn / timeout / behavior.
+  if not spawnOk:
+    return "spawn:" & (if spawnErr.len > 0: spawnErr else: "process spawn failed")
+  if timedOut:
+    return "timeout: check exceeded timeout"
+  if expectFailures.len > 0:
+    var hasConfig = false
+    for f in expectFailures:
+      let low = f.toLowerAscii
+      if "missing" in low and ("input" in low or "artifact" in low):
+        hasConfig = true
+      elif low.startsWith("expected_artifact invalid") or
+           "empty cmd" in low or "tree_dir does not exist" in low:
+        hasConfig = true
+    if hasConfig:
+      return "config:" & expectFailures.join("; ")
+    return "behavior:" & expectFailures.join("; ")
+  ""
+
 proc assertOracleOutsideTree*(oracleRaw, treeDir: string;
                               checkId = ""; baseDir = "") =
   ## Enforce P1 oracle isolation: oracle executable/script must never live inside
@@ -1205,8 +1242,9 @@ method runCheck*(r: LocalCheckRunner; spec: CheckSpec;
     if spec.cmd.len == 0 or spec.cmd[0].strip().len == 0:
       let obs = %*{"kind": "command", "check_id": $spec.checkId, "error": "empty cmd"}
       result.observation = r.artifacts.put($obs, "application/json", "check:" & $spec.checkId).id
-      result.diagnostic = "command check requires non-empty cmd"
+      result.diagnostic = "config:command check requires non-empty cmd"
       return
+    let cmdExpanded = expandCheckCmdTokens(spec.cmd, treeDir)
     var cmdEnv = r.extraEnv
     cmdEnv.add(("NF_CANDIDATE_TREE", absolutePath(treeDir)))
     cmdEnv.add(("NF_TREE_ID", $effTreeId))
@@ -1214,7 +1252,7 @@ method runCheck*(r: LocalCheckRunner; spec: CheckSpec;
     # stripDangerEnv here — that oracle sanitizer breaks toolchain PATH/HOME
     # for go/node checks (E2E-T4-FA1-002 verify_failed regression).
     let cap = runProcessCaptured(
-      spec.cmd, treeDir,
+      cmdExpanded, treeDir,
       if spec.timeoutMs > 0: spec.timeoutMs else: r.defaultTimeoutMs,
       cmdEnv,
       closeNetwork = true
@@ -1232,12 +1270,13 @@ method runCheck*(r: LocalCheckRunner; spec: CheckSpec;
       failures = evaluateExpectation(
         ckCommand, spec.expect, treeDir, cap.exitCode, cap.stdoutText, cap.stderrText)
     result.outcome = if result.status == csExecuted and failures.len == 0: coPass else: coFail
-    result.diagnostic = failures.join("; ")
+    result.diagnostic = classifyCheckDiagnostic(
+      cap.spawnOk, cap.timedOut, cap.errorMsg, failures)
     let obs = %*{
       "kind": "command",
       "check_id": $spec.checkId,
       "tree_id": $effTreeId,
-      "cmd": spec.cmd,
+      "cmd": cmdExpanded,
       "working_dir": absolutePath(treeDir),
       "spawn_ok": cap.spawnOk,
       "timed_out": cap.timedOut,
@@ -1305,9 +1344,11 @@ method runCheck*(r: LocalCheckRunner; spec: CheckSpec;
             "oracle_ref cannot target an interpreter, shell, or wrapper: " & trimmedOracle,
             phase = "checks", refs = @[$spec.checkId, canonicalPath(oraclePath)])
 
+      ## Expand explicit tree tokens before validation (no silent argv inventing).
+      let cmdExpanded = expandCheckCmdTokens(spec.cmd, treeDir)
       let cmdToRun =
-        if spec.cmd.len > 0:
-          validateAndNormalizeOracleCmd(spec.cmd, oraclePath, treeDir, $spec.checkId, r.oracleBaseDir)
+        if cmdExpanded.len > 0:
+          validateAndNormalizeOracleCmd(cmdExpanded, oraclePath, treeDir, $spec.checkId, r.oracleBaseDir)
         elif oraclePath.endsWith(".py"):
           let py = findExe("python3")
           if py.len == 0: @["python3", "-E", "-s", oraclePath]
@@ -1346,7 +1387,8 @@ method runCheck*(r: LocalCheckRunner; spec: CheckSpec;
         failures = evaluateExpectation(
           ckOracle, spec.expect, treeDir, cap.exitCode, cap.stdoutText, cap.stderrText)
       result.outcome = if result.status == csExecuted and failures.len == 0: coPass else: coFail
-      result.diagnostic = failures.join("; ")
+      result.diagnostic = classifyCheckDiagnostic(
+        cap.spawnOk, cap.timedOut, cap.errorMsg, failures)
       let obs = %*{
         "kind": "oracle",
         "check_id": $spec.checkId,

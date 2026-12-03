@@ -36,6 +36,8 @@ proc roleForKind*(k: TypedNodeKind): string =
   of tnkDecision: "decider"
 
 proc criteriaForNode*(n: TypedRecipeNode): seq[string] =
+  ## Evidence ports + mandate constraints only.
+  ## `files_likely` is coder context — never a seal / control obligation (M11 §1.2).
   result = @[]
   for p in n.evidencePorts:
     if p.required:
@@ -44,12 +46,6 @@ proc criteriaForNode*(n: TypedRecipeNode): seq[string] =
     let cs = c.strip()
     if cs.len > 0 and cs notin result:
       result.add(cs)
-  for f in n.mandate.filesLikely:
-    let p = f.strip().replace('\\', '/')
-    if p.len > 0:
-      let token = "file_exists:" & p
-      if token notin result:
-        result.add(token)
 
 proc detectCycle*(topology: seq[TopologyNode]): tuple[ok: bool; error: string] =
   ## Pure cycle / unknown-dep check (no nimgraph). Illegal graphs rejected before spend.

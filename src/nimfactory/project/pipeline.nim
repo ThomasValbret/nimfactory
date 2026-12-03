@@ -729,7 +729,7 @@ proc fingerprintStillMatches(treeRef: string; recorded: JsonNode): bool =
     if fileContentFingerprint(absPath) != want: return false
   true
 
-proc collectControls(doc: ProjectDoc): tuple[requested, executed: JsonNode; obs: string] =
+proc collectControls*(doc: ProjectDoc): tuple[requested, executed: JsonNode; obs: string] =
   ## Prefer per-control observations from verify.details.controls.
   ## Fall back for legacy receipts and mark their limits.
   result.requested = newJArray()
@@ -784,12 +784,76 @@ proc collectControls(doc: ProjectDoc): tuple[requested, executed: JsonNode; obs:
         if step.id == doc.acceptedStepId:
           result.obs = node{"observations"}.getStr
     elif step.status == ssDone:
+      # Typed prep: evidence ports are prep proofs, not failed_legacy controls (M11 §1.2).
+      # typed_kind lives on step.result (not under verify).
+      let stepRes = step.result
+      let typedKind = stepRes{"typed_kind"}.getStr
+      if typedKind == "prep":
+        let ev = stepRes{"evidence"}
+        let prepOk =
+          if ev != nil and ev.kind == JObject: ev{"ok"}.getBool(false)
+          elif stepRes.hasKey("ok"): stepRes{"ok"}.getBool(false)
+          else: stepRes{"agents_md_present"}.getBool(false) or
+                stepRes{"deterministic"}.getBool(false)
+        let baseFp = stepRes{"base_fingerprint"}.getStr(
+          if ev != nil: ev{"base_fingerprint"}.getStr("") else: "")
+        for c in step.criteria:
+          var node: JsonNode
+          if c.startsWith("evidence:"):
+            node = %*{
+              "name": c,
+              "ok": prepOk,
+              "status": (if prepOk: "prep_proof" else: "prep_failed"),
+              "tree_ref": tree,
+              "tree_hash": hash,
+              "observations": (if prepOk: "deterministic prep pack" else:
+                stepRes{"error"}.getStr("prep failed")),
+              "step_id": step.id,
+              "file_fingerprints": newJObject(),
+              "typed_kind": "prep",
+              "base_fingerprint": baseFp
+            }
+          else:
+            ## Historical prep receipts may still list context criteria
+            ## (pre-M11 files_likely). Treat as prep context, never nil attempt.
+            node = %*{
+              "name": c,
+              "ok": prepOk,
+              "status": (if prepOk: "passed_legacy" else: "failed_legacy"),
+              "tree_ref": tree,
+              "tree_hash": hash,
+              "observations": "typed prep context criterion",
+              "step_id": step.id,
+              "file_fingerprints": newJObject(),
+              "typed_kind": "prep",
+              "receipt_limits": ["pre_per_control_observations", "prep_context_criterion"]
+            }
+          if attempt != nil: node["attempt"] = attempt
+          result.executed.add(node)
+        continue
       # Legacy receipt: global ok copied per criterion — surface the limit.
       # Omit attempt when provider_attempt is absent (typed prep etc.) — same
       # guard as the details.controls branch; embedding nil JsonNode SIGSEGVs $ .
       let msg = if v.isNil: "" else: v{"message"}.getStr
       let globalOk = if v.isNil: false else: v{"ok"}.getBool
       for c in step.criteria:
+        # Evidence ports without a verify.controls receipt are not historical
+        # failed controls when the step recorded a typed proof elsewhere.
+        if c.startsWith("evidence:") and stepRes.hasKey("evidence"):
+          let eOk = stepRes{"evidence"}{"ok"}.getBool(false)
+          var node = %*{
+            "name": c,
+            "ok": eOk,
+            "status": (if eOk: "prep_proof" else: "prep_failed"),
+            "tree_ref": tree,
+            "tree_hash": hash,
+            "observations": stepRes{"evidence"}{"kind"}.getStr("evidence"),
+            "step_id": step.id,
+            "file_fingerprints": newJObject()
+          }
+          if attempt != nil: node["attempt"] = attempt
+          result.executed.add(node)
+          continue
         var node = %*{
           "name": c,
           "ok": globalOk,
@@ -834,7 +898,7 @@ proc collectControls(doc: ProjectDoc): tuple[requested, executed: JsonNode; obs:
   if result.obs.len == 0 and doc.blockedReason.len > 0:
     result.obs = doc.blockedReason
 
-proc reportBase(cmd: string; doc: ProjectDoc): JsonNode =
+proc reportBase*(cmd: string; doc: ProjectDoc): JsonNode =
   let controls = collectControls(doc)
   result = %*{
     "command": "project",
@@ -1172,6 +1236,12 @@ proc incompletePlanReason*(doc: ProjectDoc): string =
     let st = n{"status"}.getStr
     let name = n{"name"}.getStr
     let obs = n{"observations"}.getStr
+    ## Prep proofs are not final behavioural controls (M11 §1.2).
+    if st in ["prep_proof", "passed_legacy"] and n{"ok"}.getBool:
+      continue
+    if st == "prep_failed" or (name.startsWith("evidence:") and not n{"ok"}.getBool):
+      return "control " & name & " " & (if st.len > 0: st else: "failed") &
+             (if obs.len > 0: ": " & obs else: "")
     if st in ["failed", "failed_legacy", "absent", "unexecuted", "not_run",
               "skipped", "stale"] or not n{"ok"}.getBool:
       return "control " & name & " " & (if st.len > 0: st else: "failed") &
@@ -3924,6 +3994,185 @@ proc projectStep*(store: RunStore; req: ProjectRequest): ProjectReport =
           })
         }
         return
+      ## M11 §1.2: verify = deterministic checks on the candidate; zero model/tool mutators.
+      if found.found and found.node.kind == tnkVerify:
+        let candTree =
+          if doc.acceptedTreeRef.len > 0 and dirExists(doc.acceptedTreeRef):
+            doc.acceptedTreeRef
+          elif doc.tooledCandidate != nil and
+               doc.tooledCandidate{"candidate_root"}.getStr("").len > 0 and
+               dirExists(doc.tooledCandidate{"candidate_root"}.getStr):
+            doc.tooledCandidate{"candidate_root"}.getStr
+          else:
+            sourceRoot
+        let loaded = tryLoadProjectRecipe(doc.cwd)
+        var criteria = step.criteria
+        ## Drop evidence:* tokens — verify runs recipe/behaviour checks, not prep ports.
+        criteria = criteria.filterIt(not it.startsWith("evidence:"))
+        if criteria.len == 0:
+          criteria = @[]  ## finalStep mandatory recipe checks
+        let vres = verifyStepCriteria(
+          loaded, candTree, doc.cwd, criteria,
+          finalStep = true,
+          runner = req.checkRunner,
+          artifactStore = req.artifactStore)
+        var configOnly = false
+        for cr in vres.checkResults:
+          let d = cr.diagnostic
+          if d.startsWith("config:") or d.startsWith("spawn:"):
+            configOnly = true
+          elif d.startsWith("behavior:") or d.startsWith("timeout:"):
+            configOnly = false
+            break
+          elif not (cr.status == csExecuted and cr.outcome == coPass):
+            configOnly = false
+            break
+        for i, s in doc.steps.mpairs:
+          if s.id == step.id:
+            if vres.ok:
+              let snap = snapshotAcceptedTree(req.artifactDir, step.id, candTree)
+              doc.steps[i].status = ssDone
+              doc.steps[i].result = %*{
+                "typed_kind": "verify",
+                "deterministic": true,
+                "verify": verifyToJson(vres),
+                "accepted_tree_ref": snap.path,
+                "accepted_tree_hash": snap.hash,
+                "provider_calls": 0
+              }
+              doc.acceptedTreeRef = snap.path
+              doc.acceptedTreeHash = snap.hash
+              doc.acceptedStepId = step.id
+            else:
+              doc.steps[i].status = ssBlocked
+              doc.steps[i].result = %*{
+                "typed_kind": "verify",
+                "deterministic": true,
+                "verify": verifyToJson(vres),
+                "candidate_tree": candTree,
+                "config_failure": configOnly
+              }
+        if vres.ok:
+          doc.lastVerdict = "verify_done"
+          doc.nextAction = "revise_or_step"
+          doc.blockedReason = ""
+          doc.revisePlanPending = false
+        else:
+          doc.lastVerdict = "verify_failed"
+          doc.blockedReason = vres.message
+          if configOnly:
+            ## Config refusal keeps the candidate; no automatic revise (M11 §1.1).
+            doc.nextAction = "fix_check_config"
+            doc.revisePlanPending = false
+          else:
+            doc.nextAction = "revise"
+            doc.revisePlanPending = true
+            doc.revisePlanReason = "verification failed on step " & step.id & ": " & vres.message
+            doc.revisePlanStepId = step.id
+            doc.revisePlanAtVersion = doc.currentPlanVersion
+        commitProjectDoc(store, doc, stepKey, acq.lease, doc.currentPlanVersion,
+          eventKind = "typed_recipe.verify", eventPayload = %*{
+            "step_id": step.id,
+            "ok": vres.ok,
+            "candidate_tree": candTree,
+            "config_failure": configOnly,
+            "accepted_tree_ref": doc.acceptedTreeRef,
+            "accepted_tree_hash": doc.acceptedTreeHash
+          })
+        leaseOutcome = if vres.ok: aoSucceeded else: aoFailed
+        result.doc = doc
+        result.ok = vres.ok
+        result.verdict = if vres.ok: "verify_done" else: "verify_failed"
+        result.message = if vres.ok: "deterministic verify complete" else: vres.message
+        result.verify = vres
+        result.providerCallsThisCommand = 0
+        result.apiCallsThisCommand = 0
+        result.report = %*{
+          "command": "project",
+          "sub": "step",
+          "project_id": doc.projectId,
+          "ok": vres.ok,
+          "verdict": result.verdict,
+          "message": result.message,
+          "typed_kind": "verify",
+          "deterministic": true,
+          "config_failure": configOnly,
+          "accepted_tree_ref": doc.acceptedTreeRef,
+          "accepted_tree_hash": doc.acceptedTreeHash,
+          "verify": verifyToJson(vres),
+          "current_plan_version": doc.currentPlanVersion,
+          "next_action": doc.nextAction,
+          "provider_calls_this_command": 0,
+          "api_calls_this_command": 0
+        }
+        return
+      ## M11 §1.2: decision = deterministic seal on required proofs; zero model.
+      if found.found and found.node.kind == tnkDecision:
+        let reason = incompletePlanReason(doc)
+        let sealed = reason.len == 0
+        for i, s in doc.steps.mpairs:
+          if s.id == step.id:
+            if sealed:
+              doc.steps[i].status = ssDone
+              doc.steps[i].result = %*{
+                "typed_kind": "decision",
+                "deterministic": true,
+                "decision": "seal",
+                "accepted_tree_ref": doc.acceptedTreeRef,
+                "accepted_tree_hash": doc.acceptedTreeHash
+              }
+            else:
+              doc.steps[i].status = ssBlocked
+              doc.steps[i].result = %*{
+                "typed_kind": "decision",
+                "deterministic": true,
+                "decision": "block",
+                "reason": reason,
+                "accepted_tree_ref": doc.acceptedTreeRef,
+                "accepted_tree_hash": doc.acceptedTreeHash
+              }
+        if sealed:
+          doc.lastVerdict = "done"
+          doc.nextAction = "done"
+          doc.blockedReason = ""
+          doc.revisePlanPending = false
+        else:
+          doc.lastVerdict = "blocked"
+          doc.nextAction = "revise_or_step"
+          doc.blockedReason = reason
+        commitProjectDoc(store, doc, stepKey, acq.lease, doc.currentPlanVersion,
+          eventKind = "typed_recipe.decision", eventPayload = %*{
+            "step_id": step.id,
+            "ok": sealed,
+            "decision": (if sealed: "seal" else: "block"),
+            "reason": reason,
+            "accepted_tree_ref": doc.acceptedTreeRef,
+            "accepted_tree_hash": doc.acceptedTreeHash
+          })
+        leaseOutcome = if sealed: aoSucceeded else: aoFailed
+        result.doc = doc
+        result.ok = sealed
+        result.verdict = if sealed: "done" else: "blocked"
+        result.message = if sealed: "deterministic decision seal" else: reason
+        result.providerCallsThisCommand = 0
+        result.apiCallsThisCommand = 0
+        result.report = %*{
+          "command": "project",
+          "sub": "step",
+          "project_id": doc.projectId,
+          "ok": sealed,
+          "verdict": result.verdict,
+          "message": result.message,
+          "typed_kind": "decision",
+          "deterministic": true,
+          "accepted_tree_ref": doc.acceptedTreeRef,
+          "accepted_tree_hash": doc.acceptedTreeHash,
+          "current_plan_version": doc.currentPlanVersion,
+          "next_action": doc.nextAction,
+          "provider_calls_this_command": 0,
+          "api_calls_this_command": 0
+        }
+        return
       ## Ambiguous build/test → RO specialist before coder (observation influences prep).
       if found.found and found.node.kind == tnkCoder and
          ambiguityNeedsSpecialist(found.node, req.ambiguitySignals) and
@@ -5742,6 +5991,16 @@ proc projectRun*(store: RunStore; req: ProjectRequest): ProjectReport =
         result.ok = false
         result.verdict = "step_ceiling"
         result.message = "max steps reached with pending work"
+        ## M11 §1.3: readable continuation + candidate still referenced.
+        result.doc.nextAction = "revise_or_step"
+        if result.doc.acceptedTreeRef.len == 0 and
+           result.doc.tooledCandidate != nil and
+           result.doc.tooledCandidate{"candidate_root"}.getStr("").len > 0:
+          let cr = result.doc.tooledCandidate{"candidate_root"}.getStr
+          if dirExists(cr):
+            result.doc.acceptedTreeRef = cr
+            if result.doc.acceptedTreeHash.len == 0:
+              result.doc.acceptedTreeHash = treeFingerprint(cr)
       else:
         let freshness = deliveredTreeFreshness(result.doc)
         if not freshness.fresh and freshness.motif.startsWith("proof stale"):
