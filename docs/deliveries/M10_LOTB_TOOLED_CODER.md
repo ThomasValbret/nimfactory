@@ -20,7 +20,8 @@ Lot B uniquement (B1 + B2 + B3). Lots C/D hors périmètre.
 | `project/pipeline.nim` | Persistance `tooled_candidate` avant/après session ; `broker_sends` / compta dans le reçu ; attempt/priorCandidate injectés |
 | `project/types.nim` | Champ `tooledCandidate` sérialisé |
 | `contracts/ports.nim` | `AgentResult.brokerSends` / `costKnown` / `accountingKind` |
-| `adapters/nimagent/agent_builder.nim` | Remplit envois physiques + compta après settle/markUnknown |
+| `adapters/nimagent/agent_builder.nim` | Remplit envois physiques + compta après settle/markUnknown ; `attempt_id` unique (mono ticks + Atomic) |
+| `budget/file_ledger.nim` | `reserve` refuse une reprise sur tentative déjà terminale (anti-collision same-ms) |
 | `adapters/checks/check_runner.nim` | Strip secrets env ; réseau fermé par défaut (`unshare -n` si dispo, `NF_CHECK_NETWORK=open` pour ouvrir) ; `stripDangerEnv` sur `ckCommand` |
 | `tests/project/test_m10_lotb_tooled_coder.nim` | Vecteurs B1+B2+B3 offline sur `projectStep` / ledger / leases |
 | CI / `scripts/test_wave_b_m1.sh` | Inclut la suite M10 Lot B |
@@ -38,7 +39,7 @@ Lot B uniquement (B1 + B2 + B3). Lots C/D hors périmètre.
 | B2 création groupée + 429 puis succès | createMode + RateLimitThenOk | idem | **OK** | `b2_create_and_429` |
 | B2 usage absent → unknown ; cut après recv ; pas de renvoi silencieux | MissingUsage / cut broker | idem | **OK** | `b2_unknown_and_cut` |
 | B2 deux tâches ≠ même réservation | scopes taskA/taskB | idem | **OK** | `b2_two_tasks_distinct_reservations` |
-| B2 limite avant prochain envoi | max_sends=1 | idem | **OK** | `b2_ceiling_blocks` |
+| B2 limite avant prochain envoi | max_sends=1 | idem | **OK** (régression CI #31 / same-ms) | `b2_ceiling_blocks` back-to-back |
 | B3 candidat durable / reconcile | priorCandidate reopen | idem | **OK** | `b3_candidate_durable` |
 | B3 bail 2 workers ; abort public ; pas de double clôture | acquire/heartbeat/abort | idem | **OK** | `b3_lease_abort` |
 | B3 indéterminé avant réécriture | tooled_candidate effect_status | idem | **OK** | `b3_indeterminate_before_rewrite` |
@@ -67,11 +68,16 @@ nim c -r … tests/service/test_agent_builder_safety.nim → ok
 | Lots C/D | hors lot |
 | Campagne fournisseur payée | non lancée |
 
+## Correctif CI (PR #31 / offline-suites)
+
+Cause : `attempt_id` basé sur `epochTime()*1000` pouvait collisionner en back-to-back ; `reserve` idempotent rouvrait une tentative déjà `settled` et contournait `max_sends=1`.  
+Fix prod : ids uniques (`getMonoTime` + `Atomic`) + refus de `reserve` si état terminal. Stress local ×8 sur `b2_ceiling_blocks` : OK.
+
 ## SHA
 
 | Ref | SHA |
 | :--- | :--- |
 | Base main | `59a68d5b33b38a6ed797ed705da439594bcd55b4` |
-| Tip testé | `1c4bcc756a50fab338374c0e719ba17dd3863022` (feat `270b36abb1c59629e26f29d9032bfb29e9f58aec`) |
+| Tip testé | *(rempli après commit correctif)* |
 | NimAgentLibrary | `2c8972af2daab88616e9e2a824a171e227248229` |
 | nimgraph | `ea802b771f04369fd9227ddc15984e25f15f5a81` |

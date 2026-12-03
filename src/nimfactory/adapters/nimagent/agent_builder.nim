@@ -3,7 +3,7 @@
 ## through NimAgent's ToolRegistry + ConfirmationCallback -> HostServices.confirm.
 ## Tool dispatch runs exclusively inside NimAgent's agent execution loop.
 
-import std/[json, sequtils, strutils, tables, times]
+import std/[json, sequtils, strutils, tables, times, monotimes, atomics]
 import nimagent
 import ../../contracts/[ids, errors, context, ports, pricing]
 import ../../mission/provider
@@ -36,6 +36,14 @@ type
     confirmCache*: Table[string, ConfirmDecision]
     registeredTools*: Table[string, Tool]
     defaultMaxMicroUsdPerSend*: string
+
+var gAttemptSeq: Atomic[int]
+
+proc nextInferenceAttemptId(role: string; localSeq: int): string =
+  ## Unique across providers in-process: ms alone collides under fast back-to-back sends.
+  let ticks = getMonoTime().ticks
+  let globalSeq = gAttemptSeq.fetchAdd(1) + 1
+  "att-" & role.replace(" ", "_") & "-" & $ticks & "-" & $globalSeq & "-" & $localSeq
 
 proc newNimagentAgentBuilder*(
     broker: BrokerPort = nil;
@@ -205,9 +213,7 @@ method generate*(
     raise newFactoryError(fecMissingRequiredInput, p.lastErrorMsg, phase = "agent")
 
   inc p.seqCounter
-  let attemptId =
-    "att-" & ($p.spec.roleId).replace(" ", "_") & "-" &
-      $int64(epochTime() * 1000.0) & "-" & $p.seqCounter
+  let attemptId = nextInferenceAttemptId($p.spec.roleId, p.seqCounter)
   let scope =
     if p.spec.budgetScope.strip().len > 0: p.spec.budgetScope.strip()
     else: "default"

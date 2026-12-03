@@ -537,6 +537,12 @@ method reserve*(l: FileBudgetLedger; scope, attemptId: string; maxSends: int;
   defer: release(l.lock)
   if attemptId in l.reservations:
     let existing = l.reservations[attemptId]
+    # Idempotent only for an in-flight pre-send reservation. Terminal states must
+    # not reopen a physical send window (same-ms attempt_id collisions used to).
+    if existing.state != "reserved" or existing.sendState != "not_sent":
+      raise newFactoryError(fecValidationFailed,
+        "reserve refused: attempt " & attemptId & " already " &
+          existing.state & "/" & existing.sendState, phase = "budget")
     if not reservationMatches(existing, scope, maxSends, maxMicroUsd):
       raise newFactoryError(fecValidationFailed,
         "reserve idempotency conflict for attempt " & attemptId, phase = "budget")

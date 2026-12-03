@@ -621,12 +621,13 @@ block b2TwoTasksDistinctReservations:
   echo "b2_two_tasks_distinct_reservations: ok"
 
 block b2CeilingBlocksNextSend:
+  ## Regression: same-ms attempt_id collisions used to make reserve idempotent on a
+  ## settled row and silently allow a second physical send under max_sends=1.
   let ceilPath = getTempDir() / ("nf_m10b_ledger_ceil_only_" & $getCurrentProcessId())
   if dirExists(ceilPath): removeDir(ceilPath)
   if dirExists(ceilPath & ".ledger"): removeDir(ceilPath & ".ledger")
   let ledger = openFileBudgetLedger(ceilPath)
   defer: closeFileBudgetLedger(ledger)
-  # One physical send allowed; second must be refused before invoke.
   ledger.defineScope("default", "1000000", 1)
   let broker = CountingBroker(replies: @[
     textReply("first", cost = "5"),
@@ -641,13 +642,17 @@ block b2CeilingBlocksNextSend:
     context: PrepOrder(schema: PrepOrderSchema, stage: "step", purpose: "t",
                        maxInputTokens: 512, outputReserveTokens: 64)
   )
+  # Tight back-to-back (no sleep): must still allocate distinct attempt ids.
   let r1 = builder.buildAgent(spec, HostServices(ledger: ledger)).run(
     seedFromPrompt("one"))
   doAssert r1.ok, r1.error
   let r2 = builder.buildAgent(spec, HostServices(ledger: ledger)).run(
     seedFromPrompt("two"))
-  doAssert not r2.ok, "second send must be blocked by max_sends"
-  doAssert broker.calls == 1, "independent counter must stay at 1"
+  doAssert not r2.ok, "second send must be blocked by max_sends; err=" & r2.error
+  doAssert "max sends" in r2.error.toLowerAscii() or
+           "budget" in r2.error.toLowerAscii(),
+    "expected budget exhaustion, got: " & r2.error
+  doAssert broker.calls == 1, "independent counter must stay at 1; calls=" & $broker.calls
   echo "b2_ceiling_blocks: ok calls=" & $broker.calls
 
 # ---------- B3 ----------
