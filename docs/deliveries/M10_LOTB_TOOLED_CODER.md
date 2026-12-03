@@ -68,16 +68,26 @@ nim c -r … tests/service/test_agent_builder_safety.nim → ok
 | Lots C/D | hors lot |
 | Campagne fournisseur payée | non lancée |
 
-## Correctif CI (PR #31 / offline-suites)
+## Correctifs CI (PR #31 / offline-suites)
 
-Cause : `attempt_id` basé sur `epochTime()*1000` pouvait collisionner en back-to-back ; `reserve` idempotent rouvrait une tentative déjà `settled` et contournait `max_sends=1`.  
-Fix prod : ids uniques (`getMonoTime` + `Atomic`) + refus de `reserve` si état terminal. Stress local ×8 sur `b2_ceiling_blocks` : OK.
+### 1. `b2_ceiling_blocks` / `max_sends` — **régression prod** (pas un flake)
+
+Cause : `attempt_id` basé sur `epochTime()*1000` collisionnait en back-to-back ; `reserve` idempotent rouvrait une tentative déjà `settled` et contournait `max_sends=1`.  
+Fix : ids uniques (`getMonoTime` + `Atomic`) + refus de `reserve` si état terminal. Stress local ×8 : OK. Lot B unit vert en CI après ce fix.
+
+### 2. `E2E-T4-FA1-002` Go — **régression Lot B** (pas un flake)
+
+Repro locale tip `fe2bca8` : même message CI (`verify_failed`, `main.go` / `main_test.go` absents).  
+Bisect : restaurer `check_runner` de main → PASS ; `closeNetwork` seul → PASS ; `stripDangerEnv=true` + `sanitizeTreeDir` sur `ckCommand` → FAIL.  
+Cause : Lot B a appliqué le sanitizer d’**oracle** (`stripDangerEnv`) aux checks commande courants — PATH/HOME/toolchain cassés pour `go test` / `node` → vérif échoue → arbre non promu.  
+Fix : `ckCommand` garde strip **secrets** (déjà inconditionnel dans `runProcessCaptured`) + `closeNetwork=true` ; `stripDangerEnv` reste réservé aux oracles.  
+Preuve locale : `E2E-T4-FA1-002` / `E2E-T4-FA1-001` PASS ; `M10_LOTB_TOOLED_CODER_OK` (isolation secrets OK).
 
 ## SHA
 
 | Ref | SHA |
 | :--- | :--- |
 | Base main | `59a68d5b33b38a6ed797ed705da439594bcd55b4` |
-| Tip testé | `43bd7df` (docs tip follows on branch) |
+| Tip testé | `532eb0994492fb25083ade9c496f493175de8564` |
 | NimAgentLibrary | `2c8972af2daab88616e9e2a824a171e227248229` |
 | nimgraph | `ea802b771f04369fd9227ddc15984e25f15f5a81` |

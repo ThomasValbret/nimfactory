@@ -1187,12 +1187,13 @@ method runCheck*(r: LocalCheckRunner; spec: CheckSpec;
     var cmdEnv = r.extraEnv
     cmdEnv.add(("NF_CANDIDATE_TREE", absolutePath(treeDir)))
     cmdEnv.add(("NF_TREE_ID", $effTreeId))
+    # Secrets are always dropped in runProcessCaptured. Do NOT enable
+    # stripDangerEnv here — that oracle sanitizer breaks toolchain PATH/HOME
+    # for go/node checks (E2E-T4-FA1-002 verify_failed regression).
     let cap = runProcessCaptured(
       spec.cmd, treeDir,
       if spec.timeoutMs > 0: spec.timeoutMs else: r.defaultTimeoutMs,
       cmdEnv,
-      stripDangerEnv = true,
-      sanitizeTreeDir = treeDir,
       closeNetwork = true
     )
     result.exitCode = cap.exitCode
