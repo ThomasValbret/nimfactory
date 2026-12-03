@@ -207,6 +207,16 @@ jobs:
             -o:build/test_m10_lotc_studio \
             tests/studio/test_m10_lotc_studio.nim
 
+      - name: collectControls nil attempt (SIGSEGV regression)
+        env:
+          NIMFACTORY_DISABLE_KEYS_FILE: "1"
+        run: |
+          unset NIMFACTORY_E2E_REAL_API || true
+          nim c -r --hints:off --warnings:off --path:src \
+            --path:vendor/NimAgentLibrary/src --path:vendor/nimgraph/src \
+            -o:build/test_collect_controls_nil_attempt \
+            tests/project/test_collect_controls_nil_attempt.nim
+
       - name: M10 Lot D product catalog (D1+D2)
         env:
           NIMFACTORY_DISABLE_KEYS_FILE: "1"

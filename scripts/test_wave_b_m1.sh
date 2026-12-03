@@ -47,6 +47,7 @@ TESTS=(
   tests/project/test_m10_lotb_tooled_coder.nim
   tests/project/test_m10_lotc_typed_workflow.nim
   tests/studio/test_m10_lotc_studio.nim
+  tests/project/test_collect_controls_nil_attempt.nim
   tests/project/test_m10_lotd_product_catalog.nim
   tests/studio/test_m10_lotd_studio.nim
   tests/service/test_agent_builder_safety.nim
