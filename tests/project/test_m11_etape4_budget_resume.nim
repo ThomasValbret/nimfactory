@@ -41,9 +41,10 @@ proc testComposeOpensSharedLedger() =
   let pathA = snapshot(FileBudgetLedger(bound.budgetLedger)){"ledger_dir"}.getStr
   let pathB = snapshot(FileBudgetLedger(again.budgetLedger)){"ledger_dir"}.getStr
   check(pathA == pathB, "shared ledger dir: " & pathA & " vs " & pathB)
-  ## View attaches budget projection (bootstrap empty project ok).
-  let view = readProjectView(storePath, "p-compose", allowBootstrap = true,
+  ## View + attachBudgetProjection (kept off async Studio readProjectView path).
+  var view = readProjectView(storePath, "p-compose", allowBootstrap = true,
                              objective = "budget view")
+  view = attachBudgetProjection(view, storePath, "p-compose")
   check(view{"budget","ledger_present"}.getBool, "view budget")
 
 # ---------------------------------------------------------------------------

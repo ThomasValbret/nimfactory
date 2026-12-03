@@ -191,9 +191,18 @@ proc isProviderOutputTruncated*(p: ProviderCallResult): bool =
 ## across retries / multi-call commands (ledger refuses settled attempt reuse).
 var gPlannedSendSeq = 0
 
-proc nextPlannedSendSeq(): int =
+proc nextPlannedAttemptId(commandId, roleHint: string): string =
+  ## Linked id: command + role + monotonic seq + µs — unique even if seq collides
+  ## across ledger reopen / concurrent callers; never reuses a settled attempt.
   inc gPlannedSendSeq
-  gPlannedSendSeq
+  let cmdPart =
+    if commandId.strip().len > 0: commandId.strip()
+    else: "nocmd"
+  let rolePart =
+    if roleHint.strip().len > 0: roleHint.strip()
+    else: "role"
+  cmdPart & ":" & rolePart & ":" & $gPlannedSendSeq & ":" &
+    $int64(epochTime() * 1_000_000.0)
 
 proc callPlannedWithLedger(req: ProjectRequest; roleHint, systemPrompt, userPrompt: string): ProviderCallResult =
   var ctx = MissionContext(
@@ -212,12 +221,22 @@ proc callPlannedWithLedger(req: ProjectRequest; roleHint, systemPrompt, userProm
     else: "default"
   if req.budgetLedger of FileBudgetLedger:
     ensureBudgetLeaf(FileBudgetLedger(req.budgetLedger), scope)
-  ## Linked attempt id: command + role + physical send seq (unique per POST).
-  let cmdPart =
-    if req.commandId.strip().len > 0: req.commandId.strip()
-    else: "nocmd-" & $int64(epochTime() * 1000.0)
-  let attId = cmdPart & ":" & roleHint & ":" & $nextPlannedSendSeq()
-  let resNode = req.budgetLedger.reserve(scope, attId, 1, "50000")
+  var attId = nextPlannedAttemptId(req.commandId, roleHint)
+  var resNode: JsonNode = nil
+  var reserveTries = 0
+  while resNode.isNil and reserveTries < 8:
+    inc reserveTries
+    try:
+      resNode = req.budgetLedger.reserve(scope, attId, 1, "50000")
+    except FactoryError as fe:
+      ## Settled attempt id collision (durable ledger + reused command id) → new id.
+      if fe.code == fecValidationFailed and "already" in fe.msg.toLowerAscii:
+        attId = nextPlannedAttemptId(req.commandId, roleHint)
+        continue
+      raise
+  if resNode.isNil:
+    raise newFactoryError(fecValidationFailed,
+      "budget reserve failed after retries for " & attId, phase = "budget")
   let resId = resNode{"reservation_id"}.getStr("")
   try:
     result = callPlannedApi(ctx, role = callRole)

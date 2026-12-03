@@ -12,9 +12,9 @@ Offline uniquement (0 €).
 - `openProjectBudgetLedger` / `budgetProjection` sous `{storeDir}/budgets/{projectId}`.
 - `withRequestCheckPorts` ouvre le ledger durable pour CLI + Studio worker (réouverture après `budgetLedger=nil` cross-thread).
 - Spécialiste reçoit `budgetLedger` + `budgetScope` parent (`default/{project}/specialist/{step}`).
-- Attempt IDs plan liés : `{commandId}:{role}:{physicalSeq}` (unique par POST ; refuse reuse settled).
+- Attempt IDs plan liés : `{commandId}:{role}:{seq}:{µs}` (+ retry si collision settled).
 - Broker : `maxRetries=0` quand un ledger est actif → chaque POST physique = nouvelle réserve.
-- Projection CLI/status/Studio : remaining / reserved / spent / blocked / unknown.
+- Projection CLI/status via ledger ; Studio snapshot via `attachBudgetProjection` sous `cast(gcsafe)` (pas dans `readProjectView` async).
 - Settle idempotent ; `markUnknown` conserve l’incertitude ; relecture reçu ≠ nouveau débit.
 
 ### 4.2 Attribution & session

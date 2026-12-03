@@ -141,9 +141,24 @@ proc readProjectView*(path, projectId: string; allowBootstrap = false;
   let store = openAppReadonlyStore(path)
   defer: store.close()
   result = project_view.readProjectView(store, projectId, allowBootstrap, objective)
-  ## Attach durable budget projection when a project ledger exists / can open.
+  ## Budget projection is attached by attachBudgetProjection (not here): opening
+  ## FileBudgetLedger touches a GC global registry and must not run under
+  ## Studio's {.async, gcsafe.} serveRequest → readProjectView path.
+
+proc attachBudgetProjection*(view: JsonNode; storePath, projectId: string): JsonNode =
+  ## Attach durable budget fields. Call from sync / cast(gcsafe) contexts only.
+  result = view
+  if result.isNil or result.kind != JObject:
+    return
+  if storePath.len == 0 or projectId.strip().len == 0:
+    result["budget"] = %*{
+      "schema": "nimfactory.budget-projection/0.1",
+      "ledger_present": false,
+      "blocked": false
+    }
+    return
   try:
-    let ledger = openProjectBudgetLedger(path, projectId)
+    let ledger = openProjectBudgetLedger(storePath, projectId)
     result["budget"] = budgetProjection(ledger, "default/" & sanitizeProjectId(projectId))
   except CatchableError:
     result["budget"] = %*{
