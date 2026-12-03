@@ -108,6 +108,7 @@ type
     reflectionPolicy*: ReflectionPolicy
     typedRecipe*: JsonNode           ## nimfactory.typed-recipe/0.1 when loaded
     qualifiedExecution*: JsonNode    ## last QualifiedExecution projection
+    tooledCandidate*: JsonNode       ## M10 Lot B: durable candidate identity for resume/reconcile
 
 proc defaultReflectionPolicy*(): ReflectionPolicy =
   ReflectionPolicy(
@@ -444,6 +445,8 @@ proc docToJson*(d: ProjectDoc): JsonNode =
     result["typed_recipe"] = d.typedRecipe
   if not d.qualifiedExecution.isNil and d.qualifiedExecution.kind == JObject:
     result["qualified_execution"] = d.qualifiedExecution
+  if not d.tooledCandidate.isNil and d.tooledCandidate.kind == JObject:
+    result["tooled_candidate"] = d.tooledCandidate
 
 proc docFromJson*(j: JsonNode): ProjectDoc =
   result.kind = j{"kind"}.getStr("project_mission")
@@ -551,6 +554,9 @@ proc docFromJson*(j: JsonNode): ProjectDoc =
   let qe = j{"qualified_execution"}
   if qe != nil and qe.kind == JObject:
     result.qualifiedExecution = qe
+  let tc = j{"tooled_candidate"}
+  if tc != nil and tc.kind == JObject:
+    result.tooledCandidate = tc
 
 proc currentPlan*(d: ProjectDoc): PlanVersion =
   for p in d.planVersions:

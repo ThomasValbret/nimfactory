@@ -253,6 +253,7 @@ type
     promptTokens*: int
     completionTokens*: int
     toolInvocations*: int
+    brokerSends*: int ## physical BrokerPort invokes this run (≠ tool count)
     changedFiles*: seq[string]
     candidateTree*: string
     executionMode*: string ## json_patch | tooled | …
@@ -260,6 +261,8 @@ type
     toolCalls*: seq[JsonNode] ## observed tool invocations for Studio/replay
     stopReason*: string
     costMicroUsd*: string
+    costKnown*: bool
+    accountingKind*: string ## reported | estimated | unknown
     evidence*: seq[JsonNode]
 
   AgentHandle* = object

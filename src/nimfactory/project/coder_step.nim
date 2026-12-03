@@ -14,7 +14,10 @@ const
     "edit only authorized files, run approved checks when available, and correct " &
     "local failures yourself. Escalate perimeter, dependency, or criteria changes " &
     "to Factory via a revise_plan request. Prefer workSearch/workRead before edit. " &
-    "Use exact revisions from workRead in workEdit. Do not emit ChangeSet JSON."
+    "Use exact revisions from workRead in workEdit. Do not emit ChangeSet JSON. " &
+    "Partial-effect policy: if any mandated edit/create is refused (stale revision, " &
+    "out of mandate, path escape), stop mutating further files; leave confirmed " &
+    "effects as-is and report the refusal — Factory reconciles before relaunch."
 
 type
   ## Adapter-supplied: bind work tools on the candidate and run the agent loop.
@@ -44,6 +47,9 @@ type
     artifactStore*: ArtifactStore
     objective*: string
     runAgent*: TooledAgentRunner ## injected from compose / adapters
+    stepId*: string
+    attemptId*: string
+    priorCandidate*: JsonNode ## reopen durable candidate on reconcile
 
   CoderStepOutcome* = object
     ok*: bool
@@ -60,6 +66,8 @@ type
     privateBaseRoot*: string
     resumeKind*: string
     executionMode*: string
+    effectStatus*: string ## confirmed | absent | indeterminate
+    candidateIdentity*: JsonNode
 
 proc stepWantsTooledCoder*(step: ProjectStep; mandate: JsonNode; coderMode: string): bool =
   let mode = coderMode.strip().toLowerAscii()
@@ -159,19 +167,51 @@ proc ensurePrivateGitBase*(
     return (false, "", "", privateBase, "private base HEAD unresolved")
   (true, privateBase, head, privateBase, "private local base created")
 
+proc stableCandidateName*(projectId, stepId, attemptId: string): string =
+  ## Deterministic candidate folder name for resume/reconcile (no PID).
+  var parts: seq[string] = @[]
+  for raw in [projectId, stepId, attemptId]:
+    var clean = ""
+    for ch in raw.strip():
+      if ch in {'a'..'z', 'A'..'Z', '0'..'9', '-', '_'}:
+        clean.add(ch)
+      else:
+        clean.add('_')
+    if clean.len == 0: clean = "x"
+    if clean.len > 48: clean = clean[0 .. 47]
+    parts.add(clean)
+  "candidate_" & parts.join("_")
+
 proc preparePrivateCandidate*(
-    repoRoot, baseCommit, parentDir: string
+    repoRoot, baseCommit, parentDir: string;
+    stableName = ""
 ): tuple[ok: bool; path, message: string] =
   createDir(parentDir)
-  let wt = parentDir / ("candidate_" & $getCurrentProcessId() & "_" &
-                        ($epochTime()).replace(".", ""))
+  let wt =
+    if stableName.strip().len > 0: parentDir / stableName.strip()
+    else:
+      parentDir / ("candidate_" & $getCurrentProcessId() & "_" &
+                   ($epochTime()).replace(".", ""))
   if dirExists(wt):
+    # Reopen path for reconcile: keep existing tree if HEAD matches base.
+    let head = resolveFullSha(wt, "HEAD")
+    if head.len > 0 and head == baseCommit.toLowerAscii():
+      return (true, wt, "reopened durable candidate")
     discard gitCapture(repoRoot, ["worktree", "remove", "--force", "--", wt])
     try: removeDir(wt) except CatchableError: discard
   let add = gitCapture(repoRoot, ["worktree", "add", "--detach", "--", wt, baseCommit])
   if add.exitCode != 0:
     return (false, "", "git worktree add failed: " & add.output.strip())
   (true, wt, "private candidate ready")
+
+proc treeFingerprint*(root: string; files: seq[string]): string =
+  ## Stable SHA-256 over relative path + contents (mandate refusal oracle).
+  var parts: seq[string] = @[]
+  for f in files.sorted():
+    let p = root / f
+    let body = if fileExists(p): readFile(p) else: ""
+    parts.add(f & "\n" & body)
+  simpleHash(parts.join("\n--\n"))
 
 proc changedPathsAgainstBase(candidateRoot, baseCommit: string): seq[string] =
   result = @[]
@@ -219,6 +259,9 @@ proc buildTooledSeedPrompt*(
     step: ProjectStep; mandate: JsonNode; scopeFiles: seq[string];
     objective: string
 ): string =
+  ## Discovery-first: do not name authorized file paths in the prompt.
+  ## Scope is enforced by work* tools (modifiableFiles); agent must workSearch/workRead.
+  discard scopeFiles
   var lines: seq[string] = @[]
   lines.add("Step: " & step.id & " — " & step.title)
   if objective.len > 0:
@@ -230,12 +273,22 @@ proc buildTooledSeedPrompt*(
     if not constraints.isNil and constraints.kind == JArray and constraints.len > 0:
       lines.add("Constraints:")
       for c in constraints: lines.add("- " & c.getStr)
-  if scopeFiles.len > 0:
-    lines.add("files_likely / authorized targets (explore first, stay in scope):")
-    for f in scopeFiles: lines.add("- " & f)
+  lines.add("Authorized paths are enforced by tools — discover with workSearch/workRead; " &
+            "do not invent paths outside the mandate.")
   if step.criteria.len > 0:
+    var hasFilePost = false
+    var other: seq[string] = @[]
+    for c in step.criteria:
+      let cl = c.strip().toLowerAscii()
+      if cl.startsWith("file_exists:") or cl.startsWith("file_created:") or
+         cl.startsWith("file:"):
+        hasFilePost = true
+      else:
+        other.add(c.strip())
     lines.add("Local checks / postconditions:")
-    for c in step.criteria: lines.add("- " & c)
+    if hasFilePost:
+      lines.add("- named file postconditions are attached (discover paths via tools)")
+    for c in other: lines.add("- " & c)
   lines.add("Return a short factual summary of edits and check outcomes when done.")
   lines.join("\n")
 
@@ -302,14 +355,40 @@ proc runTooledCoderStep*(
   result.privateBaseRoot = basePrep.privateBase
   result.baseCommit = basePrep.baseCommit
 
+  let attemptKey =
+    if req.attemptId.strip().len > 0: req.attemptId.strip()
+    elif resumeKind.len > 0: resumeKind
+    else: "att-live"
+  let stepKey =
+    if req.stepId.strip().len > 0: req.stepId.strip()
+    else: step.id
+  var reopenPath = ""
+  if not req.priorCandidate.isNil and req.priorCandidate.kind == JObject:
+    reopenPath = req.priorCandidate{"candidate_root"}.getStr("")
+  let stable =
+    if reopenPath.len > 0 and dirExists(reopenPath): extractFilename(reopenPath)
+    else: stableCandidateName(doc.projectId, stepKey, attemptKey)
   let cand = preparePrivateCandidate(
-    basePrep.repoRoot, basePrep.baseCommit, scratchParent / "candidates")
+    basePrep.repoRoot, basePrep.baseCommit, scratchParent / "candidates",
+    stableName = stable)
   if not cand.ok:
     result.ok = false
     result.status = "candidate_prepare_failed"
     result.message = cand.message
+    result.effectStatus = "absent"
     return
   result.candidateRoot = cand.path
+  result.candidateIdentity = %*{
+    "project_id": doc.projectId,
+    "step_id": stepKey,
+    "attempt_id": attemptKey,
+    "base_commit": basePrep.baseCommit,
+    "candidate_root": cand.path,
+    "private_base": basePrep.privateBase,
+    "source_root": absolutePath(sourceRoot),
+    "resume_kind": resumeKind
+  }
+  result.effectStatus = "indeterminate"
 
   let roleName =
     if step.assignedRole.strip().len > 0: step.assignedRole.strip()
@@ -332,12 +411,15 @@ proc runTooledCoderStep*(
   if needsCreate:
     toolRefs.add(toolRef("workCreate"))
 
+  ## Per-step leaf under project scope. Callers that inject a FileBudgetLedger
+  ## must defineNestedScopes(leaf) before reserve (B2).
+  let budgetScope = "default/" & doc.projectId & "/" & stepKey
   let spec = AgentSpec(
     roleId: roleId(roleName),
     binding: binding,
     tools: toolRefs,
     mandate: mandateRef(step.mandateKey),
-    budgetScope: "default/" & doc.projectId,
+    budgetScope: budgetScope,
     limits: RunLimits(
       maxSteps: (if req.maxSteps > 0: min(req.maxSteps, 16) else: 12),
       maxTokens: binding.maxTokens,
@@ -371,6 +453,7 @@ proc runTooledCoderStep*(
     result.ok = false
     result.status = "tool_bind_failed"
     result.message = e.msg
+    result.effectStatus = "indeterminate"
     result.apply = ApplyResult(
       ok: false, refuseCode: "tool_bind_failed", message: e.msg,
       mode: "tooled_candidate")
@@ -378,6 +461,11 @@ proc runTooledCoderStep*(
 
   result.agent = agentRes
   result.provider = agentResultToProvider(agentRes, binding, req.route)
+  if agentRes.accountingKind.len > 0:
+    result.provider.accountingKind = agentRes.accountingKind
+    result.provider.costKnown = agentRes.costKnown
+    if agentRes.costMicroUsd.len > 0:
+      result.provider.costMicroUsd = agentRes.costMicroUsd
 
   let changed = changedPathsAgainstBase(cand.path, basePrep.baseCommit)
   var violations: seq[string] = @[]
@@ -430,6 +518,13 @@ proc runTooledCoderStep*(
     elif changed.len == 0: "noop"
     else: "completed"
   result.message = result.apply.message
+  result.effectStatus =
+    if changed.len > 0: "confirmed"
+    elif result.status == "noop": "absent"
+    elif not agentRes.ok: "indeterminate"
+    else: "absent"
+  result.candidateIdentity{"effect_status"} = %result.effectStatus
+  result.candidateIdentity{"changed_files"} = %changed
   result.agent.changedFiles = changed
   result.agent.candidateTree = cand.path
   result.agent.executionMode = "tooled"

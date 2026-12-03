@@ -3,7 +3,7 @@
 ## through NimAgent's ToolRegistry + ConfirmationCallback -> HostServices.confirm.
 ## Tool dispatch runs exclusively inside NimAgent's agent execution loop.
 
-import std/[json, sequtils, strutils, tables, times]
+import std/[json, sequtils, strutils, tables, times, monotimes, atomics]
 import nimagent
 import ../../contracts/[ids, errors, context, ports, pricing]
 import ../../mission/provider
@@ -26,6 +26,9 @@ type
     lastErrorCode: string
     lastErrorMsg: string
     toolRoundTrips: int
+    lastCostMicroUsd: string
+    lastCostKnown: bool
+    lastAccountingKind: string
 
   NimagentAgentBuilder* = ref object of AgentBuilderPort
     broker*: BrokerPort
@@ -33,6 +36,14 @@ type
     confirmCache*: Table[string, ConfirmDecision]
     registeredTools*: Table[string, Tool]
     defaultMaxMicroUsdPerSend*: string
+
+var gAttemptSeq: Atomic[int]
+
+proc nextInferenceAttemptId(role: string; localSeq: int): string =
+  ## Unique across providers in-process: ms alone collides under fast back-to-back sends.
+  let ticks = getMonoTime().ticks
+  let globalSeq = gAttemptSeq.fetchAdd(1) + 1
+  "att-" & role.replace(" ", "_") & "-" & $ticks & "-" & $globalSeq & "-" & $localSeq
 
 proc newNimagentAgentBuilder*(
     broker: BrokerPort = nil;
@@ -202,9 +213,7 @@ method generate*(
     raise newFactoryError(fecMissingRequiredInput, p.lastErrorMsg, phase = "agent")
 
   inc p.seqCounter
-  let attemptId =
-    "att-" & ($p.spec.roleId).replace(" ", "_") & "-" &
-      $int64(epochTime() * 1000.0) & "-" & $p.seqCounter
+  let attemptId = nextInferenceAttemptId($p.spec.roleId, p.seqCounter)
   let scope =
     if p.spec.budgetScope.strip().len > 0: p.spec.budgetScope.strip()
     else: "default"
@@ -300,9 +309,25 @@ method generate*(
           "role": $p.spec.roleId
         }
         p.ledger.settle(reservationId, usageJson)
+        p.lastCostKnown = true
+        p.lastCostMicroUsd = resp.costMicroUsd
+        p.lastAccountingKind = accKind
       else:
         p.ledger.markUnknown(reservationId,
           if resp.costNote.len > 0: resp.costNote else: "cost_unknown_after_send")
+        p.lastCostKnown = false
+        p.lastCostMicroUsd = "unknown"
+        p.lastAccountingKind = "unknown"
+  else:
+    if resp.costKnown and resp.costMicroUsd.len > 0:
+      p.lastCostKnown = true
+      p.lastCostMicroUsd = resp.costMicroUsd
+      p.lastAccountingKind =
+        if resp.accountingKind.len > 0: resp.accountingKind else: "reported"
+    else:
+      p.lastCostKnown = false
+      p.lastCostMicroUsd = "unknown"
+      p.lastAccountingKind = "unknown"
 
   let usageObj = TokenUsage(
     promptTokens: resp.promptTokens,
@@ -461,9 +486,13 @@ proc runWithSeedText(
       promptTokens: max(rr.usage.promptTokens, provider.lastPromptTokens),
       completionTokens: max(rr.usage.completionTokens, provider.lastCompletionTokens),
       toolInvocations: toolCount,
+      brokerSends: provider.seqCounter,
       candidateTree: candidateTree,
       executionMode: (if hasTools: "tooled" else: "direct"),
-      resumeKind: resumeKind
+      resumeKind: resumeKind,
+      costMicroUsd: (if provider.lastCostMicroUsd.len > 0: provider.lastCostMicroUsd else: "unknown"),
+      costKnown: provider.lastCostKnown,
+      accountingKind: (if provider.lastAccountingKind.len > 0: provider.lastAccountingKind else: "unknown")
     )
   except CatchableError as e:
     AgentResult(
@@ -474,9 +503,14 @@ proc runWithSeedText(
       promptTokens: provider.lastPromptTokens,
       completionTokens: provider.lastCompletionTokens,
       toolInvocations: countToolCompletions(agent),
+      brokerSends: provider.seqCounter,
       candidateTree: candidateTree,
       executionMode: (if hasTools: "tooled" else: "direct"),
-      resumeKind: resumeKind
+      resumeKind: resumeKind,
+      costMicroUsd: (if provider.lastCostMicroUsd.len > 0: provider.lastCostMicroUsd else: "unknown"),
+      costKnown: provider.lastCostKnown,
+      accountingKind: (if provider.lastAccountingKind.len > 0: provider.lastAccountingKind
+                       elif provider.seqCounter > 0: "unknown" else: "unknown")
     )
 
 method buildAgent*(b: NimagentAgentBuilder; spec: AgentSpec; host: HostServices): AgentHandle =
