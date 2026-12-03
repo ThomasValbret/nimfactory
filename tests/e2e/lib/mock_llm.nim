@@ -557,12 +557,18 @@ proc defaultRoleResponses(): seq[(string, MockResponse)] {.gcsafe.} =
     "decision": "Apply deterministic edit",
     "edits": [{"oldText": "pass", "newText": "return 0"}],
   })
+  # Prefer M11 §3.2 system-prompt anchors; keep legacy keywords for older fixtures.
   @[
+    ("Tu proposes un plan", initMockResponse(planJson, promptTokens = 140, completionTokens = 65)),
     ("planificateur", initMockResponse(planJson, promptTokens = 140, completionTokens = 65)),
+    ("Tu révises la version active", initMockResponse(reviseJson, promptTokens = 150, completionTokens = 70)),
     ("révision", initMockResponse(reviseJson, promptTokens = 150, completionTokens = 70)),
     ("revise", initMockResponse(reviseJson, promptTokens = 150, completionTokens = 70)),
+    ("Réalise cette étape dans le mandat", initMockResponse(implJson, promptTokens = 180, completionTokens = 50)),
     ("réalisation", initMockResponse(implJson, promptTokens = 180, completionTokens = 50)),
     ("software_fix", initMockResponse(implJson, promptTokens = 160, completionTokens = 45)),
+    ("refusée avant écriture", initMockResponse(implJson, promptTokens = 160, completionTokens = 45)),
+    ("output_truncated", initMockResponse(implJson, promptTokens = 160, completionTokens = 45)),
     ("récupération", initMockResponse(implJson, promptTokens = 160, completionTokens = 45)),
     ("recovery", initMockResponse(implJson, promptTokens = 160, completionTokens = 45)),
   ]

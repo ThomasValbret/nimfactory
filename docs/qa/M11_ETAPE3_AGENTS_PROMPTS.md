@@ -50,6 +50,13 @@ nim c -r … tests/project/test_m10_lotb_tooled_coder.nim
   `tests/e2e/lib/mock_llm.nim` ; `ensureCliBinary` rebuild si
   `plan_context.nim` change.
 - Rejeu local: `test_cli` → ok.
+- Truncation: motif stable `output_truncated` réintroduit dans
+  `TruncationRecoverySystemPrompt` (Wave B / `test_truncation_noop_recovery`).
+- E2E self-test: `defaultRoleResponses` gardait l’ancre `planificateur`
+  seule → fallback 64 tokens sans `steps`. Ajout des ancres §3.2
+  (`Tu proposes un plan`, `Tu révises…`, `Réalise cette étape…`,
+  `refusée avant écriture`, `output_truncated`) en conservant les
+  mots-clés legacy. `build/run_e2e --self-test --json` → ok.
 
 ## Limites → étape 4+
 - Capture HTTP réelle des 4 recovery prompts = à durcir en campagne scriptée.
