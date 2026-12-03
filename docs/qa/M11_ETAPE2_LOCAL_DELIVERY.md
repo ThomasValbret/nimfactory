@@ -1,8 +1,8 @@
 # M11 Étape 2 — Aperçu, acceptation et livraison locale
 
 Date : 2026-12-03  
-Base attendue après merge #39/#40 : stack `cursor/m11-etape1-mission-close-4028`  
-Branche : `cursor/m11-etape2-local-delivery-4028`  
+Base main : `bc598684a131728f6c824448badb7fa506a562d1` (merge #40)  
+Branche : `cursor/m11-etape2-local-delivery-4028` @ `c1862fd7bc54ec02b83baa5e224ba923ae47e3da`  
 Pins : NimAgent `2c8972af…` / nimgraph `ea802b77…` · Nim 2.4.2  
 Offline uniquement (0 €).
 
