@@ -75,6 +75,6 @@ Pins observés : `2c8972af…` / `ea802b77…`. Aucune campagne fournisseur paya
 | Ref | SHA |
 | :--- | :--- |
 | Base main | `1ffc44a188ca7bc28d9c20c0445070597a564bcd` |
-| Tip testé | *(rempli après commit feature)* |
+| Tip testé | `ea3871d89f0fd8d93c1909cbdd5319bb0b740dad` |
 | NimAgentLibrary | `2c8972af2daab88616e9e2a824a171e227248229` |
 | nimgraph | `ea802b771f04369fd9227ddc15984e25f15f5a81` |
