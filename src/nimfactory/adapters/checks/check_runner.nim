@@ -12,6 +12,12 @@ import ../../project/tree_id
 var spawnLock: Lock
 initLock(spawnLock)
 
+# Cached unshare -n probe. Must only be read/written while spawnLock is held:
+# execCmdEx races with concurrent startProcess/close on FD tables (E2E-T1-FA2-006 /
+# multithreadedConcurrentRunCheckStress flake: exit 120, empty stdout, EBADF).
+var unshareNetProbed = false
+var unshareNetCached = false
+
 type
   LocalCheckRunner* = ref object of CheckRunnerPort
     artifacts*: ArtifactStore
@@ -585,15 +591,30 @@ proc checkNetworkClosedByDefault*(): bool =
   ## M10 B1: checks run with network closed unless NF_CHECK_NETWORK=open.
   getEnv("NF_CHECK_NETWORK").strip().toLowerAscii() != "open"
 
-proc unshareNetAvailable*(): bool =
+proc probeUnshareNetLocked(): bool =
+  ## Caller must hold spawnLock. Probes at most once per process.
+  if unshareNetProbed:
+    return unshareNetCached
   when defined(posix):
     let u = findExe("unshare")
-    if u.len == 0: return false
-    let (outp, code) = execCmdEx(quoteShell(u) & " -n true")
-    discard outp
-    return code == 0
+    if u.len == 0:
+      unshareNetCached = false
+    else:
+      let (outp, code) = execCmdEx(quoteShell(u) & " -n true")
+      discard outp
+      unshareNetCached = code == 0
   else:
-    return false
+    unshareNetCached = false
+  unshareNetProbed = true
+  unshareNetCached
+
+proc unshareNetAvailable*(): bool =
+  ## Thread-safe cached probe; serializes with process spawn via spawnLock.
+  acquire(spawnLock)
+  try:
+    result = probeUnshareNetLocked()
+  finally:
+    release(spawnLock)
 
 proc runProcessCaptured*(cmd: seq[string]; workingDir: string;
                          timeoutMs: int64;
@@ -642,12 +663,14 @@ proc runProcessCaptured*(cmd: seq[string]; workingDir: string;
       continue
     env[k] = v
   let effTimeoutMs = if timeoutMs > 0: timeoutMs else: 60_000'i64
-  let wrapNet = closeNetwork and checkNetworkClosedByDefault() and unshareNetAvailable()
+  let wantNetWrap = closeNetwork and checkNetworkClosedByDefault()
   var p: Process = nil
   var stdinClosed = false
   try:
     acquire(spawnLock)
     try:
+      # Probe under spawnLock so execCmdEx cannot race concurrent captures.
+      let wrapNet = wantNetWrap and probeUnshareNetLocked()
       when defined(posix):
         if workingDir.len > 0:
           if not dirExists(workingDir):

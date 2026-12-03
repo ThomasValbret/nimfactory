@@ -27,6 +27,18 @@ Lot C uniquement. Exposer rattachement/sélection recette, cadrage, publication 
 | `tests/studio/test_m10_lotc_studio.nim` | Projection Studio + mêmes ids CLI |
 | `tests/fixtures/m10_lotc/oracle_hello.py` | Oracle externe publié d’avance |
 | CI / Wave B | Étape M10 Lot C |
+| `adapters/checks/check_runner.nim` | Correctif flake E2E-T1-FA2-006 : cache `unshare -n` sous `spawnLock` (plus de `execCmdEx` concurrent hors lock) |
+
+## Correctif CI (E2E-T1-FA2-006)
+
+| Item | Détail |
+| :--- | :--- |
+| Symptôme CI | `test_check_runner` rc=1, stdout vide ; unit `test_check_runner` OK plus tôt dans le job |
+| Repro local | `multithreadedConcurrentRunCheckStress` ~60–80 % flake : exit 120 / stdout vide / `Bad file descriptor` / timeout |
+| Cause | Lot B : `unshareNetAvailable()` appelait `execCmdEx` **à chaque** `ckCommand` **hors** `spawnLock` → course FD avec `startProcess`/`close` multithread |
+| Isolation Lot C | Lot C n’a pas touché `check_runner` ; échec = flake Lot B exposé sous charge E2E |
+| Fix | Probe `unshare -n` une fois, sous `spawnLock` ; API publique `unshareNetAvailable*` thread-safe |
+| Preuve locale | 25/25 `test_check_runner` OK post-fix (0 flake) ; `NF_CHECK_NETWORK=open` (skip probe) était déjà 15/15 |
 
 ## Tableau de qualification
 
@@ -70,6 +82,7 @@ nim c -r … tests/f0/test_contracts_v02.nim → ok
 | Ref | SHA |
 | :--- | :--- |
 | Base main | `76ed37f10b96f86370a877a39f472ab11287a308` |
-| Tip testé | `df5c687c222a3f128d8620a41de89eeb06efd92b` |
+| Tip testé (Lot C feature) | `df5c687c222a3f128d8620a41de89eeb06efd92b` |
+| Tip CI flake fix | *(commit suivant push)* |
 | NimAgentLibrary | `2c8972af2daab88616e9e2a824a171e227248229` |
 | nimgraph | `ea802b771f04369fd9227ddc15984e25f15f5a81` |
