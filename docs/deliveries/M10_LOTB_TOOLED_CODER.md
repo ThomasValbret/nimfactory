@@ -72,6 +72,6 @@ nim c -r … tests/service/test_agent_builder_safety.nim → ok
 | Ref | SHA |
 | :--- | :--- |
 | Base main | `59a68d5b33b38a6ed797ed705da439594bcd55b4` |
-| Tip testé | `270b36abb1c59629e26f29d9032bfb29e9f58aec` |
+| Tip testé | `556891a0e1bf4d5d0f2fd9e39d640d6d7a9951fa` |
 | NimAgentLibrary | `2c8972af2daab88616e9e2a824a171e227248229` |
 | nimgraph | `ea802b771f04369fd9227ddc15984e25f15f5a81` |
