@@ -37,7 +37,10 @@ const
     "rollback_local",
     "compare_tracks",
     "promote_recipe",
-    "invalidate_convention"
+    "invalidate_convention",
+    "save_workflow_draft",
+    "publish_workflow_draft",
+    "edit_candidate_file"
   ]
 
 type

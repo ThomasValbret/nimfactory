@@ -417,6 +417,9 @@ proc subToCommandKind(sub: string; pauseAfterStep: bool): string =
   of "compare-tracks", "compare_tracks": CompareTracksCommand
   of "promote-recipe", "promote_recipe": PromoteRecipeCommand
   of "invalidate-convention", "invalidate_convention": InvalidateConventionCommand
+  of "save-workflow-draft", "save_workflow_draft": SaveWorkflowDraftCommand
+  of "publish-workflow-draft", "publish_workflow_draft": PublishWorkflowDraftCommand
+  of "edit-candidate-file", "edit_candidate_file": EditCandidateFileCommand
   else: ""
 
 proc buildCliEnvelope(o: CliOptions; preq: ProjectRequest): CommandEnvelope =

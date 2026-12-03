@@ -112,6 +112,7 @@ type
     localDelivery*: JsonNode         ## M10 Lot D: inspect/preview/accept/deliver seal
     catalogMemory*: JsonNode         ## M10 Lot D: facts / conventions / promotions
     deliveryPolicy*: string          ## M11 §2.3: build_and_verify | deliver_local_on_success
+    workflowDraft*: JsonNode         ## M11 §6.1: composer draft (nodes/edges/validation)
 
 proc defaultReflectionPolicy*(): ReflectionPolicy =
   ReflectionPolicy(
@@ -454,6 +455,8 @@ proc docToJson*(d: ProjectDoc): JsonNode =
     result["local_delivery"] = d.localDelivery
   if not d.catalogMemory.isNil and d.catalogMemory.kind == JObject:
     result["catalog_memory"] = d.catalogMemory
+  if not d.workflowDraft.isNil and d.workflowDraft.kind == JObject:
+    result["workflow_draft"] = d.workflowDraft
   let pol =
     if d.deliveryPolicy.len > 0: d.deliveryPolicy else: "build_and_verify"
   result["delivery_policy"] = %pol
@@ -573,6 +576,9 @@ proc docFromJson*(j: JsonNode): ProjectDoc =
   let cm = j{"catalog_memory"}
   if cm != nil and cm.kind == JObject:
     result.catalogMemory = cm
+  let wd = j{"workflow_draft"}
+  if wd != nil and wd.kind == JObject:
+    result.workflowDraft = wd
   result.deliveryPolicy = j{"delivery_policy"}.getStr("build_and_verify")
   if result.deliveryPolicy.len == 0:
     result.deliveryPolicy = "build_and_verify"

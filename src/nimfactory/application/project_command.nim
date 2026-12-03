@@ -1,7 +1,8 @@
 ## Shared project write commands (Studio + CLI). Idempotent by command_id.
 import std/[json, tables, os, sequtils, strutils]
 import nimfactory/contracts/[ports, errors]
-import nimfactory/project/[pipeline, types, store, tree_id, product_commands]
+import nimfactory/project/[pipeline, types, store, tree_id, product_commands,
+                           workflow_composer]
 
 export ports.CommandPhase, ports.CommandRecord, ports.CommandEnvelope, ports.CommandEnvelopeSchema
 
@@ -31,6 +32,9 @@ const
   CompareTracksCommand* = "compare_tracks"
   PromoteRecipeCommand* = "promote_recipe"
   InvalidateConventionCommand* = "invalidate_convention"
+  SaveWorkflowDraftCommand* = "save_workflow_draft"
+  PublishWorkflowDraftCommand* = "publish_workflow_draft"
+  EditCandidateFileCommand* = "edit_candidate_file"
 
 proc commandTransitionId*(commandId: string): string =
   "project.cmd:" & commandId
@@ -635,6 +639,22 @@ proc applyEnvelopePayload*(env: CommandEnvelope; base: ProjectRequest): ProjectR
       result.explicitAuthorization = p{"authorization"}.getStr
     if p{"convention_id"}.getStr("").len > 0:
       result.conventionId = p{"convention_id"}.getStr
+    if p.hasKey("workflow_draft") and p{"workflow_draft"}.kind == JObject:
+      result.workflowDraftJson = p{"workflow_draft"}
+    elif p.hasKey("draft") and p{"draft"}.kind == JObject:
+      result.workflowDraftJson = p{"draft"}
+    if p{"path"}.getStr("").len > 0:
+      result.editPath = p{"path"}.getStr
+    elif p{"edit_path"}.getStr("").len > 0:
+      result.editPath = p{"edit_path"}.getStr
+    if p.hasKey("content") and p{"content"}.kind == JString:
+      result.editContent = p{"content"}.getStr
+    elif p.hasKey("edit_content") and p{"edit_content"}.kind == JString:
+      result.editContent = p{"edit_content"}.getStr
+    if p{"base_tree_hash"}.getStr("").len > 0:
+      result.baseTreeHash = p{"base_tree_hash"}.getStr
+    elif p{"expected_tree_hash"}.getStr("").len > 0:
+      result.baseTreeHash = p{"expected_tree_hash"}.getStr
     if p{"pause_after_step"}.getBool(false):
       result.pauseAfterStep = true
       if result.maxSteps == 0: result.maxSteps = 1
@@ -924,6 +944,30 @@ proc executeCommandWork*(store: RunStore; env: CommandEnvelope;
     result.report = receipt
   of InvalidateConventionCommand:
     result = projectInvalidateConvention(store, work)
+    result.command = env.kind
+    let receipt = buildGenericReceipt(env.kind, work, result, false)
+    if result.report != nil and result.report.kind == JObject:
+      for k, v in result.report.pairs:
+        if not receipt.hasKey(k): receipt[k] = v
+    result.report = receipt
+  of SaveWorkflowDraftCommand:
+    result = projectSaveWorkflowDraft(store, work)
+    result.command = env.kind
+    let receipt = buildGenericReceipt(env.kind, work, result, false)
+    if result.report != nil and result.report.kind == JObject:
+      for k, v in result.report.pairs:
+        if not receipt.hasKey(k): receipt[k] = v
+    result.report = receipt
+  of PublishWorkflowDraftCommand:
+    result = projectPublishWorkflowDraft(store, work)
+    result.command = env.kind
+    let receipt = buildGenericReceipt(env.kind, work, result, false)
+    if result.report != nil and result.report.kind == JObject:
+      for k, v in result.report.pairs:
+        if not receipt.hasKey(k): receipt[k] = v
+    result.report = receipt
+  of EditCandidateFileCommand:
+    result = projectEditCandidateFile(store, work)
     result.command = env.kind
     let receipt = buildGenericReceipt(env.kind, work, result, false)
     if result.report != nil and result.report.kind == JObject:

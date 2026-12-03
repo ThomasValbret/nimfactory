@@ -12,7 +12,7 @@ import ./delivery
 import ./race_receipt
 import ./pipeline  ## ProjectRequest / ProjectReport
 
-proc dReport(cmd: string; doc: ProjectDoc): JsonNode =
+proc dReport*(cmd: string; doc: ProjectDoc): JsonNode =
   %*{
     "command": "project",
     "sub": cmd,
@@ -29,7 +29,7 @@ proc dReport(cmd: string; doc: ProjectDoc): JsonNode =
     "catalog_memory": (if doc.catalogMemory.isNil: newJObject() else: doc.catalogMemory)
   }
 
-proc withLease(store: RunStore; projectId, sub: string;
+proc withLease*(store: RunStore; projectId, sub: string;
                body: proc(doc: var ProjectDoc; key: ActivationKey; lease: Lease): ProjectReport): ProjectReport =
   result.command = sub
   result.projectId = projectId
