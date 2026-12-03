@@ -1,0 +1,37 @@
+{
+  "tracks": [
+    {
+      "track_id": "A",
+      "mode": "json_patch",
+      "oracle_pass": false,
+      "holdout_pass": false,
+      "cost_microusd": "0",
+      "calls": 0,
+      "specialist_calls": 0,
+      "stop_reason": "model_failed/created",
+      "tree_id": "782c68bbc09bc2edddc3a6d1d9892d9fb8755b75c3a7819414c2f8975cee3d7e"
+    },
+    {
+      "track_id": "B",
+      "mode": "tooled_prep",
+      "oracle_pass": false,
+      "holdout_pass": false,
+      "cost_microusd": "0",
+      "calls": 0,
+      "specialist_calls": 0,
+      "stop_reason": "oracle_fail_or_incomplete",
+      "tree_id": "782c68bbc09bc2edddc3a6d1d9892d9fb8755b75c3a7819414c2f8975cee3d7e"
+    },
+    {
+      "track_id": "C",
+      "mode": "tooled_specialist",
+      "oracle_pass": false,
+      "holdout_pass": false,
+      "cost_microusd": "0",
+      "calls": 0,
+      "specialist_calls": 0,
+      "stop_reason": "oracle_fail_or_incomplete",
+      "tree_id": "782c68bbc09bc2edddc3a6d1d9892d9fb8755b75c3a7819414c2f8975cee3d7e"
+    }
+  ]
+}

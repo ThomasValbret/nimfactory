@@ -1,0 +1,43 @@
+{
+  "goal": "Calculer words et chars pour le fichier fourni en argument et obtenir une validation externe réelle.",
+  "constraints": [
+    "Créer d’abord uniquement le script racine, sans ChangeSet multi-fichiers.",
+    "Pour une entrée valide, produire une seule ligne JSON sur stdout et terminer avec le code 0.",
+    "Lire le texte UTF-8 sans normalisation des fins de ligne.",
+    "Diagnostiquer l’échec externe à partir des éléments effectivement accessibles, sans faire dépendre la création du script de leur disponibilité.",
+    "Ne pas simuler PASS ni contourner l’oracle ; signaler toute validation externe impossible."
+  ],
+  "exclusions": [
+    "Ne pas modifier recipe.json, AGENTS.md ou l’oracle externe.",
+    "Ne livrer aucun fichier autre que synth.py."
+  ],
+  "files_likely": [
+    "synth.py"
+  ],
+  "plan_version": 3,
+  "change_notes": "Le script racine est créé en premier, sans attendre un oracle ou des diagnostics indisponibles. Le diagnostic devient une étape ultérieure en lecture seule, sans contrôles de création ou d’acceptance. Le contrôle structurel utilise l’identifiant défini file_exists_synth ; oracle_synth reste obligatoire uniquement à la vérification finale. Un échec ou une indisponibilité de l’oracle reste un blocage explicitement signalé, pas une validation présumée.",
+  "agents_md_excerpt": "# Mission synth JSON Lines\n\n- Produire uniquement `synth.py` à la racine.\n- Ne pas inventer d'autres fichiers inutiles.\n- La vérification d'acceptance est externe (oracle hors arbre).\n",
+  "source_ids": [
+    "recipe.json",
+    "AGENTS.md"
+  ],
+  "refinement": "Prérequis implémenteur: Le contenu de l’oracle externe et les diagnostics de son invocation ne sont pas disponibles dans les sources fournies. Il est donc impossible de diagnostiquer le code 2 avant modification ou de confirmer une validation réelle. Fournir ces éléments et séparer les contrôles de création et d’oracle de l’étape de diagnostic en lecture seule ; le contrôle « file_exists » n’est pas défini dans recipe.json.",
+  "implementer_revise_reason": "Le contenu de l’oracle externe et les diagnostics de son invocation ne sont pas disponibles dans les sources fournies. Il est donc impossible de diagnostiquer le code 2 avant modification ou de confirmer une validation réelle. Fournir ces éléments et séparer les contrôles de création et d’oracle de l’étape de diagnostic en lecture seule ; le contrôle « file_exists » n’est pas défini dans recipe.json.",
+  "objective_contract": {
+    "schema": "nimfactory.objective/0.1",
+    "goal": "Fournir une CLI Python autonome qui synthétise un fichier texte en JSON et satisfait l’oracle externe.",
+    "checks": [
+      "file_exists_synth",
+      "oracle_synth"
+    ],
+    "expected_files": [
+      "synth.py"
+    ],
+    "excluded_paths": [],
+    "toolchain": "python3, bibliothèque standard, oracle externe référencé par recipe.json"
+  },
+  "final_criteria": [
+    "file_exists_synth",
+    "oracle_synth"
+  ]
+}

@@ -1,0 +1,55 @@
+{
+  "stamp": "20261203T152723Z",
+  "model": "gpt-6.1-terra",
+  "requested_label": "terra reflexion medium",
+  "reasoning_effort": "medium via NIMFACTORY_REASONING_EFFORT + OpenAI default",
+  "tip_merged_main": "64168a097abbf749fe6bf159e3053cbeb561bbea",
+  "broker_fix_local": true,
+  "ledger": {
+    "ceiling_eur": 4.0,
+    "ceiling_microusd": "4000000",
+    "prior_gpt4o_mini_microusd": "16806",
+    "preflight_probe_microusd": "37",
+    "terra_track_A_estimated_microusd": "31159",
+    "terra_track_B_microusd": "0",
+    "terra_track_C_microusd": "0",
+    "spent_microusd": "48002",
+    "spent_eur_approx": 0.048002,
+    "remaining_microusd": "3951998",
+    "provider": "openai",
+    "model": "gpt-6.1-terra",
+    "reasoning_effort": "medium",
+    "requested_label": "terra reflexion medium",
+    "pricing": "list $1 input / $5 output per 1M (OpenAI docs); factory table unknown \u2192 estimated",
+    "broker_fix": "useMaxCompletionTokens for gpt-5/gpt-6 + NIMFACTORY_REASONING_EFFORT",
+    "code_base": "64168a0 + broker_adapter patch (unmerged until PR)"
+  },
+  "tracks": {
+    "A": {
+      "oracle_pass": false,
+      "holdout_pass": false,
+      "cost": "31159",
+      "stop": "step_ceiling",
+      "specialist": 0,
+      "model_calls": 5
+    },
+    "B": {
+      "oracle_pass": false,
+      "holdout_pass": false,
+      "cost": "0",
+      "stop": "sigsegv_139",
+      "specialist": 0
+    },
+    "C": {
+      "oracle_pass": false,
+      "holdout_pass": false,
+      "cost": "0",
+      "stop": "sigsegv_139",
+      "specialist": 0
+    }
+  },
+  "compare_verdict": "compared",
+  "compare_ok": true,
+  "promotion": false,
+  "prior_failed_stamp": "20261203T152500Z"
+}

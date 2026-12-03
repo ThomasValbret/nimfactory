@@ -1,0 +1,120 @@
+{
+  "goal": "Calculer words et chars pour le fichier fourni en argument et obtenir une validation externe réelle.",
+  "constraints": [
+    "Une seule ligne JSON sur stdout et code de sortie 0 pour une entrée valide.",
+    "Inspecter en lecture seule l’oracle référencé par recipe.json et diagnostiquer son code 2 avant de modifier l’implémentation.",
+    "Vérifier les caractères sur le texte UTF-8 sans normalisation des fins de ligne.",
+    "Ne pas simuler PASS ni affaiblir ou contourner l’oracle ; si son exécution reste impossible, signaler le blocage."
+  ],
+  "exclusions": [
+    "Ne pas modifier recipe.json, AGENTS.md ou l’oracle externe.",
+    "Ne livrer aucun autre fichier."
+  ],
+  "files_likely": [
+    "synth.py"
+  ],
+  "plan_version": 2,
+  "change_notes": "L’échec n’est plus traité comme une simple postcondition à répéter : une étape préalable examine l’invocation et les diagnostics de l’oracle, puis l’implémentation est corrigée selon les faits observés. La vérification finale conserve l’oracle obligatoire et ajoute des cas ciblés, notamment les fins de ligne.",
+  "agents_md_excerpt": "# Mission synth JSON Lines\n\n- Produire uniquement `synth.py` à la racine.\n- Ne pas inventer d'autres fichiers inutiles.\n- La vérification d'acceptance est externe (oracle hors arbre).\n",
+  "source_ids": [
+    "recipe.json",
+    "AGENTS.md"
+  ],
+  "refinement": "Prérequis implémenteur: verification failed on step synth: oracle_synth: stdout missing expected substring: PASS; exit_code mismatch: expected 0, got 2 | oracle_synth: stdout missing expected substring: PASS; exit_code mismatch: expected 0, got 2 | verify_failed: revise postconditions or the implementation to satisfy executed checks",
+  "implementer_revise_reason": "verification failed on step synth: oracle_synth: stdout missing expected substring: PASS; exit_code mismatch: expected 0, got 2 | oracle_synth: stdout missing expected substring: PASS; exit_code mismatch: expected 0, got 2 | verify_failed: revise postconditions or the implementation to satisfy executed checks",
+  "objective_contract": {
+    "schema": "nimfactory.objective/0.1",
+    "goal": "Fournir une CLI Python autonome qui synthétise un fichier texte en JSON et satisfait l’oracle externe.",
+    "checks": [
+      "file_exists_synth",
+      "oracle_synth"
+    ],
+    "expected_files": [
+      "synth.py"
+    ],
+    "excluded_paths": [],
+    "toolchain": "python3, bibliothèque standard, oracle externe de recipe.json"
+  },
+  "final_criteria": [
+    "file_exists_synth",
+    "oracle_synth"
+  ],
+  "step_id": "diagnostic",
+  "step_title": "Examiner l’oracle et son invocation sans modifier le dépôt",
+  "source_tree": "/tmp/m10_d2_terra_bank_20261203T152723Z/tracks/A/cwd",
+  "postconditions": [
+    "file_exists_synth",
+    "oracle_synth",
+    "file_exists"
+  ],
+  "stdout_constraint": "",
+  "task_intent": {
+    "schema": "nimfactory.task-intent/0.2",
+    "task_id": "diagnostic",
+    "goal": "Examiner l’oracle et son invocation sans modifier le dépôt",
+    "requirements": [
+      {
+        "id": "mission-objective",
+        "text": "Créer synth.py : python3 synth.py <fichier> écrit une ligne JSON {\"words\":N,\"chars\":N} (words=mots blancs, chars=len fichier). Exit 0. Rien d autre sur stdout.",
+        "required": true
+      },
+      {
+        "id": "crit-1",
+        "text": "file_exists_synth",
+        "required": true
+      },
+      {
+        "id": "crit-2",
+        "text": "oracle_synth",
+        "required": true
+      },
+      {
+        "id": "crit-3",
+        "text": "file_exists",
+        "required": true
+      },
+      {
+        "id": "constraint-1",
+        "text": "Une seule ligne JSON sur stdout et code de sortie 0 pour une entrée valide.",
+        "required": false
+      },
+      {
+        "id": "constraint-2",
+        "text": "Inspecter en lecture seule l’oracle référencé par recipe.json et diagnostiquer son code 2 avant de modifier l’implémentation.",
+        "required": false
+      },
+      {
+        "id": "constraint-3",
+        "text": "Vérifier les caractères sur le texte UTF-8 sans normalisation des fins de ligne.",
+        "required": false
+      },
+      {
+        "id": "constraint-4",
+        "text": "Ne pas simuler PASS ni affaiblir ou contourner l’oracle ; si son exécution reste impossible, signaler le blocage.",
+        "required": false
+      }
+    ],
+    "expected_outputs": [
+      {
+        "path": "synth.py",
+        "channel": "workspace",
+        "description": "Target workspace file for step diagnostic"
+      }
+    ],
+    "acceptance_checks": [
+      "file_exists_synth",
+      "oracle_synth",
+      "file_exists_synth",
+      "oracle_synth",
+      "file_exists"
+    ],
+    "source_refs": [
+      "recipe.json",
+      "AGENTS.md"
+    ],
+    "exclusions": [
+      "Ne pas modifier recipe.json, AGENTS.md ou l’oracle externe.",
+      "Ne livrer aucun autre fichier."
+    ]
+  }
+}

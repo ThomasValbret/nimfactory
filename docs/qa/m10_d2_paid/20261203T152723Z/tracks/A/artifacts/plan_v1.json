@@ -1,0 +1,46 @@
+{
+  "summary": "Créer un unique script autonome synth.py à la racine.",
+  "hypothesis": "Le fichier d’entrée est un texte UTF-8 ; les mots sont séparés par des caractères blancs et chars compte les caractères du texte.",
+  "optional_question": "",
+  "final_criteria": [
+    "synth.py existe à la racine.",
+    "L’oracle externe oracle_synth réussit : le script produit une seule ligne JSON contenant words et chars, sans autre sortie standard, et termine avec le code 0 pour une entrée valide."
+  ],
+  "objective_contract": {
+    "schema": "nimfactory.objective/0.1",
+    "goal": "Fournir une CLI Python qui synthétise un fichier texte en JSON.",
+    "checks": [
+      "file_exists_synth",
+      "oracle_synth"
+    ],
+    "expected_files": [
+      "synth.py"
+    ],
+    "excluded_paths": [],
+    "toolchain": "python3, bibliothèque standard"
+  },
+  "steps": [
+    {
+      "id": "synth",
+      "title": "Créer synth.py autonome",
+      "depends_on": [],
+      "postconditions": [
+        "file_exists:synth.py",
+        "oracle_synth"
+      ]
+    }
+  ],
+  "mandate_sketch": {
+    "goal": "Calculer words et chars pour le fichier fourni en argument.",
+    "constraints": [
+      "Une seule ligne JSON sur stdout et code de sortie 0 pour une entrée valide.",
+      "Vérification d’acceptance par l’oracle externe."
+    ],
+    "exclusions": [
+      "Ne créer aucun autre fichier."
+    ],
+    "files_likely": [
+      "synth.py"
+    ]
+  }
+}

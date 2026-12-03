@@ -1,0 +1,13 @@
+{
+  "ceiling_eur": 4.0,
+  "ceiling_microusd": "4000000",
+  "prior_campaign_microusd": "16806",
+  "preflight_probe_microusd": "37",
+  "spent_microusd": "16843",
+  "spent_eur_approx": 0.016843,
+  "provider": "openai",
+  "model": "gpt-6.1-terra",
+  "reasoning_effort": "medium (default)",
+  "requested_label": "terra reflexion medium",
+  "notes": "cumulative envelope includes prior gpt-4o-mini campaign + terra preflight probe"
+}

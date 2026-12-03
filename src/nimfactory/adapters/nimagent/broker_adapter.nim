@@ -101,11 +101,35 @@ proc inferDefaultProvider(): string =
     if keys.getOrDefault("ANTHROPIC_API_KEY", "").len > 0: return "anthropic"
   "gemini"
 
+proc openaiNeedsMaxCompletionTokens*(model: string): bool =
+  ## Newer OpenAI chat models reject `max_tokens` and require `max_completion_tokens`.
+  let m = model.strip().toLowerAscii()
+  if m.len == 0:
+    return false
+  if m.startsWith("gpt-5") or m.startsWith("gpt-6"):
+    return true
+  if m.startsWith("o1") or m.startsWith("o3") or m.startsWith("o4"):
+    return true
+  false
+
+proc resolveReasoningEffort*(model: string): string =
+  ## Optional wire: NIMFACTORY_REASONING_EFFORT; otherwise leave empty (provider default).
+  let envEffort = getEnv("NIMFACTORY_REASONING_EFFORT").strip().toLowerAscii()
+  if envEffort.len > 0:
+    return envEffort
+  discard model
+  ""
+
 proc applyGenerationBindingOptions(provider: LLMProvider; binding: ModelBinding) =
   if binding.temperature > 0.0:
     provider.options.temperature = some(binding.temperature)
   if binding.maxTokens > 0:
     provider.options.maxTokens = some(binding.maxTokens)
+  if openaiNeedsMaxCompletionTokens(binding.model):
+    provider.options.useMaxCompletionTokens = true
+  let effort = resolveReasoningEffort(binding.model)
+  if effort.len > 0:
+    provider.options.reasoningEffort = effort
 
 proc isRateLimit429(code, msg: string): bool =
   let c = code.toLowerAscii()
@@ -144,6 +168,11 @@ proc requestGenerationOptions(provider: LLMProvider; req: BrokerRequest): Genera
     result.temperature = some(req.options.temperature)
   if req.binding.maxTokens > 0:
     result.maxTokens = some(req.binding.maxTokens)
+  if openaiNeedsMaxCompletionTokens(req.binding.model):
+    result.useMaxCompletionTokens = true
+  let effort = resolveReasoningEffort(req.binding.model)
+  if effort.len > 0:
+    result.reasoningEffort = effort
   if req.options.timeoutMs > 0:
     result.timeoutMs = req.options.timeoutMs
   if req.options.maxRetries >= 0:
