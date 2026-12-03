@@ -19,6 +19,13 @@ type
     ssAccepted = "accepted"
     ssDelivered = "delivered"
 
+  ## Mission materialization policy (M11 §2.3).
+  ## build_and_verify → candidate + proof only; deliver_local_on_success → also
+  ## materialize into the mandated destination after closure.
+  DeliveryPolicy* = enum
+    dpBuildAndVerify = "build_and_verify"
+    dpDeliverLocalOnSuccess = "deliver_local_on_success"
+
   DiffEntry* = object
     path*: string
     obligationIds*: seq[string]
@@ -105,6 +112,22 @@ proc sealRank*(s: SealStage): int =
   of ssExecuted: 2
   of ssAccepted: 3
   of ssDelivered: 4
+
+proc parseDeliveryPolicy*(s: string): DeliveryPolicy =
+  case s.strip().toLowerAscii
+  of "", "build_and_verify", "build-and-verify", "build_verify":
+    dpBuildAndVerify
+  of "deliver_local_on_success", "deliver-local-on-success",
+     "deliver_local", "materialize":
+    dpDeliverLocalOnSuccess
+  else:
+    raise newFactoryError(fecValidationFailed,
+      "unknown delivery_policy: " & s, phase = "local_delivery")
+
+proc `$`*(p: DeliveryPolicy): string =
+  case p
+  of dpBuildAndVerify: "build_and_verify"
+  of dpDeliverLocalOnSuccess: "deliver_local_on_success"
 
 proc diffEntryToJson*(d: DiffEntry): JsonNode =
   var obs = newJArray()
