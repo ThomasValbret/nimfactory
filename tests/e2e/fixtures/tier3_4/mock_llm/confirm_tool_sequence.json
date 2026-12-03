@@ -1,30 +1,39 @@
 {
   "role_map": {
-    "planificateur": {
+    "Tu proposes un plan": {
       "prompt_tokens": 150,
       "completion_tokens": 80,
       "content": {
         "summary": "Execute gated tool command requiring HostServices.confirm",
         "hypothesis": "Sensitive write requires explicit operator approval",
         "optional_question": "",
-        "final_criteria": ["confirm_approved", "file_exists:src/app.py"],
+        "final_criteria": [
+          "confirm_approved",
+          "file_exists:src/app.py"
+        ],
         "steps": [
           {
             "id": "gated_step",
             "title": "Perform confirmation-gated file update",
             "depends_on": [],
             "requires_confirm": true,
-            "postconditions": ["Approved via command_id provenance"]
+            "postconditions": [
+              "Approved via command_id provenance"
+            ]
           }
         ],
         "mandate_sketch": {
           "goal": "Update config with confirmation",
-          "constraints": ["Require HostServices.confirm"],
-          "files_likely": ["src/app.py"]
+          "constraints": [
+            "Require HostServices.confirm"
+          ],
+          "files_likely": [
+            "src/app.py"
+          ]
         }
       }
     },
-    "réalisation": {
+    "Réalise cette étape dans le mandat": {
       "prompt_tokens": 190,
       "completion_tokens": 90,
       "content": {

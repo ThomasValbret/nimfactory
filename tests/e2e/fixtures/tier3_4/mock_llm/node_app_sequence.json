@@ -1,29 +1,39 @@
 {
   "role_map": {
-    "planificateur|planner": {
+    "Tu proposes un plan|planificateur": {
       "prompt_tokens": 185,
       "completion_tokens": 96,
       "content": {
         "summary": "Build a Node.js ESM slugify CLI utility with unit tests",
         "hypothesis": "Zero-dependency Node.js ESM CLI tested with node --test",
         "optional_question": "",
-        "final_criteria": ["chk-node-test", "program_runs"],
+        "final_criteria": [
+          "chk-node-test",
+          "program_runs"
+        ],
         "steps": [
           {
             "id": "impl_node_cli",
             "title": "Implement Node.js ESM slugify CLI in src/index.mjs and tests/index.test.mjs",
             "depends_on": [],
-            "postconditions": ["node --test tests/index.test.mjs passes"]
+            "postconditions": [
+              "node --test tests/index.test.mjs passes"
+            ]
           }
         ],
         "mandate_sketch": {
           "goal": "Deliver tested Node.js ESM slugify CLI",
-          "constraints": ["Zero third-party dependencies"],
-          "files_likely": ["src/index.mjs", "tests/index.test.mjs"]
+          "constraints": [
+            "Zero third-party dependencies"
+          ],
+          "files_likely": [
+            "src/index.mjs",
+            "tests/index.test.mjs"
+          ]
         }
       }
     },
-    "réalisation|implementer": {
+    "Réalise cette étape dans le mandat|implementer": {
       "prompt_tokens": 225,
       "completion_tokens": 135,
       "content": {
@@ -32,7 +42,9 @@
         "target_file": "src/index.mjs",
         "decision": "implement_node_slugify_cli",
         "rationale": "Implement slugify ESM CLI and node:test suite",
-        "postconditions": ["node --test tests/index.test.mjs passes"],
+        "postconditions": [
+          "node --test tests/index.test.mjs passes"
+        ],
         "ops": [
           {
             "kind": "foReplace",

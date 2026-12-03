@@ -60,7 +60,7 @@ proc runCase(ctx: CaseContext): TestOutcome =
   let mockSrv = newMockLlmServer().start()
   try:
     mockSrv.setRoleMap({
-      "planificateur": initMockResponse($( %*{
+      "Tu proposes un plan": initMockResponse($( %*{
         "summary": "Drop recovery plan",
         "hypothesis": "Recover from mid-dispatch network drop",
         "optional_question": "",
@@ -68,7 +68,7 @@ proc runCase(ctx: CaseContext): TestOutcome =
         "steps": [{"id": "step_1", "title": "Update status", "depends_on": [], "postconditions": ["unittest passes"]}],
         "mandate_sketch": {"goal": "Update status", "constraints": [], "files_likely": ["src/app.py"]},
       })),
-      "réalisation": initMockResponse($( %*{
+      "Réalise cette étape dans le mandat": initMockResponse($( %*{
         "target_file": "src/app.py",
         "decision": "approve_status",
         "edits": [{"oldText": "STATUS = \"pending\"", "newText": "STATUS = \"approved\""}],

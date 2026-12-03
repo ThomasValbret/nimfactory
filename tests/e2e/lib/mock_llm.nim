@@ -557,18 +557,19 @@ proc defaultRoleResponses(): seq[(string, MockResponse)] {.gcsafe.} =
     "decision": "Apply deterministic edit",
     "edits": [{"oldText": "pass", "newText": "return 0"}],
   })
-  # Prefer M11 §3.2 system-prompt anchors; keep legacy keywords for older fixtures.
+  # Exclusive M11 §3.2 system-prompt prefixes first. Avoid bare tokens that
+  # appear inside other roles (e.g. plan text contains "réalisation"; implement
+  # text contains "révision" / "revise_plan"). Legacy short prompts last.
   @[
     ("Tu proposes un plan", initMockResponse(planJson, promptTokens = 140, completionTokens = 65)),
-    ("planificateur", initMockResponse(planJson, promptTokens = 140, completionTokens = 65)),
     ("Tu révises la version active", initMockResponse(reviseJson, promptTokens = 150, completionTokens = 70)),
-    ("révision", initMockResponse(reviseJson, promptTokens = 150, completionTokens = 70)),
-    ("revise", initMockResponse(reviseJson, promptTokens = 150, completionTokens = 70)),
     ("Réalise cette étape dans le mandat", initMockResponse(implJson, promptTokens = 180, completionTokens = 50)),
-    ("réalisation", initMockResponse(implJson, promptTokens = 180, completionTokens = 50)),
-    ("software_fix", initMockResponse(implJson, promptTokens = 160, completionTokens = 45)),
     ("refusée avant écriture", initMockResponse(implJson, promptTokens = 160, completionTokens = 45)),
     ("output_truncated", initMockResponse(implJson, promptTokens = 160, completionTokens = 45)),
+    ("software_fix", initMockResponse(implJson, promptTokens = 160, completionTokens = 45)),
+    # Legacy / self-test short prompts (must stay after exclusive prefixes).
+    ("planificateur", initMockResponse(planJson, promptTokens = 140, completionTokens = 65)),
+    ("réalisation", initMockResponse(implJson, promptTokens = 180, completionTokens = 50)),
     ("récupération", initMockResponse(implJson, promptTokens = 160, completionTokens = 45)),
     ("recovery", initMockResponse(implJson, promptTokens = 160, completionTokens = 45)),
   ]
@@ -939,17 +940,60 @@ proc selectResponse(
 
   let promptText = extractPromptText(bodyJson, bodyRaw)
   let promptLower = unicode.toLower(promptText)
-  for (pat, resp) in roleEntries:
+  # Matching priority:
+  # 1) Exclusive plan/revise/recovery/truncation system prefixes (so revise is
+  #    not stolen by embedded "Étape: …" / "réalisation" from prior context).
+  # 2) Step-title rules ("Étape: …") — more specific than the generic implement
+  #    fallback "Réalise cette étape dans le mandat".
+  # 3) Longest remaining match (implement fallback, legacy keywords).
+  const ExclusiveRoleAnchors = [
+    "tu proposes un plan",
+    "tu révises la version active",
+    "refusée avant écriture",
+    "output_truncated",
+    "la sortie précédente a été interrompue",
+  ]
+  var matchedFlags = newSeq[bool](roleEntries.len)
+  for i, (pat, _) in roleEntries:
     var matched = unicode.toLower(pat) in promptLower
     if not matched:
       try:
         matched = regexSearchInsensitive(pat, promptText)
       except ValueError:
         matched = false
-    if matched:
-      if resp.faultMode.isSome:
-        fault = resp.faultMode.get()
-      return (resp, fault, slowDelay)
+    matchedFlags[i] = matched
+
+  var bestIdx = -1
+  var bestLen = -1
+  for i, (pat, _) in roleEntries:
+    if not matchedFlags[i]:
+      continue
+    let pl = unicode.toLower(pat)
+    var exclusive = false
+    for anchor in ExclusiveRoleAnchors:
+      if anchor in pl:
+        exclusive = true
+        break
+    if exclusive and pat.len > bestLen:
+      bestLen = pat.len
+      bestIdx = i
+  if bestIdx < 0:
+    bestLen = -1
+    for i, (pat, _) in roleEntries:
+      if matchedFlags[i] and unicode.toLower(pat).startsWith("étape:") and pat.len > bestLen:
+        bestLen = pat.len
+        bestIdx = i
+  if bestIdx < 0:
+    bestLen = -1
+    for i, (pat, _) in roleEntries:
+      if matchedFlags[i] and pat.len > bestLen:
+        bestLen = pat.len
+        bestIdx = i
+  if bestIdx >= 0:
+    let resp = roleEntries[bestIdx].resp
+    if resp.faultMode.isSome:
+      fault = resp.faultMode.get()
+    return (resp, fault, slowDelay)
 
   (defaultResp, fault, slowDelay)
 

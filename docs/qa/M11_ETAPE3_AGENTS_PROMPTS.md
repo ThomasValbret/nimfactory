@@ -57,6 +57,12 @@ nim c -r … tests/project/test_m10_lotb_tooled_coder.nim
   (`Tu proposes un plan`, `Tu révises…`, `Réalise cette étape…`,
   `refusée avant écriture`, `output_truncated`) en conservant les
   mots-clés legacy. `build/run_e2e --self-test --json` → ok.
+- E2E T3/T4: le prompt plan contient `réalisation` ; les role_map
+  `planificateur`/`réalisation` et `en révision de plan` renvoyaient
+  un changeset / défaut. Remap fixtures + suites vers préfixes §3.2 ;
+  `selectResponse` priorise (1) ancres plan/revise/recovery exclusives,
+  (2) règles `Étape:…`, (3) plus long match restant. Rejeu local :
+  self-test + cas CI rouges + demo_tasks → PASS.
 
 ## Limites → étape 4+
 - Capture HTTP réelle des 4 recovery prompts = à durcir en campagne scriptée.

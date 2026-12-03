@@ -111,7 +111,7 @@ proc runCase(ctx: CaseContext): TestOutcome =
     let stubSrv = newMockLlmServer().start()
     try:
       stubSrv.setRoleMap({
-        "planificateur": initMockResponse($( %*{
+        "Tu proposes un plan": initMockResponse($( %*{
           "summary": "Stub plan",
           "hypothesis": "Single step",
           "optional_question": "",
@@ -119,7 +119,7 @@ proc runCase(ctx: CaseContext): TestOutcome =
           "steps": [{"id": "s1", "title": "Leave comment only", "depends_on": [], "postconditions": ["Tests pass"]}],
           "mandate_sketch": {"goal": "Comment stub", "constraints": [], "files_likely": ["src/main.py"]},
         })),
-        "réalisation": initMockResponse($( %*{
+        "Réalise cette étape dans le mandat": initMockResponse($( %*{
           "target_file": "src/main.py",
           "decision": "comment_only_stub",
           "edits": [{"oldText": "# TODO: implement stats later", "newText": "# TODO: still comment only"}],

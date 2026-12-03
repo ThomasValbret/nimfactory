@@ -1,29 +1,40 @@
 {
   "role_map": {
-    "planificateur|planner": {
+    "Tu proposes un plan|planificateur": {
       "prompt_tokens": 120,
       "completion_tokens": 70,
       "content": {
         "summary": "Verify src/main.py under frugal context without touching oversized data",
         "hypothesis": "Single-step Python script update emitting OK",
         "optional_question": "",
-        "final_criteria": ["file_exists:src/main.py", "program_runs", "chk-oversized-run"],
+        "final_criteria": [
+          "file_exists:src/main.py",
+          "program_runs",
+          "chk-oversized-run"
+        ],
         "steps": [
           {
             "id": "impl_oversized_py",
             "title": "Update src/main.py to emit OK cleanly",
             "depends_on": [],
-            "postconditions": ["python3 src/main.py exits 0 with OK"]
+            "postconditions": [
+              "python3 src/main.py exits 0 with OK"
+            ]
           }
         ],
         "mandate_sketch": {
           "goal": "Keep src/main.py passing chk-oversized-run under frugal context",
-          "constraints": ["Use Python stdlib only", "Do not load oversized data files"],
-          "files_likely": ["src/main.py"]
+          "constraints": [
+            "Use Python stdlib only",
+            "Do not load oversized data files"
+          ],
+          "files_likely": [
+            "src/main.py"
+          ]
         }
       }
     },
-    "réalisation|implementer": {
+    "Réalise cette étape dans le mandat|implementer": {
       "prompt_tokens": 140,
       "completion_tokens": 60,
       "content": {
@@ -32,7 +43,9 @@
         "target_file": "src/main.py",
         "decision": "ensure_ok_output",
         "rationale": "Emit verified OK status without touching oversized data",
-        "postconditions": ["python3 src/main.py exits 0 with OK"],
+        "postconditions": [
+          "python3 src/main.py exits 0 with OK"
+        ],
         "ops": [
           {
             "kind": "foReplace",
