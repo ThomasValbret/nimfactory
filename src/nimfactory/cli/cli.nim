@@ -76,6 +76,8 @@ type
     requestId: string
     execute: bool
     resetStatus: bool
+    typedRecipePath: string
+    clarifyAnswersJson: string
     positional: seq[string]
 
 proc writeHuman(msg: string) =
@@ -95,7 +97,7 @@ Commands:
   inspect --store PATH --run-id ID
   events --store PATH --run-id ID [--after-seq N] [--limit N]
   mission-fix --repo PATH --oracle PATH --route api|local [options]
-  project create|ask|revise|step|status|resume|run|pause|abort|reassign|reassign-step|confirm|approve-step|reject-step|snapshot --store PATH [options]
+  project create|ask|revise|step|status|resume|run|pause|abort|reassign|reassign-step|confirm|approve-step|reject-step|attach-recipe|clarify|publish-revision|snapshot --store PATH [options]
 
 Options:
   --mode sequential|concurrent
@@ -140,6 +142,8 @@ Options:
   --tool-name TEXT      tool_name for project confirm
   --request-id ID       request_id for project confirm
   --execute             project resume continues running steps after rehydrate
+  --typed-recipe PATH   optional typed recipe JSON (attach / ask gate)
+  --clarify-answers JSON  framing answers for clarify (array of {question,answer})
   --json                machine mode (stdout JSON only; default)
 """)
 
@@ -306,6 +310,10 @@ proc parseArgs(args: seq[string]): CliOptions =
         result.requestId = takeValue(p)
       of "execute":
         result.execute = true
+      of "typed-recipe", "typed_recipe", "recipe-path":
+        result.typedRecipePath = takeValue(p)
+      of "clarify-answers", "clarify_answers", "answers":
+        result.clarifyAnswersJson = takeValue(p)
       of "json":
         result.jsonMode = true
       of "human":
@@ -397,6 +405,10 @@ proc subToCommandKind(sub: string; pauseAfterStep: bool): string =
   of "confirm": ConfirmResponseCommand
   of "approve-step", "approve_step": ApproveStepCommand
   of "reject-step", "reject_step": RejectStepCommand
+  of "attach-recipe", "attach_typed_recipe", "attach-typed-recipe":
+    AttachTypedRecipeCommand
+  of "clarify", "clarify-framing", "clarify_framing": ClarifyFramingCommand
+  of "publish-revision", "publish_revision", "publish": PublishRevisionCommand
   else: ""
 
 proc buildCliEnvelope(o: CliOptions; preq: ProjectRequest): CommandEnvelope =
@@ -436,6 +448,12 @@ proc buildCliEnvelope(o: CliOptions; preq: ProjectRequest): CommandEnvelope =
   if o.hasApproved: payload["approved"] = %o.approved
   if o.toolName.len > 0: payload["tool_name"] = %o.toolName
   if o.requestId.len > 0: payload["request_id"] = %o.requestId
+  if o.typedRecipePath.len > 0: payload["typed_recipe_path"] = %o.typedRecipePath
+  if o.clarifyAnswersJson.len > 0:
+    try:
+      payload["clarify_answers"] = parseJson(o.clarifyAnswersJson)
+    except CatchableError:
+      payload["clarify_answers_raw"] = %o.clarifyAnswersJson
 
   CommandEnvelope(
     schema: CommandEnvelopeSchema,
@@ -543,7 +561,7 @@ proc runCli*(args: seq[string]): int =
     of "project":
       let hasEnvelope = o.envelopePath.len > 0 or o.envelopeJson.len > 0
       if o.sub.len == 0 and not hasEnvelope:
-        writeHuman("project requires subcommand: create|ask|revise|step|status|resume|run|pause|abort|reassign|reassign-step|confirm|approve-step|reject-step|snapshot")
+        writeHuman("project requires subcommand: create|ask|revise|step|status|resume|run|pause|abort|reassign|reassign-step|confirm|approve-step|reject-step|attach-recipe|clarify|publish-revision|snapshot")
         return ExitInvalid
       if o.sub == "snapshot":
         if o.store.len == 0 or o.projectId.len == 0:
@@ -574,6 +592,14 @@ proc runCli*(args: seq[string]): int =
         preq.objective = o.positional.join(" ")
       if preq.refinement.len == 0 and o.sub in ["revise", "run"] and o.positional.len > 0:
         preq.refinement = o.positional.join(" ")
+      if o.typedRecipePath.len > 0:
+        preq.typedRecipePath = o.typedRecipePath
+      if o.clarifyAnswersJson.len > 0:
+        try:
+          preq.clarifyAnswers = parseJson(o.clarifyAnswersJson)
+        except CatchableError:
+          writeHuman("invalid --clarify-answers JSON")
+          return ExitInvalid
 
       var prep: ProjectReport
       if o.sub == "status" and not hasEnvelope:

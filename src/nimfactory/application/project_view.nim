@@ -221,6 +221,16 @@ proc projectCapabilities(doc: JsonNode): JsonNode =
       running = true
       break
   commands.add(%"create_project")
+  let hasTyped =
+    doc{"typed_recipe"} != nil and doc{"typed_recipe"}.kind == JObject
+  let qStatus = doc{"qualified_execution","status"}.getStr
+  if not isAborted:
+    commands.add(%"attach_typed_recipe")
+  if hasTyped and not isAborted:
+    if qStatus == "blocked_framing" or next == "clarify_framing":
+      commands.add(%"clarify_framing")
+    if qStatus == "ready" or next == "publish_revision":
+      commands.add(%"publish_revision")
   if version == 0 and not isAborted:
     commands.add(%"ask_plan")
   if (version >= 1 or doc{"objective"}.getStr.len > 0) and not isAborted:

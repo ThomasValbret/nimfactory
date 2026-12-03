@@ -1,0 +1,43 @@
+{
+  "schema": "nimfactory.typed-recipe/0.1",
+  "recipe_id": "bad.cycle.v1",
+  "version": 1,
+  "objective": "Illegal cycle graph",
+  "reserved_budget_microusd": "10000",
+  "bindings": {
+    "broker": "sim",
+    "evidence.query": "local_ro",
+    "coder.tools": "work_ro_plus_edit"
+  },
+  "clarification_notes": "",
+  "nodes": [
+    {
+      "id": "a",
+      "kind": "prep",
+      "title": "A",
+      "depends_on": ["b"],
+      "mandate": {"goal": "A", "capabilities": ["evidence.query"], "constraints": [], "files_likely": [], "exclusions": [], "execution_mode": ""},
+      "limits": {"max_steps": 1, "max_tokens": 0, "timeout_ms": 1000, "budget_microusd": "0"},
+      "dependency_ports": [],
+      "evidence_ports": [{"name": "prep_pack", "schema": "nimfactory.prep-order/0.2", "required": true}],
+      "needs_specialist": false,
+      "framing_questions": [],
+      "hypothesis": "",
+      "answered_questions": []
+    },
+    {
+      "id": "b",
+      "kind": "coder",
+      "title": "B",
+      "depends_on": ["a"],
+      "mandate": {"goal": "B", "capabilities": ["coder.tools", "broker"], "constraints": [], "files_likely": [], "exclusions": [], "execution_mode": "tooled"},
+      "limits": {"max_steps": 2, "max_tokens": 100, "timeout_ms": 1000, "budget_microusd": "1000"},
+      "dependency_ports": [{"name": "prep_pack", "schema": "nimfactory.prep-order/0.2", "required": true}],
+      "evidence_ports": [{"name": "candidate_diff", "schema": "text/x-unified-diff", "required": true}],
+      "needs_specialist": false,
+      "framing_questions": [],
+      "hypothesis": "",
+      "answered_questions": []
+    }
+  ]
+}
