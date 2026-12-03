@@ -3,6 +3,7 @@
 import std/[os, json, tables, sequtils, strutils, times, algorithm]
 import nimfactory/mission/[provider, apply, context]
 import nimfactory/contracts/[ports, checks, ids, errors, events, planning]
+import nimfactory/budget/budget
 import ./types
 import ./store
 import ./recipe
@@ -201,7 +202,13 @@ proc callPlannedWithLedger(req: ProjectRequest; roleHint, systemPrompt, userProm
   let scope =
     if req.projectId.strip().len > 0: "default/" & req.projectId.strip()
     else: "default"
-  let attId = "proj-" & roleHint & "-" & $int64(epochTime() * 1000.0) & "-" & $req.commandId
+  if req.budgetLedger of FileBudgetLedger:
+    ensureBudgetLeaf(FileBudgetLedger(req.budgetLedger), scope)
+  ## Stable logical attempt id: command + role + logical seq (not pure timestamp).
+  let cmdPart =
+    if req.commandId.strip().len > 0: req.commandId.strip()
+    else: "nocmd-" & $int64(epochTime() * 1000.0)
+  let attId = cmdPart & ":" & roleHint & ":1"
   let resNode = req.budgetLedger.reserve(scope, attId, 1, "50000")
   let resId = resNode{"reservation_id"}.getStr("")
   try:
@@ -4259,13 +4266,18 @@ proc projectStep*(store: RunStore; req: ProjectRequest): ProjectReport =
       if found.found and found.node.kind == tnkCoder and
          ambiguityNeedsSpecialist(found.node, req.ambiguitySignals) and
          not req.specialistRun.isNil:
+        let specScope = "default/" & doc.projectId & "/specialist/" & step.id
+        if req.budgetLedger of FileBudgetLedger:
+          ensureBudgetLeaf(FileBudgetLedger(req.budgetLedger), specScope)
         let spec = req.specialistRun(SpecialistDiagnoseRequest(
           question: req.ambiguitySignals.join(" | "),
           contextPack: "AGENTS.md nested; prep evidence before coder",
           allowedTools: specialistToolAllowlist(),
           budgetMicroUsd: found.node.limits.budgetMicroUsd,
           parentMandateGoal: found.node.mandate.goal,
-          candidateRoot: sourceRoot
+          candidateRoot: sourceRoot,
+          budgetLedger: req.budgetLedger,
+          budgetScope: specScope
         ))
         applySpecialistObservation(doc, step.id, %*{
           "ok": spec.ok,
@@ -5340,6 +5352,19 @@ proc projectStatus*(store: RunStore; req: ProjectRequest): ProjectReport =
       "at_version": loaded.doc.revisePlanAtVersion,
       "action": "revise"
     }
+  ## M11 §4.1: expose remaining / reserved / unknown / blocked like CLI.
+  if not req.budgetLedger.isNil and req.budgetLedger of FileBudgetLedger:
+    let leaf =
+      if req.projectId.strip().len > 0: "default/" & req.projectId.strip()
+      else: "default"
+    result.report["budget"] = budgetProjection(FileBudgetLedger(req.budgetLedger), leaf)
+  if not loaded.doc.tooledCandidate.isNil and
+     loaded.doc.tooledCandidate.kind == JObject:
+    result.report["tooled_candidate"] = loaded.doc.tooledCandidate
+    result.report["session_continuity"] =
+      loaded.doc.tooledCandidate{"session_continuity"}
+    result.report["effect_status"] =
+      loaded.doc.tooledCandidate{"effect_status"}
 
 proc projectResume*(store: RunStore; req: ProjectRequest): ProjectReport =
   ## Rehydrate after process death: no planner/reviser calls.

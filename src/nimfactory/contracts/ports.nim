@@ -293,6 +293,8 @@ type
     timeoutMs*: int
     budgetMicroUsd*: string
     parentMandateGoal*: string
+    budgetLedger*: BudgetLedger   ## M11 §4.1: shared project ledger (may be nil)
+    budgetScope*: string          ## nested scope under project; empty → specialist:budget
 
   SpecialistDiagnoseResult* = object
     ok*: bool

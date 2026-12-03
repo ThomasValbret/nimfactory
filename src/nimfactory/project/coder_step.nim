@@ -5,6 +5,7 @@
 import std/[os, osproc, strutils, sequtils, json, times, algorithm]
 import nimfactory/contracts/[ports, ids, context, planning]
 import nimfactory/mission/[apply, provider]
+import nimfactory/budget/budget
 import ./types
 import ./tree_id
 
@@ -473,6 +474,11 @@ proc runTooledCoderStep*(
     result.effectStatus = "absent"
     return
   result.candidateRoot = cand.path
+  ## SDK pin has no durable session restore: even reconcile/resume_kind stays
+  ## session_continuity=fresh so an empty newAgent never fakes mission resume.
+  let sessionContinuity =
+    if resumeKind.len > 0: "fresh"
+    else: "none"
   result.candidateIdentity = %*{
     "project_id": doc.projectId,
     "step_id": stepKey,
@@ -481,7 +487,8 @@ proc runTooledCoderStep*(
     "candidate_root": cand.path,
     "private_base": basePrep.privateBase,
     "source_root": absolutePath(sourceRoot),
-    "resume_kind": resumeKind
+    "resume_kind": resumeKind,
+    "session_continuity": sessionContinuity
   }
   result.effectStatus = "indeterminate"
 
@@ -506,9 +513,10 @@ proc runTooledCoderStep*(
   if needsCreate:
     toolRefs.add(toolRef("workCreate"))
 
-  ## Per-step leaf under project scope. Callers that inject a FileBudgetLedger
-  ## must defineNestedScopes(leaf) before reserve (B2).
+  ## Per-step leaf under project scope. Ensure nested scopes when FileBudgetLedger.
   let budgetScope = "default/" & doc.projectId & "/" & stepKey
+  if req.budgetLedger of FileBudgetLedger:
+    ensureBudgetLeaf(FileBudgetLedger(req.budgetLedger), budgetScope)
   let spec = AgentSpec(
     roleId: roleId(roleName),
     binding: binding,
@@ -630,6 +638,13 @@ proc runTooledCoderStep*(
     else: "absent"
   result.candidateIdentity{"effect_status"} = %result.effectStatus
   result.candidateIdentity{"changed_files"} = %changed
+  if changed.len > 0:
+    var effects = newJArray()
+    for f in changed:
+      effects.add(%*{"path": f, "status": "confirmed"})
+    result.candidateIdentity{"confirmed_effects"} = effects
+  else:
+    result.candidateIdentity{"confirmed_effects"} = newJArray()
   result.agent.changedFiles = changed
   result.agent.candidateTree = cand.path
   result.agent.executionMode = "tooled"

@@ -226,11 +226,17 @@ method generate*(
       resNode = p.ledger.reserve(scope, attemptId, 1, reserveStr)
     reservationId = resNode{"reservation_id"}.getStr("")
 
+  ## M11 §4.1: when a ledger is active, disable broker-internal 429 retries so
+  ## each physical POST is reserved separately via a new generate()/attemptId.
+  let effectiveRetries =
+    if not p.ledger.isNil: 0
+    elif p.options.maxRetries >= 0: p.options.maxRetries
+    else: -1
   var reqOpts = BrokerRequestOptions(
     timeoutMs: (if p.options.timeoutMs > 0: p.options.timeoutMs
                 elif p.spec.limits.timeoutMs > 0: int(p.spec.limits.timeoutMs)
                 else: 0),
-    maxRetries: (if p.options.maxRetries >= 0: p.options.maxRetries else: -1),
+    maxRetries: effectiveRetries,
     temperature: -1.0,
     forceJson: forceJson,
     cancel: p.cancelToken

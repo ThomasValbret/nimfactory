@@ -11,6 +11,7 @@ import nimagent/storage/backend
 import nimagent/delegation
 import nimagent/context/[task_assembler, store_contract, selection]
 import nimfactory/contracts/[ports, ids, canonical]
+import nimfactory/budget/budget
 import nimfactory/project/typed_recipe_compile
 import ./agent_builder
 
@@ -116,12 +117,17 @@ proc runSpecialistDiagnose*(
   let timeout = if req.timeoutMs > 0: req.timeoutMs else: 30_000
   let budget = if req.budgetMicroUsd.len > 0: req.budgetMicroUsd else: "5000"
 
+  let scope =
+    if req.budgetScope.strip().len > 0: req.budgetScope.strip()
+    else: "specialist:" & budget
+  if req.budgetLedger of FileBudgetLedger:
+    ensureBudgetLeaf(FileBudgetLedger(req.budgetLedger), scope)
   let spec = AgentSpec(
     roleId: roleId("specialist"),
     binding: ModelBinding(provider: "sim", model: "sim"),
     tools: filtered.tools.mapIt(toolRef(it)),
     mandate: mandateRef("specialist-ro"),
-    budgetScope: "specialist:" & budget,
+    budgetScope: scope,
     limits: RunLimits(
       maxSteps: maxInf,
       maxTokens: 800,
@@ -139,7 +145,7 @@ proc runSpecialistDiagnose*(
       ConfirmDecision(approved: false, commandId: cr.commandId,
                       reason: "specialist_ro_no_confirm"),
     acquire: nil,
-    ledger: nil,
+    ledger: req.budgetLedger,
     artifacts: nil
   )
 

@@ -201,6 +201,8 @@ proc spawnCommand(env: CommandEnvelope; preq: ProjectRequest) =
       workerThreads.delete(i)
     dec i
   var safeReq = preq
+  ## Clear non-thread-safe ports; worker reopens via withRequestCheckPorts
+  ## (including the durable project FileBudgetLedger — M11 §4.1).
   safeReq.checkRunner = nil
   safeReq.artifactStore = nil
   safeReq.budgetLedger = nil
