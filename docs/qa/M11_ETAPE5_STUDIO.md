@@ -14,7 +14,7 @@ Offline uniquement (0 €).
 - `/api/source` résout aussi via `recipe_nodes` fusionnés.
 
 ### 5.1.2 Workspace par projet
-- Studio `baseProjectRequestFor` : worktree dédié par projet ; `--cwd` ne s’applique qu’au projet primaire.
+- Studio `baseProjectRequestFor` : worktree/artefacts dédiés par projet ; `--cwd` reste source partagée de session (surcharge payload possible).
 - Snapshot expose `cwd`, `worktree`, `workspace.{source,candidate_*,destination}`, `coder_mode_*`.
 - Bandeau Studio affiche source / candidat / destination / curseur.
 
@@ -42,7 +42,9 @@ Offline uniquement (0 €).
 | E5-CLIENT | source client sans `accepté` ; framing/oracle/refreshGen | VERT |
 | E5-BUILD | `nim e scripts/build_studio.nims` | VERT |
 | E5-LOTD | `test_m10_lotd_studio` (après inspect) | VERT |
+| E5-CWD-SHARE | `--cwd` session partagée + worktree/projet (anti E2E-T4-FA3-004) | VERT |
 | E5-CHROMIUM | campagne Playwright complète Tests 5 | SOFT-SKIP (script M10 Lot A baseline) |
+| E5-E2E-T4 | `E2E-T4-FA3-004` multi-workflow parallel run B → done | VERT (après fix cwd) |
 
 ## Commandes
 

@@ -130,13 +130,15 @@ proc baseProjectRequestFor(config: Config; pid: string): ProjectRequest =
   result = defaultProjectRequest()
   result.storePath = config.store
   result.projectId = effPid
-  ## M11 §5.1.2: each project owns a worktree workspace; never force every
-  ## project onto the shared studio --cwd (multi-project audit failure).
+  ## M11 §5.1.2: destination worktree is always per-project. Source cwd stays
+  ## the studio --cwd when supplied (shared fixture / multi-workflow source),
+  ## otherwise falls back to the project worktree. Payload cwd still wins via
+  ## applyEnvelopePayload for explicit per-project roots.
   result.worktree = projectWorktreeDir(config, effPid)
-  result.cwd = result.worktree
-  if effPid == config.project and config.cwd.len > 0:
-    ## Primary project may keep --cwd as source root when explicitly supplied.
+  if config.cwd.len > 0:
     result.cwd = config.cwd
+  else:
+    result.cwd = result.worktree
   result.route = config.route
   result.artifactDir = projectArtifactDir(config, effPid)
   if effPid == config.project:

@@ -136,3 +136,13 @@ suite "M11 étape 5 studio coherence":
     ## Must not prefer raw recipe_nodes over steps without merge guard.
     check "graphNodes()" in clientSrc
     check "rnHasExec" in clientSrc
+
+  test "studio keeps session --cwd as shared source; worktree stays per-project":
+    ## Regression for E2E-T4-FA3-004: non-primary projects must not lose the
+    ## studio --cwd fixture root (empty worktree as cwd → revise_equivalent).
+    let studioSrc = readFile(getCurrentDir() / "src" / "nimfactory_studio.nim")
+    check "result.worktree = projectWorktreeDir(config, effPid)" in studioSrc
+    check "if config.cwd.len > 0:" in studioSrc
+    check "result.cwd = config.cwd" in studioSrc
+    ## Must not unconditionally force every project onto its empty worktree.
+    check "result.cwd = result.worktree\n  if effPid == config.project" notin studioSrc
