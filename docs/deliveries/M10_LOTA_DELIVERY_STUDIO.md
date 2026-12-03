@@ -67,4 +67,4 @@ Lot A uniquement (A1 + A2). Lots B/C/D hors périmètre.
 | Ref | SHA |
 | :--- | :--- |
 | Base | `6b51132b6700b8fd35530aca79048e2c5a06ddd1` |
-| Tip testé | `8d3d011ec7b960940baf40b4e2ac8fcb89e49143` |
+| Tip testé | `a045a2970a8a2f0dc31371bf134777a00ed74c6b` |
