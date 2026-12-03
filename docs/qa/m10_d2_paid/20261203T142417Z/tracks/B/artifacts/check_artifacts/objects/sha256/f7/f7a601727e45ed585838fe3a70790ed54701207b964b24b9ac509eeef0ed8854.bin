@@ -1,0 +1,1 @@
+{"kind":"structural","check_id":"file_exists_synth","tree_id":"tree-sha256-3eee05884204093219d3d5adfb55a9e321308d4995d2ce9c740ea984a8fe0d47","structural_rule":"file_exists:synth.py","rule_detail":{"rule":"file_exists:synth.py","path":"synth.py","exists":true},"expect_failures":[]}

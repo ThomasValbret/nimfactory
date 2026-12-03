@@ -1,0 +1,14 @@
+{
+  "schema": "nimfactory.command-envelope/0.2",
+  "command_id": "C-run",
+  "kind": "run",
+  "project_id": "m10d2_C_v2",
+  "payload": {
+    "cwd": "/tmp/m10_d2_paid_bank_20261203T142417Z/tracks/C/cwd",
+    "route": "api",
+    "coder_mode": "tooled",
+    "max_steps": 6,
+    "artifact_dir": "/tmp/m10_d2_paid_bank_20261203T142417Z/tracks/C/artifacts",
+    "typed_recipe_path": "/tmp/m10_d2_paid_bank_20261203T142417Z/frozen/typed_recipe_tooled.json"
+  }
+}

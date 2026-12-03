@@ -1,0 +1,23 @@
+{
+  "goal": "Créer synth.py CLI JSON Lines {\"words\":N,\"chars\":N}",
+  "recipe_id": "m10.d2.synth.typed.v1",
+  "recipe_version": 1,
+  "qualified_status": "ready",
+  "fingerprint": "324206fb13c116590df8959b706ecbfb4ff1a98ac87fc31bf1a01e228a6f40ee",
+  "plan_version": 1,
+  "provenance": "typed_recipe_publish",
+  "hypothesis": "prep_1: Dépôt minimal; synth.py à créer",
+  "files_likely": [
+    "synth.py",
+    "AGENTS.md",
+    "recipe.json",
+    "synth.py",
+    "synth.py"
+  ],
+  "constraints": [],
+  "execution_mode": "tooled",
+  "agents_md_excerpt": "# Mission synth JSON Lines\n\n- Produire uniquement `synth.py` à la racine.\n- Ne pas inventer d'autres fichiers inutiles.\n- La vérification d'acceptance est externe (oracle hors arbre).\n",
+  "agents_md_present": true,
+  "agents_md_bytes": 186,
+  "agents_md_ref": "AGENTS.md"
+}

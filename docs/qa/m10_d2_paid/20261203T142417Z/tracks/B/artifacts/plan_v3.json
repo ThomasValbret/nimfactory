@@ -1,0 +1,74 @@
+{
+  "summary": "typed recipe m10.d2.synth.typed.v2 v2",
+  "hypothesis": "prep_1: Dépôt minimal; synth.py à créer avec un contenu valide pour passer la vérification.",
+  "provenance": "typed_recipe",
+  "recipe_id": "m10.d2.synth.typed.v2",
+  "recipe_version": 2,
+  "fingerprint": "f9b1eb8318c1f8f5e85fc87887d2fb61870eb5105b44f622f6b1853986ecdef7",
+  "steps": [
+    {
+      "id": "prep_1",
+      "title": "Préparer le contexte",
+      "depends_on": [],
+      "postconditions": [
+        "evidence:prep_pack",
+        "no_provider_spend",
+        "file_exists:synth.py",
+        "file_exists:AGENTS.md",
+        "file_exists:recipe.json"
+      ]
+    },
+    {
+      "id": "coder_1",
+      "title": "Écrire synth.py",
+      "depends_on": [
+        "prep_1"
+      ],
+      "postconditions": [
+        "evidence:candidate_diff",
+        "scope:synth.py",
+        "python3",
+        "file_exists:synth.py"
+      ]
+    },
+    {
+      "id": "verify_1",
+      "title": "Vérifier synth.py",
+      "depends_on": [
+        "coder_1"
+      ],
+      "postconditions": [
+        "evidence:check_results",
+        "file_exists:synth.py",
+        "stdout_exact:json_output",
+        "exit_code:0"
+      ]
+    },
+    {
+      "id": "decision_1",
+      "title": "Sceller ou bloquer",
+      "depends_on": [
+        "verify_1"
+      ],
+      "postconditions": [
+        "evidence:verdict",
+        "proof_before_verdict"
+      ]
+    }
+  ],
+  "mandate_sketch": {
+    "goal": "Produire le fichier synth.py capable de générer un JSON valide avec le nombre de mots et de caractères.",
+    "constraints": [
+      "Production d'un fichier valide contactant le check non_comment_diff.",
+      "Sortie uniquement dans les normes JSON sans affichage superflu."
+    ],
+    "exclusions": [],
+    "files_likely": [
+      "synth.py"
+    ]
+  },
+  "change_notes": "Modification dans la postcondition de la vérification pour inclure stdout_exact et exit_code afin d'assurer que le fichier exécute correctement la commande demandée.",
+  "invalidates": [
+    "verify_1"
+  ]
+}

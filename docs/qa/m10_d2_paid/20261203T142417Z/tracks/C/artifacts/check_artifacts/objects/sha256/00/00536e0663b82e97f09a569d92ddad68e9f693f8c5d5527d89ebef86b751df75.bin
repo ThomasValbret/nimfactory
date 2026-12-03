@@ -1,0 +1,1 @@
+{"rule":"non_comment_diff","files":["synth.py"],"reason":"comment-only or whitespace-only diff has no executable code change (Witness T1 blocked): synth.py"}

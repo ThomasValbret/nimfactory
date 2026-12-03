@@ -1,0 +1,69 @@
+{
+  "summary": "typed recipe m10.d2.synth.typed.v2 v2",
+  "hypothesis": "prep_1: Dépôt minimal; synth.py à créer",
+  "provenance": "typed_recipe",
+  "recipe_id": "m10.d2_synth.typed.v2",
+  "recipe_version": 2,
+  "fingerprint": "a2b4ecd56dff9b3dd3dc018d5b1c7f8ad7774139f5dfc5b03aba7bfb9c9b26c1",
+  "steps": [
+    {
+      "id": "prep_1",
+      "title": "Préparer le contexte",
+      "depends_on": [],
+      "postconditions": [
+        "evidence:prep_pack",
+        "no_provider_spend",
+        "file_exists:synth.py",
+        "file_exists:AGENTS.md",
+        "file_exists:recipe.json"
+      ]
+    },
+    {
+      "id": "coder_1",
+      "title": "Écrire synth.py",
+      "depends_on": [
+        "prep_1"
+      ],
+      "postconditions": [
+        "evidence:candidate_diff",
+        "scope:synth.py",
+        "python3",
+        "file_exists:synth.py"
+      ]
+    },
+    {
+      "id": "verify_1",
+      "title": "Vérifier synth.py",
+      "depends_on": [
+        "coder_1"
+      ],
+      "postconditions": [
+        "evidence:check_results",
+        "file_exists:synth.py",
+        "exit_code:0",
+        "stdout_exact:{\"words\":N,\"chars\":N}"
+      ]
+    },
+    {
+      "id": "decision_1",
+      "title": "Sceller ou bloquer",
+      "depends_on": [
+        "verify_1"
+      ],
+      "postconditions": [
+        "evidence:verdict",
+        "proof_before_verdict"
+      ]
+    }
+  ],
+  "mandate_sketch": {
+    "goal": "Produire un script synth.py conforme pour générer des statistiques de fichier.",
+    "constraints": "Le script doit être minimal et contenir uniquement la logique nécessaire.",
+    "exclusions": "Aucun fichier superflu ne doit être créé.",
+    "files_likely": [
+      "synth.py"
+    ]
+  },
+  "change_notes": "Les vérifications ont été mises à jour pour exclure les modifications uniquement sur les commentaires. Ajout d'une condition d'output exact pour s'assurer que le script produit la sortie JSON correcte.",
+  "invalidates": []
+}

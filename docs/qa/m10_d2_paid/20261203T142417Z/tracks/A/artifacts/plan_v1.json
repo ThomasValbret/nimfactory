@@ -1,0 +1,44 @@
+{
+  "summary": "Créer le fichier synth.py qui génère des statistiques sur un fichier au format JSON.",
+  "hypothesis": "",
+  "optional_question": "",
+  "final_criteria": [
+    "file_exists_synth",
+    "oracle_synth"
+  ],
+  "objective_contract": {
+    "schema": "nimfactory.objective/0.1",
+    "goal": "Créer le script synth.py en respectant les spécifications.",
+    "checks": [
+      "file_exists:synth.py",
+      "oracle_synth"
+    ],
+    "expected_files": [
+      "synth.py"
+    ],
+    "excluded_paths": [],
+    "toolchain": "python3"
+  },
+  "steps": [
+    {
+      "id": "step_1",
+      "title": "Créer le fichier synth.py",
+      "depends_on": [],
+      "postconditions": [
+        "file_exists:synth.py"
+      ]
+    }
+  ],
+  "mandate_sketch": {
+    "goal": "Produire un script Python qui analyse un fichier pour en extraire le nombre de mots et de caractères.",
+    "constraints": [
+      "Aucun fichier additionnel ne doit être créé."
+    ],
+    "exclusions": [
+      "Ne pas inclure de dépendances externes."
+    ],
+    "files_likely": [
+      "synth.py"
+    ]
+  }
+}

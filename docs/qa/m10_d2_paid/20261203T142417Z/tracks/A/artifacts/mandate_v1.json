@@ -1,0 +1,35 @@
+{
+  "goal": "Produire un script Python qui analyse un fichier pour en extraire le nombre de mots et de caractères.",
+  "constraints": [
+    "Aucun fichier additionnel ne doit être créé."
+  ],
+  "exclusions": [
+    "Ne pas inclure de dépendances externes."
+  ],
+  "files_likely": [
+    "synth.py"
+  ],
+  "plan_version": 1,
+  "agents_md_excerpt": "# Mission synth JSON Lines\n\n- Produire uniquement `synth.py` à la racine.\n- Ne pas inventer d'autres fichiers inutiles.\n- La vérification d'acceptance est externe (oracle hors arbre).\n",
+  "source_ids": [
+    "recipe.json",
+    "AGENTS.md"
+  ],
+  "objective_contract": {
+    "schema": "nimfactory.objective/0.1",
+    "goal": "Créer le script synth.py en respectant les spécifications.",
+    "checks": [
+      "file_exists:synth.py",
+      "oracle_synth"
+    ],
+    "expected_files": [
+      "synth.py"
+    ],
+    "excluded_paths": [],
+    "toolchain": "python3"
+  },
+  "final_criteria": [
+    "file_exists:synth.py",
+    "oracle_synth"
+  ]
+}
