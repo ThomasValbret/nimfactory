@@ -614,6 +614,10 @@ proc applyEnvelopePayload*(env: CommandEnvelope; base: ProjectRequest): ProjectR
       result.exampleInput = p{"example_input"}.getStr
     if p{"delivery_branch"}.getStr("").len > 0:
       result.deliveryBranch = p{"delivery_branch"}.getStr
+    if p{"delivery_policy"}.getStr("").len > 0:
+      result.deliveryPolicy = p{"delivery_policy"}.getStr
+    elif p{"materialize_policy"}.getStr("").len > 0:
+      result.deliveryPolicy = p{"materialize_policy"}.getStr
     if p{"force_rollback"}.getBool(false):
       result.forceRollback = true
     if p.hasKey("track_observations") and p{"track_observations"}.kind == JArray:

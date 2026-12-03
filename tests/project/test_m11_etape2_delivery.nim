@@ -1,0 +1,261 @@
+## M11 Étape 2 — preview seal, owner conflicts, delivery_policy materialize.
+## Offline only.
+
+import std/[os, json, strutils, tempfiles, osproc, times]
+import nimfactory/contracts/[ports, local_delivery]
+import nimfactory/application/[compose, project_command, project_view]
+import nimfactory/project/[pipeline, types, local_delivery, product_commands, store,
+  tree_id]
+import nimfactory/runtime/journal/run_store
+
+proc fixtureOracle(): string =
+  currentSourcePath().parentDir.parentDir / "fixtures" / "m10_lotd" / "oracle_hello.py"
+
+proc check(cond: bool; msg: string) =
+  if not cond:
+    raise newException(AssertionError, "test_m11_etape2 assertion failed: " & msg)
+
+proc baseReq(storePath, cwd, pid: string): ProjectRequest =
+  result = defaultProjectRequest()
+  result.storePath = storePath
+  result.projectId = pid
+  result.cwd = cwd
+  result.route = "api"
+  result.artifactDir = cwd / "art"
+  createDir(result.artifactDir)
+
+proc writeCandidate(root: string; body = "Hello Lot D\n") =
+  createDir(root)
+  createDir(root / "src")
+  writeFile(root / "hello.txt", body)
+  writeFile(root / "src" / "app.py", "print('Hello')\n")
+
+proc createProject(storePath, cwd, pid: string; policy = "build_and_verify"): ProjectReport =
+  var req = baseReq(storePath, cwd, pid)
+  req.deliveryPolicy = policy
+  executeCommand(storePath, CommandEnvelope(
+    schema: CommandEnvelopeSchema,
+    commandId: "cmd-create-" & pid,
+    kind: CreateProjectCommand,
+    projectId: pid,
+    expectedPlanVersion: 0,
+    hasExpectedPlanVersion: true,
+    payload: %*{
+      "cwd": cwd,
+      "objective": "Livrer hello.txt",
+      "delivery_policy": policy
+    }
+  ), req)
+
+# ---------------------------------------------------------------------------
+# 2.1 Empty preview does not advance seal
+# ---------------------------------------------------------------------------
+proc testEmptyPreviewKeepsInspected() =
+  let tmp = createTempDir("nf-m11e2-empty-", "")
+  defer: removeDir(tmp)
+  let storePath = tmp / "store.sqlite"
+  let cwd = tmp / "work"
+  let cand = tmp / "candidate"
+  createDir(cwd)
+  writeFile(cwd / "README.md", "user\n")
+  writeCandidate(cand)
+  check(createProject(storePath, cwd, "e2empty").ok, "create")
+
+  var req = baseReq(storePath, cwd, "e2empty")
+  req.candidateTreeRef = cand
+  let insp = executeCommand(storePath, CommandEnvelope(
+    schema: CommandEnvelopeSchema, commandId: "e2-insp",
+    kind: InspectCandidateCommand, projectId: "e2empty",
+    payload: %*{"cwd": cwd, "candidate_tree_ref": cand}
+  ), req)
+  check(insp.ok, "inspect")
+  check(insp.report{"seal"}.getStr == "inspected", "seal inspected")
+
+  let empty = executeCommand(storePath, CommandEnvelope(
+    schema: CommandEnvelopeSchema, commandId: "e2-empty-prev",
+    kind: PreviewCandidateCommand, projectId: "e2empty",
+    payload: %*{"cwd": cwd}
+  ), req)
+  check(not empty.ok, "empty preview not ok")
+  check(empty.report{"seal"}.getStr == "inspected",
+    "seal stays inspected got=" & empty.report{"seal"}.getStr)
+  check("empty preview" in empty.message.toLowerAscii or
+        empty.verdict == "preview_failed", "empty motif: " & empty.message)
+
+  ## Mutate between inspect and real preview → refuse.
+  writeFile(cand / "hello.txt", "MUTATED\n")
+  copyFile(fixtureOracle(), tmp / "oracle_hello.py")
+  req.oraclePath = tmp / "oracle_hello.py"
+  let diverge = executeCommand(storePath, CommandEnvelope(
+    schema: CommandEnvelopeSchema, commandId: "e2-div",
+    kind: PreviewCandidateCommand, projectId: "e2empty",
+    payload: %*{"cwd": cwd, "oracle_path": req.oraclePath}
+  ), req)
+  check(not diverge.ok, "diverged preview refused")
+  check("diverged" in diverge.message.toLowerAscii or
+        "mismatch" in diverge.message.toLowerAscii or
+        diverge.verdict == "refused", "diverge motif: " & diverge.message)
+
+# ---------------------------------------------------------------------------
+# 2.1 / 2.2 Identity guards across accept→deliver + owner conflict
+# ---------------------------------------------------------------------------
+proc testConflictAndIdentityGuards() =
+  let tmp = createTempDir("nf-m11e2-conf-", "")
+  defer: removeDir(tmp)
+  let storePath = tmp / "store.sqlite"
+  let cwd = tmp / "work"
+  let cand = tmp / "candidate"
+  createDir(cwd)
+  writeFile(cwd / "hello.txt", "owner edit before delivery\n")
+  writeCandidate(cand, "Hello Lot D\n")
+  copyFile(fixtureOracle(), tmp / "oracle_hello.py")
+  check(createProject(storePath, cwd, "e2conf").ok, "create")
+
+  var req = baseReq(storePath, cwd, "e2conf")
+  req.oraclePath = tmp / "oracle_hello.py"
+  req.candidateTreeRef = cand
+
+  discard executeCommand(storePath, CommandEnvelope(
+    schema: CommandEnvelopeSchema, commandId: "c-i",
+    kind: InspectCandidateCommand, projectId: "e2conf",
+    payload: %*{"cwd": cwd, "candidate_tree_ref": cand}
+  ), req)
+  let prev = executeCommand(storePath, CommandEnvelope(
+    schema: CommandEnvelopeSchema, commandId: "c-p",
+    kind: PreviewCandidateCommand, projectId: "e2conf",
+    payload: %*{"cwd": cwd, "oracle_path": req.oraclePath}
+  ), req)
+  check(prev.ok, "preview: " & prev.message)
+  let acc = executeCommand(storePath, CommandEnvelope(
+    schema: CommandEnvelopeSchema, commandId: "c-a",
+    kind: AcceptCandidateCommand, projectId: "e2conf",
+    payload: %*{"cwd": cwd}
+  ), req)
+  check(acc.ok, "accept")
+
+  ## Owner-modified overlapping hello.txt (differs from base and candidate).
+  writeFile(cwd / "hello.txt", "owner concurrent edit\n")
+  let conflict = executeCommand(storePath, CommandEnvelope(
+    schema: CommandEnvelopeSchema, commandId: "c-d",
+    kind: DeliverLocalCommand, projectId: "e2conf",
+    payload: %*{"cwd": cwd, "delivery_branch": "nf/delivery"}
+  ), req)
+  check(not conflict.ok, "conflict refused")
+  check("conflict" in conflict.message.toLowerAscii, "conflict motif: " & conflict.message)
+  check(readFile(cwd / "hello.txt") == "owner concurrent edit\n",
+    "owner file preserved")
+  check(readFile(cand / "hello.txt") == "Hello Lot D\n", "candidate preserved")
+
+# ---------------------------------------------------------------------------
+# 2.3 Policy build_and_verify vs deliver_local_on_success
+# ---------------------------------------------------------------------------
+proc testDeliveryPolicyMaterialize() =
+  let tmp = createTempDir("nf-m11e2-pol-", "")
+  defer: removeDir(tmp)
+  let storePath = tmp / "store.sqlite"
+  let cwd = tmp / "work"
+  let cand = tmp / "candidate"
+  createDir(cwd)
+  writeCandidate(cand, "Hello Lot D\n")
+  copyFile(fixtureOracle(), tmp / "oracle_hello.py")
+
+  ## build_and_verify: inspect/preview/accept leaves cwd without hello from cand.
+  check(createProject(storePath, cwd, "e2bv", "build_and_verify").ok, "create bv")
+  var req = baseReq(storePath, cwd, "e2bv")
+  req.deliveryPolicy = "build_and_verify"
+  req.oraclePath = tmp / "oracle_hello.py"
+  req.candidateTreeRef = cand
+  ## Simulate closed mission with accepted tip (no auto materialize).
+  let st = newSqliteRunStore(storePath)
+  var loaded = loadProject(st, "e2bv")
+  check(loaded.ok, "load bv")
+  var doc = loaded.doc
+  doc.acceptedTreeRef = cand
+  doc.acceptedTreeHash = treeFingerprint(cand)
+  doc.lastVerdict = "done"
+  doc.nextAction = "done"
+  applyDeliveryPolicyToDoc(doc, "build_and_verify")
+  let matBv = maybeMaterializeAfterDone(doc, req)
+  check(matBv.isNil, "build_and_verify skips materialize")
+  check(not fileExists(cwd / "hello.txt"), "cwd not materialized under bv")
+
+  ## deliver_local_on_success: materialize into cwd.
+  check(createProject(storePath, cwd, "e2dl", "deliver_local_on_success").ok, "create dl")
+  var req2 = baseReq(storePath, cwd, "e2dl")
+  req2.deliveryPolicy = "deliver_local_on_success"
+  req2.oraclePath = tmp / "oracle_hello.py"
+  req2.candidateTreeRef = cand
+  var loaded2 = loadProject(st, "e2dl")
+  check(loaded2.ok, "load dl")
+  var doc2 = loaded2.doc
+  doc2.acceptedTreeRef = cand
+  doc2.acceptedTreeHash = treeFingerprint(cand)
+  doc2.lastVerdict = "done"
+  doc2.nextAction = "done"
+  applyDeliveryPolicyToDoc(doc2, "deliver_local_on_success")
+  let mat = maybeMaterializeAfterDone(doc2, req2)
+  check(mat != nil, "materialize node")
+  check(mat{"ok"}.getBool, "materialize ok: " & mat{"message"}.getStr)
+  check(fileExists(cwd / "hello.txt"), "hello in cwd")
+  check(readFile(cwd / "hello.txt") == "Hello Lot D\n", "content")
+  check(doc2.lastVerdict == "delivered_local", "verdict delivered_local")
+  check(loadDeliveryState(doc2).seal == ssDelivered, "seal delivered")
+
+  ## Oracle on destination after materialize.
+  let (oOut, oCode) = execCmdEx(
+    "python3 " & quoteShell(tmp / "oracle_hello.py") & " " & quoteShell(cwd))
+  check(oCode == 0 and "PASS" in oOut, "oracle on destination: " & oOut)
+
+  ## Blocked mission: no materialization effect.
+  var docBlocked = doc2
+  docBlocked.lastVerdict = "blocked"
+  docBlocked.nextAction = "revise"
+  docBlocked.localDelivery = nil
+  let beforeBlocked = readFile(cwd / "hello.txt")
+  let matBlocked = maybeMaterializeAfterDone(docBlocked, req2)
+  check(matBlocked.isNil, "blocked skips materialize")
+  check(readFile(cwd / "hello.txt") == beforeBlocked, "blocked leaves cwd")
+
+  ## Missing oracle under deliver policy → deferred, no cwd wipe.
+  var docNoOracle = doc2
+  docNoOracle.lastVerdict = "done"
+  docNoOracle.localDelivery = nil
+  let cand2 = tmp / "candidate2"
+  writeCandidate(cand2, "Hello OTHER\n")
+  docNoOracle.acceptedTreeRef = cand2
+  docNoOracle.acceptedTreeHash = treeFingerprint(cand2)
+  var reqNo = req2
+  reqNo.oraclePath = ""
+  reqNo.previewCommand = ""
+  let matNo = maybeMaterializeAfterDone(docNoOracle, reqNo)
+  check(matNo != nil and not matNo{"ok"}.getBool, "no oracle deferred")
+  check("oracle_path" in matNo{"message"}.getStr or
+        "preview_command" in matNo{"message"}.getStr, "deferred motif")
+  check(readFile(cwd / "hello.txt") == beforeBlocked, "cwd unchanged without oracle")
+
+# ---------------------------------------------------------------------------
+# Policy parsing + view projection
+# ---------------------------------------------------------------------------
+proc testPolicyParseAndView() =
+  check($parseDeliveryPolicy("build_and_verify") == "build_and_verify", "bv")
+  check($parseDeliveryPolicy("deliver_local_on_success") == "deliver_local_on_success", "dl")
+  check($parseDeliveryPolicy("") == "build_and_verify", "default")
+  let tmp = createTempDir("nf-m11e2-view-", "")
+  defer: removeDir(tmp)
+  let storePath = tmp / "store.sqlite"
+  let cwd = tmp / "work"
+  createDir(cwd)
+  check(createProject(storePath, cwd, "e2view", "deliver_local_on_success").ok, "create")
+  let view = readProjectView(storePath, "e2view")
+  check(view{"delivery_policy"}.getStr == "deliver_local_on_success", "view policy")
+
+when isMainModule:
+  testEmptyPreviewKeepsInspected()
+  echo "e2_empty_preview: ok"
+  testConflictAndIdentityGuards()
+  echo "e2_conflict_identity: ok"
+  testDeliveryPolicyMaterialize()
+  echo "e2_delivery_policy: ok"
+  testPolicyParseAndView()
+  echo "e2_policy_view: ok"
+  echo "ALL test_m11_etape2_delivery PASSED"

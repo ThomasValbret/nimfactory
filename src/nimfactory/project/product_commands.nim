@@ -147,6 +147,8 @@ proc projectPreviewCandidate*(store: RunStore; req: ProjectRequest): ProjectRepo
     result.verdict = if previewed.seal == ssExecuted: "executed" else: "preview_failed"
     result.message =
       if previewed.preview.ok: "preview ok vs oracle"
+      elif "empty preview" in previewed.preview.oracleOutput:
+        "empty preview remains inspection; seal not advanced"
       else: "preview failed: " & previewed.preview.oracleOutput
     result.doc = doc
     result.command = "preview_candidate"

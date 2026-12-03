@@ -477,11 +477,19 @@ proc projectView(doc: JsonNode): JsonNode =
       result["race_receipt"] = qe{"race_receipt"}
     if qe{"recipe_improvement"} != nil and qe{"recipe_improvement"}.kind == JObject:
       result["recipe_improvement"] = qe{"recipe_improvement"}
-  ## M10 Lot D: local delivery seal + catalog memory (same CLI/Studio projection).
+  ## M10 Lot D / M11 §2.3: local delivery seal + policy + catalog memory.
+  let pol = doc{"delivery_policy"}.getStr("build_and_verify")
+  result["delivery_policy"] = %(if pol.len > 0: pol else: "build_and_verify")
   if doc{"local_delivery"} != nil and doc{"local_delivery"}.kind == JObject:
     result["local_delivery"] = doc{"local_delivery"}
     result["delivery_seal"] = doc{"local_delivery","seal"}
     result["delivery_diffs"] = doc{"local_delivery","diffs"}
+    let seal = doc{"local_delivery","seal"}.getStr
+    ## Distinguish build_and_verify success (done, candidate only) from
+    ## deliver_local_on_success materialization (seal delivered).
+    result["candidate_only"] = %(seal != "delivered" and
+      doc{"last_verdict"}.getStr in ["done", "verified", ""])
+    result["materialized_local"] = %(seal == "delivered")
   if doc{"catalog_memory"} != nil and doc{"catalog_memory"}.kind == JObject:
     result["catalog_memory"] = doc{"catalog_memory"}
     var activeConv = newJArray()
@@ -504,9 +512,14 @@ proc projectView(doc: JsonNode): JsonNode =
         let live = treeFingerprint(tip)
         result["files_current_hash"] = %live
         result["proof_freshness"] = %(if live == tipHash: "fresh" else: "stale")
-        result["current_verdict_valid"] =
-          %(live == tipHash and pdoc.lastVerdict == "done")
-        result["candidate_only"] = %(pdoc.lastVerdict != "done")
+        let sealedDone = pdoc.lastVerdict in ["done", "delivered_local"]
+        result["current_verdict_valid"] = %(live == tipHash and sealedDone)
+        let delSeal = pdoc.localDelivery{"seal"}.getStr("")
+        ## candidate_only: proven but not yet materialized into cwd.
+        result["candidate_only"] = %(delSeal != "delivered" and
+          (pdoc.lastVerdict != "delivered_local"))
+        result["materialized_local"] = %(delSeal == "delivered" or
+          pdoc.lastVerdict == "delivered_local")
       else:
         result["proof_freshness"] = %"absent"
         result["current_verdict_valid"] = %false

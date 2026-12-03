@@ -111,6 +111,7 @@ type
     tooledCandidate*: JsonNode       ## M10 Lot B: durable candidate identity for resume/reconcile
     localDelivery*: JsonNode         ## M10 Lot D: inspect/preview/accept/deliver seal
     catalogMemory*: JsonNode         ## M10 Lot D: facts / conventions / promotions
+    deliveryPolicy*: string          ## M11 §2.3: build_and_verify | deliver_local_on_success
 
 proc defaultReflectionPolicy*(): ReflectionPolicy =
   ReflectionPolicy(
@@ -453,6 +454,9 @@ proc docToJson*(d: ProjectDoc): JsonNode =
     result["local_delivery"] = d.localDelivery
   if not d.catalogMemory.isNil and d.catalogMemory.kind == JObject:
     result["catalog_memory"] = d.catalogMemory
+  let pol =
+    if d.deliveryPolicy.len > 0: d.deliveryPolicy else: "build_and_verify"
+  result["delivery_policy"] = %pol
 
 proc docFromJson*(j: JsonNode): ProjectDoc =
   result.kind = j{"kind"}.getStr("project_mission")
@@ -569,6 +573,9 @@ proc docFromJson*(j: JsonNode): ProjectDoc =
   let cm = j{"catalog_memory"}
   if cm != nil and cm.kind == JObject:
     result.catalogMemory = cm
+  result.deliveryPolicy = j{"delivery_policy"}.getStr("build_and_verify")
+  if result.deliveryPolicy.len == 0:
+    result.deliveryPolicy = "build_and_verify"
 
 proc currentPlan*(d: ProjectDoc): PlanVersion =
   for p in d.planVersions:

@@ -159,14 +159,25 @@ proc runPreviewOracle*(
     candidateRoot, oraclePath, previewCommand, exampleInput: string
 ): PreviewResult =
   ## Temporary runner: exact candidate copy + optional CLI binary + oracle.
+  ## Empty preview (no command and no oracle) stays inspection — does not prove
+  ## execution (M11 §2.1).
   let runner = createTempDir("nf-preview-", "")
   copyTreeFiltered(candidateRoot, runner)
   result.runnerDir = runner
   result.treeHashAtPreview = treeFingerprint(runner)
   result.exampleInput = exampleInput
   result.budgetMicroUsd = "0"
+  let hasCmd = previewCommand.strip().len > 0
+  let hasOracle = oraclePath.strip().len > 0
+  if not hasCmd and not hasOracle:
+    result.command = ""
+    result.ok = false
+    result.oracleOk = false
+    result.oracleOutput = "empty preview: no preview_command and no oracle_path"
+    result.exitCode = -1
+    return
   ## CLI mission path: binary + example input → capture stdout.
-  if previewCommand.strip().len > 0:
+  if hasCmd:
     result.command = previewCommand
     var cmd = previewCommand
     if exampleInput.len > 0:
@@ -181,7 +192,7 @@ proc runPreviewOracle*(
     result.command = ""
     result.ok = true
   ## Independent oracle outside writable candidate (path given by caller).
-  if oraclePath.strip().len > 0:
+  if hasOracle:
     if not fileExists(oraclePath):
       result.oracleOk = false
       result.oracleOutput = "oracle missing: " & oraclePath
@@ -272,6 +283,33 @@ proc ensureGitRepo(root: string) =
   discard gitCapture(root, ["config", "user.email", "nimfactory@local"])
   discard gitCapture(root, ["config", "user.name", "nimfactory"])
 
+proc detectDeliveryConflicts*(
+    state: LocalDeliveryState;
+    targetRoot: string
+): seq[string] =
+  ## Paths where the owner modified a file covered by the delivery delta.
+  ## Preserve owner file + candidate; refuse before effect (M11 §2.2).
+  result = @[]
+  for d in state.diffs:
+    let dest = targetRoot / d.path
+    let current = fileContentHash(dest)
+    case d.change
+    of "create":
+      ## Owner already created a different file at the same path.
+      if current.len > 0 and current != d.afterHash:
+        result.add(d.path)
+    of "modify":
+      ## Current matches base → clean overwrite; matches candidate → idempotent;
+      ## otherwise owner edit conflicts with delta.
+      if current.len > 0 and current != d.beforeHash and current != d.afterHash:
+        result.add(d.path)
+    of "delete":
+      if current.len > 0 and current != d.beforeHash:
+        result.add(d.path)
+    else:
+      if current.len > 0 and current != d.beforeHash and current != d.afterHash:
+        result.add(d.path)
+
 proc deliverLocalTree*(
     state: LocalDeliveryState;
     targetRoot: string;
@@ -284,15 +322,35 @@ proc deliverLocalTree*(
   if targetRoot.len == 0:
     raise newFactoryError(fecMissingRequiredInput,
       "delivery target required", phase = "local_delivery")
+  ## Identity guard before effect.
+  let liveCand = treeFingerprint(state.candidateTreeRef)
+  if liveCand != state.candidateTreeHash:
+    raise newFactoryError(fecValidationFailed,
+      "candidate modified between accept and deliver — refused",
+      phase = "local_delivery")
+  let conflicts = detectDeliveryConflicts(state, targetRoot)
+  if conflicts.len > 0:
+    raise newFactoryError(fecValidationFailed,
+      "delivery conflict on owner-modified paths: " & conflicts.join(", "),
+      phase = "local_delivery")
   createDir(targetRoot)
   let protections = captureUserProtections(targetRoot)
-  ## Apply candidate files only. Never delete user-only paths that happen to
-  ## appear as "delete" in a cwd↔candidate diff (protect local changes).
+  ## Apply candidate files (creates/modifies). Managed deletes from the approved
+  ## delta only when the target still matches the inspected base hash.
   for rel in collectRelFiles(state.candidateTreeRef):
     let dest = targetRoot / rel
     let parent = parentDir(dest)
     if parent.len > 0: createDir(parent)
     copyFile(state.candidateTreeRef / rel, dest)
+  ## Managed deletes only: obligation-linked or step-linked paths. Never wipe
+  ## owner-only files that merely appear as cwd↔candidate absences.
+  for d in state.diffs:
+    if d.change != "delete": continue
+    if d.obligationIds.len == 0 and d.stepId.len == 0: continue
+    let dest = targetRoot / d.path
+    if not fileExists(dest): continue
+    if fileContentHash(dest) == d.beforeHash:
+      removeFile(dest)
 
   ensureGitRepo(targetRoot)
   let br = if branchName.len > 0: branchName else: "nf/delivery"
@@ -316,6 +374,50 @@ proc deliverLocalTree*(
     result.priorDeliveryHash = state.baseTreeHash
   result.fingerprint = localDeliveryFingerprint(result)
   validateLocalDelivery(result)
+
+proc materializeDeliverLocalOnSuccess*(
+    doc: var ProjectDoc;
+    oraclePath = "";
+    previewCommand = "";
+    exampleInput = "";
+    deliveryBranch = "nf/delivery";
+    targetRoot = ""
+): tuple[ok: bool; state: LocalDeliveryState; message: string; seal: string] =
+  ## After mission closure under deliver_local_on_success: inspect → preview →
+  ## accept → deliver into the mandated destination (cwd by default).
+  let cand =
+    if doc.acceptedTreeRef.len > 0: doc.acceptedTreeRef
+    else: ""
+  if cand.len == 0 or not dirExists(cand):
+    return (false, LocalDeliveryState(schema: LocalDeliverySchema, seal: ssNone),
+            "no accepted candidate to materialize", "none")
+  let target = if targetRoot.len > 0: targetRoot else: doc.cwd
+  if target.len == 0:
+    return (false, LocalDeliveryState(schema: LocalDeliverySchema, seal: ssNone),
+            "delivery destination (cwd) required", "none")
+  if oraclePath.strip().len == 0 and previewCommand.strip().len == 0:
+    return (false, LocalDeliveryState(schema: LocalDeliverySchema, seal: ssNone),
+            "deliver_local_on_success requires oracle_path or preview_command",
+            "none")
+  try:
+    var state = inspectCandidateTree(doc, cand, target)
+    state = previewCandidateTree(state, oraclePath, previewCommand, exampleInput)
+    if state.seal != ssExecuted:
+      storeDeliveryState(doc, state)
+      return (false, state,
+              "preview failed before materialize: " & state.preview.oracleOutput,
+              $state.seal)
+    state = acceptCandidateTree(state)
+    doc.acceptedTreeRef = state.candidateTreeRef
+    doc.acceptedTreeHash = state.candidateTreeHash
+    state = deliverLocalTree(state, target, deliveryBranch)
+    storeDeliveryState(doc, state)
+    doc.lastVerdict = "delivered_local"
+    doc.nextAction = "status"
+    return (true, state, "materialized to " & target, $state.seal)
+  except FactoryError as e:
+    let st = loadDeliveryState(doc)
+    return (false, st, e.msg, $st.seal)
 
 proc branchAdvancedPastDelivery*(
     targetRoot: string;

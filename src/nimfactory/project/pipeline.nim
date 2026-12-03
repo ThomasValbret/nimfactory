@@ -13,6 +13,7 @@ import ./reflection
 import ./supervisor
 import ./step_sizing
 import ./delivery
+import ./local_delivery
 import ./coder_step
 import ./typed_recipe_compile
 import ./typed_recipe_attach
@@ -25,6 +26,7 @@ export SupervisorVerdict, SupervisorKind, ReflectionTaxonomy,
        SupervisorDiagnosticEvent
 export step_sizing
 export delivery
+export local_delivery
 export coder_step.stepWantsTooledCoder, coder_step.collectScopeFiles
 export typed_recipe_compile, typed_recipe_attach, typed_recipe_workflow
 
@@ -92,6 +94,7 @@ type
     expectedImprovementFingerprint*: string ## M10 Lot D: refuse if tampered
     explicitAuthorization*: string  ## M10 Lot D: promotion authorization
     conventionId*: string           ## M10 Lot D: convention to invalidate
+    deliveryPolicy*: string         ## M11 §2.3: build_and_verify | deliver_local_on_success
 
   ProjectReport* = object
     ok*: bool
@@ -948,7 +951,59 @@ proc reportBase*(cmd: string; doc: ProjectDoc): JsonNode =
     },
     "controls_requested": controls.requested,
     "controls_executed": controls.executed,
-    "observations": controls.obs
+    "observations": controls.obs,
+    "delivery_policy": (if doc.deliveryPolicy.len > 0: doc.deliveryPolicy
+                        else: "build_and_verify")
+  }
+  if not doc.localDelivery.isNil and doc.localDelivery.kind == JObject:
+    result["local_delivery"] = doc.localDelivery
+    result["delivery_seal"] = doc.localDelivery{"seal"}
+
+proc effectiveDeliveryPolicy*(doc: ProjectDoc; reqPolicy = ""): DeliveryPolicy =
+  let raw =
+    if reqPolicy.strip().len > 0: reqPolicy.strip()
+    elif doc.deliveryPolicy.strip().len > 0: doc.deliveryPolicy.strip()
+    else: "build_and_verify"
+  try:
+    result = parseDeliveryPolicy(raw)
+  except CatchableError:
+    result = dpBuildAndVerify
+
+proc applyDeliveryPolicyToDoc*(doc: var ProjectDoc; reqPolicy: string) =
+  if reqPolicy.strip().len > 0:
+    doc.deliveryPolicy = $parseDeliveryPolicy(reqPolicy)
+  elif doc.deliveryPolicy.len == 0:
+    doc.deliveryPolicy = "build_and_verify"
+
+proc maybeMaterializeAfterDone*(
+    doc: var ProjectDoc; req: ProjectRequest
+): JsonNode =
+  ## Under deliver_local_on_success, materialize accepted candidate into cwd.
+  ## build_and_verify leaves candidate + proof only (M11 §2.3).
+  result = nil
+  let pol = effectiveDeliveryPolicy(doc, req.deliveryPolicy)
+  doc.deliveryPolicy = $pol
+  if pol != dpDeliverLocalOnSuccess:
+    return
+  if doc.lastVerdict notin ["done", "verified", "delivered_local"]:
+    return
+  let dest = if req.cwd.len > 0: req.cwd else: doc.cwd
+  let br = if req.deliveryBranch.len > 0: req.deliveryBranch else: "nf/delivery"
+  let mat = materializeDeliverLocalOnSuccess(
+    doc,
+    oraclePath = req.oraclePath,
+    previewCommand = req.previewCommand,
+    exampleInput = req.exampleInput,
+    deliveryBranch = br,
+    targetRoot = dest)
+  result = %*{
+    "ok": mat.ok,
+    "seal": mat.seal,
+    "message": mat.message,
+    "policy": $pol,
+    "destination": dest,
+    "delivered_commit": mat.state.deliveredCommit,
+    "candidate_tree_hash": mat.state.candidateTreeHash
   }
 
 proc finishStepRefuse*(
@@ -1729,6 +1784,13 @@ proc createProject*(store: RunStore; req: ProjectRequest): ProjectReport =
   var doc = newProjectDoc(req.projectId, cwd, req.objective)
   doc.lastVerdict = "created"
   doc.nextAction = if req.objective.len > 0: "ask" else: "create"
+  try:
+    applyDeliveryPolicyToDoc(doc, req.deliveryPolicy)
+  except FactoryError as e:
+    result.ok = false
+    result.verdict = "invalid"
+    result.message = e.msg
+    return
   let expVer = if req.expectPlanVersion: req.expectedPlanVersion else: 0
   try:
     commitProjectDoc(store, doc, key, acq.lease, expectedPlanVersion = expVer,
@@ -1736,6 +1798,7 @@ proc createProject*(store: RunStore; req: ProjectRequest): ProjectReport =
         "plan_version": 0,
         "cwd": doc.cwd,
         "objective": doc.objective,
+        "delivery_policy": doc.deliveryPolicy,
         "command_id": req.commandId
       })
     outcome = aoSucceeded
@@ -4140,6 +4203,10 @@ proc projectStep*(store: RunStore; req: ProjectRequest): ProjectReport =
           doc.lastVerdict = "blocked"
           doc.nextAction = "revise_or_step"
           doc.blockedReason = reason
+        applyDeliveryPolicyToDoc(doc, req.deliveryPolicy)
+        var matNode: JsonNode = nil
+        if sealed:
+          matNode = maybeMaterializeAfterDone(doc, req)
         commitProjectDoc(store, doc, stepKey, acq.lease, doc.currentPlanVersion,
           eventKind = "typed_recipe.decision", eventPayload = %*{
             "step_id": step.id,
@@ -4147,13 +4214,25 @@ proc projectStep*(store: RunStore; req: ProjectRequest): ProjectReport =
             "decision": (if sealed: "seal" else: "block"),
             "reason": reason,
             "accepted_tree_ref": doc.acceptedTreeRef,
-            "accepted_tree_hash": doc.acceptedTreeHash
+            "accepted_tree_hash": doc.acceptedTreeHash,
+            "delivery_policy": doc.deliveryPolicy,
+            "materialized": (matNode != nil and matNode{"ok"}.getBool(false))
           })
         leaseOutcome = if sealed: aoSucceeded else: aoFailed
         result.doc = doc
         result.ok = sealed
-        result.verdict = if sealed: "done" else: "blocked"
-        result.message = if sealed: "deterministic decision seal" else: reason
+        if sealed and matNode != nil and matNode{"ok"}.getBool(false):
+          result.verdict = "delivered_local"
+          result.message = "deterministic decision seal; " & matNode{"message"}.getStr
+        elif sealed:
+          result.verdict = "done"
+          result.message = "deterministic decision seal"
+          if matNode != nil and not matNode{"ok"}.getBool(false):
+            result.message = result.message & "; materialize deferred: " &
+              matNode{"message"}.getStr
+        else:
+          result.verdict = "blocked"
+          result.message = reason
         result.providerCallsThisCommand = 0
         result.apiCallsThisCommand = 0
         result.report = %*{
@@ -4169,9 +4248,12 @@ proc projectStep*(store: RunStore; req: ProjectRequest): ProjectReport =
           "accepted_tree_hash": doc.acceptedTreeHash,
           "current_plan_version": doc.currentPlanVersion,
           "next_action": doc.nextAction,
+          "delivery_policy": doc.deliveryPolicy,
           "provider_calls_this_command": 0,
           "api_calls_this_command": 0
         }
+        if matNode != nil:
+          result.report["materialization"] = matNode
         return
       ## Ambiguous build/test → RO specialist before coder (observation influences prep).
       if found.found and found.node.kind == tnkCoder and
@@ -6161,6 +6243,25 @@ proc projectRun*(store: RunStore; req: ProjectRequest): ProjectReport =
         result.message = e.msg
       else:
         raise
+  ## M11 §2.3: optional local materialization after successful closure.
+  var matNode: JsonNode = nil
+  if result.verdict == "done" and result.ok:
+    applyDeliveryPolicyToDoc(result.doc, req.deliveryPolicy)
+    matNode = maybeMaterializeAfterDone(result.doc, req)
+    if matNode != nil:
+      try:
+        commitProjectDoc(store, result.doc, runKey, runAcq.lease,
+          result.doc.currentPlanVersion,
+          eventKind = "local_delivery.materialize",
+          eventPayload = matNode)
+      except CatchableError:
+        discard
+      if matNode{"ok"}.getBool(false):
+        result.verdict = "delivered_local"
+        result.message = result.message & "; " & matNode{"message"}.getStr
+      else:
+        result.message = result.message & "; materialize deferred: " &
+          matNode{"message"}.getStr
   result.report = reportBase("run", result.doc)
   result.report["sub"] = %"run"
   result.report["interventions"] = interventions
@@ -6169,6 +6270,10 @@ proc projectRun*(store: RunStore; req: ProjectRequest): ProjectReport =
   result.report["provider_calls"] = %totalProvider
   result.report["api_calls"] = %totalApi
   result.report["replayed"] = %false
+  result.report["verdict"] = %result.verdict
+  result.report["message"] = %result.message
+  if matNode != nil:
+    result.report["materialization"] = matNode
   let fr = deliveredTreeFreshness(result.doc)
   result.report["proof_tree_ref"] = %result.doc.acceptedTreeRef
   result.report["proof_tree_hash"] = %fr.proof
