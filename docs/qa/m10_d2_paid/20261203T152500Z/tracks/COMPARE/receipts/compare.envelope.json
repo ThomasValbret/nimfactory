@@ -1,0 +1,12 @@
+{
+  "schema": "nimfactory.command-envelope/0.2",
+  "command_id": "CMP-compare",
+  "kind": "compare_tracks",
+  "project_id": "m10d2_terra_compare",
+  "payload": {
+    "cwd": "/tmp/m10_d2_terra_bank_20261203T152500Z/tracks/COMPARE/cwd",
+    "route": "api",
+    "observations_path": "/tmp/m10_d2_terra_bank_20261203T152500Z/tracks/COMPARE/receipts/track_observations.json",
+    "artifact_dir": "/tmp/m10_d2_terra_bank_20261203T152500Z/tracks/COMPARE/artifacts"
+  }
+}

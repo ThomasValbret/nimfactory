@@ -1,0 +1,46 @@
+{
+  "stamp": "20261203T152500Z",
+  "model": "gpt-6.1-terra",
+  "requested_label": "terra reflexion medium",
+  "reasoning_effort": "medium (OpenAI default for gpt-6.1-terra; factory has no NIMFACTORY_REASONING_EFFORT)",
+  "tip": "38eed22e3d1717e23238b1c851ee5e8f4551bf1e",
+  "ledger": {
+    "ceiling_eur": 4.0,
+    "ceiling_microusd": "4000000",
+    "prior_campaign_microusd": "16806",
+    "preflight_probe_microusd": "37",
+    "spent_microusd": "16843",
+    "spent_eur_approx": 0.016843,
+    "provider": "openai",
+    "model": "gpt-6.1-terra",
+    "reasoning_effort": "medium (default)",
+    "requested_label": "terra reflexion medium",
+    "notes": "cumulative envelope includes prior gpt-4o-mini campaign + terra preflight probe"
+  },
+  "tracks": {
+    "A": {
+      "oracle_pass": false,
+      "holdout_pass": false,
+      "cost": "0",
+      "stop": "model_failed/created",
+      "specialist": 0
+    },
+    "B": {
+      "oracle_pass": false,
+      "holdout_pass": false,
+      "cost": "0",
+      "stop": "oracle_fail_or_incomplete",
+      "specialist": 0
+    },
+    "C": {
+      "oracle_pass": false,
+      "holdout_pass": false,
+      "cost": "0",
+      "stop": "oracle_fail_or_incomplete",
+      "specialist": 0
+    }
+  },
+  "compare_verdict": "refused",
+  "compare_ok": false,
+  "promotion": false
+}

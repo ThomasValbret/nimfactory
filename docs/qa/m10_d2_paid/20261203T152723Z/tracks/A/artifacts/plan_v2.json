@@ -1,0 +1,74 @@
+{
+  "summary": "Diagnostiquer l’échec de l’oracle, puis livrer et vérifier le seul fichier synth.py.",
+  "hypothesis": "Le code 2 peut provenir de l’invocation de l’oracle ou d’un défaut du script ; le reçu ne permet pas de trancher. Le fichier d’entrée est supposé être du texte UTF-8.",
+  "optional_question": "",
+  "final_criteria": [
+    "synth.py existe à la racine et constitue le seul fichier livré.",
+    "Pour un fichier texte valide, python3 synth.py <fichier> termine avec le code 0 et écrit uniquement une ligne JSON contenant words et chars.",
+    "words compte les mots séparés par des blancs et chars est la longueur du texte lu.",
+    "L’oracle externe obligatoire oracle_synth réussit."
+  ],
+  "objective_contract": {
+    "schema": "nimfactory.objective/0.1",
+    "goal": "Fournir une CLI Python autonome qui synthétise un fichier texte en JSON et satisfait l’oracle externe.",
+    "checks": [
+      "file_exists_synth",
+      "oracle_synth"
+    ],
+    "expected_files": [
+      "synth.py"
+    ],
+    "excluded_paths": [],
+    "toolchain": "python3, bibliothèque standard, oracle externe de recipe.json"
+  },
+  "steps": [
+    {
+      "id": "diagnostic",
+      "title": "Examiner l’oracle et son invocation sans modifier le dépôt",
+      "depends_on": [],
+      "postconditions": [
+        "La cause du code 2 est recherchée à partir de l’oracle, de ses arguments, de son répertoire de travail, de stderr et du code de sortie ; aucune cause n’est supposée sans preuve.",
+        "Si l’oracle ou son contexte d’exécution est inaccessible, le blocage est signalé sans déclarer la vérification réussie."
+      ]
+    },
+    {
+      "id": "synth",
+      "title": "Créer ou corriger synth.py selon le contrat et le diagnostic",
+      "depends_on": [
+        "diagnostic"
+      ],
+      "postconditions": [
+        "file_exists:synth.py",
+        "Le script compte les mots par découpage sur les blancs et les caractères du texte décodé, sans perdre les fins de ligne du fichier."
+      ]
+    },
+    {
+      "id": "verification",
+      "title": "Vérifier les cas représentatifs et exécuter l’oracle obligatoire",
+      "depends_on": [
+        "synth"
+      ],
+      "postconditions": [
+        "oracle_synth",
+        "Les essais couvrent notamment un fichier vide, les blancs, Unicode et les fins de ligne ; la sortie et le code de retour respectent le contrat."
+      ]
+    }
+  ],
+  "mandate_sketch": {
+    "goal": "Calculer words et chars pour le fichier fourni en argument et obtenir une validation externe réelle.",
+    "constraints": [
+      "Une seule ligne JSON sur stdout et code de sortie 0 pour une entrée valide.",
+      "Inspecter en lecture seule l’oracle référencé par recipe.json et diagnostiquer son code 2 avant de modifier l’implémentation.",
+      "Vérifier les caractères sur le texte UTF-8 sans normalisation des fins de ligne.",
+      "Ne pas simuler PASS ni affaiblir ou contourner l’oracle ; si son exécution reste impossible, signaler le blocage."
+    ],
+    "exclusions": [
+      "Ne pas modifier recipe.json, AGENTS.md ou l’oracle externe.",
+      "Ne livrer aucun autre fichier."
+    ],
+    "files_likely": [
+      "synth.py"
+    ]
+  },
+  "change_notes": "L’échec n’est plus traité comme une simple postcondition à répéter : une étape préalable examine l’invocation et les diagnostics de l’oracle, puis l’implémentation est corrigée selon les faits observés. La vérification finale conserve l’oracle obligatoire et ajoute des cas ciblés, notamment les fins de ligne."
+}

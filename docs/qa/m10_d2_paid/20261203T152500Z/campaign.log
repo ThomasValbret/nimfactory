@@ -1,0 +1,115 @@
+=== M10 D2 terra campaign start model=gpt-6.1-terra ===
+cli=/tmp/nimfactory-m10-d2-paid-2840/build/nimfactory_cli bank=/tmp/m10_d2_terra_bank_20261203T152500Z
+spent_start=16843 remaining=3983157
+=== TRACK A mode=json_patch remaining=3983157 ===
+A create ec=0
+A ask ec=4
+A run ec=4
+A oracle_ext=1 holdout=1
+A store_usage {"cost": 0, "prompt_tokens": 0, "completion_tokens": 0, "calls": 0, "models": []}
+{
+  "track_id": "A",
+  "mode": "json_patch",
+  "model": "gpt-6.1-terra",
+  "requested_label": "terra reflexion medium",
+  "oracle_pass": false,
+  "holdout_pass": false,
+  "independently_verified": false,
+  "first_result_kept": true,
+  "interventions": 0,
+  "resumes": 0,
+  "lost_work_events": 0,
+  "calls": 0,
+  "prompt_tokens": 0,
+  "completion_tokens": 0,
+  "coder_cost_microusd": "0",
+  "coder_accounting_kind": "estimated",
+  "models_seen": [],
+  "specialist_calls": 0,
+  "specialist_cost_microusd": "0",
+  "specialist_accounting_kind": "reported",
+  "stop_reason": "model_failed/created",
+  "notes": "outside_git=1 tree=782c68bbc09bc2ed specialist_triggered=False cand= cwd=['recipe.json', 'AGENTS.md']",
+  "tree_id": "782c68bbc09bc2edddc3a6d1d9892d9fb8755b75c3a7819414c2f8975cee3d7e",
+  "oracle_external": "FAIL missing synth.py",
+  "oracle_holdout": "FAIL missing synth.py",
+  "bank": "/tmp/m10_d2_terra_bank_20261203T152500Z/tracks/A"
+}
+A DONE spent=16843 remaining=3983157
+=== TRACK B mode=tooled_prep remaining=3983157 ===
+B create ec=0
+B attach ec=0
+B ask ec=0
+B publish ec=0
+B run ec=139
+B oracle_ext=1 holdout=1
+B store_usage {"cost": 0, "prompt_tokens": 0, "completion_tokens": 0, "calls": 0, "models": []}
+{
+  "track_id": "B",
+  "mode": "tooled_prep",
+  "model": "gpt-6.1-terra",
+  "requested_label": "terra reflexion medium",
+  "oracle_pass": false,
+  "holdout_pass": false,
+  "independently_verified": false,
+  "first_result_kept": true,
+  "interventions": 0,
+  "resumes": 0,
+  "lost_work_events": 0,
+  "calls": 0,
+  "prompt_tokens": 0,
+  "completion_tokens": 0,
+  "coder_cost_microusd": "0",
+  "coder_accounting_kind": "estimated",
+  "models_seen": [],
+  "specialist_calls": 0,
+  "specialist_cost_microusd": "0",
+  "specialist_accounting_kind": "reported",
+  "stop_reason": "oracle_fail_or_incomplete",
+  "notes": "outside_git=1 tree=782c68bbc09bc2ed specialist_triggered=False cand= cwd=['recipe.json', 'AGENTS.md']",
+  "tree_id": "782c68bbc09bc2edddc3a6d1d9892d9fb8755b75c3a7819414c2f8975cee3d7e",
+  "oracle_external": "FAIL missing synth.py",
+  "oracle_holdout": "FAIL missing synth.py",
+  "bank": "/tmp/m10_d2_terra_bank_20261203T152500Z/tracks/B"
+}
+B DONE spent=16843 remaining=3983157
+=== TRACK C mode=tooled_specialist remaining=3983157 ===
+C create ec=0
+C attach ec=0
+C ask ec=0
+C publish ec=0
+C run ec=139
+C oracle_ext=1 holdout=1
+C store_usage {"cost": 0, "prompt_tokens": 0, "completion_tokens": 0, "calls": 0, "models": []}
+{
+  "track_id": "C",
+  "mode": "tooled_specialist",
+  "model": "gpt-6.1-terra",
+  "requested_label": "terra reflexion medium",
+  "oracle_pass": false,
+  "holdout_pass": false,
+  "independently_verified": false,
+  "first_result_kept": true,
+  "interventions": 0,
+  "resumes": 0,
+  "lost_work_events": 0,
+  "calls": 0,
+  "prompt_tokens": 0,
+  "completion_tokens": 0,
+  "coder_cost_microusd": "0",
+  "coder_accounting_kind": "estimated",
+  "models_seen": [],
+  "specialist_calls": 0,
+  "specialist_cost_microusd": "0",
+  "specialist_accounting_kind": "reported",
+  "stop_reason": "oracle_fail_or_incomplete",
+  "notes": "outside_git=1 tree=782c68bbc09bc2ed specialist_triggered=False cand= cwd=['recipe.json', 'AGENTS.md']",
+  "tree_id": "782c68bbc09bc2edddc3a6d1d9892d9fb8755b75c3a7819414c2f8975cee3d7e",
+  "oracle_external": "FAIL missing synth.py",
+  "oracle_holdout": "FAIL missing synth.py",
+  "bank": "/tmp/m10_d2_terra_bank_20261203T152500Z/tracks/C"
+}
+C DONE spent=16843 remaining=3983157
+COMPARE create ec=0
+COMPARE compare ec=4
+=== TERRA CAMPAIGN DONE spent=16843 remaining=3983157 ===

@@ -1,0 +1,2 @@
+SIGSEGV: Illegal storage access. (Attempt to read from nil?)
+timeout: the monitored command dumped core

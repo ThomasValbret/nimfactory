@@ -1,0 +1,2 @@
+prior_failed_stamp=20261203T152500Z max_tokens_blocker then broker fix
+coder_scratch nested git trees stripped before commit (SIGSEGV mid-run)

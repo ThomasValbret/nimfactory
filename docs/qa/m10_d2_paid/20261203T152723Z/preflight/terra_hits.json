@@ -1,0 +1,18 @@
+{
+  "http": "200",
+  "terra_or_gpt6_hits": [
+    "gpt-5.6-terra",
+    "gpt-6-astra",
+    "gpt-6-astra-healthcare",
+    "gpt-6-luna",
+    "gpt-6-sol",
+    "gpt-6.1-sol",
+    "gpt-6.1-sol-healthcare",
+    "gpt-6.1-terra",
+    "gpt-6.2-astra",
+    "gpt-6.2-astra-healthcare",
+    "gpt-6.2-sol",
+    "gpt-6.2-sol-healthcare"
+  ],
+  "total": 100
+}

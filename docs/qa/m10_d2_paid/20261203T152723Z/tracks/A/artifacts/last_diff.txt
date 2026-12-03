@@ -1,0 +1,19 @@
++++ b/synth.py
+(new file)
+#!/usr/bin/env python3
+import json
+import sys
+from pathlib import Path
+
+
+def main():
+    text = Path(sys.argv[1]).read_text(encoding="utf-8")
+    print(json.dumps({"words": len(text.split()), "chars": len(text)}))
+
+
+if __name__ == "__main__":
+    main()
+
+before_hash=64A57DD6 after_hash=B7CEAB95
+source_tree=/tmp/m10_d2_terra_bank_20261203T152723Z/tracks/A/cwd
+via_recovery=false

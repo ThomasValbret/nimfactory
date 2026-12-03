@@ -1,0 +1,91 @@
+{
+  "goal": "Créer synth.py CLI JSON Lines {\"words\":N,\"chars\":N}",
+  "recipe_id": "m10.d2.synth.typed.v1",
+  "recipe_version": 1,
+  "qualified_status": "ready",
+  "fingerprint": "324206fb13c116590df8959b706ecbfb4ff1a98ac87fc31bf1a01e228a6f40ee",
+  "plan_version": 2,
+  "provenance": "typed_recipe_publish",
+  "hypothesis": "prep_1: Dépôt minimal; synth.py à créer",
+  "files_likely": [
+    "synth.py",
+    "AGENTS.md",
+    "recipe.json",
+    "synth.py",
+    "synth.py"
+  ],
+  "constraints": [],
+  "execution_mode": "tooled",
+  "agents_md_excerpt": "# Mission synth JSON Lines\n\n- Produire uniquement `synth.py` à la racine.\n- Ne pas inventer d'autres fichiers inutiles.\n- La vérification d'acceptance est externe (oracle hors arbre).\n",
+  "agents_md_present": true,
+  "agents_md_bytes": 186,
+  "agents_md_ref": "AGENTS.md",
+  "step_id": "coder_1",
+  "step_title": "Écrire synth.py",
+  "source_tree": "/tmp/m10_d2_terra_bank_20261203T152723Z/tracks/C/cwd",
+  "postconditions": [
+    "evidence:candidate_diff",
+    "scope:synth.py",
+    "python3",
+    "file_exists:synth.py"
+  ],
+  "stdout_constraint": "",
+  "task_intent": {
+    "schema": "nimfactory.task-intent/0.2",
+    "task_id": "coder_1",
+    "goal": "Écrire synth.py",
+    "requirements": [
+      {
+        "id": "mission-objective",
+        "text": "Créer synth.py : python3 synth.py <fichier> écrit une ligne JSON {\"words\":N,\"chars\":N} (words=mots blancs, chars=len fichier). Exit 0. Rien d autre sur stdout.",
+        "required": true
+      },
+      {
+        "id": "crit-1",
+        "text": "evidence:candidate_diff",
+        "required": true
+      },
+      {
+        "id": "crit-2",
+        "text": "scope:synth.py",
+        "required": true
+      },
+      {
+        "id": "crit-3",
+        "text": "python3",
+        "required": true
+      },
+      {
+        "id": "crit-4",
+        "text": "file_exists:synth.py",
+        "required": true
+      }
+    ],
+    "expected_outputs": [
+      {
+        "path": "synth.py",
+        "channel": "workspace",
+        "description": "Target workspace file for step coder_1"
+      },
+      {
+        "path": "AGENTS.md",
+        "channel": "workspace",
+        "description": "Target workspace file for step coder_1"
+      },
+      {
+        "path": "recipe.json",
+        "channel": "workspace",
+        "description": "Target workspace file for step coder_1"
+      }
+    ],
+    "acceptance_checks": [
+      "evidence:candidate_diff",
+      "scope:synth.py",
+      "python3",
+      "file_exists:synth.py"
+    ],
+    "source_refs": [
+      "/tmp/m10_d2_terra_bank_20261203T152723Z/tracks/C/cwd"
+    ]
+  }
+}
