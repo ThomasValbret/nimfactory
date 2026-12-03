@@ -270,8 +270,12 @@ block b1DiscoverEditTwoFilesUnnamed:
     %*{"goal": "Improve the two modules that contain the shared token marker."},
     @["one.txt", "two.txt"],
     "Improve the two modules that contain the shared token marker.")
-  doAssert "one.txt" notin seed and "two.txt" notin seed,
-    "B1 discovery prompt must not name authorized files"
+  ## M11 §3.2: named obligations stay visible; files_likely-only paths stay
+  ## discovery-first (not dumped into the seed).
+  doAssert "two.txt" notin seed,
+    "B1 discovery prompt must not name files_likely-only paths"
+  doAssert "one.txt" in seed or "file_exists:one.txt" in seed,
+    "named obligation remains nominative"
   doAssert readFile(repo / "one.txt") == "token-one\n", "user checkout preserved"
   doAssert readFile(repo / "local_mod.txt") == "user-local\n"
   doAssert fileExists(repo / "untracked.dat")
@@ -779,9 +783,13 @@ block b3IndeterminateBeforeRewrite:
   echo "b3_indeterminate_before_rewrite: ok"
 
 block b3PartialEffectPolicyDocumented:
-  doAssert "Partial-effect policy" in TooledCoderSystemPrompt
-  doAssert "stale revision" in TooledCoderSystemPrompt.toLowerAscii() or
-           "stale" in TooledCoderSystemPrompt.toLowerAscii()
+  ## M11 §3.2: FR mandate text + partial-effect / refuse-stop policy.
+  doAssert "effet partiel" in TooledCoderSystemPrompt.toLowerAscii() or
+           "refus" in TooledCoderSystemPrompt.toLowerAscii()
+  doAssert "révision" in TooledCoderSystemPrompt.toLowerAscii() or
+           "revise" in TooledCoderSystemPrompt.toLowerAscii()
+  doAssert "workSearch" in TooledCoderSystemPrompt or
+           "workRead" in TooledCoderSystemPrompt
   echo "b3_partial_effect_policy: ok"
 
 echo "M10_LOTB_TOOLED_CODER_OK"

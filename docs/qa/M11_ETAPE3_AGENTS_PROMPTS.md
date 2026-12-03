@@ -1,0 +1,47 @@
+# M11 Étape 3 — Rôles, contexte et prompts
+
+Date : 2026-12-03  
+Base main : `b94fe7f2e419e6ab36e63981d349f3405eca0304` (merge #41)  
+Branche : `cursor/m11-etape3-agents-prompts-4028`  
+Pins : NimAgent `2c8972af…` / nimgraph `ea802b77…` · Nim 2.4.2  
+Offline uniquement (0 €).
+
+## Périmètre réalisé
+
+### 3.2 Prompts (mandat FR + schémas)
+- `PlanSystemPrompt` / `ReviseSystemPrompt` / `ImplementSystemPrompt` /
+  `ProjectRecoverySystemPrompt` / `TruncationRecoverySystemPrompt` /
+  `ProjectCompileRepairSystemPrompt` alignés sur le texte cible M11 §3.2.
+- Suppression de l’exemple hardcodé `pair_diff.py` dans les system prompts.
+- `TooledCoderSystemPrompt` (FR) + `SpecialistSystemPrompt` exporté.
+- `buildTooledSeedPrompt` : sections Tâche / Obligations / Exclusions /
+  Base·candidat / Consignes (AGENTS.md) / Vérifications / Preuves / Échec ;
+  obligations nominatives ; `files_likely` non dumpé (discovery-first).
+- `runTooledCoderStep` injecte AGENTS.md, base/candidat, exclusions, plafond.
+
+### 3.1 (partiel)
+- Briefing codeur versionné via seed sections + AGENTS excerpt.
+- Spécialiste RO : prompt mandat ; construction uniquement sur ambiguïté
+  (existant) inchangée.
+
+## Tableau tests
+
+| ID | Scénario | Résultat |
+| :--- | :--- | :--- |
+| E3-PLAN | phrases mandat + pas de pair_diff | VERT |
+| E3-SEED | sections seed + obligation / pas files_likely | VERT |
+| E3-SPEC | SpecialistSystemPrompt | VERT |
+| E3-LOTB | régression tooled coder (seed + policy) | à CI |
+
+## Commandes
+
+```bash
+nim c -r --path:src --path:vendor/NimAgentLibrary/src --path:vendor/nimgraph/src \
+  tests/project/test_m11_etape3_prompts.nim
+nim c -r … tests/project/test_m10_lotb_tooled_coder.nim
+```
+
+## Limites → étape 4+
+- Capture HTTP réelle des 4 recovery prompts = à durcir en campagne scriptée.
+- Budget ledger unifié / reprise session = étape 4.
+- Studio Chromium = étape 5.
