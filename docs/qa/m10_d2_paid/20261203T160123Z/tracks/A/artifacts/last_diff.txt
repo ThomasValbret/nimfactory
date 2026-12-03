@@ -1,0 +1,7 @@
+--- a/synth.py
++++ b/synth.py
+-    print(json.dumps({"words": words, "chars": chars}), end="")
++    print(json.dumps({"words": words, "chars": chars}))
+before_hash=7837793E after_hash=043E0D2A
+source_tree=/tmp/m10_d2_postnil_bank_20261203T160123Z/tracks/A/artifacts/trees/s1
+via_recovery=false

@@ -1,0 +1,100 @@
+{
+  "summary": "Révision du plan pour clarifier la sortie attendue et l'exit code, afin d'assurer la réussite des vérifications, notamment du check oracle_synth, qui nécessite exit_code=0 et une sortie conforme.",
+  "hypothesis": "Les vérifications échouent car synth.py ne respecte pas le contrat d'exit code 0 ou produit une sortie non conforme ; il faut resserrer les contraintes sur la sortie et l'exit code dans les postconditions des étapes et checks.",
+  "optional_question": "Faut-il prévoir une capture plus stricte des erreurs pour garantir exit_code=0 et une exactitude de sortie JSON, sans texte additionnel, même en cas de mauvaise entrée ?",
+  "final_criteria": [
+    "file_exists:synth.py",
+    "python3 synth.py <fichier> produit sur stdout EXACTEMENT une ligne JSON strictement du type {\"words\":N,\"chars\":N} (N entiers >=0, mots=espaces blancs, chars=octets du fichier, pas autre chose sur stdout)",
+    "le process sort avec exit code 0 dans tous les cas de succès ou d'erreur contrôlée",
+    "aucune sortie ou trace sur stderr",
+    "oracle_synth: exit_code == 0 && stdout contient uniquement la ligne JSON & satisfait la référence d'oracle"
+  ],
+  "objective_contract": {
+    "schema": "nimfactory.objective/0.1",
+    "goal": "Fournir synth.py, qui en ligne de commande python3 synth.py <fichier> imprime uniquement {\"words\":N,\"chars\":N} sur stdout (analyse fichier en entrée), et sort toujours avec code 0 ; rien d'autre sur stdout/stderr. Le comportement doit être validé par l'oracle (oracle_synth).",
+    "checks": [
+      "file_exists:synth.py",
+      "program_runs: |python3 synth.py hello.txt| exit_code==0 && stdout_exact=='{\"words\":1,\"chars\":6}\\n'",
+      "oracle_synth"
+    ],
+    "expected_files": [
+      "synth.py"
+    ],
+    "excluded_paths": [
+      "tests/",
+      "src/",
+      "venv/",
+      "__pycache__/",
+      "*.pyc"
+    ],
+    "toolchain": [
+      "python3"
+    ]
+  },
+  "steps": [
+    {
+      "id": "prep_1",
+      "title": "Préparer le contexte",
+      "depends_on": [],
+      "postconditions": [
+        "file_exists:AGENTS.md",
+        "file_exists:recipe.json"
+      ]
+    },
+    {
+      "id": "coder_1",
+      "title": "Écrire synth.py avec sortie et exit code stricts",
+      "depends_on": [
+        "prep_1"
+      ],
+      "postconditions": [
+        "file_exists:synth.py",
+        "python3",
+        "scope:synth.py",
+        "program_runs: |python3 synth.py hello.txt| exit_code==0 && stdout_exact matches format ^\\{\"words\":\\d+,\"chars\":\\d+\\}\\n$ && stderr_exact==''"
+      ]
+    },
+    {
+      "id": "verify_1",
+      "title": "Vérifier la conformité de synth.py par l'oracle",
+      "depends_on": [
+        "coder_1"
+      ],
+      "postconditions": [
+        "oracle_synth: exit_code==0 && stdout_exact matches format ^\\{\"words\":\\d+,\"chars\":\\d+\\}\\n$ && rien d'autre sur stdout/stderr"
+      ]
+    },
+    {
+      "id": "decision_1",
+      "title": "Sceller ou bloquer",
+      "depends_on": [
+        "verify_1"
+      ],
+      "postconditions": [
+        "evidence:verdict",
+        "proof_before_verdict"
+      ]
+    }
+  ],
+  "mandate_sketch": {
+    "goal": "Livrer synth.py produisant exactement une seule ligne JSON {\"words\":N,\"chars\":N} sur stdout, sans autre sortie ou trace, et avec exit code 0 pour chaque appel, y compris si le fichier n'existe pas ou erreur contrôlée.",
+    "constraints": [
+      "Aucune sortie supplémentaire n'est tolérée.",
+      "La sortie doit être strictement JSON (pas de commentaires, ni espace superflu ni texte).",
+      "Le process doit toujours sortir avec code 0, sauf événement irrécupérable système."
+    ],
+    "exclusions": [
+      "Pas de test ou utilitaire hors synth.py.",
+      "Aucun autre artefact que synth.py."
+    ],
+    "files_likely": [
+      "synth.py"
+    ]
+  },
+  "change_notes": "Les postconditions sur coder_1 et verify_1 ont été resserrées pour imposer que stdout soit exactement la ligne JSON attendue et exit_code==0, aucun texte additionnel ni sur stdout ni stderr ; cela responsabilise l'étape sur le respect strict du format et du code de sortie pour adresser les motifs d'échec. On clarifie aussi la vérification terminale par l'oracle.",
+  "invalidates": [
+    "coder_1",
+    "verify_1",
+    "decision_1"
+  ]
+}

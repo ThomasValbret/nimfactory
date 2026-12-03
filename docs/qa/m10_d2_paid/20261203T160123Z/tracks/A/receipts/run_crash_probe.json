@@ -1,0 +1,7 @@
+{
+  "run_exit_code": 3,
+  "sigsegv_or_nil": false,
+  "stderr_tail": "",
+  "stdout_empty": false,
+  "stdout_len": 35299
+}

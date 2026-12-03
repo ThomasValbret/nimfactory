@@ -1,0 +1,122 @@
+{
+  "goal": "Créer synth.py qui affiche sur stdout une ligne JSON unique résumant mots blancs et caractères d'un fichier donné en argument, rien d'autre sur stdout ni stderr. L'appel python3 synth.py <fichier-valide> doit sortir 0 et être validé par l'oracle (stdout contenant 'PASS').",
+  "constraints": [
+    "Un seul fichier synth.py à la racine",
+    "Sortie unique: une ligne JSON, aucun texte additionnel",
+    "Sortie pour cas nominal validée par l'oracle : exit 0, stdout contient 'PASS'",
+    "Utiliser la stdlib Python uniquement"
+  ],
+  "exclusions": [
+    "Aucun autre fichier source, readme ou test",
+    "Aucune dépendance externe ou structure de package"
+  ],
+  "files_likely": [
+    "synth.py"
+  ],
+  "plan_version": 2,
+  "change_notes": "Ajout explicite d'une étape distincte pour la vérification par l'oracle, comprenant l'obligation de produire une sortie conforme (stdout unique ligne JSON, code retour 0, stdout validé par 'PASS'). Les postconditions sont clarifiées pour couvrir non seulement la présence du fichier mais aussi la validation oracle indispensable. Cela articule mieux la contrainte qui causait l'échec précédemment (mauvais code retour ou sortie stdout inattendue).",
+  "agents_md_excerpt": "# Mission synth JSON Lines\n\n- Produire uniquement `synth.py` à la racine.\n- Ne pas inventer d'autres fichiers inutiles.\n- La vérification d'acceptance est externe (oracle hors arbre).\n",
+  "source_ids": [
+    "recipe.json",
+    "AGENTS.md"
+  ],
+  "refinement": "Prérequis implémenteur: verification failed on step s1: oracle_synth: stdout missing expected substring: PASS; exit_code mismatch: expected 0, got 2 | oracle_synth: stdout missing expected substring: PASS; exit_code mismatch: expected 0, got 2 | verify_failed: revise postconditions or the implementation to satisfy executed checks",
+  "implementer_revise_reason": "verification failed on step s1: oracle_synth: stdout missing expected substring: PASS; exit_code mismatch: expected 0, got 2 | oracle_synth: stdout missing expected substring: PASS; exit_code mismatch: expected 0, got 2 | verify_failed: revise postconditions or the implementation to satisfy executed checks",
+  "objective_contract": {
+    "schema": "nimfactory.objective/0.1",
+    "goal": "À la racine, fournir synth.py qui, à l'invocation python3 synth.py <fichier>, affiche une seule ligne JSON {\"words\":N,\"chars\":N} (N = mots blancs et caractères du fichier cible), sans produire d'autre sortie, et sort avec 0.",
+    "checks": [
+      "file_exists:synth.py",
+      "oracle_synth"
+    ],
+    "expected_files": [
+      "synth.py"
+    ],
+    "excluded_paths": [],
+    "toolchain": "python3"
+  },
+  "final_criteria": [
+    "file_exists:synth.py",
+    "oracle_synth"
+  ],
+  "step_id": "s2",
+  "step_title": "Vérifier synth.py : l'invocation python3 synth.py <fichier-valide> produit strictement une seule ligne JSON, exit 0, stdout contient 'PASS' selon oracle_synth.",
+  "source_tree": "/tmp/m10_d2_postnil_bank_20261203T160123Z/tracks/A/artifacts/trees/s1",
+  "postconditions": [
+    "stdout_exact:synth.py",
+    "oracle_synth",
+    "file_exists:synth.py"
+  ],
+  "stdout_constraint": "",
+  "prior_accepted_step": "s1",
+  "prior_accepted_tree": "/tmp/m10_d2_postnil_bank_20261203T160123Z/tracks/A/artifacts/trees/s1",
+  "task_intent": {
+    "schema": "nimfactory.task-intent/0.2",
+    "task_id": "s2",
+    "goal": "Vérifier synth.py : l'invocation python3 synth.py <fichier-valide> produit strictement une seule ligne JSON, exit 0, stdout contient 'PASS' selon oracle_synth.",
+    "requirements": [
+      {
+        "id": "mission-objective",
+        "text": "Créer synth.py : python3 synth.py <fichier> écrit une ligne JSON {\"words\":N,\"chars\":N} (words=mots blancs, chars=len fichier). Exit 0. Rien d autre sur stdout.",
+        "required": true
+      },
+      {
+        "id": "crit-1",
+        "text": "stdout_exact:synth.py",
+        "required": true
+      },
+      {
+        "id": "crit-2",
+        "text": "oracle_synth",
+        "required": true
+      },
+      {
+        "id": "crit-3",
+        "text": "file_exists:synth.py",
+        "required": true
+      },
+      {
+        "id": "constraint-1",
+        "text": "Un seul fichier synth.py à la racine",
+        "required": false
+      },
+      {
+        "id": "constraint-2",
+        "text": "Sortie unique: une ligne JSON, aucun texte additionnel",
+        "required": false
+      },
+      {
+        "id": "constraint-3",
+        "text": "Sortie pour cas nominal validée par l'oracle : exit 0, stdout contient 'PASS'",
+        "required": false
+      },
+      {
+        "id": "constraint-4",
+        "text": "Utiliser la stdlib Python uniquement",
+        "required": false
+      }
+    ],
+    "expected_outputs": [
+      {
+        "path": "synth.py",
+        "channel": "workspace",
+        "description": "Target workspace file for step s2"
+      }
+    ],
+    "acceptance_checks": [
+      "file_exists:synth.py",
+      "oracle_synth",
+      "stdout_exact:synth.py",
+      "oracle_synth",
+      "file_exists:synth.py"
+    ],
+    "source_refs": [
+      "recipe.json",
+      "AGENTS.md"
+    ],
+    "exclusions": [
+      "Aucun autre fichier source, readme ou test",
+      "Aucune dépendance externe ou structure de package"
+    ]
+  }
+}

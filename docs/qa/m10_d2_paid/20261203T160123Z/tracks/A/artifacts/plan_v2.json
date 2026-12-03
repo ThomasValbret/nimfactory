@@ -1,0 +1,65 @@
+{
+  "summary": "Le blocage vient d'un échec de vérification par l'oracle : le script synth.py ne satisfait pas l'attente de sortie (stdout doit contenir 'PASS') et retourne un code de sortie différent de 0 (ici 2). La postcondition du plan initial ne précisait pas explicitement les exigences de sortie attendues par l'oracle (code de sortie et contenu stdout). La postcondition de l'étape et le plan doivent donc expliciter (pour reprise ou adaptation) le critère correct : le script, lancé avec python3 synth.py <fichier-valide>, doit produire une ligne JSON sur stdout (et rien d'autre), code retour 0, ce qui est vérifié par l'oracle via présence \"PASS\" dans stdout lors des tests. Les échecs de l'oracle doivent ainsi être explicitement traités comme des postconditions formelles pour éviter de les négliger.",
+  "hypothesis": "Le script synth.py doit s'assurer de toujours retourner le code d'exit 0 sur invocation conforme et la sortie doit consister uniquement en une ligne JSON, selon la spécification, ce qui sera validé par la présence de 'PASS' dans stdout lors du contrôle oracle. Les cas où les arguments sont invalides ou le fichier cible est inaccessible doivent être traités conformément à la politique du test (possiblement silent exit non 0), hors cas nominal.",
+  "optional_question": "",
+  "final_criteria": [
+    "file_exists:synth.py",
+    "oracle_synth"
+  ],
+  "objective_contract": {
+    "schema": "nimfactory.objective/0.1",
+    "goal": "À la racine, fournir synth.py qui, à l'invocation python3 synth.py <fichier>, affiche une seule ligne JSON {\"words\":N,\"chars\":N} (N = mots blancs et caractères du fichier cible), sans produire d'autre sortie, et sort avec 0.",
+    "checks": [
+      "file_exists:synth.py",
+      "oracle_synth"
+    ],
+    "expected_files": [
+      "synth.py"
+    ],
+    "excluded_paths": [],
+    "toolchain": "python3"
+  },
+  "steps": [
+    {
+      "id": "s1",
+      "title": "Créer synth.py à la racine pour analyser un fichier (mots, caractères) selon la spécification",
+      "depends_on": [],
+      "postconditions": [
+        "file_exists:synth.py"
+      ]
+    },
+    {
+      "id": "s2",
+      "title": "Vérifier synth.py : l'invocation python3 synth.py <fichier-valide> produit strictement une seule ligne JSON, exit 0, stdout contient 'PASS' selon oracle_synth.",
+      "depends_on": [
+        "s1"
+      ],
+      "postconditions": [
+        "program_runs:synth.py",
+        "stdout_exact:synth.py",
+        "exit_zero:synth.py",
+        "oracle_synth"
+      ]
+    }
+  ],
+  "mandate_sketch": {
+    "goal": "Créer synth.py qui affiche sur stdout une ligne JSON unique résumant mots blancs et caractères d'un fichier donné en argument, rien d'autre sur stdout ni stderr. L'appel python3 synth.py <fichier-valide> doit sortir 0 et être validé par l'oracle (stdout contenant 'PASS').",
+    "constraints": [
+      "Un seul fichier synth.py à la racine",
+      "Sortie unique: une ligne JSON, aucun texte additionnel",
+      "Sortie pour cas nominal validée par l'oracle : exit 0, stdout contient 'PASS'",
+      "Utiliser la stdlib Python uniquement"
+    ],
+    "exclusions": [
+      "Aucun autre fichier source, readme ou test",
+      "Aucune dépendance externe ou structure de package"
+    ],
+    "files_likely": [
+      "synth.py"
+    ]
+  },
+  "change_notes": "Ajout explicite d'une étape distincte pour la vérification par l'oracle, comprenant l'obligation de produire une sortie conforme (stdout unique ligne JSON, code retour 0, stdout validé par 'PASS'). Les postconditions sont clarifiées pour couvrir non seulement la présence du fichier mais aussi la validation oracle indispensable. Cela articule mieux la contrainte qui causait l'échec précédemment (mauvais code retour ou sortie stdout inattendue).",
+  "invalidates": [
+    "s1"
+  ]
+}

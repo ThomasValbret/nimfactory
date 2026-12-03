@@ -1,0 +1,249 @@
+{
+  "ok": false,
+  "kind": "m10_d2_synth_jsonl",
+  "message": "oracle_synth: stdout missing expected substring: PASS; exit_code mismatch: expected 0, got 2 | stdout_exact:synth.py: exit_code mismatch: expected 0, got 2; stdout_exact mismatch: expected=synth.py got= | oracle_synth: stdout missing expected substring: PASS; exit_code mismatch: expected 0, got 2 | stdout_exact:synth.py: exit_code mismatch: expected 0, got 2; stdout_exact mismatch: expected=synth.py got=",
+  "compile_exit": 2,
+  "tree_id": "tree-sha256-fcfb173899788893eaefb4f80dfc26896ea290155576b1beeb54f30cdadc9347",
+  "check_results": [
+    {
+      "schema": "nimfactory.check-result/0.2",
+      "check_id": "file_exists_synth",
+      "kind": "structural",
+      "status": "executed",
+      "outcome": "pass",
+      "tree_ref": "tree-sha256-fcfb173899788893eaefb4f80dfc26896ea290155576b1beeb54f30cdadc9347",
+      "observation": "art-sha256-964dc84e2858800c354ffbb82c5bc4f5e5588e8cb0656e1c6aae23e95f5f402d",
+      "exit_code": 0,
+      "ran_at": 1796313778409,
+      "diagnostic": ""
+    },
+    {
+      "schema": "nimfactory.check-result/0.2",
+      "check_id": "oracle_synth",
+      "kind": "oracle",
+      "status": "executed",
+      "outcome": "fail",
+      "tree_ref": "tree-sha256-fcfb173899788893eaefb4f80dfc26896ea290155576b1beeb54f30cdadc9347",
+      "observation": "art-sha256-a9a6f4c41535d3a2a9fc7910a99ab464844b573fc84204e1a544760751c6dc75",
+      "exit_code": 2,
+      "ran_at": 1796313778410,
+      "diagnostic": "stdout missing expected substring: PASS; exit_code mismatch: expected 0, got 2"
+    },
+    {
+      "schema": "nimfactory.check-result/0.2",
+      "check_id": "file_exists:synth.py",
+      "kind": "structural",
+      "status": "executed",
+      "outcome": "pass",
+      "tree_ref": "tree-sha256-fcfb173899788893eaefb4f80dfc26896ea290155576b1beeb54f30cdadc9347",
+      "observation": "art-sha256-ccaa36f4cf124142656bf2577754c3ad0716f12a088105c5e540a4283f9fefe6",
+      "exit_code": 0,
+      "ran_at": 1796313778441,
+      "diagnostic": ""
+    },
+    {
+      "schema": "nimfactory.check-result/0.2",
+      "check_id": "stdout_exact:synth.py",
+      "kind": "command",
+      "status": "executed",
+      "outcome": "fail",
+      "tree_ref": "tree-sha256-fcfb173899788893eaefb4f80dfc26896ea290155576b1beeb54f30cdadc9347",
+      "observation": "art-sha256-c6fe504c49f5e0c09a4bcd4e4f21100c4ac775418a29d4f8952403791301fc2a",
+      "exit_code": 2,
+      "ran_at": 1796313778441,
+      "diagnostic": "exit_code mismatch: expected 0, got 2; stdout_exact mismatch: expected=synth.py got="
+    }
+  ],
+  "details": {
+    "recipe_id": "m10_d2_synth_jsonl",
+    "language": "python",
+    "criteria": [
+      "stdout_exact:synth.py",
+      "oracle_synth",
+      "file_exists:synth.py"
+    ],
+    "examined_tree": "/tmp/nf_mission_nJUVpMro",
+    "served_tree": {
+      "root": "/tmp/nf_mission_nJUVpMro",
+      "alg": "sha256",
+      "hash": "fcfb173899788893eaefb4f80dfc26896ea290155576b1beeb54f30cdadc9347",
+      "tree_id": "tree-sha256-fcfb173899788893eaefb4f80dfc26896ea290155576b1beeb54f30cdadc9347",
+      "files": [
+        "AGENTS.md",
+        "recipe.json",
+        "synth.py"
+      ],
+      "file_count": 3,
+      "file_hashes": {
+        "AGENTS.md": "3c06eea7cf9909566a423d6ce3c9431f55d8c111be21ce782d59267e80cc211a",
+        "recipe.json": "15447829991142b9f0fb185d22c236c74bfe03e585adf99967585f8eee05fecd",
+        "synth.py": "4dc718a4158765a34b5995a69620a2fdecaa8209aec12661082cc7e94414ab89"
+      }
+    },
+    "controls": [
+      {
+        "name": "file_exists_synth",
+        "ok": true,
+        "status": "passed",
+        "observations": "check passed: file_exists_synth",
+        "file_fingerprints": {
+          "synth.py": "4dc718a4158765a34b5995a69620a2fdecaa8209aec12661082cc7e94414ab89"
+        },
+        "attempt": {
+          "kind": "recipe_v02",
+          "recipe_id": "m10_d2_synth_jsonl",
+          "language": "python",
+          "worktree": "/tmp/nf_mission_nJUVpMro"
+        },
+        "exit": 0,
+        "examined_tree": "/tmp/nf_mission_nJUVpMro"
+      },
+      {
+        "name": "oracle_synth",
+        "ok": false,
+        "status": "failed",
+        "observations": "stdout missing expected substring: PASS; exit_code mismatch: expected 0, got 2",
+        "file_fingerprints": {
+          "synth.py": "4dc718a4158765a34b5995a69620a2fdecaa8209aec12661082cc7e94414ab89"
+        },
+        "attempt": {
+          "kind": "recipe_v02",
+          "recipe_id": "m10_d2_synth_jsonl",
+          "language": "python",
+          "worktree": "/tmp/nf_mission_nJUVpMro"
+        },
+        "exit": 2,
+        "examined_tree": "/tmp/nf_mission_nJUVpMro"
+      },
+      {
+        "name": "file_exists:synth.py",
+        "ok": true,
+        "status": "passed",
+        "observations": "check passed: file_exists:synth.py",
+        "file_fingerprints": {
+          "synth.py": "4dc718a4158765a34b5995a69620a2fdecaa8209aec12661082cc7e94414ab89"
+        },
+        "attempt": {
+          "kind": "recipe_v02",
+          "recipe_id": "m10_d2_synth_jsonl",
+          "language": "python",
+          "worktree": "/tmp/nf_mission_nJUVpMro"
+        },
+        "exit": 0,
+        "examined_tree": "/tmp/nf_mission_nJUVpMro",
+        "expected_path": "synth.py",
+        "observed_path": "synth.py"
+      },
+      {
+        "name": "stdout_exact:synth.py",
+        "ok": false,
+        "status": "failed",
+        "observations": "exit_code mismatch: expected 0, got 2; stdout_exact mismatch: expected=synth.py got=",
+        "file_fingerprints": {
+          "synth.py": "4dc718a4158765a34b5995a69620a2fdecaa8209aec12661082cc7e94414ab89"
+        },
+        "attempt": {
+          "kind": "recipe_v02",
+          "recipe_id": "m10_d2_synth_jsonl",
+          "language": "python",
+          "worktree": "/tmp/nf_mission_nJUVpMro"
+        },
+        "exit": 2,
+        "examined_tree": "/tmp/nf_mission_nJUVpMro",
+        "expected": "synth.py",
+        "comparison_rule": "exact"
+      }
+    ]
+  },
+  "controls": [
+    {
+      "name": "file_exists_synth",
+      "ok": true,
+      "status": "passed",
+      "observations": "check passed: file_exists_synth",
+      "file_fingerprints": {
+        "synth.py": "4dc718a4158765a34b5995a69620a2fdecaa8209aec12661082cc7e94414ab89"
+      },
+      "attempt": {
+        "kind": "recipe_v02",
+        "recipe_id": "m10_d2_synth_jsonl",
+        "language": "python",
+        "worktree": "/tmp/nf_mission_nJUVpMro"
+      },
+      "exit": 0,
+      "examined_tree": "/tmp/nf_mission_nJUVpMro"
+    },
+    {
+      "name": "oracle_synth",
+      "ok": false,
+      "status": "failed",
+      "observations": "stdout missing expected substring: PASS; exit_code mismatch: expected 0, got 2",
+      "file_fingerprints": {
+        "synth.py": "4dc718a4158765a34b5995a69620a2fdecaa8209aec12661082cc7e94414ab89"
+      },
+      "attempt": {
+        "kind": "recipe_v02",
+        "recipe_id": "m10_d2_synth_jsonl",
+        "language": "python",
+        "worktree": "/tmp/nf_mission_nJUVpMro"
+      },
+      "exit": 2,
+      "examined_tree": "/tmp/nf_mission_nJUVpMro"
+    },
+    {
+      "name": "file_exists:synth.py",
+      "ok": true,
+      "status": "passed",
+      "observations": "check passed: file_exists:synth.py",
+      "file_fingerprints": {
+        "synth.py": "4dc718a4158765a34b5995a69620a2fdecaa8209aec12661082cc7e94414ab89"
+      },
+      "attempt": {
+        "kind": "recipe_v02",
+        "recipe_id": "m10_d2_synth_jsonl",
+        "language": "python",
+        "worktree": "/tmp/nf_mission_nJUVpMro"
+      },
+      "exit": 0,
+      "examined_tree": "/tmp/nf_mission_nJUVpMro",
+      "expected_path": "synth.py",
+      "observed_path": "synth.py"
+    },
+    {
+      "name": "stdout_exact:synth.py",
+      "ok": false,
+      "status": "failed",
+      "observations": "exit_code mismatch: expected 0, got 2; stdout_exact mismatch: expected=synth.py got=",
+      "file_fingerprints": {
+        "synth.py": "4dc718a4158765a34b5995a69620a2fdecaa8209aec12661082cc7e94414ab89"
+      },
+      "attempt": {
+        "kind": "recipe_v02",
+        "recipe_id": "m10_d2_synth_jsonl",
+        "language": "python",
+        "worktree": "/tmp/nf_mission_nJUVpMro"
+      },
+      "exit": 2,
+      "examined_tree": "/tmp/nf_mission_nJUVpMro",
+      "expected": "synth.py",
+      "comparison_rule": "exact"
+    }
+  ],
+  "served_tree": {
+    "root": "/tmp/nf_mission_nJUVpMro",
+    "alg": "sha256",
+    "hash": "fcfb173899788893eaefb4f80dfc26896ea290155576b1beeb54f30cdadc9347",
+    "tree_id": "tree-sha256-fcfb173899788893eaefb4f80dfc26896ea290155576b1beeb54f30cdadc9347",
+    "files": [
+      "AGENTS.md",
+      "recipe.json",
+      "synth.py"
+    ],
+    "file_count": 3,
+    "file_hashes": {
+      "AGENTS.md": "3c06eea7cf9909566a423d6ce3c9431f55d8c111be21ce782d59267e80cc211a",
+      "recipe.json": "15447829991142b9f0fb185d22c236c74bfe03e585adf99967585f8eee05fecd",
+      "synth.py": "4dc718a4158765a34b5995a69620a2fdecaa8209aec12661082cc7e94414ab89"
+    }
+  }
+}

@@ -1,0 +1,195 @@
+{
+  "ok": false,
+  "kind": "m10_d2_synth_jsonl",
+  "message": "oracle_synth: stdout missing expected substring: PASS; exit_code mismatch: expected 0, got 2 | program_runs: exit_code mismatch: expected 0, got 1 | oracle_synth: stdout missing expected substring: PASS; exit_code mismatch: expected 0, got 2 | program_runs: exit_code mismatch: expected 0, got 1",
+  "compile_exit": 1,
+  "tree_id": "tree-sha256-794b93e8970c4acc60d950b849a2d36160de2790ce761260fd6d137ed13dbc57",
+  "check_results": [
+    {
+      "schema": "nimfactory.check-result/0.2",
+      "check_id": "file_exists_synth",
+      "kind": "structural",
+      "status": "executed",
+      "outcome": "pass",
+      "tree_ref": "tree-sha256-794b93e8970c4acc60d950b849a2d36160de2790ce761260fd6d137ed13dbc57",
+      "observation": "art-sha256-4d903c3265275e176c35a0e75cca1d724fa7406f5c2df0f464a8712ebf9e88a0",
+      "exit_code": 0,
+      "ran_at": 1796313803198,
+      "diagnostic": ""
+    },
+    {
+      "schema": "nimfactory.check-result/0.2",
+      "check_id": "oracle_synth",
+      "kind": "oracle",
+      "status": "executed",
+      "outcome": "fail",
+      "tree_ref": "tree-sha256-794b93e8970c4acc60d950b849a2d36160de2790ce761260fd6d137ed13dbc57",
+      "observation": "art-sha256-ff26a436b9e4d5862d8e39340b77e8b3c31e516939e103513a4e9ff7d01b93f2",
+      "exit_code": 2,
+      "ran_at": 1796313803199,
+      "diagnostic": "stdout missing expected substring: PASS; exit_code mismatch: expected 0, got 2"
+    },
+    {
+      "schema": "nimfactory.check-result/0.2",
+      "check_id": "program_runs",
+      "kind": "command",
+      "status": "executed",
+      "outcome": "fail",
+      "tree_ref": "tree-sha256-794b93e8970c4acc60d950b849a2d36160de2790ce761260fd6d137ed13dbc57",
+      "observation": "art-sha256-93da0b04149e4abafe8446b51e33c063028c41d07c9d2996a8c30556fe9beacb",
+      "exit_code": 1,
+      "ran_at": 1796313803239,
+      "diagnostic": "exit_code mismatch: expected 0, got 1"
+    }
+  ],
+  "details": {
+    "recipe_id": "m10_d2_synth_jsonl",
+    "language": "python",
+    "criteria": [
+      "file_exists_synth",
+      "oracle_synth",
+      "program_runs"
+    ],
+    "examined_tree": "/tmp/m10_d2_postnil_bank_20261203T160123Z/tracks/B/artifacts/coder_scratch/candidates/candidate_m10d2_postnil_B_decision_1_att-1",
+    "served_tree": {
+      "root": "/tmp/m10_d2_postnil_bank_20261203T160123Z/tracks/B/artifacts/coder_scratch/candidates/candidate_m10d2_postnil_B_decision_1_att-1",
+      "alg": "sha256",
+      "hash": "794b93e8970c4acc60d950b849a2d36160de2790ce761260fd6d137ed13dbc57",
+      "tree_id": "tree-sha256-794b93e8970c4acc60d950b849a2d36160de2790ce761260fd6d137ed13dbc57",
+      "files": [
+        "AGENTS.md",
+        "recipe.json",
+        "synth.py"
+      ],
+      "file_count": 3,
+      "file_hashes": {
+        "AGENTS.md": "3c06eea7cf9909566a423d6ce3c9431f55d8c111be21ce782d59267e80cc211a",
+        "recipe.json": "15447829991142b9f0fb185d22c236c74bfe03e585adf99967585f8eee05fecd",
+        "synth.py": "4171724a389e7a61a704666724c31d123fdac80046f97b309f325425fb04c379"
+      }
+    },
+    "controls": [
+      {
+        "name": "file_exists_synth",
+        "ok": true,
+        "status": "passed",
+        "observations": "check passed: file_exists_synth",
+        "file_fingerprints": {
+          "synth.py": "4171724a389e7a61a704666724c31d123fdac80046f97b309f325425fb04c379"
+        },
+        "attempt": {
+          "kind": "recipe_v02",
+          "recipe_id": "m10_d2_synth_jsonl",
+          "language": "python",
+          "worktree": "/tmp/m10_d2_postnil_bank_20261203T160123Z/tracks/B/artifacts/coder_scratch/candidates/candidate_m10d2_postnil_B_decision_1_att-1"
+        },
+        "exit": 0,
+        "examined_tree": "/tmp/m10_d2_postnil_bank_20261203T160123Z/tracks/B/artifacts/coder_scratch/candidates/candidate_m10d2_postnil_B_decision_1_att-1"
+      },
+      {
+        "name": "oracle_synth",
+        "ok": false,
+        "status": "failed",
+        "observations": "stdout missing expected substring: PASS; exit_code mismatch: expected 0, got 2",
+        "file_fingerprints": {
+          "synth.py": "4171724a389e7a61a704666724c31d123fdac80046f97b309f325425fb04c379"
+        },
+        "attempt": {
+          "kind": "recipe_v02",
+          "recipe_id": "m10_d2_synth_jsonl",
+          "language": "python",
+          "worktree": "/tmp/m10_d2_postnil_bank_20261203T160123Z/tracks/B/artifacts/coder_scratch/candidates/candidate_m10d2_postnil_B_decision_1_att-1"
+        },
+        "exit": 2,
+        "examined_tree": "/tmp/m10_d2_postnil_bank_20261203T160123Z/tracks/B/artifacts/coder_scratch/candidates/candidate_m10d2_postnil_B_decision_1_att-1"
+      },
+      {
+        "name": "program_runs",
+        "ok": false,
+        "status": "failed",
+        "observations": "exit_code mismatch: expected 0, got 1",
+        "file_fingerprints": {
+          "synth.py": "4171724a389e7a61a704666724c31d123fdac80046f97b309f325425fb04c379"
+        },
+        "attempt": {
+          "kind": "recipe_v02",
+          "recipe_id": "m10_d2_synth_jsonl",
+          "language": "python",
+          "worktree": "/tmp/m10_d2_postnil_bank_20261203T160123Z/tracks/B/artifacts/coder_scratch/candidates/candidate_m10d2_postnil_B_decision_1_att-1"
+        },
+        "exit": 1,
+        "examined_tree": "/tmp/m10_d2_postnil_bank_20261203T160123Z/tracks/B/artifacts/coder_scratch/candidates/candidate_m10d2_postnil_B_decision_1_att-1"
+      }
+    ]
+  },
+  "controls": [
+    {
+      "name": "file_exists_synth",
+      "ok": true,
+      "status": "passed",
+      "observations": "check passed: file_exists_synth",
+      "file_fingerprints": {
+        "synth.py": "4171724a389e7a61a704666724c31d123fdac80046f97b309f325425fb04c379"
+      },
+      "attempt": {
+        "kind": "recipe_v02",
+        "recipe_id": "m10_d2_synth_jsonl",
+        "language": "python",
+        "worktree": "/tmp/m10_d2_postnil_bank_20261203T160123Z/tracks/B/artifacts/coder_scratch/candidates/candidate_m10d2_postnil_B_decision_1_att-1"
+      },
+      "exit": 0,
+      "examined_tree": "/tmp/m10_d2_postnil_bank_20261203T160123Z/tracks/B/artifacts/coder_scratch/candidates/candidate_m10d2_postnil_B_decision_1_att-1"
+    },
+    {
+      "name": "oracle_synth",
+      "ok": false,
+      "status": "failed",
+      "observations": "stdout missing expected substring: PASS; exit_code mismatch: expected 0, got 2",
+      "file_fingerprints": {
+        "synth.py": "4171724a389e7a61a704666724c31d123fdac80046f97b309f325425fb04c379"
+      },
+      "attempt": {
+        "kind": "recipe_v02",
+        "recipe_id": "m10_d2_synth_jsonl",
+        "language": "python",
+        "worktree": "/tmp/m10_d2_postnil_bank_20261203T160123Z/tracks/B/artifacts/coder_scratch/candidates/candidate_m10d2_postnil_B_decision_1_att-1"
+      },
+      "exit": 2,
+      "examined_tree": "/tmp/m10_d2_postnil_bank_20261203T160123Z/tracks/B/artifacts/coder_scratch/candidates/candidate_m10d2_postnil_B_decision_1_att-1"
+    },
+    {
+      "name": "program_runs",
+      "ok": false,
+      "status": "failed",
+      "observations": "exit_code mismatch: expected 0, got 1",
+      "file_fingerprints": {
+        "synth.py": "4171724a389e7a61a704666724c31d123fdac80046f97b309f325425fb04c379"
+      },
+      "attempt": {
+        "kind": "recipe_v02",
+        "recipe_id": "m10_d2_synth_jsonl",
+        "language": "python",
+        "worktree": "/tmp/m10_d2_postnil_bank_20261203T160123Z/tracks/B/artifacts/coder_scratch/candidates/candidate_m10d2_postnil_B_decision_1_att-1"
+      },
+      "exit": 1,
+      "examined_tree": "/tmp/m10_d2_postnil_bank_20261203T160123Z/tracks/B/artifacts/coder_scratch/candidates/candidate_m10d2_postnil_B_decision_1_att-1"
+    }
+  ],
+  "served_tree": {
+    "root": "/tmp/m10_d2_postnil_bank_20261203T160123Z/tracks/B/artifacts/coder_scratch/candidates/candidate_m10d2_postnil_B_decision_1_att-1",
+    "alg": "sha256",
+    "hash": "794b93e8970c4acc60d950b849a2d36160de2790ce761260fd6d137ed13dbc57",
+    "tree_id": "tree-sha256-794b93e8970c4acc60d950b849a2d36160de2790ce761260fd6d137ed13dbc57",
+    "files": [
+      "AGENTS.md",
+      "recipe.json",
+      "synth.py"
+    ],
+    "file_count": 3,
+    "file_hashes": {
+      "AGENTS.md": "3c06eea7cf9909566a423d6ce3c9431f55d8c111be21ce782d59267e80cc211a",
+      "recipe.json": "15447829991142b9f0fb185d22c236c74bfe03e585adf99967585f8eee05fecd",
+      "synth.py": "4171724a389e7a61a704666724c31d123fdac80046f97b309f325425fb04c379"
+    }
+  }
+}

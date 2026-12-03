@@ -1,0 +1,73 @@
+{
+  "schema": "nimfactory.command-envelope/0.2",
+  "command_id": "D2-compare-postnil",
+  "kind": "compare_tracks",
+  "project_id": "m10d2_postnil_compare",
+  "payload": {
+    "cwd": "/tmp/nimfactory-m10-d2-postnil-a4a1/docs/qa/m10_d2_paid/20261203T160123Z/tracks/COMPARE/cwd",
+    "brief_id": "m10-d2-synth-jsonl-postnil",
+    "oracle_path": "/tmp/nimfactory-m10-d2-postnil-a4a1/docs/qa/m10_d2_paid/20261203T160123Z/eval/oracle_synth.py",
+    "track_observations": [
+      {
+        "track_id": "A",
+        "mode": "json_patch",
+        "oracle_pass": true,
+        "independently_verified": true,
+        "first_result_kept": true,
+        "interventions": 0,
+        "resumes": 0,
+        "lost_work_events": 0,
+        "calls": 5,
+        "prompt_tokens": 26177,
+        "completion_tokens": 4188,
+        "coder_cost_microusd": "84322",
+        "coder_accounting_kind": "estimated",
+        "specialist_calls": 0,
+        "specialist_cost_microusd": "0",
+        "specialist_accounting_kind": "reported",
+        "stop_reason": "oracle_pass",
+        "notes": "outside_git=1 tree=6ae794e502f65fe9 specialist_triggered=False candidate_used=True run_ec=3 sigsegv=False"
+      },
+      {
+        "track_id": "B",
+        "mode": "tooled_prep",
+        "oracle_pass": true,
+        "independently_verified": true,
+        "first_result_kept": true,
+        "interventions": 0,
+        "resumes": 0,
+        "lost_work_events": 0,
+        "calls": 5,
+        "prompt_tokens": 19202,
+        "completion_tokens": 2395,
+        "coder_cost_microusd": "55068",
+        "coder_accounting_kind": "estimated",
+        "specialist_calls": 0,
+        "specialist_cost_microusd": "0",
+        "specialist_accounting_kind": "reported",
+        "stop_reason": "oracle_pass",
+        "notes": "outside_git=1 tree=6ae794e502f65fe9 specialist_triggered=False candidate_used=True run_ec=3 sigsegv=False"
+      },
+      {
+        "track_id": "C",
+        "mode": "tooled_specialist",
+        "oracle_pass": true,
+        "independently_verified": true,
+        "first_result_kept": true,
+        "interventions": 0,
+        "resumes": 0,
+        "lost_work_events": 0,
+        "calls": 5,
+        "prompt_tokens": 17242,
+        "completion_tokens": 2268,
+        "coder_cost_microusd": "50132",
+        "coder_accounting_kind": "estimated",
+        "specialist_calls": 0,
+        "specialist_cost_microusd": "0",
+        "specialist_accounting_kind": "reported",
+        "stop_reason": "oracle_pass",
+        "notes": "outside_git=1 tree=6ae794e502f65fe9 specialist_triggered=False candidate_used=True run_ec=3 sigsegv=False"
+      }
+    ]
+  }
+}
