@@ -201,6 +201,8 @@ proc spawnCommand(env: CommandEnvelope; preq: ProjectRequest) =
       workerThreads.delete(i)
     dec i
   var safeReq = preq
+  ## Clear non-thread-safe ports; worker reopens via withRequestCheckPorts
+  ## (including the durable project FileBudgetLedger — M11 §4.1).
   safeReq.checkRunner = nil
   safeReq.artifactStore = nil
   safeReq.budgetLedger = nil
@@ -215,6 +217,7 @@ proc writesEnabled(config: Config): bool =
   config.route in ["api", "local"]
 
 proc run(config: Config) =
+  ## Bootstrap view without opening FileBudgetLedger (GC registry unsafe for async).
   discard readProjectView(config.store, config.project, allowBootstrap = true,
                           objective = config.objective)
   let server = newAsyncHttpServer()
@@ -251,8 +254,11 @@ proc run(config: Config) =
               reqPid = value
           let pid = if reqPid.len > 0: reqPid else: config.project
           let objFallback = if pid == config.project: config.objective else: ""
-          let snapshot = readProjectView(config.store, pid,
+          var snapshot = readProjectView(config.store, pid,
             allowBootstrap = (pid == config.project), objective = objFallback)
+          ## cast(gcsafe): budget ledger registry uses GC globals (M11 §4.1).
+          {.cast(gcsafe).}:
+            snapshot = attachBudgetProjection(snapshot, config.store, pid)
           let srcDirs = projectSourceDirs(config, pid)
           attachPreviewTreeIdentityFromDirs(snapshot, srcDirs)
           headers["X-Studio-Sources"] = if srcDirs.len > 0: "1" else: "0"

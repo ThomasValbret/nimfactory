@@ -1,6 +1,6 @@
 ## Application composition root: wires concrete RunStore, CheckRunner, & NimAgentBrokerAdapter.
 
-import std/[json, os]
+import std/[json, os, strutils]
 import nimfactory/contracts/[errors, result, ports]
 import nimfactory/graph/[types, codec, validator]
 import nimfactory/artifacts/store
@@ -11,6 +11,7 @@ import nimfactory/adapters/checks
 import nimfactory/adapters/nimagent
 import nimfactory/adapters/nimgraph/human_bridge
 import nimfactory/mission/provider
+import nimfactory/budget/budget
 import nimfactory/project/[pipeline, verify]
 import nimfactory/application/[project_view, project_command]
 
@@ -24,6 +25,7 @@ proc newDefaultAgentBuilder*(broker: BrokerPort = nil; workspaceRoot = ""): Agen
   newNimagentAgentBuilder(broker = b, workspaceRoot = workspaceRoot)
 
 proc withRequestCheckPorts*(req: ProjectRequest): ProjectRequest =
+  ## Bind production ports: agent builder, checks, and durable project budget ledger.
   result = req
   if result.agentBuilder.isNil:
     result.agentBuilder = newDefaultAgentBuilder(workspaceRoot = result.cwd)
@@ -31,6 +33,10 @@ proc withRequestCheckPorts*(req: ProjectRequest): ProjectRequest =
     result.tooledAgentRun = defaultTooledAgentRunner()
   if result.specialistRun.isNil and not result.agentBuilder.isNil:
     result.specialistRun = defaultSpecialistRunner(result.agentBuilder)
+  ## M11 §4.1: CLI + Studio reopen the same durable project ledger when absent.
+  if result.budgetLedger.isNil and result.storePath.len > 0 and
+     result.projectId.strip().len > 0:
+    result.budgetLedger = openProjectBudgetLedger(result.storePath, result.projectId)
   if not result.checkRunner.isNil and not result.artifactStore.isNil:
     return
   let baseDir =
@@ -134,7 +140,32 @@ proc readProjectView*(path, projectId: string; allowBootstrap = false;
     return project_view.readProjectView(nil, projectId, allowBootstrap, objective)
   let store = openAppReadonlyStore(path)
   defer: store.close()
-  project_view.readProjectView(store, projectId, allowBootstrap, objective)
+  result = project_view.readProjectView(store, projectId, allowBootstrap, objective)
+  ## Budget projection is attached by attachBudgetProjection (not here): opening
+  ## FileBudgetLedger touches a GC global registry and must not run under
+  ## Studio's {.async, gcsafe.} serveRequest → readProjectView path.
+
+proc attachBudgetProjection*(view: JsonNode; storePath, projectId: string): JsonNode =
+  ## Attach durable budget fields. Call from sync / cast(gcsafe) contexts only.
+  result = view
+  if result.isNil or result.kind != JObject:
+    return
+  if storePath.len == 0 or projectId.strip().len == 0:
+    result["budget"] = %*{
+      "schema": "nimfactory.budget-projection/0.1",
+      "ledger_present": false,
+      "blocked": false
+    }
+    return
+  try:
+    let ledger = openProjectBudgetLedger(storePath, projectId)
+    result["budget"] = budgetProjection(ledger, "default/" & sanitizeProjectId(projectId))
+  except CatchableError:
+    result["budget"] = %*{
+      "schema": "nimfactory.budget-projection/0.1",
+      "ledger_present": false,
+      "blocked": false
+    }
 
 proc loadCommandReceipt*(storePath, projectId, commandId: string): JsonNode =
   if storePath.len == 0 or projectId.len == 0 or commandId.len == 0 or
@@ -147,16 +178,18 @@ proc loadCommandReceipt*(storePath, projectId, commandId: string): JsonNode =
 proc projectAsk*(req: ProjectRequest): ProjectReport =
   if req.storePath.len == 0 or req.cwd.len == 0 or req.objective.len == 0:
     return pipeline.projectAsk(nil, req)
-  let store = openAppStore(req.storePath)
+  let boundReq = withRequestCheckPorts(req)
+  let store = openAppStore(boundReq.storePath)
   defer: store.close()
-  pipeline.projectAsk(store, req)
+  pipeline.projectAsk(store, boundReq)
 
 proc projectRevise*(req: ProjectRequest): ProjectReport =
   if req.storePath.len == 0:
     return pipeline.projectRevise(nil, req)
-  let store = openAppStore(req.storePath)
+  let boundReq = withRequestCheckPorts(req)
+  let store = openAppStore(boundReq.storePath)
   defer: store.close()
-  pipeline.projectRevise(store, req)
+  pipeline.projectRevise(store, boundReq)
 
 proc projectStep*(req: ProjectRequest): ProjectReport =
   if req.storePath.len == 0:
@@ -169,16 +202,18 @@ proc projectStep*(req: ProjectRequest): ProjectReport =
 proc projectStatus*(req: ProjectRequest): ProjectReport =
   if req.storePath.len == 0:
     return pipeline.projectStatus(nil, req)
-  let store = openAppStore(req.storePath)
+  let boundReq = withRequestCheckPorts(req)
+  let store = openAppStore(boundReq.storePath)
   defer: store.close()
-  pipeline.projectStatus(store, req)
+  pipeline.projectStatus(store, boundReq)
 
 proc projectResume*(req: ProjectRequest): ProjectReport =
   if req.storePath.len == 0:
     return pipeline.projectResume(nil, req)
-  let store = openAppStore(req.storePath)
+  let boundReq = withRequestCheckPorts(req)
+  let store = openAppStore(boundReq.storePath)
   defer: store.close()
-  pipeline.projectResume(store, req)
+  pipeline.projectResume(store, boundReq)
 
 proc projectRun*(req: ProjectRequest): ProjectReport =
   if req.storePath.len == 0 or (req.cwd.len == 0 and req.objective.len == 0):
@@ -191,16 +226,18 @@ proc projectRun*(req: ProjectRequest): ProjectReport =
 proc executeRevisePlan*(req: ProjectRequest): ProjectReport =
   if req.storePath.len == 0:
     return project_command.executeRevisePlan(nil, req)
-  let store = openAppStore(req.storePath)
+  let boundReq = withRequestCheckPorts(req)
+  let store = openAppStore(boundReq.storePath)
   defer: store.close()
-  project_command.executeRevisePlan(store, req)
+  project_command.executeRevisePlan(store, boundReq)
 
 proc executeAskPlan*(req: ProjectRequest): ProjectReport =
   if req.storePath.len == 0 or req.projectId.len == 0 or req.objective.len == 0:
     return project_command.executeAskPlan(nil, req)
-  let store = openAppStore(req.storePath)
+  let boundReq = withRequestCheckPorts(req)
+  let store = openAppStore(boundReq.storePath)
   defer: store.close()
-  project_command.executeAskPlan(store, req)
+  project_command.executeAskPlan(store, boundReq)
 
 proc performProjectCommand*(command: string; req: ProjectRequest): ProjectReport =
   if req.storePath.len == 0:
@@ -217,11 +254,8 @@ proc executeCommand*(storePath: string; env: CommandEnvelope;
   if effBase.artifactDir.len == 0 and not env.payload.isNil and
      env.payload.kind == JObject and env.payload{"artifact_dir"}.getStr("").len > 0:
     effBase.artifactDir = env.payload{"artifact_dir"}.getStr("")
-  let boundReq =
-    if env.kind in [StepCommand, RunCommand, PauseAfterStepCommand, ResumeCommand]:
-      withRequestCheckPorts(effBase)
-    else:
-      effBase
+  ## Bind durable budget ledger + agent ports for every Studio/CLI command entry.
+  let boundReq = withRequestCheckPorts(effBase)
   let store = openAppStore(storePath)
   defer: store.close()
   result = project_command.executeCommand(store, env, boundReq)

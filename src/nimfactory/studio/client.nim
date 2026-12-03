@@ -311,6 +311,12 @@ proc statusStrip(): string =
     else: "aucune"
   let costMicro = cost{"cost_microusd"}.getStr($cost{"cost_microusd"}.getBiggestInt(0))
   let accKind = cost{"accounting_kind"}.getStr("reported")
+  let budget =
+    if model{"budget"}.isNil or model{"budget"}.kind != JObject: newJObject()
+    else: model{"budget"}
+  let budgetRem = budget{"remaining_microusd"}.getStr("")
+  let budgetBlocked = budget{"blocked"}.getBool(false)
+  let budgetUnknown = budget{"unknown_reservations"}.getInt(0)
   result = "<section class='status-strip'>"
   result.add("<div class='strip-head'><div><span class='kicker'>WORKFLOW — " &
     html(currentProjectId()) & "</span><p class='mandate'>" &
@@ -336,6 +342,11 @@ proc statusStrip(): string =
     detailLine("prochaine décision", decision) &
     detailLine("sceau livraison", if seal.len > 0: seal else: "aucun") &
     detailLine("jetons / coût", $cost{"total_tokens"}.getInt & " tok · " & costMicro & " µUSD (" & accKind & ")") &
+    detailLine("budget restant",
+      if budgetRem.len > 0: budgetRem & " µUSD" &
+        (if budgetBlocked: " · BLOQUÉ" else: "") &
+        (if budgetUnknown > 0: " · inconnu×" & $budgetUnknown else: "")
+      else: "n/a") &
     "</div>")
   let diffs = model{"delivery_diffs"}.getElems
   if diffs.len > 0:
