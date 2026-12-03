@@ -48,7 +48,7 @@ proc runCase(ctx: CaseContext): TestOutcome =
 
     for (label, injFile) in [("rel_traversal", badRel), ("abs_path", badAbs)]:
       mockSrv.reset()
-      mockSrv.setRoleRuleFile("agent de réalisation NimFactory", injFile)
+      mockSrv.setRoleRuleFile("Réalise cette étape dans le mandat", injFile)
       mockSrv.setRoleRuleFile("Tu récupères", injFile)
       let res = driver.project(
         "step", storePath,

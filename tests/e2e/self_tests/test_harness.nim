@@ -792,7 +792,7 @@ suite "TestMockLlmServer":
         headers = hdrs,
         body = some(%*{
           "model": "gpt-4o-mini",
-          "messages": [{"role": "system", "content": "Tu es le planificateur"}],
+          "messages": [{"role": "system", "content": "Tu proposes un plan"}],
         }),
       )
       check st3 == 200

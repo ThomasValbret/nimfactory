@@ -55,7 +55,7 @@ block askPlanEmitsContractNoFallback:
   createDir(art)
   let planBody = readFile(mockDir / "objective_contract_plan.json")
   let srv = startMockOpenAiServer([
-    ruleMatch(["planificateur NimFactory pour un petit projet"], planBody)
+    ruleMatch(["Tu proposes un plan pour une mission logicielle NimFactory"], planBody)
   ])
   defer: srv.stop()
   withMockOpenAiEnv(srv):
@@ -92,7 +92,7 @@ block askPlanFallbackEvent:
   createDir(art)
   let planBody = readFile(mockDir / "objective_contract_plan_legacy.json")
   let srv = startMockOpenAiServer([
-    ruleMatch(["planificateur NimFactory pour un petit projet"], planBody)
+    ruleMatch(["Tu proposes un plan pour une mission logicielle NimFactory"], planBody)
   ])
   defer: srv.stop()
   withMockOpenAiEnv(srv):

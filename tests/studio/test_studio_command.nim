@@ -95,8 +95,8 @@ proc main() =
   copyDir(fix, fixCopy)
 
   let srv = startMockOpenAiServer([
-    ruleFile(["planificateur NimFactory pour un petit projet"], inj / "plan_v1.json"),
-    ruleFile(["planificateur NimFactory en révision"], inj / "plan_v2.json"),
+    ruleFile(["Tu proposes un plan pour une mission logicielle NimFactory"], inj / "plan_v1.json"),
+    ruleFile(["Tu révises la version active du plan"], inj / "plan_v2.json"),
     ruleFile(["Étape: Câbler export-csv dans demo_tasks.nim"], inj / "step_export.json"),
     ruleFile(["Étape: Ajouter csvQuote/formatCsv dans tasks.nim"], inj / "step_helpers.json")
   ])

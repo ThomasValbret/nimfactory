@@ -239,7 +239,7 @@ block failedVerifyPreservesAcceptedTree:
 
   let srv = startMockOpenAiServer()
   defer: srv.stop()
-  srv.enqueue(ruleMatch(@["planificateur NimFactory pour un petit projet"], $(%*{
+  srv.enqueue(ruleMatch(@["Tu proposes un plan pour une mission logicielle NimFactory"], $(%*{
     "summary": "Two steps",
     "hypothesis": "",
     "optional_question": "",

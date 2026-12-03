@@ -41,6 +41,16 @@ nim c -r --path:src --path:vendor/NimAgentLibrary/src --path:vendor/nimgraph/src
 nim c -r … tests/project/test_m10_lotb_tooled_coder.nim
 ```
 
+## Fix CI mock matchers (post-#42 rouge)
+- Cause: `ask_plan` system prompt §3.2 ne matchait plus
+  `planificateur NimFactory pour un petit projet` → HTTP 500
+  `mock_openai_server: no rule matched` (`tests/f16/test_cli.nim`).
+- Correctif: ancres mock → `Tu proposes un plan…` / `Tu révises…` /
+  `Réalise cette étape…` (+ recovery/specialist/tooled) dans tests +
+  `tests/e2e/lib/mock_llm.nim` ; `ensureCliBinary` rebuild si
+  `plan_context.nim` change.
+- Rejeu local: `test_cli` → ok.
+
 ## Limites → étape 4+
 - Capture HTTP réelle des 4 recovery prompts = à durcir en campagne scriptée.
 - Budget ledger unifié / reprise session = étape 4.

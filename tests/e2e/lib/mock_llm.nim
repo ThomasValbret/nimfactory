@@ -755,12 +755,12 @@ proc configureInjectDir*(s: MockLlmServer; injectDir: string) =
         discard
 
   if defaultRevise.len > 0:
-    s.setRoleRuleFile("planificateur NimFactory en révision de plan", defaultRevise, prepend = false)
+    s.setRoleRuleFile("Tu révises la version active du plan", defaultRevise, prepend = false)
   if defaultPlan.len > 0:
-    s.setRoleRuleFile("planificateur NimFactory pour un petit projet", defaultPlan, prepend = false)
+    s.setRoleRuleFile("Tu proposes un plan pour une mission logicielle NimFactory", defaultPlan, prepend = false)
 
   if stepFiles.len == 1:
-    s.setRoleRuleFile("agent de réalisation NimFactory", stepFiles[0], prepend = false)
+    s.setRoleRuleFile("Réalise cette étape dans le mandat", stepFiles[0], prepend = false)
   elif stepFiles.len > 1:
     var fallbackStep = ""
     for pref in ["step_hello.json", "step_export.json", "step_mark_returned.json", "step_helpers.json"]:
@@ -769,7 +769,7 @@ proc configureInjectDir*(s: MockLlmServer; injectDir: string) =
         break
     if fallbackStep.len == 0:
       fallbackStep = stepFiles[0]
-    s.setRoleRuleFile("agent de réalisation NimFactory", fallbackStep, prepend = false)
+    s.setRoleRuleFile("Réalise cette étape dans le mandat", fallbackStep, prepend = false)
 
 proc setRoleMap*(s: MockLlmServer; mapping: Table[string, MockResponse]) =
   withLock(s.shared.lock):

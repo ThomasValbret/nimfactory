@@ -15,8 +15,8 @@ suite "Studio revise command receipts":
 
   test "idempotent command_id and stale expected version":
     let srv = startMockOpenAiServer([
-      ruleFile(["planificateur NimFactory pour un petit projet"], fix / "inject" / "plan_v1.json"),
-      ruleFile(["planificateur NimFactory en révision"], fix / "inject" / "plan_v2.json")
+      ruleFile(["Tu proposes un plan pour une mission logicielle NimFactory"], fix / "inject" / "plan_v1.json"),
+      ruleFile(["Tu révises la version active du plan"], fix / "inject" / "plan_v2.json")
     ])
     defer: srv.stop()
     withMockOpenAiEnv(srv):

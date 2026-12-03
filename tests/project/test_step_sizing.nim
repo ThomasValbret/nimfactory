@@ -163,7 +163,7 @@ block askPlanAppliesSizing:
   let art = tmpPath("ask_art")
   createDir(art)
   let srv = startMockOpenAiServer([
-    ruleFile(["planificateur NimFactory pour un petit projet"],
+    ruleFile(["Tu proposes un plan pour une mission logicielle NimFactory"],
              fixtures / "oversized_plan.json")
   ])
   defer: srv.stop()
@@ -194,9 +194,9 @@ block truncRecoveryLocalSplit:
   let art = tmpPath("trunc_art")
   createDir(art)
   let srvPlan = startMockOpenAiServer([
-    ruleFile(["planificateur NimFactory pour un petit projet"],
+    ruleFile(["Tu proposes un plan pour une mission logicielle NimFactory"],
              fixtures / "oversized_plan.json"),
-    ruleFile(["planificateur NimFactory en révision"],
+    ruleFile(["Tu révises la version active du plan"],
              fixtures / "mono_plan.json")
   ])
   defer: srvPlan.stop()

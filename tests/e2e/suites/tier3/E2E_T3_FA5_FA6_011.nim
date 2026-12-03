@@ -42,7 +42,7 @@ proc runCase(ctx: CaseContext): TestOutcome =
       "/v1/chat/completions",
       %*{
         "model": "gpt-4o-mini",
-        "messages": [{"role": "system", "content": "Tu es le planificateur"}],
+        "messages": [{"role": "system", "content": "Tu proposes un plan"}],
       },
     )
     t.check(chatResp.ok and chatResp.json.isSome, "OpenAI mock call failed: " & chatResp.err)
