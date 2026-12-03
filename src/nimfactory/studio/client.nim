@@ -65,6 +65,10 @@ proc safeElems(node: JsonNode): seq[JsonNode] =
   ## Absent / null snapshot fields must not crash the SPA.
   if node.isNil or node.kind != JArray: @[] else: node.getElems
 
+proc isPlainObject(node: JsonNode): bool =
+  ## Optional object fields (plan_delta, active_step, …) may be null/absent.
+  not node.isNil and node.kind == JObject
+
 proc persistActiveCommand() =
   if activeCommandId.len > 0:
     sessionSet(cstring(CmdStorageKey), cstring(activeCommandId))
@@ -219,7 +223,8 @@ proc receiptPanel(): string =
       $lastReceipt{"to_version"}.getInt) &
     "</div>")
   let delta = lastReceipt{"plan_delta"}
-  if delta.kind == JObject:
+  ## plan_delta may be null/absent (create, ask without revise) — never throw.
+  if isPlainObject(delta):
     result.add("<div class='delta-grid'>" &
       "<div><span class='kicker'>PREUVES CONSERVÉES</span>" &
       deltaList(delta{"kept_proofs"}, "aucune") & "</div>" &
@@ -301,7 +306,7 @@ proc statusStrip(): string =
   let proposal = wf{"engine_proposal"}.getStr
   let lastV = model{"last_verdict"}.getStr
   let activeText =
-    if not active.isNil and active.kind == JObject:
+    if isPlainObject(active):
       active{"id"}.getStr & " — " & active{"title"}.getStr
     else: "aucune"
   let costMicro = cost{"cost_microusd"}.getStr($cost{"cost_microusd"}.getBiggestInt(0))

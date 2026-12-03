@@ -1,7 +1,8 @@
 ## Read model for project observation. The CLI and Studio use the same transaction.
-import std/[json, strutils]
+import std/[json, os, strutils]
 import nimfactory/contracts/ports
 import nimfactory/application/parcours
+import nimfactory/project/[types, delivery, tree_id]
 
 const RecentEventLimit* = 100
 type ProjectMissing* = object of CatchableError
@@ -454,6 +455,42 @@ proc projectView(doc: JsonNode): JsonNode =
       result["race_receipt"] = qe{"race_receipt"}
     if qe{"recipe_improvement"} != nil and qe{"recipe_improvement"}.kind == JObject:
       result["recipe_improvement"] = qe{"recipe_improvement"}
+  ## M10 A1: requirements + delivery freshness — same projection as status/CLI.
+  try:
+    let pdoc = docFromJson(doc)
+    let reqs = buildActiveRequirements(pdoc)
+    result["requirements"] = activeRequirementsToJson(reqs)
+    result["revision_id"] = %reqs.revisionId
+    let tip = pdoc.acceptedTreeRef
+    let tipHash = pdoc.acceptedTreeHash
+    if tip.len > 0 and tipHash.len > 0:
+      result["proof_tree_hash"] = %tipHash
+      result["accepted_tree_ref"] = %tip
+      if dirExists(tip):
+        let live = treeFingerprint(tip)
+        result["files_current_hash"] = %live
+        result["proof_freshness"] = %(if live == tipHash: "fresh" else: "stale")
+        result["current_verdict_valid"] =
+          %(live == tipHash and pdoc.lastVerdict == "done")
+        result["candidate_only"] = %(pdoc.lastVerdict != "done")
+      else:
+        result["proof_freshness"] = %"absent"
+        result["current_verdict_valid"] = %false
+        result["candidate_only"] = %true
+    else:
+      result["proof_freshness"] = %"absent"
+      result["current_verdict_valid"] = %false
+      result["candidate_only"] = %true
+  except CatchableError:
+    result["requirements"] = %*{
+      "schema": "nimfactory.active-requirements/0.1",
+      "revision_id": "plan_v" & $doc{"current_plan_version"}.getInt,
+      "plan_version": doc{"current_plan_version"}.getInt,
+      "explicit_obligations": newJArray(),
+      "framing_assumptions": newJArray(),
+      "files_likely": newJArray(),
+      "step_likely_files": newJArray()
+    }
   ## Parcours filled after events are attached (see readProjectView).
 
 proc bootstrapProjectView*(projectId: string; objective = ""): JsonNode =

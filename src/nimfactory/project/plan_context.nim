@@ -1022,12 +1022,21 @@ proc synthesizeObjectiveContract*(
     else: "Deliver mission objective"
   var expected: seq[string] = @[]
   mergeUniquePaths(expected, extractMandatePaths(mandate))
+  ## Mandate files_likely is the authoritative coder-context file set when present.
+  ## Prose heuristics (script hint / likely filename) must not invent seal obligations
+  ## outside that set — M9 E2E grounding moved here so delivery never filters
+  ## explicit obligations by files_likely (M10 A1).
+  let mandateFiles = extractMandatePaths(mandate)
+  template maybeHeuristicPath(p: string) =
+    let path = p.strip().replace('\\', '/')
+    if path.len == 0:
+      discard
+    elif mandateFiles.len == 0 or path in mandateFiles:
+      mergeUniquePaths(expected, [path])
   let scriptHint = extractToolScriptHint(objective)
-  if scriptHint.len > 0:
-    mergeUniquePaths(expected, [scriptHint])
+  maybeHeuristicPath(scriptHint)
   let named = extractLikelyFilename(objective)
-  if named.len > 0:
-    mergeUniquePaths(expected, [named])
+  maybeHeuristicPath(named)
 
   var excluded: seq[string] = @[]
   mergeUniquePaths(excluded, extractExclusions(mandate))
