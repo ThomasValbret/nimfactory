@@ -1,0 +1,98 @@
+{
+  "summary": "Révision du plan : clarifier les postconditions de la dernière étape pour correspondre strictement au livrable et à l'acceptance, suite à des échecs d'exit codes et de sortie standard, et expliciter les exigences d'exécution pour 'synth.py' (exit 0 obligatoirement, conformité stricte à l'appel CLI, aucun output superflu).",
+  "hypothesis": "Les échecs proviennent probablement d'une mauvaise gestion des exit codes ou d'une sortie standard non conforme par synth.py. Il faut s'assurer que la spécification d'exécution et les critères de vérification imposent explicitement ces contraintes, et que la décision finale porte bien sur le résultat de l'oracle d'acceptance. Aucun output autre que la ligne JSON ne doit être émis.",
+  "optional_question": null,
+  "final_criteria": [
+    "file_exists:synth.py",
+    "program_runs: python3 synth.py <fichier> → exit_code==0",
+    "program_runs: python3 synth.py <fichier> → stdout=exact_ligne_unique de la forme {\"words\":N,\"chars\":N}",
+    "program_runs: pas d'autre sortie standard ni d'erreur",
+    "oracle_synth: stdout contient 'PASS'; exit_code==0"
+  ],
+  "objective_contract": {
+    "schema": "nimfactory.objective/0.1",
+    "goal": "Créer synth.py qui, à l’appel 'python3 synth.py <fichier>', écrit exactement une ligne JSON {'words':N,'chars':N} (N=nombre de mots séparés par espaces et caractères du fichier donné), sans aucune autre sortie, et sort avec exit code 0.",
+    "checks": [
+      "file_exists:synth.py",
+      "oracle_synth",
+      "program_runs:python3 synth.py hello.txt → exit_code==0; stdout_exact ligne JSON unique; pas de stderr"
+    ],
+    "expected_files": [
+      "synth.py"
+    ],
+    "excluded_paths": [],
+    "toolchain": [
+      "python>=3.6"
+    ]
+  },
+  "steps": [
+    {
+      "id": "prep_1",
+      "title": "Préparer le contexte",
+      "depends_on": [],
+      "postconditions": [
+        "evidence:prep_pack",
+        "no_provider_spend",
+        "file_exists:synth.py",
+        "file_exists:AGENTS.md",
+        "file_exists:recipe.json"
+      ]
+    },
+    {
+      "id": "coder_1",
+      "title": "Écrire synth.py",
+      "depends_on": [
+        "prep_1"
+      ],
+      "postconditions": [
+        "evidence:candidate_diff",
+        "scope:synth.py",
+        "python3",
+        "file_exists:synth.py"
+      ]
+    },
+    {
+      "id": "verify_1",
+      "title": "Vérifier synth.py avec un fichier test (ex: hello.txt)",
+      "depends_on": [
+        "coder_1"
+      ],
+      "postconditions": [
+        "evidence:check_results",
+        "file_exists:synth.py",
+        "program_runs:python3 synth.py hello.txt → exit_code==0; stdout_exact ligne JSON unique; pas de stderr"
+      ]
+    },
+    {
+      "id": "decision_1",
+      "title": "Sceller ou bloquer (contrôle oracle_synth et sortie program_runs)",
+      "depends_on": [
+        "verify_1"
+      ],
+      "postconditions": [
+        "evidence:verdict",
+        "proof_before_verdict",
+        "oracle_synth:stdout contient 'PASS'; exit_code==0"
+      ]
+    }
+  ],
+  "mandate_sketch": {
+    "goal": "Générer un unique script synth.py : exécutable par 'python3 synth.py <fichier>', sortie stricte d'une ligne JSON {'words':N,'chars':N}, sans sortie en plus, exit code 0.",
+    "constraints": [
+      "Aucun print ou log hors JSON",
+      "Doit sortir 0 même en cas de fichier vide",
+      "Respect strict du format ({\"words\":N,\"chars\":N}) sur une seule ligne"
+    ],
+    "exclusions": [
+      "Aucune génération d'autres fichiers",
+      "Interdiction d'émettre usage/help/stdout superflu ou erreur"
+    ],
+    "files_likely": [
+      "synth.py"
+    ]
+  },
+  "change_notes": "Ajout de postconditions explicites sur l'exécution de synth.py avec contrôle strict du code de sortie et de la sortie standard dans l'étape de vérification, pour prévenir toute déviation du comportement requis qui avait provoqué les exit codes inattendus. La décision finale dépend maintenant explicitement du résultat oracle_synth.",
+  "invalidates": [
+    "decision_1"
+  ]
+}

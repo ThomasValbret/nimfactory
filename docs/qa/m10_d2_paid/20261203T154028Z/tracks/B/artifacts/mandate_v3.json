@@ -1,0 +1,44 @@
+{
+  "goal": "Un script synth.py à la racine qui, exécuté via python3 synth.py <fichier>, produit STRICTEMENT une ligne JSON correct (ex: {\"words\":5,\"chars\":42}), rien d'autre sur stdout, retourne 0.",
+  "constraints": [
+    "Aucune sortie superflue (ni erreur ni succès)",
+    "Gestion stricte du code retour: toujours 0 sauf cas impossible à éviter",
+    "Aucun changement d'arbre hors synth.py"
+  ],
+  "exclusions": [
+    "Pas de logging",
+    "Pas d'import/sortie inutile"
+  ],
+  "files_likely": [
+    "synth.py"
+  ],
+  "plan_version": 3,
+  "change_notes": "Le plan précise que chaque étape doit explicitement garantir l'UNICITÉ de la sortie stdout (JSON unique, pas d'extra), et renforcer les vérifications du code de retour, pour traiter le blocage ‘exit_code mismatch: expected 0’. On précise le motif de la sortie et interdit tout texte additionnel (programme ou librairie). Des postconditions strictes sont ajoutées à chaque étape intermédiaire. La validation oracle devient l'étape finale, en coupe-circuit des sources de rejet actuelles.",
+  "agents_md_excerpt": "# Mission synth JSON Lines\n\n- Produire uniquement `synth.py` à la racine.\n- Ne pas inventer d'autres fichiers inutiles.\n- La vérification d'acceptance est externe (oracle hors arbre).\n",
+  "source_ids": [
+    "recipe.json",
+    "AGENTS.md"
+  ],
+  "refinement": "Prérequis implémenteur: verification failed on step decision_1: oracle_synth: stdout missing expected substring: PASS; exit_code mismatch: expected 0, got 2 | program_runs: exit_code mismatch: expected 0, got 1 | oracle_synth: stdout missing expected substring: PASS; exit_code mismatch: expected 0, got 2 | program_runs: exit_code mismatch: expected 0, got 1 | verify_failed: revise postconditions or the implementation to satisfy executed checks",
+  "implementer_revise_reason": "verification failed on step decision_1: oracle_synth: stdout missing expected substring: PASS; exit_code mismatch: expected 0, got 2 | program_runs: exit_code mismatch: expected 0, got 1 | oracle_synth: stdout missing expected substring: PASS; exit_code mismatch: expected 0, got 2 | program_runs: exit_code mismatch: expected 0, got 1 | verify_failed: revise postconditions or the implementation to satisfy executed checks",
+  "objective_contract": {
+    "schema": "nimfactory.objective/0.1",
+    "goal": "Un script synth.py à la racine qui, exécuté via python3 synth.py <fichier>, produit STRICTEMENT une ligne JSON correct (ex: {\"words\":5,\"chars\":42}), rien d'autre sur stdout, retourne 0.",
+    "checks": [
+      "file_exists:synth.py",
+      "program_runs"
+    ],
+    "expected_files": [
+      "synth.py"
+    ],
+    "excluded_paths": [
+      "Pas de logging",
+      "Pas d'import/sortie inutile"
+    ],
+    "toolchain": "python"
+  },
+  "final_criteria": [
+    "file_exists:synth.py",
+    "program_runs"
+  ]
+}

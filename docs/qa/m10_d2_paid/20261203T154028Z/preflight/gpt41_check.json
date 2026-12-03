@@ -1,0 +1,7 @@
+{
+  "preflight_ok": true,
+  "http": "200",
+  "curl_exit": 0,
+  "gpt-4.1_present": true,
+  "model_count": 100
+}

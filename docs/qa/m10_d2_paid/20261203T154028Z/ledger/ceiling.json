@@ -1,0 +1,15 @@
+{
+  "ceiling_eur": 4.0,
+  "ceiling_microusd": "4000000",
+  "prior_spent_microusd": "48002",
+  "prior_spent_eur_approx": 0.048002,
+  "prior_notes": "gpt-4o-mini stamp 20261203T142417Z + terra 20261203T152723Z \u224848002 \u00b5USD",
+  "spent_microusd": "193964",
+  "spent_eur_approx": 0.193964,
+  "spent_this_campaign_microusd": "145962",
+  "provider": "openai",
+  "model": "gpt-4.1",
+  "freeze_before_spend": false,
+  "spend_started_at": "2026-12-03T15:41:14+00:00",
+  "spent_this_campaign_eur_approx": 0.145962
+}

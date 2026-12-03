@@ -1,0 +1,46 @@
+{
+  "summary": "Créer un unique script synth.py qui, invoqué en ligne de commande, lit un fichier, compte les mots et caractères, puis imprime une ligne JSON avec ce résumé sur stdout.",
+  "hypothesis": "",
+  "optional_question": "",
+  "final_criteria": [
+    "file_exists:synth.py",
+    "oracle_synth"
+  ],
+  "objective_contract": {
+    "schema": "nimfactory.objective/0.1",
+    "goal": "Livrer synth.py racine: python3 synth.py <fichier> affiche exactement une ligne JSON {'words':N,'chars':N} avec le bon comptage, exit 0.",
+    "checks": [
+      "file_exists:synth.py",
+      "oracle_synth"
+    ],
+    "expected_files": [
+      "synth.py"
+    ],
+    "excluded_paths": [],
+    "toolchain": "python"
+  },
+  "steps": [
+    {
+      "id": "synth_py_init",
+      "title": "Créer synth.py en racine avec logique CLI et synthèse JSON demandée",
+      "depends_on": [],
+      "postconditions": [
+        "file_exists:synth.py"
+      ]
+    }
+  ],
+  "mandate_sketch": {
+    "goal": "Un script synth.py à la racine qui respecte la signature et le format de sortie décrits.",
+    "constraints": [
+      "Un seul fichier: synth.py",
+      "Pas d'autres fichiers ajoutes",
+      "Implémentation compatible python3, sans dépendances externes"
+    ],
+    "exclusions": [
+      "Aucun test, README ou module additionnel"
+    ],
+    "files_likely": [
+      "synth.py"
+    ]
+  }
+}

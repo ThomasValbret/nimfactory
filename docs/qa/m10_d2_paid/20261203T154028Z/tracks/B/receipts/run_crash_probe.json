@@ -1,0 +1,7 @@
+{
+  "run_exit_code": 139,
+  "sigsegv_or_nil": true,
+  "stderr_tail": "SIGSEGV: Illegal storage access. (Attempt to read from nil?)\ntimeout: the monitored command dumped core\n",
+  "stdout_empty": true,
+  "stdout_len": 0
+}
