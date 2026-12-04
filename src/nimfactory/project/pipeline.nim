@@ -338,6 +338,21 @@ proc validatePlanNode*(node: JsonNode): tuple[ok: bool; err: string] =
     return (false, "empty_plan: mandate_sketch object required (no fabricated mandate)")
   if mandate{"goal"}.getStr.len == 0:
     return (false, "empty_plan: mandate_sketch.goal required")
+  let questions = node{"optional_questions"}
+  if questions != nil:
+    if questions.kind != JArray or questions.len > 8:
+      return (false, "optional_questions must contain at most eight entries")
+    var seenQuestions: seq[string] = @[]
+    for q in questions:
+      if q.kind != JObject: return (false, "optional question must be object")
+      let id = q{"id"}.getStr
+      if id.len == 0 or id.len > 80 or id != id.strip() or id in seenQuestions:
+        return (false, "invalid or duplicate optional question id")
+      seenQuestions.add(id)
+      for key in ["question", "assumption"]:
+        let value = q{key}
+        if value == nil or value.kind != JString or value.getStr.strip().len == 0 or value.getStr.len > 600:
+          return (false, "optional question requires bounded " & key)
   var ids = initTable[string, JsonNode]()
   var order: seq[string] = @[]
   for i, s in steps.getElems:
@@ -362,6 +377,8 @@ proc validatePlanNode*(node: JsonNode): tuple[ok: bool; err: string] =
           return (false, "unsafe target path: " & v.getStr)
     if s{"execution_mode"}.getStr notin ["", "tooled", "json_patch"]:
       return (false, "unknown execution mode: " & id)
+    let profileError = validateAgentProfile(s{"agent_profile"})
+    if profileError.len > 0: return (false, id & ": " & profileError)
     if s{"task_goal"} != nil and s{"task_goal"}.kind != JString:
       return (false, "task_goal must be string: " & id)
   # Deterministic topological admission. Unknown dependencies and cycles
@@ -1040,6 +1057,7 @@ proc reportBase*(cmd: string; doc: ProjectDoc): JsonNode =
     result["local_delivery"] = doc.localDelivery
     result["delivery_seal"] = doc.localDelivery{"seal"}
   for k, v in deliveryProjection(doc): result[k] = v
+  result["optional_questions"] = optionalFraming(doc)
 
 proc effectiveDeliveryPolicy*(doc: ProjectDoc; reqPolicy = ""): DeliveryPolicy =
   let raw =

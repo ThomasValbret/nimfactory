@@ -310,6 +310,8 @@ proc buildTooledSeedPrompt*(
     if step.taskGoal.len > 0: lines.add("Task goal: " & step.taskGoal)
     if step.groupPath.len > 0: lines.add("Subplan: " & step.groupPath.join(" / "))
 
+  if step.agentProfile != nil and not step.agentProfile{"allow_shell"}.getBool(true):
+    lines.add("Shell agent désactivé pour ce mandat; les contrôles du moteur restent obligatoires.")
   lines.add("## Obligations")
   var namedObl: seq[string] = @[]
   for c in step.criteria:
@@ -463,6 +465,15 @@ proc agentResultToProvider*(ar: AgentResult; binding: ModelBinding; route: strin
     costNote: "tooled coder; cost settled per BrokerPort send"
   )
 
+proc restrictedAgentIterations*(step: ProjectStep; requested: int): int =
+  let ceiling = if requested > 0: min(requested, 16) else: 12
+  let local = step.agentProfile{"max_iterations"}.getInt(ceiling)
+  min(ceiling, max(1, local))
+
+proc restrictedShellCriteria*(step: ProjectStep): seq[string] =
+  if not step.agentProfile{"allow_shell"}.getBool(true): return @[]
+  collectShellCriteria(step.criteria)
+
 proc runTooledCoderStep*(
     req: TooledCoderRequest;
     doc: ProjectDoc;
@@ -485,6 +496,12 @@ proc runTooledCoderStep*(
     result.message = "tooled coder requires injected TooledAgentRunner"
     return
 
+  let profileError = validateAgentProfile(step.agentProfile)
+  if profileError.len > 0:
+    result.status = "invalid_agent_profile"
+    result.message = profileError
+    result.effectStatus = "absent"
+    return
   let scopeFiles = collectScopeFiles(step, mandate)
   var exclusions = collectExclusions(mandate, @[])
   if hasObjectiveContract(doc.objectiveContract):
@@ -603,7 +620,7 @@ proc runTooledCoderStep*(
   var toolRefs: seq[ToolRef] = @[
     toolRef("workSearch"), toolRef("workRead"), toolRef("workEdit")
   ]
-  let shellCriteria = collectShellCriteria(step.criteria)
+  let shellCriteria = restrictedShellCriteria(step)
   if shellCriteria.len > 0:
     toolRefs.add(toolRef("workCommand"))
   if needsCreate:
@@ -620,7 +637,7 @@ proc runTooledCoderStep*(
     mandate: mandateRef(step.mandateKey),
     budgetScope: budgetScope,
     limits: RunLimits(
-      maxSteps: (if req.maxSteps > 0: min(req.maxSteps, 16) else: 12),
+      maxSteps: restrictedAgentIterations(step, req.maxSteps),
       maxTokens: binding.maxTokens,
       timeoutMs: 120_000
     ),
@@ -632,6 +649,13 @@ proc runTooledCoderStep*(
       outputReserveTokens: 1024
     )
   )
+  # Persist actual resolved capabilities, never a model-authored claim.
+  result.candidateIdentity["agent_profile_resolved"] = %*{
+    "role": roleName, "tools": toolRefs.mapIt($it),
+    "max_iterations": spec.limits.maxSteps,
+    "shell_criteria": shellCriteria, "write_scope": scopeFiles,
+    "budget_scope": budgetScope
+  }
   let host = HostServices(
     confirm: proc(creq: ConfirmRequest): ConfirmDecision =
       ConfirmDecision(

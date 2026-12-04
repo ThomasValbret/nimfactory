@@ -57,6 +57,7 @@ type
     targetFiles*: seq[string]    ## explicit task-local write scope, not obligations
     taskGoal*: string            ## task-local goal in addition to mission goal
     executionMode*: string       ## json_patch | tooled, operator override wins
+    agentProfile*: JsonNode      ## optional restrictive native-agent profile
     criteria*: seq[string]       ## acceptance checks attached to the step
     result*: JsonNode
 
@@ -355,6 +356,7 @@ proc stepToJson*(s: ProjectStep): JsonNode =
   if s.targetFiles.len > 0: result["target_files"] = %s.targetFiles
   if s.taskGoal.len > 0: result["task_goal"] = %s.taskGoal
   if s.executionMode.len > 0: result["execution_mode"] = %s.executionMode
+  if s.agentProfile != nil: result["agent_profile"] = s.agentProfile
   if s.assignedRole.len > 0:
     result["assigned_role"] = %s.assignedRole
   if s.assignedTo.len > 0:
@@ -369,6 +371,7 @@ proc stepFromJson*(j: JsonNode): ProjectStep =
   result.assignedTo = j{"assigned_to"}.getStr
   result.taskGoal = j{"task_goal"}.getStr
   result.executionMode = j{"execution_mode"}.getStr
+  result.agentProfile = j{"agent_profile"}
   for n in j{"group_path"}.getElems: result.groupPath.add(n.getStr)
   for n in j{"target_files"}.getElems: result.targetFiles.add(n.getStr)
   result.result = j{"result"}
@@ -634,6 +637,31 @@ proc currentPlan*(d: ProjectDoc): PlanVersion =
   if d.planVersions.len > 0:
     return d.planVersions[^1]
   PlanVersion(version: 0)
+
+proc optionalFraming*(d: ProjectDoc): JsonNode =
+  ## Questions belong to the active plan, never to the blocking typed recipe.
+  let plan = currentPlan(d)
+  result = newJArray()
+  let questions = plan.raw{"optional_questions"}
+  if questions != nil and questions.kind == JArray:
+    return questions.copy()
+  let legacy = plan.raw{"optional_question"}.getStr.strip()
+  if legacy.len > 0:
+    result.add(%*{"id": "legacy", "question": legacy,
+      "assumption": plan.hypothesis})
+
+proc validateAgentProfile*(profile: JsonNode): string =
+  if profile.isNil: return ""
+  if profile.kind != JObject: return "agent_profile must be an object"
+  for k, value in profile:
+    case k
+    of "max_iterations":
+      if value.kind != JInt or value.getInt notin 1..16:
+        return "agent_profile.max_iterations must be 1..16"
+    of "allow_shell":
+      if value.kind != JBool: return "agent_profile.allow_shell must be boolean"
+    else: return "unknown agent_profile field: " & k
+  ""
 
 proc nextPendingStep*(d: ProjectDoc): tuple[found: bool; step: ProjectStep] =
   for s in d.steps:

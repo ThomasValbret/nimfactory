@@ -240,7 +240,7 @@ proc buildReviseReceipt*(
     result["code"] = %($fecPlanVersionConflict)
   if prep.report != nil:
     for key in ["provider", "artifacts", "untested", "usage_by_role", "usage_by_task", "steps",
-                "plan_versions", "refinements", "proof_kept", "proof_dropped", "code",
+                "plan_versions", "refinements", "optional_questions", "proof_kept", "proof_dropped", "code",
                 "reflection_exhausted", "reflection_attempts", "identical_revise_count",
                 "reflection_policy"]:
       if prep.report.hasKey(key):
@@ -270,7 +270,7 @@ proc buildGenericReceipt*(
     result["code"] = %($fecPlanVersionConflict)
   if prep.report != nil:
     for key in ["provider", "artifacts", "untested", "usage_by_role", "usage_by_task", "steps",
-                "plan_versions", "refinements", "interventions", "blocked",
+                "plan_versions", "refinements", "optional_questions", "interventions", "blocked",
                 "proof_kept", "proof_dropped", "paused_after_step", "resume",
                 "provider_calls_this_command", "api_calls_this_command",
                 "diff_origin", "attempt", "controls_requested",

@@ -117,7 +117,34 @@ proc testScopedInstructions() =
   check(body.count("source convention") == 1, "dedup")
   check(loadScopedAgentsMd(root, @["src/api/main.py"], maxBytes = 30).len <= 30, "bounded")
 
+proc testOptionalFramingAndAgentProfile() =
+  let plan = %*{"summary":"feature","mandate_sketch":{"goal":"feature"},
+    "optional_questions":[{"id":"db","question":"SQLite ou PostgreSQL ?","assumption":"SQLite local"},
+      {"id":"ui","question":"CLI ou interface web ?","assumption":"CLI"}],
+    "steps":[{"id":"a","title":"API","depends_on":[],"postconditions":["program_runs"],
+      "execution_mode":"tooled","agent_profile":{"max_iterations":4,"allow_shell":false}}]}
+  check(validatePlanNode(plan).ok, "structured optional framing admitted")
+  let steps = stepsFromPlanNode(plan, "m")
+  var doc = ProjectDoc(currentPlanVersion: 1, planVersions: @[PlanVersion(version: 1, raw: plan)])
+  check(optionalFraming(doc).len == 2, "active questions exposed")
+  check(optionalFraming(docFromJson(docToJson(doc))) == optionalFraming(doc), "framing survives persistence")
+  let step = stepFromJson(stepToJson(steps[0]))
+  check(step.agentProfile == steps[0].agentProfile, "profile survives persistence")
+  check(restrictedAgentIterations(step, 12) == 4, "profile restricts loop")
+  check(restrictedAgentIterations(step, 2) == 2, "profile cannot raise operator ceiling")
+  check(restrictedShellCriteria(step).len == 0, "shell denied in resolved profile")
+  check(step.criteria.len > 0, "engine checks retained")
+  plan["steps"][0]["agent_profile"]["allow_network"] = %true
+  check(not validatePlanNode(plan).ok, "unknown capability refused")
+  plan["steps"][0]["agent_profile"].delete("allow_network")
+  plan["optional_questions"][1]["id"] = %"db"
+  check(not validatePlanNode(plan).ok, "duplicate optional question refused")
+  plan["optional_questions"][1]["id"] = %"ui"
+  plan["optional_questions"][1]["assumption"] = %""
+  check(not validatePlanNode(plan).ok, "missing assumption refused")
+
 when isMainModule:
+  testOptionalFramingAndAgentProfile()
   testFunctionalPlan()
   testScopedInstructions()
   testPlanPromptMandate()

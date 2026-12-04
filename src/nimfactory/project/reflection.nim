@@ -219,8 +219,9 @@ proc computePlanProgressFingerprints*(
   for s in steps:
     let posts = if s.id in rawPosts: rawPosts[s.id] else: s.criteria
     stepParts.add(s.id & "::" & s.title.strip() & "::" & posts.join("|"))
-    if s.taskGoal.len > 0 or s.targetFiles.len > 0 or s.executionMode.len > 0 or s.groupPath.len > 0:
-      stepParts.add($(%*[s.taskGoal, s.targetFiles, s.executionMode, s.groupPath, s.assignedRole]))
+    if s.taskGoal.len > 0 or s.targetFiles.len > 0 or s.executionMode.len > 0 or s.groupPath.len > 0 or s.agentProfile != nil:
+      stepParts.add($(%*[s.taskGoal, s.targetFiles, s.executionMode, s.groupPath, s.assignedRole,
+        (if s.agentProfile.isNil: newJNull() else: s.agentProfile)]))
   if not rawNode.isNil and rawNode.kind == JObject:
     let ms = rawNode{"mandate_sketch"}
     if not ms.isNil and ms.kind == JObject:
@@ -350,6 +351,7 @@ proc applySelectiveProofRetention*(
         }
       elif old.taskGoal != nextSteps[i].taskGoal or old.targetFiles != nextSteps[i].targetFiles or
            old.executionMode != nextSteps[i].executionMode or
+           old.agentProfile != nextSteps[i].agentProfile or
            (old.assignedRole != nextSteps[i].assignedRole and
              (old.targetFiles.len > 0 or nextSteps[i].targetFiles.len > 0)):
         droppedMap[sid] = %*{"id": sid, "reason": "task_mandate_changed",
