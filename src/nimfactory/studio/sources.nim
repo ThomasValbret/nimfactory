@@ -2,6 +2,8 @@
 import std/[os, strutils, json, unicode, algorithm]
 from nimfactory/mission/apply import simpleHash
 import nimfactory/project/tree_id
+import nimfactory/artifacts/sha256
+when defined(posix): import std/posix
 
 proc acceptedRoot(treesRoot: string; step: JsonNode): string =
   ## Recorded identity wins over legacy step directories; confine it to the
@@ -135,6 +137,55 @@ proc ideRoot(snapshot: JsonNode; zone: string): string =
     canonical
   except CatchableError: ""
 
+proc ideRegularFile(path: string): bool =
+  when defined(posix):
+    var info: Stat
+    if lstat(path.cstring, info) != 0: return false
+    S_ISREG(info.st_mode)
+  else:
+    fileExists(path) and not symlinkExists(path)
+
+proc boundedIdeFingerprint(root: string): string =
+  ## Same content manifest as tree_id, but enforce limits before reading.
+  ## Include hidden files in identity even when they are not served.
+  var files: seq[string] = @[]
+  var scanned = 0
+  var bytes = 0'i64
+  proc walk(dir: string; depth: int): bool =
+    if depth > 24: return false
+    for kind, path in walkDir(dir):
+      inc scanned
+      if scanned > IdeMaxScan: return false
+      let rel = relativePath(path, root).replace('\\', '/')
+      if pathSkipped(rel): continue
+      case kind
+      of pcDir:
+        if not walk(path, depth + 1): return false
+      of pcFile:
+        if not ideRegularFile(path): return false
+        bytes += getFileSize(path)
+        if bytes > IdeMaxTreeBytes: return false
+        files.add(rel)
+      else: return false
+    true
+  if not walk(root, 0): return ""
+  files.sort()
+  var manifest = "nimfactory.tree-manifest/0.2\n"
+  for rel in files:
+    let path = root / rel
+    if not ideRegularFile(path) or expandFilename(path) != path: return ""
+    let size = getFileSize(path)
+    if size < 0 or size > IdeMaxTreeBytes: return ""
+    let handle = open(path, fmRead)
+    var data = newString(int(size) + 1)
+    try:
+      let count = handle.readBuffer(addr data[0], data.len)
+      if count != int(size): return ""
+      data.setLen(count)
+    finally: handle.close()
+    manifest.add(rel & "\t" & $data.len & "\t" & sha256Hex(data) & "\n")
+  sha256Hex(manifest)
+
 proc scanIde(root: string; dir: string; files: var seq[string]; scanned: var int;
              bytes: var int64; complete: var bool; depth = 0) =
   if depth > 24:
@@ -150,6 +201,7 @@ proc scanIde(root: string; dir: string; files: var seq[string]; scanned: var int
     case kind
     of pcDir: scanIde(root, path, files, scanned, bytes, complete, depth + 1)
     of pcFile:
+      if not ideRegularFile(path): continue
       bytes += getFileSize(path)
       files.add(rel)
     else: discard # no links, even links within the root
@@ -182,21 +234,14 @@ proc readIdeFile*(snapshot: JsonNode; zone, rel, expectedHash: string): JsonNode
   if root.len == 0: return nil
   let path = root / rel
   try:
-    if not fileExists(path) or expandFilename(path) != path or getFileSize(path) > IdeMaxFileBytes:
+    if not ideRegularFile(path) or expandFilename(path) != path or getFileSize(path) > IdeMaxFileBytes:
       return nil
     let claimed = snapshot{"workspace","candidate_hash"}.getStr
     if zone == "candidate":
       if expectedHash.len != 64 or claimed != expectedHash: return nil
       # Bound the integrity check. Do not silently downgrade to an editable
       # unverified candidate when the tree is too large for this interface.
-      var count = 0
-      var bytes = 0'i64
-      for p in walkDirRec(root):
-        if pathSkipped(relativePath(p, root)): continue
-        inc count
-        bytes += getFileSize(p)
-        if count > IdeMaxScan or bytes > IdeMaxTreeBytes: return nil
-      if treeFingerprint(root) != claimed: return nil
+      if boundedIdeFingerprint(root) != claimed: return nil
     let handle = open(path, fmRead)
     defer: handle.close()
     var body = newString(IdeMaxFileBytes + 1)
@@ -204,7 +249,7 @@ proc readIdeFile*(snapshot: JsonNode; zone, rel, expectedHash: string): JsonNode
     if size > IdeMaxFileBytes: return nil
     body.setLen(size)
     if '\0' in body or validateUtf8(body) >= 0: return nil
-    if zone == "candidate" and treeFingerprint(root) != claimed: return nil
+    if zone == "candidate" and boundedIdeFingerprint(root) != claimed: return nil
     return %*{"project_id": snapshot{"project_id"}.getStr,
       "zone": zone, "path": rel, "text": body,
       "tree_hash": (if zone == "candidate": claimed else: ""),

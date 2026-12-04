@@ -77,6 +77,7 @@ proc setRequestHeader(req: HttpRead; key, value: cstring) {.importjs: "#.setRequ
 proc uriPart(text: cstring): cstring {.importjs: "encodeURIComponent(#)".}
 proc actionTarget(node: Node): Element {.importjs: "#.closest?.('[data-action]')".}
 proc activeId(): cstring {.importjs: "(document.activeElement?.id || '')".}
+proc wireIdeEditor() {.importjs: """(() => {const e=document.getElementById("ide-content"),g=document.querySelector(".ide-gutter");if(!e||!g)return;const sync=()=>{g.textContent=Array.from({length:Math.min(5000,e.value.split("\n").length)},(_,i)=>i+1).join("\n")+"\n";g.scrollTop=e.scrollTop;};e.addEventListener("scroll",sync);e.addEventListener("input",sync);e.addEventListener("keydown",ev=>{if(ev.key==="Tab"&&!e.readOnly){ev.preventDefault();e.setRangeText("  ",e.selectionStart,e.selectionEnd,"end");sync();}});})()""".}
 proc fieldValue(id: cstring): cstring {.importjs: "(document.getElementById(#)?.value || '')".}
 proc mintCommandId(prefix: cstring): cstring {.importjs: "(# + '-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10))".}
 proc sessionGet(key: cstring): cstring {.importjs: "(window.sessionStorage && window.sessionStorage.getItem(#)) || ''".}
@@ -961,6 +962,7 @@ proc render() =
         "<div class='workbench'>" & graph() & inspector(step) & "</div>" &
         parcoursPanel()
   put("app", mainHtml)
+  if view == ide: wireIdeEditor()
   skipDraftCapture = false
 
 proc loadIdeFiles(force = false) =
@@ -1161,6 +1163,9 @@ proc pollCommandReceipt() =
     if req.readyState != 4: return
     if activeCommandId != cid or activeCommandProjectId != pid: return
     if req.status == 404:
+      if ideSaving:
+        ideSaving = false
+        ideState = "Reçu indisponible · brouillon conservé"
       activeCommandId = ""
       activeCommandProjectId = ""
       persistActiveCommand()

@@ -950,3 +950,6 @@ h3 {
 .ide-diff { background:#26392d; color:#e3e9d8; overflow:auto; border-radius:5px; padding:6px 0; }
 .ide-status { display:flex; flex-wrap:wrap; justify-content:space-between; gap:8px; padding:8px 14px; background:#dce7cf; color:#294b36; font:11px var(--mono); border-top:1px solid #c5cfc0; }
 @media(max-width:750px) { .ide-layout { grid-template-columns:1fr; } .ide-explorer { border-right:0; border-bottom:1px solid var(--border); } .ide-files { max-height:190px; } .ide-title { padding:14px; } }
+
+.ide-codewrap textarea { white-space:pre; }
+.ide-gutter { scrollbar-width:none; }
