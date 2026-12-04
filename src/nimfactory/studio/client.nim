@@ -3,6 +3,7 @@
 ## Command envelopes use the same codec as the service (nimfactory.command-envelope/0.2).
 
 import std/[dom, json, strutils, sequtils]
+import ./ide_lex
 
 const
   StudioSchema* = "nimfactory.studio/v1"
@@ -62,6 +63,12 @@ var
   ideGen = 0
   ideListKey = ""
   ideSaving = false
+  ideTabs: seq[string] = @[]
+  ideSearchQuery = ""
+  ideSearchModel = newJObject()
+  ideSearchGen = 0
+  ideSearchState = ""
+  studioTheme = "moss"
 
 type HttpRead {.importc.} = ref object
   status*: int
@@ -77,7 +84,10 @@ proc setRequestHeader(req: HttpRead; key, value: cstring) {.importjs: "#.setRequ
 proc uriPart(text: cstring): cstring {.importjs: "encodeURIComponent(#)".}
 proc actionTarget(node: Node): Element {.importjs: "#.closest?.('[data-action]')".}
 proc activeId(): cstring {.importjs: "(document.activeElement?.id || '')".}
-proc wireIdeEditor() {.importjs: """(() => {const e=document.getElementById("ide-content"),g=document.querySelector(".ide-gutter");if(!e||!g)return;const sync=()=>{g.textContent=Array.from({length:Math.min(5000,e.value.split("\n").length)},(_,i)=>i+1).join("\n")+"\n";g.scrollTop=e.scrollTop;};e.addEventListener("scroll",sync);e.addEventListener("input",sync);e.addEventListener("keydown",ev=>{if(ev.key==="Tab"&&!e.readOnly){ev.preventDefault();e.setRangeText("  ",e.selectionStart,e.selectionEnd,"end");sync();}});})()""".}
+proc wireIdeEditor(update: proc()) {.importjs: """((update) => {const e=document.getElementById("ide-content"),g=document.querySelector(".ide-gutter"),h=document.getElementById("ide-highlight");if(!e||!g||!h)return;const scroll=()=>{g.scrollTop=e.scrollTop;h.scrollTop=e.scrollTop;h.scrollLeft=e.scrollLeft;};const sync=()=>{g.textContent=Array.from({length:Math.min(5000,e.value.split("\n").length)},(_,i)=>i+1).join("\n")+"\n";update();scroll();};e.addEventListener("scroll",scroll);e.addEventListener("input",sync);e.addEventListener("keydown",ev=>{if(ev.key==="Tab"&&!e.readOnly&&!ev.shiftKey){ev.preventDefault();e.setRangeText("  ",e.selectionStart,e.selectionEnd,"end");sync();}if((ev.ctrlKey||ev.metaKey)&&ev.key.toLowerCase()==="s"){ev.preventDefault();document.querySelector("[data-action='ide_save']")?.click();}});scroll();})(#)""".}
+proc applyTheme(theme: cstring) {.importjs: """((t)=>{document.documentElement.dataset.theme=t;const s=document.getElementById("theme-picker");if(s)s.value=t;try{localStorage.setItem("nf.studio.theme",t)}catch(_){}})(#)""".}
+proc storedTheme(): cstring {.importjs: """(()=>{try{return localStorage.getItem("nf.studio.theme")||"moss"}catch(_){return "moss"}})()""".}
+proc jumpToLine(line: int) {.importjs: """((n)=>{const e=document.getElementById("ide-content");if(!e)return;let p=0;for(let i=1;i<n;i++){const j=e.value.indexOf("\n",p);if(j<0)break;p=j+1;}e.focus();e.setSelectionRange(p,p);e.scrollTop=Math.max(0,(n-3)*parseFloat(getComputedStyle(e).lineHeight));e.dispatchEvent(new Event("scroll"));})(#)""".}
 proc fieldValue(id: cstring): cstring {.importjs: "(document.getElementById(#)?.value || '')".}
 proc mintCommandId(prefix: cstring): cstring {.importjs: "(# + '-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10))".}
 proc sessionGet(key: cstring): cstring {.importjs: "(window.sessionStorage && window.sessionStorage.getItem(#)) || ''".}
@@ -115,10 +125,10 @@ proc setConnection(online: bool; text: string) =
   if sig != nil:
     sig.className = if online: "signal on" else: "signal off"
   let conn = document.getElementById("connection")
-  if conn != nil: conn.innerHTML = cstring(text)
+  if conn != nil: conn.textContent = cstring(text)
 
 proc html(s: string): string =
-  s.multiReplace([("&", "&amp;"), ("<", "&lt;"), (">", "&gt;"), ("\"", "&quot;")])
+  escapeCode(s)
 
 proc put(id, content: string) =
   let el = document.getElementById(id)
@@ -128,7 +138,8 @@ proc button(action, label, cls: string; active = false; disabled = false;
             extraAttrs = ""): string =
   let a = if active: " active" else: ""
   let d = if disabled: " disabled" else: ""
-  let ex = if extraAttrs.len > 0: " " & extraAttrs else: ""
+  let ex = (if extraAttrs.len > 0: " " & extraAttrs else: "") &
+    " aria-pressed=\"" & (if active: "true" else: "false") & "\""
   "<button type='button' class='" & cls & a & "' data-action='" & action & "'" & ex & d & ">" &
     html(label) & "</button>"
 
@@ -210,6 +221,8 @@ proc captureDraft() =
     ideText = $fieldValue("ide-content")
   if document.getElementById("ide-filter") != nil:
     ideFilter = $fieldValue("ide-filter")
+  if document.getElementById("ide-search") != nil:
+    ideSearchQuery = $fieldValue("ide-search")
   if document.getElementById("ask-objective") != nil:
     objectiveDraft = $fieldValue("ask-objective")
   if document.getElementById("revise-input") != nil:
@@ -251,6 +264,11 @@ proc resetIde() =
   ideState = "idle"
   ideListKey = ""
   ideSaving = false
+  ideTabs = @[]
+  inc ideSearchGen
+  ideSearchQuery = ""
+  ideSearchModel = newJObject()
+  ideSearchState = ""
   skipDraftCapture = true
 
 proc resetProjectContext(pid: string) =
@@ -739,17 +757,31 @@ proc ideWorkbench(step: JsonNode): string =
   if ideFilesModel{"truncated"}.getBool:
     files.add("<p class='ide-empty'>Liste limitée. Certains fichiers ne sont pas affichés.</p>")
   let badge = if stale: "VERSION OBSOLÈTE" elif ideDirty(): "MODIFIÉ" elif editable: "CANDIDAT · ÉDITABLE" else: "LECTURE SEULE"
+  var tabHtml = "<div class='ide-open-tabs' role='group' aria-label='Fichiers ouverts'>"
+  for opened in ideTabs:
+    tabHtml.add("<div class='ide-open-tab'>" & button("ide_open", opened.split('/')[^1], "ide-tab",
+      active = opened == path, disabled = ideSaving, extraAttrs = "data-path='" & html(opened) & "' title='" & html(opened) & "'") &
+      button("ide_close", "×", "ide-tab-close", disabled = ideSaving, extraAttrs = "data-path='" & html(opened) & "' aria-label='Fermer " & html(opened) & "'") & "</div>")
+  tabHtml.add("</div>")
   var editorHtml = "<div class='ide-empty-main'><strong>Ouvrir un fichier</strong><p>Choisissez une source ou un candidat dans l'explorateur.</p></div>"
   if path.len > 0:
     var numbers = ""
     for i in 1..min(5000, ideText.count('\n') + 1):
       numbers.add($i & "\n")
     editorHtml = "<div class='ide-codewrap'><pre class='ide-gutter' aria-hidden='true'>" & numbers &
-      "</pre><textarea id='ide-content' spellcheck='false' wrap='off' aria-label='Éditeur de code' " &
-      (if editable: "" else: "readonly ") & ">" & html(ideText) & "</textarea></div>"
+      "</pre><div class='ide-text-stack'><pre id='ide-highlight' aria-hidden='true'>" & highlightCode(ideText, path) & "\n</pre>" &
+      "<textarea id='ide-content' spellcheck='false' wrap='off' aria-label='Éditeur de code' " &
+      (if editable: "" else: "readonly ") & ">" & html(ideText) & "</textarea></div></div>"
   var bottom = ""
   if idePanel == "diff":
     bottom = "<p class='ide-small'>Diff enregistré · " & html(step{"id"}.getStr) & "</p>" & ideDiff(stepDiff(step))
+  elif idePanel == "search":
+    bottom = "<div class='ide-searchbar'><input id='ide-search' placeholder='Rechercher dans les fichiers' value='" & html(ideSearchQuery) & "'>" &
+      button("ide_search", "Rechercher", "secondary", disabled = ideSaving) & "</div><p class='ide-small'>" & html(ideSearchState) & "</p>"
+    for hit in ideSearchModel{"matches"}.getElems:
+      bottom.add(button("ide_hit", hit{"path"}.getStr & ":" & $hit{"line"}.getInt & " · " & hit{"text"}.getStr, "ide-hit",
+        extraAttrs = "data-path='" & html(hit{"path"}.getStr) & "' data-line='" & $hit{"line"}.getInt & "'"))
+    if ideSearchModel{"truncated"}.getBool: bottom.add("<p class='ide-small'>Recherche partielle : limite atteinte.</p>")
   elif idePanel == "journal":
     for e in model{"events"}.getElems:
       bottom.add("<div class='ide-event'><code>" & html(e{"kind"}.getStr) &
@@ -763,8 +795,8 @@ proc ideWorkbench(step: JsonNode): string =
           "</strong><span>" & html(check{"diagnostic"}.getStr) & "</span></div>")
     if bottom.len == 0: bottom = "<p>Aucun diagnostic de contrôle enregistré.</p>"
   var panelTabs = ""
-  for item in ["diagnostics", "diff", "journal"]:
-    panelTabs.add(button("ide_panel", item, "tab", active = idePanel == item,
+  for item in ["diagnostics", "diff", "journal", "search"]:
+    panelTabs.add(button("ide_panel", (if item == "search": "Recherche" else: item), "tab", active = idePanel == item,
       extraAttrs = "data-panel='" & item & "'"))
   "<section class='ide-shell'><header class='ide-title'><div><span class='kicker'>NIMFACTORY / STUDIO</span><h2>Atelier de code</h2></div>" &
     "<div class='ide-title-meta'><code>" & html(currentProjectId()) & "</code><span>PLAN v" &
@@ -776,7 +808,7 @@ proc ideWorkbench(step: JsonNode): string =
     button("ide_filter", "Filtrer", "ghost") & "</div>" &
     "<div class='ide-files'>" & files & "</div>" &
     button("ide_reload", "Actualiser", "ghost", disabled = ideSaving) & "</aside>" &
-    "<div class='ide-main'><div class='ide-filebar'><code>" & html(if path.len > 0: path else: "Aucun fichier") & "</code>" &
+    "<div class='ide-main'>" & tabHtml & "<div class='ide-filebar'><code>" & html(if path.len > 0: path else: "Aucun fichier") & "</code>" &
     "<span>" & html(badge) & "</span></div>" & editorHtml &
     "<div class='ide-actions'><span>" & html(ideState) & "</span>" &
     button("ide_discard", "Abandonner le brouillon", "ghost", disabled = ideSaving or path.len == 0) &
@@ -917,7 +949,7 @@ proc renderProjectsRail() =
 proc render() =
   captureDraft()
   # The polling loop must not replace the textarea while the operator types.
-  if view == ide and not busy and $activeId() in ["ide-content", "ide-filter"] and not skipDraftCapture: return
+  if view == ide and not busy and $activeId() in ["ide-content", "ide-filter", "ide-search"] and not skipDraftCapture: return
   let step = selected()
   let pid = currentProjectId()
   renderProjectsRail()
@@ -962,7 +994,10 @@ proc render() =
         "<div class='workbench'>" & graph() & inspector(step) & "</div>" &
         parcoursPanel()
   put("app", mainHtml)
-  if view == ide: wireIdeEditor()
+  if view == ide:
+    wireIdeEditor(proc() =
+      ideText = $fieldValue("ide-content")
+      put("ide-highlight", highlightCode(ideText, ideFile{"path"}.getStr) & "\n"))
   skipDraftCapture = false
 
 proc loadIdeFiles(force = false) =
@@ -989,7 +1024,7 @@ proc loadIdeFiles(force = false) =
   req.open("GET", cstring("/api/ide/files?project_id=" & $uriPart(cstring(pid)) & "&zone=" & zone))
   req.send()
 
-proc openIdeFile(path: string) =
+proc openIdeFile(path: string; line = 0) =
   captureDraft()
   if ideSaving or ideDirty():
     note = "Enregistrez ou abandonnez le brouillon avant de changer de fichier."
@@ -1007,14 +1042,43 @@ proc openIdeFile(path: string) =
     if req.status == 200:
       ideFile = parseJson($req.responseText)
       ideText = ideFile{"text"}.getStr
+      if path notin ideTabs:
+        if ideTabs.len >= 16: ideTabs.delete(0)
+        ideTabs.add(path)
       skipDraftCapture = true
       ideState = "Fichier chargé"
     else:
       ideState = "Fichier inaccessible, binaire ou arbre obsolète"
     render()
+    if line > 0 and req.status == 200 and view == ide: jumpToLine(line)
   req.onreadystatechange = finish
   req.open("GET", cstring("/api/ide/file?project_id=" & $uriPart(cstring(pid)) & "&zone=" & zone &
     "&path=" & $uriPart(cstring(path)) & "&tree=" & $uriPart(cstring(hash))))
+  req.send()
+
+proc searchIde() =
+  captureDraft()
+  let query = ideSearchQuery.strip()
+  if query.len == 0: return
+  let pid = currentProjectId()
+  let zone = ideZone
+  let hash = ideFilesModel{"tree_hash"}.getStr
+  inc ideSearchGen
+  let gen = ideSearchGen
+  ideSearchState = "Recherche…"
+  ideSearchModel = newJObject()
+  render()
+  let req = newGet()
+  proc finish() =
+    if req.readyState != 4 or gen != ideSearchGen or currentProjectId() != pid or ideZone != zone: return
+    if req.status == 200:
+      ideSearchModel = parseJson($req.responseText)
+      ideSearchState = $ideSearchModel{"matches"}.getElems.len & " résultats"
+    else: ideSearchState = "Recherche refusée ou arbre obsolète"
+    render()
+  req.onreadystatechange = finish
+  req.open("GET", cstring("/api/ide/search?project_id=" & $uriPart(cstring(pid)) & "&zone=" & zone &
+    "&q=" & $uriPart(cstring(query)) & "&tree=" & $uriPart(cstring(hash))))
   req.send()
 
 proc finishIdeSave(body: JsonNode) =
@@ -1295,6 +1359,25 @@ proc handleAction(target: Element) =
     captureDraft()
     render()
   of "ide_open": openIdeFile($target.getAttribute("data-path"))
+  of "ide_close":
+    captureDraft()
+    let path = $target.getAttribute("data-path")
+    if ideSaving or (path == ideFile{"path"}.getStr and ideDirty()):
+      note = "Le brouillon doit être enregistré ou abandonné avant fermeture."
+      render()
+      return
+    let idx = ideTabs.find(path)
+    if idx >= 0: ideTabs.delete(idx)
+    if path == ideFile{"path"}.getStr:
+      inc ideGen
+      ideFile = newJObject()
+      ideText = ""
+      skipDraftCapture = true
+    render()
+  of "ide_search": searchIde()
+  of "ide_hit":
+    let line = ($target.getAttribute("data-line")).parseInt
+    openIdeFile($target.getAttribute("data-path"), line)
   of "ide_panel":
     idePanel = $target.getAttribute("data-panel")
     render()
@@ -1304,7 +1387,7 @@ proc handleAction(target: Element) =
     render()
   of "ide_save":
     captureDraft()
-    if busy or activeCommandId.len > 0 or not hasCmd("edit_candidate_file") or ideZone != "candidate" or
+    if busy or activeCommandId.len > 0 or not ideDirty() or not hasCmd("edit_candidate_file") or ideZone != "candidate" or
        ideFile{"path"}.getStr.len == 0 or ideFile{"tree_hash"}.getStr != model{"workspace","candidate_hash"}.getStr or
        ideFile{"plan_version"}.getInt != model{"current_plan_version"}.getInt: return
     editBaseHash = ideFile{"tree_hash"}.getStr
@@ -1524,6 +1607,16 @@ document.addEventListener("click", proc(ev: Event) =
 )
 
 window.addEventListener("load", proc(ev: Event) =
+  studioTheme = $storedTheme()
+  if studioTheme notin ["moss", "forge", "slate", "sand"]: studioTheme = "moss"
+  applyTheme(cstring(studioTheme))
+  let picker = document.getElementById("theme-picker")
+  if picker != nil:
+    picker.addEventListener("change", proc(ev: Event) =
+      let chosen = $fieldValue("theme-picker")
+      if chosen in ["moss", "forge", "slate", "sand"]:
+        studioTheme = chosen
+        applyTheme(cstring(chosen)))
   restoreActiveCommand()
   refresh()
   if activeCommandId.len > 0:

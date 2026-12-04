@@ -1,0 +1,5 @@
+# M12 P1.2b — Palettes et navigation IDE
+
+Base bd98c5e69253ee7a3ba3ca7cd553b82cf362843c (#53 fusionnée). Quatre palettes globales (Mousse historique, Forge orange/noir, Ardoise bleu, Sable cuivre), choix persistant localement; tokens communs pour shell, atelier, futur compositeur. Onglets de navigation (16 max par arbre), ouverture à nouveau via route vérifiée, brouillon actif protégé; coloration lexicale Nim sans dépendance, overlay et raccourci Ctrl/Cmd+S. Recherche littérale de contenu côté serveur, limitée à 2 Mio et 100 résultats, ouverture sur ligne, même racine et identité candidate. Échappement des attributs HTML (apostrophes) et connexion rendue en texte. Tests de recherche, échappement, thèmes et raccordement. Aucun nouvel appel LLM ni dépendance. CI inchangée.
+
+Limites : un seul brouillon éditable simultané, onglets non persistés, pas de parser syntaxique complet, LSP ou terminal arbitraire; recherche partielle explicitement signalée. Pas de compilation ni contrôle visuel indépendant local. Qualification navigateur à compléter. Prochain lot compositeur graphique sur les mêmes tokens après fusion.
