@@ -108,6 +108,9 @@ proc collectScopeFiles*(step: ProjectStep; mandate: JsonNode): seq[string] =
     if n.len == 0 or n in seen: return
     if n.startsWith("/") or n.contains(".."): return
     seen.add(n)
+  if step.targetFiles.len > 0:
+    for p in step.targetFiles: addPath(p)
+    return seen
   if not mandate.isNil and mandate.kind == JObject:
     let fl = mandate{"files_likely"}
     if not fl.isNil and fl.kind == JArray:
@@ -337,7 +340,9 @@ proc buildTooledSeedPrompt*(
       for it in ef:
         let p = it.getStr.strip()
         if p.len > 0 and p notin requiredPaths: requiredPaths.add(p)
-  discard scopeFiles  ## allowlist only; not dumped into the seed
+  if step.targetFiles.len > 0:
+    lines.add("Périmètre explicite autorisé (pas une obligation de création):")
+    for f in scopeFiles: lines.add("- " & f)
   if requiredPaths.len > 0:
     lines.add("Fichiers explicitement requis (résultat attendu):")
     for f in requiredPaths: lines.add("- " & f)
@@ -485,6 +490,13 @@ proc runTooledCoderStep*(
   if hasObjectiveContract(doc.objectiveContract):
     for p in doc.objectiveContract.excludedPaths:
       if p notin exclusions: exclusions.add(p)
+
+  if step.targetFiles.len > 0:
+    if scopeFiles.len != step.targetFiles.len or scopeFiles.anyIt(not pathInScope(it, scopeFiles, exclusions)):
+      result.status = "invalid_task_scope"
+      result.message = "explicit task scope contains excluded or invalid paths"
+      result.effectStatus = "absent"
+      return
 
   var scratchParent = absolutePath(
     if req.worktree.len > 0: req.worktree

@@ -105,7 +105,8 @@ proc usageTableView(node: JsonNode): JsonNode =
 
 proc projectStepView(step: JsonNode): JsonNode =
   result = allowedFields(step, ["id", "title", "status", "depends_on",
-    "mandate_key", "assigned_role", "assigned_to", "criteria"])
+    "mandate_key", "assigned_role", "assigned_to", "criteria",
+    "group_path", "target_files", "task_goal", "execution_mode"])
   let detail = step{"result"}
   result["provider"] = allowedFields(detail{"provider_attempt"},
     ["status", "route", "model", "message"])

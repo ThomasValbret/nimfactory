@@ -600,10 +600,11 @@ proc graph(): string =
       if kind.len > 0: kind & " · " & depText
       else: depText & " · " & target & " · " & proof
     let title = step{"title"}.getStr(step{"mandate_goal"}.getStr)
+    let group = step{"group_path"}.getElems.mapIt(it.getStr).join(" / ")
     rows.add("<button type='button' class='" & cls & "' data-action='select' data-step='" & html(id) & "'>" &
       "<span class='row'><b>" & html(id) & "</b><span class='" & stateClass & "'>" & html(verdictLabel(state)) & "</span></span>" &
       "<span class='title'>" & html(title) & "</span>" &
-      "<span class='meta'>" & html(metaExtra) & "</span></button>")
+      "<span class='meta'>" & html((if group.len > 0: group & " · " else: "") & metaExtra) & "</span></button>")
   let headLabel =
     if safeElems(model{"recipe_nodes"}).len > 0:
       "RECETTE TYPÉE v" & $model{"typed_recipe","version"}.getInt(model{"qualified_execution","recipe_version"}.getInt)
@@ -654,6 +655,10 @@ proc inspector(step: JsonNode): string =
     detailLine("état", verdictLabel(step{"status"}.getStr)) &
     detailLine("kind", step{"kind"}.getStr) &
     detailLine("mandat", mandateGoal) &
+    detailLine("sous-plan", step{"group_path"}.getElems.mapIt(it.getStr).join(" / ")) &
+    detailLine("objectif local", step{"task_goal"}.getStr) &
+    detailLine("mode", step{"execution_mode"}.getStr) &
+    detailLine("périmètre", step{"target_files"}.getElems.mapIt(it.getStr).join(", ")) &
     detailLine("coût µUSD", step{"cost_microusd"}.getStr("0")) &
     detailLine("stop", step{"stop_reason"}.getStr) &
     detailLine("cible", step{"change","target_file"}.getStr) &

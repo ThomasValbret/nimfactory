@@ -475,7 +475,18 @@ proc buildStepTaskIntent*(
             required: false
           ))
   var outs: seq[ExpectedOutput] = @[]
-  for p in extractMandatePaths(mandate):
+  var outputPaths = extractMandatePaths(mandate)
+  if step.targetFiles.len > 0:
+    outputPaths = @[]
+    for n in mandate{"expected_files"}.getElems:
+      let p = n.getStr
+      if p in step.targetFiles and p notin outputPaths: outputPaths.add(p)
+    for c in step.criteria:
+      for prefix in ["file_exists:", "file_created:", "file:"]:
+        if c.startsWith(prefix):
+          let p = c[prefix.len .. ^1]
+          if p in step.targetFiles and p notin outputPaths: outputPaths.add(p)
+  for p in outputPaths:
     outs.add(ExpectedOutput(
       path: p,
       channel: "workspace",

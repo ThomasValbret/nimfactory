@@ -89,7 +89,9 @@ proc applyPlanDeltaToJson(prop: RevisionProposal; doc: ProjectDoc): JsonNode =
       continue
     seenIds[s.id] = true
     if s.id in modMap:
-      stepsArr.add(stepSpecToPlanJson(modMap[s.id]))
+      var updated = existingStepToPlanJson(s, priorRaw)
+      for k, v in stepSpecToPlanJson(modMap[s.id]): updated[k] = v
+      stepsArr.add(updated)
     else:
       stepsArr.add(existingStepToPlanJson(s, priorRaw))
 

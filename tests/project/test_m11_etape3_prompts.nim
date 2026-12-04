@@ -85,6 +85,13 @@ proc testFunctionalPlan() =
   check(m{"files_likely"} == %*["src/a.py","src/b.py"], "local write scope")
   check(m{"expected_files"} == %*["src/a.py"], "local obligations")
   check(m{"exclusions"} == %*["secret"], "exclusions preserved")
+  check(collectScopeFiles(steps[0], m) == @["src/a.py","src/b.py"], "explicit scope takes precedence")
+  var old = steps
+  old[0].status = ssDone
+  var changed = steps
+  changed[0].taskGoal = "different responsibility"
+  let retained = applySelectiveProofRetention(old, changed, @[])
+  check(changed[0].status != ssDone and retained.dropped.len > 0, "changed mandate invalidates proof")
   let bounded = boundPlanSteps(steps, budget = 1)
   check(bounded.steps[0].id == "a", "native multi-file task not split by JSON budget")
   p["steps"][0]["depends_on"] = %*["b"]
