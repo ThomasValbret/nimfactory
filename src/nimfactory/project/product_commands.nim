@@ -59,7 +59,10 @@ proc withLease*(store: RunStore; projectId, sub: string;
   let ttlMs = defaultStepLeaseTtlMs()
   # Composer and delivery mutations share the run fence, preventing concurrent
   # saves/publication/edits and racing automatic delivery.
-  let key = runActivationKey(projectId)
+  let key = if sub in ["save_workflow_draft", "publish_workflow_draft", "edit_candidate_file",
+                       "inspect_candidate", "preview_candidate", "accept_candidate", "deliver_local", "rollback_local"]:
+              runActivationKey(projectId)
+            else: controlActivationKey(projectId, sub)
   let acq = store.acquire(key, ttlMs, makeLeaseOwner(sub))
   if acq.kind == aqBusy:
     result.ok = false

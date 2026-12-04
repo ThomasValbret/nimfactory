@@ -182,6 +182,25 @@ suite "M11 étape 6 composer / IDE edit":
     check not badHash.ok
     check badHash.verdict == "stale_candidate"
 
+    let foreign = tmp / "foreign"
+    createDir(foreign)
+    writeFile(foreign / "a.txt", "one\n")
+    writeFile(foreign / "b.txt", "two\n")
+    let wrongRoot = executeCommand(storePath, CommandEnvelope(
+      schema: CommandEnvelopeSchema, commandId: "e6e-foreign",
+      kind: EditCandidateFileCommand, projectId: "e6_edit",
+      expectedPlanVersion: 0, hasExpectedPlanVersion: true,
+      payload: %*{"path":"a.txt","content":"bad","base_tree_hash":before,"candidate_tree_ref":foreign}
+    ), req)
+    check not wrongRoot.ok
+    check readFile(foreign / "a.txt") == "one\n"
+    let metadata = executeCommand(storePath, CommandEnvelope(
+      schema: CommandEnvelopeSchema, commandId: "e6e-meta",
+      kind: EditCandidateFileCommand, projectId: "e6_edit",
+      expectedPlanVersion: 0, hasExpectedPlanVersion: true,
+      payload: %*{"path":".git/config","content":"bad","base_tree_hash":before,"candidate_tree_ref":cand}
+    ), req)
+    check not metadata.ok
     let okEdit = executeCommand(storePath, CommandEnvelope(
       schema: CommandEnvelopeSchema, commandId: "e6e-ok",
       kind: EditCandidateFileCommand, projectId: "e6_edit",
@@ -201,6 +220,14 @@ suite "M11 étape 6 composer / IDE edit":
     check revised != cand and readFile(revised / "a.txt") == "changed\n"
     check readFile(revised / "b.txt") == "two\n"
     defer: removeDir(revised)
+    let staleEdit = executeCommand(storePath, CommandEnvelope(
+      schema: CommandEnvelopeSchema, commandId: "e6e-stale",
+      kind: EditCandidateFileCommand, projectId: "e6_edit",
+      expectedPlanVersion: 0, hasExpectedPlanVersion: true,
+      payload: %*{"path":"a.txt","content":"stale","base_tree_hash":before,"candidate_tree_ref":cand}
+    ), req)
+    check not staleEdit.ok
+    check readFile(revised / "a.txt") == "changed\n"
     let view = readProjectView(storePath, "e6_edit")
     check view{"delivery_seal"}.getStr == "user_edited"
     check view{"blocked_reason"}.getStr.len > 0

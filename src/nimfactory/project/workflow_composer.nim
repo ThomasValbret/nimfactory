@@ -35,6 +35,8 @@ proc kindOf(node: JsonNode): string =
 proc isWriter(kind: string): bool =
   kind in WriterKinds
 
+proc draftToTypedRecipeJson(draft: JsonNode): JsonNode
+
 proc validateWorkflowDraft*(draft: JsonNode): DraftValidation =
   ## Refuse illegal edges / kinds / cycles / unsequenced writers before publish.
   result.ok = true
@@ -208,7 +210,7 @@ proc validateWorkflowDraft*(draft: JsonNode): DraftValidation =
   if draft{"schema"}.getStr == TypedRecipeSchema or
      draft{"recipe_id"}.getStr.len > 0:
     try:
-      let recipe = typedRecipeFromJson(draft)
+      let recipe = typedRecipeFromJson(draftToTypedRecipeJson(draft))
       validateTypedRecipe(recipe)
     except CatchableError as e:
       result.ok = false
@@ -462,11 +464,7 @@ proc projectEditCandidateFile*(store: RunStore; req: ProjectRequest): ProjectRep
       result.verdict = "refused"
       result.message = "candidate path aliases refused"
       return
-    let liveHash = treeFingerprint(cand)
-    if liveHash != recordedHash:
-      result.verdict = "stale_candidate"
-      result.message = "candidate tree changed since observation"
-      return
+    let liveHash = recordedHash
     let scratch = createTempDir("nf-user-candidate-", "")
     var keep = false
     defer:

@@ -502,7 +502,8 @@ proc newProjectPanel(): string =
         "<p>" & html(preview{"summary"}.getStr) & "</p></div>")
   ## M11 §6.1 — first composer: paste/edit draft JSON, validate via engine, publish.
   let storedDraft = model{"workflow_draft"}
-  if draftRevision < 0 and model{"project_id"}.getStr == currentProjectId():
+  if draftRevision < 0 and model{"project_id"}.getStr.len > 0 and
+     model{"project_id"}.getStr == currentProjectId():
     draftRevision = storedDraft{"draft_revision"}.getInt
     draftPlanVersion = model{"current_plan_version"}.getInt
     draftHash = storedDraft{"draft_hash"}.getStr
@@ -990,7 +991,8 @@ proc pollCommandReceipt() =
 
 proc postCommand(kind: string; extra: JsonNode = nil; targetPid: string = "";
                  thenAskPlan = false) =
-  if busy or activeCommandId.len > 0: return
+  if busy: return
+  if activeCommandId.len > 0 and kind notin ["pause", "abort", "confirm_response", "approve_step", "reject_step"]: return
   captureDraft()
   let pid = if targetPid.len > 0: targetPid else: currentProjectId()
   if kind != "create_project" and model{"project_id"}.getStr != pid: return
@@ -1036,10 +1038,6 @@ proc postCommand(kind: string; extra: JsonNode = nil; targetPid: string = "";
       return
     busy = false
     lastReceipt = parsed
-    if req.status >= 400:
-      note = parsed{"message"}.getStr("Erreur HTTP " & $req.status)
-      refresh()
-      return
     if kind == "save_workflow_draft" and parsed{"workflow_draft"} != nil:
       if parsed{"verdict"}.getStr in ["draft_saved", "draft_invalid"]:
         workflowDraftText = $parsed{"workflow_draft"}
@@ -1047,6 +1045,10 @@ proc postCommand(kind: string; extra: JsonNode = nil; targetPid: string = "";
         draftHash = parsed{"workflow_draft","draft_hash"}.getStr
         draftPlanVersion = parsed{"workflow_draft","base_plan_version"}.getInt
         skipDraftCapture = true
+    if req.status >= 400:
+      note = parsed{"message"}.getStr("Erreur HTTP " & $req.status)
+      refresh()
+      return
     if kind == "edit_candidate_file" and parsed{"ok"}.getBool:
       editPathDraft = ""
       editContentDraft = ""
@@ -1102,6 +1104,7 @@ proc handleAction(target: Element) =
   of "abort": postCommand("abort", %*{"reason": "Opérateur Studio"})
   of "publish_revision": postCommand("publish_revision")
   of "reload_workflow_draft":
+    if busy or activeCommandId.len > 0: return
     workflowDraftText = ""
     draftRevision = -1
     draftHash = ""
