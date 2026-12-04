@@ -30,6 +30,7 @@ proc dReport*(cmd: string; doc: ProjectDoc): JsonNode =
     "local_delivery": (if doc.localDelivery.isNil: newJObject() else: doc.localDelivery),
     "catalog_memory": (if doc.catalogMemory.isNil: newJObject() else: doc.catalogMemory)
   }
+  for k, v in deliveryProjection(doc): result[k] = v
 
 proc withLease*(store: RunStore; projectId, sub: string;
                body: proc(doc: var ProjectDoc; key: ActivationKey; lease: Lease): ProjectReport): ProjectReport =

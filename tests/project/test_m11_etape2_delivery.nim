@@ -408,7 +408,28 @@ proc testDestinationFailureAndBaseConflict() =
   let done = maybeMaterializeAfterDone(doc, req)
   check(done{"ok"}.getBool and readFile(cwd / "app.txt") == "changed", "safe retry delivers")
   check(deliveryProjection(doc){"materialized_local"}.getBool, "real receipt")
+  var prep = ProjectReport(ok: true, verdict: "delivered_local", doc: doc,
+    report: reportBase("run", doc))
+  prep.report["proof_tree_ref"] = %cand
+  prep.report["proof_tree_hash"] = %doc.acceptedTreeHash
+  prep.report["delivered_tree"] = %cwd
+  prep.report["delivered_tree_kind"] = %"destination"
+  prep.report["materialization"] = done
+  prep.report["max_workflow_steps"] = %1
+  prep.report["max_agent_iterations"] = %6
+  let receipt = buildGenericReceipt(RunCommand, req, prep, false)
+  for k in ["delivery_status", "candidate_only", "materialized_local",
+            "destination_tree", "destination_hash", "destination_verified",
+            "destination_proof", "delivered_tree_kind", "materialization",
+            "max_workflow_steps", "max_agent_iterations"]:
+    check(receipt.hasKey(k) and receipt[k] == prep.report[k], "public receipt preserves " & k)
+  let replay = reportFromReceipt(receipt)
+  check(replay.report{"current_destination_verified"}.getBool, "fresh historical destination")
+  check(replay.report{"proof_tree_ref"}.getStr == cand, "replay keeps candidate proof")
   writeFile(cwd / "app.txt", "owner edit after delivery")
+  let staleReplay = reportFromReceipt(receipt)
+  check(staleReplay.report{"destination_verified"}.getBool, "historical receipt preserved")
+  check(not staleReplay.report{"current_destination_verified"}.getBool, "replay detects destination drift")
   check(deliveryProjection(doc){"delivery_status"}.getStr == "delivery_stale", "destination drift detected")
 
 when isMainModule:
