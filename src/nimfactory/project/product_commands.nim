@@ -57,7 +57,9 @@ proc withLease*(store: RunStore; projectId, sub: string;
     result.doc = doc
     return
   let ttlMs = defaultStepLeaseTtlMs()
-  let key = controlActivationKey(projectId, sub)
+  # Composer and delivery mutations share the run fence, preventing concurrent
+  # saves/publication/edits and racing automatic delivery.
+  let key = runActivationKey(projectId)
   let acq = store.acquire(key, ttlMs, makeLeaseOwner(sub))
   if acq.kind == aqBusy:
     result.ok = false
@@ -72,6 +74,22 @@ proc withLease*(store: RunStore; projectId, sub: string;
       try: store.release(key, acq.lease, outcome)
       except CatchableError: discard
   try:
+    let fresh = loadProject(store, projectId)
+    if not fresh.ok:
+      result.verdict = "missing"
+      result.message = fresh.err
+      return
+    doc = fresh.doc
+    if doc.aborted:
+      result.verdict = "aborted"
+      result.doc = doc
+      return
+    for s in doc.steps:
+      if store.peekLease(stepActivationKey(projectId, doc.currentPlanVersion, s.id)).active:
+        result.verdict = "already_running"
+        result.message = "active step; mutation refused"
+        result.doc = doc
+        return
     result = body(doc, key, acq.lease)
     if result.ok: outcome = aoSucceeded
     else: outcome = aoFailed
@@ -174,6 +192,8 @@ proc projectAcceptCandidate*(store: RunStore; req: ProjectRequest): ProjectRepor
     storeDeliveryState(doc, accepted)
     doc.acceptedTreeRef = accepted.candidateTreeRef
     doc.acceptedTreeHash = accepted.candidateTreeHash
+    doc.blockedReason = ""
+    doc.lastVerdict = "accepted"
     doc.nextAction = "deliver_local"
     commitProjectDoc(store, doc, key, lease,
       expectedPlanVersion = (if req.expectPlanVersion: req.expectedPlanVersion else: -1),
