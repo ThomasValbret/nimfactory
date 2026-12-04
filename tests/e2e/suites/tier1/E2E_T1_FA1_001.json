@@ -36,7 +36,7 @@
       {"path": "delivered_hash", "exists": true}
     ],
     "stderr_absent": ["SIGSEGV", "Traceback"],
-    "files_exist": ["{workdir}/art/trees/create_hello/hello.py"],
+    "files_exist": ["{accepted_tree_ref}/hello.py"],
     "telemetry_present": true
   }
 }

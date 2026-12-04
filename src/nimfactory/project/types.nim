@@ -109,10 +109,30 @@ type
     typedRecipe*: JsonNode           ## nimfactory.typed-recipe/0.1 when loaded
     qualifiedExecution*: JsonNode    ## last QualifiedExecution projection
     tooledCandidate*: JsonNode       ## M10 Lot B: durable candidate identity for resume/reconcile
+    candidateHistory*: JsonNode      ## durable observations, independent of plan and accepted tip
     localDelivery*: JsonNode         ## M10 Lot D: inspect/preview/accept/deliver seal
     catalogMemory*: JsonNode         ## M10 Lot D: facts / conventions / promotions
     deliveryPolicy*: string          ## M11 §2.3: build_and_verify | deliver_local_on_success
     workflowDraft*: JsonNode         ## M11 §6.1: composer draft (nodes/edges/validation)
+
+proc rememberCandidate*(doc: var ProjectDoc; observation: JsonNode) =
+  if observation.isNil or observation.kind != JObject: return
+  let root = observation{"candidate_root"}.getStr
+  if root.len == 0: return
+  let key = root & ":" & observation{"candidate_tree_hash"}.getStr
+  if doc.candidateHistory.isNil or doc.candidateHistory.kind != JObject:
+    doc.candidateHistory = newJObject()
+  doc.candidateHistory[key] = observation.copy()
+
+proc rememberAcceptedCandidate*(doc: var ProjectDoc) =
+  if doc.acceptedTreeRef.len == 0 or doc.acceptedTreeHash.len == 0: return
+  doc.rememberCandidate(%*{
+    "candidate_root": doc.acceptedTreeRef,
+    "candidate_tree_hash": doc.acceptedTreeHash,
+    "step_id": doc.acceptedStepId,
+    "plan_version": doc.currentPlanVersion,
+    "observation": "historically_accepted"
+  })
 
 proc defaultReflectionPolicy*(): ReflectionPolicy =
   ReflectionPolicy(
@@ -451,6 +471,8 @@ proc docToJson*(d: ProjectDoc): JsonNode =
     result["qualified_execution"] = d.qualifiedExecution
   if not d.tooledCandidate.isNil and d.tooledCandidate.kind == JObject:
     result["tooled_candidate"] = d.tooledCandidate
+  if not d.candidateHistory.isNil and d.candidateHistory.kind == JObject:
+    result["candidate_history"] = d.candidateHistory
   if not d.localDelivery.isNil and d.localDelivery.kind == JObject:
     result["local_delivery"] = d.localDelivery
   if not d.catalogMemory.isNil and d.catalogMemory.kind == JObject:
@@ -570,6 +592,9 @@ proc docFromJson*(j: JsonNode): ProjectDoc =
   let tc = j{"tooled_candidate"}
   if tc != nil and tc.kind == JObject:
     result.tooledCandidate = tc
+  let ch = j{"candidate_history"}
+  if ch != nil and ch.kind == JObject:
+    result.candidateHistory = ch
   let ld = j{"local_delivery"}
   if ld != nil and ld.kind == JObject:
     result.localDelivery = ld

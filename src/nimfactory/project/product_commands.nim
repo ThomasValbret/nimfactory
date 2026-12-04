@@ -93,7 +93,9 @@ proc projectInspectCandidate*(store: RunStore; req: ProjectRequest): ProjectRepo
     let cand =
       if req.candidateTreeRef.len > 0: req.candidateTreeRef
       elif doc.acceptedTreeRef.len > 0: doc.acceptedTreeRef
-      elif doc.localDelivery != nil: doc.localDelivery{"candidate_tree_ref"}.getStr
+      elif doc.localDelivery != nil and doc.localDelivery{"candidate_tree_ref"}.getStr.len > 0:
+        doc.localDelivery{"candidate_tree_ref"}.getStr
+      elif doc.tooledCandidate != nil: doc.tooledCandidate{"candidate_root"}.getStr
       else: ""
     let base = if req.cwd.len > 0: req.cwd else: doc.cwd
     let state = inspectCandidateTree(doc, cand, base)

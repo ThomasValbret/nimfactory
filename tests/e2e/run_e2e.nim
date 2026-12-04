@@ -283,7 +283,16 @@ proc evaluateCliExpectations(
 
   if exp.hasKey("files_exist") and exp["files_exist"].kind == JArray:
     for item in exp["files_exist"].elems:
-      let targetFile = substitutePlaceholders(jsonNodeStrRepr(item), placeholders)
+      var targetFile = substitutePlaceholders(jsonNodeStrRepr(item), placeholders)
+      if "{accepted_tree_ref}" in targetFile:
+        let refPath = lastJsonObj{"accepted_tree_ref"}.getStr
+        let workRoot = placeholders.getOrDefault("workdir", "")
+        if refPath.len == 0 or workRoot.len == 0 or not refPath.isAbsolute or
+           not normalizedPath(refPath).startsWith(normalizedPath(absolutePath(workRoot)) & $DirSep):
+          inc failed
+          failures.add(prefix & "Missing or out-of-workdir accepted_tree_ref")
+          continue
+        targetFile = targetFile.replace("{accepted_tree_ref}", refPath)
       if fileExists(targetFile) or dirExists(targetFile):
         inc passed
       else:

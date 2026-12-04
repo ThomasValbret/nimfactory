@@ -85,7 +85,9 @@ proc runCase(ctx: CaseContext): TestOutcome =
       env = mockSrv.envOverrides(),
     )
     t.check(runB.returncode == 0, "initial hello_empty run failed")
-    let helloFile = artB / "trees" / "create_hello" / "hello.py"
+    let accepted = if runB.lastJson.isSome: jsonStr(runB.lastJson.get(), "accepted_tree_ref") else: ""
+    t.check(accepted.len > 0 and parentDir(accepted) == artB / "trees", "receipt tree missing or outside artifacts")
+    let helloFile = accepted / "hello.py"
     t.check(fileExists(helloFile), "accepted hello.py missing")
     if fileExists(helloFile):
       writeFile(helloFile, "print(\"tampered\")\n")

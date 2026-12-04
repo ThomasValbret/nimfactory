@@ -61,7 +61,9 @@ proc runCase(ctx: CaseContext): TestOutcome =
       t.check(rWrong.status == 404, "wrong hash /api/source expected 404, got " & $rWrong.status)
 
       # Tamper file on disk
-      writeFile(treesDir / "create_hello" / "hello.py", "print(\"tampered\")\n")
+      let accepted = if snap0.steps.len >= 1: jsonStr(snap0.steps[0], "accepted_tree_ref") else: ""
+      t.check(accepted.len > 0 and parentDir(accepted) == treesDir, "accepted tree outside artifacts")
+      writeFile(accepted / "hello.py", "print(\"tampered\")\n")
       let rTamper = sess.getSource("create_hello", accHash)
       t.check(rTamper.status == 404, "tampered file /api/source expected 404, got " & $rTamper.status)
 

@@ -47,8 +47,17 @@ proc runCase(ctx: CaseContext): TestOutcome =
   let afterSnap = snapshotFiles(repo)
   t.check(snapshotsMatch(beforeSnap, afterSnap), "source repo files modified by worktree-isolated run")
   t.check(dirExists(wtParent), "wt_parent directory missing")
-  t.check(dirExists(artDir / "trees" / "add_csv_helpers"), "accepted tree add_csv_helpers missing")
-  t.check(dirExists(artDir / "trees" / "wire_export_csv"), "accepted tree wire_export_csv missing")
+  let status = driver.project("status", store, projectId = some("p_iso"), cwdPath = some(repo), artifactDir = some(artDir))
+  t.check(status.returncode == 0 and status.lastJson.isSome, "status receipts unavailable")
+  let report = if status.lastJson.isSome: status.lastJson.get() else: newJObject()
+  for id in ["add_csv_helpers", "wire_export_csv"]:
+    var found = false
+    for step in report{"steps"}:
+      if jsonStr(step, "id") == id:
+        let root = jsonStr(step, "accepted_tree_ref",
+          jsonStr(step{"result"}, "accepted_tree_ref"))
+        found = root.len > 0 and parentDir(root) == artDir / "trees" and dirExists(root)
+    t.check(found, "accepted tree " & id & " missing from receipt or disk")
 
   trackerToOutcome(ctx, t)
 

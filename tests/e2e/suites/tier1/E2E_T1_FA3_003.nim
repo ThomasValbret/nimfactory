@@ -66,7 +66,9 @@ proc runCase(ctx: CaseContext): TestOutcome =
         if srcRes.jsonData.isSome:
           let sj = srcRes.jsonData.get()
           t.check(jsonStr(sj, "file") == "hello.py", "source file != hello.py: " & $sj)
-          let diskText = readFile(treesDir / "create_hello" / "hello.py")
+          let recorded = jsonStr(st0, "accepted_tree_ref")
+          t.check(recorded.len > 0 and parentDir(recorded) == treesDir, "accepted source must reside under trees")
+          let diskText = readFile(recorded / "hello.py")
           t.check(jsonStr(sj, "text") == diskText, "source text mismatch vs disk")
         else:
           t.check(false, "/api/source returned non-JSON")

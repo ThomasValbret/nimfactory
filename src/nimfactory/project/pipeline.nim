@@ -1,6 +1,6 @@
 ## Project CLI journey: ask → revise → step → status/resume.
 
-import std/[os, json, tables, sequtils, strutils, times, algorithm]
+import std/[os, json, tables, sequtils, strutils, times, algorithm, tempfiles]
 import nimfactory/mission/[provider, apply, context]
 import nimfactory/contracts/[ports, checks, ids, errors, events, planning]
 import nimfactory/budget/budget
@@ -1579,9 +1579,22 @@ proc snapshotAcceptedTree(
   let base =
     if artifactDir.len > 0: artifactDir
     else: worktree / ".." / "project_artifacts"
-  let dest = absolutePath(base / "trees" / stepId)
-  copyTree(worktree, dest)
-  let hash = treeFingerprint(dest)
+  let parent = absolutePath(base / "trees")
+  createDir(parent)
+  let staging = createTempDir("snapshot-", "", parent)
+  defer:
+    if dirExists(staging): removeDir(staging)
+  copyTree(worktree, staging)
+  let hash = treeFingerprint(staging)
+  # A retry of the same step never overwrites an earlier proof tree.
+  let dest = parent / ("tree-" & hash)
+  if dirExists(dest):
+    if treeFingerprint(dest) != hash:
+      raise newFactoryError(fecValidationFailed, "existing proof tree changed: " & dest,
+        phase = "candidate_snapshot")
+  else:
+    moveDir(staging, dest)
+  discard stepId
   (dest, hash, "")
 
 proc engineReadmeStubJson*(stepId, objective: string): string =
@@ -1688,6 +1701,7 @@ proc tryEngineReadmeStub*(
         "verify": verifyToJson(verify),
         "apply": applyToJson(appliedProp.apply)
       }
+  doc.rememberAcceptedCandidate()
   doc.acceptedTreeRef = snap.path
   doc.acceptedTreeHash = snap.hash
   doc.worktree = appliedProp.apply.worktree
@@ -3574,6 +3588,7 @@ mandate_sketch, change_notes; steps avec id/title/depends_on/postconditions).
     let keptProof = retention.kept
     let droppedProof = retention.dropped
 
+    doc.rememberAcceptedCandidate()
     doc.planVersions.add(plan)
     doc.currentPlanVersion = newVersion
     doc.steps = plan.steps
@@ -4141,9 +4156,11 @@ proc projectStep*(store: RunStore; req: ProjectRequest): ProjectReport =
                 "accepted_tree_hash": snap.hash,
                 "provider_calls": 0
               }
+              doc.rememberAcceptedCandidate()
               doc.acceptedTreeRef = snap.path
               doc.acceptedTreeHash = snap.hash
               doc.acceptedStepId = step.id
+              doc.rememberAcceptedCandidate()
             else:
               doc.steps[i].status = ssBlocked
               doc.steps[i].result = %*{
@@ -4414,7 +4431,10 @@ proc projectStep*(store: RunStore; req: ProjectRequest): ProjectReport =
          resumeKind.len > 0:
         discard
       else:
+        doc.rememberCandidate(doc.tooledCandidate)
         doc.tooledCandidate = %*{
+          "project_id": doc.projectId,
+          "pre_effect_only": true,
           "step_id": step.id,
           "attempt_id": acq.lease.attemptId,
           "epoch": acq.lease.epoch,
@@ -4426,6 +4446,16 @@ proc projectStep*(store: RunStore; req: ProjectRequest): ProjectReport =
         commitProjectDoc(store, doc, stepKey, acq.lease, doc.currentPlanVersion,
           eventKind = "project.tooled_candidate_prepared",
           eventPayload = doc.tooledCandidate)
+      let persistCandidate: proc(identity: JsonNode) {.closure.} = proc(identity: JsonNode) =
+        var ident = identity.copy()
+        ident["attempt_id"] = %acq.lease.attemptId
+        ident["epoch"] = %acq.lease.epoch
+        ident["owner"] = %acq.lease.owner
+        ident["pre_effect_only"] = %false
+        doc.tooledCandidate = ident
+        doc.rememberCandidate(ident)
+        commitProjectDoc(store, doc, stepKey, acq.lease, doc.currentPlanVersion,
+          eventKind = "project.tooled_candidate_bound", eventPayload = ident)
       let tooledReq = TooledCoderRequest(
         projectId: doc.projectId,
         cwd: doc.cwd,
@@ -4440,7 +4470,8 @@ proc projectStep*(store: RunStore; req: ProjectRequest): ProjectReport =
         runAgent: req.tooledAgentRun,
         stepId: step.id,
         attemptId: acq.lease.attemptId,
-        priorCandidate: (if resumeKind.len > 0: doc.tooledCandidate else: nil))
+        priorCandidate: (if resumeKind.len > 0: doc.tooledCandidate else: nil),
+        persistPrepared: persistCandidate)
       tooledOutcome = runTooledCoderStep(
         tooledReq, doc, step, mandate, sourceRoot, resumeKind = resumeKind)
       # Always assert invocation even on failure (Lot 2 acceptance).
@@ -4458,6 +4489,7 @@ proc projectStep*(store: RunStore; req: ProjectRequest): ProjectReport =
         ident["epoch"] = %acq.lease.epoch
         ident["owner"] = %acq.lease.owner
         doc.tooledCandidate = ident
+        doc.rememberCandidate(ident)
       discard store.heartbeat(stepKey, acq.lease, tooledTtl)
       tooledApplied = true
       maybePauseAfterProviderForTest()
@@ -4788,9 +4820,11 @@ proc projectStep*(store: RunStore; req: ProjectRequest): ProjectReport =
             let snapTreeId = treeId("tree-sha256-" & snap.hash)
             result.verify.treeId = snapTreeId
             recordVerifyVerdicts(store, doc.projectId, snapTreeId, result.verify.checkResults)
+            doc.rememberAcceptedCandidate()
             doc.acceptedTreeRef = snap.path
             doc.acceptedTreeHash = snap.hash
             doc.acceptedStepId = step.id
+            doc.rememberAcceptedCandidate()
             let diffPath = writeArtifact(
               req.artifactDir, "accepted_diff_" & step.id & ".txt", readable)
             for i, s in doc.steps.mpairs:
@@ -5084,9 +5118,11 @@ proc projectStep*(store: RunStore; req: ProjectRequest): ProjectReport =
       let snapTreeId = treeId("tree-sha256-" & snap.hash)
       result.verify.treeId = snapTreeId
       recordVerifyVerdicts(store, doc.projectId, snapTreeId, result.verify.checkResults)
+      doc.rememberAcceptedCandidate()
       doc.acceptedTreeRef = snap.path
       doc.acceptedTreeHash = snap.hash
       doc.acceptedStepId = step.id
+      doc.rememberAcceptedCandidate()
       let diffPath = writeArtifact(req.artifactDir, "accepted_diff_" & step.id & ".txt", readable)
       for i, s in doc.steps.mpairs:
         if s.id == step.id:
@@ -6143,14 +6179,9 @@ proc projectRun*(store: RunStore; req: ProjectRequest): ProjectReport =
         result.message = "max steps reached with pending work"
         ## M11 §1.3: readable continuation + candidate still referenced.
         result.doc.nextAction = "revise_or_step"
-        if result.doc.acceptedTreeRef.len == 0 and
-           result.doc.tooledCandidate != nil and
-           result.doc.tooledCandidate{"candidate_root"}.getStr("").len > 0:
-          let cr = result.doc.tooledCandidate{"candidate_root"}.getStr
-          if dirExists(cr):
-            result.doc.acceptedTreeRef = cr
-            if result.doc.acceptedTreeHash.len == 0:
-              result.doc.acceptedTreeHash = treeFingerprint(cr)
+        # A recoverable worktree is not an accepted proof. The candidate
+        # registry and tooled_candidate projection retain it independently.
+        result.doc.rememberCandidate(result.doc.tooledCandidate)
       else:
         let freshness = deliveredTreeFreshness(result.doc)
         if not freshness.fresh and freshness.motif.startsWith("proof stale"):
@@ -6343,6 +6374,10 @@ proc projectRun*(store: RunStore; req: ProjectRequest): ProjectReport =
   if matNode != nil:
     result.report["materialization"] = matNode
   let fr = deliveredTreeFreshness(result.doc)
+  if result.doc.tooledCandidate != nil:
+    result.report["tooled_candidate"] = result.doc.tooledCandidate
+  if result.doc.candidateHistory != nil:
+    result.report["candidate_history"] = result.doc.candidateHistory
   result.report["proof_tree_ref"] = %result.doc.acceptedTreeRef
   result.report["proof_tree_hash"] = %fr.proof
   result.report["files_current_hash"] = %fr.live

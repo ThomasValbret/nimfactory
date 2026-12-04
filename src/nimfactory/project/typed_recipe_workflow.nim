@@ -3,6 +3,7 @@
 ## reuse eligibility, AGENTS.md nesting. No adapters / SDK / nimgraph.
 
 import std/[json, os, strutils, tables, algorithm, sequtils, times]
+import ./tree_id
 import ../contracts/[typed_recipe, canonical, errors, planning]
 import ./[types, typed_recipe_compile, plan_context]
 
@@ -157,18 +158,8 @@ proc buildDeterministicPrepPack*(
     if agents.len > 2_000: agents[0 ..< 2_000] & "\n..."
     else: agents
   result.manifestPaths = listManifestPaths(cwd)
-  ## Base fingerprint: sorted rel paths + sizes (deterministic, cheap).
-  var entries: seq[string] = @[]
-  for kind, path in walkDir(cwd):
-    if kind != pcFile: continue
-    let name = path.extractFilename
-    if name.startsWith('.') or name in ["store.sqlite"]: continue
-    try:
-      entries.add(name & ":" & $getFileSize(path))
-    except CatchableError:
-      entries.add(name & ":?")
-  entries.sort()
-  result.baseFingerprint = sha256Hex(canonicalJson(%entries))
+  ## Content manifest, including nested files and same-size edits.
+  result.baseFingerprint = tree_id.treeFingerprint(cwd)
   result.compactRefs = @[
     compactRef("agents_md", "AGENTS.md",
       if result.agentsMdPresent: "present" else: "absent"),

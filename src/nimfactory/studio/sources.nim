@@ -3,6 +3,27 @@ import std/[os, strutils, json, unicode]
 from nimfactory/mission/apply import simpleHash
 import nimfactory/project/tree_id
 
+proc acceptedRoot(treesRoot: string; step: JsonNode): string =
+  ## Recorded identity wins over legacy step directories; confine it to the
+  ## configured project trees directory.
+  let id = step{"id"}.getStr
+  let claimed = step{"accepted_tree_hash"}.getStr
+  let recorded = step{"accepted_tree_ref"}.getStr
+  if treesRoot.len == 0 or id.len == 0 or claimed.len == 0 or
+     id in [".", ".."] or id.find({'/', '\\', ':', '\0'}) >= 0:
+    return ""
+  let root = if recorded.len > 0: normalizedPath(absolutePath(recorded))
+             else: normalizedPath(absolutePath(treesRoot / id))
+  try:
+    let parent = expandFilename(treesRoot)
+    if not dirExists(root) or parentDir(root) != parent or expandFilename(root) != root:
+      return ""
+    if extractFilename(root) != id and extractFilename(root) != "tree-" & claimed:
+      return ""
+    return root
+  except OSError:
+    return ""
+
 proc readAcceptedSource*(treesRoot: string; step: JsonNode): JsonNode =
   if treesRoot.len == 0 or step{"accepted_tree_hash"}.getStr.len == 0:
     return nil
@@ -14,7 +35,9 @@ proc readAcceptedSource*(treesRoot: string; step: JsonNode): JsonNode =
     return nil
   for component in target.split('/'):
     if component in ["", ".", ".."]: return nil
-  let path = treesRoot / id / target
+  let root = acceptedRoot(treesRoot, step)
+  if root.len == 0: return nil
+  let path = root / target
   const limit = 1024 * 1024
   try:
     if not fileExists(path) or expandFilename(path) != path or getFileSize(path) > limit:
@@ -31,8 +54,10 @@ proc readAcceptedSource*(treesRoot: string; step: JsonNode): JsonNode =
       simpleHash(body) == expected or
       simpleHash(target & ":" & body & "\n") == expected
     let matchesAcceptedTree =
-      servedTreeManifest(treesRoot / id){"hash"}.getStr == step{"accepted_tree_hash"}.getStr
-    if not matchesFileHash and not matchesAcceptedTree:
+      servedTreeManifest(root){"hash"}.getStr == step{"accepted_tree_hash"}.getStr
+    if step{"accepted_tree_ref"}.getStr.len > 0 or step{"accepted_tree_hash"}.getStr.len == 64:
+      if not matchesAcceptedTree: return nil
+    elif not matchesFileHash and not matchesAcceptedTree:
       return nil
     return %*{"file":target, "text":body}
   except IOError, OSError:
@@ -47,8 +72,8 @@ proc attachPreviewTreeIdentity*(snapshot: JsonNode; treesRoot: string) =
     let id = step{"id"}.getStr
     let claimed = step{"accepted_tree_hash"}.getStr
     if id.len == 0 or claimed.len == 0: continue
-    let root = treesRoot / id
-    if not dirExists(root): continue
+    let root = acceptedRoot(treesRoot, step)
+    if root.len == 0: continue
     let served = servedTreeManifest(root)
     served["claimed_accepted_hash"] = %claimed
     served["matches_accepted"] = %(served{"hash"}.getStr == claimed)
