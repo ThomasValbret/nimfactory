@@ -9,7 +9,7 @@ Base : 48f41b43a11adcdf3a20b98a17dfc5c4dcf3b698. Mandat : audit M11 du 4 décemb
 
 ## Qualification
 
-Contre-épreuves ajoutées à tests/project/test_m11_etape2_delivery.nim, déjà exécuté par CI : modification hors delta, fichier utilisateur non suivi, rollback première livraison et fichier créé après livraison, suppression concurrente, index utilisateur pré-stagé. Aucune assertion précédente retirée.
+Contre-épreuves ajoutées à tests/project/test_m11_etape2_delivery.nim, déjà exécuté par CI : modification hors delta, fichier utilisateur non suivi, rollback première livraison et fichier créé après livraison, suppression concurrente, index utilisateur pré-stagé, conflit au rollback, branche divergente et échec de commit par hook. Aucune assertion précédente retirée.
 
 Compilation locale indisponible (Nim absent et accès réseau bloqué). CI GitHub requise ; pas de claim PASS avant résultat. Aucun appel fournisseur. Empreinte du binaire à relever lors de la qualification.
 

@@ -275,6 +275,13 @@ proc testManagedDeliveryAndFirstRollback() =
     "only managed path committed: " & changed.output)
   check(delivered.priorDeliveryRef != cwd, "distinct rollback preimage")
   writeFile(cwd / "later.txt", "created after delivery")
+  writeFile(cwd / "app.txt", "owner edit after delivery")
+  var refused = false
+  try: discard rollbackLocalDelivery(delivered, cwd)
+  except CatchableError: refused = true
+  check(refused and readFile(cwd / "app.txt") == "owner edit after delivery",
+    "rollback refuses modified managed path")
+  writeFile(cwd / "app.txt", "candidate")
   let rolled = rollbackLocalDelivery(delivered, cwd)
   check(not fileExists(cwd / "app.txt"), "first delivery creation reverted")
   check(readFile(cwd / "later.txt") == "created after delivery", "new user file survives")
@@ -311,7 +318,57 @@ proc testDeletionAndStagedRefused() =
   check(gitCapture(cwd, ["diff", "--cached", "--name-only"]).output.strip() == "staged.txt",
     "owner staged index unchanged")
 
+
+proc testBranchCollisionAndCommitFailure() =
+  let tmp = createTempDir("nf-m12-git-failure-", "")
+  defer: removeDir(tmp)
+  let cwd = tmp / "work"
+  let cand = tmp / "candidate"
+  createDir(cwd)
+  createDir(cand)
+  check(gitCapture(cwd, ["init"]).exitCode == 0, "init")
+  check(gitCapture(cwd, ["config", "user.email", "test@local"]).exitCode == 0, "email")
+  check(gitCapture(cwd, ["config", "user.name", "test"]).exitCode == 0, "name")
+  check(gitCapture(cwd, ["checkout", "-b", "owner"]).exitCode == 0, "owner branch")
+  writeFile(cwd / "base.txt", "base")
+  writeFile(cand / "base.txt", "base")
+  writeFile(cand / "app.txt", "candidate")
+  check(gitCapture(cwd, ["add", "base.txt"]).exitCode == 0, "stage base")
+  check(gitCapture(cwd, ["commit", "-m", "base"]).exitCode == 0, "base commit")
+  check(gitCapture(cwd, ["branch", "nf/delivery"]).exitCode == 0, "existing delivery branch")
+  let oldTip = gitCapture(cwd, ["rev-parse", "nf/delivery"]).output.strip()
+  check(gitCapture(cwd, ["commit", "--allow-empty", "-m", "owner advance"]).exitCode == 0,
+    "advance owner")
+  var doc = newProjectDoc("m12-git", cwd, "create app")
+  var state = inspectCandidateTree(doc, cand, cwd)
+  state = acceptCandidateTree(previewCandidateTree(state, previewCommand = "python3 -c 'print(1)'"))
+  var refused = false
+  try: discard deliverLocalTree(state, cwd)
+  except CatchableError: refused = true
+  check(refused and not fileExists(cwd / "app.txt"), "divergent branch refusal before writes")
+  check(gitCapture(cwd, ["rev-parse", "nf/delivery"]).output.strip() == oldTip,
+    "existing branch never reset")
+  check(gitCapture(cwd, ["symbolic-ref", "--short", "HEAD"]).output.strip() == "owner",
+    "owner branch unchanged")
+  let head = gitCapture(cwd, ["rev-parse", "HEAD"]).output.strip()
+  let hookDir = tmp / "hooks"
+  createDir(hookDir)
+  let hook = hookDir / "pre-commit"
+  writeFile(hook, "#!/bin/sh\nexit 1\n")
+  setFilePermissions(hook, {fpUserRead, fpUserWrite, fpUserExec})
+  check(gitCapture(cwd, ["config", "core.hooksPath", hookDir]).exitCode == 0, "hook")
+  refused = false
+  try: discard deliverLocalTree(state, cwd, "nf/other")
+  except CatchableError: refused = true
+  check(refused, "commit failure must refuse")
+  check(not fileExists(cwd / "app.txt"), "failed commit compensated")
+  check(readFile(cwd / "base.txt") == "base", "base preserved")
+  check(gitCapture(cwd, ["rev-parse", "HEAD"]).output.strip() == head, "HEAD unchanged")
+  check(gitCapture(cwd, ["diff", "--cached", "--name-only"]).output.strip().len == 0,
+    "failed delivery staging compensated")
+
 when isMainModule:
+  testBranchCollisionAndCommitFailure()
   testManagedDeliveryAndFirstRollback()
   testDeletionAndStagedRefused()
   testEmptyPreviewKeepsInspected()

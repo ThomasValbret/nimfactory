@@ -391,6 +391,7 @@ proc applyDelta(root, desired, backup, message: string;
       deliveryError("refusing deletion of an untracked path: " & d.path)
   var paths: seq[string] = @[]
   var applied: seq[DiffEntry] = @[]
+  var stagingStarted = false
   try:
     for d in diffs:
       let dest = safeFile(root, d.path)
@@ -409,6 +410,7 @@ proc applyDelta(root, desired, backup, message: string;
       deliveryError("HEAD changed during delivery")
     requireCleanIndex(root)
     if paths.len > 0:
+      stagingStarted = true
       discard checkedGit(root, @["--literal-pathspecs", "add", "-A", "--"] & paths)
     ## --only scopes the commit even if another actor stages unrelated work.
     var args = @["--literal-pathspecs", "commit", "--only", "--allow-empty", "-m", message]
@@ -436,7 +438,7 @@ proc applyDelta(root, desired, backup, message: string;
           copyFile(safeFile(backup, d.path), dest)
       except CatchableError:
         uncertain = true
-    if paths.len > 0:
+    if stagingStarted:
       let reset = if head.len > 0:
         gitCapture(root, @["--literal-pathspecs", "reset", head, "--"] & paths)
       else:
