@@ -261,30 +261,21 @@ proc projectCapabilities(doc: JsonNode): JsonNode =
   if not isAborted:
     commands.add(%"inspect_candidate")
     ## Start of delivery funnel always discoverable; later steps need a candidate.
-    if hasCandidate or seal.len > 0:
-      commands.add(%"preview_candidate")
-      commands.add(%"accept_candidate")
-      if seal != "delivered":
-        commands.add(%"deliver_local")
-      else:
-        disabled.add(%*{"name": "deliver_local",
-                        "reason": "déjà livré localement"})
-      commands.add(%"rollback_local")
-    else:
-      disabled.add(%*{"name": "preview_candidate",
-                      "reason": "aucun candidat inspectable"})
-      disabled.add(%*{"name": "accept_candidate",
-                      "reason": "aucun candidat inspectable"})
-      disabled.add(%*{"name": "deliver_local",
-                      "reason": "sceau candidat insuffisant"})
-      disabled.add(%*{"name": "rollback_local",
-                      "reason": "rien à annuler"})
+    for action in ["preview_candidate", "accept_candidate", "deliver_local", "rollback_local"]:
+      let allowed = case action
+        of "preview_candidate": hasCandidate and seal in ["inspected", "executed"]
+        of "accept_candidate": hasCandidate and seal == "executed"
+        of "deliver_local": hasCandidate and seal == "accepted"
+        else: hasCandidate and seal == "delivered"
+      if allowed and not running: commands.add(%action)
+      else: disabled.add(%*{"name": action, "reason": "sceau candidat ou état du moteur insuffisant"})
     commands.add(%"compare_tracks")
     commands.add(%"promote_recipe")
     commands.add(%"invalidate_convention")
     commands.add(%"save_workflow_draft")
     let draft = doc{"workflow_draft"}
-    if draft != nil and draft.kind == JObject and draft{"validation_ok"}.getBool(false):
+    if draft != nil and draft.kind == JObject and draft{"validation_ok"}.getBool(false) and
+       draft{"draft_hash"}.getStr.len > 0 and draft{"base_plan_version"}.getInt(-1) == version and not running:
       commands.add(%"publish_workflow_draft")
     else:
       disabled.add(%*{"name": "publish_workflow_draft",
@@ -293,7 +284,7 @@ proc projectCapabilities(doc: JsonNode): JsonNode =
       (doc{"local_delivery","candidate_tree_ref"}.getStr.len > 0) or
       (doc{"local_delivery","candidate_tree"}.getStr.len > 0) or
       (doc{"accepted_tree_ref"}.getStr.len > 0)
-    if hasEditTarget:
+    if hasEditTarget and seal != "delivered" and not running:
       commands.add(%"edit_candidate_file")
     else:
       disabled.add(%*{"name": "edit_candidate_file",
@@ -609,6 +600,9 @@ proc projectView(doc: JsonNode): JsonNode =
   if doc{"local_delivery"} != nil and doc{"local_delivery"}.kind == JObject:
     result["local_delivery"] = doc{"local_delivery"}
     result["delivery_seal"] = doc{"local_delivery","seal"}
+    if doc{"local_delivery","seal"}.getStr == "none" and
+       doc{"local_delivery","user_protections","user_edit"} != nil:
+      result["delivery_seal"] = %"user_edited"
     result["delivery_diffs"] = doc{"local_delivery","diffs"}
     let seal = doc{"local_delivery","seal"}.getStr
     ## Distinguish build_and_verify success (done, candidate only) from

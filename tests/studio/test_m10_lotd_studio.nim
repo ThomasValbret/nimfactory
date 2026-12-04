@@ -44,20 +44,63 @@ proc main() =
   check(view1{"delivery_seal"}.getStr == "inspected", "seal")
   check(view1{"local_delivery","candidate_tree_hash"}.getStr ==
         insp.report{"candidate_tree_hash"}.getStr, "same identity CLI/Studio")
-  let caps = view1{"capabilities","commands"}.mapIt(it.getStr)
-  for c in ["inspect_candidate", "preview_candidate", "accept_candidate",
-            "deliver_local", "rollback_local", "compare_tracks",
-            "promote_recipe", "invalidate_convention"]:
-    check(c in caps, "capability " & c)
+  proc assertDeliveryCaps(view: JsonNode; expected: seq[string]) =
+    let caps = view{"capabilities","commands"}.mapIt(it.getStr)
+    let disabled = view{"capabilities","disabled_commands"}.mapIt(it{"name"}.getStr)
+    for c in ["inspect_candidate", "compare_tracks", "promote_recipe", "invalidate_convention"]:
+      check(c in caps, "capability " & c)
+    for c in ["preview_candidate", "accept_candidate", "deliver_local", "rollback_local"]:
+      check((c in caps) == (c in expected), "capability " & c & " at " & view{"delivery_seal"}.getStr)
+      check((c in disabled) == (c notin expected), "disabled capability " & c)
 
-  discard executeCommand(storePath, CommandEnvelope(
+  assertDeliveryCaps(view1, @["preview_candidate"])
+  let early = executeCommand(storePath, CommandEnvelope(
+    schema: CommandEnvelopeSchema, commandId: "st-early-accept",
+    kind: AcceptCandidateCommand, projectId: "m10d_studio",
+    payload: newJObject()
+  ), req)
+  check(not early.ok, "server refuses accept before preview")
+  check(readProjectView(storePath, "m10d_studio"){"delivery_seal"}.getStr == "inspected", "early accept preserves seal")
+  let preview = executeCommand(storePath, CommandEnvelope(
     schema: CommandEnvelopeSchema, commandId: "st-preview",
     kind: PreviewCandidateCommand, projectId: "m10d_studio",
     payload: %*{"cwd": cwd, "oracle_path": oracle}
   ), req)
+  check(preview.ok, "preview")
   let view2 = readProjectView(storePath, "m10d_studio")
   check(view2{"delivery_seal"}.getStr == "executed", "executed in studio")
   check(view2{"delivery_diffs"}.len >= 1, "diffs visible")
+  assertDeliveryCaps(view2, @["preview_candidate", "accept_candidate"])
+  let accepted = executeCommand(storePath, CommandEnvelope(
+    schema: CommandEnvelopeSchema, commandId: "st-accept",
+    kind: AcceptCandidateCommand, projectId: "m10d_studio",
+    payload: newJObject()
+  ), req)
+  check(accepted.ok, "accept after preview")
+  let view3 = readProjectView(storePath, "m10d_studio")
+  check(view3{"delivery_seal"}.getStr == "accepted", "accepted in studio")
+  assertDeliveryCaps(view3, @["deliver_local"])
+  let delivered = executeCommand(storePath, CommandEnvelope(
+    schema: CommandEnvelopeSchema, commandId: "st-deliver",
+    kind: DeliverLocalCommand, projectId: "m10d_studio",
+    payload: %*{"cwd": cwd}
+  ), req)
+  check(delivered.ok, "deliver after accept: " & delivered.message)
+  check(readFile(cwd / "hello.txt") == "Hello Studio\n", "actual destination")
+  let view4 = readProjectView(storePath, "m10d_studio")
+  check(view4{"delivery_seal"}.getStr == "delivered", "delivered in studio")
+  check(view4{"destination_verified"}.getBool, "destination proof visible")
+  assertDeliveryCaps(view4, @["rollback_local"])
+  let rolled = executeCommand(storePath, CommandEnvelope(
+    schema: CommandEnvelopeSchema, commandId: "st-rollback",
+    kind: RollbackLocalCommand, projectId: "m10d_studio",
+    payload: %*{"cwd": cwd}
+  ), req)
+  check(rolled.ok, "rollback after delivery: " & rolled.message)
+  check(not fileExists(cwd / "hello.txt"), "rollback removes managed creation")
+  let view5 = readProjectView(storePath, "m10d_studio")
+  check(view5{"delivery_seal"}.getStr == "inspected", "rollback returns to inspection")
+  assertDeliveryCaps(view5, @["preview_candidate"])
   echo "test_m10_lotd_studio: ok"
 
 main()

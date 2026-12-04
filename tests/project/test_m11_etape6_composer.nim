@@ -83,11 +83,23 @@ suite "M11 étape 6 composer / IDE edit":
     for c in view1{"capabilities","commands"}: caps.add(c.getStr)
     check "publish_workflow_draft" in caps
 
+    let unsaved = draft.copy()
+    unsaved["objective"] = %"unsaved content"
+    unsaved["expected_draft_revision"] = view1{"draft_revision"}
+    unsaved["expected_draft_hash"] = view1{"workflow_draft","draft_hash"}
+    let refused = executeCommand(storePath, CommandEnvelope(
+      schema: CommandEnvelopeSchema, commandId: "e6-unsaved",
+      kind: PublishWorkflowDraftCommand, projectId: "e6_comp",
+      expectedPlanVersion: 0, hasExpectedPlanVersion: true,
+      payload: %*{"workflow_draft": unsaved}
+    ), req)
+    check not refused.ok
     let pub = executeCommand(storePath, CommandEnvelope(
       schema: CommandEnvelopeSchema, commandId: "e6-pub",
       kind: PublishWorkflowDraftCommand, projectId: "e6_comp",
       expectedPlanVersion: 0, hasExpectedPlanVersion: true,
-      payload: newJObject()
+      payload: %*{"workflow_draft": {"expected_draft_revision": view1{"draft_revision"}.getInt,
+        "expected_draft_hash": view1{"workflow_draft","draft_hash"}.getStr}}
     ), req)
     check pub.ok
     check pub.verdict == "workflow_draft_published"
@@ -170,6 +182,25 @@ suite "M11 étape 6 composer / IDE edit":
     check not badHash.ok
     check badHash.verdict == "stale_candidate"
 
+    let foreign = tmp / "foreign"
+    createDir(foreign)
+    writeFile(foreign / "a.txt", "one\n")
+    writeFile(foreign / "b.txt", "two\n")
+    let wrongRoot = executeCommand(storePath, CommandEnvelope(
+      schema: CommandEnvelopeSchema, commandId: "e6e-foreign",
+      kind: EditCandidateFileCommand, projectId: "e6_edit",
+      expectedPlanVersion: 0, hasExpectedPlanVersion: true,
+      payload: %*{"path":"a.txt","content":"bad","base_tree_hash":before,"candidate_tree_ref":foreign}
+    ), req)
+    check not wrongRoot.ok
+    check readFile(foreign / "a.txt") == "one\n"
+    let metadata = executeCommand(storePath, CommandEnvelope(
+      schema: CommandEnvelopeSchema, commandId: "e6e-meta",
+      kind: EditCandidateFileCommand, projectId: "e6_edit",
+      expectedPlanVersion: 0, hasExpectedPlanVersion: true,
+      payload: %*{"path":".git/config","content":"bad","base_tree_hash":before,"candidate_tree_ref":cand}
+    ), req)
+    check not metadata.ok
     let okEdit = executeCommand(storePath, CommandEnvelope(
       schema: CommandEnvelopeSchema, commandId: "e6e-ok",
       kind: EditCandidateFileCommand, projectId: "e6_edit",
@@ -183,9 +214,35 @@ suite "M11 étape 6 composer / IDE edit":
     ), req)
     check okEdit.ok
     check okEdit.verdict == "candidate_edited"
-    check readFile(cand / "a.txt") == "changed\n"
+    check readFile(cand / "a.txt") == "one\n"
+    check treeFingerprint(cand) == before
+    let revised = okEdit.report{"candidate_tree_ref"}.getStr
+    check revised != cand and readFile(revised / "a.txt") == "changed\n"
+    check readFile(revised / "b.txt") == "two\n"
+    defer: removeDir(revised)
+    let staleEdit = executeCommand(storePath, CommandEnvelope(
+      schema: CommandEnvelopeSchema, commandId: "e6e-stale",
+      kind: EditCandidateFileCommand, projectId: "e6_edit",
+      expectedPlanVersion: 0, hasExpectedPlanVersion: true,
+      payload: %*{"path":"a.txt","content":"stale","base_tree_hash":before,"candidate_tree_ref":cand}
+    ), req)
+    check not staleEdit.ok
+    check readFile(revised / "a.txt") == "changed\n"
     let view = readProjectView(storePath, "e6_edit")
     check view{"delivery_seal"}.getStr == "user_edited"
     check view{"blocked_reason"}.getStr.len > 0
     check "edit_candidate_file" in view{"capabilities","commands"}.mapIt(it.getStr) or
           view{"local_delivery","candidate_tree_hash"}.getStr.len > 0
+
+
+  test "malformed dependencies and incomplete convergence rejected":
+    let draft = %*{"nodes": [
+      {"id":"p","kind":"prep","depends_on":[]},
+      {"id":"a","kind":"verify","depends_on":["p"]},
+      {"id":"b","kind":"verify","depends_on":["p"]},
+      {"id":"d","kind":"decision","depends_on":["a"]}]}
+    check not validateWorkflowDraft(draft).ok
+    draft["nodes"][3]["depends_on"] = %*["a","b"]
+    check validateWorkflowDraft(draft).ok
+    draft["nodes"][1]["depends_on"] = %"p"
+    check not validateWorkflowDraft(draft).ok
