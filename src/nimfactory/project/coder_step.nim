@@ -8,6 +8,7 @@ import nimfactory/mission/[apply, provider]
 import nimfactory/budget/budget
 import ./types
 import ./tree_id
+import ../artifacts/sha256
 
 const
   ## M11 §3.2 — tooled coder system prompt (FR mandate + native tool contract).
@@ -197,7 +198,7 @@ proc stableCandidateName*(projectId, stepId, attemptId: string): string =
     if clean.len == 0: clean = "x"
     if clean.len > 48: clean = clean[0 .. 47]
     parts.add(clean)
-  "candidate_" & parts.join("_") & "_" & simpleHash($(%*[projectId, stepId, attemptId]))[0 .. 15]
+  "candidate_" & parts.join("_") & "_" & sha256Hex($(%*[projectId, stepId, attemptId]))[0 .. 15]
 
 proc preparePrivateCandidate*(
     repoRoot, baseCommit, parentDir: string;
@@ -446,12 +447,12 @@ proc runTooledCoderStep*(
   var scratchParent = absolutePath(
     if req.worktree.len > 0: req.worktree
     elif req.artifactDir.len > 0: req.artifactDir / "coder_scratch"
-    else: getTempDir() / ("nf_coder_" & simpleHash(doc.projectId)[0 .. 15]))
+    else: getTempDir() / ("nf_coder_" & sha256Hex(doc.projectId)[0 .. 15]))
   let source = normalizedPath(absolutePath(sourceRoot))
   scratchParent = normalizedPath(scratchParent)
   # Do not recursively copy a source into its own descendants.
   if scratchParent == source or scratchParent.startsWith(source & $DirSep):
-    scratchParent = getTempDir() / ("nf_coder_" & simpleHash(source & "\n" & doc.projectId)[0 .. 23])
+    scratchParent = getTempDir() / ("nf_coder_" & sha256Hex(source & "\n" & doc.projectId)[0 .. 23])
   createDir(scratchParent)
 
   let attemptKey =
