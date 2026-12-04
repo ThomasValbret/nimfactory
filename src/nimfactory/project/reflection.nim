@@ -136,6 +136,7 @@ proc applyPlanDeltaToJson(prop: RevisionProposal; doc: ProjectDoc): JsonNode =
     "summary": prop.motivation,
     "hypothesis": prop.progressClaim,
     "optional_question": "",
+    "optional_questions": optionalFraming(doc),
     "change_notes": prop.motivation & " (" & prop.progressClaim & ")",
     "final_criteria": finalCrit,
     "steps": stepsArr,
@@ -163,6 +164,8 @@ proc parseRevisionInput*(rawText: string; doc: ProjectDoc): ParsedRevisionInput 
     try:
       let prop = revisionProposalFromJson(node)
       let planNode = applyPlanDeltaToJson(prop, doc)
+      if node.hasKey("optional_questions"):
+        planNode["optional_questions"] = node["optional_questions"]
       return ParsedRevisionInput(
         ok: true,
         isCanonical: true,
@@ -176,6 +179,9 @@ proc parseRevisionInput*(rawText: string; doc: ProjectDoc): ParsedRevisionInput 
     except CatchableError as e:
       return ParsedRevisionInput(ok: false, err: "invalid RevisionProposal: " & e.msg)
 
+  if not node.hasKey("optional_questions") and node{"optional_question"}.getStr.len == 0:
+    let priorQuestions = optionalFraming(doc)
+    if priorQuestions.len > 0: node["optional_questions"] = priorQuestions
   let schemaStr = node{"schema"}.getStr(node{"schema_version"}.getStr(""))
   let isRevSchema = schemaStr == RevisionProposalSchema
   var inv: seq[string] = @[]

@@ -677,6 +677,7 @@ block b3CandidateDurableAcrossReconcile:
   var planned = openDoc(store, "p-resume", repo,
     "Improve the two modules that contain the shared token marker.",
     @["one.txt", "two.txt"])
+  planned.steps[0].agentProfile = %*{"max_iterations": 10, "allow_shell": false}
   planned.steps[0].taskGoal = "briefing witness local goal"
   planned.steps[0].groupPath = @["Backend", "Tokens"]
   planned.steps[0].dependsOn = @["prep-witness"]
@@ -693,6 +694,10 @@ block b3CandidateDurableAcrossReconcile:
     doAssert dirExists(ident{"candidate_root"}.getStr)
     doAssert dirExists(ident{"private_base"}.getStr)
     doAssert ident{"base_tree_hash"}.getStr.len == 64
+    let profile = ident{"agent_profile_resolved"}
+    doAssert profile{"max_iterations"}.getInt == 10
+    doAssert profile{"shell_criteria"}.len == 0
+    for tool in profile{"tools"}: doAssert tool.getStr != "workCommand"
     doAssert durable.doc.candidateHistory != nil and durable.doc.candidateHistory.len > 0
     sawBoundBeforeSend = true)
   let builder = newNimagentAgentBuilder(broker = broker, workspaceRoot = repo)
@@ -713,6 +718,7 @@ block b3CandidateDurableAcrossReconcile:
   doAssert "Backend / Tokens" in broker.firstPrompt
   doAssert "prep-witness" in broker.firstPrompt and "briefing-witness-base" in broker.firstPrompt
   doAssert "briefing witness previous failure" in broker.firstPrompt
+  doAssert "Shell agent désactivé" in broker.firstPrompt
   let candRoot = report.report{"candidate_root"}.getStr
   doAssert candRoot.len > 0
   let loaded = loadProject(store, "p-resume")
