@@ -54,8 +54,21 @@ TESTS=(
   tests/service/test_agent_builder_safety.nim
 )
 
+# Explicit disjoint partition; default remains the complete local suite.
+SHARD="${1:-all}"
+case "$SHARD" in
+  all|core|engine|studio) ;;
+  *) echo "Unknown Wave B shard: $SHARD" >&2; exit 2 ;;
+esac
 ok=0
-for t in "${TESTS[@]}"; do
+for i in "${!TESTS[@]}"; do
+  t="${TESTS[$i]}"
+  case "$i" in
+    0|1|2|3|4|5|6|7|8|9) group=core ;;
+    16|19|23) group=studio ;;
+    *) group=engine ;;
+  esac
+  if [ "$SHARD" != all ] && [ "$SHARD" != "$group" ]; then continue; fi
   [ -f "$t" ] || { echo "MISSING $t" >&2; exit 3; }
   name="$(basename "$t" .nim)"
   # A2 Studio production witness requires nimfactory-studio (build once before).
@@ -71,6 +84,7 @@ for t in "${TESTS[@]}"; do
   ok=$((ok+1))
 done
 
+if [ "$SHARD" = all ] || [ "$SHARD" = core ]; then
 echo "=== RUN scripts/m1_resume_recipe.sh ==="
 chmod +x scripts/m1_resume_recipe.sh
 ./scripts/m1_resume_recipe.sh | tee docs/qa/m1_resume_recipe.log
@@ -86,4 +100,8 @@ chmod +x scripts/m1_resume3_regression.sh
 ./scripts/m1_resume3_regression.sh | tee docs/qa/m1_resume3_regression.log
 ok=$((ok+1))
 
-echo "WAVE_B_M1_OK count=${ok} sdk=${SDK_SHA} pin_verified=yes"
+fi
+expected=28
+case "$SHARD" in core) expected=13 ;; engine) expected=12 ;; studio) expected=3 ;; esac
+[ "$ok" -eq "$expected" ] || { echo "Wave B coverage mismatch: $ok != $expected" >&2; exit 3; }
+echo "WAVE_B_M1_OK count=${ok} sdk=${SDK_SHA} pin_verified=yes shard=${SHARD}"

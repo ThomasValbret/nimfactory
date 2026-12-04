@@ -4,6 +4,7 @@ import nimfactory/application/project_view
 import nimfactory/runtime/journal/[sqlite_ffi, schema]
 import nimfactory/studio/sources
 from nimfactory/mission/apply import simpleHash
+from nimfactory/project/tree_id import treeFingerprint
 
 suite "Studio project observation":
   let tmp = createTempDir("nf-studio-", "")
@@ -98,3 +99,27 @@ suite "Studio project observation":
       step["change"]["target_file"] = %"alias.nim"
       check readAcceptedSource(root, step).isNil
     expect ProjectMissing: discard readProjectView(path, "unknown")
+
+
+  test "content addressed source is scoped to the recorded tree and refuses stale proof":
+    let root = tmp / "content_trees"
+    let staged = root / "staging"
+    createDir(staged)
+    writeFile(staged / "app.nim", "echo 1\n")
+    writeFile(staged / "other.nim", "echo 2\n")
+    let hash = treeFingerprint(staged)
+    let tree = root / ("tree-" & hash)
+    moveDir(staged, tree)
+    var step = %*{"id":"build-app","accepted_tree_ref":tree,
+      "accepted_tree_hash":hash,
+      "change":{"target_file":"app.nim","after_hash":simpleHash("echo 1\n")}}
+    check readAcceptedSource(root, step) != nil
+    let snapshot = %*{"steps": [step]}
+    attachPreviewTreeIdentity(snapshot, root)
+    check snapshot{"steps"}[0]{"served_tree","matches_accepted"}.getBool
+    writeFile(tree / "other.nim", "echo 3\n")
+    check readAcceptedSource(root, step).isNil
+    attachPreviewTreeIdentity(snapshot, root)
+    check not snapshot{"steps"}[0]{"served_tree","matches_accepted"}.getBool
+    step["accepted_tree_ref"] = %(tmp / "outside" / ("tree-" & hash))
+    check readAcceptedSource(root, step).isNil
