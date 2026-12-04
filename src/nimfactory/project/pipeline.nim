@@ -3748,6 +3748,12 @@ proc projectStep*(store: RunStore; req: ProjectRequest): ProjectReport =
     result.message = loaded.err
     return
   var doc = loaded.doc
+  if doc.lastVerdict == "candidate_edited" or (doc.localDelivery{"seal"}.getStr in ["inspected", "executed"] and doc.acceptedTreeRef.len == 0):
+    result.verdict = "candidate_review_required"
+    result.message = "inspect, preview and accept the edited candidate before continuing"
+    result.doc = doc
+    result.report = reportBase("step", doc)
+    return
   if doc.aborted:
     result.ok = false
     result.verdict = "aborted"
@@ -5764,6 +5770,13 @@ proc projectRun*(store: RunStore; req: ProjectRequest): ProjectReport =
     result.message = "run requires --store"
     return
   let preCheckRun = loadProject(store, req.projectId)
+  if preCheckRun.ok and (preCheckRun.doc.lastVerdict == "candidate_edited" or
+     (preCheckRun.doc.localDelivery{"seal"}.getStr in ["inspected", "executed"] and preCheckRun.doc.acceptedTreeRef.len == 0)):
+    result.verdict = "candidate_review_required"
+    result.message = "inspect, preview and accept the edited candidate before continuing"
+    result.doc = preCheckRun.doc
+    result.report = reportBase("run", result.doc)
+    return
   if preCheckRun.ok and preCheckRun.doc.aborted:
     result.ok = false
     result.verdict = "aborted"

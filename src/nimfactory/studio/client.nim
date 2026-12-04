@@ -44,6 +44,14 @@ var
   showAllEvents = false
   highlight = ""
   refreshGen = 0
+  sourceGen = 0
+  skipDraftCapture = false
+  draftRevision = -1
+  draftPlanVersion = -1
+  draftHash = ""
+  editBaseHash = ""
+  editBaseRef = ""
+  editPlanVersion = -1
 
 type HttpRead {.importc.} = ref object
   status*: int
@@ -186,6 +194,7 @@ proc hasTab(step: JsonNode; which: CodeTab): bool =
 proc hasIde(step: JsonNode): bool = step.hasTab(diff) or step.hasTab(source) or step.hasTab(receipt)
 
 proc captureDraft() =
+  if skipDraftCapture: return
   if document.getElementById("ask-objective") != nil:
     objectiveDraft = $fieldValue("ask-objective")
   if document.getElementById("revise-input") != nil:
@@ -210,9 +219,38 @@ proc captureDraft() =
     reassignOwnerDraft = $fieldValue("reassign-owner")
 
 proc resetSource() =
+  inc sourceGen
   sourceCacheKey = ""
   sourceBody = ""
   sourceState = "idle"
+
+proc resetProjectContext(pid: string) =
+  # Never capture the old DOM after switching identity. Clear local drafts,
+  # receipt and selection before enabling any command on the new project.
+  inc refreshGen
+  activeProjectId = pid
+  model = newJObject()
+  lastReceipt = newJObject()
+  selection = ""
+  highlight = ""
+  note = ""
+  objectiveDraft = ""
+  refinementDraft = ""
+  framingAnswerDraft = ""
+  oraclePathDraft = ""
+  workflowDraftText = ""
+  draftRevision = -1
+  draftPlanVersion = -1
+  draftHash = ""
+  editPathDraft = ""
+  editContentDraft = ""
+  editBaseRef = ""
+  editBaseHash = ""
+  editPlanVersion = -1
+  reassignRoleDraft = "implementer"
+  reassignOwnerDraft = "worker-1"
+  resetSource()
+  skipDraftCapture = true
 
 proc deltaList(items: JsonNode; emptyLabel: string): string =
   let elems = items.getElems
@@ -464,8 +502,12 @@ proc newProjectPanel(): string =
         "<p>" & html(preview{"summary"}.getStr) & "</p></div>")
   ## M11 §6.1 — first composer: paste/edit draft JSON, validate via engine, publish.
   let storedDraft = model{"workflow_draft"}
-  if workflowDraftText.len == 0 and storedDraft != nil and storedDraft.kind == JObject:
-    workflowDraftText = $storedDraft
+  if draftRevision < 0 and model{"project_id"}.getStr == currentProjectId():
+    draftRevision = storedDraft{"draft_revision"}.getInt
+    draftPlanVersion = model{"current_plan_version"}.getInt
+    draftHash = storedDraft{"draft_hash"}.getStr
+    if storedDraft != nil and storedDraft.kind == JObject:
+      workflowDraftText = $storedDraft
   result.add("<div class='card composer-panel'><span class='kicker'>COMPOSEUR DE WORKFLOW</span>" &
     "<p class='fine'>Brouillon JSON (nœuds prep/coder/verify/decision + depends_on). " &
     "Les arêtes illégales et writers non séquencés sont refusés avant publication.</p>" &
@@ -473,6 +515,7 @@ proc newProjectPanel(): string =
     html(workflowDraftText) & "</textarea><div class='actions'>" &
     button("save_workflow_draft", "Valider / sauver brouillon", "ghost",
       disabled = busy or not hasCmd("save_workflow_draft")) &
+    button("reload_workflow_draft", "Recharger le brouillon enregistré", "ghost", disabled = busy) &
     button("publish_workflow_draft", "Publier brouillon", "primary",
       disabled = busy or not hasCmd("publish_workflow_draft")) &
     "</div>")
@@ -636,14 +679,17 @@ proc editor(step: JsonNode): string =
     of receipt: "<pre><code>" & html(pretty(step{"verify"})) & "</code></pre>"
   var editHtml = ""
   if hasCmd("edit_candidate_file"):
-    let defaultPath =
-      if editPathDraft.len > 0: editPathDraft
-      elif path.len > 0: path
-      else: ""
-    let defaultContent =
-      if editContentDraft.len > 0: editContentDraft
-      elif tab == source and sourceState == "ready": sourceBody
-      else: ""
+    if editPlanVersion < 0:
+      editBaseHash = model{"workspace","candidate_hash"}.getStr
+      editBaseRef = model{"workspace","candidate_ref"}.getStr
+      editPlanVersion = model{"current_plan_version"}.getInt
+      # Never seed a new edit with the contents of a different proof tree.
+      if tab == source and sourceState == "ready" and
+         step{"accepted_tree_hash"}.getStr == editBaseHash:
+        editPathDraft = path
+        editContentDraft = sourceBody
+    let defaultPath = editPathDraft
+    let defaultContent = editContentDraft
     editHtml = "<div class='card edit-panel'><span class='kicker'>ÉDITION CANDIDAT (EFFET MOTEUR)</span>" &
       "<p class='fine'>Écriture versionnée sur l’arbre candidat · invalide les preuves · " &
       "base hash + plan version contrôlés.</p>" &
@@ -786,6 +832,7 @@ proc render() =
         "<div class='workbench'>" & graph() & inspector(step) & "</div>" &
         parcoursPanel()
   put("app", mainHtml)
+  skipDraftCapture = false
 
 proc loadSource() =
   let step = selected()
@@ -795,11 +842,14 @@ proc loadSource() =
   let pid = currentProjectId()
   let key = pid & ":" & id & ":" & tree
   if sourceCacheKey == key and sourceState in ["ready", "loading"]: return
+  inc sourceGen
+  let gen = sourceGen
   sourceCacheKey = key
   sourceState = "loading"
   let req = newGet()
   proc finish() =
     if req.readyState != 4: return
+    if gen != sourceGen or sourceCacheKey != key or currentProjectId() != pid: return
     if req.status == 200:
       let node = parseJson($req.responseText)
       sourceBody = node{"text"}.getStr
@@ -917,6 +967,7 @@ proc pollCommandReceipt() =
   let req = newGet()
   proc finish() =
     if req.readyState != 4: return
+    if activeCommandId != cid or activeCommandProjectId != pid: return
     if req.status == 404:
       activeCommandId = ""
       activeCommandProjectId = ""
@@ -939,9 +990,10 @@ proc pollCommandReceipt() =
 
 proc postCommand(kind: string; extra: JsonNode = nil; targetPid: string = "";
                  thenAskPlan = false) =
-  if busy: return
+  if busy or activeCommandId.len > 0: return
   captureDraft()
   let pid = if targetPid.len > 0: targetPid else: currentProjectId()
+  if kind != "create_project" and model{"project_id"}.getStr != pid: return
   let cid = $mintCommandId(cstring(kind))
   var env = %*{
     "schema": CommandSchema,
@@ -955,6 +1007,10 @@ proc postCommand(kind: string; extra: JsonNode = nil; targetPid: string = "";
               "edit_candidate_file"] and
      model{"current_plan_version"}.getInt >= 0:
     env["expected_plan_version"] = %model{"current_plan_version"}.getInt
+    if kind in ["save_workflow_draft", "publish_workflow_draft"]:
+      env["expected_plan_version"] = %draftPlanVersion
+    elif kind == "edit_candidate_file":
+      env["expected_plan_version"] = %editPlanVersion
   elif kind in ["create_project", "ask_plan"]:
     env["expected_plan_version"] = %0
   busy = true
@@ -984,6 +1040,20 @@ proc postCommand(kind: string; extra: JsonNode = nil; targetPid: string = "";
       note = parsed{"message"}.getStr("Erreur HTTP " & $req.status)
       refresh()
       return
+    if kind == "save_workflow_draft" and parsed{"workflow_draft"} != nil:
+      if parsed{"verdict"}.getStr in ["draft_saved", "draft_invalid"]:
+        workflowDraftText = $parsed{"workflow_draft"}
+        draftRevision = parsed{"workflow_draft","draft_revision"}.getInt
+        draftHash = parsed{"workflow_draft","draft_hash"}.getStr
+        draftPlanVersion = parsed{"workflow_draft","base_plan_version"}.getInt
+        skipDraftCapture = true
+    if kind == "edit_candidate_file" and parsed{"ok"}.getBool:
+      editPathDraft = ""
+      editContentDraft = ""
+      editPlanVersion = -1
+      editBaseHash = ""
+      editBaseRef = ""
+      skipDraftCapture = true
     activeProjectId = pid
     if thenAskPlan:
       let obj =
@@ -1019,16 +1089,24 @@ proc handleAction(target: Element) =
     render()
     if view == code: loadSource()
   of "select_project":
-    activeProjectId = $target.getAttribute("data-project")
-    selection = ""
-    resetSource()
-    refresh()
+    if busy or activeCommandId.len > 0: return
+    let pid = $target.getAttribute("data-project")
+    if pid != currentProjectId():
+      resetProjectContext(pid)
+      render()
+      refresh()
   of "run": postCommand("run")
   of "pause_after_step": postCommand("pause_after_step", %*{"pause_after_step": true, "max_steps": 1})
   of "pause": postCommand("pause")
   of "resume": postCommand("resume", %*{"execute": true})
   of "abort": postCommand("abort", %*{"reason": "Opérateur Studio"})
   of "publish_revision": postCommand("publish_revision")
+  of "reload_workflow_draft":
+    workflowDraftText = ""
+    draftRevision = -1
+    draftHash = ""
+    skipDraftCapture = true
+    render()
   of "save_workflow_draft":
     captureDraft()
     var draftNode: JsonNode
@@ -1038,38 +1116,34 @@ proc handleAction(target: Element) =
       note = "Brouillon JSON invalide"
       render()
       return
-    postCommand("save_workflow_draft", %*{
-      "workflow_draft": draftNode,
-      "expected_plan_version": model{"current_plan_version"}.getInt
-    })
+    if draftNode.kind != JObject: return
+    draftNode["expected_draft_revision"] = %draftRevision
+    draftNode["base_plan_version"] = %draftPlanVersion
+    postCommand("save_workflow_draft", %*{"workflow_draft": draftNode})
   of "publish_workflow_draft":
     captureDraft()
-    var payload = %*{"expected_plan_version": model{"current_plan_version"}.getInt}
-    if workflowDraftText.strip().len > 0:
-      try:
-        payload["workflow_draft"] = parseJson(workflowDraftText)
-      except CatchableError:
-        note = "Brouillon JSON invalide"
-        render()
-        return
-    postCommand("publish_workflow_draft", payload)
+    try:
+      let draft = parseJson(workflowDraftText)
+      if draft.kind != JObject: return
+      draft["expected_draft_revision"] = %draftRevision
+      draft["expected_draft_hash"] = %draftHash
+      postCommand("publish_workflow_draft", %*{"workflow_draft": draft})
+    except CatchableError:
+      note = "Brouillon JSON invalide"
+      render()
   of "edit_candidate_file":
     captureDraft()
     if editPathDraft.strip().len == 0:
       note = "Chemin relatif requis pour l’édition candidat"
       render()
       return
-    let baseHash = model{"workspace","candidate_hash"}.getStr(
-      model{"local_delivery","candidate_tree_hash"}.getStr(
-        model{"accepted_tree_hash"}.getStr))
+    let baseHash = editBaseHash
     postCommand("edit_candidate_file", %*{
       "path": editPathDraft.strip(),
       "content": editContentDraft,
       "base_tree_hash": baseHash,
-      "expected_plan_version": model{"current_plan_version"}.getInt,
-      "candidate_tree_ref": model{"workspace","candidate_ref"}.getStr(
-        model{"local_delivery","candidate_tree_ref"}.getStr(
-          model{"accepted_tree_ref"}.getStr))
+      "expected_plan_version": editPlanVersion,
+      "candidate_tree_ref": editBaseRef
     })
   of "inspect_candidate": postCommand("inspect_candidate")
   of "preview_candidate":
@@ -1130,7 +1204,9 @@ proc handleAction(target: Element) =
     captureDraft()
     let pid = if newProjIdDraft.strip().len > 0: newProjIdDraft.strip() else: "wf-" & $mintCommandId("p")
     let obj = if objectiveDraft.strip().len > 0: objectiveDraft.strip() else: "Nouveau workflow"
-    activeProjectId = pid
+    if busy or activeCommandId.len > 0: return
+    resetProjectContext(pid)
+    render()
     ## Create only — durable pending_intent (next_action=ask) surfaces resume CTA.
     ## Optional one-click chain remains available via thenAskPlan=false + ask button.
     postCommand("create_project", %*{"objective": obj}, targetPid = pid, thenAskPlan = false)

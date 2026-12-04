@@ -119,8 +119,9 @@ suite "M11 étape 5 studio coherence":
     var cmds2: seq[string]
     for c in vs{"capabilities","commands"}: cmds2.add(c.getStr)
     check "preview_candidate" in cmds2
-    check "deliver_local" in cmds2
-    check "rollback_local" in cmds2
+    check "accept_candidate" notin cmds2
+    check "deliver_local" notin cmds2
+    check "rollback_local" notin cmds2
 
   test "client source forbids silent accepté and uses dedicated framing/oracle fields":
     let clientSrc = readFile(getCurrentDir() / "src" / "nimfactory" / "studio" / "client.nim")
@@ -131,6 +132,11 @@ suite "M11 étape 5 studio coherence":
     check "Réponse de cadrage obligatoire" in clientSrc
     check "Chemin oracle requis" in clientSrc
     check "refreshGen" in clientSrc
+    check "gen != sourceGen" in clientSrc
+    check "resetProjectContext(pid)" in clientSrc
+    check "expected_draft_revision" in clientSrc
+    check "expected_draft_hash" in clientSrc
+    check "editBaseHash" in clientSrc
     check "pending_intent" in clientSrc
     check "thenAskPlan = false" in clientSrc
     ## Must not prefer raw recipe_nodes over steps without merge guard.

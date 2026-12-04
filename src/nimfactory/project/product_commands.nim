@@ -91,6 +91,8 @@ proc withLease*(store: RunStore; projectId, sub: string;
         result.doc = doc
         return
     result = body(doc, key, acq.lease)
+    result.command = sub
+    result.projectId = projectId
     if result.ok: outcome = aoSucceeded
     else: outcome = aoFailed
   except FactoryError as e:

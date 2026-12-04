@@ -58,7 +58,7 @@ proc validateWorkflowDraft*(draft: JsonNode): DraftValidation =
       result.errors.add("each node must be an object")
       continue
     let id = n{"id"}.getStr.strip()
-    if id.len == 0 or id != n{"id"}.getStr or n{"id"}.kind != JString:
+    if id.len == 0 or id != n{"id"}.getStr:
       result.ok = false
       result.errors.add("node.id required")
       continue
