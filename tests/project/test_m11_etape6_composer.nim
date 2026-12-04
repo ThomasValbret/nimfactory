@@ -5,6 +5,7 @@ import nimfactory/application/project_command
 import nimfactory/application/project_view
 import nimfactory/project/[pipeline, workflow_composer, tree_id]
 import nimfactory/contracts/ports
+import nimfactory/studio/composer_draft
 
 suite "M11 étape 6 composer / IDE edit":
   let tmp = createTempDir("nf-m11-e6-", "")
@@ -246,3 +247,63 @@ suite "M11 étape 6 composer / IDE edit":
     check validateWorkflowDraft(draft).ok
     draft["nodes"][1]["depends_on"] = %"p"
     check not validateWorkflowDraft(draft).ok
+
+
+  test "graph mutations persist as a typed recipe without presentation metadata":
+    let storePath = tmp / "visual.sqlite"
+    let cwd = tmp / "visual-src"
+    createDir(cwd)
+    var req = defaultProjectRequest()
+    req.cwd = cwd
+    discard executeCommand(storePath, CommandEnvelope(
+      schema: CommandEnvelopeSchema, commandId: "visual-create", kind: CreateProjectCommand,
+      projectId: "visual", payload: %*{"cwd":cwd,"objective":"graph"}), req)
+    let draft = emptyComposerDraft("graph",0)
+    let p = addComposerNode(draft,"prep")
+    let c = addComposerNode(draft,"coder")
+    let v = addComposerNode(draft,"verify")
+    let d = addComposerNode(draft,"decision")
+    check setComposerEdge(draft,p,c,true)
+    check setComposerEdge(draft,c,v,true)
+    check setComposerEdge(draft,v,d,true)
+    check not setComposerEdge(draft,v,d,true)
+    check not setComposerEdge(draft,p,p,true)
+    check updateComposerNode(draft,c,"Code","Implement",
+      %*{"mandate":{"execution_mode":"tooled","files_likely":["src/main.nim"]},
+         "limits":{"max_steps":4,"budget_microusd":"0"}})
+    check moveComposerNode(draft,c,340,100)
+    check composerLayout(draft)[1].x == 340
+    check validateWorkflowDraft(draft).ok
+    check setComposerEdge(draft,d,p,true)
+    check not validateWorkflowDraft(draft).ok
+    check setComposerEdge(draft,d,p,false)
+    let extra = addComposerNode(draft,"verify")
+    check setComposerEdge(draft,c,extra,true)
+    check setComposerEdge(draft,extra,d,true)
+    check removeComposerNode(draft,extra)
+    check composerNode(draft,d){"depends_on"} == %*[v]
+    let bad = draft.copy()
+    bad["composer_layout"]["foreign"] = %*{"x":0,"y":0}
+    check not validateWorkflowDraft(bad).ok
+    let invalid = draft.copy()
+    composerNode(invalid,c)["limits"]["max_steps"] = %(-1)
+    check not validateWorkflowDraft(invalid).ok
+    let saved = executeCommand(storePath,CommandEnvelope(
+      schema: CommandEnvelopeSchema,commandId: "visual-save",kind: SaveWorkflowDraftCommand,
+      projectId: "visual",expectedPlanVersion: 0,hasExpectedPlanVersion: true,
+      payload: %*{"workflow_draft":draft}),req)
+    check saved.ok
+    let stored = readProjectView(storePath,"visual"){"workflow_draft"}
+    check stored{"composer_layout",c,"x"}.getInt == 340
+    check stored{"draft_hash"}.getStr.len == 64
+    let pub = executeCommand(storePath,CommandEnvelope(
+      schema: CommandEnvelopeSchema,commandId: "visual-publish",kind: PublishWorkflowDraftCommand,
+      projectId: "visual",expectedPlanVersion: 0,hasExpectedPlanVersion: true,
+      payload: %*{"workflow_draft":{"expected_draft_revision":stored{"draft_revision"},
+        "expected_draft_hash":stored{"draft_hash"}}}),req)
+    check pub.ok
+    let recipe = readProjectView(storePath,"visual"){"typed_recipe"}
+    check recipe{"composer_layout"}.isNil
+    check recipe{"nodes"}.len == 4
+    check recipe{"nodes"}[1]{"mandate","execution_mode"}.getStr == "tooled"
+    check recipe{"nodes"}[1]{"limits","max_steps"}.getInt == 4

@@ -206,8 +206,23 @@ proc validateWorkflowDraft*(draft: JsonNode): DraftValidation =
             "from": a, "to": b, "reason": "unsequenced_writers"
           })
 
-  ## Optional: try full typed-recipe parse when schema present.
-  if draft{"schema"}.getStr == TypedRecipeSchema or
+  # Visual metadata is included in the draft hash, never in the executable recipe.
+  let layout = draft{"composer_layout"}
+  if layout != nil:
+    if layout.kind != JObject or layout.len > 128 or nodes.len > 128:
+      result.ok = false
+      result.errors.add("invalid or oversized composer_layout")
+    else:
+      for id, pos in layout:
+        if id notin byId or pos.kind != JObject or pos.len != 2 or
+           pos{"x"} == nil or pos{"y"} == nil or pos{"x"}.kind != JInt or pos{"y"}.kind != JInt or
+           pos{"x"}.getInt notin 0..40000 or pos{"y"}.getInt notin 0..40000:
+          result.ok = false
+          result.errors.add("invalid composer position: " & id)
+
+  ## Visual drafts must satisfy the full executable contract before showing
+  ## validation OK. Preserve the historical bare topology-only API.
+  if layout != nil or draft{"schema"}.getStr == TypedRecipeSchema or
      draft{"recipe_id"}.getStr.len > 0:
     try:
       let recipe = typedRecipeFromJson(draftToTypedRecipeJson(draft))
@@ -317,7 +332,7 @@ proc draftToTypedRecipeJson(draft: JsonNode): JsonNode =
             "draft_hash", "expected_draft_hash",
             "validation_ok", "validation_errors", "invalid_edges",
             "write_concurrency_blocked", "expected_plan_version", "published",
-            "published_recipe_id", "published_recipe_version"]:
+            "published_recipe_id", "published_recipe_version", "composer_layout"]:
     if result.hasKey(k): result.delete(k)
 
 proc projectPublishWorkflowDraft*(store: RunStore; req: ProjectRequest): ProjectReport =
