@@ -143,8 +143,10 @@ proc gitCapture(root: string; args: openArray[string]): tuple[exitCode: int; out
   (code, outp)
 
 proc isGitRepo(root: string): bool =
-  dirExists(root) and
-    gitCapture(root, ["rev-parse", "--is-inside-work-tree"]).exitCode == 0
+  if not dirExists(root): return false
+  let top = gitCapture(root, ["rev-parse", "--show-toplevel"])
+  top.exitCode == 0 and
+    normalizedPath(top.output.strip()) == normalizedPath(absolutePath(root))
 
 proc resolveFullSha(root, rev: string): string =
   let r = gitCapture(root, ["rev-parse", "--verify", rev & "^{commit}"])
