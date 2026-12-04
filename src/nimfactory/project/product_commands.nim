@@ -6,6 +6,7 @@ import nimfactory/contracts/[ports, errors, recipe_improvement, race_receipt]
 import ./types
 import ./store
 import ./local_delivery
+import ./tree_id
 import ./catalog_memory
 import ./catalog_compare
 import ./recipe_improvement
@@ -92,6 +93,7 @@ proc projectInspectCandidate*(store: RunStore; req: ProjectRequest): ProjectRepo
     let cand =
       if req.candidateTreeRef.len > 0: req.candidateTreeRef
       elif doc.acceptedTreeRef.len > 0: doc.acceptedTreeRef
+      elif doc.localDelivery != nil: doc.localDelivery{"candidate_tree_ref"}.getStr
       else: ""
     let base = if req.cwd.len > 0: req.cwd else: doc.cwd
     let state = inspectCandidateTree(doc, cand, base)
@@ -242,20 +244,22 @@ proc projectRollbackLocal*(store: RunStore; req: ProjectRequest): ProjectReport 
       return result
     let rolled = rollbackLocalDelivery(state, target, req.forceRollback)
     storeDeliveryState(doc, rolled)
-    doc.acceptedTreeRef = rolled.candidateTreeRef
-    doc.acceptedTreeHash = rolled.candidateTreeHash
-    doc.nextAction = "verify"
+    doc.acceptedTreeRef = ""
+    doc.acceptedTreeHash = ""
+    doc.acceptedStepId = ""
+    doc.nextAction = "inspect_candidate"
+    let restoredHash = treeFingerprint(target)
     doc.lastVerdict = "rolled_back"
     commitProjectDoc(store, doc, key, lease,
       expectedPlanVersion = (if req.expectPlanVersion: req.expectedPlanVersion else: -1),
       eventKind = "local_delivery.rolled_back",
       eventPayload = %*{
-        "restored_hash": rolled.candidateTreeHash,
+        "restored_hash": restoredHash,
         "command_id": req.commandId
       })
     result.ok = true
     result.verdict = "rolled_back"
-    result.message = "rolled back to prior delivery proof; user paths protected"
+    result.message = "rolled back managed delta; restored destination requires verification"
     result.doc = doc
     result.command = "rollback_local"
     result.projectId = req.projectId
@@ -263,7 +267,7 @@ proc projectRollbackLocal*(store: RunStore; req: ProjectRequest): ProjectReport 
     result.apiCallsThisCommand = 0
     result.report = dReport("rollback_local", doc)
     result.report["seal"] = %($rolled.seal)
-    result.report["restored_hash"] = %rolled.candidateTreeHash
+    result.report["restored_hash"] = %restoredHash
     result.report["user_protections"] = rolled.userProtections
 
 proc projectCompareTracks*(store: RunStore; req: ProjectRequest): ProjectReport =

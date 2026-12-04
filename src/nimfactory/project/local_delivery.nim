@@ -277,101 +277,217 @@ proc captureUserProtections*(root: string): JsonNode =
     else:
       result["modified"].add(%path)
 
+proc deliveryError(message: string) {.noreturn.} =
+  raise newFactoryError(fecValidationFailed, message, phase = "local_delivery")
+
+proc checkedGit(root: string; args: openArray[string]): string =
+  let r = gitCapture(root, args)
+  if r.exitCode != 0:
+    deliveryError("git " & args.join(" ") & " failed: " & r.output.strip())
+  r.output.strip()
+
+proc exactRoot(root: string): string =
+  normalizedPath(absolutePath(root))
+
 proc ensureGitRepo(root: string) =
-  if isGitRepo(root): return
-  discard gitCapture(root, ["init"])
-  discard gitCapture(root, ["config", "user.email", "nimfactory@local"])
-  discard gitCapture(root, ["config", "user.name", "nimfactory"])
+  if not isGitRepo(root):
+    discard checkedGit(root, ["init"])
+    discard checkedGit(root, ["config", "user.email", "nimfactory@local"])
+    discard checkedGit(root, ["config", "user.name", "nimfactory"])
+  if exactRoot(checkedGit(root, ["rev-parse", "--show-toplevel"])) != exactRoot(root):
+    deliveryError("delivery target must be the repository root")
+
+proc currentHead(root: string): string =
+  let r = gitCapture(root, ["rev-parse", "--verify", "HEAD"])
+  if r.exitCode == 0: r.output.strip() else: ""
+
+proc requireCleanIndex(root: string) =
+  let r = gitCapture(root, ["diff", "--cached", "--quiet", "--"])
+  if r.exitCode != 0:
+    deliveryError("delivery requires an empty staged diff; user index left unchanged")
+
+proc selectDeliveryBranch(root, branchName: string) =
+  discard checkedGit(root, ["check-ref-format", "--branch", branchName])
+  let current = checkedGit(root, ["symbolic-ref", "--short", "HEAD"])
+  if current == branchName: return
+  let existing = gitCapture(root, ["rev-parse", "--verify", "refs/heads/" & branchName])
+  if existing.exitCode == 0:
+    if currentHead(root) != existing.output.strip():
+      deliveryError("delivery branch already exists at another commit; refusing reset")
+    discard checkedGit(root, ["checkout", branchName])
+  else:
+    discard checkedGit(root, ["checkout", "-b", branchName])
+
+proc managedDiffs(state: LocalDeliveryState): seq[DiffEntry] =
+  for d in state.diffs:
+    if d.change == "delete" and d.obligationIds.len == 0 and d.stepId.len == 0:
+      continue
+    if d.change notin ["create", "modify", "delete"]:
+      deliveryError("unknown delivery delta kind: " & d.change)
+    if result.anyIt(it.path == d.path):
+      deliveryError("duplicate delivery path: " & d.path)
+    result.add(d)
+
+proc safeFile(root, rel: string): string =
+  ## Refuse aliases, path traversal, excluded metadata and symlink components.
+  if rel.len == 0 or rel.isAbsolute or '\\' in rel or pathSkipped(rel):
+    deliveryError("unsafe delivery path: " & rel)
+  result = root
+  if symlinkExists(result): deliveryError("symlink delivery root refused")
+  let parts = rel.split('/')
+  for i, part in parts:
+    if part in ["", ".", ".."] or '\0' in part:
+      deliveryError("unsafe delivery path: " & rel)
+    result = result / part
+    if symlinkExists(result):
+      deliveryError("symlink delivery path refused: " & rel)
+    if i < parts.high and fileExists(result):
+      deliveryError("file blocks delivery directory: " & rel)
+  if dirExists(result):
+    deliveryError("directory blocks delivery file: " & rel)
 
 proc detectDeliveryConflicts*(
     state: LocalDeliveryState;
     targetRoot: string
 ): seq[string] =
-  ## Paths where the owner modified a file covered by the delivery delta.
-  ## Preserve owner file + candidate; refuse before effect (M11 §2.2).
-  result = @[]
-  for d in state.diffs:
-    let dest = targetRoot / d.path
-    let current = fileContentHash(dest)
-    case d.change
-    of "create":
-      ## Owner already created a different file at the same path.
-      if current.len > 0 and current != d.afterHash:
-        result.add(d.path)
-    of "modify":
-      ## Current matches base → clean overwrite; matches candidate → idempotent;
-      ## otherwise owner edit conflicts with delta.
-      if current.len > 0 and current != d.beforeHash and current != d.afterHash:
-        result.add(d.path)
-    of "delete":
-      if current.len > 0 and current != d.beforeHash:
-        result.add(d.path)
-    else:
-      if current.len > 0 and current != d.beforeHash and current != d.afterHash:
-        result.add(d.path)
+  for d in managedDiffs(state):
+    let current = fileContentHash(safeFile(targetRoot, d.path))
+    ## Require the inspected preimage, including absence. An owner deletion
+    ## must not silently become a create, and an ambiguous retry is refused.
+    if current != d.beforeHash:
+      result.add(d.path)
+
+proc backupDelta(root: string; diffs: seq[DiffEntry]): string =
+  ## Durable, outside the served tree (also works in a linked Git worktree).
+  let gitDir = checkedGit(root, ["rev-parse", "--absolute-git-dir"])
+  let parent = gitDir / "nimfactory-delivery"
+  createDir(parent)
+  result = createTempDir("before-", "", parent)
+  for d in diffs:
+    let src = safeFile(root, d.path)
+    if fileContentHash(src) != d.beforeHash:
+      deliveryError("delivery conflict while capturing preimage: " & d.path)
+    if d.beforeHash.len > 0:
+      let dest = result / d.path
+      createDir(parentDir(dest))
+      copyFile(src, dest)
+
+proc applyDelta(root, desired, backup, message: string;
+                diffs: seq[DiffEntry]): string =
+  ## Check all preimages and sources before first write. Never stage unrelated
+  ## files. The backup survives failures for explicit recovery.
+  requireCleanIndex(root)
+  let head = currentHead(root)
+  for d in diffs:
+    if fileContentHash(safeFile(root, d.path)) != d.beforeHash:
+      deliveryError("delivery conflict before apply: " & d.path)
+    if fileContentHash(safeFile(backup, d.path)) != d.beforeHash:
+      deliveryError("delivery backup mismatch: " & d.path)
+    if d.afterHash.len > 0 and
+       fileContentHash(safeFile(desired, d.path)) != d.afterHash:
+      deliveryError("delivery source mismatch: " & d.path)
+    if d.afterHash.len == 0 and
+       gitCapture(root, ["--literal-pathspecs", "ls-files", "--error-unmatch", "--", d.path]).exitCode != 0:
+      deliveryError("refusing deletion of an untracked path: " & d.path)
+  var paths: seq[string] = @[]
+  var applied: seq[DiffEntry] = @[]
+  var stagingStarted = false
+  try:
+    for d in diffs:
+      let dest = safeFile(root, d.path)
+      if fileContentHash(dest) != d.beforeHash:
+        deliveryError("delivery conflict during apply: " & d.path)
+      applied.add(d)
+      if d.afterHash.len == 0:
+        removeFile(dest)
+      else:
+        createDir(parentDir(dest))
+        copyFile(safeFile(desired, d.path), dest)
+      if fileContentHash(dest) != d.afterHash:
+        deliveryError("delivery postimage mismatch: " & d.path)
+      paths.add(d.path)
+    if currentHead(root) != head:
+      deliveryError("HEAD changed during delivery")
+    requireCleanIndex(root)
+    if paths.len > 0:
+      stagingStarted = true
+      discard checkedGit(root, @["--literal-pathspecs", "add", "-A", "--"] & paths)
+    ## --only scopes the commit even if another actor stages unrelated work.
+    var args = @["--literal-pathspecs", "commit", "--only", "--allow-empty", "-m", message]
+    if paths.len > 0: args.add(@["--"] & paths)
+    discard checkedGit(root, args)
+    result = checkedGit(root, ["rev-parse", "HEAD"])
+  except CatchableError as e:
+    ## Do not reset a branch or overwrite a concurrent external edit. For
+    ## recoverable failures undo only our own effects; retain backup otherwise.
+    if currentHead(root) != head:
+      deliveryError("delivery outcome uncertain; inspect HEAD and backup " & backup & ": " & e.msg)
+    var uncertain = false
+    for d in applied:
+      try:
+        let dest = safeFile(root, d.path)
+        let live = fileContentHash(dest)
+        if live == d.beforeHash: continue
+        if live != d.afterHash:
+          uncertain = true
+          continue
+        if d.beforeHash.len == 0:
+          if fileExists(dest): removeFile(dest)
+        else:
+          createDir(parentDir(dest))
+          copyFile(safeFile(backup, d.path), dest)
+      except CatchableError:
+        uncertain = true
+    if stagingStarted:
+      let reset = if head.len > 0:
+        gitCapture(root, @["--literal-pathspecs", "reset", head, "--"] & paths)
+      else:
+        gitCapture(root, @["--literal-pathspecs", "rm", "--cached", "-f", "--ignore-unmatch", "--"] & paths)
+      if reset.exitCode != 0: uncertain = true
+    deliveryError((if uncertain: "delivery recovery uncertain; " else: "delivery refused; ") &
+      "backup=" & backup & ": " & e.msg)
 
 proc deliverLocalTree*(
     state: LocalDeliveryState;
     targetRoot: string;
     branchName = "nf/delivery"
 ): LocalDeliveryState =
-  ## Explicit local delivery under controlled Git. Requires accepted seal.
   if state.seal != ssAccepted:
-    raise newFactoryError(fecValidationFailed,
-      "deliver requires accepted seal", phase = "local_delivery")
-  if targetRoot.len == 0:
-    raise newFactoryError(fecMissingRequiredInput,
-      "delivery target required", phase = "local_delivery")
-  ## Identity guard before effect.
-  let liveCand = treeFingerprint(state.candidateTreeRef)
-  if liveCand != state.candidateTreeHash:
-    raise newFactoryError(fecValidationFailed,
-      "candidate modified between accept and deliver — refused",
-      phase = "local_delivery")
+    deliveryError("deliver requires accepted seal")
+  if targetRoot.len == 0 or state.baseTreeRef.len == 0 or
+     exactRoot(targetRoot) != exactRoot(state.baseTreeRef):
+    deliveryError("delivery target must match inspected destination")
+  if exactRoot(targetRoot) == exactRoot(state.candidateTreeRef):
+    deliveryError("candidate and delivery destination must be distinct")
+  if treeFingerprint(state.candidateTreeRef) != state.candidateTreeHash:
+    deliveryError("candidate modified between accept and deliver — refused")
   let conflicts = detectDeliveryConflicts(state, targetRoot)
   if conflicts.len > 0:
-    raise newFactoryError(fecValidationFailed,
-      "delivery conflict on owner-modified paths: " & conflicts.join(", "),
-      phase = "local_delivery")
+    deliveryError("delivery conflict on owner-modified paths: " & conflicts.join(", "))
+  let diffs = managedDiffs(state)
   createDir(targetRoot)
-  let protections = captureUserProtections(targetRoot)
-  ## Apply candidate files (creates/modifies). Managed deletes from the approved
-  ## delta only when the target still matches the inspected base hash.
-  for rel in collectRelFiles(state.candidateTreeRef):
-    let dest = targetRoot / rel
-    let parent = parentDir(dest)
-    if parent.len > 0: createDir(parent)
-    copyFile(state.candidateTreeRef / rel, dest)
-  ## Managed deletes only: obligation-linked or step-linked paths. Never wipe
-  ## owner-only files that merely appear as cwd↔candidate absences.
-  for d in state.diffs:
-    if d.change != "delete": continue
-    if d.obligationIds.len == 0 and d.stepId.len == 0: continue
-    let dest = targetRoot / d.path
-    if not fileExists(dest): continue
-    if fileContentHash(dest) == d.beforeHash:
-      removeFile(dest)
-
   ensureGitRepo(targetRoot)
+  requireCleanIndex(targetRoot)
   let br = if branchName.len > 0: branchName else: "nf/delivery"
-  discard gitCapture(targetRoot, ["checkout", "-B", br])
-  discard gitCapture(targetRoot, ["add", "-A"])
-  let msg = "nf-local-delivery " & state.candidateId & " " & state.candidateTreeHash
-  let commit = gitCapture(targetRoot, ["commit", "--allow-empty", "-m", msg])
-  if commit.exitCode != 0 and "nothing to commit" notin commit.output:
-    raise newFactoryError(fecValidationFailed,
-      "git commit failed: " & commit.output.strip(), phase = "local_delivery")
-  let rev = gitCapture(targetRoot, ["rev-parse", "HEAD"])
+  selectDeliveryBranch(targetRoot, br)
+  let backup = backupDelta(targetRoot, diffs)
+  let backupHash = treeFingerprint(backup)
+  var protections = captureUserProtections(targetRoot)
+  protections["rollback_version"] = %1
+  protections["delivery_target"] = %exactRoot(targetRoot)
+  protections["managed_delta"] = %diffs.mapIt(diffEntryToJson(it))
+  let commit = applyDelta(targetRoot, state.candidateTreeRef, backup,
+    "nf-local-delivery " & state.candidateId & " " & state.candidateTreeHash, diffs)
   result = state
   result.seal = ssDelivered
   result.deliveredAt = utcNow()
-  result.deliveredCommit = rev.output.strip()
+  result.deliveredCommit = commit
   result.deliveredBranch = br
   result.userProtections = protections
-  ## Prior tip for rollback = previous delivered or base.
-  if result.priorDeliveryRef.len == 0 and state.baseTreeRef.len > 0:
-    result.priorDeliveryRef = state.baseTreeRef
-    result.priorDeliveryHash = state.baseTreeHash
+  ## This is a preimage of the managed delta, not the mutable cwd or a proof
+  ## of an entire project. Older receipts lacking this version cannot roll back.
+  result.priorDeliveryRef = backup
+  result.priorDeliveryHash = backupHash
   result.fingerprint = localDeliveryFingerprint(result)
   validateLocalDelivery(result)
 
@@ -423,71 +539,57 @@ proc branchAdvancedPastDelivery*(
     targetRoot: string;
     deliveredCommit: string
 ): bool =
-  ## True when HEAD moved beyond the delivery commit (new commits on branch).
-  if deliveredCommit.len == 0 or not isGitRepo(targetRoot):
-    return false
-  let head = gitCapture(targetRoot, ["rev-parse", "HEAD"]).output.strip()
-  if head == deliveredCommit:
-    return false
-  let ancestor = gitCapture(targetRoot,
-    ["merge-base", "--is-ancestor", deliveredCommit, head])
-  ## Advanced if delivery is ancestor of HEAD but not equal.
-  ancestor.exitCode == 0 and head != deliveredCommit
+  ## Any different HEAD is unsafe, including divergent history.
+  deliveredCommit.len == 0 or not isGitRepo(targetRoot) or
+    currentHead(targetRoot) != deliveredCommit
 
 proc rollbackLocalDelivery*(
     state: LocalDeliveryState;
     targetRoot: string;
     force = false
 ): LocalDeliveryState =
-  ## Rollback to prior delivery proof. Protects user untracked/dirty files.
-  ## Advanced branch → refuse unless remitted (force=false → remittance verdict).
   if state.seal != ssDelivered:
-    raise newFactoryError(fecValidationFailed,
-      "rollback requires delivered seal", phase = "local_delivery")
-  if state.priorDeliveryRef.len == 0 or not dirExists(state.priorDeliveryRef):
-    raise newFactoryError(fecValidationFailed,
-      "no prior delivery proof to roll back to", phase = "local_delivery")
-  if branchAdvancedPastDelivery(targetRoot, state.deliveredCommit) and not force:
-    raise newFactoryError(fecValidationFailed,
-      "branch advanced past delivery — refuse rollback; remit to verification",
-      phase = "local_delivery")
-
-  let protections = captureUserProtections(targetRoot)
-  var protectedBodies = initTable[string, string]()
-  let prot =
-    if state.userProtections.isNil: protections else: state.userProtections
-  for arrName in ["untracked", "modified"]:
-    let arr = prot{arrName}
-    if arr != nil and arr.kind == JArray:
-      for p in arr:
-        let rel = p.getStr
-        let abs = targetRoot / rel
-        if fileExists(abs):
-          protectedBodies[rel] = readFile(abs)
-
-  ## Restore prior tree files into target.
-  for rel in collectRelFiles(targetRoot):
-    if rel in protectedBodies: continue
-    let abs = targetRoot / rel
-    if fileExists(abs): removeFile(abs)
-  for rel in collectRelFiles(state.priorDeliveryRef):
-    if rel in protectedBodies: continue
-    let dest = targetRoot / rel
-    let parent = parentDir(dest)
-    if parent.len > 0: createDir(parent)
-    copyFile(state.priorDeliveryRef / rel, dest)
-  for rel, body in protectedBodies:
-    let dest = targetRoot / rel
-    let parent = parentDir(dest)
-    if parent.len > 0: createDir(parent)
-    writeFile(dest, body)
-
+    deliveryError("rollback requires delivered seal")
+  if state.userProtections{"rollback_version"}.getInt != 1 or
+     state.userProtections{"delivery_target"}.getStr != exactRoot(targetRoot):
+    deliveryError("rollback requires a versioned preimage for this destination")
+  if state.priorDeliveryRef.len == 0 or
+     not dirExists(state.priorDeliveryRef) or
+     exactRoot(state.priorDeliveryRef) == exactRoot(targetRoot) or
+     treeFingerprint(state.priorDeliveryRef) != state.priorDeliveryHash:
+    deliveryError("rollback preimage missing or changed")
+  ## Force cannot authorize overwriting a divergent history or dirty path.
+  discard force
+  if branchAdvancedPastDelivery(targetRoot, state.deliveredCommit) or
+     checkedGit(targetRoot, ["symbolic-ref", "--short", "HEAD"]) != state.deliveredBranch:
+    deliveryError("branch advanced or changed; remit to verification")
+  requireCleanIndex(targetRoot)
+  var inverse: seq[DiffEntry] = @[]
+  for n in state.userProtections{"managed_delta"}.getElems:
+    let d = diffEntryFromJson(n)
+    var rev = d
+    rev.beforeHash = d.afterHash
+    rev.afterHash = d.beforeHash
+    rev.change = if rev.afterHash.len == 0: "delete"
+                 elif rev.beforeHash.len == 0: "create"
+                 else: "modify"
+    if fileContentHash(safeFile(targetRoot, rev.path)) != rev.beforeHash:
+      deliveryError("rollback conflict on owner-modified path: " & rev.path)
+    inverse.add(rev)
+  let backup = backupDelta(targetRoot, inverse)
+  discard applyDelta(targetRoot, state.priorDeliveryRef, backup,
+    "nf-local-rollback " & state.deliveredCommit, inverse)
   result = state
-  result.seal = ssAccepted          ## remitted: no longer delivered tip
-  result.candidateTreeRef = state.priorDeliveryRef
-  result.candidateTreeHash = state.priorDeliveryHash
+  ## The original candidate remains available for a new inspection; the
+  ## restored destination is not asserted to be a verified candidate.
+  result.seal = ssInspected
+  result.preview = default(PreviewResult)
+  result.executedAt = ""
+  result.acceptedAt = ""
   result.deliveredCommit = ""
   result.deliveredAt = ""
-  result.userProtections = protections
+  result.priorDeliveryRef = ""
+  result.priorDeliveryHash = ""
+  result.userProtections = captureUserProtections(targetRoot)
   result.fingerprint = localDeliveryFingerprint(result)
   validateLocalDelivery(result)
