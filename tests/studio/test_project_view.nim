@@ -1,8 +1,8 @@
-import std/[json, os, tempfiles, unittest]
+import std/[json, os, tempfiles, unittest, strutils]
 import nimfactory/application/compose
 import nimfactory/application/project_view
 import nimfactory/runtime/journal/[sqlite_ffi, schema]
-import nimfactory/studio/sources
+import nimfactory/studio/[sources, ide_lex]
 from nimfactory/mission/apply import simpleHash
 from nimfactory/project/tree_id import treeFingerprint
 
@@ -155,3 +155,30 @@ suite "Studio project observation":
     when defined(posix):
       createSymlink(candidate / "src" / "app.nim", source / "alias.nim")
       check readIdeFile(snapshot, "source", "alias.nim", "").isNil
+
+
+  test "IDE search is bounded and scoped; lexical decoration escapes markup":
+    let source = tmp / "search-source"
+    let candidate = tmp / "search-candidate"
+    createDir(source)
+    createDir(candidate)
+    writeFile(source / "one.py", "print('needle')\n# NEEDLE\n")
+    writeFile(source / ".env", "needle=secret")
+    writeFile(candidate / "two.nim", "echo \"needle\"\n")
+    let hash = treeFingerprint(candidate)
+    let snap = %*{"project_id":"search","workspace":{"source":source,
+      "candidate_ref":candidate,"candidate_hash":hash}}
+    let hits = searchIdeFiles(snap, "source", "needle", "")
+    check hits{"matches"}.len == 2
+    check hits{"matches"}[1]{"line"}.getInt == 2
+    check searchIdeFiles(snap, "candidate", "needle", hash){"matches"}.len == 1
+    check searchIdeFiles(snap, "candidate", "needle", "wrong").isNil
+    check searchIdeFiles(snap, "source", "", "").isNil
+    writeFile(candidate / "more.txt", "changed")
+    check searchIdeFiles(snap, "candidate", "needle", hash).isNil
+    let colored = highlightCode("proc f() = echo \"<script>\" # comment", "app.nim")
+    check "tok-keyword" in colored
+    check "tok-comment" in colored
+    check "<script>" notin colored
+    check "&lt;script&gt;" in colored
+    check escapeCode("'") == "&#39;"

@@ -256,3 +256,58 @@ proc readIdeFile*(snapshot: JsonNode; zone, rel, expectedHash: string): JsonNode
       "candidate_ref": (if zone == "candidate": root else: ""),
       "plan_version": snapshot{"current_plan_version"}.getInt}
   except CatchableError: return nil
+
+
+proc searchIdeFiles*(snapshot: JsonNode; zone, query, expectedHash: string): JsonNode =
+  ## Literal case-insensitive search; no regex execution or arbitrary roots.
+  ## Bounded bytes/results; candidate identity checked before and after scan.
+  let needle = strutils.strip(query).toLowerAscii
+  if needle.len == 0 or needle.len > 200 or needle.find({'\n', '\r', '\0'}) >= 0: return nil
+  let root = ideRoot(snapshot, zone)
+  if root.len == 0: return nil
+  try:
+    let claimed = snapshot{"workspace","candidate_hash"}.getStr
+    if zone == "candidate" and (expectedHash.len != 64 or expectedHash != claimed or
+       boundedIdeFingerprint(root) != claimed): return nil
+    let listed = ideFiles(snapshot, zone)
+    if listed.isNil: return nil
+    var matches = newJArray()
+    var bytes = 0'i64
+    var truncated = listed{"truncated"}.getBool
+    for item in listed{"files"}:
+      let rel = item{"path"}.getStr
+      let path = root / rel
+      if not ideSafePath(rel) or not item{"readable"}.getBool or
+         not ideRegularFile(path) or expandFilename(path) != path: continue
+      let size = getFileSize(path)
+      if size > IdeMaxFileBytes: continue
+      if bytes + size > 2 * 1024 * 1024:
+        truncated = true
+        break
+      let handle = open(path, fmRead)
+      var body = newString(int(size) + 1)
+      var count: int
+      try: count = handle.readBuffer(addr body[0], body.len)
+      finally: handle.close()
+      if count != int(size):
+        truncated = true
+        continue
+      body.setLen(count)
+      bytes += count
+      if '\0' in body or validateUtf8(body) >= 0: continue
+      var lineNo = 0
+      for line in body.splitLines():
+        inc lineNo
+        if needle in line.toLowerAscii:
+          # Preserve valid UTF-8 in the response: avoid cutting byte sequences.
+          let excerpt = if line.len <= 400: line else: "[ligne longue]"
+          matches.add(%*{"path":rel,"line":lineNo,"text":excerpt})
+          if matches.len >= 100:
+            truncated = true
+            break
+      if matches.len >= 100: break
+    if zone == "candidate" and boundedIdeFingerprint(root) != claimed: return nil
+    return %*{"project_id":snapshot{"project_id"}.getStr,"zone":zone,
+      "tree_hash":(if zone == "candidate": claimed else: ""),
+      "matches":matches,"truncated":truncated,"scanned_bytes":bytes}
+  except CatchableError: return nil

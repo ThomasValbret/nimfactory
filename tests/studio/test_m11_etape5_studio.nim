@@ -152,3 +152,17 @@ suite "M11 étape 5 studio coherence":
     check "result.cwd = config.cwd" in studioSrc
     ## Must not unconditionally force every project onto its empty worktree.
     check "result.cwd = result.worktree\n  if effPid == config.project" notin studioSrc
+
+
+  test "IDE themes and client navigation hooks remain wired":
+    let root = getCurrentDir() / "src" / "nimfactory" / "studio"
+    let shell = readFile(root / "shell.html")
+    let css = readFile(root / "studio.css")
+    let client = readFile(root / "client.nim")
+    for theme in ["moss", "forge", "slate", "sand"]:
+      check ("value=\"" & theme & "\"") in shell
+      check ("data-theme=\"" & theme & "\"") in css
+    check "/api/ide/search" in client
+    check "ide_close" in client
+    check "highlightCode" in client
+    check "nf.studio.theme" in client
