@@ -1,7 +1,7 @@
 ## M11 Étape 3 — prompt contracts + tooled seed sections (offline).
 
 import std/[os, json, strutils, tempfiles]
-import nimfactory/project/[plan_context, coder_step, types]
+import nimfactory/project/[plan_context, coder_step, types, pipeline, reflection]
 import nimfactory/adapters/nimagent/specialist_runner
 
 proc check(cond: bool; msg: string) =
@@ -68,7 +68,51 @@ proc testConfigFailureNoRevisePrompt() =
   check("N'invente ni contrôle déjà exécuté" in PlanSystemPrompt or
         "N’invente ni contrôle déjà exécuté" in PlanSystemPrompt, "no invent")
 
+proc testFunctionalPlan() =
+  let p = %*{"summary":"feature", "mandate_sketch":{"goal":"feature"},
+    "steps":[
+      {"id":"a","title":"API","depends_on":[],"postconditions":["file_exists:src/a.py"],
+        "group_path":["Backend","API"],"task_goal":"API contract",
+        "target_files":["src/a.py","src/b.py"],"assigned_role":"coder","execution_mode":"tooled"},
+      {"id":"b","title":"UI","depends_on":["a"],"postconditions":["file_exists:ui.py"],
+        "target_files":["ui.py"]}]}
+  check(validatePlanNode(p).ok, "functional DAG")
+  let steps = stepsFromPlanNode(p, "m")
+  check(steps[0].groupPath == @["Backend","API"], "group path")
+  check(stepFromJson(stepToJson(steps[0])).targetFiles == @["src/a.py","src/b.py"], "scope roundtrip")
+  let m = scopedStepMandate(%*{"goal":"feature","files_likely":["ui.py"],
+    "expected_files":["src/a.py","ui.py"],"exclusions":["secret"]}, steps[0])
+  check(m{"files_likely"} == %*["src/a.py","src/b.py"], "local write scope")
+  check(m{"expected_files"} == %*["src/a.py"], "local obligations")
+  check(m{"exclusions"} == %*["secret"], "exclusions preserved")
+  let bounded = boundPlanSteps(steps, budget = 1)
+  check(bounded.steps[0].id == "a", "native multi-file task not split by JSON budget")
+  p["steps"][0]["depends_on"] = %*["b"]
+  check(not validatePlanNode(p).ok, "cycle rejected")
+  p["steps"][0]["depends_on"] = %*["missing"]
+  check(not validatePlanNode(p).ok, "unknown dependency rejected")
+  p["steps"][0]["depends_on"] = newJArray()
+  p["steps"][0]["target_files"] = %*["../escape"]
+  check(not validatePlanNode(p).ok, "unsafe scope rejected")
+
+proc testScopedInstructions() =
+  let root = createTempDir("nf-p11-agents-", "")
+  defer: removeDir(root)
+  createDir(root / "src" / "api")
+  createDir(root / "unrelated")
+  writeFile(root / "AGENTS.md", "root convention")
+  writeFile(root / "src" / "AGENTS.md", "source convention")
+  writeFile(root / "src" / "api" / "AGENTS.md", "API convention")
+  writeFile(root / "unrelated" / "AGENTS.md", "unrelated convention")
+  let body = loadScopedAgentsMd(root, @["src/api/main.py","src/api/test.py"])
+  check("root convention" in body and "source convention" in body and "API convention" in body, "scoped instructions")
+  check("unrelated convention" notin body, "unrelated not sent")
+  check(body.count("source convention") == 1, "dedup")
+  check(loadScopedAgentsMd(root, @["src/api/main.py"], maxBytes = 30).len <= 30, "bounded")
+
 when isMainModule:
+  testFunctionalPlan()
+  testScopedInstructions()
   testPlanPromptMandate()
   echo "e3_plan_prompts: ok"
   testTooledCoderPromptAndSeed()

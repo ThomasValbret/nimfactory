@@ -320,7 +320,7 @@ proc parsePlanPayload(raw: string): tuple[ok: bool; node: JsonNode; err: string]
   except CatchableError as e:
     (false, newJObject(), e.msg)
 
-proc validatePlanNode(node: JsonNode): tuple[ok: bool; err: string] =
+proc validatePlanNode*(node: JsonNode): tuple[ok: bool; err: string] =
   ## Explicit planning failure for empty / fabricated-looking payloads.
   ## A bare `{}` has neither summary nor steps → plan_failed.
   if node.isNil or node.kind != JObject:
@@ -338,6 +338,45 @@ proc validatePlanNode(node: JsonNode): tuple[ok: bool; err: string] =
     return (false, "empty_plan: mandate_sketch object required (no fabricated mandate)")
   if mandate{"goal"}.getStr.len == 0:
     return (false, "empty_plan: mandate_sketch.goal required")
+  var ids = initTable[string, JsonNode]()
+  var order: seq[string] = @[]
+  for i, s in steps.getElems:
+    if s.kind != JObject: return (false, "plan step must be object")
+    let id = s{"id"}.getStr("step_" & $(i + 1))
+    if id.len == 0 or id != id.strip() or id in ids:
+      return (false, "invalid or duplicate step id: " & id)
+    ids[id] = s
+    order.add(id)
+    for k in ["depends_on", "group_path", "target_files"]:
+      let arr = s{k}
+      if arr == nil: continue
+      if arr.kind != JArray: return (false, k & " must be array: " & id)
+      var seen: seq[string] = @[]
+      for v in arr:
+        if v.kind != JString or v.getStr.strip().len == 0 or v.getStr != v.getStr.strip():
+          return (false, "invalid " & k & " item: " & id)
+        if k != "group_path" and v.getStr in seen:
+          return (false, "duplicate " & k & " item: " & id)
+        seen.add(v.getStr)
+        if k == "target_files" and (isUnsafeRelativePath(v.getStr) or pathSkipped(v.getStr)):
+          return (false, "unsafe target path: " & v.getStr)
+    if s{"execution_mode"}.getStr notin ["", "tooled", "json_patch"]:
+      return (false, "unknown execution mode: " & id)
+    if s{"task_goal"} != nil and s{"task_goal"}.kind != JString:
+      return (false, "task_goal must be string: " & id)
+  # Deterministic topological admission. Unknown dependencies and cycles
+  # must fail before any agent receives a mission.
+  var admitted = initTable[string, bool]()
+  for id in order:
+    for dep in ids[id]{"depends_on"}.getElems:
+      if dep.getStr notin ids: return (false, "unknown dependency: " & dep.getStr)
+  while admitted.len < ids.len:
+    let before = admitted.len
+    for id in order:
+      if id in admitted: continue
+      if ids[id]{"depends_on"}.getElems.allIt(it.getStr in admitted):
+        admitted[id] = true
+    if admitted.len == before: return (false, "cyclic plan dependencies")
   (true, "")
 
 proc recipeDefaultCriteria(cwd: string; finalStep = true): seq[string] =
@@ -3110,7 +3149,9 @@ Ne re-raisonne pas. Produis UNIQUEMENT un JSON de plan COURT et complet
 (clés: summary, hypothesis, optional_question, final_criteria,
 objective_contract, steps, mandate_sketch; steps avec
 id/title/depends_on/postconditions).
-≤4 étapes; optional_question vide; postconditions/checks = tokens courts
+Conserve toutes les obligations et dépendances; group_path, task_goal,
+target_files, assigned_role et execution_mode si présents.
+postconditions/checks = tokens courts
 (file_exists:… / program_runs / stdout_exact:…).
 """.strip()
       result.recoveryProvider = invokeProjectRecovery(
@@ -3201,7 +3242,7 @@ id/title/depends_on/postconditions).
   let askBound = applyBoundPlanToDoc(
     doc, mandateKey,
     provider = result.provider.providerKind,
-    model = result.provider.model)
+    model = result.provider.model, coderMode = req.coderMode)
   recordUsage(doc, "planner", result.provider, taskId = "ask_plan")
   doc.nextAction = "revise_or_step"
   doc.lastVerdict = "plan_v1"
@@ -3645,7 +3686,7 @@ mandate_sketch, change_notes; steps avec id/title/depends_on/postconditions).
     let revBound = applyBoundPlanToDoc(
       doc, mandateKey,
       provider = result.provider.providerKind,
-      model = result.provider.model)
+      model = result.provider.model, coderMode = req.coderMode)
     if revBound.changed:
       for sp in revBound.splits:
         emitProjectEvent(store, doc.projectId, StepSizingBoundEvent, splitPayload(sp))
@@ -4028,7 +4069,7 @@ proc projectStep*(store: RunStore; req: ProjectRequest): ProjectReport =
       result.doc = doc
       result.report = reportBase("step", doc)
       return
-    mandate = mandate.copy()
+    mandate = scopedStepMandate(mandate, step)
     mandate["step_id"] = %step.id
     mandate["step_title"] = %step.title
     mandate["source_tree"] = %sourceRoot
@@ -4388,8 +4429,11 @@ proc projectStep*(store: RunStore; req: ProjectRequest): ProjectReport =
 
     # Context from the accepted tree (or original cwd), not a stale pristine copy.
     let stdoutConstraint = mandate{"stdout_constraint"}.getStr
-    let ctx = buildImplementContext(
-      sourceRoot, mandate, step.title, step.criteria, stdoutConstraint, doc = doc)
+    # Native agents get a compact seed and discover through work* tools.
+    # Avoid reading all legacy source excerpts for a path that never sends them.
+    let nativeContext = req.replayFirstPath.len == 0 and stepWantsTooledCoder(step, mandate, req.coderMode)
+    let ctx = if nativeContext: PlanContext(ok: true)
+              else: buildImplementContext(sourceRoot, mandate, step.title, step.criteria, stdoutConstraint, doc = doc)
     var stepExclusions = stepIntent.exclusions
     if hasObjectiveContract(doc.objectiveContract):
       for p in doc.objectiveContract.excludedPaths:

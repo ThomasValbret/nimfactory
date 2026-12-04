@@ -26,6 +26,7 @@ type
     paths*: seq[string]
     createMode*: bool
     onFirst: proc() {.closure.}
+    firstPrompt*: string
 
   RefuseBroker = ref object of BrokerPort
     mode*: string ## out_of_mandate | stale_revision | symlink_escape
@@ -75,7 +76,9 @@ method invoke*(b: CountingBroker; req: BrokerRequest): BrokerResponse =
 
 method invoke*(b: DualEditBroker; req: BrokerRequest): BrokerResponse =
   inc b.calls
-  if b.calls == 1 and b.onFirst != nil: b.onFirst()
+  if b.calls == 1:
+    for m in req.messages: b.firstPrompt.add(m.content & "\n")
+    if b.onFirst != nil: b.onFirst()
   if b.createMode:
     if b.calls == 1:
       return toolCallReply("c1", "workCreate",
@@ -671,9 +674,16 @@ block b3CandidateDurableAcrossReconcile:
   defer:
     closeProjectStore(store)
     if fileExists(storePath): removeFile(storePath)
-  discard openDoc(store, "p-resume", repo,
+  var planned = openDoc(store, "p-resume", repo,
     "Improve the two modules that contain the shared token marker.",
     @["one.txt", "two.txt"])
+  planned.steps[0].taskGoal = "briefing witness local goal"
+  planned.steps[0].groupPath = @["Backend", "Tokens"]
+  planned.steps[0].dependsOn = @["prep-witness"]
+  planned.steps[0].result = %*{"compile_diagnosis":"briefing witness previous failure"}
+  planned.steps.insert(ProjectStep(id: "prep-witness", title: "prep", status: ssDone,
+    result: %*{"typed_kind":"prep","base_fingerprint":"briefing-witness-base"}), 0)
+  saveProject(store, planned)
   var sawBoundBeforeSend = false
   let broker = DualEditBroker(onFirst: proc() =
     let durable = loadProject(store, "p-resume")
@@ -699,6 +709,10 @@ block b3CandidateDurableAcrossReconcile:
   let report = projectStep(store, req)
   doAssert report.report{"tooled_coder_invoked"}.getBool
   doAssert sawBoundBeforeSend, "candidate identity must be durable before first broker send"
+  doAssert "briefing witness local goal" in broker.firstPrompt
+  doAssert "Backend / Tokens" in broker.firstPrompt
+  doAssert "prep-witness" in broker.firstPrompt and "briefing-witness-base" in broker.firstPrompt
+  doAssert "briefing witness previous failure" in broker.firstPrompt
   let candRoot = report.report{"candidate_root"}.getStr
   doAssert candRoot.len > 0
   let loaded = loadProject(store, "p-resume")
@@ -723,7 +737,7 @@ block b3CandidateDurableAcrossReconcile:
       priorCandidate: prior
     )
     # Freeze step state for domain reopen.
-    var step = loaded.doc.steps[0]
+    var step = loaded.doc.steps[^1]
     let mandate = loaded.doc.mandates{"mandate_v1"}
     let out2 = runTooledCoderStep(
       tooledReq, loaded.doc, step, mandate, repo, resumeKind = "reconcile_attempt")
