@@ -543,6 +543,8 @@ proc executeProjectCommand*(store: RunStore; command: string; req: ProjectReques
       p["pause_after_step"] = %true
     if work.maxSteps > 0:
       p["max_steps"] = %work.maxSteps
+    if work.maxAgentIterations > 0:
+      p["max_agent_iterations"] = %work.maxAgentIterations
     if work.refinement.len > 0:
       p["refinement"] = %work.refinement
     let env = CommandEnvelope(
@@ -658,8 +660,12 @@ proc applyEnvelopePayload*(env: CommandEnvelope; base: ProjectRequest): ProjectR
     if p{"pause_after_step"}.getBool(false):
       result.pauseAfterStep = true
       if result.maxSteps == 0: result.maxSteps = 1
-    if p{"max_steps"}.getInt(0) > 0:
+    if p{"max_workflow_steps"}.getInt(0) > 0:
+      result.maxSteps = p{"max_workflow_steps"}.getInt
+    elif p{"max_steps"}.getInt(0) > 0:
       result.maxSteps = p{"max_steps"}.getInt
+    if p{"max_agent_iterations"}.getInt(0) > 0:
+      result.maxAgentIterations = p{"max_agent_iterations"}.getInt
     if p.hasKey("execute") and p["execute"].kind == JBool:
       result.resumeAndRun = p["execute"].getBool()
     elif env.kind == ResumeCommand:

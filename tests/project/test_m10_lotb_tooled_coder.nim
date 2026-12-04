@@ -829,4 +829,14 @@ block candidateCollisionPreservesWork:
   doAssert reopened.ok and reopened.path == candidate.path
   doAssert readFile(reopened.path / "one.txt") == "uncommitted work"
 
+block workflowAndAgentCeilingsIndependent:
+  var req = defaultProjectRequest()
+  req.maxSteps = 1
+  req.pauseAfterStep = true
+  doAssert effectiveAgentIterations(req) == 12
+  req.maxAgentIterations = 5
+  doAssert effectiveAgentIterations(req) == 5
+  req.maxAgentIterations = 100
+  doAssert effectiveAgentIterations(req) == 16
+
 echo "M10_LOTB_TOOLED_CODER_OK"

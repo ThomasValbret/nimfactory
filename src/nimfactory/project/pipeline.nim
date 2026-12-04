@@ -54,7 +54,8 @@ type
     commandId*: string          ## idempotency key for write commands
     expectedPlanVersion*: int   ## optimistic concurrency (with expectPlanVersion)
     expectPlanVersion*: bool    ## when true, refuse if current != expected
-    maxSteps*: int              ## project run safety ceiling (0 → 8)
+    maxSteps*: int              ## workflow safety ceiling (0 → 8)
+    maxAgentIterations*: int    ## independent ReAct ceiling (0 → 12)
     pauseAfterStep*: bool       ## stop after one successful step (Studio « Pause »)
     maxAutoRevises*: int        ## run may request motivated revise after exhaustion (0 → 1)
     runOwnerToken*: string      ## internal caller token propagated by projectRun
@@ -131,6 +132,9 @@ proc defaultProjectRequest*(): ProjectRequest =
   result.projectId = "default"
   result.expectedPlanVersion = -1
   result.expectPlanVersion = false
+
+proc effectiveAgentIterations*(req: ProjectRequest): int =
+  if req.maxAgentIterations > 0: min(req.maxAgentIterations, 16) else: 12
 
 proc ensureUsage(doc: var ProjectDoc; role: string) =
   if role notin doc.usageByRole:
@@ -4462,7 +4466,7 @@ proc projectStep*(store: RunStore; req: ProjectRequest): ProjectReport =
         route: req.route,
         worktree: req.worktree,
         artifactDir: req.artifactDir,
-        maxSteps: req.maxSteps,
+        maxSteps: effectiveAgentIterations(req),
         agentBuilder: req.agentBuilder,
         budgetLedger: req.budgetLedger,
         artifactStore: req.artifactStore,
@@ -4477,9 +4481,8 @@ proc projectStep*(store: RunStore; req: ProjectRequest): ProjectReport =
       # Always assert invocation even on failure (Lot 2 acceptance).
       result.provider = tooledOutcome.provider
       result.apply = tooledOutcome.apply
-      let brokerSends =
-        if tooledOutcome.agent.brokerSends > 0: tooledOutcome.agent.brokerSends
-        else: max(1, tooledOutcome.agent.toolInvocations)
+      # Tool invocations are not model sends; zero means zero observed sends.
+      let brokerSends = tooledOutcome.agent.brokerSends
       result.providerCallsThisCommand = brokerSends
       if req.route == "api":
         result.apiCallsThisCommand = result.providerCallsThisCommand
@@ -6363,6 +6366,8 @@ proc projectRun*(store: RunStore; req: ProjectRequest): ProjectReport =
           matNode{"message"}.getStr
   result.report = reportBase("run", result.doc)
   result.report["sub"] = %"run"
+  result.report["max_workflow_steps"] = %maxSteps
+  result.report["max_agent_iterations"] = %effectiveAgentIterations(req)
   result.report["interventions"] = interventions
   result.report["provider_calls_this_command"] = %totalProvider
   result.report["api_calls_this_command"] = %totalApi
