@@ -4300,9 +4300,21 @@ proc projectStep*(store: RunStore; req: ProjectRequest): ProjectReport =
         let specScope = "default/" & doc.projectId & "/specialist/" & step.id
         if req.budgetLedger of FileBudgetLedger:
           ensureBudgetLeaf(FileBudgetLedger(req.budgetLedger), specScope)
+        var specPack = "AGENTS.md nested; prep evidence before coder"
+        if doc.catalogMemory != nil and doc.catalogMemory.kind == JObject:
+          ## Active proved conventions only — invalidated ones stay out of pack.
+          let activeConv = doc.catalogMemory{"conventions"}
+          if activeConv != nil and activeConv.kind == JArray:
+            var lines: seq[string] = @[]
+            for c in activeConv:
+              if c{"active"}.getBool(false) and c{"proof"}.getStr.strip().len > 0:
+                lines.add(c{"kind"}.getStr & ":" & c{"key"}.getStr & "=" &
+                  c{"value"}.getStr)
+            if lines.len > 0:
+              specPack.add("\nConventions actives: " & lines.join("; "))
         let spec = req.specialistRun(SpecialistDiagnoseRequest(
           question: req.ambiguitySignals.join(" | "),
-          contextPack: "AGENTS.md nested; prep evidence before coder",
+          contextPack: specPack,
           allowedTools: specialistToolAllowlist(),
           budgetMicroUsd: found.node.limits.budgetMicroUsd,
           parentMandateGoal: found.node.mandate.goal,

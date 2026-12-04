@@ -1,9 +1,10 @@
 ## Context constructors for project plan / revise (French pilot requests).
 
 import std/[os, strutils, sequtils, json, options]
-import ../contracts/[ids, context, planning, canonical, errors]
+import ../contracts/[ids, context, planning, canonical, errors, catalog_memory]
 import ../context/[repomap, assembler, cache, explore]
 import ./[recipe, types, verify]
+import ./catalog_memory as catmem
 
 type
   ProjectSource* = object
@@ -625,12 +626,21 @@ proc buildImplementContext*(
   let exploreBlock = renderExplorePrompt(result.explore) & "\n\n"
   let recipe = rec.text
   let mandateJson = if mandate.isNil: "{}" else: pretty(mandate)
+  ## M11 E7 — only active, proved, fresh conventions enter the transmitted prompt.
+  var catalogBlock = ""
+  if intentDoc.catalogMemory != nil and intentDoc.catalogMemory.kind == JObject:
+    let cat = catalogMemoryFromJson(intentDoc.catalogMemory)
+    let baseHash = intentDoc.acceptedTreeHash
+    let briefing = catmem.renderCatalogBriefing(cat, baseTreeHash = baseHash)
+    if briefing.len > 0:
+      catalogBlock = briefing & "\n"
   result.userPrompt =
     "Étape: " & stepTitle & "\n\n" &
     siblingBlock &
     exclBlock &
     postBlock &
     stdoutBlock &
+    catalogBlock &
     "TaskIntent (JSON):\n```json\n" & pretty(taskIntentToJson(stepIntent)) & "\n```\n\n" &
     "Mandat borné (JSON):\n```json\n" & mandateJson & "\n```\n\n" &
     "Extraits AGENTS.md utiles:\n" &

@@ -36,6 +36,16 @@ type
     sessionScopes*: seq[string]
     stopReason*: string
     notes*: string
+    ## M11 étape 7 — comparable A/B/C fields
+    budgetCeilingMicroUsd*: string   ## verified ceiling; empty = undeclared
+    runId*: string                   ## durable run / project run id
+    commandId*: string               ## command envelope id
+    sendIds*: seq[string]            ## durable provider send identities
+    observationSource*: string       ## store | client | mixed
+    finalProofPresent*: bool         ## candidate/oracle proof present
+    comparisonStatus*: string        ## ok | missing_id | no_final_proof | non_comparable_budget
+    strategyGainClaimed*: bool       ## client claim; server may refuse
+    realProvider*: bool              ## true only for authorized real provider
 
   RaceBuildInput* = object
     receiptId*: string
@@ -78,8 +88,34 @@ proc collectIdsFromEvents(events: openArray[JsonNode]): tuple[
       seenE[env] = true
       result.envelopes.add(env)
 
+proc durableSendIds(track: TrackObservationInput): seq[string] =
+  ## Prefer explicit send_ids; else attempt_id / envelope send identity.
+  result = @[]
+  var seen: Table[string, bool]
+  for s in track.sendIds:
+    let id = s.strip()
+    if id.len > 0 and id notin seen:
+      seen[id] = true
+      result.add(id)
+  for a in track.attempts:
+    if a.isNil or a.kind != JObject: continue
+    let sid = a{"send_id"}.getStr(a{"provider_send_id"}.getStr(
+      a{"attempt_id"}.getStr("")))
+    if sid.len > 0 and sid notin seen:
+      seen[sid] = true
+      result.add(sid)
+
 proc evaluationUsefulProjection(track: TrackObservationInput): QualTrackMetrics =
   ## Keep only evaluation-useful fields; respect declared session scopes.
+  ## Cost merges by durable send/attempt id — identical (tokens,cost,model)
+  ## with distinct send_ids stay distinct.
+  var statusNote = track.notes
+  if track.comparisonStatus.len > 0:
+    if statusNote.len > 0: statusNote.add("; ")
+    statusNote.add("status=" & track.comparisonStatus)
+  if track.observationSource.len > 0:
+    if statusNote.len > 0: statusNote.add("; ")
+    statusNote.add("source=" & track.observationSource)
   result = QualTrackMetrics(
     trackId: track.trackId,
     mode: track.mode,
@@ -100,23 +136,36 @@ proc evaluationUsefulProjection(track: TrackObservationInput): QualTrackMetrics 
     envelopes: track.envelopes,
     sessionScopes: track.sessionScopes,
     stopReason: track.stopReason,
-    notes: track.notes,
+    notes: statusNote,
     cost: emptyCostBucket()
   )
-  ## Coder cost
+  let sends = durableSendIds(track)
+  ## When durable send ids exist, each send contributes once (no token-tuple merge).
+  let coderCalls =
+    if sends.len > 0: max(0, sends.len - (if track.specialistCalls > 0: 1 else: 0))
+    else: max(0, track.calls - track.specialistCalls)
   var coder = costFromAccounting(
     track.coderAccountingKind, track.coderCostMicroUsd,
-    calls = max(0, track.calls - track.specialistCalls),
+    calls = coderCalls,
     promptTokens = track.promptTokens,
     completionTokens = track.completionTokens)
   mergeCost(result.cost, coder)
-  ## Specialist cost attributed to full C (or any track that called specialist)
+  ## Specialist cost attributed only when specialist actually ran.
   if track.specialistCalls > 0:
     var spec = costFromAccounting(
       track.specialistAccountingKind, track.specialistCostMicroUsd,
       calls = track.specialistCalls)
     mergeCost(result.cost, spec)
     result.specialistCostAttributed = true
+  ## Strategy-gain claim without specialist or real provider is not attributed.
+  if track.strategyGainClaimed and
+     (track.specialistCalls <= 0 or not track.realProvider):
+    if result.notes.len > 0: result.notes.add("; ")
+    result.notes.add("strategy_gain_refused")
+  ## Persist durable send ids into attempts projection for receipt identity.
+  if sends.len > 0 and result.attempts.len == 0:
+    for sid in sends:
+      result.attempts.add(%*{"send_id": sid})
 
 proc buildRaceReceipt*(input: RaceBuildInput): RaceReceipt =
   ## Assemble a race receipt. Always marks sideEffectsOnReplay = false.
