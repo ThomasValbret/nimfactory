@@ -31,6 +31,9 @@ var
   refinementDraft = ""
   framingAnswerDraft = ""
   oraclePathDraft = ""
+  workflowDraftText = ""
+  editPathDraft = ""
+  editContentDraft = ""
   newProjIdDraft = ""
   newProjObjDraft = ""
   reassignRoleDraft = "implementer"
@@ -191,6 +194,12 @@ proc captureDraft() =
     framingAnswerDraft = $fieldValue("framing-answer")
   if document.getElementById("oracle-path") != nil:
     oraclePathDraft = $fieldValue("oracle-path")
+  if document.getElementById("workflow-draft") != nil:
+    workflowDraftText = $fieldValue("workflow-draft")
+  if document.getElementById("edit-path") != nil:
+    editPathDraft = $fieldValue("edit-path")
+  if document.getElementById("edit-content") != nil:
+    editContentDraft = $fieldValue("edit-content")
   if document.getElementById("new-proj-id") != nil:
     newProjIdDraft = $fieldValue("new-proj-id")
   if document.getElementById("new-proj-obj") != nil:
@@ -452,6 +461,32 @@ proc newProjectPanel(): string =
     if preview.kind == JObject:
       result.add("<div class='preview'><span class='kicker'>APERÇU LOCAL (NON LANCÉ)</span>" &
         "<p>" & html(preview{"summary"}.getStr) & "</p></div>")
+  ## M11 §6.1 — first composer: paste/edit draft JSON, validate via engine, publish.
+  let storedDraft = model{"workflow_draft"}
+  if workflowDraftText.len == 0 and storedDraft != nil and storedDraft.kind == JObject:
+    workflowDraftText = $storedDraft
+  result.add("<div class='card composer-panel'><span class='kicker'>COMPOSEUR DE WORKFLOW</span>" &
+    "<p class='fine'>Brouillon JSON (nœuds prep/coder/verify/decision + depends_on). " &
+    "Les arêtes illégales et writers non séquencés sont refusés avant publication.</p>" &
+    "<textarea id='workflow-draft' rows='8' placeholder='{\"nodes\":[...]}'>" &
+    html(workflowDraftText) & "</textarea><div class='actions'>" &
+    button("save_workflow_draft", "Valider / sauver brouillon", "ghost",
+      disabled = busy or not hasCmd("save_workflow_draft")) &
+    button("publish_workflow_draft", "Publier brouillon", "primary",
+      disabled = busy or not hasCmd("publish_workflow_draft")) &
+    "</div>")
+  if storedDraft != nil and storedDraft.kind == JObject:
+    let vok = storedDraft{"validation_ok"}.getBool(false)
+    result.add("<p class='fine'>révision brouillon v" & $storedDraft{"draft_revision"}.getInt &
+      " · validation " & (if vok: "OK" else: "INVALIDE") & "</p>")
+    let edges = storedDraft{"invalid_edges"}.getElems
+    if edges.len > 0:
+      result.add("<ul class='checks'>")
+      for e in edges:
+        result.add("<li><code>" & html(e{"from"}.getStr) & " → " & html(e{"to"}.getStr) &
+          "</code> · " & html(e{"reason"}.getStr) & "</li>")
+      result.add("</ul>")
+  result.add("</div>")
   result.add("</section>")
 
 proc revisePanel(): string =
@@ -598,7 +633,25 @@ proc editor(step: JsonNode): string =
     of diff: "<pre><code>" & html(if diffBody.len > 0: diffBody else: "(aucun diff)") & "</code></pre>"
     of source: "<pre><code>" & html(srcBody) & "</code></pre>"
     of receipt: "<pre><code>" & html(pretty(step{"verify"})) & "</code></pre>"
-  "<section class='editor'><div class='ed-head'><span>" & html(path) & "</span>" & tabs & "</div>" & body & "</section>"
+  var editHtml = ""
+  if hasCmd("edit_candidate_file"):
+    let defaultPath =
+      if editPathDraft.len > 0: editPathDraft
+      elif path.len > 0: path
+      else: ""
+    let defaultContent =
+      if editContentDraft.len > 0: editContentDraft
+      elif tab == source and sourceState == "ready": sourceBody
+      else: ""
+    editHtml = "<div class='card edit-panel'><span class='kicker'>ÉDITION CANDIDAT (EFFET MOTEUR)</span>" &
+      "<p class='fine'>Écriture versionnée sur l’arbre candidat · invalide les preuves · " &
+      "base hash + plan version contrôlés.</p>" &
+      "<input id='edit-path' type='text' placeholder='chemin relatif' value='" & html(defaultPath) & "'>" &
+      "<textarea id='edit-content' rows='6' placeholder='contenu'>" & html(defaultContent) & "</textarea>" &
+      button("edit_candidate_file", "Enregistrer édition", "primary", disabled = busy) &
+      "</div>"
+  "<section class='editor'><div class='ed-head'><span>" & html(path) & "</span>" & tabs & "</div>" &
+    body & editHtml & "</section>"
 
 proc parcoursPanel(): string =
   let pc = model{"parcours"}
@@ -795,7 +848,8 @@ proc refresh() =
   if activeId() in [cstring("revise-input"), cstring("ask-objective"),
                     cstring("new-proj-id"), cstring("reassign-role"),
                     cstring("reassign-owner"), cstring("framing-answer"),
-                    cstring("oracle-path")]:
+                    cstring("oracle-path"), cstring("workflow-draft"),
+                    cstring("edit-path"), cstring("edit-content")]:
     return
   let pid = activeProjectId
   let url = if pid.len > 0: "/api/snapshot?project_id=" & $uriPart(cstring(pid)) else: "/api/snapshot"
@@ -895,8 +949,10 @@ proc postCommand(kind: string; extra: JsonNode = nil; targetPid: string = "";
     "project_id": pid,
     "payload": (if extra.isNil: newJObject() else: extra)
   }
-  if kind in ["revise_plan", "pause_after_step", "run", "resume"] and
-     model{"current_plan_version"}.getInt > 0:
+  if kind in ["revise_plan", "pause_after_step", "run", "resume",
+              "save_workflow_draft", "publish_workflow_draft",
+              "edit_candidate_file"] and
+     model{"current_plan_version"}.getInt >= 0:
     env["expected_plan_version"] = %model{"current_plan_version"}.getInt
   elif kind in ["create_project", "ask_plan"]:
     env["expected_plan_version"] = %0
@@ -972,6 +1028,48 @@ proc handleAction(target: Element) =
   of "resume": postCommand("resume", %*{"execute": true})
   of "abort": postCommand("abort", %*{"reason": "Opérateur Studio"})
   of "publish_revision": postCommand("publish_revision")
+  of "save_workflow_draft":
+    captureDraft()
+    var draftNode: JsonNode
+    try:
+      draftNode = parseJson(workflowDraftText)
+    except CatchableError:
+      note = "Brouillon JSON invalide"
+      render()
+      return
+    postCommand("save_workflow_draft", %*{
+      "workflow_draft": draftNode,
+      "expected_plan_version": model{"current_plan_version"}.getInt
+    })
+  of "publish_workflow_draft":
+    captureDraft()
+    var payload = %*{"expected_plan_version": model{"current_plan_version"}.getInt}
+    if workflowDraftText.strip().len > 0:
+      try:
+        payload["workflow_draft"] = parseJson(workflowDraftText)
+      except CatchableError:
+        note = "Brouillon JSON invalide"
+        render()
+        return
+    postCommand("publish_workflow_draft", payload)
+  of "edit_candidate_file":
+    captureDraft()
+    if editPathDraft.strip().len == 0:
+      note = "Chemin relatif requis pour l’édition candidat"
+      render()
+      return
+    let baseHash = model{"workspace","candidate_hash"}.getStr(
+      model{"local_delivery","candidate_tree_hash"}.getStr(
+        model{"accepted_tree_hash"}.getStr))
+    postCommand("edit_candidate_file", %*{
+      "path": editPathDraft.strip(),
+      "content": editContentDraft,
+      "base_tree_hash": baseHash,
+      "expected_plan_version": model{"current_plan_version"}.getInt,
+      "candidate_tree_ref": model{"workspace","candidate_ref"}.getStr(
+        model{"local_delivery","candidate_tree_ref"}.getStr(
+          model{"accepted_tree_ref"}.getStr))
+    })
   of "inspect_candidate": postCommand("inspect_candidate")
   of "preview_candidate":
     captureDraft()

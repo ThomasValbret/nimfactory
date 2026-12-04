@@ -96,6 +96,10 @@ type
     explicitAuthorization*: string  ## M10 Lot D: promotion authorization
     conventionId*: string           ## M10 Lot D: convention to invalidate
     deliveryPolicy*: string         ## M11 §2.3: build_and_verify | deliver_local_on_success
+    workflowDraftJson*: JsonNode    ## M11 §6.1: inline workflow draft
+    editPath*: string               ## M11 §6.2: relative path inside candidate
+    editContent*: string            ## M11 §6.2: new file contents
+    baseTreeHash*: string           ## M11 §6.2: expected candidate hash before edit
 
   ProjectReport* = object
     ok*: bool

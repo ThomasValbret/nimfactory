@@ -282,6 +282,22 @@ proc projectCapabilities(doc: JsonNode): JsonNode =
     commands.add(%"compare_tracks")
     commands.add(%"promote_recipe")
     commands.add(%"invalidate_convention")
+    commands.add(%"save_workflow_draft")
+    let draft = doc{"workflow_draft"}
+    if draft != nil and draft.kind == JObject and draft{"validation_ok"}.getBool(false):
+      commands.add(%"publish_workflow_draft")
+    else:
+      disabled.add(%*{"name": "publish_workflow_draft",
+                      "reason": "brouillon absent ou invalide"})
+    let hasEditTarget =
+      (doc{"local_delivery","candidate_tree_ref"}.getStr.len > 0) or
+      (doc{"local_delivery","candidate_tree"}.getStr.len > 0) or
+      (doc{"accepted_tree_ref"}.getStr.len > 0)
+    if hasEditTarget:
+      commands.add(%"edit_candidate_file")
+    else:
+      disabled.add(%*{"name": "edit_candidate_file",
+                      "reason": "aucun arbre candidat"})
   if version >= 1 and not isAborted and
      (isPaused or next in ["resume", "retry_step"] or running or
       lastVerdict in ["interrupted", "paused", "paused_after_step", "provider_unknown",
@@ -576,6 +592,11 @@ proc projectView(doc: JsonNode): JsonNode =
       "objective": result{"objective"}.getStr,
       "project_id": result{"project_id"}.getStr
     }
+  if doc{"workflow_draft"} != nil and doc{"workflow_draft"}.kind == JObject:
+    result["workflow_draft"] = doc{"workflow_draft"}
+    result["draft_revision"] = doc{"workflow_draft","draft_revision"}
+    result["draft_validation_ok"] = doc{"workflow_draft","validation_ok"}
+    result["draft_invalid_edges"] = doc{"workflow_draft","invalid_edges"}
   ## M10 Lot D / M11 §2.3: local delivery seal + policy + catalog memory.
   let pol = doc{"delivery_policy"}.getStr("build_and_verify")
   result["delivery_policy"] = %(if pol.len > 0: pol else: "build_and_verify")

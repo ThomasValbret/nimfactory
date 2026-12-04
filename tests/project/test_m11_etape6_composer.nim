@@ -1,0 +1,191 @@
+## M11 Étape 6 — workflow composer + candidate user edit (offline).
+import std/[json, os, sequtils, tempfiles, unittest]
+import nimfactory/application/compose
+import nimfactory/application/project_command
+import nimfactory/application/project_view
+import nimfactory/project/[pipeline, workflow_composer, tree_id]
+import nimfactory/contracts/ports
+
+suite "M11 étape 6 composer / IDE edit":
+  let tmp = createTempDir("nf-m11-e6-", "")
+  defer: removeDir(tmp)
+
+  test "illegal edge and unsequenced writers refused before publish":
+    let bad = %*{
+      "nodes": [
+        {"id": "p1", "kind": "prep", "title": "Prep", "depends_on": []},
+        {"id": "c1", "kind": "coder", "title": "A", "depends_on": ["p1"]},
+        {"id": "c2", "kind": "coder", "title": "B", "depends_on": ["p1"]},
+        {"id": "v1", "kind": "verify", "title": "V", "depends_on": ["c1"]},
+        {"id": "d1", "kind": "decision", "title": "Join", "depends_on": ["v1"]}
+      ]
+    }
+    let v = validateWorkflowDraft(bad)
+    check not v.ok
+    check v.writeConcurrencyBlocked
+    var reasons: seq[string]
+    for e in v.invalidEdges: reasons.add(e{"reason"}.getStr)
+    check "unsequenced_writers" in reasons
+
+    let illegal = %*{
+      "nodes": [
+        {"id": "dec", "kind": "decision", "title": "D", "depends_on": ["prep"]},
+        {"id": "prep", "kind": "prep", "title": "P", "depends_on": ["dec"]}
+      ]
+    }
+    let v2 = validateWorkflowDraft(illegal)
+    check not v2.ok
+    var reasons2: seq[string]
+    for e in v2.invalidEdges: reasons2.add(e{"reason"}.getStr)
+    check ("decision_feeds_upstream" in reasons2) or ("cycle" in reasons2)
+
+  test "parallel read branch + join validates; save and publish draft":
+    let storePath = tmp / "composer.sqlite"
+    let cwd = tmp / "src"
+    createDir(cwd)
+    writeFile(cwd / "README.md", "hello\n")
+    var req = defaultProjectRequest()
+    req.cwd = cwd
+    discard executeCommand(storePath, CommandEnvelope(
+      schema: CommandEnvelopeSchema, commandId: "e6-create",
+      kind: CreateProjectCommand, projectId: "e6_comp",
+      payload: %*{"cwd": cwd, "objective": "composer"}
+    ), req)
+
+    let draft = %*{
+      "base_plan_version": 0,
+      "objective": "parallel reads then join",
+      "nodes": [
+        {"id": "prep", "kind": "prep", "title": "Prep", "depends_on": [],
+         "mandate": {"goal": "read"}},
+        {"id": "r1", "kind": "verify", "title": "Read A", "depends_on": ["prep"],
+         "mandate": {"goal": "check a"}},
+        {"id": "r2", "kind": "verify", "title": "Read B", "depends_on": ["prep"],
+         "mandate": {"goal": "check b"}},
+        {"id": "join", "kind": "decision", "title": "Join",
+         "depends_on": ["r1", "r2"], "mandate": {"goal": "decide"}}
+      ]
+    }
+    check validateWorkflowDraft(draft).ok
+
+    let saved = executeCommand(storePath, CommandEnvelope(
+      schema: CommandEnvelopeSchema, commandId: "e6-save",
+      kind: SaveWorkflowDraftCommand, projectId: "e6_comp",
+      expectedPlanVersion: 0, hasExpectedPlanVersion: true,
+      payload: %*{"workflow_draft": draft}
+    ), req)
+    check saved.ok
+    check saved.verdict == "draft_saved"
+    let view1 = readProjectView(storePath, "e6_comp")
+    check view1{"workflow_draft","validation_ok"}.getBool
+    check view1{"draft_revision"}.getInt >= 1
+    var caps: seq[string]
+    for c in view1{"capabilities","commands"}: caps.add(c.getStr)
+    check "publish_workflow_draft" in caps
+
+    let pub = executeCommand(storePath, CommandEnvelope(
+      schema: CommandEnvelopeSchema, commandId: "e6-pub",
+      kind: PublishWorkflowDraftCommand, projectId: "e6_comp",
+      expectedPlanVersion: 0, hasExpectedPlanVersion: true,
+      payload: newJObject()
+    ), req)
+    check pub.ok
+    check pub.verdict == "workflow_draft_published"
+    let view2 = readProjectView(storePath, "e6_comp")
+    check view2{"typed_recipe","recipe_id"}.getStr.len > 0
+    check view2{"typed_recipe","nodes"}.len >= 4
+
+  test "stale draft concurrent save refused":
+    let storePath = tmp / "stale.sqlite"
+    let cwd = tmp / "src2"
+    createDir(cwd)
+    var req = defaultProjectRequest()
+    req.cwd = cwd
+    discard executeCommand(storePath, CommandEnvelope(
+      schema: CommandEnvelopeSchema, commandId: "e6s-create",
+      kind: CreateProjectCommand, projectId: "e6_stale",
+      payload: %*{"cwd": cwd, "objective": "stale"}
+    ), req)
+    let draft = %*{
+      "nodes": [
+        {"id": "p", "kind": "prep", "title": "P", "depends_on": [],
+         "mandate": {"goal": "g"}},
+        {"id": "d", "kind": "decision", "title": "D", "depends_on": ["p"],
+         "mandate": {"goal": "g"}}
+      ]
+    }
+    discard executeCommand(storePath, CommandEnvelope(
+      schema: CommandEnvelopeSchema, commandId: "e6s-1",
+      kind: SaveWorkflowDraftCommand, projectId: "e6_stale",
+      expectedPlanVersion: 0, hasExpectedPlanVersion: true,
+      payload: %*{"workflow_draft": draft}
+    ), req)
+    var draft2 = draft.copy()
+    draft2["expected_draft_revision"] = %0  ## outdated vs stored >= 1
+    let stale = executeCommand(storePath, CommandEnvelope(
+      schema: CommandEnvelopeSchema, commandId: "e6s-2",
+      kind: SaveWorkflowDraftCommand, projectId: "e6_stale",
+      expectedPlanVersion: 0, hasExpectedPlanVersion: true,
+      payload: %*{"workflow_draft": draft2}
+    ), req)
+    check not stale.ok
+    check stale.verdict == "stale_draft"
+
+  test "candidate user edit invalidates proof and requires matching hash":
+    let storePath = tmp / "edit.sqlite"
+    let cwd = tmp / "src3"
+    let cand = tmp / "cand3"
+    createDir(cwd)
+    createDir(cand)
+    writeFile(cand / "a.txt", "one\n")
+    writeFile(cand / "b.txt", "two\n")
+    let before = treeFingerprint(cand)
+    var req = defaultProjectRequest()
+    req.cwd = cwd
+    discard executeCommand(storePath, CommandEnvelope(
+      schema: CommandEnvelopeSchema, commandId: "e6e-create",
+      kind: CreateProjectCommand, projectId: "e6_edit",
+      payload: %*{"cwd": cwd, "objective": "edit"}
+    ), req)
+    ## Seed accepted tip via inspect so edit target exists.
+    req.candidateTreeRef = cand
+    let insp = executeCommand(storePath, CommandEnvelope(
+      schema: CommandEnvelopeSchema, commandId: "e6e-insp",
+      kind: InspectCandidateCommand, projectId: "e6_edit",
+      payload: %*{"cwd": cwd, "candidate_tree_ref": cand}
+    ), req)
+    check insp.ok
+
+    let badHash = executeCommand(storePath, CommandEnvelope(
+      schema: CommandEnvelopeSchema, commandId: "e6e-bad",
+      kind: EditCandidateFileCommand, projectId: "e6_edit",
+      expectedPlanVersion: 0, hasExpectedPlanVersion: true,
+      payload: %*{
+        "path": "a.txt",
+        "content": "changed\n",
+        "base_tree_hash": "deadbeef",
+        "candidate_tree_ref": cand
+      }
+    ), req)
+    check not badHash.ok
+    check badHash.verdict == "stale_candidate"
+
+    let okEdit = executeCommand(storePath, CommandEnvelope(
+      schema: CommandEnvelopeSchema, commandId: "e6e-ok",
+      kind: EditCandidateFileCommand, projectId: "e6_edit",
+      expectedPlanVersion: 0, hasExpectedPlanVersion: true,
+      payload: %*{
+        "path": "a.txt",
+        "content": "changed\n",
+        "base_tree_hash": before,
+        "candidate_tree_ref": cand
+      }
+    ), req)
+    check okEdit.ok
+    check okEdit.verdict == "candidate_edited"
+    check readFile(cand / "a.txt") == "changed\n"
+    let view = readProjectView(storePath, "e6_edit")
+    check view{"delivery_seal"}.getStr == "user_edited"
+    check view{"blocked_reason"}.getStr.len > 0
+    check "edit_candidate_file" in view{"capabilities","commands"}.mapIt(it.getStr) or
+          view{"local_delivery","candidate_tree_hash"}.getStr.len > 0
