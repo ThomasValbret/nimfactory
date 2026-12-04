@@ -166,3 +166,17 @@ suite "M11 étape 5 studio coherence":
     check "ide_close" in client
     check "highlightCode" in client
     check "nf.studio.theme" in client
+
+
+  test "graph editor uses shared draft commands and themes":
+    let root = getCurrentDir() / "src" / "nimfactory" / "studio"
+    let src = readFile(root / "client.nim")
+    let css = readFile(root / "studio.css")
+    check "composerWorkbench()" in src
+    check "wireComposerDrag" in src
+    check "setComposerEdge" in src
+    check "composerFormDirty()" in src
+    check "expected_draft_hash" in src
+    check "composerDirty()" in src
+    check ".composer-wire" in css
+    check "var(--accent-text)" in css

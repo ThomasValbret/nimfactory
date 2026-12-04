@@ -1112,3 +1112,65 @@ h3 {
 :root[data-theme="forge"] .cta, :root[data-theme="slate"] .cta, :root[data-theme="forge"] .parcours-stage.current, :root[data-theme="slate"] .parcours-stage.current { color:var(--mark); }
 :root[data-theme="forge"] .ide-filter input, :root[data-theme="slate"] .ide-filter input { color:var(--ink); }
 .ide-text-stack #ide-highlight { padding-right:16px; }
+
+
+/* P1.3: composition workbench shares all four Studio palettes. */
+.composer-shell { border:1px solid var(--line); background:var(--card); border-radius:12px; overflow:hidden; }
+.composer-head { display:flex; flex-wrap:wrap; gap:16px; justify-content:space-between; align-items:center; padding:20px; background:var(--panel-tint); }
+.composer-head h2 { font-size:23px; letter-spacing:-.04em; margin:4px 0; }
+.composer-head p { font:11px var(--mono); color:var(--muted); margin:0; }
+.composer-toolbar { display:flex; flex-wrap:wrap; gap:6px; }
+.composer-toolbar button,.composer-inspector button,.composer-palette button { padding:7px 10px; border:1px solid var(--border); border-radius:5px; font-size:12px; }
+.composer-shell .primary { background:var(--lime); color:var(--mark); font-weight:650; }
+.composer-shell button:disabled { opacity:.4; cursor:not-allowed; }
+.composer-state { display:flex; flex-wrap:wrap; gap:12px; padding:10px 20px; border-block:1px solid var(--line); font:11px var(--mono); color:var(--moss); }
+.composer-body { display:grid; grid-template-columns:154px minmax(0,1fr) 250px; min-height:540px; }
+.composer-palette,.composer-inspector { padding:14px 10px; min-width:0; background:var(--panel-tint); }
+.composer-palette { border-right:1px solid var(--line); }
+.composer-inspector { border-left:1px solid var(--line); }
+.composer-palette button { display:block; width:100%; text-align:left; margin:8px 0; }
+.composer-kind { border-left:4px solid var(--accent)!important; }
+.composer-kind.coder { border-left-color:var(--lime)!important; }
+.composer-kind.verify { border-left-color:#77b1be!important; }
+.composer-kind.decision { border-left-color:#bb9be0!important; }
+.composer-stage { min-width:0; background:var(--dark-surface); color:var(--dark-text); }
+.composer-stagebar { display:flex; justify-content:space-between; gap:10px; padding:10px 12px; font:10px var(--mono); background:var(--dark-raised); border-bottom:1px solid var(--dark-border); }
+.composer-scroll { overflow:auto; height:clamp(460px,65vh,800px); }
+.composer-canvas { position:relative; background-image:radial-gradient(var(--dark-border) 1px, transparent 1px); background-size:20px 20px; }
+.composer-wires { position:absolute; inset:0; pointer-events:none; color:var(--accent-text); overflow:visible; }
+.composer-wire { stroke:currentColor; stroke-width:1.6; fill:none; opacity:.82; }
+.composer-wire.invalid { stroke:#ec8274; stroke-dasharray:6 4; }
+.composer-node { position:absolute; width:216px; height:114px; background:var(--dark-raised); color:var(--dark-text); border:1px solid var(--dark-border); border-top:3px solid var(--accent); border-radius:7px; padding:7px 9px; box-shadow:0 6px 12px #0003; overflow:hidden; }
+.composer-node.coder { border-top-color:var(--lime); }
+.composer-node.verify { border-top-color:#77b1be; }
+.composer-node.decision { border-top-color:#bb9be0; }
+.composer-node.selected { outline:2px solid var(--accent-text); outline-offset:2px; }
+.composer-node-head { display:flex; justify-content:space-between; align-items:center; gap:6px; }
+.composer-select { color:var(--accent-text); font:600 10px var(--mono); text-transform:uppercase; text-align:left; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; padding:0; }
+.composer-grip { color:var(--dark-muted); cursor:grab; touch-action:none; font-size:18px; line-height:1; padding:0 5px; }
+.composer-grip:active { cursor:grabbing; }
+.composer-node strong,.composer-node code { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.composer-node strong { font-size:13px; margin:4px 0 0; }
+.composer-node code { font-size:10px; color:var(--dark-muted); }
+.composer-ports { display:flex; justify-content:space-between; margin-top:4px; }
+.composer-port { color:var(--dark-text); font:10px var(--mono); padding:3px 4px; border:1px solid var(--dark-border); border-radius:4px; }
+.composer-port.in:before { content:"○ "; color:var(--accent-text); }
+.composer-port.out:after { content:" ○"; color:var(--accent-text); }
+.composer-port.active { background:var(--lime); color:var(--mark); }
+.composer-inspector h3 { margin:12px 0; overflow-wrap:anywhere; }
+.composer-inspector h4 { font-size:11px; }
+.composer-inspector label { display:block; font-size:11px; color:var(--muted); margin:8px 0 4px; }
+.composer-inspector input,.composer-inspector textarea,.composer-expert { width:100%; background:var(--card); color:var(--ink); border:1px solid var(--border); border-radius:4px; font:12px/1.5 var(--mono); padding:7px; resize:vertical; }
+.composer-expert { min-height:440px; border-radius:0; }
+.composer-inspector button { margin:3px 3px 3px 0; }
+.composer-dependency { display:flex; align-items:center; justify-content:space-between; gap:4px; }
+.composer-dependency code { overflow-wrap:anywhere; }
+.composer-nudge { display:flex; gap:4px; }
+.composer-empty { position:absolute; top:70px; left:32px; color:var(--dark-muted); max-width:280px; }
+.composer-empty strong { font-size:20px; color:var(--dark-text); }
+.composer-foot { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:flex-start; gap:10px; padding:12px 20px; background:var(--panel-tint); border-top:1px solid var(--line); font-size:12px; }
+.composer-foot p { margin:4px 0; }
+.composer-foot span { color:var(--muted); }
+.composer-error { color:var(--ink); border-left:3px solid #ec8274; padding-left:8px; overflow-wrap:anywhere; }
+@media(max-width:1150px) { .composer-body { grid-template-columns:136px minmax(0,1fr); } .composer-inspector { grid-column:1/-1; border-top:1px solid var(--line); border-left:0; } }
+@media(max-width:700px) { .composer-body { grid-template-columns:minmax(0,1fr); } .composer-palette { display:flex; flex-wrap:wrap; gap:5px; align-items:center; border-right:0; } .composer-palette button { width:auto; margin:0; } }
