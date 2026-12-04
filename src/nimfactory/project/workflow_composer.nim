@@ -52,6 +52,10 @@ proc validateWorkflowDraft*(draft: JsonNode): DraftValidation =
     result.ok = false
     result.errors.add("draft.nodes required (non-empty array)")
     return
+  if draft{"composer_layout"} != nil and nodes.len > 128:
+    result.ok = false
+    result.errors.add("visual workflow exceeds 128 nodes")
+    return
   var byId = initTable[string, JsonNode]()
   var writers: seq[string] = @[]
   for n in nodes:

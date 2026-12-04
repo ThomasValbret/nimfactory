@@ -98,6 +98,8 @@ proc wireIdeEditor(update: proc()) {.importjs: """((update) => {const e=document
 proc applyTheme(theme: cstring) {.importjs: """((t)=>{document.documentElement.dataset.theme=t;const s=document.getElementById("theme-picker");if(s)s.value=t;try{localStorage.setItem("nf.studio.theme",t)}catch(_){}})(#)""".}
 proc storedTheme(): cstring {.importjs: """(()=>{try{return localStorage.getItem("nf.studio.theme")||"moss"}catch(_){return "moss"}})()""".}
 proc jumpToLine(line: int) {.importjs: """((n)=>{const e=document.getElementById("ide-content");if(!e)return;let p=0;for(let i=1;i<n;i++){const j=e.value.indexOf("\n",p);if(j<0)break;p=j+1;}e.focus();e.setSelectionRange(p,p);e.scrollTop=Math.max(0,(n-3)*parseFloat(getComputedStyle(e).lineHeight));e.dispatchEvent(new Event("scroll"));})(#)""".}
+proc composerScroll(pid: cstring; horizontal: bool): int {.importjs: """((pid,h)=>{const s=document.querySelector(".composer-shell");const p=s?.querySelector(".composer-scroll");return s?.dataset.project===pid&&p?Math.round(h?p.scrollLeft:p.scrollTop):0})(#,#)""".}
+proc restoreComposerScroll(x,y: int) {.importjs: """((x,y)=>{const p=document.querySelector(".composer-scroll");if(p){p.scrollLeft=x;p.scrollTop=y;}})(#,#)""".}
 proc composerDragging(): bool {.importjs: "Boolean(document.querySelector('.composer-canvas[data-dragging]'))".}
 proc wireComposerDrag(done: proc(id: cstring; x,y: int)) {.importjs: """((done)=>{const canvas=document.querySelector(".composer-canvas");if(!canvas)return;for(const grip of canvas.querySelectorAll(".composer-grip")){grip.addEventListener("pointerdown",e=>{if(e.button!==0||grip.disabled)return;const node=grip.closest(".composer-node");const x=node.offsetLeft,y=node.offsetTop,sx=e.clientX,sy=e.clientY;let nx=x,ny=y;canvas.dataset.dragging="1";grip.setPointerCapture(e.pointerId);const move=ev=>{nx=Math.max(0,Math.min(40000,Math.round(x+ev.clientX-sx)));ny=Math.max(0,Math.min(40000,Math.round(y+ev.clientY-sy)));node.style.left=nx+"px";node.style.top=ny+"px";};const stop=ev=>{grip.removeEventListener("pointermove",move);grip.removeEventListener("pointerup",stop);grip.removeEventListener("pointercancel",cancel);delete canvas.dataset.dragging;if(nx!==x||ny!==y)done(node.dataset.node,nx,ny);};const cancel=()=>{nx=x;ny=y;node.style.left=x+"px";node.style.top=y+"px";stop();};grip.addEventListener("pointermove",move);grip.addEventListener("pointerup",stop);grip.addEventListener("pointercancel",cancel);});}})(#)""".}
 proc fieldValue(id: cstring): cstring {.importjs: "(document.getElementById(#)?.value || '')".}
@@ -683,13 +685,16 @@ proc composerWorkbench(): string =
     elif stored{"validation_ok"}.getBool: "VALIDÉ PAR LE MOTEUR"
     elif draftRevision > 0: "INVALIDE / À CORRIGER"
     else: "BROUILLON NON ENREGISTRÉ"
-  result = "<section class='composer-shell'><header class='composer-head'><div><span class='kicker'>NIMFACTORY / GRAPH LAB</span><h2>Compositeur de workflows</h2><p>" &
+  result = "<section class='composer-shell' data-project='" & html(currentProjectId()) & "'><header class='composer-head'><div><span class='kicker'>NIMFACTORY / GRAPH LAB</span><h2>Compositeur de workflows</h2><p>" &
     html(currentProjectId()) & " · plan v" & $draftPlanVersion & " · brouillon r" & $draftRevision & "</p></div><div class='composer-toolbar'>" &
     button("composer_expert", (if composerExpert: "Vue graphique" else: "JSON expert"), "ghost", disabled = busy) &
     button("reload_workflow_draft", "Recharger", "ghost", disabled = busy) &
     button("save_workflow_draft", "Valider / enregistrer", "primary", disabled = locked or outdated) &
     button("publish_workflow_draft", "Publier", "primary", disabled = not canPublish) & "</div></header>" &
     "<div class='composer-state'><strong>" & html(status) & "</strong><span>" & html(composerNotice) & "</span></div>"
+  if draftPlanVersion != model{"current_plan_version"}.getInt and not outdated and not busy and activeCommandId.len == 0:
+    result.add("<div class='composer-state'>" & button("composer_rebase", "Rebaser le brouillon sur le plan courant", "ghost", disabled = not hasCmd("save_workflow_draft")) &
+      "<span>Nouvelle validation obligatoire avant publication.</span></div>")
   if composerExpert or malformed.len > 0:
     if malformed.len > 0: result.add("<p class='composer-state'>JSON non représentable : " & html(malformed) & "</p>")
     result.add("<textarea class='composer-expert' id='workflow-draft' aria-label='Brouillon JSON'>" &
@@ -1204,13 +1209,17 @@ proc render() =
         receiptPanel() & revisePanel() &
         "<div class='workbench'>" & graph() & inspector(step) & "</div>" &
         parcoursPanel()
+  let graphX = if view == composer: composerScroll(cstring(pid), true) else: 0
+  let graphY = if view == composer: composerScroll(cstring(pid), false) else: 0
   put("app", mainHtml)
   if view == ide:
     wireIdeEditor(proc() =
       ideText = $fieldValue("ide-content")
       put("ide-highlight", highlightCode(ideText, ideFile{"path"}.getStr) & "\n"))
   if view == composer:
+    restoreComposerScroll(graphX,graphY)
     wireComposerDrag(proc(id: cstring; x,y: int) =
+      captureDraft()
       let draft = currentComposerDraft()
       if not busy and activeCommandId.len == 0 and hasCmd("save_workflow_draft") and
          draftPlanVersion == model{"current_plan_version"}.getInt and
@@ -1570,7 +1579,7 @@ proc handleAction(target: Element) =
     if view == ide: loadIdeFiles()
   of "composer_expert", "composer_select", "composer_add", "composer_out", "composer_in",
      "composer_cancel_link", "composer_unlink", "composer_remove", "composer_apply",
-     "composer_discard_form", "composer_autolayout", "composer_import", "composer_nudge":
+     "composer_discard_form", "composer_autolayout", "composer_import", "composer_nudge", "composer_rebase":
     captureDraft()
     let draft = currentComposerDraft()
     let locked = busy or activeCommandId.len > 0 or not hasCmd("save_workflow_draft") or
@@ -1587,6 +1596,13 @@ proc handleAction(target: Element) =
       composerNotice = "Appliquez ou annulez les paramètres avant de poursuivre."
     elif act == "composer_select": selectComposerNode(draft, $target.getAttribute("data-node"))
     elif act == "composer_cancel_link": composerFrom = ""
+    elif act == "composer_rebase":
+      if not busy and activeCommandId.len == 0 and hasCmd("save_workflow_draft") and
+         draftRevision == model{"workflow_draft","draft_revision"}.getInt and draft != nil and draft.kind == JObject:
+        draftPlanVersion = model{"current_plan_version"}.getInt
+        draft["base_plan_version"] = %draftPlanVersion
+        workflowDraftText = $draft
+        composerNotice = "Brouillon rebasé localement : enregistrez pour revalider."
     elif not locked and visualDraftError(draft).len == 0:
       var changed = false
       case act
