@@ -1108,3 +1108,7 @@ h3 {
 :root[data-theme="slate"] .ide-zones [aria-pressed=true] { color:var(--mark); }
 @media(max-width:950px) { .theme-label { display:none; } #theme-picker { max-width:110px; } }
 @media(prefers-reduced-motion:no-preference) { .ide-file,.ide-tab,#theme-picker { transition:background-color .12s,color .12s; } }
+
+:root[data-theme="forge"] .cta, :root[data-theme="slate"] .cta, :root[data-theme="forge"] .parcours-stage.current, :root[data-theme="slate"] .parcours-stage.current { color:var(--mark); }
+:root[data-theme="forge"] .ide-filter input, :root[data-theme="slate"] .ide-filter input { color:var(--ink); }
+.ide-text-stack #ide-highlight { padding-right:16px; }

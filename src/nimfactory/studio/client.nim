@@ -252,8 +252,16 @@ proc resetSource() =
   sourceBody = ""
   sourceState = "idle"
 
+proc editorText(body: string): string = body.replace("\r\n", "\n").replace("\r", "\n")
+
 proc ideDirty(): bool =
-  ideFile{"path"}.getStr.len > 0 and ideText != ideFile{"text"}.getStr
+  ideFile{"path"}.getStr.len > 0 and ideText != editorText(ideFile{"text"}.getStr)
+
+proc ideSavedText(): string =
+  let original = ideFile{"text"}.getStr
+  if "\r\n" in original and "\n" notin original.replace("\r\n", "") and "\r" notin original.replace("\r\n", ""):
+    return ideText.replace("\n", "\r\n")
+  ideText
 
 proc resetIde() =
   inc ideGen
@@ -769,9 +777,9 @@ proc ideWorkbench(step: JsonNode): string =
     for i in 1..min(5000, ideText.count('\n') + 1):
       numbers.add($i & "\n")
     editorHtml = "<div class='ide-codewrap'><pre class='ide-gutter' aria-hidden='true'>" & numbers &
-      "</pre><div class='ide-text-stack'><pre id='ide-highlight' aria-hidden='true'>" & highlightCode(ideText, path) & "\n</pre>" &
+      "</pre><div class='ide-text-stack'><pre id='ide-highlight' aria-hidden='true'>\n" & highlightCode(ideText, path) & "\n</pre>" &
       "<textarea id='ide-content' spellcheck='false' wrap='off' aria-label='Éditeur de code' " &
-      (if editable: "" else: "readonly ") & ">" & html(ideText) & "</textarea></div></div>"
+      (if editable: "" else: "readonly ") & ">\n" & html(ideText) & "</textarea></div></div>"
   var bottom = ""
   if idePanel == "diff":
     bottom = "<p class='ide-small'>Diff enregistré · " & html(step{"id"}.getStr) & "</p>" & ideDiff(stepDiff(step))
@@ -1041,7 +1049,7 @@ proc openIdeFile(path: string; line = 0) =
     if req.readyState != 4 or gen != ideGen or currentProjectId() != pid or ideZone != zone: return
     if req.status == 200:
       ideFile = parseJson($req.responseText)
-      ideText = ideFile{"text"}.getStr
+      ideText = editorText(ideFile{"text"}.getStr)
       if path notin ideTabs:
         if ideTabs.len >= 16: ideTabs.delete(0)
         ideTabs.add(path)
@@ -1376,13 +1384,17 @@ proc handleAction(target: Element) =
     render()
   of "ide_search": searchIde()
   of "ide_hit":
+    if ideZone == "candidate" and ideSearchModel{"tree_hash"}.getStr != model{"workspace","candidate_hash"}.getStr:
+      ideSearchState = "Résultats obsolètes · relancez la recherche"
+      render()
+      return
     let line = ($target.getAttribute("data-line")).parseInt
     openIdeFile($target.getAttribute("data-path"), line)
   of "ide_panel":
     idePanel = $target.getAttribute("data-panel")
     render()
   of "ide_discard":
-    ideText = ideFile{"text"}.getStr
+    ideText = editorText(ideFile{"text"}.getStr)
     skipDraftCapture = true
     render()
   of "ide_save":
@@ -1394,7 +1406,7 @@ proc handleAction(target: Element) =
     editBaseRef = ideFile{"candidate_ref"}.getStr
     editPlanVersion = ideFile{"plan_version"}.getInt
     ideSaving = true
-    postCommand("edit_candidate_file", %*{"path": ideFile{"path"}.getStr, "content": ideText,
+    postCommand("edit_candidate_file", %*{"path": ideFile{"path"}.getStr, "content": ideSavedText(),
       "base_tree_hash": editBaseHash, "candidate_tree_ref": editBaseRef})
   of "tab":
     let rawTab = $target.getAttribute("data-tab")

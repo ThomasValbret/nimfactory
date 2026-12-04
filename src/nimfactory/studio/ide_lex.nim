@@ -6,6 +6,8 @@ proc escapeCode*(s: string): string =
     ("\"", "&quot;"), ("'", "&#39;")])
 
 proc highlightCode*(body, path: string): string =
+  # Large files remain editable but avoid a multi-megabyte token DOM.
+  if body.len > 64 * 1024: return escapeCode(body)
   let ext = path.toLowerAscii.split('.')[^1]
   if ext notin ["nim", "nims", "py", "js", "ts", "json", "c", "h", "cpp", "rs", "go", "sh"]:
     return escapeCode(body)
