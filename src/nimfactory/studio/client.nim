@@ -565,6 +565,13 @@ proc graph(): string =
     framingHtml = "<div class='framing'><span class='kicker'>QUESTIONS BLOQUANTES</span><ul>"
     for q in fq: framingHtml.add("<li>" & html(q.getStr) & "</li>")
     framingHtml.add("</ul></div>")
+  let optional = model{"optional_questions"}.getElems
+  if optional.len > 0:
+    framingHtml.add("<div class='framing'><span class='kicker'>CHOIX FACULTATIFS (NON BLOQUANTS)</span><ul>")
+    for q in optional:
+      framingHtml.add("<li><strong>" & html(q{"id"}.getStr) & " : " & html(q{"question"}.getStr) &
+        "</strong><br>Hypothèse sans réponse : " & html(q{"assumption"}.getStr) & "</li>")
+    framingHtml.add("</ul><p class='fine'>Répondre par Préciser / Réviser le plan, ou poursuivre avec les hypothèses.</p></div>")
   let hyp = model{"retained_hypothesis"}.getStr
   if hyp.len > 0:
     framingHtml.add("<p class='hypothesis'><strong>Hypothèse retenue :</strong> " & html(hyp) & "</p>")
@@ -658,6 +665,7 @@ proc inspector(step: JsonNode): string =
     detailLine("sous-plan", step{"group_path"}.getElems.mapIt(it.getStr).join(" / ")) &
     detailLine("objectif local", step{"task_goal"}.getStr) &
     detailLine("mode", step{"execution_mode"}.getStr) &
+    detailLine("profil agent", (if step{"agent_profile"} == nil: "défaut moteur" else: $step{"agent_profile"})) &
     detailLine("périmètre", step{"target_files"}.getElems.mapIt(it.getStr).join(", ")) &
     detailLine("coût µUSD", step{"cost_microusd"}.getStr("0")) &
     detailLine("stop", step{"stop_reason"}.getStr) &

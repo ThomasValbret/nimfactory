@@ -106,7 +106,7 @@ proc usageTableView(node: JsonNode): JsonNode =
 proc projectStepView(step: JsonNode): JsonNode =
   result = allowedFields(step, ["id", "title", "status", "depends_on",
     "mandate_key", "assigned_role", "assigned_to", "criteria",
-    "group_path", "target_files", "task_goal", "execution_mode"])
+    "group_path", "target_files", "task_goal", "execution_mode", "agent_profile"])
   let detail = step{"result"}
   result["provider"] = allowedFields(detail{"provider_attempt"},
     ["status", "route", "model", "message"])
@@ -439,12 +439,14 @@ proc projectView(doc: JsonNode): JsonNode =
   for step in doc{"steps"}.getElems:
     result["steps"].add(projectStepView(step))
   result["workflow"] = workflowStatus(doc, result["steps"])
+  result["optional_questions"] = optionalFraming(docFromJson(doc))
   result["plan_versions"] = newJArray()
   for plan in doc{"plan_versions"}.getElems:
     var item = allowedFields(plan, ["version", "summary", "hypothesis"])
     item["steps"] = newJArray()
     for step in plan{"steps"}.getElems:
-      item["steps"].add(allowedFields(step, ["id", "title", "depends_on", "criteria"]))
+      item["steps"].add(allowedFields(step, ["id", "title", "depends_on", "criteria",
+        "group_path", "target_files", "task_goal", "execution_mode", "agent_profile"]))
     result["plan_versions"].add(item)
   ## M9 Lot 3: typed recipe + qualified execution for Studio (nodes, deps, mandate…).
   let tr = doc{"typed_recipe"}

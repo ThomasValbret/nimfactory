@@ -136,6 +136,7 @@ proc applyPlanDeltaToJson(prop: RevisionProposal; doc: ProjectDoc): JsonNode =
     "summary": prop.motivation,
     "hypothesis": prop.progressClaim,
     "optional_question": "",
+    "optional_questions": optionalFraming(doc),
     "change_notes": prop.motivation & " (" & prop.progressClaim & ")",
     "final_criteria": finalCrit,
     "steps": stepsArr,
@@ -163,6 +164,8 @@ proc parseRevisionInput*(rawText: string; doc: ProjectDoc): ParsedRevisionInput 
     try:
       let prop = revisionProposalFromJson(node)
       let planNode = applyPlanDeltaToJson(prop, doc)
+      if node.hasKey("optional_questions"):
+        planNode["optional_questions"] = node["optional_questions"]
       return ParsedRevisionInput(
         ok: true,
         isCanonical: true,
@@ -176,6 +179,9 @@ proc parseRevisionInput*(rawText: string; doc: ProjectDoc): ParsedRevisionInput 
     except CatchableError as e:
       return ParsedRevisionInput(ok: false, err: "invalid RevisionProposal: " & e.msg)
 
+  if not node.hasKey("optional_questions") and node{"optional_question"}.getStr.len == 0:
+    let priorQuestions = optionalFraming(doc)
+    if priorQuestions.len > 0: node["optional_questions"] = priorQuestions
   let schemaStr = node{"schema"}.getStr(node{"schema_version"}.getStr(""))
   let isRevSchema = schemaStr == RevisionProposalSchema
   var inv: seq[string] = @[]
@@ -219,8 +225,9 @@ proc computePlanProgressFingerprints*(
   for s in steps:
     let posts = if s.id in rawPosts: rawPosts[s.id] else: s.criteria
     stepParts.add(s.id & "::" & s.title.strip() & "::" & posts.join("|"))
-    if s.taskGoal.len > 0 or s.targetFiles.len > 0 or s.executionMode.len > 0 or s.groupPath.len > 0:
-      stepParts.add($(%*[s.taskGoal, s.targetFiles, s.executionMode, s.groupPath, s.assignedRole]))
+    if s.taskGoal.len > 0 or s.targetFiles.len > 0 or s.executionMode.len > 0 or s.groupPath.len > 0 or s.agentProfile != nil:
+      stepParts.add($(%*[s.taskGoal, s.targetFiles, s.executionMode, s.groupPath, s.assignedRole,
+        (if s.agentProfile.isNil: newJNull() else: s.agentProfile)]))
   if not rawNode.isNil and rawNode.kind == JObject:
     let ms = rawNode{"mandate_sketch"}
     if not ms.isNil and ms.kind == JObject:
@@ -350,6 +357,7 @@ proc applySelectiveProofRetention*(
         }
       elif old.taskGoal != nextSteps[i].taskGoal or old.targetFiles != nextSteps[i].targetFiles or
            old.executionMode != nextSteps[i].executionMode or
+           old.agentProfile != nextSteps[i].agentProfile or
            (old.assignedRole != nextSteps[i].assignedRole and
              (old.targetFiles.len > 0 or nextSteps[i].targetFiles.len > 0)):
         droppedMap[sid] = %*{"id": sid, "reason": "task_mandate_changed",

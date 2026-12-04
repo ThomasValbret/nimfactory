@@ -55,7 +55,8 @@ de créer chaque fichier. task_goal précise la responsabilité locale.
 Réponds UNIQUEMENT en JSON avec les clés:
   summary (string),
   hypothesis (string, peut être vide),
-  optional_question (string, peut être vide),
+  optional_question (string historique, vide si optional_questions utilisé),
+  optional_questions (0 à 8 objets {id, question, assumption}),
   final_criteria (string[]),
   objective_contract (object: {schema:"nimfactory.objective/0.1", goal,
     checks:string[], expected_files:string[], excluded_paths:string[],
@@ -63,7 +64,8 @@ Réponds UNIQUEMENT en JSON avec les clés:
   steps (array de {id, title, depends_on: string[], postconditions: string[],
     group_path: string[] optionnel, task_goal: string optionnel,
     target_files: string[] optionnel, assigned_role: "coder"|"implementer",
-    execution_mode: "tooled"|"json_patch" optionnel}),
+    execution_mode: "tooled"|"json_patch" optionnel,
+    agent_profile: {max_iterations: 1..16, allow_shell: boolean} optionnel}),
   mandate_sketch (object: {goal, constraints: string[], exclusions: string[],
                            files_likely: string[]}).
 Les checks de objective_contract sont des tokens exécutables
@@ -73,7 +75,12 @@ Dépôt vide: crée d'abord un socle exécutable adapté à l'architecture deman
 Pour un petit script CLI, un fichier autonome suffit; pour une application
 multifichiers, prévois interfaces, dépendances et intégration. Aucune limite
 arbitraire de quatre étapes. Réserve les contrôles de mission à la clôture
-si leurs prérequis ne sont pas encore présents. JSON concis.
+si leurs prérequis ne sont pas encore présents. Les questions facultatives
+concernent des choix d’architecture significatifs; chaque question possède
+une hypothèse explicite utilisable sans réponse. Elles ne bloquent pas le run.
+Le pilote peut y répondre par une révision. Ne fabrique pas une réponse.
+Les profils agents ne peuvent que restreindre les itérations et le shell,
+jamais accorder un outil non autorisé par le moteur. JSON concis.
 """.strip()
 
   ReviseSystemPrompt* = """
@@ -90,11 +97,11 @@ mandat, propose la réparation de la tâche concernée.
 Rends le schéma de révision attendu. Associe chaque invalidation proposée à
 son motif et à une dépendance observée.
 Ne code pas. Réponds UNIQUEMENT en JSON avec les clés:
-  summary, hypothesis, optional_question, final_criteria,
+  summary, hypothesis, optional_question, optional_questions, final_criteria,
   objective_contract ({schema:"nimfactory.objective/0.1", goal, checks,
     expected_files, excluded_paths, toolchain}),
   steps (array de {id, title, depends_on, postconditions, group_path,
-    task_goal, target_files, assigned_role, execution_mode}),
+    task_goal, target_files, assigned_role, execution_mode, agent_profile}),
   mandate_sketch ({goal, constraints, exclusions, files_likely}),
   change_notes (string: ce qui change dans le traitement du blocage),
   invalidates (string[], optionnel: étapes done à ré-exécuter).
@@ -103,6 +110,9 @@ périmètres et modes des tâches inchangées. Une troncature de ChangeSet justi
 un découpage local, pas une décomposition arbitraire du projet entier.
 Pour un codeur outillé, privilégie la réparation de la fonctionnalité complète.
 Les contrôles de mission restent associés à leurs prérequis.
+Conserve les questions facultatives encore ouvertes et leurs identifiants.
+Une précision explicite du pilote peut résoudre une question; ne la repose
+pas. Ne transforme pas une hypothèse en contrainte utilisateur.
 """.strip()
 
   ImplementSystemPrompt* = """
