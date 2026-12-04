@@ -61,6 +61,12 @@ type
     hasExpectedPlanVersion: bool
     pauseAfterStep: bool
     maxSteps: int
+    maxAgentIterations: int
+    deliveryPolicy: string
+    deliveryOracle: string
+    previewCommand: string
+    exampleInput: string
+    deliveryBranch: string
     afterSeq: int64
     limit: int
     envelopePath: string
@@ -128,7 +134,13 @@ Options:
   --command-id ID       idempotent project write command key
   --expected-plan-version N  optimistic concurrency guard
   --pause-after-step    project run stops after one successful step
-  --max-steps N         project run safety ceiling
+  --max-steps N, --max-workflow-steps N   project workflow ceiling
+  --max-agent-iterations N              independent coder ReAct ceiling (default 12, max 16)
+  --delivery-policy build_and_verify|deliver_local_on_success
+  --oracle-path PATH    external Python delivery oracle (exact PASS on success)
+  --preview-command CMD executable delivery check
+  --example-input TEXT  optional preview input
+  --delivery-branch NAME
   --envelope PATH       JSON CommandEnvelope file
   --envelope-json JSON  inline JSON CommandEnvelope
   --step-id ID          target step_id for reassign/confirm/approve-step/reject-step
@@ -280,8 +292,20 @@ proc parseArgs(args: seq[string]): CliOptions =
         result.hasExpectedPlanVersion = true
       of "pause-after-step":
         result.pauseAfterStep = true
-      of "max-steps":
-        result.maxSteps = parseIntFlag(takeValue(p), "max-steps", result.err, minVal = 0)
+      of "max-steps", "max-workflow-steps":
+        result.maxSteps = parseIntFlag(takeValue(p), "max-workflow-steps", result.err, minVal = 0)
+      of "max-agent-iterations":
+        result.maxAgentIterations = parseIntFlag(takeValue(p), "max-agent-iterations", result.err, minVal = 1)
+      of "delivery-policy":
+        result.deliveryPolicy = takeValue(p)
+      of "oracle-path":
+        result.deliveryOracle = takeValue(p)
+      of "preview-command":
+        result.previewCommand = takeValue(p)
+      of "example-input":
+        result.exampleInput = takeValue(p)
+      of "delivery-branch":
+        result.deliveryBranch = takeValue(p)
       of "envelope":
         result.envelopePath = takeValue(p)
       of "envelope-json":
@@ -380,7 +404,7 @@ proc projectVerdictExit(verdict: string; ok: bool): int =
      "recovery_exhausted", "reflection_exhausted", "verify_failed",
      "proof_stale", "step_ceiling", "revise_equivalent", "plan_failed",
      "parse_failed", "nothing_pending", "aborted", "model_cannot_fix",
-     "multi_proposal_refused":
+     "multi_proposal_refused", "delivery_pending", "delivery_stale", "delivery_uncertain":
     ExitBlocked
   else:
     ExitFailed
@@ -448,6 +472,12 @@ proc buildCliEnvelope(o: CliOptions; preq: ProjectRequest): CommandEnvelope =
   if preq.refinement.len > 0: payload["refinement"] = %preq.refinement
   if preq.pauseAfterStep: payload["pause_after_step"] = %true
   if preq.maxSteps > 0: payload["max_steps"] = %preq.maxSteps
+  if preq.maxAgentIterations > 0: payload["max_agent_iterations"] = %preq.maxAgentIterations
+  if preq.deliveryPolicy.len > 0: payload["delivery_policy"] = %preq.deliveryPolicy
+  if preq.oraclePath.len > 0: payload["oracle_path"] = %preq.oraclePath
+  if preq.previewCommand.len > 0: payload["preview_command"] = %preq.previewCommand
+  if preq.exampleInput.len > 0: payload["example_input"] = %preq.exampleInput
+  if preq.deliveryBranch.len > 0: payload["delivery_branch"] = %preq.deliveryBranch
   if o.sub == "resume":
     payload["execute"] = %o.execute
   if o.stepId.len > 0: payload["step_id"] = %o.stepId
@@ -596,6 +626,12 @@ proc runCli*(args: seq[string]): int =
       preq.commandId = o.commandId
       preq.pauseAfterStep = o.pauseAfterStep
       preq.maxSteps = o.maxSteps
+      preq.maxAgentIterations = o.maxAgentIterations
+      preq.deliveryPolicy = o.deliveryPolicy
+      preq.oraclePath = o.deliveryOracle
+      preq.previewCommand = o.previewCommand
+      preq.exampleInput = o.exampleInput
+      preq.deliveryBranch = o.deliveryBranch
       if o.hasExpectedPlanVersion:
         preq.expectedPlanVersion = o.expectedPlanVersion
         preq.expectPlanVersion = true

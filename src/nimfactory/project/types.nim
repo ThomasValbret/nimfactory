@@ -113,6 +113,8 @@ type
     localDelivery*: JsonNode         ## M10 Lot D: inspect/preview/accept/deliver seal
     catalogMemory*: JsonNode         ## M10 Lot D: facts / conventions / promotions
     deliveryPolicy*: string          ## M11 §2.3: build_and_verify | deliver_local_on_success
+    deliveryBaseRef*: string         ## initial pre-effect snapshot for cumulative delivery
+    deliveryBaseHash*: string
     workflowDraft*: JsonNode         ## M11 §6.1: composer draft (nodes/edges/validation)
 
 proc rememberCandidate*(doc: var ProjectDoc; observation: JsonNode) =
@@ -482,6 +484,9 @@ proc docToJson*(d: ProjectDoc): JsonNode =
   let pol =
     if d.deliveryPolicy.len > 0: d.deliveryPolicy else: "build_and_verify"
   result["delivery_policy"] = %pol
+  if d.deliveryBaseRef.len > 0:
+    result["delivery_base_ref"] = %d.deliveryBaseRef
+    result["delivery_base_hash"] = %d.deliveryBaseHash
 
 proc docFromJson*(j: JsonNode): ProjectDoc =
   result.kind = j{"kind"}.getStr("project_mission")
@@ -604,6 +609,8 @@ proc docFromJson*(j: JsonNode): ProjectDoc =
   let wd = j{"workflow_draft"}
   if wd != nil and wd.kind == JObject:
     result.workflowDraft = wd
+  result.deliveryBaseRef = j{"delivery_base_ref"}.getStr
+  result.deliveryBaseHash = j{"delivery_base_hash"}.getStr
   result.deliveryPolicy = j{"delivery_policy"}.getStr("build_and_verify")
   if result.deliveryPolicy.len == 0:
     result.deliveryPolicy = "build_and_verify"

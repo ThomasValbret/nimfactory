@@ -193,6 +193,8 @@ proc testDeliveryPolicyMaterialize() =
   doc2.lastVerdict = "done"
   doc2.nextAction = "done"
   applyDeliveryPolicyToDoc(doc2, "deliver_local_on_success")
+  captureDeliveryBase(doc2)
+  defer: removeDir(doc2.deliveryBaseRef)
   let mat = maybeMaterializeAfterDone(doc2, req2)
   check(mat != nil, "materialize node")
   check(mat{"ok"}.getBool, "materialize ok: " & mat{"message"}.getStr)
@@ -200,6 +202,9 @@ proc testDeliveryPolicyMaterialize() =
   check(readFile(cwd / "hello.txt") == "Hello Lot D\n", "content")
   check(doc2.lastVerdict == "delivered_local", "verdict delivered_local")
   check(loadDeliveryState(doc2).seal == ssDelivered, "seal delivered")
+  check(deliveryProjection(doc2){"destination_verified"}.getBool, "destination verified in receipt")
+  let replayMat = maybeMaterializeAfterDone(doc2, req2)
+  check(replayMat{"ok"}.getBool and replayMat{"delivered_commit"} == mat{"delivered_commit"}, "delivery replay is idempotent")
 
   ## Oracle on destination after materialize.
   let (oOut, oCode) = execCmdEx(
@@ -229,6 +234,7 @@ proc testDeliveryPolicyMaterialize() =
   reqNo.previewCommand = ""
   let matNo = maybeMaterializeAfterDone(docNoOracle, reqNo)
   check(matNo != nil and not matNo{"ok"}.getBool, "no oracle deferred")
+  check(docNoOracle.lastVerdict == "delivery_pending", "no false done when delivery fails")
   check("oracle_path" in matNo{"message"}.getStr or
         "preview_command" in matNo{"message"}.getStr, "deferred motif")
   check(readFile(cwd / "hello.txt") == beforeBlocked, "cwd unchanged without oracle")
@@ -367,7 +373,67 @@ proc testBranchCollisionAndCommitFailure() =
   check(gitCapture(cwd, ["diff", "--cached", "--name-only"]).output.strip().len == 0,
     "failed delivery staging compensated")
 
+proc testDestinationFailureAndBaseConflict() =
+  let tmp = createTempDir("nf-m12-p03-", "")
+  defer: removeDir(tmp)
+  let cwd = tmp / "destination"
+  let cand = tmp / "candidate"
+  createDir(cwd)
+  createDir(cand)
+  writeFile(cwd / "app.txt", "original")
+  writeFile(cand / "app.txt", "changed")
+  var doc = newProjectDoc("p03", cwd, "change app")
+  doc.deliveryPolicy = "deliver_local_on_success"
+  captureDeliveryBase(doc)
+  defer: removeDir(doc.deliveryBaseRef)
+  doc.acceptedTreeRef = cand
+  doc.acceptedTreeHash = treeFingerprint(cand)
+  doc.lastVerdict = "done"
+  var req = defaultProjectRequest()
+  req.cwd = cwd
+  req.deliveryPolicy = doc.deliveryPolicy
+  req.oraclePath = tmp / "oracle.py"
+  writeFile(req.oraclePath, "from pathlib import Path\nimport sys\np=Path(sys.argv[1])\nprint('NOT PASS' if p.name == 'destination' else 'PASS')\n")
+  let failed = maybeMaterializeAfterDone(doc, req)
+  check(failed != nil and not failed{"ok"}.getBool, "negative destination oracle refused")
+  check(doc.lastVerdict == "delivery_pending", "destination failure is pending")
+  check(readFile(cwd / "app.txt") == "original", "failed destination check compensated")
+  check(not deliveryProjection(doc){"destination_verified"}.getBool, "no false destination proof")
+  writeFile(req.oraclePath, "print('PASS')\n")
+  writeFile(cwd / "app.txt", "owner edit before inspection")
+  let conflict = maybeMaterializeAfterDone(doc, req)
+  check(not conflict{"ok"}.getBool, "initial base conflict refuses delivery")
+  check(readFile(cwd / "app.txt") == "owner edit before inspection", "owner edit preserved")
+  writeFile(cwd / "app.txt", "original")
+  let done = maybeMaterializeAfterDone(doc, req)
+  check(done{"ok"}.getBool and readFile(cwd / "app.txt") == "changed", "safe retry delivers")
+  check(deliveryProjection(doc){"materialized_local"}.getBool, "real receipt")
+  var prep = ProjectReport(ok: true, verdict: "delivered_local", doc: doc,
+    report: reportBase("run", doc))
+  prep.report["proof_tree_ref"] = %cand
+  prep.report["proof_tree_hash"] = %doc.acceptedTreeHash
+  prep.report["delivered_tree"] = %cwd
+  prep.report["delivered_tree_kind"] = %"destination"
+  prep.report["materialization"] = done
+  prep.report["max_workflow_steps"] = %1
+  prep.report["max_agent_iterations"] = %6
+  let receipt = buildGenericReceipt(RunCommand, req, prep, false)
+  for k in ["delivery_status", "candidate_only", "materialized_local",
+            "destination_tree", "destination_hash", "destination_verified",
+            "destination_proof", "delivered_tree_kind", "materialization",
+            "max_workflow_steps", "max_agent_iterations"]:
+    check(receipt.hasKey(k) and receipt[k] == prep.report[k], "public receipt preserves " & k)
+  let replay = reportFromReceipt(receipt)
+  check(replay.report{"current_destination_verified"}.getBool, "fresh historical destination")
+  check(replay.report{"proof_tree_ref"}.getStr == cand, "replay keeps candidate proof")
+  writeFile(cwd / "app.txt", "owner edit after delivery")
+  let staleReplay = reportFromReceipt(receipt)
+  check(staleReplay.report{"destination_verified"}.getBool, "historical receipt preserved")
+  check(not staleReplay.report{"current_destination_verified"}.getBool, "replay detects destination drift")
+  check(deliveryProjection(doc){"delivery_status"}.getStr == "delivery_stale", "destination drift detected")
+
 when isMainModule:
+  testDestinationFailureAndBaseConflict()
   testBranchCollisionAndCommitFailure()
   testManagedDeliveryAndFirstRollback()
   testDeletionAndStagedRefused()

@@ -169,8 +169,12 @@ proc reportFromReceipt*(receipt: JsonNode): ProjectReport =
         let s = node[k].getStr
         if s.len > 0: return s
     ""
-  var tree = pickStr(body, ["accepted_tree_ref", "delivered_tree", "proof_tree_ref"])
-  var proofHash = pickStr(body, ["accepted_tree_hash", "delivered_hash", "proof_tree_hash"])
+  # A delivered destination is not the historical candidate proof.
+  var tree = pickStr(body, ["accepted_tree_ref", "proof_tree_ref"])
+  var proofHash = pickStr(body, ["accepted_tree_hash", "proof_tree_hash"])
+  if body{"delivered_tree_kind"}.getStr != "destination":
+    if tree.len == 0: tree = pickStr(body, ["delivered_tree"])
+    if proofHash.len == 0: proofHash = pickStr(body, ["delivered_hash"])
   let attempt = body{"attempt"}
   if attempt != nil and attempt.kind == JObject:
     if tree.len == 0: tree = attempt{"accepted_tree_ref"}.getStr
@@ -196,6 +200,15 @@ proc reportFromReceipt*(receipt: JsonNode): ProjectReport =
     body["proof_matches_files"] = %false
     body["proof_freshness"] = %"absent"
   body["distinguished_from_current_files"] = %true
+  # Keep the original result intact but separately report destination drift.
+  if body.hasKey("destination_verified"):
+    let dest = body{"destination_tree"}.getStr
+    let hash = body{"destination_hash"}.getStr
+    var current = false
+    if body{"destination_verified"}.getBool and dest.len > 0 and hash.len > 0:
+      try: current = dirExists(dest) and treeFingerprint(dest) == hash
+      except CatchableError: current = false
+    body["current_destination_verified"] = %current
 
 proc buildReviseReceipt*(
     req: ProjectRequest; prep: ProjectReport; fromVersion: int;
@@ -262,7 +275,14 @@ proc buildGenericReceipt*(
                 "provider_calls_this_command", "api_calls_this_command",
                 "diff_origin", "attempt", "controls_requested",
                 "controls_executed", "observations", "delivered_tree",
-                "delivered_hash", "proof_tree_ref", "proof_tree_hash",
+                "delivered_hash", "delivered_tree_kind", "proof_tree_ref", "proof_tree_hash",
+                "delivery_policy", "delivery_seal", "local_delivery", "delivery_status",
+                "candidate_only", "materialized_local", "destination_tree",
+                "destination_hash", "destination_verified", "destination_proof",
+                "materialization", "delivery_verdict", "max_workflow_steps",
+                "max_agent_iterations", "tooled_candidate", "candidate_history",
+                "tool_invocations", "broker_sends", "accounting_kind", "cost_known",
+                "cost_microusd", "effect_status", "session_continuity",
                 "files_current_hash", "proof_matches_files", "proof_freshness",
                 "proof_freshness_motif", "verify_recheck",
                 "source_tree", "readable_diff", "verify", "apply", "mandate_path",
@@ -543,6 +563,8 @@ proc executeProjectCommand*(store: RunStore; command: string; req: ProjectReques
       p["pause_after_step"] = %true
     if work.maxSteps > 0:
       p["max_steps"] = %work.maxSteps
+    if work.maxAgentIterations > 0:
+      p["max_agent_iterations"] = %work.maxAgentIterations
     if work.refinement.len > 0:
       p["refinement"] = %work.refinement
     let env = CommandEnvelope(
@@ -658,8 +680,12 @@ proc applyEnvelopePayload*(env: CommandEnvelope; base: ProjectRequest): ProjectR
     if p{"pause_after_step"}.getBool(false):
       result.pauseAfterStep = true
       if result.maxSteps == 0: result.maxSteps = 1
-    if p{"max_steps"}.getInt(0) > 0:
+    if p{"max_workflow_steps"}.getInt(0) > 0:
+      result.maxSteps = p{"max_workflow_steps"}.getInt
+    elif p{"max_steps"}.getInt(0) > 0:
       result.maxSteps = p{"max_steps"}.getInt
+    if p{"max_agent_iterations"}.getInt(0) > 0:
+      result.maxAgentIterations = p{"max_agent_iterations"}.getInt
     if p.hasKey("execute") and p["execute"].kind == JBool:
       result.resumeAndRun = p["execute"].getBool()
     elif env.kind == ResumeCommand:

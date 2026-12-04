@@ -398,6 +398,7 @@ proc statusStrip(): string =
     result.add(detailLine("freshness preuve", if freshness.len > 0: freshness else: "n/a"))
     result.add(detailLine("arbre accepté", model{"accepted_tree_ref"}.getStr))
     result.add(detailLine("candidat seul", if candidateOnly: "oui" else: "non"))
+    result.add(detailLine("livraison", model{"delivery_status"}.getStr))
     result.add("</div>")
   if hasCmd("clarify_framing"):
     let fq = model{"framing_questions"}.getElems

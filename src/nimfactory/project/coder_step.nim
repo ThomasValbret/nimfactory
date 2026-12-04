@@ -597,7 +597,7 @@ proc runTooledCoderStep*(
     baseRef = result.privateBaseRoot,
     candidateRef = cand.path,
     exclusions = exclusions,
-    stepCeiling = (if req.maxSteps > 0: req.maxSteps else: 12))
+    stepCeiling = spec.limits.maxSteps)
 
   # Persist complete identity under the live lease before constructing any
   # mutating agent. Failure to publish the identity means zero provider/tool effects.

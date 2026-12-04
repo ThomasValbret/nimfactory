@@ -2,7 +2,7 @@
 import std/[json, os, strutils]
 import nimfactory/contracts/ports
 import nimfactory/application/parcours
-import nimfactory/project/[types, delivery, tree_id]
+import nimfactory/project/[types, delivery, tree_id, local_delivery]
 
 const RecentEventLimit* = 100
 type ProjectMissing* = object of CatchableError
@@ -638,7 +638,7 @@ proc projectView(doc: JsonNode): JsonNode =
         let live = treeFingerprint(tip)
         result["files_current_hash"] = %live
         result["proof_freshness"] = %(if live == tipHash: "fresh" else: "stale")
-        let sealedDone = pdoc.lastVerdict in ["done", "delivered_local"]
+        let sealedDone = pdoc.lastVerdict in ["done", "delivered_local", "delivery_pending"]
         result["current_verdict_valid"] = %(live == tipHash and sealedDone)
         let delSeal = pdoc.localDelivery{"seal"}.getStr("")
         ## candidate_only: proven but not yet materialized into cwd.
@@ -664,6 +664,10 @@ proc projectView(doc: JsonNode): JsonNode =
       "files_likely": newJArray(),
       "step_likely_files": newJArray()
     }
+  # The same projection as CLI; override legacy seal-only inference.
+  for k, v in deliveryProjection(docFromJson(doc)): result[k] = v
+  if result{"delivery_status"}.getStr == "delivery_stale":
+    result["current_verdict_valid"] = %false
   ## Parcours filled after events are attached (see readProjectView).
 
 proc bootstrapProjectView*(projectId: string; objective = ""): JsonNode =
