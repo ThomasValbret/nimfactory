@@ -1000,6 +1000,7 @@ proc reportBase*(cmd: string; doc: ProjectDoc): JsonNode =
   if not doc.localDelivery.isNil and doc.localDelivery.kind == JObject:
     result["local_delivery"] = doc.localDelivery
     result["delivery_seal"] = doc.localDelivery{"seal"}
+  for k, v in deliveryProjection(doc): result[k] = v
 
 proc effectiveDeliveryPolicy*(doc: ProjectDoc; reqPolicy = ""): DeliveryPolicy =
   let raw =
@@ -1027,7 +1028,7 @@ proc maybeMaterializeAfterDone*(
   doc.deliveryPolicy = $pol
   if pol != dpDeliverLocalOnSuccess:
     return
-  if doc.lastVerdict notin ["done", "verified", "delivered_local"]:
+  if doc.lastVerdict notin ["done", "verified", "delivered_local", "delivery_pending"]:
     return
   let dest = if req.cwd.len > 0: req.cwd else: doc.cwd
   let br = if req.deliveryBranch.len > 0: req.deliveryBranch else: "nf/delivery"
@@ -1038,6 +1039,12 @@ proc maybeMaterializeAfterDone*(
     exampleInput = req.exampleInput,
     deliveryBranch = br,
     targetRoot = dest)
+  if not mat.ok:
+    doc.lastVerdict = "delivery_pending"
+    doc.nextAction = "deliver_local"
+    doc.blockedReason = mat.message
+  else:
+    doc.blockedReason = ""
   result = %*{
     "ok": mat.ok,
     "seal": mat.seal,
@@ -2930,6 +2937,8 @@ proc projectAsk*(store: RunStore; req: ProjectRequest): ProjectReport =
     else:
       newProjectDoc(req.projectId, cwd, effectiveObj)
 
+  applyDeliveryPolicyToDoc(doc, req.deliveryPolicy)
+
   ## M10 Lot C: optional typed recipe → compile/validate before any planner spend.
   let recipeImposed =
     req.typedRecipePath.strip().len > 0 or
@@ -3943,6 +3952,11 @@ proc projectStep*(store: RunStore; req: ProjectRequest): ProjectReport =
       result.report = reportBase("step", doc)
       return
 
+    applyDeliveryPolicyToDoc(doc, req.deliveryPolicy)
+    if effectiveDeliveryPolicy(doc) == dpDeliverLocalOnSuccess and
+       doc.deliveryBaseRef.len == 0 and doc.acceptedTreeRef.len == 0 and
+       doc.tooledCandidate.isNil and doc.steps.allIt(it.status == ssPending):
+      captureDeliveryBase(doc)
     let sourceRoot = sourceRootForStep(doc)
     let attemptStarted = now().utc.format("yyyy-MM-dd'T'HH:mm:ss'Z'")
 
@@ -4264,7 +4278,7 @@ proc projectStep*(store: RunStore; req: ProjectRequest): ProjectReport =
           doc.blockedReason = reason
         applyDeliveryPolicyToDoc(doc, req.deliveryPolicy)
         var matNode: JsonNode = nil
-        if sealed:
+        if sealed and req.runOwnerToken.len == 0:
           matNode = maybeMaterializeAfterDone(doc, req)
         commitProjectDoc(store, doc, stepKey, acq.lease, doc.currentPlanVersion,
           eventKind = "typed_recipe.decision", eventPayload = %*{
@@ -4277,18 +4291,17 @@ proc projectStep*(store: RunStore; req: ProjectRequest): ProjectReport =
             "delivery_policy": doc.deliveryPolicy,
             "materialized": (matNode != nil and matNode{"ok"}.getBool(false))
           })
-        leaseOutcome = if sealed: aoSucceeded else: aoFailed
+        leaseOutcome = if sealed and (matNode == nil or matNode{"ok"}.getBool): aoSucceeded else: aoFailed
         result.doc = doc
-        result.ok = sealed
+        result.ok = sealed and (matNode == nil or matNode{"ok"}.getBool)
         if sealed and matNode != nil and matNode{"ok"}.getBool(false):
           result.verdict = "delivered_local"
           result.message = "deterministic decision seal; " & matNode{"message"}.getStr
         elif sealed:
-          result.verdict = "done"
+          result.verdict = if result.ok: "done" else: "delivery_pending"
           result.message = "deterministic decision seal"
-          if matNode != nil and not matNode{"ok"}.getBool(false):
-            result.message = result.message & "; materialize deferred: " &
-              matNode{"message"}.getStr
+          if not result.ok:
+            result.message = result.message & "; delivery pending: " & matNode{"message"}.getStr
         else:
           result.verdict = "blocked"
           result.message = reason
@@ -4298,7 +4311,7 @@ proc projectStep*(store: RunStore; req: ProjectRequest): ProjectReport =
           "command": "project",
           "sub": "step",
           "project_id": doc.projectId,
-          "ok": sealed,
+          "ok": result.ok,
           "verdict": result.verdict,
           "message": result.message,
           "typed_kind": "decision",
@@ -4311,6 +4324,7 @@ proc projectStep*(store: RunStore; req: ProjectRequest): ProjectReport =
           "provider_calls_this_command": 0,
           "api_calls_this_command": 0
         }
+        for k, v in deliveryProjection(doc): result.report[k] = v
         if matNode != nil:
           result.report["materialization"] = matNode
         return
@@ -5405,7 +5419,7 @@ proc projectStatus*(store: RunStore; req: ProjectRequest): ProjectReport =
       ## Stale tip invalidates the published done verdict for current files.
       result.report["verdict_invalidated"] = %true
       result.report["current_verdict_valid"] = %false
-      if result.verdict in ["done", "objective_met", "verified"]:
+      if result.verdict in ["done", "objective_met", "verified", "delivered_local", "delivery_pending"]:
         result.verdict = "proof_stale"
         result.message = "current verdict invalidated: proof stale vs tip files"
         result.ok = false
@@ -5425,6 +5439,11 @@ proc projectStatus*(store: RunStore; req: ProjectRequest): ProjectReport =
     result.report["proof_matches_files"] = %false
     result.report["proof_freshness"] = %"absent"
     result.report["verdict_invalidated"] = %(tipHash.len > 0)
+    result.report["current_verdict_valid"] = %false
+  if result.verdict == "delivered_local" and not result.report{"destination_verified"}.getBool:
+    result.verdict = "delivery_stale"
+    result.ok = false
+    result.message = "destination no longer matches verified delivery receipt"
     result.report["current_verdict_valid"] = %false
   if loaded.doc.revisePlanPending:
     result.report["revise_plan"] = %*{
@@ -6356,14 +6375,21 @@ proc projectRun*(store: RunStore; req: ProjectRequest): ProjectReport =
           result.doc.currentPlanVersion,
           eventKind = "local_delivery.materialize",
           eventPayload = matNode)
-      except CatchableError:
-        discard
-      if matNode{"ok"}.getBool(false):
-        result.verdict = "delivered_local"
-        result.message = result.message & "; " & matNode{"message"}.getStr
-      else:
-        result.message = result.message & "; materialize deferred: " &
-          matNode{"message"}.getStr
+      except CatchableError as e:
+        # Filesystem commit may already exist; do not assert durable success.
+        result.ok = false
+        result.verdict = "delivery_uncertain"
+        result.message = "could not persist delivery outcome: " & e.msg
+        runOutcome = aoFailed
+      if result.verdict != "delivery_uncertain":
+        if matNode{"ok"}.getBool(false):
+          result.verdict = "delivered_local"
+          result.message = result.message & "; " & matNode{"message"}.getStr
+        else:
+          result.ok = false
+          result.verdict = "delivery_pending"
+          result.message = result.message & "; delivery pending: " & matNode{"message"}.getStr
+          runOutcome = aoFailed
   result.report = reportBase("run", result.doc)
   result.report["sub"] = %"run"
   result.report["max_workflow_steps"] = %maxSteps
@@ -6394,8 +6420,19 @@ proc projectRun*(store: RunStore; req: ProjectRequest): ProjectReport =
     result.report["verify_recheck"] = recheckNode
   if deliveryNode != nil:
     result.report["delivery_verdict"] = deliveryNode
-  if result.doc.acceptedTreeRef.len > 0:
+  if result.verdict == "delivery_uncertain":
+    result.report["materialized_local"] = %false
+    result.report["destination_verified"] = %false
+    result.report["delivery_status"] = %"delivery_uncertain"
+  elif result.report{"materialized_local"}.getBool:
+    result.report["delivered_tree"] = result.report["destination_tree"]
+    result.report["delivered_hash"] = result.report["destination_hash"]
+    result.report["delivered_tree_kind"] = %"destination"
+  elif result.doc.acceptedTreeRef.len > 0 and effectiveDeliveryPolicy(result.doc) == dpBuildAndVerify:
+    # Compatibility for older consumers of build_and_verify; canonical fields
+    # are accepted_tree_ref/hash and the explicit delivery projection.
     result.report["delivered_tree"] = %result.doc.acceptedTreeRef
     result.report["delivered_hash"] = %result.doc.acceptedTreeHash
+    result.report["delivered_tree_kind"] = %"candidate_legacy_alias"
   if result.untested.len > 0:
     result.report["untested"] = %result.untested

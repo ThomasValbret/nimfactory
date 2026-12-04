@@ -98,6 +98,33 @@ proc runCase(ctx: CaseContext): TestOutcome =
         t.check(c2.returncode == 0 and c2.stdoutRaw.strip() == "1 2 9", "sample two.txt mismatch: " & c2.stdoutRaw)
     else:
       t.check(false, "word_tally emitted no JSON")
+    # 3. Public CLI path: plan + code + proof + actual cwd delivery.
+    let synthRepo = ctx.workdir / "synth_repo"
+    createDir(synthRepo)
+    let oracle = ctx.workdir / "synth_oracle.py"
+    writeFile(oracle, "from pathlib import Path\nimport sys, subprocess\nroot=Path(sys.argv[1])\nr=subprocess.run([sys.executable,str(root/'synth.py')],capture_output=True,text=True)\nassert r.returncode==0 and r.stdout.strip()=='bonjour'\nprint('PASS')\n")
+    mockSrv.configureInjectDir(ctx.repoRoot / "fixtures" / "synth_delivery" / "inject")
+    let synth = driver.run(
+      ["project", "run", "--store", ctx.workdir / "synth.db",
+       "--project-id", "p_synth", "--cwd", synthRepo,
+       "--artifact-dir", ctx.workdir / "art_synth",
+       "--worktree", ctx.workdir / "wt_synth",
+       "--objective", "Créer synth.py qui affiche bonjour.",
+       "--route", "api", "--delivery-policy", "deliver_local_on_success",
+       "--oracle-path", oracle, "--max-workflow-steps", "1",
+       "--max-agent-iterations", "6"],
+      cwd = some(ctx.workdir), env = mockSrv.envOverrides(), timeoutS = 60.0)
+    t.check(synth.returncode == 0 and synth.lastJson.isSome, "public synth delivery failed: " & synth.stderrRaw)
+    if synth.lastJson.isSome:
+      let j = synth.lastJson.get()
+      t.check(jsonStr(j, "verdict") == "delivered_local", "synth verdict: " & $j)
+      t.check(jsonBool(j, "destination_verified"), "destination proof absent")
+      t.check(jsonStr(j, "destination_tree") == synthRepo, "destination mismatch")
+      t.check(jsonStr(j, "proof_tree_ref") != synthRepo, "candidate/destination confused")
+    t.check(fileExists(synthRepo / "synth.py"), "synth.py absent from cwd")
+    if fileExists(synthRepo / "synth.py"):
+      let real = runExternalCommand("python3", [oracle, synthRepo], cwd = synthRepo, timeoutS = 15.0)
+      t.check(real.returncode == 0 and real.stdoutRaw.strip() == "PASS", "independent destination oracle")
   finally:
     mockSrv.destroy()
 

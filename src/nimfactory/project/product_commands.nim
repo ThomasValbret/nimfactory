@@ -201,7 +201,9 @@ proc projectDeliverLocal*(store: RunStore; req: ProjectRequest): ProjectReport =
     let delivered = deliverLocalTree(state, target, req.deliveryBranch)
     storeDeliveryState(doc, delivered)
     doc.nextAction = "status"
-    doc.lastVerdict = "delivered_local"
+    let verified = deliveryProjection(doc){"destination_verified"}.getBool
+    doc.lastVerdict = if verified: "delivered_local" else: "delivery_pending"
+    if not verified: doc.nextAction = "inspect_candidate"
     commitProjectDoc(store, doc, key, lease,
       expectedPlanVersion = (if req.expectPlanVersion: req.expectedPlanVersion else: -1),
       eventKind = "local_delivery.delivered",
@@ -211,9 +213,10 @@ proc projectDeliverLocal*(store: RunStore; req: ProjectRequest): ProjectReport =
         "candidate_tree_hash": delivered.candidateTreeHash,
         "command_id": req.commandId
       })
-    result.ok = true
-    result.verdict = "delivered"
-    result.message = "local delivery committed " & delivered.deliveredCommit
+    result.ok = verified
+    result.verdict = if verified: "delivered" else: "delivery_stale"
+    result.message = if verified: "local delivery committed " & delivered.deliveredCommit
+                     else: "commit exists but destination proof no longer matches"
     result.doc = doc
     result.command = "deliver_local"
     result.projectId = req.projectId
