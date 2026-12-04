@@ -124,8 +124,21 @@ proc inspectCandidateTree*(
     else: ""
   let reqs = buildActiveRequirements(doc)
   let candHash = treeFingerprint(cand)
-  let baseHash = if base.len > 0 and dirExists(base): treeFingerprint(base) else: ""
-  let diffs = buildMultifileDiff(base, cand, reqs.explicitObligations, doc.steps)
+  var diffBase = base
+  let prior = loadDeliveryState(doc)
+  if doc.deliveryBaseRef.len > 0:
+    if base.len == 0 or doc.cwd.len == 0 or
+       normalizedPath(absolutePath(base)) != normalizedPath(absolutePath(doc.cwd)):
+      raise newFactoryError(fecValidationFailed, "destination differs from mission base", phase = "local_delivery")
+    diffBase = doc.deliveryBaseRef
+    var expected = doc.deliveryBaseHash
+    if prior.seal == ssDelivered:
+      diffBase = prior.candidateTreeRef
+      expected = prior.candidateTreeHash
+    if not dirExists(diffBase) or expected.len == 0 or treeFingerprint(diffBase) != expected:
+      raise newFactoryError(fecValidationFailed, "recorded delivery base missing or changed", phase = "local_delivery")
+  let baseHash = if diffBase.len > 0 and dirExists(diffBase): treeFingerprint(diffBase) else: ""
+  let diffs = buildMultifileDiff(diffBase, cand, reqs.explicitObligations, doc.steps)
   result = LocalDeliveryState(
     schema: LocalDeliverySchema,
     candidateId: "cand-" & candHash[0 ..< min(12, candHash.len)],
@@ -136,10 +149,9 @@ proc inspectCandidateTree*(
     seal: ssInspected,
     inspectedAt: utcNow(),
     diffs: diffs,
-    userProtections: newJObject()
+    userProtections: %*{"diff_base_ref": diffBase, "diff_base_hash": baseHash}
   )
   ## Preserve prior delivery tip if any.
-  let prior = loadDeliveryState(doc)
   if prior.seal == ssDelivered:
     result.priorDeliveryHash = prior.candidateTreeHash
     result.priorDeliveryRef = prior.candidateTreeRef
@@ -155,14 +167,33 @@ proc copyTreeFiltered(src, dst: string) =
     if parent.len > 0: createDir(parent)
     copyFile(src / rel, dst / rel)
 
-proc runPreviewOracle*(
-    candidateRoot, oraclePath, previewCommand, exampleInput: string
+proc captureDeliveryBase*(doc: var ProjectDoc) =
+  ## Capture once before first workspace effect; never reconstruct a lost
+  ## preimage from a mutable destination.
+  if doc.deliveryBaseRef.len > 0: return
+  if doc.cwd.len == 0 or not dirExists(doc.cwd):
+    raise newFactoryError(fecMissingRequiredInput, "delivery base requires cwd", phase = "local_delivery")
+  if isGitRepo(doc.cwd):
+    let status = gitCapture(doc.cwd, ["status", "--porcelain", "-uall"])
+    if status.exitCode != 0 or status.output.strip().len > 0:
+      raise newFactoryError(fecValidationFailed, "automatic delivery requires a clean initial Git workspace", phase = "local_delivery")
+  let base = createTempDir("nf-delivery-base-", "")
+  try:
+    let before = treeFingerprint(doc.cwd)
+    copyTreeFiltered(doc.cwd, base)
+    let hash = treeFingerprint(base)
+    if hash != before or treeFingerprint(doc.cwd) != before:
+      raise newFactoryError(fecValidationFailed, "workspace changed during base capture", phase = "local_delivery")
+    doc.deliveryBaseRef = base
+    doc.deliveryBaseHash = hash
+  except CatchableError:
+    removeDir(base)
+    raise
+
+proc executeDeliveryCheck(
+    runner, oraclePath, previewCommand, exampleInput: string
 ): PreviewResult =
-  ## Temporary runner: exact candidate copy + optional CLI binary + oracle.
-  ## Empty preview (no command and no oracle) stays inspection — does not prove
-  ## execution (M11 §2.1).
-  let runner = createTempDir("nf-preview-", "")
-  copyTreeFiltered(candidateRoot, runner)
+  ## Run the declared checks on this exact root (candidate copy or destination).
   result.runnerDir = runner
   result.treeHashAtPreview = treeFingerprint(runner)
   result.exampleInput = exampleInput
@@ -180,8 +211,12 @@ proc runPreviewOracle*(
   if hasCmd:
     result.command = previewCommand
     var cmd = previewCommand
+    var inputDir = ""
+    defer:
+      if inputDir.len > 0: removeDir(inputDir)
     if exampleInput.len > 0:
-      let inFile = runner / ".nf_preview_input.txt"
+      inputDir = createTempDir("nf-preview-input-", "")
+      let inFile = inputDir / "input.txt"
       writeFile(inFile, exampleInput)
       cmd = cmd & " " & quoteShell(inFile)
     let (outp, code) = execCmdEx(cmd, workingDir = runner)
@@ -201,11 +236,18 @@ proc runPreviewOracle*(
       let (oOut, oCode) = execCmdEx(
         "python3 " & quoteShell(oraclePath) & " " & quoteShell(runner))
       result.oracleOutput = oOut.strip()
-      result.oracleOk = oCode == 0 and ("PASS" in oOut)
+      result.oracleOk = oCode == 0 and oOut.strip() == "PASS"
       if not result.oracleOk:
         result.ok = false
   else:
     result.oracleOk = result.ok
+
+proc runPreviewOracle*(
+    candidateRoot, oraclePath, previewCommand, exampleInput: string
+): PreviewResult =
+  let runner = createTempDir("nf-preview-", "")
+  copyTreeFiltered(candidateRoot, runner)
+  executeDeliveryCheck(runner, oraclePath, previewCommand, exampleInput)
 
 proc previewCandidateTree*(
     state: LocalDeliveryState;
@@ -222,8 +264,12 @@ proc previewCandidateTree*(
     raise newFactoryError(fecValidationFailed,
       "candidate diverged before preview (hash mismatch)", phase = "local_delivery")
   result = state
+  let oracle = if oraclePath.strip().len > 0: absolutePath(oraclePath) else: ""
+  result.userProtections = if state.userProtections.isNil: newJObject() else: state.userProtections.copy()
+  result.userProtections["preview_oracle_path"] = %oracle
+  result.userProtections["preview_oracle_hash"] = %fileContentHash(oracle)
   result.preview = runPreviewOracle(
-    state.candidateTreeRef, oraclePath, previewCommand, exampleInput)
+    state.candidateTreeRef, oracle, previewCommand, exampleInput)
   if result.preview.treeHashAtPreview != state.candidateTreeHash:
     ## Runner copy must match candidate identity.
     raise newFactoryError(fecValidationFailed,
@@ -373,7 +419,8 @@ proc backupDelta(root: string; diffs: seq[DiffEntry]): string =
       copyFile(src, dest)
 
 proc applyDelta(root, desired, backup, message: string;
-                diffs: seq[DiffEntry]): string =
+                diffs: seq[DiffEntry];
+                verifyDestination: proc() {.closure.} = nil): string =
   ## Check all preimages and sources before first write. Never stage unrelated
   ## files. The backup survives failures for explicit recovery.
   requireCleanIndex(root)
@@ -406,6 +453,11 @@ proc applyDelta(root, desired, backup, message: string;
       if fileContentHash(dest) != d.afterHash:
         deliveryError("delivery postimage mismatch: " & d.path)
       paths.add(d.path)
+    if verifyDestination != nil:
+      verifyDestination()
+      for d in diffs:
+        if fileContentHash(safeFile(root, d.path)) != d.afterHash:
+          deliveryError("destination check altered managed path: " & d.path)
     if currentHead(root) != head:
       deliveryError("HEAD changed during delivery")
     requireCleanIndex(root)
@@ -476,8 +528,36 @@ proc deliverLocalTree*(
   protections["rollback_version"] = %1
   protections["delivery_target"] = %exactRoot(targetRoot)
   protections["managed_delta"] = %diffs.mapIt(diffEntryToJson(it))
+  let oracle = state.userProtections{"preview_oracle_path"}.getStr
+  let oracleHash = state.userProtections{"preview_oracle_hash"}.getStr
+  if oracle.len > 0 and (oracleHash.len == 0 or fileContentHash(oracle) != oracleHash):
+    deliveryError("preview oracle missing or changed")
+  if oracle.len == 0 and state.preview.command.strip().len == 0:
+    deliveryError("delivery requires a recorded executable preview or oracle")
+  var destinationProof: JsonNode
+  let verifyDestination: proc() {.closure.} = proc() =
+    let proof = executeDeliveryCheck(targetRoot, oracle, state.preview.command, state.preview.exampleInput)
+    if not proof.ok:
+      deliveryError("destination verification failed: " & proof.oracleOutput & " " & proof.stdoutText)
+    let live = treeFingerprint(targetRoot)
+    if live != proof.treeHashAtPreview:
+      deliveryError("destination changed during verification")
+    destinationProof = %*{
+      "ok": true, "root": exactRoot(targetRoot), "tree_hash": live,
+      "candidate_tree_hash": state.candidateTreeHash,
+      "oracle_path": oracle, "oracle_hash": oracleHash,
+      "oracle_output": proof.oracleOutput, "stdout": proof.stdoutText,
+      "exit_code": proof.exitCode, "verified_at": utcNow()
+    }
   let commit = applyDelta(targetRoot, state.candidateTreeRef, backup,
-    "nf-local-delivery " & state.candidateId & " " & state.candidateTreeHash, diffs)
+    "nf-local-delivery " & state.candidateId & " " & state.candidateTreeHash, diffs, verifyDestination)
+  if destinationProof{"tree_hash"}.getStr != treeFingerprint(targetRoot):
+    destinationProof["ok"] = %false
+  protections["destination_proof"] = destinationProof
+  protections["diff_base_ref"] = %state.userProtections{"diff_base_ref"}.getStr
+  protections["diff_base_hash"] = %state.userProtections{"diff_base_hash"}.getStr
+  protections["preview_oracle_path"] = %oracle
+  protections["preview_oracle_hash"] = %oracleHash
   result = state
   result.seal = ssDelivered
   result.deliveredAt = utcNow()
@@ -490,6 +570,37 @@ proc deliverLocalTree*(
   result.priorDeliveryHash = backupHash
   result.fingerprint = localDeliveryFingerprint(result)
   validateLocalDelivery(result)
+
+proc deliveryProjection*(doc: ProjectDoc): JsonNode =
+  ## One projection for CLI, Studio and public command reports. An accepted
+  ## candidate is never proof of the current destination.
+  let state = doc.localDelivery
+  let proof = state{"user_protections", "destination_proof"}
+  let root = proof{"root"}.getStr
+  let hash = proof{"tree_hash"}.getStr
+  let sameCandidate = doc.acceptedTreeHash.len > 0 and
+    state{"candidate_tree_hash"}.getStr == doc.acceptedTreeHash
+  let sealed = state{"seal"}.getStr == "delivered" and sameCandidate
+  var fresh = false
+  if sealed and proof{"ok"}.getBool and root.len > 0 and hash.len > 0:
+    try: fresh = dirExists(root) and treeFingerprint(root) == hash
+    except CatchableError: fresh = false
+  let status =
+    if fresh: "delivered_local"
+    elif sealed: "delivery_stale"
+    elif doc.lastVerdict == "delivery_pending": "delivery_pending"
+    elif doc.acceptedTreeRef.len > 0: "candidate_only"
+    else: "not_ready"
+  result = %*{
+    "delivery_status": status,
+    "candidate_only": (doc.acceptedTreeRef.len > 0 and not fresh),
+    "materialized_local": fresh,
+    "destination_tree": (if sealed: root else: ""),
+    "destination_hash": (if sealed: hash else: ""),
+    "destination_verified": fresh
+  }
+  if sealed and proof != nil:
+    result["destination_proof"] = proof
 
 proc materializeDeliverLocalOnSuccess*(
     doc: var ProjectDoc;
@@ -516,6 +627,18 @@ proc materializeDeliverLocalOnSuccess*(
             "deliver_local_on_success requires oracle_path or preview_command",
             "none")
   try:
+    let prior = loadDeliveryState(doc)
+    if prior.seal == ssDelivered and prior.candidateTreeHash == doc.acceptedTreeHash:
+      if deliveryProjection(doc){"destination_verified"}.getBool and
+         prior.userProtections{"destination_proof", "root"}.getStr == exactRoot(target):
+        doc.lastVerdict = "delivered_local"
+        doc.nextAction = "status"
+        return (true, prior, "existing delivery receipt still matches destination", $prior.seal)
+      return (false, prior, "previous delivery does not match destination; inspect explicitly", $prior.seal)
+    if doc.deliveryBaseRef.len == 0:
+      return (false, prior, "no pre-effect delivery base; inspect and accept explicitly", $prior.seal)
+    if doc.acceptedTreeHash.len == 0 or treeFingerprint(cand) != doc.acceptedTreeHash:
+      return (false, prior, "accepted candidate proof stale", $prior.seal)
     var state = inspectCandidateTree(doc, cand, target)
     state = previewCandidateTree(state, oraclePath, previewCommand, exampleInput)
     if state.seal != ssExecuted:
@@ -524,14 +647,15 @@ proc materializeDeliverLocalOnSuccess*(
               "preview failed before materialize: " & state.preview.oracleOutput,
               $state.seal)
     state = acceptCandidateTree(state)
-    doc.acceptedTreeRef = state.candidateTreeRef
-    doc.acceptedTreeHash = state.candidateTreeHash
+    storeDeliveryState(doc, state)
     state = deliverLocalTree(state, target, deliveryBranch)
     storeDeliveryState(doc, state)
+    if not deliveryProjection(doc){"destination_verified"}.getBool:
+      return (false, state, "destination changed after verification; inspect explicitly", $state.seal)
     doc.lastVerdict = "delivered_local"
     doc.nextAction = "status"
     return (true, state, "materialized to " & target, $state.seal)
-  except FactoryError as e:
+  except CatchableError as e:
     let st = loadDeliveryState(doc)
     return (false, st, e.msg, $st.seal)
 
