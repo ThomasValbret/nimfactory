@@ -53,6 +53,10 @@ type
     mandateKey*: string
     assignedRole*: string
     assignedTo*: string
+    groupPath*: seq[string]      ## hierarchical functional grouping, leaves execute in DAG
+    targetFiles*: seq[string]    ## explicit task-local write scope, not obligations
+    taskGoal*: string            ## task-local goal in addition to mission goal
+    executionMode*: string       ## json_patch | tooled, operator override wins
     criteria*: seq[string]       ## acceptance checks attached to the step
     result*: JsonNode
 
@@ -347,6 +351,10 @@ proc stepToJson*(s: ProjectStep): JsonNode =
     "criteria": crit,
     "result": if s.result.isNil: newJObject() else: s.result
   }
+  if s.groupPath.len > 0: result["group_path"] = %s.groupPath
+  if s.targetFiles.len > 0: result["target_files"] = %s.targetFiles
+  if s.taskGoal.len > 0: result["task_goal"] = %s.taskGoal
+  if s.executionMode.len > 0: result["execution_mode"] = %s.executionMode
   if s.assignedRole.len > 0:
     result["assigned_role"] = %s.assignedRole
   if s.assignedTo.len > 0:
@@ -359,6 +367,10 @@ proc stepFromJson*(j: JsonNode): ProjectStep =
   result.mandateKey = j{"mandate_key"}.getStr
   result.assignedRole = j{"assigned_role"}.getStr
   result.assignedTo = j{"assigned_to"}.getStr
+  result.taskGoal = j{"task_goal"}.getStr
+  result.executionMode = j{"execution_mode"}.getStr
+  for n in j{"group_path"}.getElems: result.groupPath.add(n.getStr)
+  for n in j{"target_files"}.getElems: result.targetFiles.add(n.getStr)
   result.result = j{"result"}
   if result.result.isNil: result.result = newJObject()
   result.dependsOn = @[]

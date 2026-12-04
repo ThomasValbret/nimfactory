@@ -65,12 +65,10 @@ proc existingStepToPlanJson(s: ProjectStep; priorRaw: JsonNode): JsonNode =
           break
   if rawPost.len == 0:
     rawPost = s.criteria
-  %*{
-    "id": s.id,
-    "title": s.title,
-    "depends_on": s.dependsOn,
-    "postconditions": rawPost
-  }
+  result = stepToJson(s)
+  for key in ["status", "result", "mandate_key", "criteria"]:
+    result.delete(key)
+  result["postconditions"] = %rawPost
 
 proc applyPlanDeltaToJson(prop: RevisionProposal; doc: ProjectDoc): JsonNode =
   let prior = currentPlan(doc)
@@ -91,7 +89,9 @@ proc applyPlanDeltaToJson(prop: RevisionProposal; doc: ProjectDoc): JsonNode =
       continue
     seenIds[s.id] = true
     if s.id in modMap:
-      stepsArr.add(stepSpecToPlanJson(modMap[s.id]))
+      var updated = existingStepToPlanJson(s, priorRaw)
+      for k, v in stepSpecToPlanJson(modMap[s.id]): updated[k] = v
+      stepsArr.add(updated)
     else:
       stepsArr.add(existingStepToPlanJson(s, priorRaw))
 
@@ -219,6 +219,8 @@ proc computePlanProgressFingerprints*(
   for s in steps:
     let posts = if s.id in rawPosts: rawPosts[s.id] else: s.criteria
     stepParts.add(s.id & "::" & s.title.strip() & "::" & posts.join("|"))
+    if s.taskGoal.len > 0 or s.targetFiles.len > 0 or s.executionMode.len > 0 or s.groupPath.len > 0:
+      stepParts.add($(%*[s.taskGoal, s.targetFiles, s.executionMode, s.groupPath, s.assignedRole]))
   if not rawNode.isNil and rawNode.kind == JObject:
     let ms = rawNode{"mandate_sketch"}
     if not ms.isNil and ms.kind == JObject:
@@ -346,6 +348,12 @@ proc applySelectiveProofRetention*(
           "reason": "invalidated_by_revision",
           "criteria": nextSteps[i].criteria
         }
+      elif old.taskGoal != nextSteps[i].taskGoal or old.targetFiles != nextSteps[i].targetFiles or
+           old.executionMode != nextSteps[i].executionMode or
+           (old.assignedRole != nextSteps[i].assignedRole and
+             (old.targetFiles.len > 0 or nextSteps[i].targetFiles.len > 0)):
+        droppedMap[sid] = %*{"id": sid, "reason": "task_mandate_changed",
+          "criteria": nextSteps[i].criteria}
       elif old.dependsOn != nextSteps[i].dependsOn:
         droppedMap[sid] = %*{
           "id": sid,

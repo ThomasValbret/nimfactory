@@ -93,7 +93,8 @@ proc inferStepFiles*(
   ## when this is the only pending-sized step (typical oversized plan).
   ## A sole step with multi-file mandate wins over a single file_exists criterion
   ## (Mission A shape: one catch-all step, many files_likely).
-  result = filesFromStepNode(stepRaw)
+  result = step.targetFiles
+  if result.len == 0: result = filesFromStepNode(stepRaw)
   if result.len == 0 and soleStep and mandateFiles.len > 1:
     return mandateFiles
   if result.len == 0:
@@ -132,6 +133,7 @@ proc makeMonoFileStep*(
     if base.title.strip().len > 0: base.title.strip()
     else: base.id
   result.title = titleBase & " [" & filePath & "]"
+  if base.targetFiles.len > 0: result.targetFiles = @[filePath]
   result.status = ssPending
   # Deep-copy result: ProjectStep.result is a shared JsonNode ref.
   if base.result.isNil or base.result.kind != JObject:
@@ -212,7 +214,8 @@ proc boundPlanSteps*(
     budget = 0;
     provider = "";
     model = "";
-    stepRaws: seq[JsonNode] = @[]): BoundPlanResult =
+    stepRaws: seq[JsonNode] = @[];
+    coderMode = ""): BoundPlanResult =
   ## Split any step whose inferred file set exceeds the effective output budget.
   let effBudget =
     if budget > 0: budget
@@ -222,6 +225,9 @@ proc boundPlanSteps*(
   result.changed = false
   let sole = steps.len == 1
   for i, st in steps:
+    if coderMode == "tooled" or (coderMode != "json_patch" and st.executionMode == "tooled"):
+      result.steps.add(st)
+      continue
     let raw =
       if i < stepRaws.len: stepRaws[i]
       else: nil
@@ -232,12 +238,20 @@ proc boundPlanSteps*(
       result.splits.add(info)
     for p in pieces:
       result.steps.add(p)
+  # Retarget downstream edges when a budget split replaces an id.
+  for st in result.steps.mitems:
+    for dep in st.dependsOn.mitems:
+      for sp in result.splits:
+        if dep == sp.sourceStepId and sp.producedStepIds.len > 0:
+          dep = sp.producedStepIds[^1]
+          break
 
 proc applyBoundPlanToDoc*(
     doc: var ProjectDoc;
     mandateKey: string;
     provider = "";
-    model = ""): BoundPlanResult =
+    model = "";
+    coderMode = ""): BoundPlanResult =
   ## Mutate doc.steps / tip plan version steps after ask or revise parse.
   var mandateFiles: seq[string] = @[]
   if not doc.mandates.isNil and doc.mandates.hasKey(mandateKey):
@@ -247,7 +261,7 @@ proc applyBoundPlanToDoc*(
   result = boundPlanSteps(
     doc.steps, mandateFiles,
     budget = effectiveOutputBudgetTokens(provider, model),
-    provider = provider, model = model)
+    provider = provider, model = model, coderMode = coderMode)
   if not result.changed:
     return
   doc.steps = result.steps

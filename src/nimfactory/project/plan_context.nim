@@ -42,8 +42,16 @@ Si une donnée décisive manque, formule une question courte avec son effet.
 Pour un choix réversible, donne l'hypothèse correspondante.
 Réponds au seul schéma de plan fourni. N'invente ni contrôle déjà exécuté,
 ni outil, ni sortie vérifiée.
-Budget: une étape = idéalement UN fichier cible (ChangeSet mono-fichier) ;
-sinon étapes chaînées (depends_on), jamais un ChangeSet multi-fichiers massif.
+Organise les tâches par fonctionnalités vérifiables. Utilise group_path pour
+les sous-plans hiérarchiques; seuls les nœuds feuilles sont exécutés, avec des
+identifiants globaux uniques et des dépendances explicites acycliques.
+Un codeur natif (assigned_role: "coder", execution_mode: "tooled") peut
+modifier ensemble plusieurs fichiers énumérés dans target_files.
+Le mode json_patch doit rester dans son budget de sortie; décompose seulement
+lorsqu'un effet cohérent ne tient pas dans ce budget.
+N'attribue pas un rôle de vérificateur autonome fictif: les contrôles sont
+exécutés par le moteur. target_files délimite le périmètre, pas une obligation
+de créer chaque fichier. task_goal précise la responsabilité locale.
 Réponds UNIQUEMENT en JSON avec les clés:
   summary (string),
   hypothesis (string, peut être vide),
@@ -52,17 +60,20 @@ Réponds UNIQUEMENT en JSON avec les clés:
   objective_contract (object: {schema:"nimfactory.objective/0.1", goal,
     checks:string[], expected_files:string[], excluded_paths:string[],
     toolchain:string}),
-  steps (array de {id, title, depends_on: string[], postconditions: string[]}),
+  steps (array de {id, title, depends_on: string[], postconditions: string[],
+    group_path: string[] optionnel, task_goal: string optionnel,
+    target_files: string[] optionnel, assigned_role: "coder"|"implementer",
+    execution_mode: "tooled"|"json_patch" optionnel}),
   mandate_sketch (object: {goal, constraints: string[], exclusions: string[],
                            files_likely: string[]}).
 Les checks de objective_contract sont des tokens exécutables
 (file_exists:… / program_runs / stdout_exact:… / check_id recette), jamais
 de prose libre. final_criteria doit refléter objective_contract.checks.
-Dépôt vide + outil CLI: 1ère étape = seul script top-level autonome nommé
-d'après l'outil (stdlib, sans import de package absent), postcondition
-file_exists:<script>. Ensuite package/tests/README. program_runs /
-stdout_exact seulement en final_criteria / objective_contract. ≤4 étapes;
-optional_question vide sauf ambiguïté bloquante; JSON concis (anti-troncature).
+Dépôt vide: crée d'abord un socle exécutable adapté à l'architecture demandée.
+Pour un petit script CLI, un fichier autonome suffit; pour une application
+multifichiers, prévois interfaces, dépendances et intégration. Aucune limite
+arbitraire de quatre étapes. Réserve les contrôles de mission à la clôture
+si leurs prérequis ne sont pas encore présents. JSON concis.
 """.strip()
 
   ReviseSystemPrompt* = """
@@ -82,15 +93,16 @@ Ne code pas. Réponds UNIQUEMENT en JSON avec les clés:
   summary, hypothesis, optional_question, final_criteria,
   objective_contract ({schema:"nimfactory.objective/0.1", goal, checks,
     expected_files, excluded_paths, toolchain}),
-  steps (array de {id, title, depends_on, postconditions}),
+  steps (array de {id, title, depends_on, postconditions, group_path,
+    task_goal, target_files, assigned_role, execution_mode}),
   mandate_sketch ({goal, constraints, exclusions, files_likely}),
   change_notes (string: ce qui change dans le traitement du blocage),
   invalidates (string[], optionnel: étapes done à ré-exécuter).
-Les checks restent des tokens exécutables (pas de prose). Si le motif est
-une troncature / step_exceeds_output_budget / absence d'entrée top-level
-depuis un dépôt vide, impose des étapes mono-fichier chaînées (script racine
-d'abord) avant package ou tests — jamais re-émettre un ChangeSet multi-fichiers.
-Garde program_runs / stdout_exact pour la dernière étape seulement.
+Les checks restent des tokens exécutables (pas de prose). Préserve les groupes,
+périmètres et modes des tâches inchangées. Une troncature de ChangeSet justifie
+un découpage local, pas une décomposition arbitraire du projet entier.
+Pour un codeur outillé, privilégie la réparation de la fonctionnalité complète.
+Les contrôles de mission restent associés à leurs prérequis.
 """.strip()
 
   ImplementSystemPrompt* = """
@@ -261,6 +273,62 @@ proc loadAgentsMd*(cwd: string): string =
   except CatchableError:
     ""
 
+proc loadScopedAgentsMd*(cwd: string; paths: openArray[string];
+                         maxBytes = MaxAgentsPromptBytes): string =
+  ## Bounded root-to-leaf instructions for declared paths only. Never follow
+  ## symlinked ancestors or read instructions from unrelated directories.
+  var dirs = @[""]
+  for rel in paths:
+    if isUnsafeRelativePath(rel): continue
+    let parts = rel.replace('\\', '/').split('/')
+    var prefix = ""
+    var safe = true
+    for i in 0 ..< parts.high:
+      prefix = if prefix.len == 0: parts[i] else: prefix & "/" & parts[i]
+      if symlinkExists(cwd / prefix):
+        safe = false
+        break
+      if prefix notin dirs: dirs.add(prefix)
+    if not safe: continue
+  for d in dirs:
+    let rel = if d.len == 0: "AGENTS.md" else: d & "/AGENTS.md"
+    let path = cwd / rel
+    if not fileExists(path) or symlinkExists(path): continue
+    try:
+      let remaining = maxBytes - result.len
+      let header = "\n### " & rel & "\n"
+      if remaining <= header.len: break
+      let sz = getFileSize(path)
+      # Read at most the remaining budget, rather than loading arbitrarily
+      # large instruction files into memory.
+      var f: File
+      if not open(f, path, fmRead): continue
+      var body = ""
+      try:
+        let count = min(int64(remaining - header.len), sz)
+        if count > 0:
+          body = newString(int(count))
+          let got = f.readBuffer(addr body[0], body.len)
+          body.setLen(got)
+      finally:
+        close(f)
+      result.add(header & body)
+    except CatchableError: continue
+
+proc scopedStepMandate*(mission: JsonNode; step: ProjectStep): JsonNode =
+  result = if mission.isNil: newJObject() else: mission.copy()
+  if step.taskGoal.len > 0: result["task_goal"] = %step.taskGoal
+  if step.groupPath.len > 0: result["group_path"] = %step.groupPath
+  if step.executionMode.len > 0: result["execution_mode"] = %step.executionMode
+  if step.targetFiles.len > 0:
+    result["files_likely"] = %step.targetFiles
+    # Keep global obligations in ObjectiveContract; only local ones belong
+    # in the codeur's required outputs. The final oracle remains unchanged.
+    var expected = newJArray()
+    for item in result{"expected_files"}.getElems:
+      if item.getStr in step.targetFiles: expected.add(item)
+    result["expected_files"] = expected
+
 proc loadRecipePromptSummary(cwd: string; maxBytes = 4_000): tuple[
     ok: bool; text, error: string; recipe: Option[ProjectRecipe]] =
   let loaded = tryLoadProjectRecipe(cwd)
@@ -379,6 +447,8 @@ proc buildStepTaskIntent*(
     else: "Execute step " & tid
   var reqs: seq[RequirementItem] = @[]
   # Mission-level objective persists into every step intent.
+  if step.taskGoal.strip().len > 0:
+    reqs.add(RequirementItem(id: requirementId("task-goal"), text: step.taskGoal, required: true))
   if doc.objective.strip().len > 0:
     reqs.add(RequirementItem(
       id: requirementId("mission-objective"),
@@ -405,7 +475,18 @@ proc buildStepTaskIntent*(
             required: false
           ))
   var outs: seq[ExpectedOutput] = @[]
-  for p in extractMandatePaths(mandate):
+  var outputPaths = extractMandatePaths(mandate)
+  if step.targetFiles.len > 0:
+    outputPaths = @[]
+    for n in mandate{"expected_files"}.getElems:
+      let p = n.getStr
+      if p in step.targetFiles and p notin outputPaths: outputPaths.add(p)
+    for c in step.criteria:
+      for prefix in ["file_exists:", "file_created:", "file:"]:
+        if c.startsWith(prefix):
+          let p = c[prefix.len .. ^1]
+          if p in step.targetFiles and p notin outputPaths: outputPaths.add(p)
+  for p in outputPaths:
     outs.add(ExpectedOutput(
       path: p,
       channel: "workspace",
@@ -563,8 +644,8 @@ proc buildImplementContext*(
   let rec = loadRecipePromptSummary(cwd)
   if not rec.ok:
     return PlanContext(ok: false, error: rec.error)
-  result.agentsMd = loadAgentsMd(cwd)
   var focus = extractMandatePaths(mandate)
+  result.agentsMd = loadScopedAgentsMd(cwd, focus)
   let stepId =
     if not mandate.isNil and mandate{"step_id"}.getStr("").len > 0:
       mandate{"step_id"}.getStr

@@ -8,6 +8,9 @@ import nimfactory/mission/[apply, provider]
 import nimfactory/budget/budget
 import ./types
 import ./tree_id
+import ./plan_context
+import ./reflection
+import ./recipe
 import ../artifacts/sha256
 
 const
@@ -93,6 +96,8 @@ proc stepWantsTooledCoder*(step: ProjectStep; mandate: JsonNode; coderMode: stri
       mandate{"coder_mode"}.getStr("")).strip().toLowerAscii()
     if em == "tooled": return true
     if em == "json_patch": return false
+  if step.executionMode == "tooled": return true
+  if step.executionMode == "json_patch": return false
   let role = step.assignedRole.strip().toLowerAscii()
   role in ["coder", "implementer_tooled", "agent", "tooled"]
 
@@ -103,6 +108,9 @@ proc collectScopeFiles*(step: ProjectStep; mandate: JsonNode): seq[string] =
     if n.len == 0 or n in seen: return
     if n.startsWith("/") or n.contains(".."): return
     seen.add(n)
+  if step.targetFiles.len > 0:
+    for p in step.targetFiles: addPath(p)
+    return seen
   if not mandate.isNil and mandate.kind == JObject:
     let fl = mandate{"files_likely"}
     if not fl.isNil and fl.kind == JArray:
@@ -299,6 +307,8 @@ proc buildTooledSeedPrompt*(
   if not mandate.isNil and mandate.kind == JObject:
     let goal = mandate{"goal"}.getStr
     if goal.len > 0: lines.add("Mandate goal:\n" & goal)
+    if step.taskGoal.len > 0: lines.add("Task goal: " & step.taskGoal)
+    if step.groupPath.len > 0: lines.add("Subplan: " & step.groupPath.join(" / "))
 
   lines.add("## Obligations")
   var namedObl: seq[string] = @[]
@@ -330,7 +340,9 @@ proc buildTooledSeedPrompt*(
       for it in ef:
         let p = it.getStr.strip()
         if p.len > 0 and p notin requiredPaths: requiredPaths.add(p)
-  discard scopeFiles  ## allowlist only; not dumped into the seed
+  if step.targetFiles.len > 0:
+    lines.add("Périmètre explicite autorisé (pas une obligation de création):")
+    for f in scopeFiles: lines.add("- " & f)
   if requiredPaths.len > 0:
     lines.add("Fichiers explicitement requis (résultat attendu):")
     for f in requiredPaths: lines.add("- " & f)
@@ -358,7 +370,7 @@ proc buildTooledSeedPrompt*(
   lines.add("## Consignes applicables")
   if agentsMd.strip().len > 0:
     let excerpt = agentsMd.strip()
-    let cap = min(excerpt.len, 1500)
+    let cap = min(excerpt.len, 6000)
     lines.add(excerpt[0 ..< cap])
     if excerpt.len > cap: lines.add("…(tronqué; référence AGENTS.md complète en dépôt)")
   else:
@@ -395,6 +407,41 @@ proc buildTooledSeedPrompt*(
   lines.add("Authorized write paths are enforced by tools — do not invent paths outside the mandate.")
   lines.add("Return a short factual summary of edits and check outcomes when done.")
   lines.join("\n")
+
+proc dependencyBriefing*(doc: ProjectDoc; step: ProjectStep): seq[string] =
+  ## Direct dependencies only, compact references and observed statuses.
+  for id in step.dependsOn:
+    for dep in doc.steps:
+      if dep.id != id: continue
+      let tree = dep.result{"accepted_tree_ref"}.getStr
+      let hash = dep.result{"accepted_tree_hash"}.getStr
+      var state = "not_verified"
+      if dep.status == ssDone and tree.len > 0 and hash.len > 0 and dirExists(tree):
+        try:
+          state = if tree_id.treeFingerprint(tree) == hash: "historical_tree_matches" else: "stale"
+        except CatchableError: state = "unavailable"
+      elif dep.status == ssDone and dep.result{"typed_kind"}.getStr == "prep":
+        state = "prep_observation"
+      var line = id & " status=" & $dep.status & " evidence=" & state
+      if hash.len > 0: line.add(" tree_hash=" & hash)
+      if dep.result{"base_fingerprint"}.getStr.len > 0:
+        line.add(" base_fingerprint=" & dep.result{"base_fingerprint"}.getStr)
+      for check in dep.result{"verify","check_results"}.getElems:
+        let summary = " " & check{"check_id"}.getStr & ":" & check{"status"}.getStr & "/" & check{"outcome"}.getStr
+        if line.len + summary.len <= 700: line.add(summary)
+      result.add(line)
+      break
+
+proc coderCheckBriefing*(root: string; step: ProjectStep): seq[string] =
+  result = step.criteria
+  let loaded = tryLoadProjectRecipe(root)
+  if loaded.found:
+    for check in recipeCheckSpecs(loaded.recipe, step.criteria, includeImplicitBuildRun = true):
+      let id = $check.checkId
+      if id in step.criteria:
+        var line = "recipe check " & id
+        if check.cmd.len > 0: line.add(" argv=" & $(%check.cmd))
+        result.add(line)
 
 proc agentResultToProvider*(ar: AgentResult; binding: ModelBinding; route: string): ProviderCallResult =
   ProviderCallResult(
@@ -443,6 +490,13 @@ proc runTooledCoderStep*(
   if hasObjectiveContract(doc.objectiveContract):
     for p in doc.objectiveContract.excludedPaths:
       if p notin exclusions: exclusions.add(p)
+
+  if step.targetFiles.len > 0:
+    if scopeFiles.len != step.targetFiles.len or scopeFiles.anyIt(not pathInScope(it, scopeFiles, exclusions)):
+      result.status = "invalid_task_scope"
+      result.message = "explicit task scope contains excluded or invalid paths"
+      result.effectStatus = "absent"
+      return
 
   var scratchParent = absolutePath(
     if req.worktree.len > 0: req.worktree
@@ -587,16 +641,22 @@ proc runTooledCoderStep*(
   )
   let objective =
     if req.objective.len > 0: req.objective else: doc.objective
-  var agentsBody = ""
-  let agentsPath = sourceRoot / "AGENTS.md"
-  if fileExists(agentsPath):
-    agentsBody = readFile(agentsPath)
+  let agentsBody = loadScopedAgentsMd(cand.path, scopeFiles, maxBytes = 6000)
+  # Prior step object survives the journal's running-state replacement.
+  var failedDoc = doc
+  failedDoc.steps = @[step]
+  let failure = buildFailureReceiptSummary(failedDoc, maxBytes = 2000)
+  let proofs = dependencyBriefing(doc, step)
+  let checks = coderCheckBriefing(cand.path, step)
   let prompt = buildTooledSeedPrompt(
     step, mandate, scopeFiles, objective,
     agentsMd = agentsBody,
     baseRef = result.privateBaseRoot,
     candidateRef = cand.path,
     exclusions = exclusions,
+    checkTasks = checks,
+    dependencyProofs = proofs,
+    failureDiag = failure,
     stepCeiling = spec.limits.maxSteps)
 
   # Persist complete identity under the live lease before constructing any
