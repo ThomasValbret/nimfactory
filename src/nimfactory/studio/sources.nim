@@ -261,7 +261,7 @@ proc readIdeFile*(snapshot: JsonNode; zone, rel, expectedHash: string): JsonNode
 proc searchIdeFiles*(snapshot: JsonNode; zone, query, expectedHash: string): JsonNode =
   ## Literal case-insensitive search; no regex execution or arbitrary roots.
   ## Bounded bytes/results; candidate identity checked before and after scan.
-  let needle = query.strip().toLowerAscii
+  let needle = strutils.strip(query).toLowerAscii
   if needle.len == 0 or needle.len > 200 or needle.find({'\n', '\r', '\0'}) >= 0: return nil
   let root = ideRoot(snapshot, zone)
   if root.len == 0: return nil
