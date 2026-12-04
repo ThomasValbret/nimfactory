@@ -249,7 +249,71 @@ proc testPolicyParseAndView() =
   let view = readProjectView(storePath, "e2view")
   check(view{"delivery_policy"}.getStr == "deliver_local_on_success", "view policy")
 
+
+proc testManagedDeliveryAndFirstRollback() =
+  let tmp = createTempDir("nf-m12-delivery-", "")
+  defer: removeDir(tmp)
+  let cwd = tmp / "work"
+  let cand = tmp / "candidate"
+  createDir(cwd)
+  createDir(cand)
+  writeFile(cwd / "unchanged.txt", "base")
+  writeFile(cand / "unchanged.txt", "base")
+  writeFile(cand / "app.txt", "candidate")
+  var doc = newProjectDoc("m12-first", cwd, "create app")
+  var state = inspectCandidateTree(doc, cand, cwd)
+  state = previewCandidateTree(state, previewCommand = "python3 -c 'print(1)'")
+  state = acceptCandidateTree(state)
+  # Owner changes outside the accepted delta must never be copied or staged.
+  writeFile(cwd / "unchanged.txt", "owner edit")
+  writeFile(cwd / "notes.txt", "owner notes")
+  let delivered = deliverLocalTree(state, cwd)
+  check(readFile(cwd / "unchanged.txt") == "owner edit", "unrelated edit preserved")
+  check(readFile(cwd / "notes.txt") == "owner notes", "untracked preserved")
+  let changed = gitCapture(cwd, ["show", "--format=", "--name-only", "HEAD"])
+  check(changed.exitCode == 0 and changed.output.strip() == "app.txt",
+    "only managed path committed: " & changed.output)
+  check(delivered.priorDeliveryRef != cwd, "distinct rollback preimage")
+  writeFile(cwd / "later.txt", "created after delivery")
+  let rolled = rollbackLocalDelivery(delivered, cwd)
+  check(not fileExists(cwd / "app.txt"), "first delivery creation reverted")
+  check(readFile(cwd / "later.txt") == "created after delivery", "new user file survives")
+  check(readFile(cwd / "unchanged.txt") == "owner edit", "user modification survives rollback")
+  check(rolled.seal == ssInspected, "rollback cannot assert a new acceptance")
+  check(gitCapture(cwd, ["status", "--short"]).output.contains("?? later.txt"),
+    "later file remains untracked")
+
+proc testDeletionAndStagedRefused() =
+  let tmp = createTempDir("nf-m12-conflict-", "")
+  defer: removeDir(tmp)
+  let cwd = tmp / "work"
+  let cand = tmp / "candidate"
+  createDir(cwd)
+  createDir(cand)
+  writeFile(cwd / "app.txt", "old")
+  writeFile(cand / "app.txt", "new")
+  var doc = newProjectDoc("m12-conflict", cwd, "modify app")
+  var state = inspectCandidateTree(doc, cand, cwd)
+  state = acceptCandidateTree(previewCandidateTree(state, previewCommand = "python3 -c 'print(1)'"))
+  removeFile(cwd / "app.txt")
+  var refused = false
+  try: discard deliverLocalTree(state, cwd)
+  except CatchableError: refused = true
+  check(refused and not fileExists(cwd / "app.txt"), "owner deletion not recreated")
+  writeFile(cwd / "app.txt", "old")
+  check(gitCapture(cwd, ["init"]).exitCode == 0, "init")
+  writeFile(cwd / "staged.txt", "user")
+  check(gitCapture(cwd, ["add", "staged.txt"]).exitCode == 0, "stage owner file")
+  refused = false
+  try: discard deliverLocalTree(state, cwd)
+  except CatchableError: refused = true
+  check(refused and readFile(cwd / "app.txt") == "old", "staged index refusal before effect")
+  check(gitCapture(cwd, ["diff", "--cached", "--name-only"]).output.strip() == "staged.txt",
+    "owner staged index unchanged")
+
 when isMainModule:
+  testManagedDeliveryAndFirstRollback()
+  testDeletionAndStagedRefused()
   testEmptyPreviewKeepsInspected()
   echo "e2_empty_preview: ok"
   testConflictAndIdentityGuards()
