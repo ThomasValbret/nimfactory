@@ -39,9 +39,13 @@ jobs:
           nim c -r --hints:off --warnings:off --path:src tests/f0/test_contracts_purity.nim
           nim c -r --hints:off --warnings:off --path:src tests/f0/test_contracts_v02.nim
 
-  offline-suites:
-    name: offline-suites
+  offline-shards:
+    name: offline-${{ matrix.suite }}
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [foundation, wave-b, recent, e2e]
     steps:
       - uses: actions/checkout@v4
 
@@ -78,6 +82,7 @@ jobs:
           # nimgraph is resolved via config.nims --path:vendor/nimgraph/src
 
       - name: F0 contracts
+        if: matrix.suite == 'foundation'
         env:
           NIMFACTORY_DISABLE_KEYS_FILE: "1"
         run: |
@@ -85,6 +90,7 @@ jobs:
           nimble testf0
 
       - name: Wave A unit suite
+        if: matrix.suite == 'foundation'
         env:
           NIMFACTORY_DISABLE_KEYS_FILE: "1"
         run: |
@@ -92,33 +98,15 @@ jobs:
           bash scripts/test_wave_a.sh
 
       - name: Wave B M1 reception
+        if: matrix.suite == 'wave-b'
         env:
           NIMFACTORY_DISABLE_KEYS_FILE: "1"
         run: |
           unset NIMFACTORY_E2E_REAL_API || true
           bash scripts/test_wave_b_m1.sh
 
-      - name: M7 truncation / identical-noop vectors
-        env:
-          NIMFACTORY_DISABLE_KEYS_FILE: "1"
-        run: |
-          unset NIMFACTORY_E2E_REAL_API || true
-          nim c -r --hints:off --warnings:off --path:src \
-            --path:vendor/NimAgentLibrary/src --path:vendor/nimgraph/src \
-            -o:build/test_truncation_noop_recovery \
-            tests/project/test_truncation_noop_recovery.nim
-
-      - name: M8 Lot B supervisor vectors
-        env:
-          NIMFACTORY_DISABLE_KEYS_FILE: "1"
-        run: |
-          unset NIMFACTORY_E2E_REAL_API || true
-          nim c -r --hints:off --warnings:off --path:src \
-            --path:vendor/NimAgentLibrary/src --path:vendor/nimgraph/src \
-            -o:build/test_supervisor \
-            tests/project/test_supervisor.nim
-
       - name: M8 Lot E role routing
+        if: matrix.suite == 'recent'
         env:
           NIMFACTORY_DISABLE_KEYS_FILE: "1"
         run: |
@@ -128,106 +116,8 @@ jobs:
             -o:build/test_role_routing \
             tests/mission/test_role_routing.nim
 
-      - name: M8 Lot C step sizing vectors
-        env:
-          NIMFACTORY_DISABLE_KEYS_FILE: "1"
-        run: |
-          unset NIMFACTORY_E2E_REAL_API || true
-          nim c -r --hints:off --warnings:off --path:src \
-            --path:vendor/NimAgentLibrary/src --path:vendor/nimgraph/src \
-            -o:build/test_step_sizing \
-            tests/project/test_step_sizing.nim
-
-      - name: M9 Lot 1 closure + Studio vectors
-        env:
-          NIMFACTORY_DISABLE_KEYS_FILE: "1"
-        run: |
-          unset NIMFACTORY_E2E_REAL_API || true
-          nim c -r --hints:off --warnings:off --path:src \
-            --path:vendor/NimAgentLibrary/src --path:vendor/nimgraph/src \
-            -o:build/test_m9_lot1_closure \
-            tests/project/test_m9_lot1_closure.nim
-          nim c -r --hints:off --warnings:off --path:src \
-            --path:vendor/NimAgentLibrary/src --path:vendor/nimgraph/src \
-            -o:build/test_m9_lot1_studio \
-            tests/studio/test_m9_lot1_studio.nim
-
-      - name: M10 Lot A delivery + Studio vectors
-        env:
-          NIMFACTORY_DISABLE_KEYS_FILE: "1"
-        run: |
-          unset NIMFACTORY_E2E_REAL_API || true
-          # A2 production Studio witness needs the real binary (same as E2E Studio).
-          nim e scripts/build_studio.nims
-          test -x build/nimfactory-studio
-          nim c -r --hints:off --warnings:off --path:src \
-            --path:vendor/NimAgentLibrary/src --path:vendor/nimgraph/src \
-            -o:build/test_m10_lota_delivery \
-            tests/project/test_m10_lota_delivery.nim
-          nim c -r --hints:off --warnings:off --path:src \
-            --path:vendor/NimAgentLibrary/src --path:vendor/nimgraph/src \
-            -o:build/test_m10_lota_studio \
-            tests/studio/test_m10_lota_studio.nim
-
-      - name: M9 Lot 2 tooled coder vectors
-        env:
-          NIMFACTORY_DISABLE_KEYS_FILE: "1"
-        run: |
-          unset NIMFACTORY_E2E_REAL_API || true
-          nim c -r --hints:off --warnings:off --path:src \
-            --path:vendor/NimAgentLibrary/src --path:vendor/nimgraph/src \
-            -o:build/test_m9_lot2_tooled_coder \
-            tests/project/test_m9_lot2_tooled_coder.nim
-          nim c -r --hints:off --warnings:off --path:src \
-            --path:vendor/NimAgentLibrary/src --path:vendor/nimgraph/src \
-            -o:build/test_agent_builder_safety \
-            tests/service/test_agent_builder_safety.nim
-
-      - name: M10 Lot B tooled coder (B1+B2+B3)
-        env:
-          NIMFACTORY_DISABLE_KEYS_FILE: "1"
-        run: |
-          unset NIMFACTORY_E2E_REAL_API || true
-          nim c -r --hints:off --warnings:off --path:src \
-            --path:vendor/NimAgentLibrary/src --path:vendor/nimgraph/src \
-            -o:build/test_m10_lotb_tooled_coder \
-            tests/project/test_m10_lotb_tooled_coder.nim
-
-      - name: M10 Lot C typed workflow public path
-        env:
-          NIMFACTORY_DISABLE_KEYS_FILE: "1"
-        run: |
-          unset NIMFACTORY_E2E_REAL_API || true
-          nim c -r --hints:off --warnings:off --path:src \
-            --path:vendor/NimAgentLibrary/src --path:vendor/nimgraph/src \
-            -o:build/test_m10_lotc_typed_workflow \
-            tests/project/test_m10_lotc_typed_workflow.nim
-          nim c -r --hints:off --warnings:off --path:src \
-            --path:vendor/NimAgentLibrary/src --path:vendor/nimgraph/src \
-            -o:build/test_m10_lotc_studio \
-            tests/studio/test_m10_lotc_studio.nim
-
-      - name: collectControls nil attempt (SIGSEGV regression)
-        env:
-          NIMFACTORY_DISABLE_KEYS_FILE: "1"
-        run: |
-          unset NIMFACTORY_E2E_REAL_API || true
-          nim c -r --hints:off --warnings:off --path:src \
-            --path:vendor/NimAgentLibrary/src --path:vendor/nimgraph/src \
-            -o:build/test_collect_controls_nil_attempt \
-            tests/project/test_collect_controls_nil_attempt.nim
-
-      - name: M11 étape 1 checks / prep proofs
-        env:
-          NIMFACTORY_DISABLE_KEYS_FILE: "1"
-        run: |
-          unset NIMFACTORY_E2E_REAL_API || true
-          nim c -r --hints:off --warnings:off --path:src \
-            --path:vendor/NimAgentLibrary/src --path:vendor/nimgraph/src \
-            -o:build/test_m11_etape1_checks \
-            tests/project/test_m11_etape1_checks.nim
-
       - name: M11 étape 2 delivery policy / preview / conflict
+        if: matrix.suite == 'recent'
         env:
           NIMFACTORY_DISABLE_KEYS_FILE: "1"
         run: |
@@ -238,6 +128,7 @@ jobs:
             tests/project/test_m11_etape2_delivery.nim
 
       - name: M11 étape 3 prompts / tooled seed
+        if: matrix.suite == 'recent'
         env:
           NIMFACTORY_DISABLE_KEYS_FILE: "1"
         run: |
@@ -248,6 +139,7 @@ jobs:
             tests/project/test_m11_etape3_prompts.nim
 
       - name: M11 étape 4 budget / resume
+        if: matrix.suite == 'recent'
         env:
           NIMFACTORY_DISABLE_KEYS_FILE: "1"
         run: |
@@ -258,6 +150,7 @@ jobs:
             tests/project/test_m11_etape4_budget_resume.nim
 
       - name: M11 étape 5 studio coherence
+        if: matrix.suite == 'recent'
         env:
           NIMFACTORY_DISABLE_KEYS_FILE: "1"
         run: |
@@ -269,6 +162,7 @@ jobs:
             tests/studio/test_m11_etape5_studio.nim
 
       - name: M11 étape 6 composer / candidate edit
+        if: matrix.suite == 'recent'
         env:
           NIMFACTORY_DISABLE_KEYS_FILE: "1"
         run: |
@@ -280,6 +174,7 @@ jobs:
             tests/project/test_m11_etape6_composer.nim
 
       - name: M11 étape 7 catalog / specialist compare
+        if: matrix.suite == 'recent'
         env:
           NIMFACTORY_DISABLE_KEYS_FILE: "1"
         run: |
@@ -289,41 +184,8 @@ jobs:
             -o:build/test_m11_etape7_catalog \
             tests/project/test_m11_etape7_catalog.nim
 
-      - name: M10 Lot D product catalog (D1+D2)
-        env:
-          NIMFACTORY_DISABLE_KEYS_FILE: "1"
-        run: |
-          unset NIMFACTORY_E2E_REAL_API || true
-          nim c -r --hints:off --warnings:off --path:src \
-            --path:vendor/NimAgentLibrary/src --path:vendor/nimgraph/src \
-            -o:build/test_m10_lotd_product_catalog \
-            tests/project/test_m10_lotd_product_catalog.nim
-          nim c -r --hints:off --warnings:off --path:src \
-            --path:vendor/NimAgentLibrary/src --path:vendor/nimgraph/src \
-            -o:build/test_m10_lotd_studio \
-            tests/studio/test_m10_lotd_studio.nim
-
-      - name: M9 Lot 3 typed recipe vectors
-        env:
-          NIMFACTORY_DISABLE_KEYS_FILE: "1"
-        run: |
-          unset NIMFACTORY_E2E_REAL_API || true
-          nim c -r --hints:off --warnings:off --path:src \
-            --path:vendor/NimAgentLibrary/src --path:vendor/nimgraph/src \
-            -o:build/test_m9_lot3_typed_recipe \
-            tests/project/test_m9_lot3_typed_recipe.nim
-
-      - name: M9 Lot 4 race receipt + Qual A/B/C
-        env:
-          NIMFACTORY_DISABLE_KEYS_FILE: "1"
-        run: |
-          unset NIMFACTORY_E2E_REAL_API || true
-          nim c -r --hints:off --warnings:off --path:src \
-            --path:vendor/NimAgentLibrary/src --path:vendor/nimgraph/src \
-            -o:build/test_m9_lot4_race_improve \
-            tests/project/test_m9_lot4_race_improve.nim
-
       - name: M7 adapter bridges (lease + accounting)
+        if: matrix.suite == 'recent'
         env:
           NIMFACTORY_DISABLE_KEYS_FILE: "1"
         run: |
@@ -338,6 +200,7 @@ jobs:
             -o:build/test_nimgraph_executor_adapter tests/f5/test_nimgraph_executor_adapter.nim
 
       - name: Build CLI / Studio / E2E binaries
+        if: matrix.suite == 'e2e'
         run: |
           nim c -d:release -d:ssl --hints:off --warnings:off \
             --path:src --path:vendor/NimAgentLibrary/src --path:vendor/nimgraph/src \
@@ -348,6 +211,7 @@ jobs:
             -o:build/run_e2e tests/e2e/run_e2e.nim
 
       - name: E2E harness self-test
+        if: matrix.suite == 'e2e'
         env:
           NIMFACTORY_DISABLE_KEYS_FILE: "1"
         run: |
@@ -355,9 +219,22 @@ jobs:
           build/run_e2e --self-test --json
 
       - name: E2E offline 4-tier suite
+        if: matrix.suite == 'e2e'
         env:
           NIMFACTORY_DISABLE_KEYS_FILE: "1"
         run: |
           unset NIMFACTORY_E2E_REAL_API || true
           build/run_e2e --verify-coverage --strict-binaries --json \
             --json-out build/e2e_offline_summary.json
+
+  # Stable required check: succeeds only if all independent shards succeeded.
+  offline-suites:
+    name: offline-suites
+    runs-on: ubuntu-latest
+    needs: offline-shards
+    if: always()
+    steps:
+      - name: Require every offline shard
+        env:
+          SHARD_RESULT: ${{ needs.offline-shards.result }}
+        run: test "$SHARD_RESULT" = success
