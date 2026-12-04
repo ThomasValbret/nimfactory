@@ -15,7 +15,7 @@ import ./race_receipt
 import ./pipeline  ## ProjectRequest / ProjectReport
 
 proc dReport*(cmd: string; doc: ProjectDoc): JsonNode =
-  %*{
+  result = %*{
     "command": "project",
     "sub": cmd,
     "project_id": doc.projectId,
