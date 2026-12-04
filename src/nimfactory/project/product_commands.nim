@@ -7,6 +7,7 @@ import ./types
 import ./store
 import ./local_delivery
 import ./catalog_memory
+import ./catalog_compare
 import ./recipe_improvement
 import ./delivery
 import ./race_receipt
@@ -271,50 +272,62 @@ proc projectCompareTracks*(store: RunStore; req: ProjectRequest): ProjectReport 
     var tracks: seq[TrackObservationInput] = @[]
     if req.trackObservations != nil and req.trackObservations.kind == JArray:
       for t in req.trackObservations:
-        tracks.add(TrackObservationInput(
-          trackId: t{"track_id"}.getStr,
-          mode: t{"mode"}.getStr,
-          oraclePass: t{"oracle_pass"}.getBool(false),
-          independentlyVerified: t{"independently_verified"}.getBool(false),
-          firstResultKept: t{"first_result_kept"}.getBool(true),
-          interventions: t{"interventions"}.getInt,
-          resumes: t{"resumes"}.getInt,
-          lostWorkEvents: t{"lost_work_events"}.getInt,
-          durationMs: t{"duration_ms"}.getBiggestInt.int64,
-          specialistCalls: t{"specialist_calls"}.getInt,
-          specialistCostMicroUsd: t{"specialist_cost_microusd"}.getStr("0"),
-          specialistAccountingKind: t{"specialist_accounting_kind"}.getStr("reported"),
-          coderCostMicroUsd: t{"coder_cost_microusd"}.getStr("0"),
-          coderAccountingKind: t{"coder_accounting_kind"}.getStr("reported"),
-          promptTokens: t{"prompt_tokens"}.getInt,
-          completionTokens: t{"completion_tokens"}.getInt,
-          calls: t{"calls"}.getInt,
-          stopReason: t{"stop_reason"}.getStr,
-          notes: t{"notes"}.getStr
-        ))
+        var obs = parseTrackObservation(t)
+        ## Production path: resolve durable ids / proofs from store when present.
+        enrichTrackFromStore(store, doc.projectId, obs)
+        if obs.observationSource.len == 0:
+          obs.observationSource = "client"
+          ## Legacy offline fixtures treat oracle/verified flags as proof.
+          if not obs.finalProofPresent:
+            obs.finalProofPresent =
+              obs.oraclePass or obs.independentlyVerified or obs.checks.len > 0
+        tracks.add(obs)
+    let ceilingOk = verifySameCeiling(tracks)
+    annotateTrackStatuses(tracks)
+    var anyReal = false
+    for t in tracks:
+      if t.realProvider: anyReal = true
     let receipt = compareTracksHonest(
       doc.projectId,
       if req.briefId.len > 0: req.briefId else: doc.projectId,
       req.oraclePath,
       tracks,
-      sameCeiling = true)
+      sameCeiling = ceilingOk,
+      simulatedProvider = not anyReal)
     var cat = loadCatalogFromDoc(doc)
     cat.compareReceiptId = receipt.receiptId
     storeCatalog(doc, cat)
     if doc.qualifiedExecution.isNil or doc.qualifiedExecution.kind != JObject:
       doc.qualifiedExecution = newJObject()
     doc.qualifiedExecution["race_receipt"] = raceReceiptToJson(receipt)
+    var statusArr = newJArray()
+    for t in tracks:
+      statusArr.add(%*{
+        "track_id": t.trackId,
+        "comparison_status": t.comparisonStatus,
+        "observation_source": t.observationSource,
+        "budget_ceiling_microusd": t.budgetCeilingMicroUsd,
+        "send_ids": t.sendIds,
+        "final_proof_present": t.finalProofPresent,
+        "specialist_calls": t.specialistCalls,
+        "strategy_gain_claimed": t.strategyGainClaimed,
+        "real_provider": t.realProvider
+      })
+    doc.qualifiedExecution["compare_track_status"] = statusArr
     commitProjectDoc(store, doc, key, lease,
       expectedPlanVersion = (if req.expectPlanVersion: req.expectedPlanVersion else: -1),
       eventKind = "catalog.compare",
       eventPayload = %*{
         "receipt_id": receipt.receiptId,
         "tracks": tracks.len,
+        "same_ceiling": ceilingOk,
         "command_id": req.commandId
       })
     result.ok = true
-    result.verdict = "compared"
-    result.message = "honest A/B/C comparison recorded"
+    result.verdict = (if ceilingOk: "compared" else: "compared_non_comparable")
+    result.message =
+      if ceilingOk: "honest A/B/C comparison recorded"
+      else: "comparison recorded with non-comparable budgets"
     result.doc = doc
     result.command = "compare_tracks"
     result.projectId = req.projectId
@@ -322,19 +335,16 @@ proc projectCompareTracks*(store: RunStore; req: ProjectRequest): ProjectReport 
     result.apiCallsThisCommand = 0
     result.report = dReport("compare_tracks", doc)
     result.report["race_receipt"] = raceReceiptToJson(receipt)
+    result.report["same_ceiling"] = %ceilingOk
+    result.report["track_status"] = statusArr
 
 proc projectPromoteRecipe*(store: RunStore; req: ProjectRequest): ProjectReport =
   withLease(store, req.projectId, "promote_recipe") do (
       doc: var ProjectDoc; key: ActivationKey; lease: Lease) -> ProjectReport:
-    if req.recipeImprovementJson.isNil or req.recipeImprovementJson.kind != JObject:
-      raise newFactoryError(fecMissingRequiredInput,
-        "promote_recipe requires recipe_improvement payload", phase = "catalog_memory")
-    var proposal = recipeImprovementFromJson(req.recipeImprovementJson)
-    let expectedFp = req.expectedImprovementFingerprint
-    if expectedFp.len > 0 and refusePromotionWhenTampered(proposal, expectedFp):
+    if req.explicitAuthorization.strip().len == 0:
       result.ok = false
       result.verdict = "promotion_refused"
-      result.message = "recipe/proof modified since evaluation — promotion refused"
+      result.message = "explicit authorization required; fingerprint alone is not permission"
       result.doc = doc
       result.command = "promote_recipe"
       result.projectId = req.projectId
@@ -342,6 +352,74 @@ proc projectPromoteRecipe*(store: RunStore; req: ProjectRequest): ProjectReport 
       result.apiCallsThisCommand = 0
       result.report = dReport("promote_recipe", doc)
       return result
+    if req.recipeImprovementJson.isNil or req.recipeImprovementJson.kind != JObject:
+      raise newFactoryError(fecMissingRequiredInput,
+        "promote_recipe requires recipe_improvement payload", phase = "catalog_memory")
+    let clientProposal = recipeImprovementFromJson(req.recipeImprovementJson)
+    let proposalId = clientProposal.proposalId
+    ## Prefer server-immutable evaluated copy when registered.
+    var proposal: RecipeImprovement
+    let storedNode = loadEvaluatedImprovement(doc, proposalId)
+    if storedNode != nil:
+      proposal = recipeImprovementFromJson(storedNode)
+    else:
+      ## First registration: client body must already be evaluated + holdout.
+      proposal = clientProposal
+      let expectedFp = req.expectedImprovementFingerprint
+      if expectedFp.len > 0 and refusePromotionWhenTampered(proposal, expectedFp):
+        result.ok = false
+        result.verdict = "promotion_refused"
+        result.message = "recipe/proof modified since evaluation — promotion refused"
+        result.doc = doc
+        result.command = "promote_recipe"
+        result.projectId = req.projectId
+        result.providerCallsThisCommand = 0
+        result.apiCallsThisCommand = 0
+        result.report = dReport("promote_recipe", doc)
+        return result
+      if proposal.status != isEvaluated:
+        result.ok = false
+        result.verdict = "promotion_refused"
+        result.message = "only evaluated proposals may be registered/promoted"
+        result.doc = doc
+        result.command = "promote_recipe"
+        result.projectId = req.projectId
+        result.providerCallsThisCommand = 0
+        result.apiCallsThisCommand = 0
+        result.report = dReport("promote_recipe", doc)
+        return result
+      if proposal.evaluation.caseId.strip().len == 0 or
+         not proposal.evaluation.distinctFromPilot or
+         not proposal.evaluation.independentlyVerified or
+         not proposal.evaluation.oraclePass:
+        result.ok = false
+        result.verdict = "promotion_refused"
+        result.message = "holdout evaluation required before promotion"
+        result.doc = doc
+        result.command = "promote_recipe"
+        result.projectId = req.projectId
+        result.providerCallsThisCommand = 0
+        result.apiCallsThisCommand = 0
+        result.report = dReport("promote_recipe", doc)
+        return result
+      ## Register immutable server copy (fingerprint recomputed server-side).
+      proposal.fingerprint = recipeImprovementFingerprint(proposal)
+      storeEvaluatedImprovement(doc, recipeImprovementToJson(proposal))
+    ## Optional client fingerprint is advisory only — server fingerprint wins.
+    let expectedFp = req.expectedImprovementFingerprint
+    if expectedFp.len > 0 and proposal.fingerprint != expectedFp and
+       refusePromotionWhenTampered(proposal, expectedFp):
+      result.ok = false
+      result.verdict = "promotion_refused"
+      result.message = "server proposal fingerprint mismatch — promotion refused"
+      result.doc = doc
+      result.command = "promote_recipe"
+      result.projectId = req.projectId
+      result.providerCallsThisCommand = 0
+      result.apiCallsThisCommand = 0
+      result.report = dReport("promote_recipe", doc)
+      return result
+    ## Promote from server copy only (ignore later client body tampering).
     proposal = promoteImprovement(proposal, req.explicitAuthorization)
     var cat = loadCatalogFromDoc(doc)
     let decision = persistPromotionDecision(cat, proposal, req.explicitAuthorization)
@@ -356,11 +434,12 @@ proc projectPromoteRecipe*(store: RunStore; req: ProjectRequest): ProjectReport 
       eventPayload = %*{
         "decision_id": decision.decisionId,
         "proposal_id": proposal.proposalId,
-        "command_id": req.commandId
+        "command_id": req.commandId,
+        "server_immutable": true
       })
     result.ok = true
     result.verdict = "promoted"
-    result.message = "explicit promotion persisted"
+    result.message = "explicit promotion persisted from server-evaluated proposal"
     result.doc = doc
     result.command = "promote_recipe"
     result.projectId = req.projectId
@@ -370,6 +449,7 @@ proc projectPromoteRecipe*(store: RunStore; req: ProjectRequest): ProjectReport 
     result.report["promotion_decision"] = promotionToJson(decision)
     result.report["recipe_improvement"] = recipeImprovementToJson(proposal)
     result.report["active_context"] = activeContextPayload(cat)
+    result.report["server_immutable"] = %true
 
 proc projectInvalidateConvention*(store: RunStore; req: ProjectRequest): ProjectReport =
   withLease(store, req.projectId, "invalidate_convention") do (

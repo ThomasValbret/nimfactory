@@ -112,9 +112,45 @@ proc invalidateConvention*(
   cat.fingerprint = catalogMemoryFingerprint(cat)
 
 proc activeConventions*(cat: CatalogMemory): seq[ConventionRecord] =
-  ## Only active conventions are transmitted into coder/prep context.
+  ## Only active, proved conventions are transmitted into coder/prep context.
+  ## Invalidated or proof-less records stay in catalog for audit only.
   for c in cat.conventions:
-    if c.active: result.add(c)
+    if c.active and c.proof.strip().len > 0:
+      result.add(c)
+
+proc freshActiveConventions*(
+    cat: CatalogMemory;
+    recipeId = "";
+    recipeVersion = -1;
+    baseTreeHash = ""
+): seq[ConventionRecord] =
+  ## Active + proved + optional scope freshness (recipe / base tree).
+  for c in activeConventions(cat):
+    if recipeId.len > 0 and c.recipeId.len > 0 and c.recipeId != recipeId:
+      continue
+    if recipeVersion >= 0 and c.recipeVersion > 0 and c.recipeVersion != recipeVersion:
+      continue
+    ## baseTreeHash divergence: convention proof may encode tree; if provided
+    ## as "tree:<hash>" require match; otherwise keep when proof present.
+    if baseTreeHash.len > 0 and c.proof.startsWith("tree:"):
+      if c.proof != "tree:" & baseTreeHash:
+        continue
+    result.add(c)
+
+proc renderCatalogBriefing*(
+    cat: CatalogMemory;
+    recipeId = "";
+    recipeVersion = -1;
+    baseTreeHash = ""
+): string =
+  ## Text injected into implementer / prep prompts — active fresh only.
+  let convs = freshActiveConventions(cat, recipeId, recipeVersion, baseTreeHash)
+  if convs.len == 0:
+    return ""
+  result = "Conventions catalogue (approuvées, prouvées, actives):\n"
+  for c in convs:
+    result.add("- [" & c.kind & "] " & c.key & " = " & c.value &
+      " (proof=" & c.proof & ")\n")
 
 proc activeFacts*(cat: CatalogMemory; scope = ""): seq[ProjectFact] =
   for f in cat.facts:
@@ -180,29 +216,73 @@ proc persistPromotionDecision*(
   cat.fingerprint = catalogMemoryFingerprint(cat)
   result = dec
 
+proc verifySameCeiling*(tracks: openArray[TrackObservationInput]): bool =
+  ## True when every declared ceiling matches. Undeclared ceilings are
+  ## treated as comparable only when *all* tracks omit the field (legacy).
+  var declared: seq[string] = @[]
+  for t in tracks:
+    let c = t.budgetCeilingMicroUsd.strip()
+    if c.len > 0: declared.add(c)
+  if declared.len == 0:
+    return true
+  if declared.len != tracks.len:
+    return false
+  let first = declared[0]
+  for c in declared:
+    if c != first: return false
+  true
+
+proc annotateTrackStatuses*(tracks: var seq[TrackObservationInput]) =
+  ## Fill comparisonStatus from ID / proof / ceiling fields.
+  let ceilingOk = verifySameCeiling(tracks)
+  for i in 0 ..< tracks.len:
+    var st = tracks[i].comparisonStatus
+    if st.len == 0:
+      if tracks[i].runId.strip().len == 0 and
+         tracks[i].commandId.strip().len == 0 and
+         tracks[i].observationSource != "client":
+        st = "missing_id"
+      elif not tracks[i].finalProofPresent and
+           tracks[i].observationSource in ["store", "mixed"]:
+        st = "no_final_proof"
+      elif not ceilingOk and tracks[i].budgetCeilingMicroUsd.strip().len > 0:
+        st = "non_comparable_budget"
+      else:
+        st = "ok"
+    tracks[i].comparisonStatus = st
+    if tracks[i].observationSource.len == 0:
+      tracks[i].observationSource = "client"
+
 proc compareTracksHonest*(
     projectId, briefId, oracleId: string;
     tracks: seq[TrackObservationInput];
-    sameCeiling = true
+    sameCeiling = true;
+    simulatedProvider = true
 ): RaceReceipt =
   ## Honest A/B/C comparison — keep first results including failures.
+  ## sameCeiling must be verified by caller (verifySameCeiling); never assume.
   if tracks.len == 0:
     raise newFactoryError(fecValidationFailed,
       "compare requires at least one track", phase = "catalog_memory")
-  var provenance = "M10 D2 honest compare; unfavorable/neutral results kept"
+  var live = tracks
+  annotateTrackStatuses(live)
+  var provenance = "M11 E7 honest compare; unfavorable/neutral results kept"
   if oracleId.len > 0:
     provenance.add("; oracle=" & oracleId)
   if not sameCeiling:
     provenance.add("; ceilings_diverged")
+  let scope =
+    if sameCeiling: "same_brief_oracles_ceilings"
+    else: "ceilings_non_comparable"
   result = rr.buildRaceReceipt(RaceBuildInput(
     receiptId: "compare-" & briefId,
     recipeId: briefId,
     recipeVersion: 1,
     projectId: projectId,
     runId: "compare-" & projectId,
-    comparisonScope: "same_brief_oracles_ceilings",
-    simulatedProvider: true,
+    comparisonScope: scope,
+    simulatedProvider: simulatedProvider,
     provenance: provenance,
     events: @[],
-    tracks: tracks
+    tracks: live
   ))
