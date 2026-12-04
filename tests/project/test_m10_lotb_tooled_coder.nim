@@ -25,6 +25,7 @@ type
     calls*: int
     paths*: seq[string]
     createMode*: bool
+    onFirst: proc() {.closure.}
 
   RefuseBroker = ref object of BrokerPort
     mode*: string ## out_of_mandate | stale_revision | symlink_escape
@@ -74,6 +75,7 @@ method invoke*(b: CountingBroker; req: BrokerRequest): BrokerResponse =
 
 method invoke*(b: DualEditBroker; req: BrokerRequest): BrokerResponse =
   inc b.calls
+  if b.calls == 1 and b.onFirst != nil: b.onFirst()
   if b.createMode:
     if b.calls == 1:
       return toolCallReply("c1", "workCreate",
@@ -672,7 +674,17 @@ block b3CandidateDurableAcrossReconcile:
   discard openDoc(store, "p-resume", repo,
     "Improve the two modules that contain the shared token marker.",
     @["one.txt", "two.txt"])
-  let broker = DualEditBroker()
+  var sawBoundBeforeSend = false
+  let broker = DualEditBroker(onFirst: proc() =
+    let durable = loadProject(store, "p-resume")
+    doAssert durable.ok
+    let ident = durable.doc.tooledCandidate
+    doAssert ident{"candidate_root"}.getStr.len > 0
+    doAssert dirExists(ident{"candidate_root"}.getStr)
+    doAssert dirExists(ident{"private_base"}.getStr)
+    doAssert ident{"base_tree_hash"}.getStr.len == 64
+    doAssert durable.doc.candidateHistory != nil and durable.doc.candidateHistory.len > 0
+    sawBoundBeforeSend = true)
   let builder = newNimagentAgentBuilder(broker = broker, workspaceRoot = repo)
   var req = defaultProjectRequest()
   req.projectId = "p-resume"
@@ -686,6 +698,7 @@ block b3CandidateDurableAcrossReconcile:
   defer: removeDir(req.worktree)
   let report = projectStep(store, req)
   doAssert report.report{"tooled_coder_invoked"}.getBool
+  doAssert sawBoundBeforeSend, "candidate identity must be durable before first broker send"
   let candRoot = report.report{"candidate_root"}.getStr
   doAssert candRoot.len > 0
   let loaded = loadProject(store, "p-resume")
@@ -791,5 +804,29 @@ block b3PartialEffectPolicyDocumented:
   doAssert "workSearch" in TooledCoderSystemPrompt or
            "workRead" in TooledCoderSystemPrompt
   echo "b3_partial_effect_policy: ok"
+
+block candidateCollisionPreservesWork:
+  let root = createTempDir("nf-m12-collision-", "")
+  defer: removeDir(root)
+  let source = root / "source"
+  createDir(source)
+  writeFile(source / "one.txt", "original")
+  let base1 = ensurePrivateGitBase(source, root / "bases")
+  doAssert base1.ok
+  let base2 = ensurePrivateGitBase(source, root / "bases")
+  doAssert base2.ok and base1.privateBase != base2.privateBase
+  let candidate = preparePrivateCandidate(base1.repoRoot, base1.baseCommit,
+    root / "candidates", "collision")
+  doAssert candidate.ok
+  writeFile(candidate.path / "one.txt", "uncommitted work")
+  let collision = preparePrivateCandidate(base2.repoRoot, base2.baseCommit,
+    root / "candidates", "collision")
+  doAssert not collision.ok
+  doAssert readFile(candidate.path / "one.txt") == "uncommitted work"
+  doAssert stableCandidateName("p/a", "s", "t") != stableCandidateName("p_a", "s", "t")
+  let reopened = preparePrivateCandidate(base1.repoRoot, base1.baseCommit,
+    root / "candidates", "collision")
+  doAssert reopened.ok and reopened.path == candidate.path
+  doAssert readFile(reopened.path / "one.txt") == "uncommitted work"
 
 echo "M10_LOTB_TOOLED_CODER_OK"

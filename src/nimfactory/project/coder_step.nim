@@ -2,7 +2,7 @@
 ## Pure project domain: no adapters / nimagent / sqlite / HTTP.
 ## Adapter binding of work* tools is injected via TooledAgentRunner.
 
-import std/[os, osproc, strutils, sequtils, json, times, algorithm]
+import std/[os, osproc, strutils, sequtils, json, times, algorithm, tempfiles]
 import nimfactory/contracts/[ports, ids, context, planning]
 import nimfactory/mission/[apply, provider]
 import nimfactory/budget/budget
@@ -63,6 +63,7 @@ type
     stepId*: string
     attemptId*: string
     priorCandidate*: JsonNode ## reopen durable candidate on reconcile
+    persistPrepared*: proc(identity: JsonNode) {.closure.} ## durable before first tool/model effect
 
   CoderStepOutcome* = object
     ok*: bool
@@ -153,24 +154,25 @@ proc resolveFullSha(root, rev: string): string =
 proc ensurePrivateGitBase*(
     sourceRoot, scratchParent: string
 ): tuple[ok: bool; repoRoot, baseCommit, privateBase, message: string] =
-  ## Existing repo → identified base (user checkout preserved).
-  ## Empty / non-git folder → private local base.
+  ## Every fresh attempt owns its base. Never erase a previous base by PID.
   let src = absolutePath(sourceRoot)
+  createDir(scratchParent)
+  let privateBase = createTempDir("private_base_", "", scratchParent)
   if isGitRepo(src):
     let head = resolveFullSha(src, "HEAD")
     if head.len == 0:
       return (false, "", "", "", "cannot resolve HEAD in source repository")
-    return (true, src, head, "", "existing repository base")
-  createDir(scratchParent)
-  let privateBase = scratchParent / ("private_base_" & $getCurrentProcessId())
-  if dirExists(privateBase): removeDir(privateBase)
-  createDir(privateBase)
+    let checkout = gitCapture(src, ["worktree", "add", "--detach", "--", privateBase, head])
+    if checkout.exitCode != 0:
+      return (false, "", "", privateBase, "cannot capture Git base: " & checkout.output)
+    return (true, src, head, privateBase, "detached base snapshot")
   if dirExists(src):
     copyRepoToWorktree(src, privateBase)
-  discard gitCapture(privateBase, ["init"])
-  discard gitCapture(privateBase, ["config", "user.email", "nimfactory@local"])
-  discard gitCapture(privateBase, ["config", "user.name", "nimfactory"])
-  discard gitCapture(privateBase, ["add", "-A"])
+  for args in [@["init"], @["config", "user.email", "nimfactory@local"],
+               @["config", "user.name", "nimfactory"], @["add", "-A"]]:
+    let r = gitCapture(privateBase, args)
+    if r.exitCode != 0:
+      return (false, "", "", privateBase, "failed to prepare private base: " & r.output)
   let commit = gitCapture(privateBase, ["commit", "--allow-empty", "-m", "nf-private-base"])
   if commit.exitCode != 0:
     return (false, "", "", privateBase,
@@ -193,7 +195,7 @@ proc stableCandidateName*(projectId, stepId, attemptId: string): string =
     if clean.len == 0: clean = "x"
     if clean.len > 48: clean = clean[0 .. 47]
     parts.add(clean)
-  "candidate_" & parts.join("_")
+  "candidate_" & parts.join("_") & "_" & simpleHash($(%*[projectId, stepId, attemptId]))[0 .. 15]
 
 proc preparePrivateCandidate*(
     repoRoot, baseCommit, parentDir: string;
@@ -208,10 +210,13 @@ proc preparePrivateCandidate*(
   if dirExists(wt):
     # Reopen path for reconcile: keep existing tree if HEAD matches base.
     let head = resolveFullSha(wt, "HEAD")
-    if head.len > 0 and head == baseCommit.toLowerAscii():
+    let owner = gitCapture(wt, ["rev-parse", "--path-format=absolute", "--git-common-dir"])
+    let expected = gitCapture(repoRoot, ["rev-parse", "--path-format=absolute", "--git-common-dir"])
+    if head.len > 0 and head == baseCommit.toLowerAscii() and
+       owner.exitCode == 0 and expected.exitCode == 0 and
+       normalizedPath(owner.output.strip()) == normalizedPath(expected.output.strip()):
       return (true, wt, "reopened durable candidate")
-    discard gitCapture(repoRoot, ["worktree", "remove", "--force", "--", wt])
-    try: removeDir(wt) except CatchableError: discard
+    return (false, wt, "existing candidate identity mismatch; preserved for reconciliation")
   let add = gitCapture(repoRoot, ["worktree", "add", "--detach", "--", wt, baseCommit])
   if add.exitCode != 0:
     return (false, "", "git worktree add failed: " & add.output.strip())
@@ -436,20 +441,16 @@ proc runTooledCoderStep*(
     for p in doc.objectiveContract.excludedPaths:
       if p notin exclusions: exclusions.add(p)
 
-  let scratchParent =
+  var scratchParent = absolutePath(
     if req.worktree.len > 0: req.worktree
     elif req.artifactDir.len > 0: req.artifactDir / "coder_scratch"
-    else: getTempDir() / ("nf_coder_" & doc.projectId)
+    else: getTempDir() / ("nf_coder_" & simpleHash(doc.projectId)[0 .. 15]))
+  let source = normalizedPath(absolutePath(sourceRoot))
+  scratchParent = normalizedPath(scratchParent)
+  # Do not recursively copy a source into its own descendants.
+  if scratchParent == source or scratchParent.startsWith(source & $DirSep):
+    scratchParent = getTempDir() / ("nf_coder_" & simpleHash(source & "\n" & doc.projectId)[0 .. 23])
   createDir(scratchParent)
-
-  let basePrep = ensurePrivateGitBase(sourceRoot, scratchParent / "bases")
-  if not basePrep.ok:
-    result.ok = false
-    result.status = "candidate_base_failed"
-    result.message = basePrep.message
-    return
-  result.privateBaseRoot = basePrep.privateBase
-  result.baseCommit = basePrep.baseCommit
 
   let attemptKey =
     if req.attemptId.strip().len > 0: req.attemptId.strip()
@@ -458,12 +459,46 @@ proc runTooledCoderStep*(
   let stepKey =
     if req.stepId.strip().len > 0: req.stepId.strip()
     else: step.id
-  var reopenPath = ""
-  if not req.priorCandidate.isNil and req.priorCandidate.kind == JObject:
-    reopenPath = req.priorCandidate{"candidate_root"}.getStr("")
-  let stable =
-    if reopenPath.len > 0 and dirExists(reopenPath): extractFilename(reopenPath)
-    else: stableCandidateName(doc.projectId, stepKey, attemptKey)
+  let prior = req.priorCandidate
+  let reopenPath = if prior.isNil: "" else: prior{"candidate_root"}.getStr
+  var basePrep: tuple[ok: bool; repoRoot, baseCommit, privateBase, message: string]
+  var stable = stableCandidateName(doc.projectId, stepKey, attemptKey)
+  if resumeKind.len > 0 and reopenPath.len > 0:
+    let baseRoot = prior{"private_base"}.getStr
+    let baseHash = prior{"base_tree_hash"}.getStr
+    let repoRoot = prior{"repo_root"}.getStr
+    let commit = prior{"base_commit"}.getStr
+    if prior{"project_id"}.getStr != doc.projectId or
+       prior{"step_id"}.getStr != stepKey or
+       prior{"source_root"}.getStr != source or
+       normalizedPath(absolutePath(reopenPath)) != normalizedPath(scratchParent / "candidates" / extractFilename(reopenPath)) or
+       not dirExists(reopenPath) or not dirExists(baseRoot) or
+       not dirExists(repoRoot) or baseHash.len == 0 or commit.len == 0 or
+       tree_id.treeFingerprint(baseRoot) != baseHash or
+       resolveFullSha(baseRoot, "HEAD") != commit:
+      result.status = "candidate_identity_conflict"
+      result.message = "recorded candidate/base missing, changed or outside its workspace; preserved"
+      result.effectStatus = "indeterminate"
+      return
+    basePrep = (true, repoRoot, commit, baseRoot, "recorded base reopened")
+    stable = extractFilename(reopenPath)
+  elif resumeKind == "reconcile_attempt" and not prior.isNil and
+       prior{"effect_status"}.getStr == "indeterminate" and
+       not prior{"pre_effect_only"}.getBool(false):
+    result.status = "candidate_identity_unknown"
+    result.message = "legacy interrupted attempt has no durable candidate identity; explicit reconciliation required"
+    result.effectStatus = "indeterminate"
+    return
+  else:
+    basePrep = ensurePrivateGitBase(source, scratchParent / "bases")
+  if not basePrep.ok:
+    result.status = "candidate_base_failed"
+    result.message = basePrep.message
+    result.effectStatus = "absent"
+    return
+  result.privateBaseRoot = basePrep.privateBase
+  result.baseCommit = basePrep.baseCommit
+
   let cand = preparePrivateCandidate(
     basePrep.repoRoot, basePrep.baseCommit, scratchParent / "candidates",
     stableName = stable)
@@ -471,7 +506,7 @@ proc runTooledCoderStep*(
     result.ok = false
     result.status = "candidate_prepare_failed"
     result.message = cand.message
-    result.effectStatus = "absent"
+    result.effectStatus = "indeterminate"
     return
   result.candidateRoot = cand.path
   ## SDK pin has no durable session restore: even reconcile/resume_kind stays
@@ -486,7 +521,11 @@ proc runTooledCoderStep*(
     "base_commit": basePrep.baseCommit,
     "candidate_root": cand.path,
     "private_base": basePrep.privateBase,
-    "source_root": absolutePath(sourceRoot),
+    "base_tree_hash": tree_id.treeFingerprint(basePrep.privateBase),
+    "repo_root": basePrep.repoRoot,
+    "source_root": source,
+    "origin_attempt_id": (if reopenPath.len > 0: prior{"origin_attempt_id"}.getStr(prior{"attempt_id"}.getStr) else: attemptKey),
+    "effect_status": "indeterminate",
     "resume_kind": resumeKind,
     "session_continuity": sessionContinuity
   }
@@ -557,6 +596,16 @@ proc runTooledCoderStep*(
     exclusions = exclusions,
     stepCeiling = (if req.maxSteps > 0: req.maxSteps else: 12))
 
+  # Persist complete identity under the live lease before constructing any
+  # mutating agent. Failure to publish the identity means zero provider/tool effects.
+  if req.persistPrepared != nil:
+    try:
+      req.persistPrepared(result.candidateIdentity.copy())
+    except CatchableError as e:
+      result.status = "candidate_persist_failed"
+      result.message = e.msg
+      result.effectStatus = "absent"
+      return
   var agentRes: AgentResult
   try:
     agentRes = req.runAgent(
@@ -587,8 +636,7 @@ proc runTooledCoderStep*(
       violations.add(f)
   result.scopeViolations = violations
 
-  let baseTreeRoot =
-    if basePrep.privateBase.len > 0: basePrep.privateBase else: sourceRoot
+  let baseTreeRoot = basePrep.privateBase
   result.readableDiff = buildReadableTreeDiff(baseTreeRoot, cand.path, changed)
 
   var beforeBuf = ""
@@ -636,6 +684,7 @@ proc runTooledCoderStep*(
     elif result.status == "noop": "absent"
     elif not agentRes.ok: "indeterminate"
     else: "absent"
+  result.candidateIdentity{"candidate_tree_hash"} = %tree_id.treeFingerprint(cand.path)
   result.candidateIdentity{"effect_status"} = %result.effectStatus
   result.candidateIdentity{"changed_files"} = %changed
   if changed.len > 0:

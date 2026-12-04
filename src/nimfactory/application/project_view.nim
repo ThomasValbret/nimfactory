@@ -563,13 +563,19 @@ proc projectView(doc: JsonNode): JsonNode =
       doc{"local_delivery","candidate_tree"}.getStr
     elif doc{"local_delivery","candidate_tree_ref"}.getStr.len > 0:
       doc{"local_delivery","candidate_tree_ref"}.getStr
-    else: doc{"accepted_tree_ref"}.getStr
+    elif doc{"accepted_tree_ref"}.getStr.len > 0: doc{"accepted_tree_ref"}.getStr
+    else: doc{"tooled_candidate","candidate_root"}.getStr
   let candidateHash =
     if doc{"local_delivery","candidate_hash"}.getStr.len > 0:
       doc{"local_delivery","candidate_hash"}.getStr
     elif doc{"local_delivery","candidate_tree_hash"}.getStr.len > 0:
       doc{"local_delivery","candidate_tree_hash"}.getStr
-    else: doc{"accepted_tree_hash"}.getStr
+    elif doc{"accepted_tree_hash"}.getStr.len > 0: doc{"accepted_tree_hash"}.getStr
+    else: doc{"tooled_candidate","candidate_tree_hash"}.getStr
+  if doc{"candidate_history"} != nil:
+    result["candidate_history"] = doc{"candidate_history"}
+  if doc{"tooled_candidate"} != nil:
+    result["tooled_candidate"] = doc{"tooled_candidate"}
   result["workspace"] = %*{
     "source": cwd,
     "candidate_ref": candidateRef,
