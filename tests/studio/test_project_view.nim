@@ -123,3 +123,35 @@ suite "Studio project observation":
     check not snapshot{"steps"}[0]{"served_tree","matches_accepted"}.getBool
     step["accepted_tree_ref"] = %(tmp / "outside" / ("tree-" & hash))
     check readAcceptedSource(root, step).isNil
+
+
+  test "IDE resolves project roots and reads only bounded text files":
+    let source = tmp / "ide-source"
+    let candidate = tmp / "ide-candidate"
+    createDir(source / "src")
+    createDir(candidate / "src")
+    writeFile(source / "src" / "app.nim", "echo 1\n")
+    writeFile(candidate / "src" / "app.nim", "echo 2\n")
+    writeFile(source / ".env", "secret")
+    writeFile(source / "binary", "a\0b")
+    let hash = treeFingerprint(candidate)
+    let snapshot = %*{"project_id":"ide-test","current_plan_version":1,
+      "workspace":{"source":source,"candidate_ref":candidate,"candidate_hash":hash}}
+    let files = ideFiles(snapshot, "source")
+    check files != nil
+    check files{"files"}.len == 2
+    check readIdeFile(snapshot, "source", "src/app.nim", ""){"text"}.getStr == "echo 1\n"
+    check readIdeFile(snapshot, "source", "../ide-candidate/src/app.nim", "").isNil
+    check readIdeFile(snapshot, "source", ".env", "").isNil
+    check readIdeFile(snapshot, "source", "binary", "").isNil
+    check readIdeFile(snapshot, "arbitrary", "src/app.nim", "").isNil
+    check readIdeFile(snapshot, "candidate", "src/app.nim", "stale").isNil
+    let opened = readIdeFile(snapshot, "candidate", "src/app.nim", hash)
+    check opened{"text"}.getStr == "echo 2\n"
+    check opened{"candidate_ref"}.getStr == candidate
+    check opened{"tree_hash"}.getStr == hash
+    writeFile(candidate / "src" / "other.nim", "echo 3\n")
+    check readIdeFile(snapshot, "candidate", "src/app.nim", hash).isNil
+    when defined(posix):
+      createSymlink(candidate / "src" / "app.nim", source / "alias.nim")
+      check readIdeFile(snapshot, "source", "alias.nim", "").isNil

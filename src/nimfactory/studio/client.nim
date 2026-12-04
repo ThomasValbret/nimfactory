@@ -11,7 +11,7 @@ const
   CmdProjectStorageKey = "nf.studio.activeCommandProject"
 
 type
-  ViewMode = enum workflows = "Workflows", newwf = "Nouveau", plan = "Plan", code = "Code"
+  ViewMode = enum workflows = "Workflows", newwf = "Nouveau", plan = "Plan", ide = "IDE", code = "Code"
   CodeTab = enum diff = "Diff", source = "Source", receipt = "Reçu"
 
 var
@@ -52,6 +52,16 @@ var
   editBaseHash = ""
   editBaseRef = ""
   editPlanVersion = -1
+  ideZone = "source"
+  ideFilesModel = newJObject()
+  ideFile = newJObject()
+  ideText = ""
+  ideFilter = ""
+  ideState = "idle"
+  idePanel = "diagnostics"
+  ideGen = 0
+  ideListKey = ""
+  ideSaving = false
 
 type HttpRead {.importc.} = ref object
   status*: int
@@ -67,6 +77,7 @@ proc setRequestHeader(req: HttpRead; key, value: cstring) {.importjs: "#.setRequ
 proc uriPart(text: cstring): cstring {.importjs: "encodeURIComponent(#)".}
 proc actionTarget(node: Node): Element {.importjs: "#.closest?.('[data-action]')".}
 proc activeId(): cstring {.importjs: "(document.activeElement?.id || '')".}
+proc wireIdeEditor() {.importjs: """(() => {const e=document.getElementById("ide-content"),g=document.querySelector(".ide-gutter");if(!e||!g)return;const sync=()=>{g.textContent=Array.from({length:Math.min(5000,e.value.split("\n").length)},(_,i)=>i+1).join("\n")+"\n";g.scrollTop=e.scrollTop;};e.addEventListener("scroll",sync);e.addEventListener("input",sync);e.addEventListener("keydown",ev=>{if(ev.key==="Tab"&&!e.readOnly){ev.preventDefault();e.setRangeText("  ",e.selectionStart,e.selectionEnd,"end");sync();}});})()""".}
 proc fieldValue(id: cstring): cstring {.importjs: "(document.getElementById(#)?.value || '')".}
 proc mintCommandId(prefix: cstring): cstring {.importjs: "(# + '-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10))".}
 proc sessionGet(key: cstring): cstring {.importjs: "(window.sessionStorage && window.sessionStorage.getItem(#)) || ''".}
@@ -195,6 +206,10 @@ proc hasIde(step: JsonNode): bool = step.hasTab(diff) or step.hasTab(source) or 
 
 proc captureDraft() =
   if skipDraftCapture: return
+  if document.getElementById("ide-content") != nil:
+    ideText = $fieldValue("ide-content")
+  if document.getElementById("ide-filter") != nil:
+    ideFilter = $fieldValue("ide-filter")
   if document.getElementById("ask-objective") != nil:
     objectiveDraft = $fieldValue("ask-objective")
   if document.getElementById("revise-input") != nil:
@@ -224,7 +239,23 @@ proc resetSource() =
   sourceBody = ""
   sourceState = "idle"
 
+proc ideDirty(): bool =
+  ideFile{"path"}.getStr.len > 0 and ideText != ideFile{"text"}.getStr
+
+proc resetIde() =
+  inc ideGen
+  ideFilesModel = newJObject()
+  ideFile = newJObject()
+  ideText = ""
+  ideFilter = ""
+  ideState = "idle"
+  ideListKey = ""
+  ideSaving = false
+  skipDraftCapture = true
+
 proc resetProjectContext(pid: string) =
+  resetIde()
+  ideZone = "source"
   # Never capture the old DOM after switching identity. Clear local drafts,
   # receipt and selection before enabling any command on the new project.
   inc refreshGen
@@ -675,6 +706,87 @@ proc inspector(step: JsonNode): string =
     detailLine("code refus", step{"refuse_code"}.getStr) &
     "</div>" & toolHtml & evidenceHtml & ctrlHtml & reassignHtml & "</section>"
 
+proc ideDiff(body: string): string =
+  result = "<div class='ide-diff'>"
+  if body.len == 0: result.add("<p>Aucun diff enregistré pour cette étape.</p>")
+  else:
+    for line in body.splitLines():
+      let cls = if line.startsWith("+"): "plus" elif line.startsWith("-"): "minus" else: ""
+      result.add("<div class='ln " & cls & "'>" & html(line) & "</div>")
+  result.add("</div>")
+
+proc ideWorkbench(step: JsonNode): string =
+  let path = ideFile{"path"}.getStr
+  let stale = ideZone == "candidate" and path.len > 0 and
+    (ideFile{"tree_hash"}.getStr != model{"workspace","candidate_hash"}.getStr or
+     ideFile{"plan_version"}.getInt != model{"current_plan_version"}.getInt)
+  let editable = ideZone == "candidate" and path.len > 0 and not stale and
+    hasCmd("edit_candidate_file") and not busy and activeCommandId.len == 0
+  var files = ""
+  var lastDir = "\x00"
+  for f in ideFilesModel{"files"}.getElems:
+    let rel = f{"path"}.getStr
+    if ideFilter.len > 0 and ideFilter.toLowerAscii notin rel.toLowerAscii: continue
+    let parent = if '/' in rel: rel[0 ..< rel.rfind('/')] else: "."
+    if parent != lastDir:
+      files.add("<div class='ide-folder'>" & html(parent & "/") & "</div>")
+      lastDir = parent
+    let readable = f{"readable"}.getBool
+    files.add(button("ide_open", rel.split('/')[^1], "ide-file",
+      active = path == rel, disabled = not readable or ideSaving,
+      extraAttrs = "data-path='" & html(rel) & "' title='" & html(rel) & "'"))
+  if files.len == 0: files = "<p class='ide-empty'>Aucun fichier visible.</p>"
+  if ideFilesModel{"truncated"}.getBool:
+    files.add("<p class='ide-empty'>Liste limitée. Certains fichiers ne sont pas affichés.</p>")
+  let badge = if stale: "VERSION OBSOLÈTE" elif ideDirty(): "MODIFIÉ" elif editable: "CANDIDAT · ÉDITABLE" else: "LECTURE SEULE"
+  var editorHtml = "<div class='ide-empty-main'><strong>Ouvrir un fichier</strong><p>Choisissez une source ou un candidat dans l'explorateur.</p></div>"
+  if path.len > 0:
+    var numbers = ""
+    for i in 1..min(5000, ideText.count('\n') + 1):
+      numbers.add($i & "\n")
+    editorHtml = "<div class='ide-codewrap'><pre class='ide-gutter' aria-hidden='true'>" & numbers &
+      "</pre><textarea id='ide-content' spellcheck='false' wrap='off' aria-label='Éditeur de code' " &
+      (if editable: "" else: "readonly ") & ">" & html(ideText) & "</textarea></div>"
+  var bottom = ""
+  if idePanel == "diff":
+    bottom = "<p class='ide-small'>Diff enregistré · " & html(step{"id"}.getStr) & "</p>" & ideDiff(stepDiff(step))
+  elif idePanel == "journal":
+    for e in model{"events"}.getElems:
+      bottom.add("<div class='ide-event'><code>" & html(e{"kind"}.getStr) &
+        "</code><span>" & html($e) & "</span></div>")
+    if bottom.len == 0: bottom = "<p>Aucun événement enregistré.</p>"
+  else:
+    for st in graphNodes():
+      for check in st{"verify","check_results"}.getElems:
+        bottom.add("<div class='ide-event'><code>" & html(st{"id"}.getStr & " / " & check{"check_id"}.getStr) &
+          "</code><strong>" & html(check{"status"}.getStr & " · " & check{"outcome"}.getStr) &
+          "</strong><span>" & html(check{"diagnostic"}.getStr) & "</span></div>")
+    if bottom.len == 0: bottom = "<p>Aucun diagnostic de contrôle enregistré.</p>"
+  var panelTabs = ""
+  for item in ["diagnostics", "diff", "journal"]:
+    panelTabs.add(button("ide_panel", item, "tab", active = idePanel == item,
+      extraAttrs = "data-panel='" & item & "'"))
+  "<section class='ide-shell'><header class='ide-title'><div><span class='kicker'>NIMFACTORY / STUDIO</span><h2>Atelier de code</h2></div>" &
+    "<div class='ide-title-meta'><code>" & html(currentProjectId()) & "</code><span>PLAN v" &
+    $model{"current_plan_version"}.getInt & "</span></div></header>" &
+    "<div class='ide-layout'><aside class='ide-explorer'><div class='ide-heading'>EXPLORATEUR</div><div class='ide-zones'>" &
+    button("ide_zone", "Source", "ghost", active = ideZone == "source", extraAttrs = "data-zone='source'") &
+    button("ide_zone", "Candidat", "ghost", active = ideZone == "candidate", extraAttrs = "data-zone='candidate'") &
+    "</div><div class='ide-filter'><input id='ide-filter' placeholder='Filtrer les fichiers' value='" & html(ideFilter) & "'>" &
+    button("ide_filter", "Filtrer", "ghost") & "</div>" &
+    "<div class='ide-files'>" & files & "</div>" &
+    button("ide_reload", "Actualiser", "ghost", disabled = ideSaving) & "</aside>" &
+    "<div class='ide-main'><div class='ide-filebar'><code>" & html(if path.len > 0: path else: "Aucun fichier") & "</code>" &
+    "<span>" & html(badge) & "</span></div>" & editorHtml &
+    "<div class='ide-actions'><span>" & html(ideState) & "</span>" &
+    button("ide_discard", "Abandonner le brouillon", "ghost", disabled = ideSaving or path.len == 0) &
+    button("ide_save", "Enregistrer le candidat", "primary", disabled = not editable or ideSaving) &
+    "</div><div class='ide-console'><div class='ide-console-tabs'>" & panelTabs &
+    "</div><div class='ide-console-body'>" & bottom & "</div></div></div></div>" &
+    "<footer class='ide-status'><span>" & html(ideZone) & " · " & $ideFilesModel{"files"}.getElems.len &
+    " fichiers</span><span>" & html(model{"delivery_status"}.getStr("non livré")) &
+    "</span><span>UTF-8 · " & $ideText.len & " octets</span></footer></section>"
+
 proc editor(step: JsonNode): string =
   let path = step{"change","target_file"}.getStr
   let diffBody = stepDiff(step)
@@ -804,6 +916,8 @@ proc renderProjectsRail() =
 
 proc render() =
   captureDraft()
+  # The polling loop must not replace the textarea while the operator types.
+  if view == ide and not busy and $activeId() in ["ide-content", "ide-filter"] and not skipDraftCapture: return
   let step = selected()
   let pid = currentProjectId()
   renderProjectsRail()
@@ -838,6 +952,8 @@ proc render() =
         receiptPanel() & newProjectPanel() & parcoursPanel()
     of plan:
       statusStrip() & receiptPanel() & revisePanel() & planHistory() & parcoursPanel()
+    of ide:
+      notice & ideWorkbench(step)
     of code:
       statusStrip() & editor(step) & parcoursPanel()
     of workflows:
@@ -846,7 +962,70 @@ proc render() =
         "<div class='workbench'>" & graph() & inspector(step) & "</div>" &
         parcoursPanel()
   put("app", mainHtml)
+  if view == ide: wireIdeEditor()
   skipDraftCapture = false
+
+proc loadIdeFiles(force = false) =
+  if view != ide or currentProjectId().len == 0 or ideSaving or ideDirty(): return
+  let pid = currentProjectId()
+  let zone = ideZone
+  let key = pid & ":" & zone & ":" & model{"workspace","candidate_hash"}.getStr
+  if not force and ideListKey == key: return
+  ideListKey = key
+  inc ideGen
+  let gen = ideGen
+  ideState = "Lecture de l'arbre…"
+  let req = newGet()
+  proc finish() =
+    if req.readyState != 4 or gen != ideGen or currentProjectId() != pid or ideZone != zone: return
+    if req.status == 200:
+      ideFilesModel = parseJson($req.responseText)
+      ideState = "Arbre chargé"
+    else:
+      ideFilesModel = newJObject()
+      ideState = "Arbre indisponible"
+    render()
+  req.onreadystatechange = finish
+  req.open("GET", cstring("/api/ide/files?project_id=" & $uriPart(cstring(pid)) & "&zone=" & zone))
+  req.send()
+
+proc openIdeFile(path: string) =
+  captureDraft()
+  if ideSaving or ideDirty():
+    note = "Enregistrez ou abandonnez le brouillon avant de changer de fichier."
+    render()
+    return
+  let pid = currentProjectId()
+  let zone = ideZone
+  let hash = ideFilesModel{"tree_hash"}.getStr
+  inc ideGen
+  let gen = ideGen
+  ideState = "Ouverture…"
+  let req = newGet()
+  proc finish() =
+    if req.readyState != 4 or gen != ideGen or currentProjectId() != pid or ideZone != zone: return
+    if req.status == 200:
+      ideFile = parseJson($req.responseText)
+      ideText = ideFile{"text"}.getStr
+      skipDraftCapture = true
+      ideState = "Fichier chargé"
+    else:
+      ideState = "Fichier inaccessible, binaire ou arbre obsolète"
+    render()
+  req.onreadystatechange = finish
+  req.open("GET", cstring("/api/ide/file?project_id=" & $uriPart(cstring(pid)) & "&zone=" & zone &
+    "&path=" & $uriPart(cstring(path)) & "&tree=" & $uriPart(cstring(hash))))
+  req.send()
+
+proc finishIdeSave(body: JsonNode) =
+  if not ideSaving: return
+  ideSaving = false
+  if body{"ok"}.getBool:
+    resetIde()
+    ideState = "Nouvelle révision enregistrée · inspection requise"
+  else:
+    ideState = body{"message"}.getStr("Enregistrement refusé")
+  skipDraftCapture = true
 
 proc loadSource() =
   let step = selected()
@@ -969,6 +1148,7 @@ proc refresh() =
     setConnection(true, "Connecté · " & currentProjectId())
     render()
     if view == code: loadSource()
+    if view == ide: loadIdeFiles()
   req.onreadystatechange = finish
   req.open("GET", cstring(url))
   req.send()
@@ -983,6 +1163,9 @@ proc pollCommandReceipt() =
     if req.readyState != 4: return
     if activeCommandId != cid or activeCommandProjectId != pid: return
     if req.status == 404:
+      if ideSaving:
+        ideSaving = false
+        ideState = "Reçu indisponible · brouillon conservé"
       activeCommandId = ""
       activeCommandProjectId = ""
       persistActiveCommand()
@@ -992,6 +1175,7 @@ proc pollCommandReceipt() =
     let body = parseJson($req.responseText)
     if body{"status"}.getStr == "done":
       lastReceipt = body
+      if ideSaving: finishIdeSave(body)
       activeCommandId = ""
       activeCommandProjectId = ""
       persistActiveCommand()
@@ -1051,6 +1235,7 @@ proc postCommand(kind: string; extra: JsonNode = nil; targetPid: string = "";
       return
     busy = false
     lastReceipt = parsed
+    if kind == "edit_candidate_file" and ideSaving: finishIdeSave(parsed)
     if kind == "save_workflow_draft" and parsed{"workflow_draft"} != nil:
       if parsed{"verdict"}.getStr in ["draft_saved", "draft_invalid"]:
         workflowDraftText = $parsed{"workflow_draft"}
@@ -1092,6 +1277,42 @@ proc handleAction(target: Element) =
       if $m == rawMode: view = m
     render()
     if view == code: loadSource()
+    if view == ide: loadIdeFiles()
+  of "ide_zone":
+    captureDraft()
+    if ideSaving or ideDirty():
+      note = "Enregistrez ou abandonnez le brouillon avant de changer d’arbre."
+      render()
+      return
+    resetIde()
+    ideZone = $target.getAttribute("data-zone")
+    render()
+    loadIdeFiles(true)
+  of "ide_reload":
+    captureDraft()
+    if not ideDirty(): loadIdeFiles(true)
+  of "ide_filter":
+    captureDraft()
+    render()
+  of "ide_open": openIdeFile($target.getAttribute("data-path"))
+  of "ide_panel":
+    idePanel = $target.getAttribute("data-panel")
+    render()
+  of "ide_discard":
+    ideText = ideFile{"text"}.getStr
+    skipDraftCapture = true
+    render()
+  of "ide_save":
+    captureDraft()
+    if busy or activeCommandId.len > 0 or not hasCmd("edit_candidate_file") or ideZone != "candidate" or
+       ideFile{"path"}.getStr.len == 0 or ideFile{"tree_hash"}.getStr != model{"workspace","candidate_hash"}.getStr or
+       ideFile{"plan_version"}.getInt != model{"current_plan_version"}.getInt: return
+    editBaseHash = ideFile{"tree_hash"}.getStr
+    editBaseRef = ideFile{"candidate_ref"}.getStr
+    editPlanVersion = ideFile{"plan_version"}.getInt
+    ideSaving = true
+    postCommand("edit_candidate_file", %*{"path": ideFile{"path"}.getStr, "content": ideText,
+      "base_tree_hash": editBaseHash, "candidate_tree_ref": editBaseRef})
   of "tab":
     let rawTab = $target.getAttribute("data-tab")
     for t in CodeTab:
@@ -1104,6 +1325,11 @@ proc handleAction(target: Element) =
     render()
     if view == code: loadSource()
   of "select_project":
+    captureDraft()
+    if ideDirty():
+      note = "Enregistrez ou abandonnez le brouillon avant de changer de projet."
+      render()
+      return
     if busy or activeCommandId.len > 0: return
     let pid = $target.getAttribute("data-project")
     if pid != currentProjectId():
