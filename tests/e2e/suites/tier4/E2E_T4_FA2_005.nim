@@ -383,7 +383,7 @@ print("LEGACY_DEPENDENCY_INJECTED")
       let rj = t3BlkResume.lastJson.get()
       t.check(not jsonBool(rj, "ok", true), "Witness T3: blocked project resume reported ok=true")
       t.check(jsonStr(rj, "verdict") == "blocked", "Witness T3: expected blocked, got " & $rj)
-      t.check(rj{"provider_calls_this_command"}.getInt(-1) == 0, "Witness T3: blocked resume spent provider calls")
+      t.check(rj{"new_provider_calls"}.getInt(-1) == 0, "Witness T3: blocked resume spent provider calls")
       t.check(jsonStr(rj, "verdict") != "done",
         "Witness T3: blocked project resume marked done: " & jsonStr(rj, "verdict"))
       t.check(jsonStr(rj, "accepted_tree_hash").len == 0,
