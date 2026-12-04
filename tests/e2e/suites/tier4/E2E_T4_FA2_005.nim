@@ -319,13 +319,57 @@ proc runCase(ctx: CaseContext): TestOutcome =
     )
     t.check(not t3BlkAsk.crashed, "T3 blocked ask crashed")
     t.check(t3BlkAsk.stdoutParseErrors.len == 0, "T3 blocked ask invalid NDJSON")
-    t.check(t3BlkAsk.returncode == 0, "T3 blocked ask failed: rc=" & $t3BlkAsk.returncode)
+    t.check(t3BlkAsk.returncode != 0, "T3 invalid plan unexpectedly admitted")
+    t.check(t3BlkAsk.lastJson.isSome, "T3 invalid plan receipt missing")
+    if t3BlkAsk.lastJson.isSome:
+      let j = t3BlkAsk.lastJson.get()
+      t.check(jsonStr(j, "verdict") == "plan_failed", "T3 expected plan_failed: " & $j)
+      t.check("unknown dependency" in jsonStr(j, "message"), "T3 missing dependency diagnostic: " & $j)
+      t.check(jsonStr(j, "accepted_tree_ref").len == 0 and jsonStr(j, "accepted_tree_hash").len == 0,
+        "T3 invalid plan acquired proof")
+    # Seed a separate historical-state witness: admit a valid plan through
+    # the CLI first, then simulate a pre-P1.1 persisted missing dependency.
+    # This is deliberately a journal fault-injection fixture, not a bypass
+    # in the production planner or a weaker assertion on the public API.
+    let legacyStore = ctx.workdir / "t3_legacy.sqlite"
+    var legacyPlan = parseJson(readFile(t3BlockedPlan))
+    legacyPlan["steps"][0]["depends_on"] = newJArray()
+    let legacyPlanPath = ctx.workdir / "t3_legacy_plan.json"
+    writeFile(legacyPlanPath, $legacyPlan)
+    mockSrv.reset()
+    mockSrv.enqueueFile(legacyPlanPath)
+    let legacyAsk = driver.run(
+      ["project", "ask", "--store", legacyStore, "--project-id", "wit_t3_legacy",
+       "--cwd", demoWs, "--objective", "Historical blocked dependency witness", "--route", "api"],
+      cwd = some(ctx.workdir), env = mockSrv.envOverrides(), timeoutS = 20.0)
+    t.check(legacyAsk.returncode == 0, "T3 legacy setup failed: " & legacyAsk.stdoutRaw & legacyAsk.stderrRaw)
+    let inject = runExternalCommand("python3", ["-c", """
+import json, sqlite3, sys
+with sqlite3.connect(sys.argv[1]) as db:
+    rows = db.execute("SELECT run_id,state_json FROM nf_runs").fetchall()
+    matches = [(rid,json.loads(raw)) for rid,raw in rows if raw and json.loads(raw).get("project_id") == "wit_t3_legacy" and json.loads(raw).get("kind") == "project_mission"]
+    assert len(matches) == 1, matches
+    rid,doc = matches[0]
+    assert len(doc["steps"]) == 1 and doc["steps"][0]["id"] == "step_blocked"
+    doc["steps"][0]["depends_on"] = ["missing_prereq"]
+    for plan in doc["plan_versions"]:
+        for step in plan["steps"]:
+            if step["id"] == "step_blocked":
+                step["depends_on"] = ["missing_prereq"]
+        for step in (plan.get("raw") or {}).get("steps", []):
+            if step["id"] == "step_blocked":
+                step["depends_on"] = ["missing_prereq"]
+    db.execute("UPDATE nf_runs SET state_json=? WHERE run_id=?", (json.dumps(doc),rid))
+print("LEGACY_DEPENDENCY_INJECTED")
+""", legacyStore], cwd = ctx.workdir, timeoutS = 10.0)
+    t.check(inject.returncode == 0 and "LEGACY_DEPENDENCY_INJECTED" in inject.stdoutRaw,
+      "T3 legacy fault injection failed: " & inject.stdoutRaw & inject.stderrRaw)
 
     mockSrv.reset()
     mockSrv.configureInjectDir(demoWs / "inject")
     let t3BlkResume = driver.run(
       [
-        "project", "resume", "--store", t3BlkStore, "--project-id", "wit_t3_blk",
+        "project", "resume", "--store", legacyStore, "--project-id", "wit_t3_legacy",
         "--cwd", demoWs, "--worktree", ensureWorkSubdir(ctx, "t3_blk_wt"),
         "--execute", "--route", "api",
       ],
@@ -338,6 +382,8 @@ proc runCase(ctx: CaseContext): TestOutcome =
     if t3BlkResume.lastJson.isSome:
       let rj = t3BlkResume.lastJson.get()
       t.check(not jsonBool(rj, "ok", true), "Witness T3: blocked project resume reported ok=true")
+      t.check(jsonStr(rj, "verdict") == "blocked", "Witness T3: expected blocked, got " & $rj)
+      t.check(rj{"provider_calls_this_command"}.getInt(-1) == 0, "Witness T3: blocked resume spent provider calls")
       t.check(jsonStr(rj, "verdict") != "done",
         "Witness T3: blocked project resume marked done: " & jsonStr(rj, "verdict"))
       t.check(jsonStr(rj, "accepted_tree_hash").len == 0,
@@ -346,7 +392,7 @@ proc runCase(ctx: CaseContext): TestOutcome =
         "Witness T3: blocked project resume emitted accepted_tree_ref")
 
     let t3BlkSnap = driver.run(
-      ["project", "snapshot", "--store", t3BlkStore, "--project-id", "wit_t3_blk"],
+      ["project", "snapshot", "--store", legacyStore, "--project-id", "wit_t3_legacy"],
       cwd = some(ctx.workdir), timeoutS = 15.0,
     )
     t.check(not t3BlkSnap.crashed, "T3 blocked snapshot crashed")
