@@ -293,6 +293,26 @@ proc run(config: Config) =
             if receipt{"status"}.getStr == "done":
               annotateSpend(receipt, 0, 0, true)
             reply(Http200, "application/json", $receipt)
+        of "/api/ide/files", "/api/ide/file":
+          var pid, zone, path, hash: string
+          for key, value in decodeQuery(req.url.query):
+            case key
+            of "project_id": pid = value
+            of "zone": zone = value
+            of "path": path = value
+            of "tree": hash = value
+            else: discard
+          if pid.len == 0 or zone notin ["source", "candidate"]:
+            reply(Http400, "application/json", $(%*{"message":"project_id and valid zone required"}))
+            return
+          let snapshot = readProjectView(config.store, pid)
+          let data =
+            if req.url.path == "/api/ide/files": ideFiles(snapshot, zone)
+            else: readIdeFile(snapshot, zone, path, hash)
+          if data == nil:
+            reply(Http404, "application/json", $(%*{"message":"File or tree unavailable, stale or outside IDE limits"}))
+          else:
+            reply(Http200, "application/json", $data)
         of "/api/source":
           var stepId, treeHash, reqPid: string
           for key, value in decodeQuery(req.url.query):

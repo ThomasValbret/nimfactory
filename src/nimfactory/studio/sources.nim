@@ -1,5 +1,5 @@
 ## Resolve only a recorded, accepted target under the operator-selected trees directory.
-import std/[os, strutils, json, unicode]
+import std/[os, strutils, json, unicode, algorithm]
 from nimfactory/mission/apply import simpleHash
 import nimfactory/project/tree_id
 
@@ -100,3 +100,114 @@ proc attachPreviewTreeIdentityFromDirs*(snapshot: JsonNode; dirs: openArray[stri
         try: expandFilename(rawDir)
         except OSError: rawDir
       attachPreviewTreeIdentity(snapshot, normDir)
+
+
+const
+  IdeMaxFiles* = 600
+  IdeMaxFileBytes* = 256 * 1024
+  IdeMaxTreeBytes = 32 * 1024 * 1024
+  IdeMaxScan = 3000
+
+proc ideSafePath*(rel: string): bool =
+  if rel.len == 0 or rel.isAbsolute or rel.find({'\\', ':', '\0'}) >= 0 or pathSkipped(rel):
+    return false
+  for component in rel.split('/'):
+    if component in ["", ".", ".."] or component.startsWith(".env") or
+       component in [".ssh", ".gnupg", ".aws", ".netrc", ".npmrc", ".pypirc"] or
+       component.toLowerAscii.endsWith(".pem") or component.toLowerAscii.endsWith(".key"):
+      return false
+  true
+
+proc ideRoot(snapshot: JsonNode; zone: string): string =
+  ## The request never supplies a filesystem root. Only the persisted project
+  ## projection can select one; no arbitrary absolute path endpoint.
+  let raw = case zone
+    of "source": snapshot{"workspace","source"}.getStr
+    of "candidate": snapshot{"workspace","candidate_ref"}.getStr
+    else: ""
+  if raw.len == 0 or not dirExists(raw): return ""
+  try:
+    let canonical = normalizedPath(absolutePath(raw))
+    if expandFilename(raw) != canonical: return ""
+    if zone == "candidate":
+      let source = snapshot{"workspace","source"}.getStr
+      if source.len > 0 and canonical == normalizedPath(absolutePath(source)): return ""
+    canonical
+  except CatchableError: ""
+
+proc scanIde(root: string; dir: string; files: var seq[string]; scanned: var int;
+             bytes: var int64; complete: var bool; depth = 0) =
+  if depth > 24:
+    complete = false
+    return
+  for kind, path in walkDir(dir):
+    inc scanned
+    if scanned > IdeMaxScan or files.len >= IdeMaxFiles:
+      complete = false
+      return
+    let rel = relativePath(path, root).replace('\\', '/')
+    if not ideSafePath(rel): continue
+    case kind
+    of pcDir: scanIde(root, path, files, scanned, bytes, complete, depth + 1)
+    of pcFile:
+      bytes += getFileSize(path)
+      files.add(rel)
+    else: discard # no links, even links within the root
+    if not complete: return
+
+proc ideFiles*(snapshot: JsonNode; zone: string): JsonNode =
+  let root = ideRoot(snapshot, zone)
+  if root.len == 0: return nil
+  var files: seq[string] = @[]
+  var scanned = 0
+  var bytes = 0'i64
+  var complete = true
+  try:
+    scanIde(root, root, files, scanned, bytes, complete)
+    files.sort()
+    var entries = newJArray()
+    for rel in files:
+      let size = getFileSize(root / rel)
+      entries.add(%*{"path": rel, "bytes": size, "readable": size <= IdeMaxFileBytes})
+    let claimed = snapshot{"workspace","candidate_hash"}.getStr
+    # Candidate integrity is checked on opening and again by the edit command.
+    return %*{"project_id": snapshot{"project_id"}.getStr, "zone": zone,
+      "files": entries, "truncated": not complete, "tree_hash": (if zone == "candidate": claimed else: ""),
+      "plan_version": snapshot{"current_plan_version"}.getInt}
+  except CatchableError: return nil
+
+proc readIdeFile*(snapshot: JsonNode; zone, rel, expectedHash: string): JsonNode =
+  if not ideSafePath(rel): return nil
+  let root = ideRoot(snapshot, zone)
+  if root.len == 0: return nil
+  let path = root / rel
+  try:
+    if not fileExists(path) or expandFilename(path) != path or getFileSize(path) > IdeMaxFileBytes:
+      return nil
+    let claimed = snapshot{"workspace","candidate_hash"}.getStr
+    if zone == "candidate":
+      if expectedHash.len != 64 or claimed != expectedHash: return nil
+      # Bound the integrity check. Do not silently downgrade to an editable
+      # unverified candidate when the tree is too large for this interface.
+      var count = 0
+      var bytes = 0'i64
+      for p in walkDirRec(root):
+        if pathSkipped(relativePath(p, root)): continue
+        inc count
+        bytes += getFileSize(p)
+        if count > IdeMaxScan or bytes > IdeMaxTreeBytes: return nil
+      if treeFingerprint(root) != claimed: return nil
+    let handle = open(path, fmRead)
+    defer: handle.close()
+    var body = newString(IdeMaxFileBytes + 1)
+    let size = handle.readBuffer(addr body[0], body.len)
+    if size > IdeMaxFileBytes: return nil
+    body.setLen(size)
+    if '\0' in body or validateUtf8(body) >= 0: return nil
+    if zone == "candidate" and treeFingerprint(root) != claimed: return nil
+    return %*{"project_id": snapshot{"project_id"}.getStr,
+      "zone": zone, "path": rel, "text": body,
+      "tree_hash": (if zone == "candidate": claimed else: ""),
+      "candidate_ref": (if zone == "candidate": root else: ""),
+      "plan_version": snapshot{"current_plan_version"}.getInt}
+  except CatchableError: return nil
