@@ -260,6 +260,7 @@ type
     capabilityRequests*: seq[CapabilityRequest] ## non-tool capabilities; never auto-grants tools
     capabilityPolicy*: CapabilityPolicy
     excludedPaths*: seq[string] ## host exclusions, also enforced before candidate writes
+    knowledgeFragments*: seq[Fragment] ## admitted, read-only host project memory
     mandate*: MandateRef
     budgetScope*: string
     limits*: RunLimits
@@ -285,6 +286,7 @@ type
     accountingKind*: string ## reported | estimated | unknown
     evidence*: seq[JsonNode]
     capabilityReceipt*: JsonNode ## preflight and actual assembly, not a success verdict
+    contextReceipt*: JsonNode ## actual SDK context manifest, metadata only
 
   AgentHandle* = object
     run*: proc(seed: Seed): AgentResult
@@ -295,6 +297,7 @@ type
     ## Bounded RO specialist diagnosis (Lot 3). Domain-facing; adapters own SDK.
     question*: string
     contextPack*: string          ## limited residual context only
+    knowledgeFragments*: seq[Fragment]
     candidateRoot*: string
     readableFiles*: seq[string]
     allowedTools*: seq[string]    ## must be RO subset

@@ -1,7 +1,7 @@
 ## Project mission document persisted in SqliteRunStore.state_json.
 
 import std/[json, strutils, tables]
-import ../contracts/[pricing, planning]
+import ../contracts/[pricing, planning, agent_skills]
 
 type
   StepStatus* = enum
@@ -660,6 +660,12 @@ proc validateAgentProfile*(profile: JsonNode): string =
         return "agent_profile.max_iterations must be 1..16"
     of "allow_shell":
       if value.kind != JBool: return "agent_profile.allow_shell must be boolean"
+    of "skills", "required_skills":
+      if value.kind != JArray or value.len > 8:
+        return "agent_profile." & k & " must contain at most 8 skill names"
+      for item in value:
+        if item.kind != JString or not validSkillName(item.getStr):
+          return "agent_profile." & k & " contains an invalid skill name"
     else: return "unknown agent_profile field: " & k
   ""
 

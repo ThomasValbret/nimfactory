@@ -3,12 +3,14 @@
 ## through NimAgent's ToolRegistry + ConfirmationCallback -> HostServices.confirm.
 ## Tool dispatch runs exclusively inside NimAgent's agent execution loop.
 
-import std/[json, sequtils, strutils, tables, times, monotimes, atomics]
+import std/[json, sequtils, strutils, tables, times, monotimes, atomics, options]
 import nimagent
 import ../../contracts/[ids, errors, context, ports, pricing]
 import ../../mission/provider
 import ./broker_adapter
 import ./capability_binding
+import ./knowledge_binding
+import nimagent/context/builder as sdkContext
 import ../../contracts/agent_capabilities
 
 type
@@ -547,6 +549,15 @@ proc runWithSeedText(
       )
     return dec.approved and provider.guardAgentEffect("after_confirmation").len == 0
 
+  let ceiling = if spec.context.maxInputTokens > 0: spec.context.maxInputTokens else: 8192
+  let outputCap = if spec.limits.maxTokens > 0: spec.limits.maxTokens
+                  else: spec.binding.maxTokens
+  let reserve = max(512, max(spec.context.outputReserveTokens, outputCap))
+  let contributors = knowledgeContributors(spec.knowledgeFragments, resolved.skills,
+    resolved.resolution, ceiling, reserve)
+  if contributors.len > 0:
+    cfg.maxContextTokens = ceiling
+    cfg.contextBudget.reservedOutputTokens = reserve
   let hasTools = selectedTools.len > 0
   let mode = if hasTools: emReAct else: emDirect
   var agent: Agent
@@ -554,7 +565,7 @@ proc runWithSeedText(
     agent = nimagent.buildAgent("nf-" & ($spec.roleId).replace(" ", "_"),
       AgentOptions(provider: provider, tools: selectedTools, config: cfg,
         confirmationHandler: confirmCb, security: true, executionMode: mode,
-        requireExplicitPermissions: true))
+        requireExplicitPermissions: true, contributors: contributors))
   except CatchableError as e:
     return AgentResult(ok: false, status: "agent_assembly_failed",
       stopReason: "agent_assembly_failed", error: e.msg,
@@ -618,6 +629,8 @@ proc runWithSeedText(
     result.stopReason = provider.guardFailure
     result.error = provider.lastErrorMsg
   result.capabilityReceipt = sealCapabilityReceipt(resolved.receipt)
+  if agent.lastContextManifest.isSome:
+    result.contextReceipt = sdkContext.manifestToJson(agent.lastContextManifest.get)
 
 method buildAgent*(b: NimagentAgentBuilder; spec: AgentSpec; host: HostServices): AgentHandle =
   let abortedFlag = AbortFlag(flag: false)

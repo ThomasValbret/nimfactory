@@ -130,6 +130,8 @@ proc runSpecialistDiagnose*(
     roleId: roleId("specialist"),
     binding: resolveRoleBinding("specialist").binding,
     tools: filtered.tools.mapIt(toolRef(it)),
+    knowledgeFragments: req.knowledgeFragments,
+    capabilityRequests: @[CapabilityRequest(id: "skill:diagnose-readonly")],
     capabilityPolicy: CapabilityPolicy(restricted: true, allowedEffects: {ceRead}),
     mandate: mandateRef("specialist-ro"),
     budgetScope: scope,
@@ -176,6 +178,9 @@ proc runSpecialistDiagnose*(
     if agentRes.capabilityReceipt != nil:
       result.evidence.add(%*{"kind": "agent_capability_resolution",
         "receipt": agentRes.capabilityReceipt})
+    if agentRes.contextReceipt != nil:
+      result.evidence.add(%*{"kind": "agent_context_manifest",
+        "receipt": agentRes.contextReceipt})
     result.delegationLevel = 1
     for tc in result.toolCalls:
       let nm = tc{"name"}.getStr("")

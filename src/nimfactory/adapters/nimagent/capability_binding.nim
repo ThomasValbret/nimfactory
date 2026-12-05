@@ -2,7 +2,7 @@
 ## execution registry here; only AgentOptions owns the assembled registry.
 import std/[json, os, strutils, tables]
 import nimagent
-import ../../contracts/[agent_capabilities, ids, ports, canonical]
+import ../../contracts/[agent_capabilities, agent_skills, ids, ports, canonical]
 
 const VendorManifest = staticRead(currentSourcePath().parentDir / "../../../../SOURCE_REVISION")
 
@@ -41,7 +41,7 @@ proc describeTool*(tool: Tool; scope: string): CapabilityDescriptor =
     result.effects.incl(ceExecute)
 
 proc resolveAgentBinding*(registered: Table[string, Tool]; spec: AgentSpec;
-    scope: string): tuple[resolution: CapabilityResolution, tools: seq[Tool], receipt: JsonNode] =
+    scope: string): tuple[resolution: CapabilityResolution, tools: seq[Tool], skills: seq[FactorySkill], receipt: JsonNode] =
   var catalog: seq[CapabilityDescriptor] = @[]
   for _, tool in registered:
     catalog.add(describeTool(tool, scope))
@@ -50,6 +50,8 @@ proc resolveAgentBinding*(registered: Table[string, Tool]; spec: AgentSpec;
     origin: "BrokerPort", revision: sdkRevision(), scope: spec.budgetScope, available: true))
   catalog.add(CapabilityDescriptor(id: "modality:text", kind: ckModality, version: "1",
     origin: "Factory broker message codec", revision: sdkRevision(), available: true))
+  let skills = factorySkills()
+  for skill in skills: catalog.add(skillDescriptor(skill))
   var requests = @[CapabilityRequest(id: providerId, required: true),
     CapabilityRequest(id: "modality:text", required: true)]
   for t in spec.tools:
@@ -69,6 +71,10 @@ proc resolveAgentBinding*(registered: Table[string, Tool]; spec: AgentSpec;
     if decision.admitted and decision.descriptor.kind == ckTool:
       let name = decision.request.id["tool:".len .. ^1]
       result.tools.add(registered[name])
+    elif decision.admitted and decision.descriptor.kind == ckSkill:
+      for skill in skills:
+        if "skill:" & skill.id == decision.request.id:
+          result.skills.add(skill)
   var selected = newJArray()
   for tool in result.tools: selected.add(%tool.name)
   result.receipt = capabilityResolutionToJson(result.resolution)
@@ -85,5 +91,10 @@ proc resolveAgentBinding*(registered: Table[string, Tool]; spec: AgentSpec;
   result.receipt["max_tokens"] = %spec.limits.maxTokens
   result.receipt["timeout_ms"] = %spec.limits.timeoutMs
   result.receipt["selected_tools"] = selected
+  var selectedSkills = newJArray()
+  for skill in result.skills:
+    selectedSkills.add(%*{"id": skill.id, "version": skill.version,
+      "revision": skillDescriptor(skill).revision})
+  result.receipt["selected_skills"] = selectedSkills
   result.receipt["agent_kind"] = %(if result.tools.len > 0: "tooled" else: "direct")
   result.receipt["assembled"] = %false
