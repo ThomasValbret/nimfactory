@@ -80,6 +80,7 @@ proc resolveAgentBinding*(registered: Table[string, Tool]; spec: AgentSpec;
   result.receipt["provider_verified_live"] = %false
   result.receipt["sdk_revision"] = %sdkRevision()
   result.receipt["scope"] = %scope
+  result.receipt["excluded_paths"] = %spec.excludedPaths
   result.receipt["max_steps"] = %(if spec.limits.maxSteps > 0: spec.limits.maxSteps else: 8)
   result.receipt["max_tokens"] = %spec.limits.maxTokens
   result.receipt["timeout_ms"] = %spec.limits.timeoutMs

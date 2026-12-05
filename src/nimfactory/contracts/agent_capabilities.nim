@@ -52,6 +52,7 @@ proc resolveCapabilities*(catalog: openArray[CapabilityDescriptor];
       previous.required = previous.required or req.required
       if previous.version.len > 0 and req.version.len > 0 and previous.version != req.version:
         conflicts.add(req.id)
+        if req.version < previous.version: previous.version = req.version
       elif previous.version.len == 0:
         previous.version = req.version
       wanted[req.id] = previous
@@ -64,6 +65,10 @@ proc resolveCapabilities*(catalog: openArray[CapabilityDescriptor];
   for id in ids:
     let req = wanted[id]
     var decision = CapabilityDecision(request: req)
+    if id.startsWith("skill:"): decision.descriptor.kind = ckSkill
+    elif id.startsWith("provider:"): decision.descriptor.kind = ckProvider
+    elif id.startsWith("modality:"): decision.descriptor.kind = ckModality
+    elif id.startsWith("agent:"): decision.descriptor.kind = ckAgent
     if id in conflicts:
       decision.reason = "conflicting_versions"
     elif id.len == 0 or id != id.strip():
@@ -125,3 +130,24 @@ proc sealCapabilityReceipt*(node: JsonNode): JsonNode =
   result = node.copy()
   if result.hasKey("fingerprint"): result.delete("fingerprint")
   result["fingerprint"] = %sha256Hex(canonicalJson(result))
+
+proc candidateWriteAllowed*(path: string; allowed, excluded: openArray[string]): bool =
+  ## Additional host-side check. The SDK still validates actual filesystem
+  ## identity, path confinement, revisions and symlinks.
+  let rel = path.replace('\\', '/')
+  if rel.len == 0 or rel != rel.strip() or rel.startsWith("/") or
+      ':' in rel or '\0' in rel:
+    return false
+  for component in rel.split('/'):
+    if component.len == 0 or component in [".", ".."]:
+      return false
+  for ex in excluded:
+    let e = ex.strip().replace('\\', '/').strip(chars = {'/'})
+    if e.len > 0 and (rel == e or rel.startsWith(e & "/")):
+      return false
+  if allowed.len == 0: return true
+  for a in allowed:
+    let p = a.strip().replace('\\', '/').strip(chars = {'/'})
+    if p.len > 0 and (rel == p or rel.startsWith(p & "/")):
+      return true
+  false

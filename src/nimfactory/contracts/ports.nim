@@ -258,6 +258,7 @@ type
     optionalTools*: seq[ToolRef]
     capabilityRequests*: seq[CapabilityRequest] ## non-tool capabilities; never auto-grants tools
     capabilityPolicy*: CapabilityPolicy
+    excludedPaths*: seq[string] ## host exclusions, also enforced before candidate writes
     mandate*: MandateRef
     budgetScope*: string
     limits*: RunLimits
