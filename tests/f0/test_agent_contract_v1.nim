@@ -2,8 +2,9 @@ import std/[json, strutils, os]
 import nimfactory/contracts/[agent_contract_v1, agent_capabilities]
 
 const fixture = currentSourcePath().parentDir.parentDir / "fixtures" / "agent_contract_v1"
-let profiles = parseJson(staticRead(fixture / "profiles.json"))
-let rawComposition = staticRead(fixture / "composition.json")
+const rawProfiles = staticRead(fixture / "profiles.json")
+const rawComposition = staticRead(fixture / "composition.json")
+let profiles = parseJson(rawProfiles)
 var profile: AgentProfileContractV1
 for node in profiles:
   let parsed = parseAgentProfileV1($node)
