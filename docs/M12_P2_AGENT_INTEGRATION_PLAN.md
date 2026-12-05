@@ -26,3 +26,6 @@ Tous les lots réutilisent l'autorité unique BudgetLedger, BrokerPort, RunStore
 ### P2.1f — contrat consommateur et profils homologués
 
 Décision du 5 décembre : avant P2.2, stabiliser le contrat des capacités et des enveloppes de profils, y compris les extensions futures de délégation, interaction, réflexion, machines/navigateurs, skills et états. Voir `docs/decisions/2026-12-05-agent-contract-v1.md`. P2.1f.1 introduit le contrat pur et ses fixtures ; P2.1f.2–6 doivent encore centraliser, raccorder, homologuer, verrouiller et éprouver les migrations. Aucun changement de pin ni nouvelle dépendance SDK dans le lot 1.
+
+
+P2.1f.2 : catalogue embarqué de production, recherche exacte des profils et projection candidate des bindings logiques. Voir `docs/deliveries/M12_P2_AGENT_PROFILE_CATALOG.md`. Aucune route candidate n'est un certificat ; P2.1f.3 impose le catalogue aux chemins d'exécution puis P2.1f.4–6 homologuent et verrouillent.
