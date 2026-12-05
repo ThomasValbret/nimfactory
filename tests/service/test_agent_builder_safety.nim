@@ -431,3 +431,27 @@ block hostGuardBeforeAndAfterSend:
   doAssert not toolDenied.ok and toolDenied.stopReason == "aborted"
   doAssert effects == 0 and toolBroker.calls == 1
   echo "host_guard_before_and_after_send: ok"
+
+block actualSkillAndMemoryAdmission:
+  let reply = BrokerResponse(ok: true, available: true, rawText: "done",
+    finishReason: "stop", costKnown: true, costMicroUsd: "2",
+    accountingKind: "reported", usageReported: true)
+  let broker = ScriptedBroker(replies: @[reply])
+  let builder = newNimagentAgentBuilder(broker = broker)
+  var spec = makeSpec("default")
+  spec.tools = @[]
+  spec.context.maxInputTokens = 8192
+  spec.knowledgeFragments = @[Fragment(fragmentId: fragmentId("fact-1"), kind: fkMemory,
+    contentRef: artifactRef("factory-memory/test/fact-1"), content: "MEMORY_WITNESS_P2E",
+    derivation: "verified-receipt", estTokens: 10)]
+  let done = builder.buildAgent(spec, HostServices()).run(seedFromPrompt("Use relevant memory"))
+  doAssert done.ok, done.error
+  doAssert broker.calls == 1
+  doAssert "MEMORY_WITNESS_P2E" in $broker.requests[0].messages
+  doAssert done.contextReceipt != nil
+  doAssert "factory-memory/test/fact-1" in $done.contextReceipt
+  spec.capabilityRequests = @[CapabilityRequest(id: "skill:revision-edit", required: true)]
+  let denied = builder.buildAgent(spec, HostServices()).run(seedFromPrompt("Missing prerequisite"))
+  doAssert not denied.ok and broker.calls == 1
+  doAssert "prerequisite_not_admitted" in denied.error
+  echo "actual_skill_and_memory_admission: ok"

@@ -11,6 +11,7 @@ import ./tree_id
 import ./plan_context
 import ./reflection
 import ./recipe
+import ./agent_knowledge
 import ../artifacts/sha256
 
 const
@@ -650,8 +651,27 @@ proc runTooledCoderStep*(
   let budgetScope = "default/" & doc.projectId & "/" & stepKey
   if req.budgetLedger of FileBudgetLedger:
     ensureBudgetLeaf(FileBudgetLedger(req.budgetLedger), budgetScope)
+  let memory = selectProjectKnowledge(doc,
+    step.title & " " & step.taskGoal & " " & mandate{"goal"}.getStr & " " &
+      scopeFiles.join(" ") & " " & step.criteria.join(" "),
+    doc.acceptedTreeHash, exclusions)
+  var skillRequests: seq[CapabilityRequest] = @[]
+  # Optional defaults are tied to the actual task tools; required requests may
+  # never grant their prerequisites. Host tool admission remains authoritative.
+  if needsCreate:
+    skillRequests.add(CapabilityRequest(id: "skill:create-files"))
+  else:
+    skillRequests.add(CapabilityRequest(id: "skill:revision-edit"))
+  if shellCriteria.len > 0 and not needsCreate:
+    skillRequests.add(CapabilityRequest(id: "skill:verify-command"))
+  for name in step.agentProfile{"skills"}.getElems:
+    skillRequests.add(CapabilityRequest(id: "skill:" & name.getStr))
+  for name in step.agentProfile{"required_skills"}.getElems:
+    skillRequests.add(CapabilityRequest(id: "skill:" & name.getStr, required: true))
   let spec = AgentSpec(
     roleId: roleId(roleName),
+    capabilityRequests: skillRequests,
+    knowledgeFragments: memory.fragments,
     binding: binding,
     tools: toolRefs,
     optionalTools: (if needsCreate and shellCriteria.len > 0: @[toolRef("workCommand")] else: @[]),
@@ -669,8 +689,8 @@ proc runTooledCoderStep*(
       schema: PrepOrderSchema,
       stage: "step",
       purpose: "tooled_coder",
-      maxInputTokens: 8192,
-      outputReserveTokens: 1024
+      maxInputTokens: 8192 + max(1024, binding.maxTokens),
+      outputReserveTokens: max(1024, binding.maxTokens)
     )
   )
   # Persist actual resolved capabilities, never a model-authored claim.
@@ -681,6 +701,7 @@ proc runTooledCoderStep*(
     "shell_criteria": (if needsCreate: newJArray() else: %shellCriteria), "write_scope": scopeFiles,
     "budget_scope": budgetScope
   }
+  result.candidateIdentity["project_knowledge_selection"] = memory.receipt
   let host = HostServices(
     confirm: proc(creq: ConfirmRequest): ConfirmDecision =
       ConfirmDecision(
@@ -737,6 +758,8 @@ proc runTooledCoderStep*(
   result.agent = agentRes
   if agentRes.capabilityReceipt != nil:
     result.candidateIdentity["capability_resolution"] = agentRes.capabilityReceipt
+  if agentRes.contextReceipt != nil:
+    result.candidateIdentity["sdk_context_manifest"] = agentRes.contextReceipt
   result.provider = agentResultToProvider(agentRes, binding, req.route)
   if agentRes.accountingKind.len > 0:
     result.provider.accountingKind = agentRes.accountingKind

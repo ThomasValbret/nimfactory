@@ -699,6 +699,7 @@ block b3CandidateDurableAcrossReconcile:
     doAssert profile{"shell_criteria"}.len == 0
     for tool in profile{"tools"}: doAssert tool.getStr != "workCommand"
     doAssert durable.doc.candidateHistory != nil and durable.doc.candidateHistory.len > 0
+    doAssert ident{"project_knowledge_selection"}{"schema"}.getStr == "nimfactory.project-knowledge/0.1"
     sawBoundBeforeSend = true)
   let builder = newNimagentAgentBuilder(broker = broker, workspaceRoot = repo)
   var req = defaultProjectRequest()
