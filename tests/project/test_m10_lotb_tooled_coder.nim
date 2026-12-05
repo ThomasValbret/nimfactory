@@ -902,3 +902,36 @@ block suspendedCandidateRequiresIndependentChecks:
   ar.stopReason = "provider_unknown"
   doAssert not canVerifySuspendedCandidate(ar, @["alpha.txt"], @[], @["file_exists:alpha.txt"])
   echo "suspended_candidate_requires_independent_checks: ok"
+
+
+block suspendedCandidateWithMissingObligation:
+  let root = createTempDir("nf-p21-incomplete-", "")
+  defer: removeDir(root)
+  let cwd = root / "src"
+  createDir(cwd)
+  let store = newSqliteRunStore(root / "store.sqlite")
+  defer: closeProjectStore(store)
+  discard openDoc(store, "p-incomplete", cwd, "Create two files.", @["alpha.txt","beta.txt"], createFiles = true)
+  let broker = DualEditBroker(createMode: true)
+  let ledger = openLedger("p21incomplete","p-incomplete")
+  defer: closeFileBudgetLedger(ledger)
+  var req = defaultProjectRequest()
+  req.projectId = "p-incomplete"
+  req.cwd = cwd
+  req.route = "api"
+  req.coderMode = "tooled"
+  req.agentBuilder = newNimagentAgentBuilder(broker = broker)
+  req.tooledAgentRun = defaultTooledAgentRunner()
+  req.budgetLedger = ledger
+  req.worktree = root / "work"
+  req.maxAgentIterations = 1
+  let report = projectStep(store,req)
+  doAssert broker.calls == 1
+  doAssert report.report{"agent_stop_reason"}.getStr == "max_steps_reached"
+  doAssert report.report{"verify_suspended_candidate"}.getBool
+  doAssert not report.verify.ok and not report.ok, "missing obligation must fail independent checks"
+  doAssert report.doc.acceptedTreeRef.len == 0
+  let candidate = report.doc.tooledCandidate{"candidate_root"}.getStr
+  doAssert candidate.len > 0 and fileExists(candidate / "alpha.txt")
+  doAssert not fileExists(candidate / "beta.txt")
+  echo "suspended_candidate_with_missing_obligation: ok"
