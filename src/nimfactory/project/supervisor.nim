@@ -473,3 +473,46 @@ proc applyBoundedTruncationRevision*(
   doc.revisePlanAtVersion = 0
   doc.nextAction = "step"
   doc.lastVerdict = "plan_v" & $newVersion & "_sized"
+
+proc nativeRecoveryDirective*(agent: AgentResult; refuseCode, effectStatus: string): JsonNode =
+  ## A directive is not a proof or a new retry engine. Existing project leases,
+  ## candidate inspection and ReflectionLoop remain authoritative.
+  let code = if refuseCode.len > 0: refuseCode else: agent.status
+  let stop = agent.stopReason
+  var action = "revise"
+  var reason = "change_strategy"
+  var unknown = false
+  if code in ["scope_violation", "capability_denied", "tool_binding_missing",
+              "agent_assembly_failed", "lease_conflict", "aborted",
+              "stale_plan_version", "effect_guard_unavailable"] or
+      stop in ["lease_conflict", "aborted", "stale_plan_version", "effect_guard_unavailable"]:
+    action = "pause"
+    reason = "authority_or_safety_refusal"
+  elif code in ["candidate_identity_conflict", "candidate_identity_unknown",
+                "candidate_reconciliation_required", "tool_bind_failed"] or
+      (agent.brokerSends > 0 and not agent.costKnown and not agent.ok) or
+      stop in ["provider_unknown", "ledger_settlement_failed"]:
+    action = "reconcile"
+    reason = "unresolved_effect_or_cost"
+    unknown = true
+  elif code in ["provider_unavailable", "broker_not_configured", "budget_exhausted"] or
+      "budget" in stop.toLowerAscii:
+    action = "pause"
+    reason = "provider_or_budget_unavailable"
+  elif stop == "max_steps_reached":
+    reason = "iteration_ceiling_without_proof"
+  elif effectStatus == "indeterminate":
+    action = "reconcile"
+    reason = "unresolved_effect"
+    unknown = true
+  %*{"schema": "nimfactory.native-recovery/0.1", "action": action,
+    "reason": reason, "code": code, "stop_reason": stop,
+    "effect_status": effectStatus, "provider_attempt_unknown": unknown,
+    "automatic_relaunch": false, "broker_sends": agent.brokerSends,
+    "cost_known": agent.costKnown, "cost_microusd": agent.costMicroUsd}
+
+proc nativeRecoveryBlocksSeal*(directive: JsonNode): bool =
+  directive{"action"}.getStr in ["pause", "reconcile"]
+
+proc nativeRecoveryBlocksAutomaticRetry*(step: ProjectStep): bool =
+  nativeRecoveryBlocksSeal(step.result{"native_recovery"})

@@ -960,3 +960,38 @@ block createScopeDeniedBeforeNativeEffect:
   doAssert not fileExists(root / "blocked.txt")
   doAssert readFile(root / "allowed.txt") == "good"
   echo "create_scope_denied_before_native_effect: ok"
+
+block nativeRecoveryDoesNotAutomaticallyRepeatUnknownSend:
+  let root = createTempDir("nf-p2d-recovery-", "")
+  defer: removeDir(root)
+  let cwd = root / "source"
+  createDir(cwd)
+  let store = newSqliteRunStore(root / "state.sqlite")
+  defer: closeProjectStore(store)
+  discard openDoc(store, "p-p2d-unknown", cwd, "Create two files.",
+    @["alpha.txt", "beta.txt"], createFiles = true)
+  let broker = RateLimitThenOkBroker(cutAfterRecv: true)
+  let builder = newNimagentAgentBuilder(broker = broker, workspaceRoot = cwd)
+  let ledger = openLedger("p2d-unknown", "p-p2d-unknown")
+  defer: closeFileBudgetLedger(ledger)
+  var req = defaultProjectRequest()
+  req.projectId = "p-p2d-unknown"
+  req.cwd = cwd
+  req.route = "api"
+  req.coderMode = "tooled"
+  req.agentBuilder = builder
+  req.tooledAgentRun = defaultTooledAgentRunner()
+  req.worktree = root / "work"
+  req.budgetLedger = ledger
+  let failed = projectStep(store, req)
+  doAssert not failed.ok and broker.calls == 1
+  doAssert failed.report{"native_recovery"}{"action"}.getStr == "reconcile"
+  let durable = loadProject(store, req.projectId)
+  doAssert durable.ok and durable.doc.steps[0].status == ssInterrupted
+  doAssert durable.doc.steps[0].result{"provider_attempt"}{"status"}.getStr == "unknown"
+  doAssert durable.doc.acceptedTreeRef.len == 0
+  let retried = projectRun(store, req)
+  doAssert not retried.ok and retried.verdict == "reconciliation_required"
+  doAssert broker.calls == 1
+  doAssert loadProject(store, req.projectId).doc.acceptedTreeRef.len == 0
+  echo "native_recovery_no_automatic_unknown_retry: ok"

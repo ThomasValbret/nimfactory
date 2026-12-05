@@ -31,6 +31,7 @@ type
     lastCompletionTokens: int
     lastErrorCode: string
     lastErrorMsg: string
+    guardFailure: string
     toolRoundTrips: int
     lastCostMicroUsd: string
     lastCostKnown: bool
@@ -229,6 +230,25 @@ method supportsTools*(p: BrokerLlmProvider): bool = true
 method validateConfiguration*(p: BrokerLlmProvider) =
   discard
 
+proc guardAgentEffect(p: BrokerLlmProvider; phase: string): string =
+  ## Sticky for this run: a lost authority cannot be reacquired by the agent.
+  if p.guardFailure.len > 0: return p.guardFailure
+  if p.host.effectGuard != nil:
+    try:
+      {.cast(gcsafe).}:
+        result = p.host.effectGuard(phase)
+    except CatchableError:
+      result = "effect_guard_unavailable"
+  if result.len > 0:
+    p.guardFailure = result
+    p.lastErrorCode = result
+    p.lastErrorMsg = "Host refused agent effect at " & phase & ": " & result
+    if p.cancelToken != nil: p.cancelToken.requested = true
+
+proc requireAgentEffect(p: BrokerLlmProvider; phase: string) =
+  if p.guardAgentEffect(phase).len > 0:
+    raise newFactoryError(fecSafetyGateDenied, p.lastErrorMsg, phase = "agent")
+
 method generate*(
     p: BrokerLlmProvider;
     messages: seq[Message];
@@ -244,6 +264,7 @@ method generate*(
     p.lastErrorMsg = "BrokerPort is nil"
     raise newFactoryError(fecMissingRequiredInput, p.lastErrorMsg, phase = "agent")
 
+  p.requireAgentEffect("before_reserve")
   p.lastErrorCode = ""
   p.lastErrorMsg = ""
   inc p.seqCounter
@@ -294,6 +315,12 @@ method generate*(
       (req.binding.maxTokens <= 0 or req.binding.maxTokens > p.spec.limits.maxTokens):
     req.binding.maxTokens = p.spec.limits.maxTokens
 
+  # The reservation is not a permission to send after authority is lost.
+  if p.guardAgentEffect("before_send").len > 0:
+    if reservationId.len > 0 and not p.ledger.isNil:
+      {.cast(gcsafe).}:
+        p.ledger.releaseBeforeSend(reservationId)
+    raise newFactoryError(fecSafetyGateDenied, p.lastErrorMsg, phase = "agent")
   var resp: BrokerResponse
   try:
     inc p.brokerInvokes
@@ -379,6 +406,9 @@ method generate*(
   else:
     p.noteCost(resp)
 
+  # Account for the response first; never erase a bill because of a late abort.
+  # Do not expose a late tool-call payload to the SDK after fencing.
+  p.requireAgentEffect("after_response")
   let usageObj = TokenUsage(
     promptTokens: resp.promptTokens,
     completionTokens: resp.completionTokens,
@@ -468,7 +498,8 @@ proc runWithSeedText(
     ledger: host.ledger,
     aborted: abortedFlag,
     cancelToken: cancelTok,
-    options: defaultGenerationOptions()
+    options: defaultGenerationOptions(),
+    lastCostKnown: true, lastCostMicroUsd: "0", lastAccountingKind: "reported"
   )
   let resolved = resolveAgentBinding(b.registeredTools, spec,
     (if candidateTree.len > 0: candidateTree else: b.workspaceRoot))
@@ -501,6 +532,8 @@ proc runWithSeedText(
         args["command_id"].getStr("")
       else:
         ""
+    if provider.guardAgentEffect("before_confirmation").len > 0:
+      return false
     var dec: ConfirmDecision
     {.cast(gcsafe).}:
       dec = b.evaluateToolConfirmation(
@@ -512,7 +545,7 @@ proc runWithSeedText(
         args = args,
         reason = reason
       )
-    return dec.approved
+    return dec.approved and provider.guardAgentEffect("after_confirmation").len == 0
 
   let hasTools = selectedTools.len > 0
   let mode = if hasTools: emReAct else: emDirect
@@ -529,11 +562,19 @@ proc runWithSeedText(
       costKnown: true, costMicroUsd: "0", accountingKind: "reported",
       capabilityReceipt: sealCapabilityReceipt(resolved.receipt))
   resolved.receipt["assembled"] = %true
+  if host.effectGuard != nil:
+    agent.mandateRequired = true
+    agent.mandateCheck = proc(active: Agent; name: string; args: JsonNode): MandateCheckResult =
+      let denied = provider.guardAgentEffect("before_tool:" & name)
+      if denied.len > 0:
+        return denyMandate(msTool, denied, name, provider.lastErrorMsg)
+      allowMandate()
   agent.runCancellation = newRunCancellation(proc(): bool =
     (abortedFlag != nil and abortedFlag.flag) or cancelTok.requested)
 
   try:
     let rr = agent.runSync(promptText)
+    provider.requireAgentEffect("after_run")
     let isOk = rr.status == rsCompleted
     let toolCount = countToolCompletions(agent)
     result = AgentResult(
@@ -571,6 +612,11 @@ proc runWithSeedText(
       costKnown: provider.lastCostKnown,
       accountingKind: (if provider.lastAccountingKind.len > 0: provider.lastAccountingKind else: "unknown")
     )
+  if provider.guardFailure.len > 0:
+    result.ok = false
+    result.status = provider.guardFailure
+    result.stopReason = provider.guardFailure
+    result.error = provider.lastErrorMsg
   result.capabilityReceipt = sealCapabilityReceipt(resolved.receipt)
 
 method buildAgent*(b: NimagentAgentBuilder; spec: AgentSpec; host: HostServices): AgentHandle =
