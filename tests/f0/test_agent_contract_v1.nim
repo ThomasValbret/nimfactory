@@ -34,6 +34,9 @@ block strictSchema:
   j = agentProfileToJsonV1(profile)
   j["required_capabilities"].add(%*{"id":"workRead","version":"1","required":true})
   doAssert profileRejected(j)
+  j = agentProfileToJsonV1(profile)
+  j["required_capabilities"][0]["version"] = %"999"
+  doAssert profileRejected(j)
   var duplicateRejected = false
   try: discard parseAgentCompositionV1(rawComposition.replace("\"instance_id\":", "\"instance_id\":\"other\",\"instance_id\":"))
   except CatchableError: duplicateRejected = true
@@ -70,6 +73,16 @@ block futureCapabilitiesAreBounded:
       doAssert profileRejected(j)
     of "procedure":
       j["limits"]["max_transitions"] = %0
+      doAssert profileRejected(j)
+      j = node.copy()
+      var kept = newJArray()
+      for cap in j["required_capabilities"]:
+        if cap["id"].getStr == "state.transition":
+          var optional = cap.copy()
+          optional["required"] = %false
+          j["optional_capabilities"].add(optional)
+        else: kept.add(cap)
+      j["required_capabilities"] = kept
       doAssert profileRejected(j)
     of "reviewer":
       j["limits"]["max_reflection_rounds"] = %0

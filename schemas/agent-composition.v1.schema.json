@@ -1,0 +1,235 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "NimFactory agent-composition v1.0",
+  "description": "Wire structure only. Runtime authority, semantic invariants and profile admission are separately validated by the Factory contract.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "profile_id",
+    "profile_version",
+    "instance_id",
+    "mandate_ref",
+    "budget_scope",
+    "execution_mode",
+    "lifecycle",
+    "result_schema",
+    "allowed_effects",
+    "limits",
+    "capabilities"
+  ],
+  "properties": {
+    "schema": {
+      "const": "nimfactory.agent-composition/1.0"
+    },
+    "profile_id": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^\\S(?:.*\\S)?$"
+    },
+    "profile_version": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^\\S(?:.*\\S)?$"
+    },
+    "instance_id": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^\\S(?:.*\\S)?$"
+    },
+    "mandate_ref": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^\\S(?:.*\\S)?$"
+    },
+    "budget_scope": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^\\S(?:.*\\S)?$"
+    },
+    "execution_mode": {
+      "enum": [
+        "direct",
+        "react",
+        "procedure",
+        "state_machine"
+      ]
+    },
+    "lifecycle": {
+      "enum": [
+        "fresh",
+        "checkpoint",
+        "durable_session"
+      ]
+    },
+    "result_schema": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^\\S(?:.*\\S)?$"
+    },
+    "allowed_effects": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "ceRead",
+          "ceWrite",
+          "ceExecute",
+          "ceNetwork",
+          "ceDangerous"
+        ]
+      }
+    },
+    "limits": {
+      "$ref": "#/$defs/limits"
+    },
+    "capabilities": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/capability"
+      }
+    }
+  },
+  "$defs": {
+    "capability": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "version",
+        "required"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "enum": [
+            "model.text",
+            "model.structured",
+            "model.vision",
+            "model.audio",
+            "file.search",
+            "file.read",
+            "file.edit",
+            "file.create",
+            "file.move",
+            "file.delete",
+            "workspace.inspect",
+            "machine.command",
+            "machine.process",
+            "machine.desktop.observe",
+            "machine.desktop.act",
+            "browser.read",
+            "browser.act",
+            "browser.download",
+            "browser.upload",
+            "network.fetch",
+            "research.search",
+            "research.evidence",
+            "document.read",
+            "document.extract",
+            "document.create",
+            "memory.project.read",
+            "memory.session.read",
+            "memory.session.checkpoint",
+            "memory.candidate.propose",
+            "memory.semantic.retrieve",
+            "skill.select",
+            "skill.compose",
+            "skill.activate",
+            "mcp.invoke",
+            "agent.delegate",
+            "agent.message",
+            "agent.collect",
+            "reflection.critique",
+            "reflection.compare",
+            "reflection.repair",
+            "reflection.plan",
+            "state.transition",
+            "state.checkpoint",
+            "state.resume",
+            "human.request",
+            "evidence.report",
+            "artifact.propose",
+            "git.inspect",
+            "git.propose"
+          ]
+        },
+        "version": {
+          "const": "1"
+        },
+        "required": {
+          "type": "boolean"
+        }
+      }
+    },
+    "limits": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "max_inferences",
+        "max_tool_calls",
+        "max_input_tokens",
+        "max_output_tokens",
+        "max_child_depth",
+        "max_children",
+        "max_messages",
+        "max_reflection_rounds",
+        "max_transitions",
+        "timeout_ms"
+      ],
+      "properties": {
+        "max_inferences": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100000
+        },
+        "max_tool_calls": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100000
+        },
+        "max_input_tokens": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100000000
+        },
+        "max_output_tokens": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100000000
+        },
+        "max_child_depth": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100000
+        },
+        "max_children": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100000
+        },
+        "max_messages": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100000
+        },
+        "max_reflection_rounds": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100000
+        },
+        "max_transitions": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100000
+        },
+        "timeout_ms": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        }
+      }
+    }
+  }
+}

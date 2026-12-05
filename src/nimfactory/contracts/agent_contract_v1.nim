@@ -93,7 +93,7 @@ proc parseLimits(node: JsonNode): AgentEnvelopeLimitsV1 =
   result.maxMessages = int(requireIntField(node, "max_messages", minVal = 0, maxVal = 100000))
   result.maxReflectionRounds = int(requireIntField(node, "max_reflection_rounds", minVal = 0, maxVal = 100000))
   result.maxTransitions = int(requireIntField(node, "max_transitions", minVal = 0, maxVal = 100000))
-  result.timeoutMs = requireIntField(node, "timeout_ms", minVal = 1)
+  result.timeoutMs = requireIntField(node, "timeout_ms", minVal = 1, maxVal = 9007199254740991'i64)
 
 proc limitsJson(l: AgentEnvelopeLimitsV1): JsonNode =
   %*{"max_inferences": l.maxInferences, "max_tool_calls": l.maxToolCalls,
@@ -111,8 +111,10 @@ proc parseCapabilities(node: JsonNode; field: string): seq[CapabilityRequest] =
     if not knownAgentCapability(id): invalid("unknown logical capability: " & id)
     for existing in result:
       if existing.id == id: invalid("duplicate capability: " & id)
+    let version = requireTrimmedId(item, "version")
+    if version != "1": invalid("unsupported capability version: " & id & "/" & version)
     result.add(CapabilityRequest(id: id,
-      version: requireTrimmedId(item, "version"), required: requireBoolField(item, "required")))
+      version: version, required: requireBoolField(item, "required")))
   result.sort(proc(a, b: CapabilityRequest): int = cmp(a.id, b.id))
 
 proc capabilityJson(caps: seq[CapabilityRequest]): JsonNode =
@@ -126,6 +128,10 @@ proc capabilityJson(caps: seq[CapabilityRequest]): JsonNode =
 proc hasCapability(caps: openArray[CapabilityRequest]; id: string): bool =
   for c in caps:
     if c.id == id: return true
+
+proc hasRequiredCapability(caps: openArray[CapabilityRequest]; id: string): bool =
+  for c in caps:
+    if c.id == id and c.required: return true
 
 proc checkEnvelope(mode, lifecycle: string; caps: seq[CapabilityRequest];
     effects: set[CapabilityEffect]; l: AgentEnvelopeLimitsV1) =
@@ -146,13 +152,13 @@ proc checkEnvelope(mode, lifecycle: string; caps: seq[CapabilityRequest];
     if c.id.startsWith("reflection."): reflective = true
   if reflective != (l.maxReflectionRounds > 0): invalid("reflection requires an explicit round ceiling")
   if mode in ["procedure", "state_machine"] and
-      (not hasCapability(caps, "state.transition") or l.maxTransitions == 0):
+      (not hasRequiredCapability(caps, "state.transition") or l.maxTransitions == 0):
     invalid("procedure/state_machine requires bounded transitions")
   if hasCapability(caps, "state.transition") != (l.maxTransitions > 0):
     invalid("transition capability and limit must agree")
-  if lifecycle == "durable_session" and not hasCapability(caps, "memory.session.checkpoint"):
+  if lifecycle == "durable_session" and not hasRequiredCapability(caps, "memory.session.checkpoint"):
     invalid("durable session requires checkpoint capability")
-  if lifecycle == "checkpoint" and not hasCapability(caps, "state.checkpoint"):
+  if lifecycle == "checkpoint" and not hasRequiredCapability(caps, "state.checkpoint"):
     invalid("checkpoint lifecycle requires state checkpoint capability")
   if mode == "direct":
     for c in caps:

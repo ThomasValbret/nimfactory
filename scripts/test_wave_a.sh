@@ -9,6 +9,7 @@ source "$ROOT/scripts/env_toolchains.sh"
 
 source "$ROOT/scripts/vendor_pins.sh"
 bash "$ROOT/scripts/test_vendor_pins.sh"
+python3 tests/f0/test_agent_contract_v1_wire.py
 PIN_SDK="${NIMAGENT_PIN:-$(read_vendor_pin NimAgentLibrary)}"
 
 if [ ! -d vendor/NimAgentLibrary/src ]; then
