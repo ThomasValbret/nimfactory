@@ -94,7 +94,7 @@ proc resolveAgentBinding*(registered: Table[string, Tool]; spec: AgentSpec;
   var selectedSkills = newJArray()
   for skill in result.skills:
     selectedSkills.add(%*{"id": skill.id, "version": skill.version,
-      "revision": sha256Hex(skill.content)})
+      "revision": skillDescriptor(skill).revision})
   result.receipt["selected_skills"] = selectedSkills
   result.receipt["agent_kind"] = %(if result.tools.len > 0: "tooled" else: "direct")
   result.receipt["assembled"] = %false
