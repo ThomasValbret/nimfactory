@@ -994,4 +994,56 @@ block nativeRecoveryDoesNotAutomaticallyRepeatUnknownSend:
   doAssert not retried.ok and retried.verdict == "reconciliation_required"
   doAssert broker.calls == 1
   doAssert loadProject(store, req.projectId).doc.acceptedTreeRef.len == 0
+  let resumed = projectResume(store, req)
+  doAssert resumed.report{"resume"}{"action"}.getStr == "reconcile_candidate"
+  let candidate = durable.doc.tooledCandidate{"candidate_root"}.getStr
+  doAssert candidate.len > 0 and dirExists(candidate)
+  writeFile(candidate / "alpha.txt", "modified after receipt")
+  let tampered = projectStep(store, req)
+  doAssert not tampered.ok and broker.calls == 1
+  doAssert tampered.report{"native_recovery"}{"code"}.getStr == "candidate_identity_conflict"
+  doAssert readFile(candidate / "alpha.txt") == "modified after receipt"
   echo "native_recovery_no_automatic_unknown_retry: ok"
+
+block nativeLateResponseCannotWriteAfterEpochLoss:
+  let root = createTempDir("nf-p2d-fence-", "")
+  defer: removeDir(root)
+  let cwd = root / "source"
+  createDir(cwd)
+  let store = newSqliteRunStore(root / "state.sqlite")
+  defer: closeProjectStore(store)
+  discard openDoc(store, "p-p2d-fence", cwd, "Create two files.",
+    @["alpha.txt", "beta.txt"], createFiles = true)
+  let key = stepActivationKey("p-p2d-fence", 1, "step-1")
+  var replacement: Lease
+  var candidate = ""
+  let broker = DualEditBroker(createMode: true, onFirst: proc() =
+    let live = loadProject(store, "p-p2d-fence")
+    candidate = live.doc.tooledCandidate{"candidate_root"}.getStr
+    let original = store.peekLease(key)
+    doAssert original.active
+    store.release(key, original.lease, aoUnknown)
+    let fresh = store.acquire(key, 30_000, "replacement-worker")
+    doAssert fresh.kind in {aqAcquired, aqRecovered}
+    replacement = fresh.lease
+    doAssert replacement.epoch > original.lease.epoch)
+  let builder = newNimagentAgentBuilder(broker = broker, workspaceRoot = cwd)
+  var req = defaultProjectRequest()
+  req.projectId = "p-p2d-fence"
+  req.cwd = cwd
+  req.route = "api"
+  req.coderMode = "tooled"
+  req.agentBuilder = builder
+  req.tooledAgentRun = defaultTooledAgentRunner()
+  req.worktree = root / "work"
+  let failed = projectStep(store, req)
+  doAssert not failed.ok and failed.verdict == "lease_conflict"
+  doAssert broker.calls == 1
+  doAssert candidate.len > 0 and dirExists(candidate)
+  doAssert not fileExists(candidate / "alpha.txt")
+  doAssert not fileExists(candidate / "beta.txt")
+  let stillLive = store.peekLease(key)
+  doAssert stillLive.active and stillLive.lease.epoch == replacement.epoch
+  doAssert loadProject(store, req.projectId).doc.acceptedTreeRef.len == 0
+  store.release(key, replacement, aoUnknown)
+  echo "native_late_response_fenced_by_epoch: ok"

@@ -1215,8 +1215,11 @@ proc finishStepRefuse*(
     for s in doc.steps.mitems:
       if s.id == stepId:
         s.result["native_recovery"] = nativeRecovery.copy()
-        if nativeRecovery{"provider_attempt_unknown"}.getBool:
+        if nativeRecovery{"action"}.getStr == "reconcile" or
+           (nativeRecovery{"action"}.getStr == "pause" and
+            doc.tooledCandidate{"candidate_root"}.getStr.len > 0):
           s.status = ssInterrupted
+        if nativeRecovery{"provider_attempt_unknown"}.getBool:
           s.result["provider_attempt"]["status"] = %"unknown"
   doc.blockedReason = messageText
   doc.lastVerdict = verdictText
@@ -5791,8 +5794,12 @@ proc projectResume*(store: RunStore; req: ProjectRequest): ProjectReport =
         pa["status"] = %"unknown"
         pa["note"] = %"lease expired or missing while step was running; outcome unknown"
         doc.steps[idxFound].result["provider_attempt"] = pa
-        doc.nextAction = if nativeRecoveryBlocksAutomaticRetry(doc.steps[idxFound]):
-            "reconcile_candidate" else: "retry_step"
+        doc.nextAction =
+          if nativeRecoveryBlocksAutomaticRetry(doc.steps[idxFound]) or
+             (doc.tooledCandidate{"step_id"}.getStr == stepId and
+              doc.tooledCandidate{"candidate_root"}.getStr.len > 0):
+            "reconcile_candidate"
+          else: "retry_step"
         interruptedId = stepId
         let resumeNode = %*{
           "rehydrated": true,
@@ -5802,9 +5809,12 @@ proc projectResume*(store: RunStore; req: ProjectRequest): ProjectReport =
           "interrupted_step": interruptedId,
           "step_state": "interrupted",
           "provider_attempt_unknown": interruptedUnknown,
-          "action": "retry_step",
+          "action": doc.nextAction,
           "action_note":
-            "Prior provider call outcome is unknown; do not assume success or silently rebill. Re-run `project step` explicitly to retry."
+            if doc.nextAction == "reconcile_candidate":
+              "Native candidate requires inspection; no automatic replay of uncertain effects."
+            else:
+              "Prior provider call outcome is unknown; do not assume success or silently rebill. Re-run `project step` explicitly to retry."
         }
         try:
           commitProjectDoc(store, doc, stepKey, recAcq.lease, doc.currentPlanVersion,
@@ -5875,6 +5885,7 @@ proc projectResume*(store: RunStore; req: ProjectRequest): ProjectReport =
             recHeld = false
           else:
             raise
+    let resumeAction = if doc.nextAction == "reconcile_candidate": "reconcile_candidate" else: "retry_step"
     result.doc = doc
     result.report = reportBase("resume", doc)
     result.report["sub"] = %"resume"
@@ -5886,15 +5897,17 @@ proc projectResume*(store: RunStore; req: ProjectRequest): ProjectReport =
       "interrupted_step": interruptedId,
       "step_state": "interrupted",
       "provider_attempt_unknown": interruptedUnknown,
-      "action": "retry_step",
+      "action": resumeAction,
       "action_note":
-        if interruptedUnknown:
+        if resumeAction == "reconcile_candidate":
+          "Inspect the preserved native candidate and uncertain effects before any explicit retry."
+        elif interruptedUnknown:
           "Prior provider call outcome is unknown; do not assume success or silently rebill. Re-run `project step` explicitly to retry."
         else:
           "Interrupted attempt recorded; re-run `project step` to retry."
     }
     result.verdict = "interrupted"
-    result.message = "resumed; interrupted step=" & interruptedId & "; action=retry_step"
+    result.message = "resumed; interrupted step=" & interruptedId & "; action=" & resumeAction
     if not committedResumeEvent:
       emitProjectEvent(store, doc.projectId, "project.resume", result.report["resume"])
     return
@@ -6326,15 +6339,16 @@ proc projectRun*(store: RunStore; req: ProjectRequest): ProjectReport =
                             "reconciliation_required"]
       let svRun = if forbidSeal:
           emptySupervisorVerdict(skDiagnostic, rtNone, "authority or reconciliation gate: no objective seal")
-        else: superviseBeforeFailure(
-          stepped.doc, failTree,
-        stepVerdict = stepped.verdict,
-        providerCode = stepped.provider.code,
-        providerMessage = stepped.provider.message,
-        providerStatus = stepped.provider.status,
-        recoveryExhausted = stepped.doc.recoveryExhausted,
-        truncated = isProviderOutputTruncated(stepped.provider),
-        runner = req.checkRunner, artifactStore = req.artifactStore)
+        else:
+          superviseBeforeFailure(
+            stepped.doc, failTree,
+            stepVerdict = stepped.verdict,
+            providerCode = stepped.provider.code,
+            providerMessage = stepped.provider.message,
+            providerStatus = stepped.provider.status,
+            recoveryExhausted = stepped.doc.recoveryExhausted,
+            truncated = isProviderOutputTruncated(stepped.provider),
+            runner = req.checkRunner, artifactStore = req.artifactStore)
       if svRun.kind == skObjectiveMet and stepped.verdict != "blocked":
         applySupervisorObjectiveMet(
           result, result.doc, store, reqMut, svRun.treeRef,

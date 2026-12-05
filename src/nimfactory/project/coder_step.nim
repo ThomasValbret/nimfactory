@@ -565,10 +565,10 @@ proc runTooledCoderStep*(
       result.message = "recorded candidate/base missing, changed or outside its workspace; preserved"
       result.effectStatus = "indeterminate"
       return
-    if recordedCandidateHash.len == 0 and
-       prior{"effect_status"}.getStr == "indeterminate":
+    if prior{"effect_status"}.getStr == "indeterminate" and
+       (recordedCandidateHash.len == 0 or prior{"agent_profile_resolved"}{"shell_criteria"}.len > 0):
       result.status = "candidate_reconciliation_required"
-      result.message = "interrupted candidate lacks a durable postimage; inspect before relaunch"
+      result.message = "interrupted candidate lacks a durable postimage or may have opaque command effects; reconcile before relaunch"
       result.effectStatus = "indeterminate"
       result.candidateRoot = reopenPath
       return
