@@ -654,7 +654,7 @@ proc runTooledCoderStep*(
   let memory = selectProjectKnowledge(doc,
     step.title & " " & step.taskGoal & " " & mandate{"goal"}.getStr & " " &
       scopeFiles.join(" ") & " " & step.criteria.join(" "),
-    doc.acceptedTreeHash, exclusions)
+    tree_id.treeFingerprint(source), exclusions)
   var skillRequests: seq[CapabilityRequest] = @[]
   # Optional defaults are tied to the actual task tools; required requests may
   # never grant their prerequisites. Host tool admission remains authoritative.

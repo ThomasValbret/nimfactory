@@ -4509,7 +4509,7 @@ proc projectStep*(store: RunStore; req: ProjectRequest): ProjectReport =
         var specPack = "AGENTS.md nested; prep evidence before coder"
         let memory = selectProjectKnowledge(doc,
           req.ambiguitySignals.join(" ") & " " & found.node.mandate.goal,
-          doc.acceptedTreeHash, found.node.mandate.exclusions)
+          treeFingerprint(sourceRoot), found.node.mandate.exclusions)
         let spec = req.specialistRun(SpecialistDiagnoseRequest(
           question: req.ambiguitySignals.join(" | "),
           contextPack: specPack,
@@ -5368,6 +5368,10 @@ proc projectStep*(store: RunStore; req: ProjectRequest): ProjectReport =
       doc.acceptedTreeHash = snap.hash
       doc.acceptedStepId = step.id
       doc.rememberAcceptedCandidate()
+      if tooledApplied:
+        var observedChecks = result.verify.checkResults
+        for check in observedChecks.mitems: check.treeRef = snapTreeId
+        discard learnVerifiedChecks(doc, snap.hash, observedChecks)
       let diffPath = writeArtifact(req.artifactDir, "accepted_diff_" & step.id & ".txt", readable)
       for i, s in doc.steps.mpairs:
         if s.id == step.id:

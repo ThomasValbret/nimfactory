@@ -1,6 +1,6 @@
 import std/[json, strutils]
 import nimfactory/project/[types, catalog_memory, agent_knowledge]
-import nimfactory/contracts/[agent_skills, agent_capabilities]
+import nimfactory/contracts/[agent_skills, agent_capabilities, checks, ids]
 
 var doc = ProjectDoc(projectId: "p")
 var cat = emptyCatalog("p")
@@ -37,3 +37,30 @@ doAssert skill.kind == ckSkill and skill.revision.len == 64
 let missing = resolveCapabilities([skill], [CapabilityRequest(id: skill.id, required: true)], CapabilityPolicy())
 doAssert not missing.ok
 echo "agent_knowledge: ok"
+
+block observedChecksOnly:
+  let hash = repeat("a", 64)
+  var project = ProjectDoc(projectId: "learn", acceptedTreeHash: hash)
+  let tid = treeId("tree-sha256-" & hash)
+  let passed = CheckResult(checkId: checkId("file_exists:parser.py"),
+    status: csExecuted, outcome: coPass, treeRef: tid, observation: artifactRef("obs-1"))
+  var failed = passed
+  failed.checkId = checkId("file_exists:missing.py")
+  failed.outcome = coFail
+  var deferred = passed
+  deferred.checkId = checkId("file_exists:deferred.py")
+  deferred.status = csDeferred
+  var stale = passed
+  stale.checkId = checkId("file_exists:stale.py")
+  stale.treeRef = treeId("tree-sha256-other")
+  var shell = passed
+  shell.checkId = checkId("shell:echo secret")
+  doAssert learnVerifiedChecks(project, hash, [passed, failed, deferred, stale, shell]) == 1
+  doAssert learnVerifiedChecks(project, hash, [passed]) == 0
+  let saved = loadCatalogFromDoc(project)
+  doAssert saved.facts.len == 1
+  let admitted = selectProjectKnowledge(project, "parser.py", hash)
+  doAssert admitted.fragments.len == 1
+  doAssert "obs-1" in admitted.fragments[0].content
+  doAssert selectProjectKnowledge(project, "parser.py", repeat("b", 64)).fragments.len == 0
+  echo "learn_verified_checks: ok"

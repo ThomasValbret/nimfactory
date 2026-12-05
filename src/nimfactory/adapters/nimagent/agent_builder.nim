@@ -550,7 +550,9 @@ proc runWithSeedText(
     return dec.approved and provider.guardAgentEffect("after_confirmation").len == 0
 
   let ceiling = if spec.context.maxInputTokens > 0: spec.context.maxInputTokens else: 8192
-  let reserve = max(512, spec.context.outputReserveTokens)
+  let outputCap = if spec.limits.maxTokens > 0: spec.limits.maxTokens
+                  else: spec.binding.maxTokens
+  let reserve = max(512, max(spec.context.outputReserveTokens, outputCap))
   let contributors = knowledgeContributors(spec.knowledgeFragments, resolved.skills,
     resolved.resolution, ceiling, reserve)
   if contributors.len > 0:

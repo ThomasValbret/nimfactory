@@ -1,6 +1,7 @@
 ## Admission projection from the existing project catalog, not a second store.
 import std/[algorithm, json, strutils, tables, sequtils]
-import ../contracts/[catalog_memory, context, ids, canonical]
+import ../contracts/[context, ids, canonical, checks]
+import ./catalog_memory
 import ./types
 
 type KnowledgeSelection* = object
@@ -95,3 +96,44 @@ proc selectProjectKnowledge*(doc: ProjectDoc; query, baseHash: string;
       result.receipt["selected"].add(%*{"id": row.id, "proof": row.proof,
         "revision": revision, "source_uri": uri, "estimated_tokens": estimate})
   result.receipt["estimated_tokens"] = %used
+
+proc learnVerifiedChecks*(doc: var ProjectDoc; acceptedHash: string;
+    results: openArray[CheckResult]): int =
+  ## Only host-observed, executed PASS results on the accepted tree can enter
+  ## this namespace. Never ingest raw agent outputs, tool logs or diagnostics.
+  if acceptedHash.len != 64 or doc.acceptedTreeHash != acceptedHash: return
+  var cat: CatalogMemory
+  try:
+    cat = loadCatalogFromDoc(doc)
+    if cat.projectId != doc.projectId: return
+    if doc.catalogMemory != nil and
+       (cat.fingerprint.len == 0 or cat.fingerprint != catalogMemoryFingerprint(cat)):
+      return
+    validateCatalogMemory(cat)
+  except CatchableError:
+    return
+  let proof = "tree:" & acceptedHash
+  let expectedTree = "tree-sha256-" & acceptedHash
+  for check in results:
+    if result >= 16: break
+    if check.status != csExecuted or check.outcome != coPass or
+       ($check.observation).strip.len == 0 or $check.treeRef != expectedTree:
+      continue
+    let checkName = $check.checkId
+    # Avoid recording output literals or shell argv as memory. Only structural
+    # file checks with a bounded path can be learned automatically.
+    if not (checkName.startsWith("file_exists:") or checkName.startsWith("file_created:")) or
+       checkName.len > 200 or '\n' in checkName or '\r' in checkName:
+      continue
+    let key = "verified-check:" & checkName
+    let value = "Executed PASS; observation=" & $check.observation
+    if value.len > 300: continue
+    var duplicate = false
+    for fact in cat.facts.mitems:
+      if fact.active and fact.scope == "project" and fact.key == key:
+        if fact.proof == proof and fact.value == value: duplicate = true
+        elif fact.proof != proof: fact.active = false
+    if duplicate: continue
+    discard recordFact(cat, "project", key, value, proof)
+    inc result
+  if result > 0: storeCatalog(doc, cat)

@@ -9,7 +9,7 @@ import nimfactory/adapters/nimagent/[agent_builder, tooled_coder_runner, work_to
 import nimfactory/adapters/checks
 import nimfactory/artifacts/store
 import nimfactory/budget/[file_ledger, budget]
-import nimfactory/project/[pipeline, types, store, coder_step, tree_id]
+import nimfactory/project/[pipeline, types, store, coder_step, tree_id, catalog_memory]
 import nimfactory/runtime/journal/run_store
 
 type
@@ -684,6 +684,11 @@ block b3CandidateDurableAcrossReconcile:
   planned.steps[0].result = %*{"compile_diagnosis":"briefing witness previous failure"}
   planned.steps.insert(ProjectStep(id: "prep-witness", title: "prep", status: ssDone,
     result: %*{"typed_kind":"prep","base_fingerprint":"briefing-witness-base"}), 0)
+  var memory = emptyCatalog(planned.projectId)
+  discard recordFact(memory, "project", "token module", "MEMORY_TOKEN_WITNESS_P2E", "verified-receipt")
+  discard recordFact(memory, "project", "token conflict", "CONFLICT_A_P2E", "r-a")
+  discard recordFact(memory, "project", "token conflict", "CONFLICT_B_P2E", "r-b")
+  storeCatalog(planned, memory)
   saveProject(store, planned)
   var sawBoundBeforeSend = false
   let broker = DualEditBroker(onFirst: proc() =
@@ -720,11 +725,15 @@ block b3CandidateDurableAcrossReconcile:
   doAssert "prep-witness" in broker.firstPrompt and "briefing-witness-base" in broker.firstPrompt
   doAssert "briefing witness previous failure" in broker.firstPrompt
   doAssert "Shell agent désactivé" in broker.firstPrompt
+  doAssert "REVISION_EDIT_V1" in broker.firstPrompt
+  doAssert "MEMORY_TOKEN_WITNESS_P2E" in broker.firstPrompt
+  doAssert "CONFLICT_A_P2E" notin broker.firstPrompt and "CONFLICT_B_P2E" notin broker.firstPrompt
   let candRoot = report.report{"candidate_root"}.getStr
   doAssert candRoot.len > 0
   let loaded = loadProject(store, "p-resume")
   doAssert loaded.ok
   doAssert not loaded.doc.tooledCandidate.isNil
+  doAssert "factory-skill/revision-edit/v1" in $loaded.doc.tooledCandidate{"sdk_context_manifest"}
   doAssert loaded.doc.tooledCandidate{"candidate_root"}.getStr == candRoot or
            loaded.doc.tooledCandidate{"effect_status"}.getStr.len > 0
   let effect = report.report{"effect_status"}.getStr
