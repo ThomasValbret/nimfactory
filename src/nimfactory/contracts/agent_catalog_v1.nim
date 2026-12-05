@@ -40,10 +40,11 @@ proc parseAgentCatalogV1*(raw: string): AgentCatalogV1 =
     requireObject(item, "entry")
     rejectUnknownKeys(item, ["profile", "state", "route", "blockers"], "entry")
     requireField(item, "profile", {JObject})
+    requireStringField(item, "route")
     var entry = AgentCatalogEntryV1(
       profile: parseAgentProfileV1($item["profile"]),
       state: requireTrimmedId(item, "state"),
-      route: requireStringField(item, "route"),
+      route: item["route"].getStr,
       blockers: requireStringSeqField(item, "blockers"))
     case entry.state
     of "route_candidate":
