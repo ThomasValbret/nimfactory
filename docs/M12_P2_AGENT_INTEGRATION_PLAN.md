@@ -21,3 +21,8 @@ Principe : souple sur la stratégie, stricte sur les invariants. Ne jamais confo
 - Permission indispensable refusée ou preuve impossible => suspension explicable, action humaine ciblée; ne pas bloquer les branches indépendantes sûres.
 
 Tous les lots réutilisent l'autorité unique BudgetLedger, BrokerPort, RunStore et dispatch SDK. Pas de nouvelle couche de fournisseurs ou de boucle ReAct maison. Tests positifs/négatifs et reçus par PR, pas de fusion avant CI verte.
+
+
+### P2.1f — contrat consommateur et profils homologués
+
+Décision du 5 décembre : avant P2.2, stabiliser le contrat des capacités et des enveloppes de profils, y compris les extensions futures de délégation, interaction, réflexion, machines/navigateurs, skills et états. Voir `docs/decisions/2026-12-05-agent-contract-v1.md`. P2.1f.1 introduit le contrat pur et ses fixtures ; P2.1f.2–6 doivent encore centraliser, raccorder, homologuer, verrouiller et éprouver les migrations. Aucun changement de pin ni nouvelle dépendance SDK dans le lot 1.
