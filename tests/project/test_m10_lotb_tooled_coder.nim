@@ -860,3 +860,45 @@ block workflowAndAgentCeilingsIndependent:
   doAssert effectiveAgentIterations(req) == 16
 
 echo "M10_LOTB_TOOLED_CODER_OK"
+
+
+block suspendedCandidateRequiresIndependentChecks:
+  let root = createTempDir("nf-p21-suspended-", "")
+  defer: removeDir(root)
+  let cwd = root / "src"
+  createDir(cwd)
+  let store = newSqliteRunStore(root / "store.sqlite")
+  defer: closeProjectStore(store)
+  discard openDoc(store, "p-limit", cwd, "Create two files.", @["alpha.txt","beta.txt"], createFiles = true)
+  let broker = DualEditBroker(createMode: true)
+  let ledger = openLedger("p21limit","p-limit")
+  defer: closeFileBudgetLedger(ledger)
+  var req = defaultProjectRequest()
+  req.projectId = "p-limit"
+  req.cwd = cwd
+  req.route = "api"
+  req.coderMode = "tooled"
+  req.agentBuilder = newNimagentAgentBuilder(broker = broker)
+  req.tooledAgentRun = defaultTooledAgentRunner()
+  req.budgetLedger = ledger
+  req.worktree = root / "work"
+  req.maxAgentIterations = 2
+  let report = projectStep(store,req)
+  doAssert broker.calls == 2, "no automatic additional model call"
+  doAssert report.report{"agent_stop_reason"}.getStr == "max_steps_reached", $report.report
+  doAssert report.report{"verify_suspended_candidate"}.getBool, $report.report
+  doAssert report.verify.ok, "the engine must execute the declared independent checks"
+  doAssert report.doc.acceptedTreeHash.len > 0
+  doAssert report.doc.tooledCandidate{"agent_status"}.getStr == "rsSuspended"
+  doAssert report.doc.usageByRole["implementer"].calls == 2
+  doAssert report.doc.usageByRole["implementer"].costMicroUsd == 10
+  doAssert not fileExists(cwd / "alpha.txt")
+  var ar = AgentResult(status: "rsSuspended", stopReason: "max_steps_reached", costKnown: true)
+  doAssert not canVerifySuspendedCandidate(ar, @["alpha.txt"], @["secret.txt"], @["file_exists:alpha.txt"])
+  doAssert not canVerifySuspendedCandidate(ar, @["alpha.txt"], @[], @[])
+  ar.costKnown = false
+  doAssert not canVerifySuspendedCandidate(ar, @["alpha.txt"], @[], @["file_exists:alpha.txt"])
+  ar.costKnown = true
+  ar.stopReason = "provider_unknown"
+  doAssert not canVerifySuspendedCandidate(ar, @["alpha.txt"], @[], @["file_exists:alpha.txt"])
+  echo "suspended_candidate_requires_independent_checks: ok"

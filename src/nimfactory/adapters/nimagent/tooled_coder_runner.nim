@@ -18,7 +18,11 @@ proc bindAndRunTooledAgent*(
     systemOverride: string;
     resumeKind: string
 ): AgentResult =
-  let builder = NimagentAgentBuilder(agentBuilder)
+  let parent = NimagentAgentBuilder(agentBuilder)
+  # Candidate-scoped tool registry: no stale workspace closures or cached
+  # authorizations from another task. Broker and ledger remain shared.
+  let builder = newNimagentAgentBuilder(broker = parent.broker,
+    workspaceRoot = candidateRoot, defaultMaxMicroUsdPerSend = parent.defaultMaxMicroUsdPerSend)
   let approved = criteriaToApprovedCommands(shellCriteria, ".")
   registerCandidateWorkTools(
     builder, candidateRoot, scopeFiles, needsCreate, approved)

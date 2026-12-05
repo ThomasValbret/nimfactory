@@ -1,0 +1,23 @@
+# M12 P2 — Architecture de robustesse et intégration SDK
+
+Principe : souple sur la stratégie, stricte sur les invariants. Ne jamais confondre objectif vérifié, réponse modèle, effet confirmé, coût inconnu et capacité non disponible. Une erreur locale n'est pas forcément l'échec de la mission.
+
+## Lots ordonnés
+
+1. P2.1a (ce lot) : fidélité SDK, comptabilité et registre candidat, vérification après arrêt récupérable.
+2. P2.1b : qualification du repin SDK 0.5.1 à SHA exact; inventaire des exports et migration adaptateurs, test intégral offline, aucun fallback silencieux vers ancien SDK. Tester outillage, messages, hooks, journal, mémoire, provider, supervision Linux; features facultatives, port métier stable.
+3. P2.1c : registre de capacités déclaratives Factory (types d'agent, tools, skills, fournisseurs, modalités, prérequis, scopes, budgets, risques); résolution déterministe de profils, capacités facultatives dégradables vs indispensables bloquantes, provenance des versions, interdiction de permissions auto-élargies; construction dynamique via AgentBuilderPort et SDK, aucun registre parallèle d'outils exécutables.
+4. P2.1d : supervision de mission et récupération. Catégories : interruption connue -> reprendre candidat avec hash/checkpoint; plafond -> vérifier progrès, sinon réparation bornée ou décomposition; indisponibilité avant send -> autre binding autorisé ou pause; 429 -> backoff borné et nouvelle réservation seulement si autorisé; réponse perdue -> coût inconnu conservé, réconciliation des effets avant relance; échec d'outil -> diagnostic puis alternative autorisée; refus sécurité -> aucun contournement; erreur test -> réparation isolée, pas de modification oracle; absence de progrès -> changement de stratégie, pas de boucle infinie. Gardes bail/epoch avant chaque effet, preuve de reprise, annulation et contrôle humain.
+5. P2.1e : contexte et mémoire SDK, sélection par mandat, fragments référencés, mémoire projet séparée de la mémoire agent/session, admissibilité de souvenirs avec provenance et non-duplication, compaction et budgets mesurés. Reprise avec historique réel si compatible; sinon reprise sémantique explicite, jamais fausse continuité. Skills/MCP et récupération documentaire selon besoin, sans donner tous les outils à tous les agents.
+6. P2.2 : orchestration adaptative, sous-plans et agents spécialistes RO, delegation bornée, workers isolés par worktree, branches/merge avec conflits et validation commune. DAG indépendant des rôles et modèles; exécution indépendante si les dépendances le permettent; décisions de replanification et budgets par sous-mission; escalade graduée vers humain lorsque aucune stratégie sûre ne reste. Studio affiche états, coûts, checkpoints, raisons et options réellement disponibles. Qualification missions inédites multifichiers/multilangages, pannes injectées et redémarrage; réel fournisseur uniquement sous enveloppe explicite.
+
+## Matrice de sortie minimale
+
+- Succès agent + checks rouges => réparation/replanification, jamais done.
+- Agent suspendu + checks verts => continuer selon preuve et contrat.
+- Agent suspendu + checks rouges => conserver candidat, diagnostic, budget restant puis stratégie différente.
+- Coût/effet incertain => journal distinct, aucune remise à zéro, pas de répétition automatique d'effet externe.
+- Dépendance ou capacité facultative indisponible => dégradation explicite si contrat final maintenu.
+- Permission indispensable refusée ou preuve impossible => suspension explicable, action humaine ciblée; ne pas bloquer les branches indépendantes sûres.
+
+Tous les lots réutilisent l'autorité unique BudgetLedger, BrokerPort, RunStore et dispatch SDK. Pas de nouvelle couche de fournisseurs ou de boucle ReAct maison. Tests positifs/négatifs et reçus par PR, pas de fusion avant CI verte.

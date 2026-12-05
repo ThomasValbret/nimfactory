@@ -283,6 +283,7 @@ proc buildGenericReceipt*(
                 "max_agent_iterations", "tooled_candidate", "candidate_history",
                 "tool_invocations", "broker_sends", "accounting_kind", "cost_known",
                 "cost_microusd", "effect_status", "session_continuity",
+                "agent_status", "agent_stop_reason", "verify_suspended_candidate",
                 "files_current_hash", "proof_matches_files", "proof_freshness",
                 "proof_freshness_motif", "verify_recheck",
                 "source_tree", "readable_diff", "verify", "apply", "mandate_path",

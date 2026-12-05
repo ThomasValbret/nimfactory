@@ -166,6 +166,43 @@ proc applyUsageToRollup(u: var UsageRollup; p: ProviderCallResult) =
     elif u.calls == 1:
       u.accountingKind = if p.accountingKind.len > 0: p.accountingKind else: "reported"
 
+proc applyAgentUsage(u: var UsageRollup; agent: AgentResult; p: ProviderCallResult) =
+  if agent.brokerSends <= 0: return
+  u.calls += agent.brokerSends
+  u.promptTokens += agent.promptTokens
+  u.completionTokens += agent.completionTokens
+  if p.model.len > 0: u.model = p.model
+  if p.providerKind.len > 0:
+    if u.provider.len == 0: u.provider = p.providerKind
+    elif u.provider != p.providerKind: u.provider = "mixed"
+  if not agent.costKnown or agent.accountingKind notin ["reported","estimated"]:
+    u.costKnown = false
+    u.accountingKind = "unknown"
+    return
+  var amount: int64
+  try: amount = parseBiggestInt(agent.costMicroUsd)
+  except ValueError:
+    u.costKnown = false
+    u.accountingKind = "unknown"
+    return
+  if amount < 0 or amount > high(int64) - u.costMicroUsd:
+    u.costKnown = false
+    u.accountingKind = "unknown"
+    return
+  u.costMicroUsd += amount
+  u.estimatedUsd = float(u.costMicroUsd) / 1_000_000.0
+  if u.accountingKind != "unknown" and agent.accountingKind == "estimated":
+    u.accountingKind = "estimated"
+
+proc recordAgentUsage(doc: var ProjectDoc; role, taskId: string; agent: AgentResult;
+                      p: ProviderCallResult) =
+  if agent.brokerSends <= 0: return
+  ensureUsage(doc, role)
+  applyAgentUsage(doc.usageByRole[role], agent, p)
+  if taskId.len > 0:
+    ensureTaskUsage(doc, taskId, role)
+    applyAgentUsage(doc.usageByTask[taskId][role], agent, p)
+
 proc recordUsage(doc: var ProjectDoc; role: string; p: ProviderCallResult;
                  taskId = "") =
   ## Accumulate usage by role and, when taskId is set, by task→role.
@@ -4625,7 +4662,10 @@ proc projectStep*(store: RunStore; req: ProjectRequest): ProjectReport =
       rawText = result.provider.rawText
 
     if not historicalFirst:
-      recordUsage(doc, "implementer", result.provider, taskId = step.id)
+      if tooledApplied:
+        recordAgentUsage(doc, "implementer", step.id, tooledOutcome.agent, result.provider)
+      else:
+        recordUsage(doc, "implementer", result.provider, taskId = step.id)
 
     if providerFailed:
       let trunc = isProviderOutputTruncated(result.provider) and
@@ -4778,6 +4818,8 @@ proc projectStep*(store: RunStore; req: ProjectRequest): ProjectReport =
           result.report["base_commit"] = %tooledOutcome.baseCommit
           result.report["candidate_root"] = %tooledOutcome.candidateRoot
           result.report["effect_status"] = %tooledOutcome.effectStatus
+          result.report["agent_stop_reason"] = %tooledOutcome.agent.stopReason
+          result.report["agent_status"] = %tooledOutcome.agent.status
           result.report["accounting_kind"] = %tooledOutcome.agent.accountingKind
           if tooledOutcome.scopeViolations.len > 0:
             result.report["scope_violations"] = %tooledOutcome.scopeViolations
@@ -5403,6 +5445,9 @@ proc projectStep*(store: RunStore; req: ProjectRequest): ProjectReport =
       result.report["base_commit"] = %tooledOutcome.baseCommit
       result.report["candidate_root"] = %tooledOutcome.candidateRoot
       result.report["effect_status"] = %tooledOutcome.effectStatus
+      result.report["agent_stop_reason"] = %tooledOutcome.agent.stopReason
+      result.report["agent_status"] = %tooledOutcome.agent.status
+      result.report["verify_suspended_candidate"] = %(tooledOutcome.status == "suspended_candidate_to_verify")
       result.report["accounting_kind"] = %tooledOutcome.agent.accountingKind
       result.report["cost_known"] = %tooledOutcome.agent.costKnown
       result.report["cost_microusd"] = %tooledOutcome.agent.costMicroUsd
