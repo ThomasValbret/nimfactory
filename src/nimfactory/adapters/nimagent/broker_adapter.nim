@@ -316,11 +316,12 @@ proc runWithProvider(
         result.costNote = "unknown (cancelled before send)"
         return
       try:
-        let agent = newAgent(
-          provider = provider,
-          config = cfg,
-          systemPrompt = req.systemPrompt
-        )
+        var directCfg = cfg
+        if req.systemPrompt.len > 0:
+          directCfg.systemPrompt = req.systemPrompt
+        let agent = nimagent.buildAgent("nf-broker",
+          AgentOptions(provider: provider, config: directCfg,
+            security: true, executionMode: emDirect))
         reply = agent.runSync(req.userPrompt)
         let rateLimited =
           (not (reply.status == rsCompleted and reply.text.len > 0)) and

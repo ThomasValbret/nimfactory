@@ -7,7 +7,8 @@ cd "$ROOT"
 # shellcheck source=env_toolchains.sh
 source "$ROOT/scripts/env_toolchains.sh"
 
-PIN_SDK="${NIMAGENT_PIN:-2c8972af2daab88616e9e2a824a171e227248229}"
+source "$ROOT/scripts/vendor_pins.sh"
+PIN_SDK="${NIMAGENT_PIN:-$(read_vendor_pin NimAgentLibrary)}"
 SDK_SHA="$(git -C vendor/NimAgentLibrary rev-parse HEAD)"
 if [ "$SDK_SHA" != "$PIN_SDK" ]; then
   echo "SDK SHA mismatch: got ${SDK_SHA} expected ${PIN_SDK}" >&2

@@ -19,7 +19,7 @@ Contrainte transverse : économie de tokens préparée et mesurée, jamais allé
 
 | Dépendance | Tag | SHA |
 | :--- | :--- | :--- |
-| [NimAgentLibrary](https://github.com/ThomasValbret/NimAgentLibrary) | `v0.3.0` | `2c8972af2daab88616e9e2a824a171e227248229` |
+| [NimAgentLibrary](https://github.com/ThomasValbret/NimAgentLibrary) | `0.5.1` | `7c8ce9233034fec7aa9743d30cd2a341a764c23a` |
 | [nimgraph](https://github.com/ThomasValbret/nimgraph) | `v0.2.2` | `ea802b771f04369fd9227ddc15984e25f15f5a81` |
 
 Installer les pins locaux :
