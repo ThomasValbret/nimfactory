@@ -888,6 +888,8 @@ block suspendedCandidateRequiresIndependentChecks:
   doAssert report.report{"agent_stop_reason"}.getStr == "max_steps_reached", $report.report
   doAssert report.report{"verify_suspended_candidate"}.getBool, $report.report
   doAssert report.verify.ok, "the engine must execute the declared independent checks"
+  doAssert report.verify.checkResults.anyIt($it.checkId == "file_created:alpha.txt" and it.outcome == coPass)
+  doAssert report.verify.checkResults.anyIt($it.checkId == "file_created:beta.txt" and it.outcome == coPass)
   doAssert report.doc.acceptedTreeHash.len > 0
   doAssert report.doc.tooledCandidate{"agent_status"}.getStr == "rsSuspended"
   doAssert report.doc.usageByRole["implementer"].calls == 2
@@ -930,6 +932,7 @@ block suspendedCandidateWithMissingObligation:
   doAssert report.report{"agent_stop_reason"}.getStr == "max_steps_reached"
   doAssert report.report{"verify_suspended_candidate"}.getBool
   doAssert not report.verify.ok and not report.ok, "missing obligation must fail independent checks"
+  doAssert report.verify.checkResults.anyIt($it.checkId == "file_created:beta.txt" and it.outcome == coFail)
   doAssert report.doc.acceptedTreeRef.len == 0
   let candidate = report.doc.tooledCandidate{"candidate_root"}.getStr
   doAssert candidate.len > 0 and fileExists(candidate / "alpha.txt")

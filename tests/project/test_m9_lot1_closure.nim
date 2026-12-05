@@ -269,3 +269,29 @@ block countersCliHttpReplayConsistent:
   echo "counters_cli_http_replay_consistent: ok"
 
 echo "test_m9_lot1_closure: ok"
+
+
+block namedFileChecksAreIndependent:
+  let tree = tmpPath("named_file_checks")
+  createDir(tree / "other")
+  defer: removeDir(tree)
+  writeFile(tree / "alpha.txt", "a")
+  writeFile(tree / "other" / "beta.txt", "wrong location")
+  let criteria = @["file_created:alpha.txt", "file_created:beta.txt"]
+  let step = ProjectStep(id: "s", title: "create files", criteria: criteria)
+  let coerced = coerceExecutableCriteria(criteria, step, 1, 1, tree, "two files", @[])
+  doAssert coerced == criteria, $coerced
+  let failed = verifyGenericProgram(tree, tree, coerced)
+  doAssert not failed.ok
+  doAssert failed.checkResults.anyIt($it.checkId == "file_created:alpha.txt" and it.outcome == coPass)
+  doAssert failed.checkResults.anyIt($it.checkId == "file_created:beta.txt" and it.outcome == coFail)
+  writeFile(tree / "beta.txt", "b")
+  let passed = verifyGenericProgram(tree, tree, coerced)
+  doAssert passed.ok, passed.message
+  doAssert proofCoversCriteria(verifyToJson(passed), criteria)
+  doAssert not proofCoversCriteria(verifyToJson(passed), @["file_created:gamma.txt"])
+  let legacy = %*{"ok":true,"controls":[{"name":"file_created:beta.txt","ok":true,
+    "status":"passed","expected_path":"alpha.txt","observed_path":"alpha.txt"}],
+    "check_results":[{"check_id":"file_created:beta.txt","status":"executed","outcome":"pass"}]}
+  doAssert not proofCoversCriteria(legacy, @["file_created:beta.txt"])
+  echo "named_file_checks_are_independent: ok"

@@ -638,7 +638,8 @@ proc coerceExecutableCriteria*(raw: seq[string]; st: ProjectStep;
         if c == "file_exists" or c == "file_created":
           continue
         if c.startsWith("file_exists:") or c.startsWith("file_created:"):
-          if sawBound: continue
+          # Each named file is an independent obligation; only bare
+          # presence checks are subsumed by explicit targets.
           next.add(c)
           sawBound = true
         else:
