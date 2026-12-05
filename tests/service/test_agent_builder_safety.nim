@@ -6,7 +6,7 @@
 
 import std/[json, os, strutils]
 import nimagent
-import nimfactory/contracts/[ids, context, ports]
+import nimfactory/contracts/[ids, context, ports, agent_capabilities]
 import nimfactory/budget/file_ledger
 import nimfactory/adapters/nimagent
 
@@ -340,3 +340,52 @@ block explicitSdkAssemblyRespectsMandate:
   let directSchema = broker.requests[1].toolsSchema
   doAssert directSchema == nil or "write_note" notin $directSchema
   echo "explicit_sdk_assembly_respects_mandate: ok"
+
+block dynamicCapabilitiesBeforeSend:
+  var effects = 0
+  let reply = BrokerResponse(ok: true, available: true, rawText: "done",
+    finishReason: "stop", costKnown: true, costMicroUsd: "2",
+    accountingKind: "reported", usageReported: true)
+  let broker = ScriptedBroker(replies: @[reply])
+  let builder = newNimagentAgentBuilder(broker = broker)
+  builder.registerTool(buildWriteNoteTool(addr effects))
+  var optional = makeSpec("default")
+  optional.tools = @[]
+  optional.optionalTools = @[toolRef("missing_optional")]
+  optional.capabilityRequests = @[CapabilityRequest(id: "skill:missing", required: false)]
+  let degraded = builder.buildAgent(optional, HostServices()).run(seedFromPrompt("text only"))
+  doAssert degraded.ok, degraded.error
+  doAssert degraded.capabilityReceipt{"degraded"}.getBool
+  doAssert degraded.capabilityReceipt{"assembled"}.getBool
+  doAssert degraded.capabilityReceipt{"selected_tools"}.len == 0
+  doAssert degraded.capabilityReceipt{"fingerprint"}.getStr.len == 64
+  doAssert broker.calls == 1 and effects == 0
+
+  var forbidden = makeSpec("default")
+  forbidden.capabilityPolicy = CapabilityPolicy(restricted: true, allowedEffects: {ceRead})
+  let denied = builder.buildAgent(forbidden, HostServices()).run(seedFromPrompt("write"))
+  doAssert not denied.ok and denied.stopReason == "capability_denied"
+  doAssert not denied.capabilityReceipt{"assembled"}.getBool
+  doAssert broker.calls == 1 and effects == 0
+
+  var opaque = buildWriteNoteTool(addr effects)
+  opaque.name = "opaque"
+  opaque.permissionsInferred = true
+  builder.registerTool(opaque)
+  forbidden = makeSpec("default")
+  forbidden.tools = @[toolRef("opaque")]
+  let invalid = builder.buildAgent(forbidden, HostServices()).run(seedFromPrompt("opaque"))
+  doAssert not invalid.ok and "explicit_permissions_required" in invalid.error
+  doAssert broker.calls == 1 and effects == 0
+
+  var smuggle = makeSpec("default")
+  smuggle.tools = @[]
+  smuggle.capabilityRequests = @[CapabilityRequest(id: "tool:write_note", required: true)]
+  let refused = builder.buildAgent(smuggle, HostServices()).run(seedFromPrompt("smuggle"))
+  doAssert not refused.ok and broker.calls == 1 and effects == 0
+
+  var requiredSkill = optional
+  requiredSkill.capabilityRequests = @[CapabilityRequest(id: "skill:missing", required: true)]
+  let missingSkill = builder.buildAgent(requiredSkill, HostServices()).run(seedFromPrompt("required skill"))
+  doAssert not missingSkill.ok and broker.calls == 1 and effects == 0
+  echo "dynamic_capabilities_before_send: ok"

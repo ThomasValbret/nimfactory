@@ -33,6 +33,7 @@ mkdir -p "$CACHE_ROOT" build/logs
 
 TESTS=(
   tests/f0/test_contracts.nim
+  tests/f0/test_agent_capabilities.nim
   tests/f0/test_message_roundtrip.nim
   tests/f0/test_message_codec_fidelity.nim
   tests/f0/test_fixture_consumers.nim
