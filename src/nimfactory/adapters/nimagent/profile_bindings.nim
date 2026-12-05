@@ -91,11 +91,13 @@ proc admitNativeProfileV1*(spec: AgentSpec; actual: CapabilityResolution): Nativ
   if not spec.capabilityPolicy.restricted:
     refuse("unrestricted_profile_policy")
   if not actual.ok: refuse("native_resolution_failed")
-  let maxOut = if spec.limits.maxTokens > 0: spec.limits.maxTokens else: spec.binding.maxTokens
+  let maxOut =
+    if spec.limits.maxTokens > 0 and spec.binding.maxTokens > 0:
+      min(spec.limits.maxTokens, spec.binding.maxTokens)
+    elif spec.limits.maxTokens > 0: spec.limits.maxTokens
+    else: spec.binding.maxTokens
   if maxOut <= 0 or spec.limits.maxSteps <= 0 or spec.limits.timeoutMs <= 0:
     refuse("explicit_limits_required")
-  if spec.binding.maxTokens > 0 and spec.binding.maxTokens < maxOut:
-    refuse("binding_output_limit_mismatch")
   let reserve = max(512, max(spec.context.outputReserveTokens, maxOut))
   let inputLimit = if spec.context.maxInputTokens > 0: spec.context.maxInputTokens - reserve else: p.limits.maxInputTokens
   var composition = AgentCompositionV1(profileId: p.id, profileVersion: p.version,

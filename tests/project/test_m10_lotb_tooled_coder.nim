@@ -4,7 +4,7 @@
 
 import std/[os, osproc, json, strutils, sequtils, tables, tempfiles, times]
 import nimagent
-import nimfactory/contracts/[ports, ids, context, checks, errors]
+import nimfactory/contracts/[ports, ids, context, checks, errors, agent_capabilities]
 import nimfactory/adapters/nimagent/[agent_builder, tooled_coder_runner, work_tool_catalog]
 import nimfactory/adapters/checks
 import nimfactory/artifacts/store
@@ -1088,6 +1088,18 @@ block profileAdmissionRefusesWrongNativeComposition:
   spec.profileVersion = "latest"
   let unknown = builder.buildAgent(spec, HostServices()).run(seedFromPrompt("no latest fallback"))
   doAssert not unknown.ok and broker.calls == 0
+  spec.profileVersion = "1.1.0"
+  spec.tools = @[toolRef("workRead"), toolRef("workEdit")]
+  let missing = builder.buildAgent(spec, HostServices()).run(seedFromPrompt("missing search"))
+  doAssert not missing.ok and "required_capability_missing" in missing.error
+  doAssert broker.calls == 0
+  spec.tools = @[toolRef("workSearch"), toolRef("workRead"), toolRef("workEdit")]
+  spec.profileId = "browser.qa"
+  spec.profileVersion = "1.0.0"
+  let planned = builder.buildAgent(spec, HostServices()).run(seedFromPrompt("no browser"))
+  doAssert not planned.ok and planned.error == "native_route_unavailable"
+  doAssert broker.calls == 0
+  spec.profileId = "coder.edit"
   spec.profileVersion = "1.1.0"
   let admitted = builder.buildAgent(spec, HostServices()).run(seedFromPrompt("valid edit"))
   doAssert admitted.ok, admitted.error
