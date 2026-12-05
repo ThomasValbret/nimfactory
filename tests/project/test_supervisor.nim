@@ -60,6 +60,30 @@ block evaluateObjectiveMissingContractContinues:
   doAssert sv.objectiveChecks.len == 0
   echo "evaluate_objective_missing_contract: ok"
 
+
+block explicitContractDoesNotInventScriptObligation:
+  let ws = tmpPath("contract_paths")
+  copySeed(ws)
+  defer: removeDir(ws)
+  let objective = "formal_greeting(name) in main.py"
+  let st = ProjectStep(id: "s", title: "Run main.py",
+    criteria: @["file_exists:main.py", "program_runs"])
+  let mid = coerceExecutableCriteria(st.criteria, st, 1, 2, ws,
+    objective, @[], allowProseHeuristics = false)
+  doAssert mid == @["file_exists:main.py"], $mid
+  let final = coerceExecutableCriteria(st.criteria, st, 2, 2, ws,
+    objective, @[], allowProseHeuristics = false)
+  doAssert final == st.criteria, $final
+  let explicit = @["file_exists:main.py", "file_exists:formal_greeting.py"]
+  doAssert coerceExecutableCriteria(explicit, st, 2, 2, ws,
+    objective, @[], allowProseHeuristics = false) == explicit
+  doAssert not verifyGenericProgram(ws, ws, explicit).ok
+  let legacy = coerceExecutableCriteria(@["program_runs"], st, 2, 2, ws,
+    "outil Python pair_diff", @[], allowProseHeuristics = false,
+    allowLegacyScriptHint = true)
+  doAssert "file_exists:pair_diff.py" in legacy, $legacy
+  echo "explicit_contract_does_not_invent_script_obligation: ok"
+
 # ---------------------------------------------------------------------------
 # Mission B shape: over-delivery → objective_met (after step or before identical fail)
 # ---------------------------------------------------------------------------
@@ -94,6 +118,13 @@ block missionBShapeObjectiveMetAfterOverDelivery:
     doAssert asked.ok, asked.message
     doAssert hasObjectiveContract(asked.doc.objectiveContract)
     doAssert asked.doc.steps.len == 2, $asked.doc.steps.len
+    # The explicit contract names main.py and src/greet.py, not a script
+    # named after the Python function. Check the persisted plan before coding.
+    doAssert "file_exists:formal_greeting.py" notin asked.doc.steps[1].criteria,
+      $asked.doc.steps[1].criteria
+    doAssert "file_exists:main.py" in asked.doc.steps[1].criteria
+    doAssert "program_runs" in asked.doc.steps[1].criteria
+    doAssert "stdout_exact:Hello, World!" in asked.doc.steps[1].criteria
 
     var stepReq = ask
     stepReq.worktree = tmpPath("mb_wt1")

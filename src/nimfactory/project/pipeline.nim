@@ -166,6 +166,43 @@ proc applyUsageToRollup(u: var UsageRollup; p: ProviderCallResult) =
     elif u.calls == 1:
       u.accountingKind = if p.accountingKind.len > 0: p.accountingKind else: "reported"
 
+proc applyAgentUsage(u: var UsageRollup; agent: AgentResult; p: ProviderCallResult) =
+  if agent.brokerSends <= 0: return
+  u.calls += agent.brokerSends
+  u.promptTokens += agent.promptTokens
+  u.completionTokens += agent.completionTokens
+  if p.model.len > 0: u.model = p.model
+  if p.providerKind.len > 0:
+    if u.provider.len == 0: u.provider = p.providerKind
+    elif u.provider != p.providerKind: u.provider = "mixed"
+  if not agent.costKnown or agent.accountingKind notin ["reported","estimated"]:
+    u.costKnown = false
+    u.accountingKind = "unknown"
+    return
+  var amount: int64
+  try: amount = parseBiggestInt(agent.costMicroUsd)
+  except ValueError:
+    u.costKnown = false
+    u.accountingKind = "unknown"
+    return
+  if amount < 0 or amount > high(int64) - u.costMicroUsd:
+    u.costKnown = false
+    u.accountingKind = "unknown"
+    return
+  u.costMicroUsd += amount
+  u.estimatedUsd = float(u.costMicroUsd) / 1_000_000.0
+  if u.accountingKind != "unknown" and agent.accountingKind == "estimated":
+    u.accountingKind = "estimated"
+
+proc recordAgentUsage(doc: var ProjectDoc; role, taskId: string; agent: AgentResult;
+                      p: ProviderCallResult) =
+  if agent.brokerSends <= 0: return
+  ensureUsage(doc, role)
+  applyAgentUsage(doc.usageByRole[role], agent, p)
+  if taskId.len > 0:
+    ensureTaskUsage(doc, taskId, role)
+    applyAgentUsage(doc.usageByTask[taskId][role], agent, p)
+
 proc recordUsage(doc: var ProjectDoc; role: string; p: ProviderCallResult;
                  taskId = "") =
   ## Accumulate usage by role and, when taskId is set, by task→role.
@@ -434,7 +471,8 @@ proc planFinalCriteria*(node: JsonNode): seq[string] =
 proc inferStepCriteria*(st: ProjectStep; index, total: int;
                         cwd = ""; objective = "";
                         finalCriteria: seq[string] = @[];
-                        allowProseHeuristics = true): seq[string]
+                        allowProseHeuristics = true;
+                        allowLegacyScriptHint = false): seq[string]
 
 proc isPlaceholderStdoutExact*(exp: string): bool =
   let e = exp.strip()
@@ -444,10 +482,30 @@ proc isPlaceholderStdoutExact*(exp: string): bool =
   low in ["trois", "three", "...", "nb_1 nb_2 nb_communes", "n1 n2 n_common"] or
     low.startsWith("nb_") or "nb_" in low
 
+proc bindInferredFileTarget*(cwd, hint: string): string =
+  ## A bare filename extracted from prose is a hint, not an explicit
+  ## root-relative obligation. Resolve it once against the existing source
+  ## tree, never against a candidate produced by the agent.
+  ## Exact paths and new files keep their identity. Ambiguity is not resolved
+  ## by choosing the first basename found.
+  result = hint
+  if cwd.len == 0 or hint.len == 0 or not dirExists(cwd) or
+     '/' in hint or '\\' in hint or hint.isAbsolute or fileExists(cwd / hint):
+    return
+  var found = ""
+  for path in walkDirRec(cwd):
+    let rel = relativePath(path, cwd).replace('\\', '/')
+    if pathSkipped(rel) or not fileExists(path) or extractFilename(rel) != hint:
+      continue
+    if found.len > 0 and found != rel: return
+    found = rel
+  if found.len > 0: result = found
+
 proc coerceExecutableCriteria*(raw: seq[string]; st: ProjectStep;
                                index, total: int; cwd, objective: string;
                                finalCriteria: seq[string];
-                               allowProseHeuristics = true): seq[string] =
+                               allowProseHeuristics = true;
+                        allowLegacyScriptHint = false): seq[string] =
   ## Map postconditions onto executable check IDs and generic tokens.
   ## Explicit recipe.checks check_ids and structured tokens are always preserved.
   ## Prose heuristics are a fallback only (disabled on the ObjectiveContract nominal path).
@@ -548,17 +606,20 @@ proc coerceExecutableCriteria*(raw: seq[string]; st: ProjectStep;
     if not allowProseHeuristics and finalCriteria.len > 0:
       return coerceExecutableCriteria(
         finalCriteria, st, index, total, cwd, objective, @[],
-        allowProseHeuristics = false)
+        allowProseHeuristics = false,
+        allowLegacyScriptHint = allowLegacyScriptHint)
     if not allowProseHeuristics:
       return recipeDefaultCriteria(cwd, finalStep = (index == total))
     var tmp = st
     tmp.criteria = @[]
     return inferStepCriteria(tmp, index, total, cwd, objective, finalCriteria,
-      allowProseHeuristics = allowProseHeuristics)
+      allowProseHeuristics = allowProseHeuristics,
+      allowLegacyScriptHint = allowLegacyScriptHint)
   if index == total and finalCriteria.len > 0:
     let mapped = coerceExecutableCriteria(
       finalCriteria, st, index, total, cwd, objective, @[],
-      allowProseHeuristics = allowProseHeuristics)
+      allowProseHeuristics = allowProseHeuristics,
+      allowLegacyScriptHint = allowLegacyScriptHint)
     for f in mapped:
       addUnique(f)
   if "cli_cases" in kept and loaded.found:
@@ -601,13 +662,14 @@ proc coerceExecutableCriteria*(raw: seq[string]; st: ProjectStep;
         if c == "file_exists" or c == "file_created":
           continue
         if c.startsWith("file_exists:") or c.startsWith("file_created:"):
-          if sawBound: continue
+          # Each named file is an independent obligation; only bare
+          # presence checks are subsumed by explicit targets.
           next.add(c)
           sawBound = true
         else:
           next.add(c)
       if not sawBound:
-        next.add("file_exists:" & target)
+        next.add("file_exists:" & bindInferredFileTarget(cwd, target))
       kept = next
     elif index < total:
       # Intermediate bare file_exists with no bindable path: keep presence-only.
@@ -630,7 +692,9 @@ proc coerceExecutableCriteria*(raw: seq[string]; st: ProjectStep;
       if c == "cli_cases" or c.startsWith("cli_case:"): continue
       next.add(c)
     let scriptHint =
-      if not loaded.found: extractToolScriptHint(objective) else: ""
+      if not loaded.found and (allowProseHeuristics or allowLegacyScriptHint):
+        extractToolScriptHint(objective)
+      else: ""
     if wantsExecNow and scriptHint.len > 0:
       if not next.anyIt(it == "file_exists:" & scriptHint):
         next.add("file_exists:" & scriptHint)
@@ -643,8 +707,10 @@ proc coerceExecutableCriteria*(raw: seq[string]; st: ProjectStep;
   if objectiveExact.len > 0 and index == total:
     addUnique("program_runs")
     addUnique("stdout_exact:" & objectiveExact)
-  # Empty-cwd Python tool: require a top-level runnable script named after the tool.
-  if not loaded.found and index == total:
+  # Legacy Python tool fallback only; explicit contracts must not acquire
+  # extra file obligations from snake_case symbols in the objective.
+  if not loaded.found and index == total and
+     (allowProseHeuristics or allowLegacyScriptHint):
     let scriptHint = extractToolScriptHint(objective)
     if scriptHint.len > 0:
       addUnique("file_exists:" & scriptHint)
@@ -654,17 +720,20 @@ proc coerceExecutableCriteria*(raw: seq[string]; st: ProjectStep;
 proc inferStepCriteria*(st: ProjectStep; index, total: int;
                         cwd = ""; objective = "";
                         finalCriteria: seq[string] = @[];
-                        allowProseHeuristics = true): seq[string] =
+                        allowProseHeuristics = true;
+                        allowLegacyScriptHint = false): seq[string] =
   ## Prefer explicit step criteria/postconditions; else final_criteria on last step,
   ## else recipe defaults. Prose heuristics are opt-in (disabled for ObjectiveContract).
   if st.criteria.len > 0:
     return coerceExecutableCriteria(
       st.criteria, st, index, total, cwd, objective, finalCriteria,
-      allowProseHeuristics = allowProseHeuristics)
+      allowProseHeuristics = allowProseHeuristics,
+      allowLegacyScriptHint = allowLegacyScriptHint)
   if index == total and finalCriteria.len > 0:
     return coerceExecutableCriteria(
       finalCriteria, st, index, total, cwd, objective, @[],
-      allowProseHeuristics = allowProseHeuristics)
+      allowProseHeuristics = allowProseHeuristics,
+      allowLegacyScriptHint = allowLegacyScriptHint)
   recipeDefaultCriteria(cwd, finalStep = (index == total))
 
 proc stepsFromPlanNode*(node: JsonNode; mandateKey: string;
@@ -694,7 +763,8 @@ proc stepsFromPlanNode*(node: JsonNode; mandateKey: string;
     st.status = ssPending
     st.mandateKey = mandateKey
     st.criteria = inferStepCriteria(
-      st, i, total, cwd, objective, finalCrit, allowProseHeuristics = prose)
+      st, i, total, cwd, objective, finalCrit, allowProseHeuristics = prose,
+      allowLegacyScriptHint = hasObjectiveContract(objectiveContract) and allowProseHeuristics)
     if st.result.isNil: st.result = newJObject()
     result.add(st)
 
@@ -4625,7 +4695,10 @@ proc projectStep*(store: RunStore; req: ProjectRequest): ProjectReport =
       rawText = result.provider.rawText
 
     if not historicalFirst:
-      recordUsage(doc, "implementer", result.provider, taskId = step.id)
+      if tooledApplied:
+        recordAgentUsage(doc, "implementer", step.id, tooledOutcome.agent, result.provider)
+      else:
+        recordUsage(doc, "implementer", result.provider, taskId = step.id)
 
     if providerFailed:
       let trunc = isProviderOutputTruncated(result.provider) and
@@ -4778,6 +4851,8 @@ proc projectStep*(store: RunStore; req: ProjectRequest): ProjectReport =
           result.report["base_commit"] = %tooledOutcome.baseCommit
           result.report["candidate_root"] = %tooledOutcome.candidateRoot
           result.report["effect_status"] = %tooledOutcome.effectStatus
+          result.report["agent_stop_reason"] = %tooledOutcome.agent.stopReason
+          result.report["agent_status"] = %tooledOutcome.agent.status
           result.report["accounting_kind"] = %tooledOutcome.agent.accountingKind
           if tooledOutcome.scopeViolations.len > 0:
             result.report["scope_violations"] = %tooledOutcome.scopeViolations
@@ -5403,6 +5478,9 @@ proc projectStep*(store: RunStore; req: ProjectRequest): ProjectReport =
       result.report["base_commit"] = %tooledOutcome.baseCommit
       result.report["candidate_root"] = %tooledOutcome.candidateRoot
       result.report["effect_status"] = %tooledOutcome.effectStatus
+      result.report["agent_stop_reason"] = %tooledOutcome.agent.stopReason
+      result.report["agent_status"] = %tooledOutcome.agent.status
+      result.report["verify_suspended_candidate"] = %(tooledOutcome.status == "suspended_candidate_to_verify")
       result.report["accounting_kind"] = %tooledOutcome.agent.accountingKind
       result.report["cost_known"] = %tooledOutcome.agent.costKnown
       result.report["cost_microusd"] = %tooledOutcome.agent.costMicroUsd

@@ -465,6 +465,14 @@ proc agentResultToProvider*(ar: AgentResult; binding: ModelBinding; route: strin
     costNote: "tooled coder; cost settled per BrokerPort send"
   )
 
+proc canVerifySuspendedCandidate*(agent: AgentResult; changed, violations, criteria: seq[string]): bool =
+  ## A limit is a scheduling outcome, not a proof failure. Admit only an
+  ## observed delta with explicit checks after a known SDK iteration stop.
+  ## Never promote a provider/transport/policy error or a scope violation.
+  not agent.ok and agent.status == "rsSuspended" and
+    agent.stopReason == "max_steps_reached" and agent.costKnown and
+    changed.len > 0 and violations.len == 0 and criteria.len > 0
+
 proc restrictedAgentIterations*(step: ProjectStep; requested: int): int =
   let ceiling = if requested > 0: min(requested, 16) else: 12
   let local = step.agentProfile{"max_iterations"}.getInt(ceiling)
@@ -621,7 +629,9 @@ proc runTooledCoderStep*(
     toolRef("workSearch"), toolRef("workRead"), toolRef("workEdit")
   ]
   let shellCriteria = restrictedShellCriteria(step)
-  if shellCriteria.len > 0:
+  # The pinned SDK project-creation profile has no workCommand. Do not
+  # request an unavailable tool; the engine still executes its own checks.
+  if shellCriteria.len > 0 and not needsCreate:
     toolRefs.add(toolRef("workCommand"))
   if needsCreate:
     toolRefs.add(toolRef("workCreate"))
@@ -653,7 +663,7 @@ proc runTooledCoderStep*(
   result.candidateIdentity["agent_profile_resolved"] = %*{
     "role": roleName, "tools": toolRefs.mapIt($it),
     "max_iterations": spec.limits.maxSteps,
-    "shell_criteria": shellCriteria, "write_scope": scopeFiles,
+    "shell_criteria": (if needsCreate: newJArray() else: %shellCriteria), "write_scope": scopeFiles,
     "budget_scope": budgetScope
   }
   let host = HostServices(
@@ -734,12 +744,13 @@ proc runTooledCoderStep*(
     if fileExists(src): beforeBuf.add(readFile(src))
     if fileExists(dst): afterBuf.add(readFile(dst))
 
+  let verifySuspended = canVerifySuspendedCandidate(agentRes, changed, violations, step.criteria)
   let refuse =
     if violations.len > 0: "scope_violation"
-    elif not agentRes.ok: agentRes.status
+    elif not agentRes.ok and not verifySuspended: agentRes.status
     else: ""
   result.apply = ApplyResult(
-    ok: agentRes.ok and violations.len == 0,
+    ok: (agentRes.ok or verifySuspended) and violations.len == 0,
     identicalToOriginal: changed.len == 0,
     worktree: cand.path,
     targetFile: (if changed.len > 0: changed[0] else: ""),
@@ -748,6 +759,7 @@ proc runTooledCoderStep*(
     decision: agentRes.rawText,
     message:
       if violations.len > 0: "scope violation: " & violations.join(", ")
+      elif verifySuspended: "SDK iteration limit; observed candidate requires independent verification"
       elif not agentRes.ok: agentRes.error
       elif changed.len == 0: "tooled coder produced no file changes"
       else: "tooled coder candidate ready (" & $changed.len & " file(s))",
@@ -761,8 +773,9 @@ proc runTooledCoderStep*(
   )
   result.ok = result.apply.ok
   result.status =
-    if not agentRes.ok: agentRes.status
-    elif violations.len > 0: "scope_violation"
+    if violations.len > 0: "scope_violation"
+    elif verifySuspended: "suspended_candidate_to_verify"
+    elif not agentRes.ok: agentRes.status
     elif changed.len == 0: "noop"
     else: "completed"
   result.message = result.apply.message
@@ -773,6 +786,13 @@ proc runTooledCoderStep*(
     else: "absent"
   result.candidateIdentity{"candidate_tree_hash"} = %tree_id.treeFingerprint(cand.path)
   result.candidateIdentity{"effect_status"} = %result.effectStatus
+  result.candidateIdentity["agent_status"] = %agentRes.status
+  result.candidateIdentity["agent_stop_reason"] = %agentRes.stopReason
+  result.candidateIdentity["verify_suspended_candidate"] = %verifySuspended
+  result.candidateIdentity["agent_usage"] = %*{"broker_sends": agentRes.brokerSends,
+    "cost_known": agentRes.costKnown, "cost_microusd": agentRes.costMicroUsd,
+    "accounting_kind": agentRes.accountingKind, "prompt_tokens": agentRes.promptTokens,
+    "completion_tokens": agentRes.completionTokens}
   result.candidateIdentity{"changed_files"} = %changed
   if changed.len > 0:
     var effects = newJArray()

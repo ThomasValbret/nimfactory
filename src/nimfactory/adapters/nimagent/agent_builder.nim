@@ -21,6 +21,10 @@ type
     aborted: AbortFlag
     cancelToken: BrokerCancelToken
     seqCounter: int
+    brokerInvokes: int
+    costTotal: int64
+    costUncertain: bool
+    costEstimated: bool
     lastPromptTokens: int
     lastCompletionTokens: int
     lastErrorCode: string
@@ -112,6 +116,32 @@ proc evaluateToolConfirmation*(
   if not b.isNil:
     b.confirmCache[cacheKey] = norm
   norm
+
+proc noteUnknownCost(p: BrokerLlmProvider) =
+  p.costUncertain = true
+  p.lastCostKnown = false
+  p.lastCostMicroUsd = "unknown"
+  p.lastAccountingKind = "unknown"
+
+proc noteCost(p: BrokerLlmProvider; resp: BrokerResponse) =
+  if not resp.costKnown or resp.accountingKind notin ["reported","estimated"] or
+     resp.costMicroUsd.len == 0:
+    p.noteUnknownCost()
+    return
+  var amount: int64
+  try: amount = parseBiggestInt(resp.costMicroUsd)
+  except ValueError:
+    p.noteUnknownCost()
+    return
+  if amount < 0 or amount > high(int64) - p.costTotal:
+    p.noteUnknownCost()
+    return
+  p.costTotal += amount
+  p.costEstimated = p.costEstimated or resp.accountingKind == "estimated"
+  if not p.costUncertain:
+    p.lastCostKnown = true
+    p.lastCostMicroUsd = $p.costTotal
+    p.lastAccountingKind = if p.costEstimated: "estimated" else: "reported"
 
 proc estimateSendReserveMicroUsd(spec: AgentSpec; fallbackMicroUsd: string): string =
   let maxOut =
@@ -212,6 +242,8 @@ method generate*(
     p.lastErrorMsg = "BrokerPort is nil"
     raise newFactoryError(fecMissingRequiredInput, p.lastErrorMsg, phase = "agent")
 
+  p.lastErrorCode = ""
+  p.lastErrorMsg = ""
   inc p.seqCounter
   let attemptId = nextInferenceAttemptId($p.spec.roleId, p.seqCounter)
   let scope =
@@ -222,16 +254,23 @@ method generate*(
   var reservationId = ""
   if not p.ledger.isNil:
     var resNode: JsonNode
-    {.cast(gcsafe).}:
-      resNode = p.ledger.reserve(scope, attemptId, 1, reserveStr)
+    try:
+      {.cast(gcsafe).}:
+        resNode = p.ledger.reserve(scope, attemptId, 1, reserveStr)
+    except FactoryError as fe:
+      p.lastErrorCode = $fe.code
+      p.lastErrorMsg = fe.msg
+      raise
     reservationId = resNode{"reservation_id"}.getStr("")
+    if reservationId.len == 0:
+      p.lastErrorCode = "reservation_missing"
+      p.lastErrorMsg = "Ledger did not return a reservation id"
+      raise newFactoryError(fecValidationFailed, p.lastErrorMsg, phase = "agent")
 
   ## M11 §4.1: when a ledger is active, disable broker-internal 429 retries so
   ## each physical POST is reserved separately via a new generate()/attemptId.
-  let effectiveRetries =
-    if not p.ledger.isNil: 0
-    elif p.options.maxRetries >= 0: p.options.maxRetries
-    else: -1
+  # The native loop owns attempts; never hide retries inside a broker call.
+  let effectiveRetries = 0
   var reqOpts = BrokerRequestOptions(
     timeoutMs: (if p.options.timeoutMs > 0: p.options.timeoutMs
                 elif p.spec.limits.timeoutMs > 0: int(p.spec.limits.timeoutMs)
@@ -254,6 +293,7 @@ method generate*(
 
   var resp: BrokerResponse
   try:
+    inc p.brokerInvokes
     {.cast(gcsafe).}:
       resp = p.broker.invoke(req)
   except FactoryError as fe:
@@ -265,6 +305,8 @@ method generate*(
         else:
           try: p.ledger.markUnknown(reservationId, "broker_factory_error:" & fe.msg)
           except CatchableError: discard
+    if fe.code notin {fecValidationFailed, fecMissingRequiredInput, fecSafetyGateDenied, fecBudgetExhausted}:
+      p.noteUnknownCost()
     p.lastErrorCode = $fe.code
     p.lastErrorMsg = fe.msg
     raise
@@ -273,6 +315,7 @@ method generate*(
       {.cast(gcsafe).}:
         try: p.ledger.markUnknown(reservationId, "broker_exception:" & e.msg)
         except CatchableError: discard
+    p.noteUnknownCost()
     p.lastErrorCode = "provider_unknown"
     p.lastErrorMsg = e.msg
     raise
@@ -288,6 +331,8 @@ method generate*(
         else:
           try: p.ledger.markUnknown(reservationId, p.lastErrorMsg)
           except CatchableError: discard
+    if resp.code notin ["provider_unavailable", "broker_not_configured", "budget_exhausted", "aborted"]:
+      p.noteUnknownCost()
     raise newFactoryError(fecEffectOutcomeUnknown,
       "BrokerPort invoke failed (" & resp.code & "): " & p.lastErrorMsg,
       phase = "agent", retryable = true)
@@ -314,26 +359,22 @@ method generate*(
           "cost_microusd": resp.costMicroUsd,
           "role": $p.spec.roleId
         }
-        p.ledger.settle(reservationId, usageJson)
-        p.lastCostKnown = true
-        p.lastCostMicroUsd = resp.costMicroUsd
-        p.lastAccountingKind = accKind
+        try:
+          p.ledger.settle(reservationId, usageJson)
+        except CatchableError as e:
+          p.noteUnknownCost()
+          p.lastErrorCode = "ledger_settlement_failed"
+          p.lastErrorMsg = e.msg
+          try: p.ledger.markUnknown(reservationId, "settlement_failed")
+          except CatchableError: discard
+          raise
+        p.noteCost(resp)
       else:
         p.ledger.markUnknown(reservationId,
           if resp.costNote.len > 0: resp.costNote else: "cost_unknown_after_send")
-        p.lastCostKnown = false
-        p.lastCostMicroUsd = "unknown"
-        p.lastAccountingKind = "unknown"
+        p.noteUnknownCost()
   else:
-    if resp.costKnown and resp.costMicroUsd.len > 0:
-      p.lastCostKnown = true
-      p.lastCostMicroUsd = resp.costMicroUsd
-      p.lastAccountingKind =
-        if resp.accountingKind.len > 0: resp.accountingKind else: "reported"
-    else:
-      p.lastCostKnown = false
-      p.lastCostMicroUsd = "unknown"
-      p.lastAccountingKind = "unknown"
+    p.noteCost(resp)
 
   let usageObj = TokenUsage(
     promptTokens: resp.promptTokens,
@@ -347,12 +388,15 @@ method generate*(
     var calls: seq[ToolCall] = @[]
     for tc in resp.toolCalls:
       calls.add(ToolCall(id: tc.id, name: tc.name, arguments: tc.arguments))
-    return assistantMsg(resp.rawText, toolCalls = calls, usage = usageObj)
+    return Message(role: Role.Assistant, content: resp.rawText, toolCalls: calls,
+      usage: usageObj, finishReason: resp.finishReason)
   let parsedTools = tryParseBrokerToolEnvelope(resp.rawText)
   if parsedTools.hasTools:
     inc p.toolRoundTrips
-    return assistantMsg(parsedTools.content, toolCalls = parsedTools.toolCalls, usage = usageObj)
-  return assistantMsg(resp.rawText, usage = usageObj)
+    return Message(role: Role.Assistant, content: parsedTools.content, toolCalls: parsedTools.toolCalls,
+      usage: usageObj, finishReason: resp.finishReason)
+  return Message(role: Role.Assistant, content: resp.rawText, usage: usageObj,
+    finishReason: resp.finishReason)
 
 method generate*(
     p: BrokerLlmProvider;
@@ -434,6 +478,11 @@ proc runWithSeedText(
     cancelToken: cancelTok,
     options: defaultGenerationOptions()
   )
+  for tref in spec.tools:
+    if ($tref).strip() notin b.registeredTools:
+      return AgentResult(ok: false, status: "tool_binding_missing",
+        stopReason: "tool_binding_missing", error: "Tool not registered: " & $tref,
+        candidateTree: candidateTree, resumeKind: resumeKind, executionMode: "tooled")
   let registry = b.buildWorkspaceTools(spec)
   var cfg = defaultConfig()
   cfg.maxSteps = if spec.limits.maxSteps > 0: spec.limits.maxSteps else: 8
@@ -492,7 +541,8 @@ proc runWithSeedText(
       promptTokens: max(rr.usage.promptTokens, provider.lastPromptTokens),
       completionTokens: max(rr.usage.completionTokens, provider.lastCompletionTokens),
       toolInvocations: toolCount,
-      brokerSends: provider.seqCounter,
+      brokerSends: provider.brokerInvokes,
+      stopReason: (if isOk: "" elif provider.lastErrorCode.len > 0: provider.lastErrorCode else: rr.code),
       candidateTree: candidateTree,
       executionMode: (if hasTools: "tooled" else: "direct"),
       resumeKind: resumeKind,
@@ -509,14 +559,14 @@ proc runWithSeedText(
       promptTokens: provider.lastPromptTokens,
       completionTokens: provider.lastCompletionTokens,
       toolInvocations: countToolCompletions(agent),
-      brokerSends: provider.seqCounter,
+      brokerSends: provider.brokerInvokes,
+      stopReason: (if provider.lastErrorCode.len > 0: provider.lastErrorCode else: "agent_error"),
       candidateTree: candidateTree,
       executionMode: (if hasTools: "tooled" else: "direct"),
       resumeKind: resumeKind,
       costMicroUsd: (if provider.lastCostMicroUsd.len > 0: provider.lastCostMicroUsd else: "unknown"),
       costKnown: provider.lastCostKnown,
-      accountingKind: (if provider.lastAccountingKind.len > 0: provider.lastAccountingKind
-                       elif provider.seqCounter > 0: "unknown" else: "unknown")
+      accountingKind: (if provider.lastAccountingKind.len > 0: provider.lastAccountingKind else: "unknown")
     )
 
 method buildAgent*(b: NimagentAgentBuilder; spec: AgentSpec; host: HostServices): AgentHandle =

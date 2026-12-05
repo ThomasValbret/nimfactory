@@ -496,13 +496,13 @@ proc verifyGenericProgram*(
     fallback
 
   var boundTarget = expectedPath.replace('\\', '/')
-  var fileCritName = "file_exists"
+  var fileCriteria: seq[tuple[kind, path, name: string]] = @[]
   var wantFile = false
   for c in criteria:
     let ft = fileTargetFromCriterion(c)
     if ft.kind != "none":
       wantFile = true
-      fileCritName = ft.name
+      if ft notin fileCriteria: fileCriteria.add(ft)
       if ft.path.len > 0 and boundTarget.len == 0:
         boundTarget = ft.path
   if boundTarget.len == 0:
@@ -579,13 +579,22 @@ proc verifyGenericProgram*(
         return rel
     ""
 
-  if wantFile or "file_exists" in criteria or "file_created" in criteria or
-     criteria.anyIt(fileTargetFromCriterion(it).kind != "none"):
-    let expected = boundTarget
+  if wantFile and fileCriteria.len == 0:
+    fileCriteria.add(fileTargetFromCriterion("file_exists"))
+  for ft in fileCriteria:
+    let fileCritName = ft.name
+    let expected = if ft.path.len > 0: ft.path else: boundTarget
     var observed = ""
     var ok = false
     if expected.len > 0:
-      observed = resolvePathInTree(worktree, expected)
+      # An explicitly named obligation cannot be satisfied by another
+      # candidate file or a basename match in a different directory.
+      if ft.path.len > 0:
+        if not expected.isAbsolute and expected.split('/').allIt(it notin ["", ".", ".."]) and
+           not pathSkipped(expected) and fileExists(worktree / expected):
+          observed = expected
+      else:
+        observed = resolvePathInTree(worktree, expected)
       ok = observed.len > 0
     else:
       # Entry script only when execution is also required; bare file_exists
@@ -610,6 +619,7 @@ proc verifyGenericProgram*(
     if not ok:
       other = if needRun: findEntry() else: findAnySource()
       if other.len == 0: other = findAnySource()
+    if observed.len > 0: noteFingerprint(observed)
     var node = controlNode(
       fileCritName, ok, if ok: "passed" else: "failed",
       if ok: "target present: " & observed
@@ -959,9 +969,7 @@ proc verifyGenericProgram*(
     for n in controls:
       let nm = n{"name"}.getStr
       if nm == c: found = true
-      if ft.kind != "none" and (nm == ft.name or
-         nm == "file_exists" or nm == "file_created" or
-         nm.startsWith("file_exists:") or nm.startsWith("file_created:")):
+      if ft.kind != "none" and nm == ft.name:
         found = true
       if stdoutRuleFromCriterion(c).name == nm: found = true
       if cc.ok and nm == cc.name: found = true
@@ -977,6 +985,10 @@ proc verifyGenericProgram*(
     if not n{"ok"}.getBool:
       allOk = false
       messages.add(n{"name"}.getStr & ":" & n{"observations"}.getStr)
+  for cr in result.checkResults:
+    if cr.status != csExecuted or cr.outcome != coPass:
+      allOk = false
+      if cr.diagnostic.len > 0: messages.add($cr.checkId & ":" & cr.diagnostic)
   result.ok = allOk
   result.message =
     if result.ok and controls.len > 0: controls[^1]{"observations"}.getStr
@@ -1255,11 +1267,7 @@ proc verifyStepCriteria*(
     let ft = fileTargetFromCriterion(c)
     if ft.kind != "none":
       var target = ft.path
-      if target.len > 0:
-        let resolved = resolvePathInTree(worktree, target)
-        if resolved.len > 0:
-          target = resolved
-      else:
+      if target.len == 0:
         for df in recipe.detect.files:
           if fileExists(worktree / df):
             target = df
@@ -1479,9 +1487,7 @@ proc verifyStepCriteria*(
         if cTrim == "compile" and nm == "build":
           found = true
           break
-        if ft.kind != "none" and (nm == ft.name or
-           nm == "file_exists" or nm == "file_created" or
-           nm.startsWith("file_exists:") or nm.startsWith("file_created:")):
+        if ft.kind != "none" and nm == ft.name:
           found = true
           break
         if sr.kind != "none" and nm == sr.name:
@@ -1574,8 +1580,6 @@ proc proofCoversCriteria*(verifyNode: JsonNode; criteria: seq[string]): bool =
         nm == name or
         (name == "file_created" and (nm == "file_exists" or nm.startsWith("file_created:"))) or
         (name == "file_exists" and (nm == "file_exists" or nm.startsWith("file_exists:"))) or
-        (name.startsWith("file_exists:") and (nm == name or nm == "file_exists" or nm.startsWith("file_exists:"))) or
-        (name.startsWith("file_created:") and (nm == name or nm == "file_created" or nm.startsWith("file_created:"))) or
         (name == "cli_cases" and nm.startsWith("cli_case:")) or
         (name == "compile" and nm == "build") or
         (name == "build" and nm == "compile")
@@ -1588,7 +1592,18 @@ proc proofCoversCriteria*(verifyNode: JsonNode; criteria: seq[string]): bool =
     false
 
   for c in criteria:
-    if not checkResultPassed(c) and not controlPassed(c):
+    let ft = fileTargetFromCriterion(c)
+    if ft.kind != "none" and ft.path.len > 0:
+      # Historical generic receipts could label a proof with the last
+      # criterion while examining the first. Require path-level evidence.
+      var witnessed = false
+      if controls != nil and controls.kind == JArray:
+        for n in controls:
+          if n{"name"}.getStr == ft.name and n{"ok"}.getBool and
+             n{"expected_path"}.getStr == ft.path and n{"observed_path"}.getStr == ft.path:
+            witnessed = true
+      if not witnessed: return false
+    elif not checkResultPassed(c) and not controlPassed(c):
       return false
   true
 

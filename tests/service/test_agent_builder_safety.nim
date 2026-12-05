@@ -276,4 +276,38 @@ block budgetLedgerLifecycle:
     specNoTools, HostServices(ledger: l4)).run(seedFromPrompt("blocked by budget"))
   doAssert not r4.ok
   doAssert bNever.calls == 0, "Exhausted budget failed to block send before BrokerPort.invoke"
+  doAssert r4.brokerSends == 0, "budget refusal is not a broker invocation"
   echo "budget_ledger_lifecycle: ok"
+
+
+block aggregateCostAndFinishReason:
+  var effects = 0
+  proc receipt(text, cost, finish: string; known = true): BrokerResponse =
+    BrokerResponse(ok: true, available: true, rawText: text,
+      costKnown: known, costMicroUsd: cost, accountingKind: (if known: "reported" else: "unknown"),
+      finishReason: finish, promptTokens: 10, completionTokens: 3, usageReported: known)
+  let call = """{"tool_calls":[{"id":"c","name":"write_note","arguments":{"command_id":"cost-1","note":"n"}}]}"""
+  let host = HostServices(confirm: proc(req: ConfirmRequest): ConfirmDecision =
+    ConfirmDecision(approved: true, commandId: req.commandId))
+  let broker = ScriptedBroker(replies: @[receipt(call,"11","tool_calls"), receipt("done","17","stop")])
+  let builder = newNimagentAgentBuilder(broker = broker)
+  builder.registerTool(buildWriteNoteTool(addr effects))
+  let r = builder.buildAgent(makeSpec("default"),host).run(seedFromPrompt("do it"))
+  doAssert r.ok and effects == 1 and r.brokerSends == 2
+  doAssert r.costKnown and r.costMicroUsd == "28"
+  let unknown = ScriptedBroker(replies: @[receipt(call,"unknown","tool_calls",false), receipt("done","17","stop")])
+  let ub = newNimagentAgentBuilder(broker = unknown)
+  ub.registerTool(buildWriteNoteTool(addr effects))
+  let ur = ub.buildAgent(makeSpec("default"),host).run(seedFromPrompt("do it"))
+  doAssert ur.ok and not ur.costKnown and ur.costMicroUsd == "unknown"
+  let truncated = ScriptedBroker(replies: @[receipt(call,"11","length")])
+  let tb = newNimagentAgentBuilder(broker = truncated)
+  tb.registerTool(buildWriteNoteTool(addr effects))
+  let before = effects
+  let tr = tb.buildAgent(makeSpec("default"),host).run(seedFromPrompt("do it"))
+  doAssert not tr.ok and tr.stopReason == "output_truncated"
+  doAssert effects == before, "truncated tool call must never execute"
+  let missing = ScriptedBroker(replies: @[receipt("unexpected","1","stop")])
+  let mr = newNimagentAgentBuilder(broker = missing).buildAgent(makeSpec("default"),host).run(seedFromPrompt("do it"))
+  doAssert not mr.ok and mr.stopReason == "tool_binding_missing" and missing.calls == 0
+  echo "aggregate_cost_and_finish_reason: ok"
