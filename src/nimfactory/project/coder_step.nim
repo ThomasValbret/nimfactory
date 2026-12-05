@@ -3,7 +3,7 @@
 ## Adapter binding of work* tools is injected via TooledAgentRunner.
 
 import std/[os, osproc, strutils, sequtils, json, times, algorithm, tempfiles]
-import nimfactory/contracts/[ports, ids, context, planning]
+import nimfactory/contracts/[ports, ids, context, planning, agent_capabilities]
 import nimfactory/mission/[apply, provider]
 import nimfactory/budget/budget
 import ./types
@@ -629,8 +629,8 @@ proc runTooledCoderStep*(
     toolRef("workSearch"), toolRef("workRead"), toolRef("workEdit")
   ]
   let shellCriteria = restrictedShellCriteria(step)
-  # The pinned SDK project-creation profile has no workCommand. Do not
-  # request an unavailable tool; the engine still executes its own checks.
+  # The pinned SDK project-creation profile has no workCommand. Record
+  # it as optional when desired; engine checks remain independent.
   if shellCriteria.len > 0 and not needsCreate:
     toolRefs.add(toolRef("workCommand"))
   if needsCreate:
@@ -644,6 +644,10 @@ proc runTooledCoderStep*(
     roleId: roleId(roleName),
     binding: binding,
     tools: toolRefs,
+    optionalTools: (if needsCreate and shellCriteria.len > 0: @[toolRef("workCommand")] else: @[]),
+    capabilityPolicy: CapabilityPolicy(restricted: true,
+      allowedEffects: {ceRead, ceWrite, ceExecute}),
+    excludedPaths: exclusions,
     mandate: mandateRef(step.mandateKey),
     budgetScope: budgetScope,
     limits: RunLimits(
@@ -662,6 +666,7 @@ proc runTooledCoderStep*(
   # Persist actual resolved capabilities, never a model-authored claim.
   result.candidateIdentity["agent_profile_resolved"] = %*{
     "role": roleName, "tools": toolRefs.mapIt($it),
+    "optional_tools": spec.optionalTools.mapIt($it),
     "max_iterations": spec.limits.maxSteps,
     "shell_criteria": (if needsCreate: newJArray() else: %shellCriteria), "write_scope": scopeFiles,
     "budget_scope": budgetScope
@@ -719,6 +724,8 @@ proc runTooledCoderStep*(
     return
 
   result.agent = agentRes
+  if agentRes.capabilityReceipt != nil:
+    result.candidateIdentity["capability_resolution"] = agentRes.capabilityReceipt
   result.provider = agentResultToProvider(agentRes, binding, req.route)
   if agentRes.accountingKind.len > 0:
     result.provider.accountingKind = agentRes.accountingKind

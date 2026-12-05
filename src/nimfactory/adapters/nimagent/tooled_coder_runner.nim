@@ -25,7 +25,8 @@ proc bindAndRunTooledAgent*(
     workspaceRoot = candidateRoot, defaultMaxMicroUsdPerSend = parent.defaultMaxMicroUsdPerSend)
   let approved = criteriaToApprovedCommands(shellCriteria, ".")
   registerCandidateWorkTools(
-    builder, candidateRoot, scopeFiles, needsCreate, approved)
+    builder, candidateRoot, scopeFiles, needsCreate, approved,
+    excludedPaths = spec.excludedPaths)
   runTooledCoder(
     builder, spec, host, prompt, systemOverride, candidateRoot,
     resumeKind = resumeKind)

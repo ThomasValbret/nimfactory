@@ -938,3 +938,25 @@ block suspendedCandidateWithMissingObligation:
   doAssert candidate.len > 0 and fileExists(candidate / "alpha.txt")
   doAssert not fileExists(candidate / "beta.txt")
   echo "suspended_candidate_with_missing_obligation: ok"
+
+block createScopeDeniedBeforeNativeEffect:
+  let root = makeRepoTwoFiles("cap-scope")
+  defer: removeDir(root)
+  let broker = CountingBroker(replies: @[
+    toolCallReply("outside", "workCreate", """{"path":"outside.txt","content":"bad"}"""),
+    toolCallReply("excluded", "workCreate", """{"path":"blocked.txt","content":"bad"}"""),
+    toolCallReply("inside", "workCreate", """{"path":"allowed.txt","content":"good"}"""),
+    textReply("done")])
+  let builder = newNimagentAgentBuilder(broker = broker, workspaceRoot = root)
+  registerCandidateWorkTools(builder, root, @["allowed.txt", "blocked.txt"], true,
+    excludedPaths = @["blocked.txt"])
+  let spec = AgentSpec(roleId: roleId("coder"), binding: ModelBinding(provider: "openai", model: "sim"),
+    tools: @[toolRef("workCreate")], mandate: mandateRef("scope"),
+    budgetScope: "default", limits: RunLimits(maxSteps: 6, maxTokens: 256))
+  let res = builder.buildAgent(spec, HostServices()).run(seedFromPrompt("create"))
+  doAssert res.ok, res.error
+  doAssert broker.calls == 4
+  doAssert not fileExists(root / "outside.txt")
+  doAssert not fileExists(root / "blocked.txt")
+  doAssert readFile(root / "allowed.txt") == "good"
+  echo "create_scope_denied_before_native_effect: ok"

@@ -6,16 +6,30 @@ import nimagent
 import nimagent/tools/work_tools
 import nimagent/storage/backend
 import ./agent_builder
+import ../../contracts/agent_capabilities
 
 const
   WorkToolNames* = ["workSearch", "workRead", "workEdit", "workCommand", "workCreate"]
+
+proc scopedWriteTool(tool: Tool; allowed, excluded: seq[string]): Tool =
+  result = tool
+  let upstream = tool.authorizeArgs
+  result.authorizeArgs = proc(args: JsonNode): string =
+    if args.isNil or args.kind != JObject or not args.hasKey("path") or
+        args["path"].kind != JString:
+      return "candidate_write_path_required"
+    if not candidateWriteAllowed(args["path"].getStr, allowed, excluded):
+      return "candidate_write_scope_denied"
+    if upstream != nil: return upstream(args)
+    ""
 
 proc registerCandidateWorkTools*(
     builder: NimagentAgentBuilder;
     candidateRoot: string;
     modifiableFiles: seq[string];
     allowCreate: bool;
-    approvedCommands: seq[ApprovedCommandSpec] = @[]
+    approvedCommands: seq[ApprovedCommandSpec] = @[];
+    excludedPaths: seq[string] = @[]
 ) =
   ## Registers only the tools Lot 2 opens: workSearch/Read/Edit/Command (+ Create).
   if builder.isNil:
@@ -53,7 +67,10 @@ proc registerCandidateWorkTools*(
       editor = editor)
 
   for t in tools:
-    builder.registerTool(t)
+    if t.name in ["workEdit", "workCreate"]:
+      builder.registerTool(scopedWriteTool(t, modifiableFiles, excludedPaths))
+    else:
+      builder.registerTool(t)
 
 proc criteriaToApprovedCommands*(criteria: seq[string]; cwd: string): seq[ApprovedCommandSpec] =
   ## Map simple shell: criteria into approved workCommand entries.

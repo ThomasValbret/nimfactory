@@ -10,8 +10,9 @@ import nimagent/tools/work_tools
 import nimagent/storage/backend
 import nimagent/delegation
 import nimagent/context/[task_assembler, store_contract, selection]
-import nimfactory/contracts/[ports, ids, canonical]
+import nimfactory/contracts/[ports, ids, canonical, agent_capabilities]
 import nimfactory/budget/budget
+import nimfactory/mission/provider
 import nimfactory/project/typed_recipe_compile
 import ./agent_builder
 
@@ -101,16 +102,19 @@ proc runSpecialistDiagnose*(
     result.stopReason = "no_builder"
     return
 
-  let builder = NimagentAgentBuilder(agentBuilder)
+  let parentBuilder = NimagentAgentBuilder(agentBuilder)
   let root =
     if req.candidateRoot.len > 0: req.candidateRoot
-    else: builder.workspaceRoot
+    else: parentBuilder.workspaceRoot
   if root.len == 0 or not dirExists(root):
     result.status = "candidate_missing"
     result.error = "specialist candidate root missing"
     result.stopReason = "no_candidate"
     return
 
+  # Do not replace tools or authorizations in another candidate's builder.
+  let builder = newNimagentAgentBuilder(broker = parentBuilder.broker,
+    workspaceRoot = root, defaultMaxMicroUsdPerSend = parentBuilder.defaultMaxMicroUsdPerSend)
   registerRoOnlyWorkTools(builder, root, req.readableFiles)
 
   let maxInf = if req.maxInferences > 0: req.maxInferences else: 2
@@ -124,8 +128,9 @@ proc runSpecialistDiagnose*(
     ensureBudgetLeaf(FileBudgetLedger(req.budgetLedger), scope)
   let spec = AgentSpec(
     roleId: roleId("specialist"),
-    binding: ModelBinding(provider: "sim", model: "sim"),
+    binding: resolveRoleBinding("specialist").binding,
     tools: filtered.tools.mapIt(toolRef(it)),
+    capabilityPolicy: CapabilityPolicy(restricted: true, allowedEffects: {ceRead}),
     mandate: mandateRef("specialist-ro"),
     budgetScope: scope,
     limits: RunLimits(
@@ -168,6 +173,9 @@ proc runSpecialistDiagnose*(
       for n in filtered.tools:
         result.toolCalls.add(%*{"name": n, "count": 1, "mode": "ro"})
     result.evidence = agentRes.evidence
+    if agentRes.capabilityReceipt != nil:
+      result.evidence.add(%*{"kind": "agent_capability_resolution",
+        "receipt": agentRes.capabilityReceipt})
     result.delegationLevel = 1
     for tc in result.toolCalls:
       let nm = tc{"name"}.getStr("")

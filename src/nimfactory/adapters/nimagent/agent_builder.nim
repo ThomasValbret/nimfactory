@@ -8,6 +8,8 @@ import nimagent
 import ../../contracts/[ids, errors, context, ports, pricing]
 import ../../mission/provider
 import ./broker_adapter
+import ./capability_binding
+import ../../contracts/agent_capabilities
 
 type
   AbortFlag = ref object
@@ -288,7 +290,8 @@ method generate*(
     budgetScope: scope,
     attemptId: attemptId
   )
-  if req.binding.maxTokens <= 0 and p.spec.limits.maxTokens > 0:
+  if p.spec.limits.maxTokens > 0 and
+      (req.binding.maxTokens <= 0 or req.binding.maxTokens > p.spec.limits.maxTokens):
     req.binding.maxTokens = p.spec.limits.maxTokens
 
   var resp: BrokerResponse
@@ -427,14 +430,6 @@ method generate*(
     p.options.timeoutMs = savedTimeout
     p.options.maxRetries = savedRetries
 
-proc collectWorkspaceTools(b: NimagentAgentBuilder; spec: AgentSpec): seq[Tool] =
-  ## SDK 0.5.1 owns registry assembly. Keep only the host-selected tools,
-  ## deduplicated as the former ToolRegistry did.
-  for tref in spec.tools:
-    let tname = ($tref).strip()
-    if tname in b.registeredTools and not result.anyIt(it.name == tname):
-      result.add(b.registeredTools[tname])
-
 proc countToolCompletions(agent: Agent): int =
   if agent.isNil or agent.journal.isNil:
     return 0
@@ -475,12 +470,21 @@ proc runWithSeedText(
     cancelToken: cancelTok,
     options: defaultGenerationOptions()
   )
-  for tref in spec.tools:
-    if ($tref).strip() notin b.registeredTools:
-      return AgentResult(ok: false, status: "tool_binding_missing",
-        stopReason: "tool_binding_missing", error: "Tool not registered: " & $tref,
-        candidateTree: candidateTree, resumeKind: resumeKind, executionMode: "tooled")
-  let selectedTools = b.collectWorkspaceTools(spec)
+  let resolved = resolveAgentBinding(b.registeredTools, spec,
+    (if candidateTree.len > 0: candidateTree else: b.workspaceRoot))
+  if not resolved.resolution.ok:
+    var reason = "capability_denied"
+    var failures: seq[string] = @[]
+    for decision in resolved.resolution.decisions:
+      if not decision.admitted and decision.request.required:
+        failures.add(decision.request.id & ": " & decision.reason)
+        if decision.reason == "binding_missing" and decision.request.id.startsWith("tool:"):
+          reason = "tool_binding_missing"
+    return AgentResult(ok: false, status: reason, stopReason: reason,
+      error: failures.join("; "), candidateTree: candidateTree, resumeKind: resumeKind,
+      executionMode: "tooled", costKnown: true, costMicroUsd: "0",
+      accountingKind: "reported", capabilityReceipt: sealCapabilityReceipt(resolved.receipt))
+  let selectedTools = resolved.tools
   var cfg = defaultConfig()
   cfg.maxSteps = if spec.limits.maxSteps > 0: spec.limits.maxSteps else: 8
   cfg.model = spec.binding.model
@@ -512,13 +516,19 @@ proc runWithSeedText(
 
   let hasTools = selectedTools.len > 0
   let mode = if hasTools: emReAct else: emDirect
-  # The explicit SDK assembler does not attach ambient skills, CLI or TUI.
-  # Preserve legacy tool metadata admission in this migration; P2.1c
-  # will qualify strict, declarative capabilities before tightening it.
-  let agent = nimagent.buildAgent("nf-" & ($spec.roleId).replace(" ", "_"),
-    AgentOptions(provider: provider, tools: selectedTools, config: cfg,
-      confirmationHandler: confirmCb, security: true, executionMode: mode,
-      requireExplicitPermissions: false))
+  var agent: Agent
+  try:
+    agent = nimagent.buildAgent("nf-" & ($spec.roleId).replace(" ", "_"),
+      AgentOptions(provider: provider, tools: selectedTools, config: cfg,
+        confirmationHandler: confirmCb, security: true, executionMode: mode,
+        requireExplicitPermissions: true))
+  except CatchableError as e:
+    return AgentResult(ok: false, status: "agent_assembly_failed",
+      stopReason: "agent_assembly_failed", error: e.msg,
+      candidateTree: candidateTree, resumeKind: resumeKind,
+      costKnown: true, costMicroUsd: "0", accountingKind: "reported",
+      capabilityReceipt: sealCapabilityReceipt(resolved.receipt))
+  resolved.receipt["assembled"] = %true
   agent.runCancellation = newRunCancellation(proc(): bool =
     (abortedFlag != nil and abortedFlag.flag) or cancelTok.requested)
 
@@ -526,7 +536,7 @@ proc runWithSeedText(
     let rr = agent.runSync(promptText)
     let isOk = rr.status == rsCompleted
     let toolCount = countToolCompletions(agent)
-    AgentResult(
+    result = AgentResult(
       ok: isOk,
       status: (if isOk: "completed" elif provider.lastErrorCode.len > 0: provider.lastErrorCode else: $rr.status),
       rawText: rr.text,
@@ -544,7 +554,7 @@ proc runWithSeedText(
       accountingKind: (if provider.lastAccountingKind.len > 0: provider.lastAccountingKind else: "unknown")
     )
   except CatchableError as e:
-    AgentResult(
+    result = AgentResult(
       ok: false,
       status: (if provider.lastErrorCode.len > 0: provider.lastErrorCode else: "agent_error"),
       rawText: "",
@@ -561,6 +571,7 @@ proc runWithSeedText(
       costKnown: provider.lastCostKnown,
       accountingKind: (if provider.lastAccountingKind.len > 0: provider.lastAccountingKind else: "unknown")
     )
+  result.capabilityReceipt = sealCapabilityReceipt(resolved.receipt)
 
 method buildAgent*(b: NimagentAgentBuilder; spec: AgentSpec; host: HostServices): AgentHandle =
   let abortedFlag = AbortFlag(flag: false)
@@ -609,11 +620,6 @@ proc runTooledCoder*(
 ): AgentResult =
   ## Entry used by projectStep tooled path: bind workspace to the private candidate.
   let abortedFlag = AbortFlag(flag: false)
-  let prevRoot = b.workspaceRoot
-  b.workspaceRoot = candidateTree
-  try:
-    result = runWithSeedText(
-      b, spec, host, promptText, systemOverride, abortedFlag,
-      resumeKind = resumeKind, candidateTree = candidateTree)
-  finally:
-    b.workspaceRoot = prevRoot
+  result = runWithSeedText(
+    b, spec, host, promptText, systemOverride, abortedFlag,
+    resumeKind = resumeKind, candidateTree = candidateTree)

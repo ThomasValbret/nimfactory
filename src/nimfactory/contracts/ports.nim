@@ -9,6 +9,7 @@ import ./validate
 import ./checks
 import ./canonical
 import ./context
+import ./agent_capabilities
 export context.ModelBinding
 
 const
@@ -253,7 +254,11 @@ type
   AgentSpec* = object
     roleId*: RoleId
     binding*: ModelBinding
-    tools*: seq[ToolRef]
+    tools*: seq[ToolRef] ## required, host-authorized native tools
+    optionalTools*: seq[ToolRef]
+    capabilityRequests*: seq[CapabilityRequest] ## non-tool capabilities; never auto-grants tools
+    capabilityPolicy*: CapabilityPolicy
+    excludedPaths*: seq[string] ## host exclusions, also enforced before candidate writes
     mandate*: MandateRef
     budgetScope*: string
     limits*: RunLimits
@@ -278,6 +283,7 @@ type
     costKnown*: bool
     accountingKind*: string ## reported | estimated | unknown
     evidence*: seq[JsonNode]
+    capabilityReceipt*: JsonNode ## preflight and actual assembly, not a success verdict
 
   AgentHandle* = object
     run*: proc(seed: Seed): AgentResult
