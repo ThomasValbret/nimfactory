@@ -471,7 +471,8 @@ proc planFinalCriteria*(node: JsonNode): seq[string] =
 proc inferStepCriteria*(st: ProjectStep; index, total: int;
                         cwd = ""; objective = "";
                         finalCriteria: seq[string] = @[];
-                        allowProseHeuristics = true): seq[string]
+                        allowProseHeuristics = true;
+                        allowLegacyScriptHint = false): seq[string]
 
 proc isPlaceholderStdoutExact*(exp: string): bool =
   let e = exp.strip()
@@ -503,7 +504,8 @@ proc bindInferredFileTarget*(cwd, hint: string): string =
 proc coerceExecutableCriteria*(raw: seq[string]; st: ProjectStep;
                                index, total: int; cwd, objective: string;
                                finalCriteria: seq[string];
-                               allowProseHeuristics = true): seq[string] =
+                               allowProseHeuristics = true;
+                        allowLegacyScriptHint = false): seq[string] =
   ## Map postconditions onto executable check IDs and generic tokens.
   ## Explicit recipe.checks check_ids and structured tokens are always preserved.
   ## Prose heuristics are a fallback only (disabled on the ObjectiveContract nominal path).
@@ -604,17 +606,20 @@ proc coerceExecutableCriteria*(raw: seq[string]; st: ProjectStep;
     if not allowProseHeuristics and finalCriteria.len > 0:
       return coerceExecutableCriteria(
         finalCriteria, st, index, total, cwd, objective, @[],
-        allowProseHeuristics = false)
+        allowProseHeuristics = false,
+        allowLegacyScriptHint = allowLegacyScriptHint)
     if not allowProseHeuristics:
       return recipeDefaultCriteria(cwd, finalStep = (index == total))
     var tmp = st
     tmp.criteria = @[]
     return inferStepCriteria(tmp, index, total, cwd, objective, finalCriteria,
-      allowProseHeuristics = allowProseHeuristics)
+      allowProseHeuristics = allowProseHeuristics,
+      allowLegacyScriptHint = allowLegacyScriptHint)
   if index == total and finalCriteria.len > 0:
     let mapped = coerceExecutableCriteria(
       finalCriteria, st, index, total, cwd, objective, @[],
-      allowProseHeuristics = allowProseHeuristics)
+      allowProseHeuristics = allowProseHeuristics,
+      allowLegacyScriptHint = allowLegacyScriptHint)
     for f in mapped:
       addUnique(f)
   if "cli_cases" in kept and loaded.found:
@@ -687,7 +692,9 @@ proc coerceExecutableCriteria*(raw: seq[string]; st: ProjectStep;
       if c == "cli_cases" or c.startsWith("cli_case:"): continue
       next.add(c)
     let scriptHint =
-      if not loaded.found: extractToolScriptHint(objective) else: ""
+      if not loaded.found and (allowProseHeuristics or allowLegacyScriptHint):
+        extractToolScriptHint(objective)
+      else: ""
     if wantsExecNow and scriptHint.len > 0:
       if not next.anyIt(it == "file_exists:" & scriptHint):
         next.add("file_exists:" & scriptHint)
@@ -700,8 +707,10 @@ proc coerceExecutableCriteria*(raw: seq[string]; st: ProjectStep;
   if objectiveExact.len > 0 and index == total:
     addUnique("program_runs")
     addUnique("stdout_exact:" & objectiveExact)
-  # Empty-cwd Python tool: require a top-level runnable script named after the tool.
-  if not loaded.found and index == total:
+  # Legacy Python tool fallback only; explicit contracts must not acquire
+  # extra file obligations from snake_case symbols in the objective.
+  if not loaded.found and index == total and
+     (allowProseHeuristics or allowLegacyScriptHint):
     let scriptHint = extractToolScriptHint(objective)
     if scriptHint.len > 0:
       addUnique("file_exists:" & scriptHint)
@@ -711,17 +720,20 @@ proc coerceExecutableCriteria*(raw: seq[string]; st: ProjectStep;
 proc inferStepCriteria*(st: ProjectStep; index, total: int;
                         cwd = ""; objective = "";
                         finalCriteria: seq[string] = @[];
-                        allowProseHeuristics = true): seq[string] =
+                        allowProseHeuristics = true;
+                        allowLegacyScriptHint = false): seq[string] =
   ## Prefer explicit step criteria/postconditions; else final_criteria on last step,
   ## else recipe defaults. Prose heuristics are opt-in (disabled for ObjectiveContract).
   if st.criteria.len > 0:
     return coerceExecutableCriteria(
       st.criteria, st, index, total, cwd, objective, finalCriteria,
-      allowProseHeuristics = allowProseHeuristics)
+      allowProseHeuristics = allowProseHeuristics,
+      allowLegacyScriptHint = allowLegacyScriptHint)
   if index == total and finalCriteria.len > 0:
     return coerceExecutableCriteria(
       finalCriteria, st, index, total, cwd, objective, @[],
-      allowProseHeuristics = allowProseHeuristics)
+      allowProseHeuristics = allowProseHeuristics,
+      allowLegacyScriptHint = allowLegacyScriptHint)
   recipeDefaultCriteria(cwd, finalStep = (index == total))
 
 proc stepsFromPlanNode*(node: JsonNode; mandateKey: string;
@@ -751,7 +763,8 @@ proc stepsFromPlanNode*(node: JsonNode; mandateKey: string;
     st.status = ssPending
     st.mandateKey = mandateKey
     st.criteria = inferStepCriteria(
-      st, i, total, cwd, objective, finalCrit, allowProseHeuristics = prose)
+      st, i, total, cwd, objective, finalCrit, allowProseHeuristics = prose,
+      allowLegacyScriptHint = hasObjectiveContract(objectiveContract) and allowProseHeuristics)
     if st.result.isNil: st.result = newJObject()
     result.add(st)
 
