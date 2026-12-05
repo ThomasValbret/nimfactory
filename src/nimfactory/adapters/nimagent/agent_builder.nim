@@ -25,7 +25,6 @@ type
     costTotal: int64
     costUncertain: bool
     costEstimated: bool
-    costObserved: bool
     lastPromptTokens: int
     lastCompletionTokens: int
     lastErrorCode: string
@@ -137,7 +136,6 @@ proc noteCost(p: BrokerLlmProvider; resp: BrokerResponse) =
   if amount < 0 or amount > high(int64) - p.costTotal:
     p.noteUnknownCost()
     return
-  p.costObserved = true
   p.costTotal += amount
   p.costEstimated = p.costEstimated or resp.accountingKind == "estimated"
   if not p.costUncertain:
@@ -361,7 +359,15 @@ method generate*(
           "cost_microusd": resp.costMicroUsd,
           "role": $p.spec.roleId
         }
-        p.ledger.settle(reservationId, usageJson)
+        try:
+          p.ledger.settle(reservationId, usageJson)
+        except CatchableError as e:
+          p.noteUnknownCost()
+          p.lastErrorCode = "ledger_settlement_failed"
+          p.lastErrorMsg = e.msg
+          try: p.ledger.markUnknown(reservationId, "settlement_failed")
+          except CatchableError: discard
+          raise
         p.noteCost(resp)
       else:
         p.ledger.markUnknown(reservationId,
