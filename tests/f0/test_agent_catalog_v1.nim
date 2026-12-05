@@ -8,7 +8,7 @@ const rawProfiles = staticRead(fixture / "profiles.json")
 const rawComposition = staticRead(fixture / "composition.json")
 let catalog = builtinAgentCatalogV1()
 let originals = parseJson(rawProfiles)
-doAssert catalog.entries.len == 16 and originals.len == 16
+doAssert catalog.entries.len == 20 and originals.len == 16
 var candidates, planned = 0
 for original in originals:
   let p = parseAgentProfileV1($original)
@@ -20,7 +20,16 @@ for original in originals:
   else:
     doAssert found.entry.state == "planned" and found.entry.route.len == 0
     inc planned
-doAssert candidates == 7 and planned == 9
+doAssert candidates == 7 and planned == 9 # historic v1.0 entries unchanged
+var migrationVersions = 0
+for entry in catalog.entries:
+  if entry.profile.version == "1.1.0":
+    inc migrationVersions
+    doAssert entry.state == "route_candidate"
+    if entry.profile.id.startsWith("coder."):
+      doAssert entry.profile.limits.maxInferences == 16
+      doAssert entry.profile.limits.maxOutputTokens == 32768
+doAssert migrationVersions == 4
 doAssert not lookupBuiltinAgentProfileV1("coder.edit", "").found
 doAssert not lookupBuiltinAgentProfileV1("coder.edit", "9.0.0").found
 doAssert not lookupBuiltinAgentProfileV1("coder", "1.0.0").found
@@ -112,6 +121,7 @@ block mappingAllProfiles:
       if entry.profile.id == "specialist.ro":
         doAssert "workEdit" notin $view["bindings"] and "workCommand" notin $view["bindings"]
   doAssert chooseCoderProfileV1(false, false).profileId == "coder.edit"
+  doAssert chooseCoderProfileV1(false, false).version == "1.1.0"
   doAssert chooseCoderProfileV1(false, true).profileId == "coder.verify"
   doAssert chooseCoderProfileV1(true, false).profileId == "coder.create"
   let mixed = chooseCoderProfileV1(true, true)

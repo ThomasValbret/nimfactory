@@ -4,6 +4,7 @@
 
 import std/[os, osproc, strutils, sequtils, json, times, algorithm, tempfiles]
 import nimfactory/contracts/[ports, ids, context, planning, agent_capabilities]
+import nimfactory/agents/profile_catalog
 import nimfactory/mission/[apply, provider]
 import nimfactory/budget/budget
 import ./types
@@ -668,15 +669,18 @@ proc runTooledCoderStep*(
     skillRequests.add(CapabilityRequest(id: "skill:" & name.getStr))
   for name in step.agentProfile{"required_skills"}.getElems:
     skillRequests.add(CapabilityRequest(id: "skill:" & name.getStr, required: true))
+  let chosenProfile = chooseCoderProfileV1(needsCreate, shellCriteria.len > 0)
   let spec = AgentSpec(
     roleId: roleId(roleName),
+    profileId: chosenProfile.profileId, profileVersion: chosenProfile.version,
+    instanceId: doc.projectId & "/" & stepKey & "/" & attemptKey,
     capabilityRequests: skillRequests,
     knowledgeFragments: memory.fragments,
     binding: binding,
     tools: toolRefs,
-    optionalTools: (if needsCreate and shellCriteria.len > 0: @[toolRef("workCommand")] else: @[]),
     capabilityPolicy: CapabilityPolicy(restricted: true,
-      allowedEffects: {ceRead, ceWrite, ceExecute}),
+      allowedEffects: (if chosenProfile.profileId == "coder.verify": {ceRead, ceWrite, ceExecute}
+                       else: {ceRead, ceWrite})),
     excludedPaths: exclusions,
     mandate: mandateRef(step.mandateKey),
     budgetScope: budgetScope,
@@ -696,6 +700,9 @@ proc runTooledCoderStep*(
   # Persist actual resolved capabilities, never a model-authored claim.
   result.candidateIdentity["agent_profile_resolved"] = %*{
     "role": roleName, "tools": toolRefs.mapIt($it),
+    "profile_id": spec.profileId, "profile_version": spec.profileVersion,
+    "instance_id": spec.instanceId,
+    "unavailable_optional_capability": chosenProfile.unavailableOptionalCapability,
     "optional_tools": spec.optionalTools.mapIt($it),
     "max_iterations": spec.limits.maxSteps,
     "shell_criteria": (if needsCreate: newJArray() else: %shellCriteria), "write_scope": scopeFiles,

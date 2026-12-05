@@ -4,7 +4,7 @@
 
 import std/[os, osproc, json, strutils, sequtils, tables, tempfiles, times]
 import nimagent
-import nimfactory/contracts/[ports, ids, context, checks, errors]
+import nimfactory/contracts/[ports, ids, context, checks, errors, agent_capabilities]
 import nimfactory/adapters/nimagent/[agent_builder, tooled_coder_runner, work_tool_catalog]
 import nimfactory/adapters/checks
 import nimfactory/artifacts/store
@@ -701,6 +701,9 @@ block b3CandidateDurableAcrossReconcile:
     doAssert ident{"base_tree_hash"}.getStr.len == 64
     let profile = ident{"agent_profile_resolved"}
     doAssert profile{"max_iterations"}.getInt == 10
+    doAssert profile{"profile_id"}.getStr == "coder.edit"
+    doAssert profile{"profile_version"}.getStr == "1.1.0"
+    doAssert profile{"instance_id"}.getStr.len > 0
     doAssert profile{"shell_criteria"}.len == 0
     for tool in profile{"tools"}: doAssert tool.getStr != "workCommand"
     doAssert durable.doc.candidateHistory != nil and durable.doc.candidateHistory.len > 0
@@ -1057,3 +1060,52 @@ block nativeLateResponseCannotWriteAfterEpochLoss:
   doAssert loadProject(store, req.projectId).doc.acceptedTreeRef.len == 0
   store.release(key, replacement, aoUnknown)
   echo "native_late_response_fenced_by_epoch: ok"
+
+block profileAdmissionRefusesWrongNativeComposition:
+  let root = makeRepoTwoFiles("profile-admission")
+  defer: removeDir(root)
+  let broker = CountingBroker(replies: @[textReply("done")])
+  let builder = newNimagentAgentBuilder(broker = broker, workspaceRoot = root)
+  registerCandidateWorkTools(builder, root, @["alpha.txt"], true)
+  var spec = AgentSpec(roleId: roleId("coder"), profileId: "coder.edit",
+    profileVersion: "1.1.0", instanceId: "profile-admission",
+    binding: ModelBinding(provider: "openai", model: "sim", maxTokens: 256),
+    tools: @[toolRef("workSearch"), toolRef("workRead"), toolRef("workEdit"), toolRef("workCreate")],
+    capabilityPolicy: CapabilityPolicy(restricted: true, allowedEffects: {ceRead, ceWrite}),
+    mandate: mandateRef("profile-admission"), budgetScope: "default",
+    limits: RunLimits(maxSteps: 4, maxTokens: 256, timeoutMs: 120000))
+  let denied = builder.buildAgent(spec, HostServices()).run(seedFromPrompt("no extra tool"))
+  doAssert not denied.ok and denied.stopReason == "profile_admission_denied", denied.error
+  doAssert "native_tool_outside_profile" in denied.error
+  doAssert broker.calls == 0
+  spec.tools = @[toolRef("workSearch"), toolRef("workRead"), toolRef("workEdit")]
+  spec.limits.maxSteps = 17
+  let over = builder.buildAgent(spec, HostServices()).run(seedFromPrompt("no larger limit"))
+  doAssert not over.ok and over.stopReason == "profile_admission_denied", over.error
+  doAssert "limit_escalation" in over.error
+  doAssert broker.calls == 0
+  spec.limits.maxSteps = 4
+  spec.profileVersion = "latest"
+  let unknown = builder.buildAgent(spec, HostServices()).run(seedFromPrompt("no latest fallback"))
+  doAssert not unknown.ok and broker.calls == 0
+  spec.profileVersion = "1.1.0"
+  spec.tools = @[toolRef("workRead"), toolRef("workEdit")]
+  let missing = builder.buildAgent(spec, HostServices()).run(seedFromPrompt("missing search"))
+  doAssert not missing.ok and "required_capability_missing" in missing.error
+  doAssert broker.calls == 0
+  spec.tools = @[toolRef("workSearch"), toolRef("workRead"), toolRef("workEdit")]
+  spec.profileId = "browser.qa"
+  spec.profileVersion = "1.0.0"
+  let planned = builder.buildAgent(spec, HostServices()).run(seedFromPrompt("no browser"))
+  doAssert not planned.ok and planned.error == "native_route_unavailable"
+  doAssert broker.calls == 0
+  spec.profileId = "coder.edit"
+  spec.profileVersion = "1.1.0"
+  let admitted = builder.buildAgent(spec, HostServices()).run(seedFromPrompt("valid edit"))
+  doAssert admitted.ok, admitted.error
+  doAssert broker.calls == 1
+  let receipt = admitted.capabilityReceipt{"profile_admission"}
+  doAssert receipt{"admitted"}.getBool and not receipt{"homologated"}.getBool
+  doAssert receipt{"physical_broker_invokes"}.getInt == 1
+  doAssert receipt{"profile_fingerprint"}.getStr.len == 64
+  echo "native_profile_admission: ok"

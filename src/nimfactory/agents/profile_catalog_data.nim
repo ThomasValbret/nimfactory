@@ -3,7 +3,7 @@
 const BuiltinAgentCatalogJsonV1* = """
 {
   "schema": "nimfactory.agent-catalog/1.0",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "entries": [
     {
       "profile": {
@@ -1071,6 +1071,303 @@ const BuiltinAgentCatalogJsonV1* = """
       "route": "",
       "blockers": [
         "durable_session_restore_not_qualified"
+      ]
+    },
+    {
+      "profile": {
+        "schema": "nimfactory.agent-profile/1.0",
+        "contract": "1.0",
+        "id": "coder.edit",
+        "version": "1.1.0",
+        "execution_mode": "react",
+        "lifecycle": "fresh",
+        "result_schema": "nimfactory.agent-result/0.1",
+        "required_capabilities": [
+          {
+            "id": "model.text",
+            "version": "1",
+            "required": true
+          },
+          {
+            "id": "file.search",
+            "version": "1",
+            "required": true
+          },
+          {
+            "id": "file.read",
+            "version": "1",
+            "required": true
+          },
+          {
+            "id": "file.edit",
+            "version": "1",
+            "required": true
+          }
+        ],
+        "optional_capabilities": [
+          {
+            "id": "memory.project.read",
+            "version": "1",
+            "required": false
+          },
+          {
+            "id": "skill.select",
+            "version": "1",
+            "required": false
+          },
+          {
+            "id": "evidence.report",
+            "version": "1",
+            "required": false
+          }
+        ],
+        "allowed_effects": [
+          "ceRead",
+          "ceWrite"
+        ],
+        "limits": {
+          "max_inferences": 16,
+          "max_tool_calls": 128,
+          "max_input_tokens": 8192,
+          "max_output_tokens": 32768,
+          "max_child_depth": 0,
+          "max_children": 0,
+          "max_messages": 0,
+          "max_reflection_rounds": 0,
+          "max_transitions": 0,
+          "timeout_ms": 120000
+        }
+      },
+      "state": "route_candidate",
+      "route": "coder.edit",
+      "blockers": [
+        "physical_call_and_tool_limits_not_qualified",
+        "output_and_context_limits_need_reconciliation",
+        "runtime_limits_and_binding_qualification_required"
+      ]
+    },
+    {
+      "profile": {
+        "schema": "nimfactory.agent-profile/1.0",
+        "contract": "1.0",
+        "id": "coder.create",
+        "version": "1.1.0",
+        "execution_mode": "react",
+        "lifecycle": "fresh",
+        "result_schema": "nimfactory.agent-result/0.1",
+        "required_capabilities": [
+          {
+            "id": "model.text",
+            "version": "1",
+            "required": true
+          },
+          {
+            "id": "file.search",
+            "version": "1",
+            "required": true
+          },
+          {
+            "id": "file.read",
+            "version": "1",
+            "required": true
+          },
+          {
+            "id": "file.edit",
+            "version": "1",
+            "required": true
+          },
+          {
+            "id": "file.create",
+            "version": "1",
+            "required": true
+          }
+        ],
+        "optional_capabilities": [
+          {
+            "id": "memory.project.read",
+            "version": "1",
+            "required": false
+          },
+          {
+            "id": "skill.select",
+            "version": "1",
+            "required": false
+          },
+          {
+            "id": "evidence.report",
+            "version": "1",
+            "required": false
+          }
+        ],
+        "allowed_effects": [
+          "ceRead",
+          "ceWrite"
+        ],
+        "limits": {
+          "max_inferences": 16,
+          "max_tool_calls": 128,
+          "max_input_tokens": 8192,
+          "max_output_tokens": 32768,
+          "max_child_depth": 0,
+          "max_children": 0,
+          "max_messages": 0,
+          "max_reflection_rounds": 0,
+          "max_transitions": 0,
+          "timeout_ms": 120000
+        }
+      },
+      "state": "route_candidate",
+      "route": "coder.create",
+      "blockers": [
+        "physical_call_and_tool_limits_not_qualified",
+        "output_and_context_limits_need_reconciliation",
+        "creation_command_unavailable",
+        "runtime_limits_and_binding_qualification_required"
+      ]
+    },
+    {
+      "profile": {
+        "schema": "nimfactory.agent-profile/1.0",
+        "contract": "1.0",
+        "id": "coder.verify",
+        "version": "1.1.0",
+        "execution_mode": "react",
+        "lifecycle": "fresh",
+        "result_schema": "nimfactory.agent-result/0.1",
+        "required_capabilities": [
+          {
+            "id": "model.text",
+            "version": "1",
+            "required": true
+          },
+          {
+            "id": "file.search",
+            "version": "1",
+            "required": true
+          },
+          {
+            "id": "file.read",
+            "version": "1",
+            "required": true
+          },
+          {
+            "id": "file.edit",
+            "version": "1",
+            "required": true
+          },
+          {
+            "id": "machine.command",
+            "version": "1",
+            "required": true
+          }
+        ],
+        "optional_capabilities": [
+          {
+            "id": "memory.project.read",
+            "version": "1",
+            "required": false
+          },
+          {
+            "id": "skill.select",
+            "version": "1",
+            "required": false
+          },
+          {
+            "id": "evidence.report",
+            "version": "1",
+            "required": false
+          }
+        ],
+        "allowed_effects": [
+          "ceRead",
+          "ceWrite",
+          "ceExecute"
+        ],
+        "limits": {
+          "max_inferences": 16,
+          "max_tool_calls": 128,
+          "max_input_tokens": 8192,
+          "max_output_tokens": 32768,
+          "max_child_depth": 0,
+          "max_children": 0,
+          "max_messages": 0,
+          "max_reflection_rounds": 0,
+          "max_transitions": 0,
+          "timeout_ms": 120000
+        }
+      },
+      "state": "route_candidate",
+      "route": "coder.verify",
+      "blockers": [
+        "physical_call_and_tool_limits_not_qualified",
+        "approved_command_scope_not_qualified",
+        "runtime_limits_and_binding_qualification_required"
+      ]
+    },
+    {
+      "profile": {
+        "schema": "nimfactory.agent-profile/1.0",
+        "contract": "1.0",
+        "id": "specialist.ro",
+        "version": "1.1.0",
+        "execution_mode": "react",
+        "lifecycle": "fresh",
+        "result_schema": "nimfactory.agent-result/0.1",
+        "required_capabilities": [
+          {
+            "id": "model.text",
+            "version": "1",
+            "required": true
+          },
+          {
+            "id": "file.search",
+            "version": "1",
+            "required": true
+          }
+        ],
+        "optional_capabilities": [
+          {
+            "id": "file.read",
+            "version": "1",
+            "required": false
+          },
+          {
+            "id": "memory.project.read",
+            "version": "1",
+            "required": false
+          },
+          {
+            "id": "skill.select",
+            "version": "1",
+            "required": false
+          },
+          {
+            "id": "evidence.report",
+            "version": "1",
+            "required": false
+          }
+        ],
+        "allowed_effects": [
+          "ceRead"
+        ],
+        "limits": {
+          "max_inferences": 8,
+          "max_tool_calls": 16,
+          "max_input_tokens": 8192,
+          "max_output_tokens": 4096,
+          "max_child_depth": 0,
+          "max_children": 0,
+          "max_messages": 0,
+          "max_reflection_rounds": 0,
+          "max_transitions": 0,
+          "timeout_ms": 120000
+        }
+      },
+      "state": "route_candidate",
+      "route": "specialist.ro",
+      "blockers": [
+        "limits_not_qualified",
+        "search_only_runtime_qualification_required"
       ]
     }
   ]

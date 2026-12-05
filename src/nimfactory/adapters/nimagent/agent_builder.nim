@@ -10,6 +10,8 @@ import ../../mission/provider
 import ./broker_adapter
 import ./capability_binding
 import ./knowledge_binding
+import ./profile_bindings
+import ../../contracts/agent_contract_v1
 import nimagent/context/builder as sdkContext
 import ../../contracts/agent_capabilities
 
@@ -34,6 +36,11 @@ type
     lastErrorCode: string
     lastErrorMsg: string
     guardFailure: string
+    profileActive: bool
+    profileLimits: AgentEnvelopeLimitsV1
+    profileTools: seq[string]
+    profileToolDispatches: int
+    profileStarted: MonoTime
     toolRoundTrips: int
     lastCostMicroUsd: string
     lastCostKnown: bool
@@ -235,7 +242,17 @@ method validateConfiguration*(p: BrokerLlmProvider) =
 proc guardAgentEffect(p: BrokerLlmProvider; phase: string): string =
   ## Sticky for this run: a lost authority cannot be reacquired by the agent.
   if p.guardFailure.len > 0: return p.guardFailure
-  if p.host.effectGuard != nil:
+  if p.profileActive:
+    if (getMonoTime() - p.profileStarted).inMilliseconds >= p.profileLimits.timeoutMs:
+      result = "profile_timeout"
+    elif phase == "before_reserve" and p.brokerInvokes >= p.profileLimits.maxInferences:
+      result = "profile_inference_limit"
+    elif phase.startsWith("before_tool:"):
+      let name = phase["before_tool:".len .. ^1]
+      if name notin p.profileTools: result = "profile_tool_denied"
+      elif p.profileToolDispatches >= p.profileLimits.maxToolCalls: result = "profile_tool_limit"
+      else: inc p.profileToolDispatches
+  if result.len == 0 and p.host.effectGuard != nil:
     try:
       {.cast(gcsafe).}:
         result = p.host.effectGuard(phase)
@@ -317,6 +334,11 @@ method generate*(
       (req.binding.maxTokens <= 0 or req.binding.maxTokens > p.spec.limits.maxTokens):
     req.binding.maxTokens = p.spec.limits.maxTokens
 
+  if p.profileActive:
+    req.binding.maxTokens = p.profileLimits.maxOutputTokens
+    let remaining = max(1'i64, p.profileLimits.timeoutMs - (getMonoTime() - p.profileStarted).inMilliseconds)
+    if req.options.timeoutMs <= 0 or int64(req.options.timeoutMs) > remaining:
+      req.options.timeoutMs = int(remaining)
   # The reservation is not a permission to send after authority is lost.
   if p.guardAgentEffect("before_send").len > 0:
     if reservationId.len > 0 and not p.ledger.isNil:
@@ -505,6 +527,8 @@ proc runWithSeedText(
   )
   let resolved = resolveAgentBinding(b.registeredTools, spec,
     (if candidateTree.len > 0: candidateTree else: b.workspaceRoot))
+  let profile = admitNativeProfileV1(spec, resolved.resolution)
+  resolved.receipt["profile_admission"] = profile.receipt
   if not resolved.resolution.ok:
     var reason = "capability_denied"
     var failures: seq[string] = @[]
@@ -517,6 +541,16 @@ proc runWithSeedText(
       error: failures.join("; "), candidateTree: candidateTree, resumeKind: resumeKind,
       executionMode: "tooled", costKnown: true, costMicroUsd: "0",
       accountingKind: "reported", capabilityReceipt: sealCapabilityReceipt(resolved.receipt))
+  if not profile.ok:
+    return AgentResult(ok: false, status: "profile_admission_denied",
+      stopReason: "profile_admission_denied", error: profile.reason,
+      candidateTree: candidateTree, resumeKind: resumeKind, executionMode: "tooled",
+      costKnown: true, costMicroUsd: "0", accountingKind: "reported",
+      capabilityReceipt: sealCapabilityReceipt(resolved.receipt))
+  provider.profileActive = profile.profiled
+  provider.profileLimits = profile.limits
+  provider.profileTools = profile.toolNames
+  provider.profileStarted = getMonoTime()
   let selectedTools = resolved.tools
   var cfg = defaultConfig()
   cfg.maxSteps = if spec.limits.maxSteps > 0: spec.limits.maxSteps else: 8
@@ -549,13 +583,16 @@ proc runWithSeedText(
       )
     return dec.approved and provider.guardAgentEffect("after_confirmation").len == 0
 
-  let ceiling = if spec.context.maxInputTokens > 0: spec.context.maxInputTokens else: 8192
-  let outputCap = if spec.limits.maxTokens > 0: spec.limits.maxTokens
+  let ceiling = if spec.context.maxInputTokens > 0: spec.context.maxInputTokens
+                elif profile.profiled: profile.limits.maxInputTokens + max(512, profile.limits.maxOutputTokens)
+                else: 8192
+  let outputCap = if profile.profiled: profile.limits.maxOutputTokens
+                  elif spec.limits.maxTokens > 0: spec.limits.maxTokens
                   else: spec.binding.maxTokens
   let reserve = max(512, max(spec.context.outputReserveTokens, outputCap))
   let contributors = knowledgeContributors(spec.knowledgeFragments, resolved.skills,
     resolved.resolution, ceiling, reserve)
-  if contributors.len > 0:
+  if contributors.len > 0 or profile.profiled:
     cfg.maxContextTokens = ceiling
     cfg.contextBudget.reservedOutputTokens = reserve
   let hasTools = selectedTools.len > 0
@@ -573,7 +610,7 @@ proc runWithSeedText(
       costKnown: true, costMicroUsd: "0", accountingKind: "reported",
       capabilityReceipt: sealCapabilityReceipt(resolved.receipt))
   resolved.receipt["assembled"] = %true
-  if host.effectGuard != nil:
+  if host.effectGuard != nil or profile.profiled:
     agent.mandateRequired = true
     agent.mandateCheck = proc(active: Agent; name: string; args: JsonNode): MandateCheckResult =
       let denied = provider.guardAgentEffect("before_tool:" & name)
@@ -628,6 +665,10 @@ proc runWithSeedText(
     result.status = provider.guardFailure
     result.stopReason = provider.guardFailure
     result.error = provider.lastErrorMsg
+  if profile.profiled:
+    resolved.receipt["profile_admission"]["physical_broker_invokes"] = %provider.brokerInvokes
+    resolved.receipt["profile_admission"]["tool_dispatch_attempts"] = %provider.profileToolDispatches
+    resolved.receipt["profile_admission"]["elapsed_ms"] = %((getMonoTime() - provider.profileStarted).inMilliseconds)
   result.capabilityReceipt = sealCapabilityReceipt(resolved.receipt)
   if agent.lastContextManifest.isSome:
     result.contextReceipt = sdkContext.manifestToJson(agent.lastContextManifest.get)
