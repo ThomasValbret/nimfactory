@@ -2,7 +2,7 @@
 ## Offline only (mock OpenAI / frozen fixtures). Keeps T1/T2/T3 + CSV path intact.
 
 import std/[os, json, strutils, times, sequtils]
-import nimfactory/contracts/[ports, planning, checks]
+import nimfactory/contracts/[ports, planning, checks, ids]
 import nimfactory/application/[compose, project_command]
 import nimfactory/project/[pipeline, store, verify, types, delivery, tree_id]
 import ../helpers/mock_openai_server
@@ -295,3 +295,22 @@ block namedFileChecksAreIndependent:
     "check_results":[{"check_id":"file_created:beta.txt","status":"executed","outcome":"pass"}]}
   doAssert not proofCoversCriteria(legacy, @["file_created:beta.txt"])
   echo "named_file_checks_are_independent: ok"
+
+
+block inferredFilenameIsBoundBeforeVerification:
+  let tree = tmpPath("inferred_filename")
+  createDir(tree / "src")
+  defer: removeDir(tree)
+  writeFile(tree / "src" / "tasks.nim", "# existing source")
+  let st = ProjectStep(id: "s", title: "Modify tasks.nim", criteria: @["file_exists"])
+  let bound = coerceExecutableCriteria(st.criteria, st, 1, 1, tree, "change existing source", @[])
+  doAssert bound == @["file_exists:src/tasks.nim"], $bound
+  doAssert verifyGenericProgram(tree, tree, bound).ok
+  let explicit = @["file_exists:tasks.nim"]
+  doAssert coerceExecutableCriteria(explicit, st, 1, 1, tree, "change existing source", @[]) == explicit
+  doAssert not verifyGenericProgram(tree, tree, explicit).ok
+  createDir(tree / "other")
+  writeFile(tree / "other" / "tasks.nim", "# another source")
+  doAssert bindInferredFileTarget(tree, "tasks.nim") == "tasks.nim"
+  doAssert bindInferredFileTarget(tree, "src/tasks.nim") == "src/tasks.nim"
+  echo "inferred_filename_is_bound_before_verification: ok"

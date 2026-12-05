@@ -481,6 +481,25 @@ proc isPlaceholderStdoutExact*(exp: string): bool =
   low in ["trois", "three", "...", "nb_1 nb_2 nb_communes", "n1 n2 n_common"] or
     low.startsWith("nb_") or "nb_" in low
 
+proc bindInferredFileTarget*(cwd, hint: string): string =
+  ## A bare filename extracted from prose is a hint, not an explicit
+  ## root-relative obligation. Resolve it once against the existing source
+  ## tree, never against a candidate produced by the agent.
+  ## Exact paths and new files keep their identity. Ambiguity is not resolved
+  ## by choosing the first basename found.
+  result = hint
+  if cwd.len == 0 or hint.len == 0 or not dirExists(cwd) or
+     '/' in hint or '\\' in hint or hint.isAbsolute or fileExists(cwd / hint):
+    return
+  var found = ""
+  for path in walkDirRec(cwd):
+    let rel = relativePath(path, cwd).replace('\\', '/')
+    if pathSkipped(rel) or not fileExists(path) or extractFilename(rel) != hint:
+      continue
+    if found.len > 0 and found != rel: return
+    found = rel
+  if found.len > 0: result = found
+
 proc coerceExecutableCriteria*(raw: seq[string]; st: ProjectStep;
                                index, total: int; cwd, objective: string;
                                finalCriteria: seq[string];
@@ -645,7 +664,7 @@ proc coerceExecutableCriteria*(raw: seq[string]; st: ProjectStep;
         else:
           next.add(c)
       if not sawBound:
-        next.add("file_exists:" & target)
+        next.add("file_exists:" & bindInferredFileTarget(cwd, target))
       kept = next
     elif index < total:
       # Intermediate bare file_exists with no bindable path: keep presence-only.

@@ -53,7 +53,7 @@ proc runCase(ctx: CaseContext): TestOutcome =
     if res1.lastJson.isSome:
       let j = res1.lastJson.get()
       t.check(jsonBool(j, "ok"), "linked_two_files ok != true")
-      t.check(jsonStr(j, "verdict") == "done", "linked_two_files verdict != done: " & jsonStr(j, "verdict"))
+      t.check(jsonStr(j, "verdict") == "done", "linked_two_files verdict != done: " & jsonStr(j, "verdict") & " message=" & jsonStr(j, "message"))
       let treeDir = jsonStr(j, "delivered_tree")
       t.check(treeDir.len > 0 and dirExists(treeDir), "linked_two_files delivered_tree missing: " & treeDir)
       if treeDir.len > 0 and fileExists(treeDir / "src" / "main.py"):
