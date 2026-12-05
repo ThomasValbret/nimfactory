@@ -37,6 +37,7 @@ task testf0, "Run F0 contract tests":
   exec "nim c -r --path:src --path:vendor/NimAgentLibrary/src tests/f0/test_a1_r5.nim"
   exec "nim c -r --path:src tests/f0/test_contracts_v02.nim"
   exec "nim c -r --noNimblePath --path:src tests/f0/test_agent_contract_v1.nim"
+  exec "nim c -r --noNimblePath --path:src tests/f0/test_agent_catalog_v1.nim"
   exec "nim c -r --path:src tests/f0/test_contracts_purity.nim"
 
 task testwavea, "Alias of test (Wave A + A.1)":

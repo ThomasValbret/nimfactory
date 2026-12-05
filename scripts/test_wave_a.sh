@@ -36,6 +36,7 @@ TESTS=(
   tests/f0/test_contracts.nim
   tests/f0/test_agent_capabilities.nim
   tests/f0/test_agent_contract_v1.nim
+  tests/f0/test_agent_catalog_v1.nim
   tests/project/test_agent_knowledge.nim
   tests/f0/test_message_roundtrip.nim
   tests/f0/test_message_codec_fidelity.nim
