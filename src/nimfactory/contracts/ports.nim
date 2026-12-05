@@ -254,6 +254,7 @@ type
 
   AgentSpec* = object
     roleId*: RoleId
+    profileId*, profileVersion*, instanceId*: string ## exact host-selected catalogue identity; empty only for low-level custom SDK clients
     binding*: ModelBinding
     tools*: seq[ToolRef] ## required, host-authorized native tools
     optionalTools*: seq[ToolRef]

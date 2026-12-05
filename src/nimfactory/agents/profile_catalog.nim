@@ -17,7 +17,8 @@ proc chooseCoderProfileV1*(needsCreate, wantsApprovedCommand: bool):
     tuple[profileId, version, unavailableOptionalCapability: string] =
   ## The existing SDK creation route cannot host workCommand. Do not select
   ## a wider profile or silently claim that the command is available.
-  result.version = "1.0.0"
+  # Explicit migration version; historical 1.0.0 envelopes are immutable.
+  result.version = "1.1.0"
   if needsCreate:
     result.profileId = "coder.create"
     if wantsApprovedCommand: result.unavailableOptionalCapability = "machine.command"
