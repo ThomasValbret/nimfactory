@@ -250,6 +250,7 @@ type
     acquire*: proc(key: ActivationKey): AcquireResult
     ledger*: BudgetLedger
     artifacts*: ArtifactStore
+    effectGuard*: proc(phase: string): string {.closure.} ## empty permits; host checks live lease/control
 
   AgentSpec* = object
     roleId*: RoleId

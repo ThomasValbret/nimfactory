@@ -68,6 +68,7 @@ type
     attemptId*: string
     priorCandidate*: JsonNode ## reopen durable candidate on reconcile
     persistPrepared*: proc(identity: JsonNode) {.closure.} ## durable before first tool/model effect
+    effectGuard*: proc(phase: string): string {.closure.}
 
   CoderStepOutcome* = object
     ok*: bool
@@ -550,6 +551,7 @@ proc runTooledCoderStep*(
     let baseHash = prior{"base_tree_hash"}.getStr
     let repoRoot = prior{"repo_root"}.getStr
     let commit = prior{"base_commit"}.getStr
+    let recordedCandidateHash = prior{"candidate_tree_hash"}.getStr
     if prior{"project_id"}.getStr != doc.projectId or
        prior{"step_id"}.getStr != stepKey or
        prior{"source_root"}.getStr != source or
@@ -557,10 +559,18 @@ proc runTooledCoderStep*(
        not dirExists(reopenPath) or not dirExists(baseRoot) or
        not dirExists(repoRoot) or baseHash.len == 0 or commit.len == 0 or
        tree_id.treeFingerprint(baseRoot) != baseHash or
-       resolveFullSha(baseRoot, "HEAD") != commit:
+       resolveFullSha(baseRoot, "HEAD") != commit or
+       (recordedCandidateHash.len > 0 and tree_id.treeFingerprint(reopenPath) != recordedCandidateHash):
       result.status = "candidate_identity_conflict"
       result.message = "recorded candidate/base missing, changed or outside its workspace; preserved"
       result.effectStatus = "indeterminate"
+      return
+    if prior{"effect_status"}.getStr == "indeterminate" and
+       (recordedCandidateHash.len == 0 or prior{"agent_profile_resolved"}{"shell_criteria"}.len > 0):
+      result.status = "candidate_reconciliation_required"
+      result.message = "interrupted candidate lacks a durable postimage or may have opaque command effects; reconcile before relaunch"
+      result.effectStatus = "indeterminate"
+      result.candidateRoot = reopenPath
       return
     basePrep = (true, repoRoot, commit, baseRoot, "recorded base reopened")
     stable = extractFilename(reopenPath)
@@ -676,7 +686,8 @@ proc runTooledCoderStep*(
       ConfirmDecision(
         approved: true, commandId: creq.commandId, reason: "tooled_coder_auto"),
     ledger: req.budgetLedger,
-    artifacts: req.artifactStore
+    artifacts: req.artifactStore,
+    effectGuard: req.effectGuard
   )
   let objective =
     if req.objective.len > 0: req.objective else: doc.objective
@@ -787,8 +798,13 @@ proc runTooledCoderStep*(
     else: "completed"
   result.message = result.apply.message
   result.effectStatus =
-    if changed.len > 0: "confirmed"
-    elif result.status == "noop": "absent"
+    # Local deltas are observations, not proof that every effect completed.
+    if not agentRes.ok and not verifySuspended and agentRes.brokerSends > 0 and
+        (not agentRes.costKnown or agentRes.stopReason in
+          ["lease_conflict", "aborted", "stale_plan_version", "effect_guard_unavailable"]):
+      "indeterminate"
+    elif changed.len > 0: "confirmed"
+    elif result.status == "noop" or agentRes.brokerSends == 0: "absent"
     elif not agentRes.ok: "indeterminate"
     else: "absent"
   result.candidateIdentity{"candidate_tree_hash"} = %tree_id.treeFingerprint(cand.path)

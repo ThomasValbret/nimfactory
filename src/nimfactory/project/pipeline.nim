@@ -1210,6 +1210,17 @@ proc finishStepRefuse*(
           "owner": lease.owner
         }
       }
+  let nativeRecovery = applyNode{"native_recovery"}
+  if nativeRecovery != nil and nativeRecovery.kind == JObject:
+    for s in doc.steps.mitems:
+      if s.id == stepId:
+        s.result["native_recovery"] = nativeRecovery.copy()
+        if nativeRecovery{"action"}.getStr == "reconcile" or
+           (nativeRecovery{"action"}.getStr == "pause" and
+            doc.tooledCandidate{"candidate_root"}.getStr.len > 0):
+          s.status = ssInterrupted
+        if nativeRecovery{"provider_attempt_unknown"}.getBool:
+          s.result["provider_attempt"]["status"] = %"unknown"
   doc.blockedReason = messageText
   doc.lastVerdict = verdictText
   let exhausted = applyNode{"recovery_exhausted"}.getBool(false)
@@ -1229,7 +1240,11 @@ proc finishStepRefuse*(
     doc.nextAction = "revise"
     doc.lastVerdict = "recovery_exhausted"
     report.verdict = "recovery_exhausted"
-  elif refuseCode == "revise_plan":
+  elif nativeRecovery{"action"}.getStr == "reconcile":
+    doc.nextAction = "reconcile_candidate"
+  elif nativeRecovery{"action"}.getStr == "pause":
+    doc.nextAction = "inspect_failure"
+  elif nativeRecovery{"action"}.getStr == "revise" or refuseCode == "revise_plan":
     doc.revisePlanPending = true
     doc.revisePlanReason = messageText
     doc.revisePlanStepId = stepId
@@ -1251,6 +1266,8 @@ proc finishStepRefuse*(
   report.report["provider"] = providerToJson(report.provider)
   report.report["apply"] = applyNode
   report.report["refuse_code"] = %refuseCode
+  if nativeRecovery != nil:
+    report.report["native_recovery"] = nativeRecovery
   report.report["recovery_triggered"] = %report.recoveryTriggered
   report.report["recovery_attempted"] = %report.recoveryAttempted
   report.report["recovery_reason"] = %report.recoveryReason
@@ -4063,6 +4080,24 @@ proc projectStep*(store: RunStore; req: ProjectRequest): ProjectReport =
       result.report["api_calls_this_command"] = %0
       return
 
+    # A run command is not permission to silently repeat an uncertain native
+    # attempt. An explicit step may only reopen a candidate with matching identity.
+    let nativePrior = req.replayFirstPath.len == 0 and
+      stepWantsTooledCoder(step, doc.mandates{step.mandateKey}, req.coderMode)
+    if req.runOwnerToken.len > 0 and nativePrior and
+        (nativeRecoveryBlocksAutomaticRetry(step) or
+         step.status == ssRunning or providerAttemptUnknown(step)):
+      result.ok = false
+      result.verdict = "reconciliation_required"
+      result.message = "native attempt needs explicit inspection or retry; automatic relaunch refused"
+      result.doc = doc
+      result.report = reportBase("step", doc)
+      result.report["native_recovery"] = %*{"action": "reconcile",
+        "automatic_relaunch": false, "reason": "prior_native_attempt"}
+      result.report["provider_calls_this_command"] = %0
+      result.report["api_calls_this_command"] = %0
+      return
+
     if acq.kind == aqRecovered or step.status == ssRunning or
        ((actionable.kind == "retry" or step.status == ssInterrupted) and
         providerAttemptUnknown(step)):
@@ -4578,8 +4613,33 @@ proc projectStep*(store: RunStore; req: ProjectRequest): ProjectReport =
         elif actionable.kind == "retry": "authorized_relaunch"
         else: ""
       # Renew lease for the duration of the agent session (bounded).
-      let tooledTtl = max(ttlMs, 120_000'i64)
-      discard store.heartbeat(stepKey, acq.lease, tooledTtl)
+      let tooledTtl = max(ttlMs, 150_000'i64)
+      # Guard both the step activation and its parent run, when present.
+      # Re-read durable control/plan state before each native dispatch and send.
+      let guardProject = req.projectId
+      let guardRunKey = runActivationKey(guardProject)
+      let guardRunLease = runPeek.lease
+      let guardRunOwner = req.runOwnerToken
+      let guardEffect: proc(phase: string): string {.closure.} = proc(phase: string): string =
+        let live = loadProject(store, guardProject)
+        if not live.ok: return "effect_guard_unavailable"
+        if live.doc.aborted: return "aborted"
+        if live.doc.currentPlanVersion != stepKey.planVersion: return "stale_plan_version"
+        if guardRunOwner.len > 0:
+          if not runPeek.active or guardRunLease.owner != guardRunOwner or
+             not store.heartbeat(guardRunKey, guardRunLease, tooledTtl):
+            return "lease_conflict"
+        if not store.heartbeat(stepKey, acq.lease, tooledTtl):
+          return "lease_conflict"
+        ""
+      let guardStart = guardEffect("before_candidate")
+      if guardStart.len > 0:
+        result.ok = false
+        result.verdict = guardStart
+        result.message = "host refused candidate preparation: " & guardStart
+        result.doc = doc
+        result.report = reportBase("step", doc)
+        return
       # Persist candidate intent before the agent mutates so a crash mid-run
       # can reopen the same tree (B3: effect confirmed vs indeterminate).
       if not doc.tooledCandidate.isNil and doc.tooledCandidate.kind == JObject and
@@ -4627,7 +4687,8 @@ proc projectStep*(store: RunStore; req: ProjectRequest): ProjectReport =
         stepId: step.id,
         attemptId: acq.lease.attemptId,
         priorCandidate: (if resumeKind.len > 0: doc.tooledCandidate else: nil),
-        persistPrepared: persistCandidate)
+        persistPrepared: persistCandidate,
+        effectGuard: guardEffect)
       tooledOutcome = runTooledCoderStep(
         tooledReq, doc, step, mandate, sourceRoot, resumeKind = resumeKind)
       # Always assert invocation even on failure (Lot 2 acceptance).
@@ -4645,7 +4706,26 @@ proc projectStep*(store: RunStore; req: ProjectRequest): ProjectReport =
         ident["owner"] = %acq.lease.owner
         doc.tooledCandidate = ident
         doc.rememberCandidate(ident)
-      discard store.heartbeat(stepKey, acq.lease, tooledTtl)
+      let guardEnd = guardEffect("after_candidate")
+      if guardEnd.len > 0 or tooledOutcome.agent.stopReason in
+          ["lease_conflict", "aborted", "stale_plan_version", "effect_guard_unavailable"]:
+        let stop = if guardEnd.len > 0: guardEnd else: tooledOutcome.agent.stopReason
+        let live = loadProject(store, req.projectId)
+        if live.ok: result.doc = live.doc
+        else: result.doc = doc
+        result.ok = false
+        result.verdict = stop
+        result.message = "native attempt fenced; candidate preserved without acceptance"
+        result.report = reportBase("step", result.doc)
+        result.report["native_recovery"] = %*{"action": "pause", "reason": stop,
+          "automatic_relaunch": false}
+        result.report["tooled_coder_invoked"] = %true
+        result.report["candidate_root"] = %tooledOutcome.candidateRoot
+        result.report["broker_sends"] = %brokerSends
+        result.report["provider_calls_this_command"] = %brokerSends
+        result.report["api_calls_this_command"] = %result.apiCallsThisCommand
+        leaseOutcome = aoUnknown
+        return
       tooledApplied = true
       maybePauseAfterProviderForTest()
     else:
@@ -4840,9 +4920,20 @@ proc projectStep*(store: RunStore; req: ProjectRequest): ProjectReport =
         ## Tools already mutated the private candidate; skip JSON-patch applyGate.
         ## Keep the ChangeSet path as the Qual A comparator when coderMode != tooled.
         if not result.apply.ok:
-          refuseNow(
-            (if result.apply.refuseCode.len > 0: result.apply.refuseCode else: "tooled_failed"),
-            "apply_failed", result.apply.message, applyToJson(result.apply))
+          let refusal = if result.apply.refuseCode.len > 0: result.apply.refuseCode
+                        elif tooledOutcome.status.len > 0: tooledOutcome.status
+                        else: "tooled_failed"
+          let directive = nativeRecoveryDirective(tooledOutcome.agent, refusal, tooledOutcome.effectStatus)
+          var refusalNode = applyToJson(result.apply)
+          refusalNode["native_recovery"] = directive
+          if doc.tooledCandidate != nil:
+            doc.tooledCandidate["native_recovery"] = directive
+            doc.rememberCandidate(doc.tooledCandidate)
+          refuseNow(refusal, "apply_failed",
+            (if result.apply.message.len > 0: result.apply.message else: tooledOutcome.message),
+            refusalNode)
+          if directive{"provider_attempt_unknown"}.getBool:
+            leaseOutcome = aoUnknown
           result.report["execution_mode"] = %"tooled"
           result.report["tooled_coder_invoked"] = %true
           result.report["tool_invocations"] = %tooledOutcome.agent.toolInvocations
@@ -5396,11 +5487,12 @@ proc projectStep*(store: RunStore; req: ProjectRequest): ProjectReport =
         if svVerify.kind == skNeedsReflection:
           emitSupervisorReflection(store, doc, svVerify, step.id)
         # Motivated revise: compile still broken after repair, OR test check failed with diagnostics.
-        if (vclassAfter.isBuildFailure and (result.repairAttempted or not canCompileRepair(req))) or
+        if tooledApplied or
+           (vclassAfter.isBuildFailure and (result.repairAttempted or not canCompileRepair(req))) or
            vclassAfter.isTestFailure:
           doc.revisePlanPending = true
           doc.revisePlanReason =
-            if vclassAfter.isTestFailure:
+            if tooledApplied or vclassAfter.isTestFailure:
               "verification failed on step " & step.id & ": " & result.verify.message
             else:
               "compile failed on step " & step.id & ": " & loc.message &
@@ -5689,9 +5781,8 @@ proc projectResume*(store: RunStore; req: ProjectRequest): ProjectReport =
           idxFound = j
           break
       if idxFound >= 0 and doc.steps[idxFound].status == ssRunning:
-        interruptedUnknown = providerAttemptUnknown(doc.steps[idxFound]) or
-          (doc.steps[idxFound].result{"provider_attempt"}{"status"}.getStr == "unknown") or
-          true
+        # No final receipt exists for a running activation. Its outcome is unknown.
+        interruptedUnknown = true
         doc.steps[idxFound].status = ssInterrupted
         if doc.steps[idxFound].result.isNil:
           doc.steps[idxFound].result = newJObject()
@@ -5703,7 +5794,12 @@ proc projectResume*(store: RunStore; req: ProjectRequest): ProjectReport =
         pa["status"] = %"unknown"
         pa["note"] = %"lease expired or missing while step was running; outcome unknown"
         doc.steps[idxFound].result["provider_attempt"] = pa
-        doc.nextAction = "retry_step"
+        doc.nextAction =
+          if nativeRecoveryBlocksAutomaticRetry(doc.steps[idxFound]) or
+             (doc.tooledCandidate{"step_id"}.getStr == stepId and
+              doc.tooledCandidate{"candidate_root"}.getStr.len > 0):
+            "reconcile_candidate"
+          else: "retry_step"
         interruptedId = stepId
         let resumeNode = %*{
           "rehydrated": true,
@@ -5713,9 +5809,12 @@ proc projectResume*(store: RunStore; req: ProjectRequest): ProjectReport =
           "interrupted_step": interruptedId,
           "step_state": "interrupted",
           "provider_attempt_unknown": interruptedUnknown,
-          "action": "retry_step",
+          "action": doc.nextAction,
           "action_note":
-            "Prior provider call outcome is unknown; do not assume success or silently rebill. Re-run `project step` explicitly to retry."
+            if doc.nextAction == "reconcile_candidate":
+              "Native candidate requires inspection; no automatic replay of uncertain effects."
+            else:
+              "Prior provider call outcome is unknown; do not assume success or silently rebill. Re-run `project step` explicitly to retry."
         }
         try:
           commitProjectDoc(store, doc, stepKey, recAcq.lease, doc.currentPlanVersion,
@@ -5766,7 +5865,7 @@ proc projectResume*(store: RunStore; req: ProjectRequest): ProjectReport =
     return
 
   if interruptedId.len > 0:
-    if not committedResumeEvent and doc.nextAction != "retry_step":
+    if not committedResumeEvent and doc.nextAction notin ["retry_step", "reconcile_candidate"]:
       let stepKey = stepActivationKey(doc.projectId, doc.currentPlanVersion, interruptedId)
       let recAcq = store.acquire(stepKey, 5_000'i64, makeLeaseOwner("resume"))
       if recAcq.kind != aqBusy:
@@ -5786,6 +5885,7 @@ proc projectResume*(store: RunStore; req: ProjectRequest): ProjectReport =
             recHeld = false
           else:
             raise
+    let resumeAction = if doc.nextAction == "reconcile_candidate": "reconcile_candidate" else: "retry_step"
     result.doc = doc
     result.report = reportBase("resume", doc)
     result.report["sub"] = %"resume"
@@ -5797,15 +5897,17 @@ proc projectResume*(store: RunStore; req: ProjectRequest): ProjectReport =
       "interrupted_step": interruptedId,
       "step_state": "interrupted",
       "provider_attempt_unknown": interruptedUnknown,
-      "action": "retry_step",
+      "action": resumeAction,
       "action_note":
-        if interruptedUnknown:
+        if resumeAction == "reconcile_candidate":
+          "Inspect the preserved native candidate and uncertain effects before any explicit retry."
+        elif interruptedUnknown:
           "Prior provider call outcome is unknown; do not assume success or silently rebill. Re-run `project step` explicitly to retry."
         else:
           "Interrupted attempt recorded; re-run `project step` to retry."
     }
     result.verdict = "interrupted"
-    result.message = "resumed; interrupted step=" & interruptedId & "; action=retry_step"
+    result.message = "resumed; interrupted step=" & interruptedId & "; action=" & resumeAction
     if not committedResumeEvent:
       emitProjectEvent(store, doc.projectId, "project.resume", result.report["resume"])
     return
@@ -6232,15 +6334,21 @@ proc projectRun*(store: RunStore; req: ProjectRequest): ProjectReport =
       let failTree =
         if stepped.doc.acceptedTreeRef.len > 0: stepped.doc.acceptedTreeRef
         else: stepped.doc.cwd
-      let svRun = superviseBeforeFailure(
-        stepped.doc, failTree,
-        stepVerdict = stepped.verdict,
-        providerCode = stepped.provider.code,
-        providerMessage = stepped.provider.message,
-        providerStatus = stepped.provider.status,
-        recoveryExhausted = stepped.doc.recoveryExhausted,
-        truncated = isProviderOutputTruncated(stepped.provider),
-        runner = req.checkRunner, artifactStore = req.artifactStore)
+      let forbidSeal = nativeRecoveryBlocksSeal(stepped.report{"native_recovery"}) or
+        stepped.verdict in ["lease_conflict", "aborted", "stale_plan_version", "effect_guard_unavailable",
+                            "reconciliation_required"]
+      let svRun = if forbidSeal:
+          emptySupervisorVerdict(skDiagnostic, rtNone, "authority or reconciliation gate: no objective seal")
+        else:
+          superviseBeforeFailure(
+            stepped.doc, failTree,
+            stepVerdict = stepped.verdict,
+            providerCode = stepped.provider.code,
+            providerMessage = stepped.provider.message,
+            providerStatus = stepped.provider.status,
+            recoveryExhausted = stepped.doc.recoveryExhausted,
+            truncated = isProviderOutputTruncated(stepped.provider),
+            runner = req.checkRunner, artifactStore = req.artifactStore)
       if svRun.kind == skObjectiveMet and stepped.verdict != "blocked":
         applySupervisorObjectiveMet(
           result, result.doc, store, reqMut, svRun.treeRef,

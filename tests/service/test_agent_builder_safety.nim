@@ -389,3 +389,45 @@ block dynamicCapabilitiesBeforeSend:
   let missingSkill = builder.buildAgent(requiredSkill, HostServices()).run(seedFromPrompt("required skill"))
   doAssert not missingSkill.ok and broker.calls == 1 and effects == 0
   echo "dynamic_capabilities_before_send: ok"
+
+block hostGuardBeforeAndAfterSend:
+  var effects = 0
+  let reply = BrokerResponse(ok: true, available: true, rawText: "done",
+    finishReason: "stop", costKnown: true, costMicroUsd: "7",
+    accountingKind: "reported", usageReported: true)
+  let deniedBroker = ScriptedBroker(replies: @[reply])
+  let deniedBuilder = newNimagentAgentBuilder(broker = deniedBroker)
+  var direct = makeSpec("default")
+  direct.tools = @[]
+  let denied = deniedBuilder.buildAgent(direct, HostServices(
+    effectGuard: proc(phase: string): string = "lease_conflict")).run(seedFromPrompt("no send"))
+  doAssert not denied.ok and denied.stopReason == "lease_conflict"
+  doAssert deniedBroker.calls == 0 and denied.brokerSends == 0
+
+  let call = """{"tool_calls":[{"id":"late","name":"write_note","arguments":{"command_id":"late","note":"n"}}]}"""
+  var toolReply = reply
+  toolReply.rawText = call
+  toolReply.finishReason = "tool_calls"
+  let lateBroker = ScriptedBroker(replies: @[toolReply, reply])
+  let lateBuilder = newNimagentAgentBuilder(broker = lateBroker)
+  lateBuilder.registerTool(buildWriteNoteTool(addr effects))
+  let late = lateBuilder.buildAgent(makeSpec("default"), HostServices(
+    confirm: proc(req: ConfirmRequest): ConfirmDecision =
+      ConfirmDecision(approved: true, commandId: req.commandId),
+    effectGuard: proc(phase: string): string =
+      if phase == "after_response": "lease_conflict" else: "")).run(seedFromPrompt("late effect"))
+  doAssert not late.ok and late.stopReason == "lease_conflict"
+  doAssert lateBroker.calls == 1 and effects == 0
+  doAssert late.costKnown and late.costMicroUsd == "7"
+
+  let toolBroker = ScriptedBroker(replies: @[toolReply, reply])
+  let toolBuilder = newNimagentAgentBuilder(broker = toolBroker)
+  toolBuilder.registerTool(buildWriteNoteTool(addr effects))
+  let toolDenied = toolBuilder.buildAgent(makeSpec("default"), HostServices(
+    confirm: proc(req: ConfirmRequest): ConfirmDecision =
+      ConfirmDecision(approved: true, commandId: req.commandId),
+    effectGuard: proc(phase: string): string =
+      if phase.startsWith("before_tool:"): "aborted" else: "")).run(seedFromPrompt("abort tool"))
+  doAssert not toolDenied.ok and toolDenied.stopReason == "aborted"
+  doAssert effects == 0 and toolBroker.calls == 1
+  echo "host_guard_before_and_after_send: ok"
