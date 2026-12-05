@@ -427,16 +427,13 @@ method generate*(
     p.options.timeoutMs = savedTimeout
     p.options.maxRetries = savedRetries
 
-proc buildWorkspaceTools(b: NimagentAgentBuilder; spec: AgentSpec): ToolRegistry =
-  result = newToolRegistry()
+proc collectWorkspaceTools(b: NimagentAgentBuilder; spec: AgentSpec): seq[Tool] =
+  ## SDK 0.5.1 owns registry assembly. Keep only the host-selected tools,
+  ## deduplicated as the former ToolRegistry did.
   for tref in spec.tools:
     let tname = ($tref).strip()
-    if tname.len == 0:
-      continue
-    if tname in b.registeredTools:
-      let t = b.registeredTools[tname]
-      result.register(t)
-      result.setToolSecurity(tname, t.securityLevel)
+    if tname in b.registeredTools and not result.anyIt(it.name == tname):
+      result.add(b.registeredTools[tname])
 
 proc countToolCompletions(agent: Agent): int =
   if agent.isNil or agent.journal.isNil:
@@ -483,7 +480,7 @@ proc runWithSeedText(
       return AgentResult(ok: false, status: "tool_binding_missing",
         stopReason: "tool_binding_missing", error: "Tool not registered: " & $tref,
         candidateTree: candidateTree, resumeKind: resumeKind, executionMode: "tooled")
-  let registry = b.buildWorkspaceTools(spec)
+  let selectedTools = b.collectWorkspaceTools(spec)
   var cfg = defaultConfig()
   cfg.maxSteps = if spec.limits.maxSteps > 0: spec.limits.maxSteps else: 8
   cfg.model = spec.binding.model
@@ -513,19 +510,15 @@ proc runWithSeedText(
       )
     return dec.approved
 
-  let hasTools = registry != nil and registry.tools.len > 0
+  let hasTools = selectedTools.len > 0
   let mode = if hasTools: emReAct else: emDirect
-  let agent = newAgent(
-    name = "nf-" & ($spec.roleId).replace(" ", "_"),
-    provider = provider,
-    tools = registry,
-    config = cfg,
-    confirmationHandler = confirmCb,
-    systemPrompt = cfg.systemPrompt,
-    security = true,
-    executionMode = mode,
-    offline = false
-  )
+  # The explicit SDK assembler does not attach ambient skills, CLI or TUI.
+  # Preserve legacy tool metadata admission in this migration; P2.1c
+  # will qualify strict, declarative capabilities before tightening it.
+  let agent = nimagent.buildAgent("nf-" & ($spec.roleId).replace(" ", "_"),
+    AgentOptions(provider: provider, tools: selectedTools, config: cfg,
+      confirmationHandler: confirmCb, security: true, executionMode: mode,
+      requireExplicitPermissions: false))
   agent.runCancellation = newRunCancellation(proc(): bool =
     (abortedFlag != nil and abortedFlag.flag) or cancelTok.requested)
 

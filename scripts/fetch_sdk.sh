@@ -5,7 +5,8 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 # shellcheck source=env_toolchains.sh
 source "$ROOT/scripts/env_toolchains.sh"
 
-NIMAGENT_PIN="${NIMAGENT_PIN:-2c8972af2daab88616e9e2a824a171e227248229}"
+source "$ROOT/scripts/vendor_pins.sh"
+NIMAGENT_PIN="${NIMAGENT_PIN:-$(read_vendor_pin NimAgentLibrary)}"
 NIMAGENT_URL="https://github.com/ThomasValbret/NimAgentLibrary.git"
 NIMAGENT_SRC="${NIMAGENT_SOURCE:-}"
 if [ -z "$NIMAGENT_SRC" ]; then
@@ -16,7 +17,7 @@ if [ -z "$NIMAGENT_SRC" ]; then
   fi
 fi
 
-NIMGRAPH_PIN="${NIMGRAPH_PIN:-ea802b771f04369fd9227ddc15984e25f15f5a81}"
+NIMGRAPH_PIN="${NIMGRAPH_PIN:-$(read_vendor_pin nimgraph)}"
 NIMGRAPH_URL="https://github.com/ThomasValbret/nimgraph.git"
 NIMGRAPH_SRC="${NIMGRAPH_SOURCE:-}"
 if [ -z "$NIMGRAPH_SRC" ]; then
@@ -32,20 +33,31 @@ ensure_repo() {
   local src="$2"
   local dest="$3"
   local pin="$4"
+  if [[ ! "$pin" =~ ^[0-9a-f]{40}$ ]]; then
+    echo "ERROR: expected exact vendor commit for $name" >&2
+    exit 1
+  fi
   if [ ! -d "$dest/.git" ]; then
     git clone "$src" "$dest"
-  fi
-  local cur
-  cur="$(git -C "$dest" rev-parse HEAD 2>/dev/null || true)"
-  if [ "$cur" != "$pin" ]; then
-    git -C "$dest" fetch --all --quiet || true
-    git -C "$dest" checkout --detach -f "$pin"
   fi
   if [ -n "$(git -C "$dest" status --porcelain)" ]; then
     echo "ERROR: read-only vendor repo $dest has local modifications" >&2
     exit 1
   fi
-  echo "$name at $(git -C "$dest" rev-parse HEAD)"
+  local cur
+  cur="$(git -C "$dest" rev-parse HEAD)"
+  if [ "$cur" != "$pin" ]; then
+    if ! git -C "$dest" cat-file -e "$pin^{commit}" 2>/dev/null; then
+      git -C "$dest" fetch --all --quiet
+    fi
+    git -C "$dest" checkout --detach "$pin"
+  fi
+  cur="$(git -C "$dest" rev-parse HEAD)"
+  if [ "$cur" != "$pin" ] || [ -n "$(git -C "$dest" status --porcelain)" ]; then
+    echo "ERROR: vendor pin/cleanliness mismatch for $name" >&2
+    exit 1
+  fi
+  echo "$name at $cur"
 }
 
 mkdir -p "$ROOT/vendor"

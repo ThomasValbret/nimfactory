@@ -13,9 +13,9 @@ skipDirs      = @["tests", "docs", "examples", "recipes", "build"]
 
 # Dependencies
 requires "nim >= 2.4.0"
-requires "nimagent >= 0.3.0"
+requires "nimagent >= 0.5.1"
 
-# Local path pin: NimAgentLibrary @ 2c8972af2daab88616e9e2a824a171e227248229
+# Local path pin: NimAgentLibrary @ 7c8ce9233034fec7aa9743d30cd2a341a764c23a
 # Install with: nimble setup (or set NIMBLE_DIR=/home/nimFactory/.cache/nimble)
 # Path override in nimble.paths & config.nims points to vendor/NimAgentLibrary/src
 

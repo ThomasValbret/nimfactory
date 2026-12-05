@@ -15,10 +15,12 @@ type
     replies: seq[BrokerResponse]
     calls*: int
     prompts*: seq[string]
+    requests*: seq[BrokerRequest]
 
 method invoke*(b: ScriptedBroker; req: BrokerRequest): BrokerResponse =
   inc b.calls
   b.prompts.add(req.userPrompt)
+  b.requests.add(req)
   let idx = min(b.calls - 1, b.replies.high)
   b.replies[idx]
 
@@ -311,3 +313,30 @@ block aggregateCostAndFinishReason:
   let mr = newNimagentAgentBuilder(broker = missing).buildAgent(makeSpec("default"),host).run(seedFromPrompt("do it"))
   doAssert not mr.ok and mr.stopReason == "tool_binding_missing" and missing.calls == 0
   echo "aggregate_cost_and_finish_reason: ok"
+
+block explicitSdkAssemblyRespectsMandate:
+  var effects = 0
+  let reply = BrokerResponse(ok: true, available: true, rawText: "done",
+    finishReason: "stop", costKnown: true, costMicroUsd: "2",
+    accountingKind: "reported", usageReported: true)
+  let broker = ScriptedBroker(replies: @[reply])
+  let builder = newNimagentAgentBuilder(broker = broker)
+  builder.registerTool(buildWriteNoteTool(addr effects))
+  var extra = buildWriteNoteTool(addr effects)
+  extra.name = "unselected_tool"
+  builder.registerTool(extra)
+  let selected = builder.buildAgent(makeSpec("default"), HostServices()).run(
+    seedFromPrompt("inspect the selected tool schema"))
+  doAssert selected.ok, selected.error
+  doAssert broker.calls == 1 and effects == 0
+  doAssert broker.requests[0].toolsSchema != nil
+  let schema = $broker.requests[0].toolsSchema
+  doAssert "write_note" in schema and "unselected_tool" notin schema, schema
+  var direct = makeSpec("default")
+  direct.tools = @[]
+  let plain = builder.buildAgent(direct, HostServices()).run(seedFromPrompt("direct"))
+  doAssert plain.ok, plain.error
+  doAssert broker.calls == 2 and effects == 0
+  let directSchema = broker.requests[1].toolsSchema
+  doAssert directSchema == nil or "write_note" notin $directSchema
+  echo "explicit_sdk_assembly_respects_mandate: ok"
