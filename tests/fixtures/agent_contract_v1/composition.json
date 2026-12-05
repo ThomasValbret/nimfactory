@@ -1,0 +1,54 @@
+{
+  "schema": "nimfactory.agent-composition/1.0",
+  "profile_id": "coder.edit",
+  "profile_version": "1.0.0",
+  "instance_id": "agent-1",
+  "mandate_ref": "mandate-1",
+  "budget_scope": "project/step/agent",
+  "execution_mode": "react",
+  "lifecycle": "fresh",
+  "result_schema": "nimfactory.agent-result/0.1",
+  "capabilities": [
+    {
+      "id": "model.text",
+      "version": "1",
+      "required": true
+    },
+    {
+      "id": "file.search",
+      "version": "1",
+      "required": true
+    },
+    {
+      "id": "file.read",
+      "version": "1",
+      "required": true
+    },
+    {
+      "id": "file.edit",
+      "version": "1",
+      "required": true
+    },
+    {
+      "id": "skill.select",
+      "version": "1",
+      "required": false
+    }
+  ],
+  "allowed_effects": [
+    "ceRead",
+    "ceWrite"
+  ],
+  "limits": {
+    "max_inferences": 4,
+    "max_tool_calls": 8,
+    "max_input_tokens": 8192,
+    "max_output_tokens": 4096,
+    "max_child_depth": 0,
+    "max_children": 0,
+    "max_messages": 0,
+    "max_reflection_rounds": 0,
+    "max_transitions": 0,
+    "timeout_ms": 120000
+  }
+}
