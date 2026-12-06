@@ -128,6 +128,9 @@ proc runSpecialistDiagnose*(
     ensureBudgetLeaf(FileBudgetLedger(req.budgetLedger), scope)
   let spec = AgentSpec(
     roleId: roleId("specialist"),
+    profileId: "specialist.ro",
+    profileVersion: (if "workRead" in filtered.tools: "1.0.0" else: "1.1.0"),
+    instanceId: scope & "/" & $getMonoTime().ticks,
     binding: resolveRoleBinding("specialist").binding,
     tools: filtered.tools.mapIt(toolRef(it)),
     knowledgeFragments: req.knowledgeFragments,
