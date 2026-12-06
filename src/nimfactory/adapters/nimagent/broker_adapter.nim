@@ -5,6 +5,7 @@
 import std/[os, strutils, tables, options, uri]
 import nimagent
 import ../../contracts/[ports, pricing]
+import ../../agents/direct_profile
 
 type
   NimAgentBrokerAdapter* = ref object of BrokerPort
@@ -285,6 +286,14 @@ proc runWithProvider(
     provKind, effModel, route, apiKey: string;
     req: BrokerRequest
 ): BrokerResponse =
+  if not req.directComposition.isNil:
+    # Single native provider.generate call, not the legacy agent/retry loop.
+    # Preserve legacy prompt fields for BrokerPort clients and offline captures.
+    var direct = req
+    if req.systemPrompt.len > 0:
+      direct.messages.add(BrokerMessage(role: "system", content: req.systemPrompt))
+    direct.messages.add(BrokerMessage(role: "user", content: req.userPrompt))
+    return runStructuredWithProvider(provider, provKind, effModel, route, apiKey, direct)
   if req.messages.len > 0:
     return runStructuredWithProvider(provider, provKind, effModel, route, apiKey, req)
 
@@ -363,6 +372,12 @@ proc runWithProvider(
     result.message = redactSecrets(e.msg, secrets)
 
 method invoke*(b: NimAgentBrokerAdapter; req: BrokerRequest): BrokerResponse =
+  if not req.directComposition.isNil:
+    let admission = validateDirectRequestV1(req)
+    if not admission.ok:
+      return BrokerResponse(ok: false, available: true, status: "refused",
+        code: "profile_admission_denied", message: admission.reason,
+        costKnown: true, costMicroUsd: "0", accountingKind: "reported")
   let prov =
     if req.binding.provider.strip().len > 0:
       req.binding.provider.strip().toLowerAscii()

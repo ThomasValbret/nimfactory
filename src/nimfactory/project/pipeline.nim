@@ -207,7 +207,8 @@ proc recordAgentUsage(doc: var ProjectDoc; role, taskId: string; agent: AgentRes
 proc recordUsage(doc: var ProjectDoc; role: string; p: ProviderCallResult;
                  taskId = "") =
   ## Accumulate usage by role and, when taskId is set, by task→role.
-  if p.code in ["provider_unavailable", "broker_not_configured"]:
+  if p.code in ["provider_unavailable", "broker_not_configured"] or
+      (p.code == "profile_admission_denied" and not p.directProfileReceipt{"broker_invoked"}.getBool):
     return
   ensureUsage(doc, role)
   block:
@@ -250,7 +251,8 @@ proc nextPlannedAttemptId(commandId, roleHint: string): string =
   cmdPart & ":" & rolePart & ":" & $gPlannedSendSeq & ":" &
     $int64(epochTime() * 1_000_000.0)
 
-proc callPlannedWithLedger(req: ProjectRequest; roleHint, systemPrompt, userPrompt: string): ProviderCallResult =
+proc callPlannedWithLedger(req: ProjectRequest; roleHint, systemPrompt, userPrompt: string;
+    profileId = ""): ProviderCallResult =
   var ctx = MissionContext(
     route: "api",
     systemPrompt: systemPrompt,
@@ -259,12 +261,13 @@ proc callPlannedWithLedger(req: ProjectRequest; roleHint, systemPrompt, userProm
   )
   ## roleHint drives RoleBinding (env par rôle → global → défauts) + Lot C budget.
   let callRole = roleHint.strip()
-  if req.budgetLedger.isNil:
-    return callPlannedApi(ctx, role = callRole)
-
   let scope =
     if req.projectId.strip().len > 0: "default/" & req.projectId.strip()
     else: "default"
+  let mandate = "project/" & req.projectId & "/" & callRole
+  if req.budgetLedger.isNil:
+    return callPlannedApi(ctx, role = callRole, profileId = profileId,
+      attemptId = nextPlannedAttemptId(req.commandId, roleHint), budgetScope = scope, mandateRef = mandate)
   if req.budgetLedger of FileBudgetLedger:
     ensureBudgetLeaf(FileBudgetLedger(req.budgetLedger), scope)
   var attId = nextPlannedAttemptId(req.commandId, roleHint)
@@ -285,7 +288,8 @@ proc callPlannedWithLedger(req: ProjectRequest; roleHint, systemPrompt, userProm
       "budget reserve failed after retries for " & attId, phase = "budget")
   let resId = resNode{"reservation_id"}.getStr("")
   try:
-    result = callPlannedApi(ctx, role = callRole)
+    result = callPlannedApi(ctx, role = callRole, profileId = profileId,
+      attemptId = attId, budgetScope = scope, mandateRef = mandate)
   except CatchableError as e:
     if resId.len > 0:
       try: req.budgetLedger.markUnknown(resId, "provider_exception:" & e.msg)
@@ -293,14 +297,15 @@ proc callPlannedWithLedger(req: ProjectRequest; roleHint, systemPrompt, userProm
     raise
   if resId.len == 0:
     return
-  if not result.ok:
-    if result.code in ["provider_unavailable", "broker_not_configured", "budget_exhausted"]:
-      try: req.budgetLedger.releaseBeforeSend(resId)
-      except CatchableError: discard
-    else:
-      try: req.budgetLedger.markUnknown(resId, if result.message.len > 0: result.message else: result.code)
-      except CatchableError: discard
-  elif result.costKnown and result.costMicroUsd.len > 0 and result.accountingKind in ["reported", "estimated"]:
+  if not result.ok and (result.code in ["provider_unavailable", "broker_not_configured", "budget_exhausted"] or
+      (result.code == "profile_admission_denied" and
+       not result.directProfileReceipt{"broker_invoked"}.getBool)):
+    try: req.budgetLedger.releaseBeforeSend(resId)
+    except CatchableError: discard
+  elif result.costKnown and result.costMicroUsd.len > 0 and result.accountingKind in ["reported", "estimated"] and
+      (result.ok or result.directProfileReceipt{"broker_invoked"}.getBool):
+    # A rejected/truncated result may still be a known billable response. Never
+    # release a sent reservation because the domain rejected its content.
     let usageJson = %*{
       "schema": "nimfactory.usage-receipt/0.1",
       "inference_attempt_id": attId,
@@ -317,10 +322,10 @@ proc callPlannedWithLedger(req: ProjectRequest; roleHint, systemPrompt, userProm
     req.budgetLedger.markUnknown(resId, if result.costNote.len > 0: result.costNote else: "cost_unknown_after_send")
 
 proc invokeProjectModel(req: ProjectRequest; systemPrompt, userPrompt: string;
-                        role = "implementer"): ProviderCallResult =
+                        role = "implementer"; profileId = ""): ProviderCallResult =
   case req.route
   of "api":
-    result = callPlannedWithLedger(req, role, systemPrompt, userPrompt)
+    result = callPlannedWithLedger(req, role, systemPrompt, userPrompt, profileId = profileId)
   else:
     result.ok = false
     result.available = false
@@ -328,9 +333,9 @@ proc invokeProjectModel(req: ProjectRequest; systemPrompt, userPrompt: string;
     result.status = "failed"
 
 proc invokeProjectRecovery(req: ProjectRequest; systemPrompt, userPrompt: string;
-                           role = "recovery"): ProviderCallResult =
+                           role = "recovery"; profileId = ""): ProviderCallResult =
   if req.route == "api":
-    return callPlannedWithLedger(req, role, systemPrompt, userPrompt)
+    return callPlannedWithLedger(req, role, systemPrompt, userPrompt, profileId = profileId)
   result.ok = false
   result.available = false
   result.message = "no recovery provider configured"
@@ -3261,7 +3266,7 @@ postconditions/checks = tokens courts
 (file_exists:… / program_runs / stdout_exact:…).
 """.strip()
       result.recoveryProvider = invokeProjectRecovery(
-        req, askTruncSystem, rctx.userPrompt, role = "recovery")
+        req, askTruncSystem, rctx.userPrompt, role = "recovery", profileId = "planner")
       result.recoveryAttempted = true
       inc result.providerCallsThisCommand
       if result.recoveryProvider.route == "api" or req.route == "api":
@@ -3631,7 +3636,7 @@ Ne re-raisonne pas longuement. Produis UNIQUEMENT le JSON de plan révisé
 mandate_sketch, change_notes; steps avec id/title/depends_on/postconditions).
 """.strip()
         result.recoveryProvider = invokeProjectRecovery(
-          req, reviseTruncSystem, rctx.userPrompt, role = "recovery")
+          req, reviseTruncSystem, rctx.userPrompt, role = "recovery", profileId = "reviser")
         result.recoveryAttempted = true
         inc result.providerCallsThisCommand
         if result.recoveryProvider.route == "api" or req.route == "api":
@@ -4737,7 +4742,7 @@ proc projectStep*(store: RunStore; req: ProjectRequest): ProjectReport =
         result.report["api_calls_this_command"] = %0
         return
       result.provider = invokeProjectModel(req, ctx.systemPrompt, ctx.userPrompt,
-                                           role = implementerRole)
+                                           role = implementerRole, profileId = "direct")
       result.providerCallsThisCommand = 1
       if req.route == "api":
         result.apiCallsThisCommand = 1

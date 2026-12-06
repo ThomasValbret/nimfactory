@@ -4,6 +4,7 @@
 
 import std/[os, json, strutils, tables, net, nativesockets, tempfiles, atomics]
 import nimfactory/contracts/[ports, pricing]
+import nimfactory/agents/direct_profile
 import nimfactory/mission/[context, provider]
 import nimfactory/adapters/nimagent/broker_adapter
 import nimfactory/project/types
@@ -93,7 +94,11 @@ proc serverWorker(args: ServerArgs) {.thread, gcsafe.} =
         let target = if parts.len >= 2: parts[1] else: "/"
 
         var resp = ""
-        if "/err-secret" in target or "secret-leak-trigger" in req.body:
+        if "profile-rate-limit-witness" in req.body:
+          resp = buildJsonHttpResp("429 Too Many Requests", %*{
+            "error": {"message": "rate limit", "type": "rate_limit_error"}
+          })
+        elif "/err-secret" in target or "secret-leak-trigger" in req.body:
           resp = buildJsonHttpResp("401 Unauthorized", %*{
             "error": {"message": "bad x-goog-api-key: " & leakStr & " GEMINI_API_KEY=" & leakStr}
           })
@@ -392,6 +397,34 @@ block testBrokerAdapterAllSixProvidersAndRedaction:
   doAssert rOpenai.ok, rOpenai.message
   doAssert rOpenai.rawText == "openai-compat-mock-ok"
   doAssert rOpenai.usageReported and rOpenai.promptTokens == 100 and rOpenai.completionTokens == 50
+
+  # Physical transport witness: one profiled direct inference is one POST,
+  # including on a retryable 429. No paid provider or network outside loopback.
+  let binding = ModelBinding(provider: "openai", model: "gpt-4o-mini",
+    baseUrl: baseHttp & "/v1", maxTokens: 4096)
+  let before = srv.drainCaptured().len
+  let directCtx = MissionContext(route: "api", systemPrompt: "Return JSON.",
+    userPrompt: "profile-rate-limit-witness", ok: true)
+  let failedProfile = callPlannedApi(directCtx, broker, role = "planner",
+    bindingOverride = binding, attemptId = "http-429-profile", budgetScope = "test/budget")
+  doAssert not failedProfile.ok
+  doAssert failedProfile.directProfileReceipt{"broker_invoked"}.getBool
+  doAssert srv.drainCaptured().len == before + 1, "profiled 429 must not retry"
+  var blocked = BrokerRequest(binding: binding, systemPrompt: "Return JSON.",
+    userPrompt: "must not send", attemptId: "blocked", budgetScope: "test/budget")
+  doAssert prepareDirectRequestV1(blocked, "planner", "test/plan").ok
+  blocked.options.maxRetries = 1
+  let invalid = broker.invoke(blocked)
+  doAssert not invalid.ok and invalid.code == "profile_admission_denied"
+  doAssert srv.drainCaptured().len == before + 1, "adapter must reject before POST"
+  let validProfile = callPlannedApi(MissionContext(route: "api", systemPrompt: "Return JSON.",
+    userPrompt: "valid transport witness", ok: true), broker, role = "planner",
+    bindingOverride = binding, attemptId = "http-ok-profile", budgetScope = "test/budget")
+  doAssert validProfile.ok, validProfile.message
+  doAssert validProfile.rawText == "openai-compat-mock-ok"
+  doAssert validProfile.costKnown and validProfile.promptTokens == 100
+  doAssert srv.drainCaptured().len == before + 2
+  echo "direct_profile_http_single_post: ok"
 
   # 4. Ollama honoring OLLAMA_HOST
   putEnv("OLLAMA_HOST", baseHttp)

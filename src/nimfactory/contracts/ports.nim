@@ -191,6 +191,7 @@ type
     options*: BrokerRequestOptions
     budgetScope*: string
     attemptId*: string
+    directComposition*: JsonNode ## exact host-selected direct profile; nil for native ReAct transport or low-level custom callers
 
   BrokerResponse* = object
     ok*: bool

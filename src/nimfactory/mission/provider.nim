@@ -1,9 +1,10 @@
 ## Provider binding for planned API and local micro-patch roles.
 ## P2: delegates live LLM calls through BrokerPort (never imports external SDK).
 
-import std/[os, json, strutils, tables, uri]
+import std/[os, json, strutils, tables, uri, monotimes, atomics]
 import nimfactory/contracts/[ports, pricing, output_budget]
 import ./context
+import nimfactory/agents/direct_profile
 
 type
   ProviderCallResult* = object
@@ -25,6 +26,7 @@ type
     costMicroUsd*: string
     accountingKind*: string
     costNote*: string
+    directProfileReceipt*: JsonNode ## admission and actual broker invocation, not business verdict
 
   ## Resolved model binding for a project role (planner / implementer / reviser / …).
   ## Precedence per field: role env → global env → provider defaults.
@@ -335,8 +337,41 @@ proc withEffectiveOutputBudget*(binding: ModelBinding; role = "implementer"): Mo
   if result.maxTokens <= 0:
     result.maxTokens = providerMaxOutputTokens(result.provider, budgetRoleFor(role))
 
+var directAttemptSeq: Atomic[int]
+
+proc invokeProfiledDirect(b: BrokerPort; req: BrokerRequest; profileId, mandate: string): ProviderCallResult =
+  var request = req
+  if request.attemptId.len == 0:
+    request.attemptId = "direct-" & $getMonoTime().ticks & "-" & $(directAttemptSeq.fetchAdd(1) + 1)
+  if request.budgetScope.len == 0: request.budgetScope = "default"
+  let admission = prepareDirectRequestV1(request, profileId, mandate)
+  if not admission.ok:
+    return ProviderCallResult(ok: false, available: true, status: "refused",
+      code: "profile_admission_denied", message: admission.reason,
+      model: request.binding.model, providerKind: request.binding.provider,
+      costKnown: true, costMicroUsd: "0", accountingKind: "reported",
+      directProfileReceipt: admission.receipt)
+  let response = b.invoke(request)
+  result = fromBrokerResponse(response)
+  result.directProfileReceipt = admission.receipt
+  result.directProfileReceipt["broker_invoked"] = %true
+  result.directProfileReceipt["attempt_id"] = %request.attemptId
+  # The direct route cannot use an assistant tool request as a valid result.
+  # Do not discard already incurred cost or usage when refusing it.
+  if response.toolCalls.len > 0:
+    result.ok = false
+    result.code = "direct_tool_response_denied"
+    result.status = "refused"
+    result.message = "Direct profile received a tool call; no execution permitted"
+  elif response.finishReason.strip.toLowerAscii in ["length", "max_tokens", "max_output_tokens", "model_context_window_exceeded"]:
+    result.ok = false
+    result.code = "output_truncated"
+    result.status = "partial"
+    result.message = "Provider output truncated"
+
 proc callPlannedApi*(ctx: MissionContext; broker: BrokerPort = nil;
-                     role = ""; bindingOverride = ModelBinding()): ProviderCallResult =
+                     role = ""; bindingOverride = ModelBinding();
+                     profileId = ""; attemptId = ""; budgetScope = ""; mandateRef = ""): ProviderCallResult =
   ## Planned binding: optional role → RoleBinding; else NIMFACTORY_PROVIDER / key cascade.
   ## `bindingOverride` (non-empty provider) wins over role/global resolution.
   ## Lot C: always send an effective output budget (maxTokens) to the provider.
@@ -388,9 +423,11 @@ proc callPlannedApi*(ctx: MissionContext; broker: BrokerPort = nil;
   let req = BrokerRequest(
     binding: binding,
     systemPrompt: ctx.systemPrompt,
-    userPrompt: ctx.userPrompt
+    userPrompt: ctx.userPrompt, attemptId: attemptId, budgetScope: budgetScope
   )
-  result = fromBrokerResponse(b.invoke(req))
+  let selectedProfile = if profileId.len > 0: profileId else: directProfileForRoleV1(role)
+  result = invokeProfiledDirect(b, req, selectedProfile,
+    (if mandateRef.len > 0: mandateRef else: "mission/" & selectedProfile))
   let extras = if activeSecret.len > 0: @[activeSecret] else: @[]
   result.message = redactSecrets(result.message, extras)
   result.rawText = redactSecrets(result.rawText, extras)
@@ -427,7 +464,7 @@ proc callLocalMicroPatch*(ctx: MissionContext;
     systemPrompt: ctx.systemPrompt,
     userPrompt: ctx.userPrompt
   )
-  fromBrokerResponse(b.invoke(req))
+  invokeProfiledDirect(b, req, "direct", "mission/local-micro-patch")
 
 proc providerToJson*(r: ProviderCallResult): JsonNode =
   %*{
@@ -448,5 +485,6 @@ proc providerToJson*(r: ProviderCallResult): JsonNode =
     "cost_known": r.costKnown,
     "cost_microusd": (if r.costMicroUsd.len > 0: r.costMicroUsd else: "unknown"),
     "accounting_kind": (if r.accountingKind.len > 0: r.accountingKind else: "unknown"),
-    "cost_note": r.costNote
+    "cost_note": r.costNote,
+    "direct_profile_admission": (if r.directProfileReceipt.isNil: newJNull() else: r.directProfileReceipt)
   }
