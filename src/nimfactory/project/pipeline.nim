@@ -322,10 +322,10 @@ proc callPlannedWithLedger(req: ProjectRequest; roleHint, systemPrompt, userProm
     req.budgetLedger.markUnknown(resId, if result.costNote.len > 0: result.costNote else: "cost_unknown_after_send")
 
 proc invokeProjectModel(req: ProjectRequest; systemPrompt, userPrompt: string;
-                        role = "implementer"): ProviderCallResult =
+                        role = "implementer"; profileId = ""): ProviderCallResult =
   case req.route
   of "api":
-    result = callPlannedWithLedger(req, role, systemPrompt, userPrompt)
+    result = callPlannedWithLedger(req, role, systemPrompt, userPrompt, profileId = profileId)
   else:
     result.ok = false
     result.available = false
@@ -4742,7 +4742,7 @@ proc projectStep*(store: RunStore; req: ProjectRequest): ProjectReport =
         result.report["api_calls_this_command"] = %0
         return
       result.provider = invokeProjectModel(req, ctx.systemPrompt, ctx.userPrompt,
-                                           role = implementerRole)
+                                           role = implementerRole, profileId = "direct")
       result.providerCallsThisCommand = 1
       if req.route == "api":
         result.apiCallsThisCommand = 1

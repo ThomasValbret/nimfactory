@@ -363,7 +363,7 @@ proc invokeProfiledDirect(b: BrokerPort; req: BrokerRequest; profileId, mandate:
     result.code = "direct_tool_response_denied"
     result.status = "refused"
     result.message = "Direct profile received a tool call; no execution permitted"
-  elif response.finishReason.strip.toLowerAscii in ["length", "max_tokens", "max_output_tokens"]:
+  elif response.finishReason.strip.toLowerAscii in ["length", "max_tokens", "max_output_tokens", "model_context_window_exceeded"]:
     result.ok = false
     result.code = "output_truncated"
     result.status = "partial"

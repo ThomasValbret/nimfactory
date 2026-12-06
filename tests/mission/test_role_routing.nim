@@ -250,6 +250,11 @@ block directProfilesOnRealMissionPort:
   let unknown = callPlannedApi(ctx, witness, role = "planner", bindingOverride = binding,
     profileId = "browser.qa")
   doAssert not unknown.ok and witness.calls == 2
+  var longContext = ctx
+  longContext.userPrompt = repeat("x", 512000)
+  let inputRefusal = callPlannedApi(longContext, witness, role = "planner", bindingOverride = binding)
+  doAssert not inputRefusal.ok and inputRefusal.message == "direct_input_budget_exceeded"
+  doAssert witness.calls == 2
   witness.reply.toolCalls = @[BrokerToolCall(id: "unexpected", name: "workEdit", arguments: "{}")]
   let toolRefusal = callPlannedApi(ctx, witness, bindingOverride = binding)
   doAssert not toolRefusal.ok and toolRefusal.code == "direct_tool_response_denied"
