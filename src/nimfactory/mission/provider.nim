@@ -486,5 +486,5 @@ proc providerToJson*(r: ProviderCallResult): JsonNode =
     "cost_microusd": (if r.costMicroUsd.len > 0: r.costMicroUsd else: "unknown"),
     "accounting_kind": (if r.accountingKind.len > 0: r.accountingKind else: "unknown"),
     "cost_note": r.costNote,
-    "direct_profile_admission": r.directProfileReceipt
+    "direct_profile_admission": (if r.directProfileReceipt.isNil: newJNull() else: r.directProfileReceipt)
   }

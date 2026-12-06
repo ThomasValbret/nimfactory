@@ -264,3 +264,16 @@ block directProfilesOnRealMissionPort:
   let truncated = callPlannedApi(ctx, witness, role = "reviser", bindingOverride = binding)
   doAssert not truncated.ok and truncated.code == "output_truncated" and witness.calls == 4
   echo "direct_profile_mission_port: ok"
+
+block absentDirectReceiptIsJsonNull:
+  # An unavailable provider (or a legacy/native result) has no direct receipt.
+  # The command journal copies the JSON tree before persistence.
+  let unavailable = ProviderCallResult(ok: false, available: false,
+    code: "provider_unavailable")
+  let report = providerToJson(unavailable)
+  doAssert not report["direct_profile_admission"].isNil
+  doAssert report["direct_profile_admission"].kind == JNull
+  let copied = report.copy()
+  doAssert copied["direct_profile_admission"].kind == JNull
+  doAssert parseJson($copied)["direct_profile_admission"].kind == JNull
+  echo "absent_direct_receipt_json_null: ok"
