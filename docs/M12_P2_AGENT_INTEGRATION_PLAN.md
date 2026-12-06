@@ -29,3 +29,6 @@ Décision du 5 décembre : avant P2.2, stabiliser le contrat des capacités et d
 
 
 P2.1f.2 : catalogue embarqué de production, recherche exacte des profils et projection candidate des bindings logiques. Voir `docs/deliveries/M12_P2_AGENT_PROFILE_CATALOG.md`. Aucune route candidate n'est un certificat ; P2.1f.3 impose le catalogue aux chemins d'exécution puis P2.1f.4–6 homologuent et verrouillent.
+
+
+P2.1f.3b : admission des appels directs, planificateur et réviseur sur le BrokerPort existant, catalogue 1.2.0 (trois variantes 1.1.0, définitions historiques préservées). Aucun retry caché dans les appels profilés ; le budget, le résultat métier et la qualification restent séparés. Voir docs/deliveries/M12_P2_DIRECT_PROFILE_ADMISSION.md.

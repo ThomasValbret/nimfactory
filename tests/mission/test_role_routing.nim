@@ -3,6 +3,7 @@
 
 import std/[os, json, strutils, tables, tempfiles]
 import nimfactory/contracts/[ports, pricing]
+import nimfactory/agents/direct_profile
 import nimfactory/mission/[context, provider]
 import nimfactory/project/[types, store]
 
@@ -196,3 +197,65 @@ block testUnavailableDoesNotPolluteAccounting:
   doAssert doc.usageByTask.len == 0
 
 echo "test_role_routing: ok"
+
+type DirectWitnessBroker = ref object of BrokerPort
+  calls: int
+  received: seq[BrokerRequest]
+  reply: BrokerResponse
+
+method invoke*(b: DirectWitnessBroker; req: BrokerRequest): BrokerResponse =
+  inc b.calls
+  b.received.add(req)
+  b.reply
+
+block directProfilesOnRealMissionPort:
+  let saved = saveAndClearEnv(TrackedEnv)
+  defer: restoreEnv(saved)
+  putEnv("NIMFACTORY_DISABLE_KEYS_FILE", "1")
+  let witness = DirectWitnessBroker(reply: BrokerResponse(ok: true, available: true,
+    rawText: """{"summary":"plan","steps":[]}""", route: "local", model: "sim",
+    providerKind: "ollama", costKnown: true, costMicroUsd: "3", accountingKind: "reported"))
+  let ctx = MissionContext(route: "api", systemPrompt: "plan system", userPrompt: "goal", ok: true)
+  let binding = ModelBinding(provider: "ollama", model: "sim", maxTokens: 4096)
+  let planned = callPlannedApi(ctx, witness, role = "planner", bindingOverride = binding,
+    attemptId = "plan-attempt", budgetScope = "project/budget", mandateRef = "project/plan")
+  doAssert planned.ok and witness.calls == 1
+  let request = witness.received[0]
+  doAssert request.systemPrompt == "plan system" and request.userPrompt == "goal"
+  doAssert request.options.maxRetries == 0 and request.options.timeoutMs == 120000
+  doAssert request.options.forceJson and request.messages.len == 0
+  doAssert request.attemptId == "plan-attempt" and request.budgetScope == "project/budget"
+  doAssert request.directComposition{"profile_id"}.getStr == "planner"
+  doAssert planned.directProfileReceipt{"broker_invoked"}.getBool
+  doAssert not planned.directProfileReceipt{"homologated"}.getBool
+  doAssert planned.directProfileReceipt{"profile_fingerprint"}.getStr.len == 64
+  var tampered = request
+  tampered.options.maxRetries = 1
+  doAssert not validateDirectRequestV1(tampered).ok
+  tampered = request
+  tampered.messages = @[BrokerMessage(role: "user", content: "other")]
+  doAssert not validateDirectRequestV1(tampered).ok
+  tampered = request
+  tampered.toolsSchema = %*{"unexpected": true}
+  doAssert not validateDirectRequestV1(tampered).ok
+  let recovery = callPlannedApi(ctx, witness, role = "recovery", bindingOverride = binding,
+    profileId = "reviser", attemptId = "revise-recovery")
+  doAssert recovery.ok and witness.calls == 2
+  doAssert witness.received[1].directComposition{"profile_id"}.getStr == "reviser"
+  var oversized = binding
+  oversized.maxTokens = 32769
+  let denied = callPlannedApi(ctx, witness, role = "planner", bindingOverride = oversized)
+  doAssert not denied.ok and denied.code == "profile_admission_denied"
+  doAssert witness.calls == 2 and not denied.directProfileReceipt{"broker_invoked"}.getBool
+  let unknown = callPlannedApi(ctx, witness, role = "planner", bindingOverride = binding,
+    profileId = "browser.qa")
+  doAssert not unknown.ok and witness.calls == 2
+  witness.reply.toolCalls = @[BrokerToolCall(id: "unexpected", name: "workEdit", arguments: "{}")]
+  let toolRefusal = callPlannedApi(ctx, witness, bindingOverride = binding)
+  doAssert not toolRefusal.ok and toolRefusal.code == "direct_tool_response_denied"
+  doAssert toolRefusal.costKnown and toolRefusal.costMicroUsd == "3" and witness.calls == 3
+  witness.reply.toolCalls = @[]
+  witness.reply.finishReason = "MAX_TOKENS"
+  let truncated = callPlannedApi(ctx, witness, role = "reviser", bindingOverride = binding)
+  doAssert not truncated.ok and truncated.code == "output_truncated" and witness.calls == 4
+  echo "direct_profile_mission_port: ok"
