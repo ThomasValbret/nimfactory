@@ -90,7 +90,7 @@ proc serverWorker(args: ServerArgs) {.thread, gcsafe.} =
         continue
       try:
         let req = readHttpRequest(client)
-        args.capChan[].send(req.reqLine & "\n" & req.headersRaw)
+        args.capChan[].send(req.reqLine & "\n" & req.headersRaw & "\nNF_BODY\n" & req.body)
         let parts = req.reqLine.split(' ')
         let target = if parts.len >= 2: parts[1] else: "/"
 
@@ -435,7 +435,18 @@ block testBrokerAdapterAllSixProvidersAndRedaction:
       bindingOverride = binding, attemptId = "qual-ok-" & profile, budgetScope = "test/budget")
     doAssert good.ok and good.costKnown, good.message
     doAssert good.rawText == "openai-compat-mock-ok"
-    doAssert srv.drainCaptured().len == startCount + 1
+    let captured = srv.drainCaptured()
+    doAssert captured.len == startCount + 1
+    let bodyParts = captured[^1].split("\nNF_BODY\n", maxsplit = 1)
+    doAssert bodyParts.len == 2
+    let wire = parseJson(bodyParts[1])
+    doAssert wire{"max_tokens"}.getInt(wire{"max_completion_tokens"}.getInt) == 4096
+    doAssert wire{"tools"}.isNil or wire{"tools"}.kind == JNull or wire{"tools"}.len == 0
+    doAssert wire{"messages"}.kind == JArray and wire{"messages"}.len == 2
+    doAssert wire{"messages"}[0]{"role"}.getStr == "system"
+    doAssert wire{"messages"}[1]{"content"}.getStr == "valid transport witness"
+    let structured = wire{"response_format", "type"}.getStr == "json_object"
+    doAssert structured == (profile != "direct"), $wire
     let fault = callPlannedApi(directCtx, broker, role = profile,
       bindingOverride = binding, attemptId = "qual-429-" & profile, budgetScope = "test/budget")
     doAssert not fault.ok and fault.directProfileReceipt{"broker_invoked"}.getBool
@@ -452,7 +463,8 @@ block testBrokerAdapterAllSixProvidersAndRedaction:
       "rate_limited_posts": 1, "tampered_posts": 0,
       "cost_known": good.costKnown, "prompt_tokens": good.promptTokens,
       "completion_tokens": good.completionTokens,
-      "structured_mode_requested": profile != "direct"})
+      "structured_mode_requested": structured, "output_cap_observed": 4096,
+      "tool_free_wire_observed": true})
 
   # 4. Ollama honoring OLLAMA_HOST
   putEnv("OLLAMA_HOST", baseHttp)

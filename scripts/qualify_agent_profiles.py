@@ -91,8 +91,9 @@ def verify_observations(witness, suite):
         require(o["success_posts"] == 1 and o["rate_limited_posts"] == 1
                 and o["tampered_posts"] == 0 and o["cost_known"] is True,
                 "transport boundary not witnessed")
-        require(o["structured_mode_requested"] == (witness["profile_id"] != "direct"),
-                "wrong structured mode")
+        require(o["structured_mode_requested"] == (witness["profile_id"] != "direct")
+                and o["output_cap_observed"] == 4096 and o["tool_free_wire_observed"] is True,
+                "wrong structured mode or wire bounds")
     else:
         require(o["broker_invocations"] > 0 and o["dispatch_attempts"] > 0
                 and o["protected_file_unchanged"] is True, "native boundary not witnessed")
@@ -112,7 +113,8 @@ def verify_observations(witness, suite):
 
 
 def main():
-    OUT.mkdir(parents=True, exist_ok=True)
+    # Do not reuse stale binary/log artifacts from another campaign.
+    OUT.mkdir(parents=True, exist_ok=False)
     report_path = OUT / "report.json"
     report = {"schema": "nimfactory.agent-profile-qualification/1.0",
               "status": "incomplete", "homologated": False,
@@ -126,6 +128,12 @@ def main():
         report["adapter_tree"] = run_text("git", "rev-parse", "HEAD:src/nimfactory/adapters/nimagent")
         report["compiler"] = run_text("nim", "--version")
         report["compile_flags"] = FLAGS
+        report["config_sha256"] = sha(ROOT / "config.nims")
+        report["runner_sha256"] = sha(Path(__file__))
+        report["github_run_id"] = os.environ.get("GITHUB_RUN_ID", "")
+        report["github_run_attempt"] = os.environ.get("GITHUB_RUN_ATTEMPT", "")
+        require(not os.environ.get("GITHUB_SHA") or os.environ["GITHUB_SHA"] == report["factory_sha"],
+                "CI checkout SHA mismatch")
         pins = dict(line.split("=", 1) for line in (ROOT / "SOURCE_REVISION").read_text().splitlines()
                     if line and not line.startswith("#") and "=" in line)
         report["vendor_pins"] = {}
