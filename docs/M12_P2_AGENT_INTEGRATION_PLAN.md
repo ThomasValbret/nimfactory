@@ -32,3 +32,6 @@ P2.1f.2 : catalogue embarqué de production, recherche exacte des profils et pro
 
 
 P2.1f.3b : admission des appels directs, planificateur et réviseur sur le BrokerPort existant, catalogue 1.2.0 (trois variantes 1.1.0, définitions historiques préservées). Aucun retry caché dans les appels profilés ; le budget, le résultat métier et la qualification restent séparés. Voir docs/deliveries/M12_P2_DIRECT_PROFILE_ADMISSION.md.
+
+
+P2.1f.4a : campagne d'homologation hors ligne des huit compositions de production. Nouveau shard CI obligatoire `offline-profiles`, preuves par profil et empreintes de binaire ; aucun certificat universel ni verrou automatique. Voir `docs/deliveries/M12_P2_PROFILE_QUALIFICATION.md`.
