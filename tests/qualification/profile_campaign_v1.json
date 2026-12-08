@@ -19,7 +19,7 @@
       "remaining_limits": [
         "actual_provider_compatibility",
         "exact_input_tokenization",
-        "result_schema_and_domain_validation",
+        "full_result_schema_and_all_domain_variants_not_exhaustively_qualified",
         "direct_context_skills_not_qualified"
       ]
     },
@@ -30,7 +30,7 @@
       "remaining_limits": [
         "actual_provider_compatibility",
         "exact_input_tokenization",
-        "result_schema_and_domain_validation",
+        "full_result_schema_and_all_domain_variants_not_exhaustively_qualified",
         "direct_context_skills_not_qualified"
       ]
     },
@@ -39,7 +39,7 @@
       "profile_version": "1.1.0",
       "suite": "native",
       "remaining_limits": [
-        "exact_context_limit",
+        "provider_tokenizer_exact_context_limit",
         "untested_limit_boundaries_and_inflight_tool_timeout",
         "native_effects_under_crash",
         "optional_capabilities_not_exhaustively_qualified"
@@ -50,7 +50,7 @@
       "profile_version": "1.1.0",
       "suite": "native",
       "remaining_limits": [
-        "exact_context_limit",
+        "provider_tokenizer_exact_context_limit",
         "untested_limit_boundaries_and_inflight_tool_timeout",
         "native_effects_under_crash",
         "optional_capabilities_not_exhaustively_qualified"
@@ -61,7 +61,7 @@
       "profile_version": "1.1.0",
       "suite": "native",
       "remaining_limits": [
-        "exact_context_limit",
+        "provider_tokenizer_exact_context_limit",
         "untested_limit_boundaries_and_inflight_tool_timeout",
         "native_effects_under_crash",
         "optional_capabilities_not_exhaustively_qualified",
@@ -73,7 +73,7 @@
       "profile_version": "1.0.0",
       "suite": "native",
       "remaining_limits": [
-        "exact_context_limit",
+        "provider_tokenizer_exact_context_limit",
         "untested_limit_boundaries_and_inflight_tool_timeout",
         "native_effects_under_crash",
         "optional_capabilities_not_exhaustively_qualified",
@@ -85,7 +85,7 @@
       "profile_version": "1.1.0",
       "suite": "native",
       "remaining_limits": [
-        "exact_context_limit",
+        "provider_tokenizer_exact_context_limit",
         "untested_limit_boundaries_and_inflight_tool_timeout",
         "native_effects_under_crash",
         "optional_capabilities_not_exhaustively_qualified",

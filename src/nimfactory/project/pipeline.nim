@@ -2,7 +2,8 @@
 
 import std/[os, json, tables, sequtils, strutils, times, algorithm, tempfiles]
 import nimfactory/mission/[provider, apply, context]
-import nimfactory/contracts/[ports, checks, ids, errors, events, planning]
+import nimfactory/contracts/[ports, checks, ids, errors, events, planning, validate, plan_result]
+import nimfactory/contracts/canonical as planCanonical
 import nimfactory/budget/budget
 import ./types
 import ./store
@@ -353,10 +354,10 @@ proc invokeCompileRepair(req: ProjectRequest; systemPrompt, userPrompt: string;
 proc canCompileRepair(req: ProjectRequest): bool =
   req.route == "api"
 
-proc parsePlanPayload(raw: string): tuple[ok: bool; node: JsonNode; err: string] =
+proc parsePlanPayload(raw: string; profiled = false): tuple[ok: bool; node: JsonNode; err: string] =
   try:
-    let extracted = extractJsonObject(raw)
-    let node = parseJson(extracted)
+    let node = if profiled: parseProfiledPlanObject(raw)
+               else: parseJsonStrict(extractJsonObject(raw))
     if node.kind != JObject:
       return (false, newJObject(), "plan payload is not an object")
     (true, node, "")
@@ -379,7 +380,7 @@ proc validatePlanNode*(node: JsonNode): tuple[ok: bool; err: string] =
   let mandate = node{"mandate_sketch"}
   if mandate.isNil or mandate.kind != JObject:
     return (false, "empty_plan: mandate_sketch object required (no fabricated mandate)")
-  if mandate{"goal"}.getStr.len == 0:
+  if mandate{"goal"}.getStr.strip().len == 0:
     return (false, "empty_plan: mandate_sketch.goal required")
   let questions = node{"optional_questions"}
   if questions != nil:
@@ -400,6 +401,17 @@ proc validatePlanNode*(node: JsonNode): tuple[ok: bool; err: string] =
   var order: seq[string] = @[]
   for i, s in steps.getElems:
     if s.kind != JObject: return (false, "plan step must be object")
+    if s{"title"}.getStr.strip().len == 0 and s{"task_goal"}.getStr.strip().len == 0:
+      return (false, "plan step requires title or task_goal")
+    for field in ["title", "id", "task_goal", "execution_mode", "assigned_role"]:
+      if s{field} != nil and s{field}.kind != JString:
+        return (false, "plan step " & field & " must be string")
+    for field in ["criteria", "postconditions"]:
+      if s{field} == nil: continue
+      if s{field}.kind != JArray: return (false, field & " must be array")
+      for item in s[field]:
+        if item.kind != JString or item.getStr.strip().len == 0:
+          return (false, field & " must contain non-empty strings")
     let id = s{"id"}.getStr("step_" & $(i + 1))
     if id.len == 0 or id != id.strip() or id in ids:
       return (false, "invalid or duplicate step id: " & id)
@@ -467,6 +479,31 @@ proc recipeDefaultCriteria(cwd: string; finalStep = true): seq[string] =
     result =
       if finalStep: @["file_exists", "program_runs"]
       else: @["file_exists"]
+
+proc consumedPlanProvider(report: ProjectReport): ProviderCallResult =
+  if report.recoveryAttempted and report.recoveryProvider.ok and
+      report.recoveryProvider.rawText.strip().len > 0: report.recoveryProvider
+  else: report.provider
+
+proc planResultAdmission(report: ProjectReport; raw, format, stage: string;
+    node: JsonNode = nil; publishedVersion = 0): JsonNode =
+  ## Distinguish transport success from domain acceptance/persistence.
+  ## This receipt is derived only after the actual domain decision, and
+  ## attaches to the attempt consumed (including explicit recovery).
+  let provider = consumedPlanProvider(report)
+  let receipt = provider.directProfileReceipt
+  result = %*{"schema": "nimfactory.plan-result-admission/1.0",
+    "profile_id": receipt{"profile_id"}.getStr,
+    "profile_version": receipt{"profile_version"}.getStr,
+    "attempt_id": receipt{"attempt_id"}.getStr,
+    "profile_fingerprint": receipt{"profile_fingerprint"}.getStr,
+    "result_schema_target": receipt{"composition", "result_schema"}.getStr,
+    "profiled": receipt{"admitted"}.getBool,
+    "wire_format": format, "stage": stage,
+    "published": publishedVersion > 0, "published_plan_version": publishedVersion,
+    "response_sha256": planCanonical.sha256Hex(raw),
+    "normalized_plan_sha256": (if node.isNil: "" else: planCanonical.sha256Hex(planCanonical.canonicalJson(node))),
+    "homologated": false}
 
 proc planFinalCriteria*(node: JsonNode): seq[string] =
   result = @[]
@@ -3293,14 +3330,18 @@ postconditions/checks = tokens courts
       result.report["api_calls_this_command"] = %result.apiCallsThisCommand
       return
 
-  let parsed = parsePlanPayload(askRaw)
+  let parsed = parsePlanPayload(askRaw,
+    profiled = consumedPlanProvider(result).directProfileReceipt{"admitted"}.getBool)
   if not parsed.ok:
     result.ok = false
     result.verdict = "parse_failed"
     result.message = parsed.err
     result.doc = doc
+    askOutcome = aoFailed
     result.report = reportBase("ask", doc)
     result.report["provider"] = providerToJson(result.provider)
+    result.report["plan_result_admission"] = planResultAdmission(result, askRaw, "full_plan", "parse_rejected")
+    if result.recoveryAttempted: result.report["recovery_provider"] = providerToJson(result.recoveryProvider)
     result.report["provider_calls_this_command"] = %result.providerCallsThisCommand
     result.report["api_calls_this_command"] = %result.apiCallsThisCommand
     return
@@ -3313,7 +3354,10 @@ postconditions/checks = tokens courts
     result.doc = doc
     result.report = reportBase("ask", doc)
     result.report["provider"] = providerToJson(result.provider)
+    askOutcome = aoFailed
     result.report["plan_payload"] = parsed.node
+    result.report["plan_result_admission"] = planResultAdmission(result, askRaw, "full_plan", "domain_rejected", parsed.node)
+    if result.recoveryAttempted: result.report["recovery_provider"] = providerToJson(result.recoveryProvider)
     result.report["provider_calls_this_command"] = %result.providerCallsThisCommand
     result.report["api_calls_this_command"] = %result.apiCallsThisCommand
     return
@@ -3425,6 +3469,9 @@ postconditions/checks = tokens courts
   result.message = "plan v1 persisted"
   result.report = reportBase("ask", doc)
   result.report["provider"] = providerToJson(result.provider)
+  result.report["plan_result_admission"] = planResultAdmission(result, askRaw, "full_plan", "published",
+    parsed.node, doc.currentPlanVersion)
+  if result.recoveryAttempted: result.report["recovery_provider"] = providerToJson(result.recoveryProvider)
   result.report["artifacts"] = %*{"plan": planPath, "mandate": manPath}
   result.report["objective_contract"] = objectiveContractToJson(resolved.contract)
   result.report["objective_contract_fallback"] = %resolved.usedFallback
@@ -3662,7 +3709,11 @@ mandate_sketch, change_notes; steps avec id/title/depends_on/postconditions).
           result.report["recovery_provider"] = providerToJson(result.recoveryProvider)
         return
 
-    let parsedRev = parseRevisionInput(reviseRaw, doc)
+    let parsedRev = parseRevisionInput(reviseRaw, doc,
+      profiled = consumedPlanProvider(result).directProfileReceipt{"admitted"}.getBool)
+    let revisionFormat = if parsedRev.isCanonical: "canonical_delta"
+                         elif parsedRev.isRevisionSchema: "hybrid_full_plan"
+                         else: "legacy_full_plan"
     if not parsedRev.ok:
       result.ok = false
       result.verdict = "parse_failed"
@@ -3670,6 +3721,10 @@ mandate_sketch, change_notes; steps avec id/title/depends_on/postconditions).
       result.doc = doc
       revOutcome = aoFailed
       commitProjectDoc(store, doc, reviseKey, revAcq.lease, expectedPlanVersion = lockedPlanVersion)
+      result.report = reportBase("revise", doc)
+      result.report["provider"] = providerToJson(result.provider)
+      result.report["plan_result_admission"] = planResultAdmission(result, reviseRaw, "revision_unparsed", "parse_rejected")
+      if result.recoveryAttempted: result.report["recovery_provider"] = providerToJson(result.recoveryProvider)
       return
 
     let planNode = parsedRev.planNode
@@ -3684,6 +3739,8 @@ mandate_sketch, change_notes; steps avec id/title/depends_on/postconditions).
       result.report = reportBase("revise", doc)
       result.report["provider"] = providerToJson(result.provider)
       result.report["plan_payload"] = planNode
+      result.report["plan_result_admission"] = planResultAdmission(result, reviseRaw, revisionFormat, "domain_rejected", planNode)
+      if result.recoveryAttempted: result.report["recovery_provider"] = providerToJson(result.recoveryProvider)
       return
 
     let newVersion = doc.currentPlanVersion + 1
@@ -3738,6 +3795,8 @@ mandate_sketch, change_notes; steps avec id/title/depends_on/postconditions).
       result.report = reportBase("revise", doc)
       result.report["provider"] = providerToJson(result.provider)
       result.report["motif_preserved"] = %doc.revisePlanReason
+      result.report["plan_result_admission"] = planResultAdmission(result, reviseRaw, revisionFormat, "progress_rejected", planNode)
+      if result.recoveryAttempted: result.report["recovery_provider"] = providerToJson(result.recoveryProvider)
       result.report["equivalent_fingerprint"] = %guard.structFp
       result.report["reflection_exhausted"] = %(guard.verdict == "reflection_exhausted")
       result.report["reflection_attempts"] = %doc.reflectionAttempts
@@ -3857,6 +3916,9 @@ mandate_sketch, change_notes; steps avec id/title/depends_on/postconditions).
     result.message = "plan v" & $newVersion & " persisted"
     result.report = reportBase("revise", doc)
     result.report["provider"] = providerToJson(result.provider)
+    result.report["plan_result_admission"] = planResultAdmission(result, reviseRaw, revisionFormat, "published",
+      planNode, newVersion)
+    if result.recoveryAttempted: result.report["recovery_provider"] = providerToJson(result.recoveryProvider)
     result.report["artifacts"] = %*{"plan": planPath, "mandate": manPath}
     result.report["objective_contract"] = objectiveContractToJson(resolvedRev.contract)
     result.report["objective_contract_fallback"] = %resolvedRev.usedFallback

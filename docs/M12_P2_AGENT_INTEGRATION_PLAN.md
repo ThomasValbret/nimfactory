@@ -38,3 +38,6 @@ P2.1f.4a : campagne d'homologation hors ligne des huit compositions de productio
 
 
 P2.1f.4b.1 : plafonds d'instance outils transmis au contrôle natif, correction spécialiste, qualification exacte aux frontières et réponse tardive comptabilisée mais neutralisée. Voir `docs/deliveries/M12_P2_PROFILE_INSTANCE_LIMITS.md`. Les huit témoins initiaux ont passé le shard offline-profiles sur main 47979672109. Pas de promotion universelle.
+
+
+P2.1f.4b.2 : réception des résultats plan/revise, delta strictement référentiel, garde d'estimation du contexte réellement présenté au BrokerPort. Voir `docs/deliveries/M12_P2_PROFILE_PLAN_RESULTS_CONTEXT.md`. P2.1f.4b.1 validé sur main (48133409623, 12/12).
