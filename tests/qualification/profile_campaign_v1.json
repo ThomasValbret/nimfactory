@@ -40,7 +40,7 @@
       "suite": "native",
       "remaining_limits": [
         "exact_context_limit",
-        "all_limit_boundaries_and_timeout",
+        "untested_limit_boundaries_and_inflight_tool_timeout",
         "native_effects_under_crash",
         "optional_capabilities_not_exhaustively_qualified"
       ]
@@ -51,7 +51,7 @@
       "suite": "native",
       "remaining_limits": [
         "exact_context_limit",
-        "all_limit_boundaries_and_timeout",
+        "untested_limit_boundaries_and_inflight_tool_timeout",
         "native_effects_under_crash",
         "optional_capabilities_not_exhaustively_qualified"
       ]
@@ -62,7 +62,7 @@
       "suite": "native",
       "remaining_limits": [
         "exact_context_limit",
-        "all_limit_boundaries_and_timeout",
+        "untested_limit_boundaries_and_inflight_tool_timeout",
         "native_effects_under_crash",
         "optional_capabilities_not_exhaustively_qualified",
         "arbitrary_approved_command_effects_not_qualified"
@@ -74,10 +74,10 @@
       "suite": "native",
       "remaining_limits": [
         "exact_context_limit",
-        "all_limit_boundaries_and_timeout",
+        "untested_limit_boundaries_and_inflight_tool_timeout",
         "native_effects_under_crash",
         "optional_capabilities_not_exhaustively_qualified",
-        "request_maxToolCalls_not_enforced_separately"
+        "request_budgetMicroUsd_not_a_separate_ledger_ceiling"
       ]
     },
     {
@@ -86,10 +86,10 @@
       "suite": "native",
       "remaining_limits": [
         "exact_context_limit",
-        "all_limit_boundaries_and_timeout",
+        "untested_limit_boundaries_and_inflight_tool_timeout",
         "native_effects_under_crash",
         "optional_capabilities_not_exhaustively_qualified",
-        "request_maxToolCalls_not_enforced_separately"
+        "request_budgetMicroUsd_not_a_separate_ledger_ceiling"
       ]
     }
   ]

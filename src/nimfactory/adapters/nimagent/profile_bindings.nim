@@ -75,6 +75,8 @@ proc admitNativeProfileV1*(spec: AgentSpec; actual: CapabilityResolution): Nativ
     return
   if spec.profileId.len == 0 and spec.profileVersion.len == 0 and spec.instanceId.len == 0:
     # Preserve the library-facing custom-tool port, not a production route.
+    # An explicit limit must never be silently ignored.
+    if spec.limits.maxToolCalls != 0: refuse("unprofiled_tool_limit_unsupported")
     result.ok = true
     result.reason = "unprofiled_custom_agent"
     return
@@ -105,6 +107,9 @@ proc admitNativeProfileV1*(spec: AgentSpec; actual: CapabilityResolution): Nativ
     executionMode: p.executionMode, lifecycle: p.lifecycle, resultSchema: p.resultSchema,
     allowedEffects: spec.capabilityPolicy.allowedEffects, limits: p.limits)
   composition.limits.maxInferences = spec.limits.maxSteps
+  if spec.limits.maxToolCalls < 0: refuse("invalid_tool_call_limit")
+  if spec.limits.maxToolCalls > 0:
+    composition.limits.maxToolCalls = spec.limits.maxToolCalls
   composition.limits.maxInputTokens = inputLimit
   composition.limits.maxOutputTokens = maxOut
   composition.limits.timeoutMs = spec.limits.timeoutMs
