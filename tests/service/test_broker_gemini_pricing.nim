@@ -5,6 +5,7 @@
 import std/[os, json, strutils, tables, net, nativesockets, tempfiles, atomics]
 import nimfactory/contracts/[ports, pricing]
 import nimfactory/agents/direct_profile
+import ../qualification/profile_witness
 import nimfactory/mission/[context, provider]
 import nimfactory/adapters/nimagent/broker_adapter
 import nimfactory/project/types
@@ -89,7 +90,7 @@ proc serverWorker(args: ServerArgs) {.thread, gcsafe.} =
         continue
       try:
         let req = readHttpRequest(client)
-        args.capChan[].send(req.reqLine & "\n" & req.headersRaw)
+        args.capChan[].send(req.reqLine & "\n" & req.headersRaw & "\nNF_BODY\n" & req.body)
         let parts = req.reqLine.split(' ')
         let target = if parts.len >= 2: parts[1] else: "/"
 
@@ -425,6 +426,45 @@ block testBrokerAdapterAllSixProvidersAndRedaction:
   doAssert validProfile.costKnown and validProfile.promptTokens == 100
   doAssert srv.drainCaptured().len == before + 2
   echo "direct_profile_http_single_post: ok"
+
+  # Exact per-profile offline transport witnesses, not a proof of model quality.
+  for profile in ["direct", "planner", "reviser"]:
+    let startCount = srv.drainCaptured().len
+    let good = callPlannedApi(MissionContext(route: "api", systemPrompt: "Qualification.",
+      userPrompt: "valid transport witness", ok: true), broker, role = profile,
+      bindingOverride = binding, attemptId = "qual-ok-" & profile, budgetScope = "test/budget")
+    doAssert good.ok and good.costKnown, good.message
+    doAssert good.rawText == "openai-compat-mock-ok"
+    let captured = srv.drainCaptured()
+    doAssert captured.len == startCount + 1
+    let bodyParts = captured[^1].split("\nNF_BODY\n", maxsplit = 1)
+    doAssert bodyParts.len == 2
+    let wire = parseJson(bodyParts[1])
+    doAssert wire{"max_tokens"}.getInt(wire{"max_completion_tokens"}.getInt) == 4096
+    doAssert wire{"tools"}.isNil or wire{"tools"}.kind == JNull or wire{"tools"}.len == 0
+    doAssert wire{"messages"}.kind == JArray and wire{"messages"}.len == 2
+    doAssert wire{"messages"}[0]{"role"}.getStr == "system"
+    doAssert wire{"messages"}[1]{"content"}.getStr == "valid transport witness"
+    let structured = wire{"response_format", "type"}.getStr == "json_object"
+    doAssert structured == (profile != "direct"), $wire
+    let fault = callPlannedApi(directCtx, broker, role = profile,
+      bindingOverride = binding, attemptId = "qual-429-" & profile, budgetScope = "test/budget")
+    doAssert not fault.ok and fault.directProfileReceipt{"broker_invoked"}.getBool
+    doAssert fault.directProfileReceipt{"profile_id"}.getStr == profile
+    doAssert srv.drainCaptured().len == startCount + 2
+    var tamper = BrokerRequest(binding: binding, systemPrompt: "Qualification.",
+      userPrompt: "blocked", attemptId: "qual-block-" & profile, budgetScope: "test/budget")
+    doAssert prepareDirectRequestV1(tamper, profile, "test/qualification").ok
+    tamper.options.maxRetries = 1
+    doAssert broker.invoke(tamper).code == "profile_admission_denied"
+    doAssert srv.drainCaptured().len == startCount + 2
+    emitProfileWitness(profile, "1.1.0", good.directProfileReceipt, %*{
+      "scope": "openai_compatible_loopback_transport", "success_posts": 1,
+      "rate_limited_posts": 1, "tampered_posts": 0,
+      "cost_known": good.costKnown, "prompt_tokens": good.promptTokens,
+      "completion_tokens": good.completionTokens,
+      "structured_mode_requested": structured, "output_cap_observed": 4096,
+      "tool_free_wire_observed": true})
 
   # 4. Ollama honoring OLLAMA_HOST
   putEnv("OLLAMA_HOST", baseHttp)

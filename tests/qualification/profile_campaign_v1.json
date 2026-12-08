@@ -1,0 +1,96 @@
+{
+  "schema": "nimfactory.profile-qualification-campaign/1.0",
+  "cases": [
+    {
+      "profile_id": "direct",
+      "profile_version": "1.1.0",
+      "suite": "http",
+      "remaining_limits": [
+        "actual_provider_compatibility",
+        "exact_input_tokenization",
+        "result_schema_and_domain_validation",
+        "direct_context_skills_not_qualified"
+      ]
+    },
+    {
+      "profile_id": "planner",
+      "profile_version": "1.1.0",
+      "suite": "http",
+      "remaining_limits": [
+        "actual_provider_compatibility",
+        "exact_input_tokenization",
+        "result_schema_and_domain_validation",
+        "direct_context_skills_not_qualified"
+      ]
+    },
+    {
+      "profile_id": "reviser",
+      "profile_version": "1.1.0",
+      "suite": "http",
+      "remaining_limits": [
+        "actual_provider_compatibility",
+        "exact_input_tokenization",
+        "result_schema_and_domain_validation",
+        "direct_context_skills_not_qualified"
+      ]
+    },
+    {
+      "profile_id": "coder.edit",
+      "profile_version": "1.1.0",
+      "suite": "native",
+      "remaining_limits": [
+        "exact_context_limit",
+        "all_limit_boundaries_and_timeout",
+        "native_effects_under_crash",
+        "optional_capabilities_not_exhaustively_qualified"
+      ]
+    },
+    {
+      "profile_id": "coder.create",
+      "profile_version": "1.1.0",
+      "suite": "native",
+      "remaining_limits": [
+        "exact_context_limit",
+        "all_limit_boundaries_and_timeout",
+        "native_effects_under_crash",
+        "optional_capabilities_not_exhaustively_qualified"
+      ]
+    },
+    {
+      "profile_id": "coder.verify",
+      "profile_version": "1.1.0",
+      "suite": "native",
+      "remaining_limits": [
+        "exact_context_limit",
+        "all_limit_boundaries_and_timeout",
+        "native_effects_under_crash",
+        "optional_capabilities_not_exhaustively_qualified",
+        "arbitrary_approved_command_effects_not_qualified"
+      ]
+    },
+    {
+      "profile_id": "specialist.ro",
+      "profile_version": "1.0.0",
+      "suite": "native",
+      "remaining_limits": [
+        "exact_context_limit",
+        "all_limit_boundaries_and_timeout",
+        "native_effects_under_crash",
+        "optional_capabilities_not_exhaustively_qualified",
+        "request_maxToolCalls_not_enforced_separately"
+      ]
+    },
+    {
+      "profile_id": "specialist.ro",
+      "profile_version": "1.1.0",
+      "suite": "native",
+      "remaining_limits": [
+        "exact_context_limit",
+        "all_limit_boundaries_and_timeout",
+        "native_effects_under_crash",
+        "optional_capabilities_not_exhaustively_qualified",
+        "request_maxToolCalls_not_enforced_separately"
+      ]
+    }
+  ]
+}

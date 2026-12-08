@@ -45,7 +45,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [foundation, wave-b-core, wave-b-engine, wave-b-studio, recent, e2e-1, e2e-2, e2e-3, e2e-4]
+        suite: [foundation, wave-b-core, wave-b-engine, wave-b-studio, recent, profiles, e2e-1, e2e-2, e2e-3, e2e-4]
     steps:
       - uses: actions/checkout@v4
 
@@ -199,6 +199,20 @@ jobs:
           nim c -r --hints:off --warnings:off --path:src \
             --path:vendor/NimAgentLibrary/src --path:vendor/nimgraph/src \
             -o:build/test_nimgraph_executor_adapter tests/f5/test_nimgraph_executor_adapter.nim
+
+      - name: Profile qualification campaign (offline)
+        if: matrix.suite == 'profiles'
+        run: python3 scripts/qualify_agent_profiles.py
+
+      - name: Preserve profile qualification evidence
+        if: matrix.suite == 'profiles' && always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: agent-profile-qualification
+          path: |
+            build/agent-profile-qualification/report.json
+            build/agent-profile-qualification/*.log
+          if-no-files-found: warn
 
       - name: Build CLI / Studio / E2E binaries
         if: startsWith(matrix.suite, 'e2e-')
