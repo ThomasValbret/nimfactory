@@ -116,7 +116,8 @@ def run_suite(name, path, env):
             proof = row[profile]
             require(key(proof) == (profile, "1.1.0") and proof["profiled"] is True
                     and proof["published"] is True and proof["published_plan_version"] == version
-                    and len(proof["response_sha256"]) == len(proof["normalized_plan_sha256"]) == 64
+                    and len(proof["response_sha256"]) == len(proof["normalized_plan_sha256"])
+                    == len(proof["published_plan_sha256"]) == 64
                     and bool(proof["attempt_id"]), "invalid publication proof")
         result["domain_witness"] = row
     witnesses = [json.loads(line[len(PREFIX):]) for line in content.splitlines()

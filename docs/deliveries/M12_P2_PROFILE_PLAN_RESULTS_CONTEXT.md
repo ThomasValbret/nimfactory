@@ -17,3 +17,5 @@ La garde avant réservation du chemin natif compte l'estimation des messages eff
 ## Reste
 
 Le résultat cible formel de tous les formats legacy et leurs variantes, tokenizer exact, plafond monétaire d'instance spécialiste, crash/effet déjà lancé, options et fournisseurs réels restent non qualifiés. Pas de promotion universelle. Pas de compilation locale Nim ; nouvelle CI et revue indépendante P8 nécessaires avant épinglage. Pas de dépense réelle, aucune fusion par l'agent.
+
+Complément : le reçu distingue empreinte du plan normalisé et empreinte du PlanVersion réellement persisté ; les témoins relisent les deux versions et recalculent cette dernière. Les champs de résultat proposés par un modèle sont purgés à la matérialisation des étapes, qui restent pending ; seul le mécanisme existant de conservation sélective peut réattacher les preuves historiques. Test négatif de faux résultat verify.ok fourni dans le plan.

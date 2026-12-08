@@ -503,6 +503,8 @@ proc planResultAdmission(report: ProjectReport; raw, format, stage: string;
     "published": publishedVersion > 0, "published_plan_version": publishedVersion,
     "response_sha256": planCanonical.sha256Hex(raw),
     "normalized_plan_sha256": (if node.isNil: "" else: planCanonical.sha256Hex(planCanonical.canonicalJson(node))),
+    "published_plan_sha256": (if publishedVersion > 0:
+      planCanonical.sha256Hex(planCanonical.canonicalJson(planToJson(currentPlan(report.doc)))) else: ""),
     "homologated": false}
 
 proc planFinalCriteria*(node: JsonNode): seq[string] =
@@ -808,7 +810,9 @@ proc stepsFromPlanNode*(node: JsonNode; mandateKey: string;
     st.criteria = inferStepCriteria(
       st, i, total, cwd, objective, finalCrit, allowProseHeuristics = prose,
       allowLegacyScriptHint = hasObjectiveContract(objectiveContract) and allowProseHeuristics)
-    if st.result.isNil: st.result = newJObject()
+    # The model can propose a step but never pre-populate its proof.
+    # Only the later selective retention path may reattach verified results.
+    st.result = newJObject()
     result.add(st)
 
 proc planStepsFingerprint*(steps: seq[ProjectStep]): string =
