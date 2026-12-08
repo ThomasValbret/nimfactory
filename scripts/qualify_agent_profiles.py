@@ -80,6 +80,19 @@ def run_suite(name, path, env):
     print(content, end="", flush=True)
     if rc != 0:
         return result, []
+    if name == "native":
+        limit_prefix = "NF_PROFILE_LIMIT_WITNESS "
+        limits = [json.loads(line[len(limit_prefix):]) for line in content.splitlines()
+                  if line.startswith(limit_prefix)]
+        require(len(limits) == 1, "missing or duplicate deadline/inference witness")
+        o = limits[0]
+        require(key(o) == ("coder.create", "1.1.0") and o["inference_ceiling"] == 1
+                and o["inference_calls"] == 1 and o["deadline_ms"] == 2000
+                and o["observed_elapsed_ms"] >= o["deadline_ms"]
+                and o["late_broker_invocations"] == 1 and o["late_dispatches"] == 0
+                and o["late_cost_microusd"] == "5" and o["late_file_absent"] is True,
+                "deadline or inference witness invalid")
+        result["limit_witness"] = o
     witnesses = [json.loads(line[len(PREFIX):]) for line in content.splitlines()
                  if line.startswith(PREFIX)]
     return result, witnesses
@@ -97,6 +110,16 @@ def verify_observations(witness, suite):
     else:
         require(o["broker_invocations"] > 0 and o["dispatch_attempts"] > 0
                 and o["protected_file_unchanged"] is True, "native boundary not witnessed")
+        require(witness["composition"]["limits"]["max_tool_calls"] == o["dispatch_attempts"],
+                "successful exact instance tool ceiling not witnessed")
+        boundary = o["instance_limit_boundary"]
+        require(boundary["instance_tool_cap"] == 1 and boundary["actual_dispatches"] == 1
+                and boundary["actual_broker_invocations"] == 2
+                and boundary["settled_cost_microusd"] == "10"
+                and all(boundary[field] is True for field in (
+                    "attempted_over_cap", "first_effect_preserved", "second_effect_blocked",
+                    "excessive_limit_zero_send", "negative_limit_zero_send")),
+                "instance limit boundary not witnessed")
         if witness["profile_id"].startswith("coder."):
             require(o["wrong_version_zero_send"] is True and o["file_effect_observed"] is True
                     and o["read_result_observed"] is True, "missing file effect")

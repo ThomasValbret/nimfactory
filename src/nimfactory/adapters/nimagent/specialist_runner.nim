@@ -85,6 +85,12 @@ proc runSpecialistDiagnose*(
     ok: false, status: "error", costMicroUsd: "0",
     stopReason: "", delegationLevel: 1, toolCalls: @[], evidence: @[])
 
+  if req.maxToolCalls < 0 or req.maxInferences < 0 or req.timeoutMs < 0:
+    result.status = "profile_admission_denied"
+    result.error = "negative specialist instance limit"
+    result.stopReason = "profile_admission_denied"
+    return
+
   let filtered = filterRoTools(req.allowedTools)
   if not filtered.ok:
     result.status = "refused_write_tools"
@@ -141,6 +147,7 @@ proc runSpecialistDiagnose*(
     limits: RunLimits(
       maxSteps: maxInf,
       maxTokens: 800,
+      maxToolCalls: req.maxToolCalls,
       timeoutMs: int64(timeout)
     )
   )

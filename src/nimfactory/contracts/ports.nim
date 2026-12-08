@@ -220,6 +220,7 @@ type
     maxSteps*: int
     maxTokens*: int
     timeoutMs*: int64
+    maxToolCalls*: int ## profiled native instance: positive ceiling; 0 inherits catalogue; negative invalid
 
   ConfirmRequest* = object
     missionId*: string
@@ -304,7 +305,7 @@ type
     readableFiles*: seq[string]
     allowedTools*: seq[string]    ## must be RO subset
     maxInferences*: int
-    maxToolCalls*: int
+    maxToolCalls*: int             ## positive instance ceiling; 0 inherits catalogue; negative refused
     timeoutMs*: int
     budgetMicroUsd*: string
     parentMandateGoal*: string

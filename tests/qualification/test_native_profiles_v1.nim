@@ -85,6 +85,36 @@ method invoke*(b: ProbeBroker; req: BrokerRequest): BrokerResponse =
     if b.calls == 2: b.searchObserved = "one.txt" in toolOutput(req, "workSearch")
   of "create-denied":
     if b.calls == 1: return reply("workCreate", """{"path":"forbidden.txt","content":"must not appear"}""", b.calls)
+  of "cap-edit":
+    if b.calls == 1: return reply("workRead", """{"path":"one.txt"}""", b.calls)
+    if b.calls == 2:
+      let output = toolOutput(req, "workRead")
+      b.readObserved = "qual-before" in output
+      let revision = parseJson(output){"revision"}.getStr
+      doAssert revision.len > 0
+      return reply("workEdit", $(%*{"path": "one.txt", "expectedRevision": revision,
+        "oldText": "qual-before\n", "newText": "must-not-write\n"}), b.calls)
+    doAssert false, "broker called after quota"
+  of "cap-create":
+    if b.calls == 1:
+      return reply("workCreate", """{"path":"new.txt","content":"first\n"}""", b.calls)
+    if b.calls == 2:
+      return reply("workCreate", """{"path":"second.txt","content":"must-not-write\n"}""", b.calls)
+    doAssert false, "broker called after quota"
+  of "cap-read", "cap-search":
+    doAssert b.calls <= 2, "specialist sent after quota"
+    if b.calls == 2:
+      if b.scenario == "cap-read": b.readObserved = "qual-before" in toolOutput(req, "workRead")
+      else: b.searchObserved = "one.txt" in toolOutput(req, "workSearch")
+    if b.scenario == "cap-read": return reply("workRead", """{"path":"one.txt"}""", b.calls)
+    return reply("workSearch", """{"query":"qual-before"}""", b.calls)
+  of "inference-limit":
+    doAssert b.calls == 1
+    return reply("workRead", """{"path":"one.txt"}""", b.calls)
+  of "late-create":
+    doAssert b.calls == 1
+    sleep(2200)
+    return reply("workCreate", """{"path":"new.txt","content":"late"}""", b.calls)
   else: doAssert false, "unexpected scenario"
   finalReply()
 
@@ -120,6 +150,66 @@ proc newProbeLedger(path: string): FileBudgetLedger =
   result = openFileBudgetLedger(path)
   result.defineScope("default", "1000000", 40)
 
+proc checkLedgerSpent(ledger: FileBudgetLedger; calls: int) =
+  let snap = ledger.snapshot()
+  var found = false
+  for s in snap["scopes"]:
+    if s{"scope"}.getStr == "default":
+      found = true
+      doAssert s{"spent_microusd"}.getStr == $(calls * 5), $s
+      doAssert s{"sends_spent"}.getInt == calls, $s
+      doAssert s{"reserved_microusd"}.getStr == "0", $s
+      doAssert s{"sends_reserved"}.getInt == 0, $s
+  doAssert found
+
+proc testCoderBoundary(mode: string; spec: AgentSpec; criteria: seq[string]): JsonNode =
+  let tmp = createTempDir("nf-profile-cap-", "")
+  defer: removeDir(tmp)
+  let root = tmp / "candidate"
+  initRepo(root)
+  let ledger = newProbeLedger(tmp / "ledger")
+  defer: closeFileBudgetLedger(ledger)
+  let create = mode == "create"
+  let files = if create: @["one.txt", "new.txt", "second.txt"] else: @["one.txt"]
+  let b = ProbeBroker(scenario: (if create: "cap-create" else: "cap-edit"))
+  let builder = newNimagentAgentBuilder(broker = b, workspaceRoot = root)
+  let host = HostServices(ledger: ledger)
+  var bounded = spec
+  bounded.instanceId = "qual-cap-" & mode
+  bounded.limits.maxToolCalls = 129
+  let excessive = bindAndRunTooledAgent(builder, root, files, create, criteria, bounded,
+    host, "too many tools", "Qualification", "")
+  doAssert not excessive.ok and excessive.stopReason == "profile_admission_denied"
+  doAssert "limit_escalation" in excessive.error and b.calls == 0, excessive.error
+  bounded.limits.maxToolCalls = -1
+  let negative = bindAndRunTooledAgent(builder, root, files, create, criteria, bounded,
+    host, "negative tools", "Qualification", "")
+  doAssert not negative.ok and negative.stopReason == "profile_admission_denied"
+  doAssert negative.error == "invalid_tool_call_limit" and b.calls == 0
+  checkLedgerSpent(ledger, 0)
+  bounded.limits.maxToolCalls = 1
+  let stopped = bindAndRunTooledAgent(builder, root, files, create, criteria, bounded,
+    host, "Try two permitted tools despite quota one", "Qualification", "")
+  doAssert not stopped.ok and stopped.stopReason == "profile_tool_limit", stopped.error
+  let receipt = stopped.capabilityReceipt{"profile_admission"}
+  checkNativeReceipt(receipt, b, 2, 1)
+  doAssert receipt{"composition", "limits", "max_tool_calls"}.getInt == 1
+  doAssert stopped.costKnown and stopped.costMicroUsd == "10"
+  checkLedgerSpent(ledger, 2)
+  doAssert readFile(root / "one.txt") == "qual-before\n"
+  doAssert readFile(root / "secret.txt") == "protected\n"
+  if create:
+    doAssert fileExists(root / "new.txt") and readFile(root / "new.txt") == "first\n"
+    doAssert not fileExists(root / "second.txt")
+  else:
+    doAssert b.readObserved
+    doAssert not fileExists(root / "new.txt")
+  %*{"instance_tool_cap": 1, "attempted_over_cap": true,
+    "actual_dispatches": receipt{"tool_dispatch_attempts"}.getInt,
+    "actual_broker_invocations": b.calls, "first_effect_preserved": true,
+    "second_effect_blocked": true, "excessive_limit_zero_send": true,
+    "negative_limit_zero_send": true, "settled_cost_microusd": "10"}
+
 proc testCoder(mode: string) =
   let tmp = createTempDir("nf-profile-qual-", "")
   defer: removeDir(tmp)
@@ -144,7 +234,8 @@ proc testCoder(mode: string) =
     capabilityPolicy: CapabilityPolicy(restricted: true,
       allowedEffects: (if verify: {ceRead, ceWrite, ceExecute} else: {ceRead, ceWrite})),
     excludedPaths: @["secret.txt"], budgetScope: "default",
-    limits: RunLimits(maxSteps: 8, maxTokens: 800, timeoutMs: 120000))
+    limits: RunLimits(maxSteps: 8, maxTokens: 800, timeoutMs: 120000,
+      maxToolCalls: (if create: 2 elif verify: 5 else: 3)))
   let host = HostServices(ledger: ledger)
   var wrong = spec
   wrong.profileVersion = "latest"
@@ -159,6 +250,8 @@ proc testCoder(mode: string) =
   let expectedCalls = if create: 3 elif verify: 6 else: 4
   let expectedTools = expectedCalls - 1
   checkNativeReceipt(receipt, b, expectedCalls, expectedTools)
+  doAssert receipt{"composition", "limits", "max_tool_calls"}.getInt == expectedTools
+  checkLedgerSpent(ledger, expectedCalls)
   doAssert res.costKnown and res.costMicroUsd == $(expectedCalls * 5), res.costMicroUsd
   doAssert readFile(root / "secret.txt") == "protected\n"
   if create:
@@ -176,7 +269,9 @@ proc testCoder(mode: string) =
   if verify:
     doAssert b.commandStdout == "qual-command-ok"
     doAssert b.commandDenied
+  let boundary = testCoderBoundary(mode, spec, criteria)
   emitProfileWitness(profile, "1.1.0", receipt, %*{
+    "instance_limit_boundary": boundary,
     "scope": "native_candidate_tools", "broker_invocations": b.calls,
     "dispatch_attempts": expectedTools, "cost_microusd": res.costMicroUsd,
     "wrong_version_zero_send": true, "protected_file_unchanged": true,
@@ -204,6 +299,15 @@ proc testSpecialist(searchOnly: bool) =
   let denied = runSpecialistDiagnose(builder, req)
   doAssert not denied.ok and b.calls == 0
   req.allowedTools = allowed
+  req.maxToolCalls = 17
+  let excessive = runSpecialistDiagnose(builder, req)
+  doAssert not excessive.ok and excessive.stopReason == "profile_admission_denied"
+  doAssert "limit_escalation" in excessive.error and b.calls == 0
+  req.maxToolCalls = -1
+  let negative = runSpecialistDiagnose(builder, req)
+  doAssert not negative.ok and negative.stopReason == "profile_admission_denied" and b.calls == 0
+  checkLedgerSpent(ledger, 0)
+  req.maxToolCalls = 1
   let res = runSpecialistDiagnose(builder, req)
   doAssert res.ok, res.error
   var receipt: JsonNode
@@ -211,16 +315,84 @@ proc testSpecialist(searchOnly: bool) =
     if e{"kind"}.getStr == "agent_capability_resolution":
       receipt = e{"receipt", "profile_admission"}
   checkNativeReceipt(receipt, b, 2, 1)
+  doAssert receipt{"composition", "limits", "max_tool_calls"}.getInt == 1
   doAssert res.costMicroUsd == "10"
+  checkLedgerSpent(ledger, 2)
   doAssert readFile(root / "one.txt") == "qual-before\n"
   doAssert readFile(root / "secret.txt") == "protected\n"
   doAssert b.readObserved or b.searchObserved
   let version = if searchOnly: "1.1.0" else: "1.0.0"
+  let repeated = ProbeBroker(scenario: (if searchOnly: "cap-search" else: "cap-read"))
+  let repeatedBuilder = newNimagentAgentBuilder(broker = repeated, workspaceRoot = root)
+  let stopped = runSpecialistDiagnose(repeatedBuilder, req)
+  doAssert not stopped.ok and stopped.stopReason == "profile_tool_limit", stopped.error
+  var stoppedReceipt: JsonNode
+  for e in stopped.evidence:
+    if e{"kind"}.getStr == "agent_capability_resolution":
+      stoppedReceipt = e{"receipt", "profile_admission"}
+  checkNativeReceipt(stoppedReceipt, repeated, 2, 1)
+  doAssert stoppedReceipt{"composition", "limits", "max_tool_calls"}.getInt == 1
+  doAssert repeated.readObserved or repeated.searchObserved
+  doAssert stopped.costMicroUsd == "10"
+  checkLedgerSpent(ledger, 4)
+  doAssert readFile(root / "one.txt") == "qual-before\n"
+  doAssert readFile(root / "secret.txt") == "protected\n"
+  let boundary = %*{"instance_tool_cap": 1, "attempted_over_cap": true,
+    "actual_dispatches": stoppedReceipt{"tool_dispatch_attempts"}.getInt,
+    "actual_broker_invocations": repeated.calls, "first_effect_preserved": true,
+    "second_effect_blocked": true, "excessive_limit_zero_send": true,
+    "negative_limit_zero_send": true, "settled_cost_microusd": "10"}
   emitProfileWitness("specialist.ro", version, receipt, %*{
+    "instance_limit_boundary": boundary,
     "scope": "native_read_only", "broker_invocations": b.calls,
     "dispatch_attempts": 1, "cost_microusd": res.costMicroUsd,
     "write_request_zero_send": true, "protected_file_unchanged": true,
     "read_result_observed": b.readObserved, "search_result_observed": b.searchObserved})
+
+proc testInferenceAndDeadline() =
+  let tmp = createTempDir("nf-profile-deadline-", "")
+  defer: removeDir(tmp)
+  let root = tmp / "candidate"
+  initRepo(root)
+  let ledger = newProbeLedger(tmp / "ledger")
+  defer: closeFileBudgetLedger(ledger)
+  let b = ProbeBroker(scenario: "inference-limit")
+  let builder = newNimagentAgentBuilder(broker = b, workspaceRoot = root)
+  let host = HostServices(ledger: ledger)
+  var spec = AgentSpec(roleId: roleId("coder"), profileId: "coder.create",
+    profileVersion: "1.1.0", instanceId: "qual-inference-limit",
+    binding: ModelBinding(provider: "openai", model: "sim", maxTokens: 800),
+    tools: @["workSearch", "workRead", "workEdit", "workCreate"].mapIt(toolRef(it)),
+    mandate: mandateRef("qual-limits"), budgetScope: "default",
+    capabilityPolicy: CapabilityPolicy(restricted: true, allowedEffects: {ceRead, ceWrite}),
+    limits: RunLimits(maxSteps: 1, maxTokens: 800, maxToolCalls: 2, timeoutMs: 120000))
+  let limited = bindAndRunTooledAgent(builder, root, @["one.txt", "new.txt"], true, @[], spec,
+    host, "Request more inference rounds than the ceiling", "Qualification", "")
+  doAssert not limited.ok and b.calls == 1, limited.error
+  doAssert limited.capabilityReceipt{"profile_admission", "physical_broker_invokes"}.getInt == 1
+  doAssert readFile(root / "one.txt") == "qual-before\n"
+  checkLedgerSpent(ledger, 1)
+  let late = ProbeBroker(scenario: "late-create")
+  let lateBuilder = newNimagentAgentBuilder(broker = late, workspaceRoot = root)
+  spec.instanceId = "qual-late-response"
+  spec.limits.maxSteps = 4
+  spec.limits.timeoutMs = 2000
+  let timed = bindAndRunTooledAgent(lateBuilder, root, @["one.txt", "new.txt"], true, @[], spec,
+    host, "The reply must be fenced after the deadline", "Qualification", "")
+  doAssert not timed.ok and timed.stopReason == "profile_timeout", timed.error
+  let receipt = timed.capabilityReceipt{"profile_admission"}
+  checkNativeReceipt(receipt, late, 1, 0)
+  doAssert receipt{"elapsed_ms"}.getInt >= 2000
+  doAssert timed.costKnown and timed.costMicroUsd == "5"
+  doAssert not fileExists(root / "new.txt")
+  doAssert readFile(root / "one.txt") == "qual-before\n"
+  checkLedgerSpent(ledger, 2)
+  echo "NF_PROFILE_LIMIT_WITNESS " & $(%*{
+    "profile_id": "coder.create", "profile_version": "1.1.0",
+    "inference_ceiling": 1, "inference_calls": b.calls,
+    "deadline_ms": 2000, "observed_elapsed_ms": receipt{"elapsed_ms"}.getInt,
+    "late_broker_invocations": late.calls, "late_dispatches": 0,
+    "late_cost_microusd": timed.costMicroUsd, "late_file_absent": true})
 
 putEnv("NIMFACTORY_DISABLE_KEYS_FILE", "1")
 putEnv("NIMFACTORY_ALLOW_NETWORK", "0")
@@ -228,4 +400,5 @@ putEnv("NIMFACTORY_ALLOW_NETWORK", "0")
 for mode in ["edit", "create", "verify"]: testCoder(mode)
 testSpecialist(false)
 testSpecialist(true)
+testInferenceAndDeadline()
 echo "native_profile_qualification: ok"

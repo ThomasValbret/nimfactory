@@ -35,3 +35,6 @@ P2.1f.3b : admission des appels directs, planificateur et réviseur sur le Broke
 
 
 P2.1f.4a : campagne d'homologation hors ligne des huit compositions de production. Nouveau shard CI obligatoire `offline-profiles`, preuves par profil et empreintes de binaire ; aucun certificat universel ni verrou automatique. Voir `docs/deliveries/M12_P2_PROFILE_QUALIFICATION.md`.
+
+
+P2.1f.4b.1 : plafonds d'instance outils transmis au contrôle natif, correction spécialiste, qualification exacte aux frontières et réponse tardive comptabilisée mais neutralisée. Voir `docs/deliveries/M12_P2_PROFILE_INSTANCE_LIMITS.md`. Les huit témoins initiaux ont passé le shard offline-profiles sur main 47979672109. Pas de promotion universelle.
