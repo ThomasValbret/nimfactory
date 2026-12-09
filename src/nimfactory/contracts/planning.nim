@@ -814,6 +814,10 @@ proc validateProjectRecipe*(r: ProjectRecipe; path = "recipe") =
     raise newFactoryError(fecValidationFailed,
       path & ".scaffold must be null, string, array, or object", phase = "planning")
   for idx, chk in r.checks:
+    if isCommandCase($chk.checkId):
+      raise newFactoryError(fecValidationFailed,
+        path & ".checks[" & $idx & "]: command_case prefix reserved for inline plan criteria",
+        phase = "planning")
     validateCheckSpec(chk)
     discard idx
 

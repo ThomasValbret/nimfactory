@@ -417,6 +417,19 @@ block typedModuleJsonAndFixture:
     "scaffold": newJNull(), "build": [], "run": [], "checks": [], "env": newJObject()}))
   let recipeGood = verifyStepCriteria(loaded, dir, dir, @[tok], finalStep = true)
   doAssert recipeGood.ok, recipeGood.message
+  var required = loaded
+  required.recipe.checks = @[CheckSpec(schema: CheckSpecSchema,
+    checkId: checkId("host-required"), kind: ckStructural,
+    structuralRule: "file_exists:missing.txt",
+    expect: Expectation(expectedArtifacts: @["missing.txt"]),
+    mandatory: true, timeoutMs: 5000)]
+  let mandatoryFailure = verifyStepCriteria(required, dir, dir, @[tok], finalStep = true)
+  doAssert not mandatoryFailure.ok
+  doAssert mandatoryFailure.checkResults.anyIt($it.checkId == "host-required" and it.outcome == coFail)
+  var collision = loaded
+  collision.recipe.checks = @[parseCommandCase(tok).spec]
+  let collisionResult = verifyStepCriteria(collision, dir, dir, @[tok], finalStep = true)
+  doAssert not collisionResult.ok and "reserved" in collisionResult.message
   writeFile(dir / "tally" / "__main__.py", "print('{\"rows\":1,\"total\":42,\"total\":42}')\n")
   doAssert not verifyGenericProgram(dir, dir, @[tok]).ok
   writeFile(dir / "tally" / "__main__.py", "print('{\"rows\":1,\"total\":42}\\n\\n')\n")

@@ -1247,6 +1247,11 @@ proc verifyStepCriteria*(
   # 1. Collect matching CheckSpecs from recipe.checks + mandatory checks when finalStep or criteria empty.
   var byId = initTable[string, CheckSpec]()
   for chk in recipe.checks:
+    if isCommandCase($chk.checkId):
+      result.ok = false
+      result.message = "recipe check_id uses reserved inline command_case prefix"
+      result.details["error"] = %result.message
+      return
     byId[$chk.checkId] = chk
 
   var orderedSpecs: seq[CheckSpec] = @[]
@@ -1272,7 +1277,7 @@ proc verifyStepCriteria*(
 
   if finalStep or criteria.len == 0:
     for chk in recipe.checks:
-      if chk.mandatory and not isCommandCase($chk.checkId):
+      if chk.mandatory:
         enqueueSpec(chk)
 
   # 2. Implicit build check when requested or needed before running program_runs / cli / stdout checks.
@@ -1516,7 +1521,7 @@ proc verifyStepCriteria*(
               let cr = runRunner.runCheck(sp, worktree, tid)
               recordCheckResult(result, sp, cr)
       else:
-        let remCrit = criteria.filterIt(it notin executedCheckIds)
+        let remCrit = criteria.filterIt(it notin executedCheckIds and not isCommandCase(it))
         if remCrit.len > 0:
           let gen = verifyGenericProgram(worktree, repoRoot, remCrit, runner = runRunner, artifactStore = effStore)
           for cr in gen.checkResults:
