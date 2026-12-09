@@ -2,7 +2,7 @@
 ## A coverage map is a routing receipt, never execution proof or proof that
 ## the model extracted all natural-language requirements.
 import std/[json, strutils]
-import ../contracts/[planning, checks, command_cases]
+import ../contracts/[planning, checks, command_cases, ids]
 import ./[types, recipe, verify, tree_id, objective_guard, objective_requirements]
 
 proc safeCheckPath(path: string): bool =
