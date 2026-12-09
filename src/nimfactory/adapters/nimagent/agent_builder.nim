@@ -11,6 +11,7 @@ import ./broker_adapter
 import ./capability_binding
 import ./knowledge_binding
 import ./profile_bindings
+import ../../agents/profile_context
 import ../../contracts/agent_contract_v1
 import nimagent/context/builder as sdkContext
 import ../../contracts/agent_capabilities
@@ -40,6 +41,7 @@ type
     profileLimits: AgentEnvelopeLimitsV1
     profileTools: seq[string]
     profileToolDispatches: int
+    profileInputLast, profileInputPeak, profileInputRefusals: int
     profileStarted: MonoTime
     toolRoundTrips: int
     lastCostMicroUsd: string
@@ -247,6 +249,9 @@ proc guardAgentEffect(p: BrokerLlmProvider; phase: string): string =
       result = "profile_timeout"
     elif phase == "before_reserve" and p.brokerInvokes >= p.profileLimits.maxInferences:
       result = "profile_inference_limit"
+    elif phase == "before_reserve" and p.profileInputLast > p.profileLimits.maxInputTokens:
+      inc p.profileInputRefusals
+      result = "profile_input_budget_exceeded"
     elif phase.startsWith("before_tool:"):
       let name = phase["before_tool:".len .. ^1]
       if name notin p.profileTools: result = "profile_tool_denied"
@@ -283,6 +288,10 @@ method generate*(
     p.lastErrorMsg = "BrokerPort is nil"
     raise newFactoryError(fecMissingRequiredInput, p.lastErrorMsg, phase = "agent")
 
+  let brokerMessages = messagesToBroker(messages)
+  if p.profileActive:
+    p.profileInputLast = estimateNativeInputV1(brokerMessages, toolsSchema)
+    p.profileInputPeak = max(p.profileInputPeak, p.profileInputLast)
   p.requireAgentEffect("before_reserve")
   p.lastErrorCode = ""
   p.lastErrorMsg = ""
@@ -324,7 +333,7 @@ method generate*(
   )
   var req = BrokerRequest(
     binding: p.spec.binding,
-    messages: messagesToBroker(messages),
+    messages: brokerMessages,
     toolsSchema: toolsSchema,
     options: reqOpts,
     budgetScope: scope,
@@ -668,6 +677,9 @@ proc runWithSeedText(
   if profile.profiled:
     resolved.receipt["profile_admission"]["physical_broker_invokes"] = %provider.brokerInvokes
     resolved.receipt["profile_admission"]["tool_dispatch_attempts"] = %provider.profileToolDispatches
+    resolved.receipt["profile_admission"]["input_estimate_kind"] = %NativeInputEstimateKindV1
+    resolved.receipt["profile_admission"]["max_attempted_input_estimate"] = %provider.profileInputPeak
+    resolved.receipt["profile_admission"]["input_estimate_refusals"] = %provider.profileInputRefusals
     resolved.receipt["profile_admission"]["elapsed_ms"] = %((getMonoTime() - provider.profileStarted).inMilliseconds)
   result.capabilityReceipt = sealCapabilityReceipt(resolved.receipt)
   if agent.lastContextManifest.isSome:

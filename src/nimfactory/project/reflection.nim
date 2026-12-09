@@ -4,7 +4,7 @@
 ## Pure domain module (zero NimAgentLibrary, nimgraph, sqlite_ffi, or HTTP imports).
 
 import std/[json, strutils, sequtils, algorithm, tables]
-import ../contracts/[ids, planning, checks]
+import ../contracts/[ids, planning, checks, validate, plan_result, errors]
 import ../artifacts/sha256
 import ../mission/apply
 import ./[types, verify]
@@ -71,6 +71,30 @@ proc existingStepToPlanJson(s: ProjectStep; priorRaw: JsonNode): JsonNode =
   result["postconditions"] = %rawPost
 
 proc applyPlanDeltaToJson(prop: RevisionProposal; doc: ProjectDoc): JsonNode =
+  # A delta targets the current plan; an unknown modification must never
+  # silently turn into an addition, or a duplicate operation disappear.
+  var existing, touched, invalidated: seq[string] = @[]
+  for step in doc.steps: existing.add(step.id)
+  for step in prop.planDelta.added:
+    let id = $step.id
+    if id in existing or id in touched:
+      raise newFactoryError(fecValidationFailed, "invalid added step: " & id, phase = "planning")
+    touched.add(id)
+  for step in prop.planDelta.modified:
+    let id = $step.id
+    if id notin existing or id in touched:
+      raise newFactoryError(fecValidationFailed, "invalid modified step: " & id, phase = "planning")
+    touched.add(id)
+  for removed in prop.planDelta.removed:
+    let id = $removed
+    if id notin existing or id in touched:
+      raise newFactoryError(fecValidationFailed, "invalid removed step: " & id, phase = "planning")
+    touched.add(id)
+  for invalidation in prop.invalidates:
+    let id = $invalidation
+    if id notin existing or id in invalidated:
+      raise newFactoryError(fecValidationFailed, "invalid proof invalidation: " & id, phase = "planning")
+    invalidated.add(id)
   let prior = currentPlan(doc)
   let priorRaw = if prior.raw.isNil: newJObject() else: prior.raw
 
@@ -94,12 +118,6 @@ proc applyPlanDeltaToJson(prop: RevisionProposal; doc: ProjectDoc): JsonNode =
       stepsArr.add(updated)
     else:
       stepsArr.add(existingStepToPlanJson(s, priorRaw))
-
-  for ms in prop.planDelta.modified:
-    let mid = $ms.id
-    if mid notin seenIds and mid notin removedSet:
-      seenIds[mid] = true
-      stepsArr.add(stepSpecToPlanJson(ms))
 
   for added in prop.planDelta.added:
     let aid = $added.id
@@ -146,21 +164,23 @@ proc applyPlanDeltaToJson(prop: RevisionProposal; doc: ProjectDoc): JsonNode =
     "progress_claim": prop.progressClaim
   }
 
-proc parseRevisionInput*(rawText: string; doc: ProjectDoc): ParsedRevisionInput =
+proc parseRevisionInput*(rawText: string; doc: ProjectDoc; profiled = false): ParsedRevisionInput =
   ## Normalizes all 3 revision formats:
   ## 1. Canonical `nimfactory.revision-proposal/0.2` (`plan_delta` + `revision_id`)
   ## 2. Hybrid `"schema": "nimfactory.revision-proposal/0.2"` + `"steps"`
   ## 3. Legacy full-plan revision JSON (`summary`, `steps`, `mandate_sketch`)
-  let extracted = extractJsonObject(rawText)
   var node: JsonNode
   try:
-    node = parseJson(extracted)
+    node = if profiled: parseProfiledPlanObject(rawText)
+           else: parseJsonStrict(extractJsonObject(rawText))
   except CatchableError as e:
     return ParsedRevisionInput(ok: false, err: "invalid revision JSON: " & e.msg)
   if node.isNil or node.kind != JObject:
     return ParsedRevisionInput(ok: false, err: "revision payload must be a JSON object")
 
-  if node.hasKey("plan_delta") and node.hasKey("revision_id"):
+  if node.hasKey("plan_delta"):
+    if not node.hasKey("revision_id"):
+      return ParsedRevisionInput(ok: false, err: "revision delta missing revision_id")
     try:
       let prop = revisionProposalFromJson(node)
       let planNode = applyPlanDeltaToJson(prop, doc)

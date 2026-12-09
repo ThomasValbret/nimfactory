@@ -484,7 +484,8 @@ proc nativeRecoveryDirective*(agent: AgentResult; refuseCode, effectStatus: stri
   var unknown = false
   if code in ["scope_violation", "capability_denied", "tool_binding_missing",
               "agent_assembly_failed", "profile_admission_denied", "profile_tool_denied",
-              "profile_tool_limit", "profile_inference_limit", "profile_timeout", "lease_conflict", "aborted",
+              "profile_tool_limit", "profile_inference_limit", "profile_timeout",
+              "profile_input_budget_exceeded", "lease_conflict", "aborted",
               "stale_plan_version", "effect_guard_unavailable", "safety_gate_denied",
               "oracle_boundary_violation"] or
       stop in ["lease_conflict", "aborted", "stale_plan_version", "effect_guard_unavailable"]:

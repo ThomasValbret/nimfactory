@@ -1,10 +1,11 @@
 ## Offline reception bench, exercising the real SDK loop and host routes.
 ## Broker scripted, real scoped file tools, Git checkout and approved command.
 import std/[json, os, osproc, strutils, sequtils, tempfiles]
-import nimfactory/contracts/[ports, ids, agent_capabilities]
+import nimfactory/contracts/[ports, ids, context, agent_capabilities]
 import nimfactory/adapters/nimagent/[agent_builder, tooled_coder_runner, specialist_runner]
 import nimfactory/budget/[budget, file_ledger]
 import ./profile_witness
+import nimfactory/agents/profile_context
 
 type ProbeBroker = ref object of BrokerPort
   scenario: string
@@ -140,11 +141,18 @@ proc checkNativeReceipt(receipt: JsonNode; broker: ProbeBroker; expectedCalls, e
   doAssert broker.calls == expectedCalls
   doAssert receipt{"tool_dispatch_attempts"}.getInt(-1) == expectedTools, $receipt
   var attempts: seq[string] = @[]
+  var observedPeak = 0
   for req in broker.seen:
+    let estimate = estimateNativeInputV1(req.messages, req.toolsSchema)
+    doAssert estimate <= receipt{"composition", "limits", "max_input_tokens"}.getInt
+    observedPeak = max(observedPeak, estimate)
     doAssert req.attemptId notin attempts
     attempts.add(req.attemptId)
     doAssert req.binding.maxTokens > 0 and req.binding.maxTokens <= 800
     doAssert req.options.timeoutMs > 0 and req.options.timeoutMs <= 120000
+  doAssert receipt{"input_estimate_kind"}.getStr == NativeInputEstimateKindV1
+  doAssert receipt{"max_attempted_input_estimate"}.getInt == observedPeak
+  doAssert receipt{"input_estimate_refusals"}.getInt == 0
 
 proc newProbeLedger(path: string): FileBudgetLedger =
   result = openFileBudgetLedger(path)
@@ -272,6 +280,7 @@ proc testCoder(mode: string) =
   let boundary = testCoderBoundary(mode, spec, criteria)
   emitProfileWitness(profile, "1.1.0", receipt, %*{
     "instance_limit_boundary": boundary,
+    "native_input_estimate_peak": receipt{"max_attempted_input_estimate"}.getInt,
     "scope": "native_candidate_tools", "broker_invocations": b.calls,
     "dispatch_attempts": expectedTools, "cost_microusd": res.costMicroUsd,
     "wrong_version_zero_send": true, "protected_file_unchanged": true,
@@ -344,6 +353,7 @@ proc testSpecialist(searchOnly: bool) =
     "negative_limit_zero_send": true, "settled_cost_microusd": "10"}
   emitProfileWitness("specialist.ro", version, receipt, %*{
     "instance_limit_boundary": boundary,
+    "native_input_estimate_peak": receipt{"max_attempted_input_estimate"}.getInt,
     "scope": "native_read_only", "broker_invocations": b.calls,
     "dispatch_attempts": 1, "cost_microusd": res.costMicroUsd,
     "write_request_zero_send": true, "protected_file_unchanged": true,
@@ -401,4 +411,39 @@ for mode in ["edit", "create", "verify"]: testCoder(mode)
 testSpecialist(false)
 testSpecialist(true)
 testInferenceAndDeadline()
+
+block contextBoundary:
+  let tmp = createTempDir("nf-profile-context-", "")
+  defer: removeDir(tmp)
+  let root = tmp / "candidate"
+  initRepo(root)
+  let ledger = newProbeLedger(tmp / "ledger")
+  defer: closeFileBudgetLedger(ledger)
+  let broker = ProbeBroker(scenario: "late-create")
+  let builder = newNimagentAgentBuilder(broker = broker, workspaceRoot = root)
+  let msgs = @[BrokerMessage(role: "user", content: "x"),
+    BrokerMessage(role: "assistant", toolCalls: @[BrokerToolCall(id: "c", name: "workCreate",
+      arguments: repeat("a", 4000))])]
+  let withoutSchema = estimateNativeInputV1(msgs, nil)
+  let withSchema = estimateNativeInputV1(msgs, %*{"description": repeat("b", 4000)})
+  doAssert withoutSchema >= 1000 and withSchema >= withoutSchema + 1000
+  let spec = AgentSpec(roleId: roleId("coder"), profileId: "coder.create",
+    profileVersion: "1.1.0", instanceId: "qual-context-limit",
+    binding: ModelBinding(provider: "openai", model: "sim", maxTokens: 800),
+    tools: @["workSearch", "workRead", "workEdit", "workCreate"].mapIt(toolRef(it)),
+    mandate: mandateRef("qual-context"), budgetScope: "default",
+    capabilityPolicy: CapabilityPolicy(restricted: true, allowedEffects: {ceRead, ceWrite}),
+    limits: RunLimits(maxSteps: 4, maxTokens: 800, timeoutMs: 120000),
+    context: PrepOrder(maxInputTokens: 801, outputReserveTokens: 800))
+  let stopped = bindAndRunTooledAgent(builder, root, @["one.txt", "new.txt"], true, @[], spec,
+    HostServices(ledger: ledger), "A mandatory instruction cannot fit in one estimated token",
+    "Qualification", "")
+  doAssert not stopped.ok and broker.calls == 0, stopped.error
+  doAssert not fileExists(root / "new.txt")
+  checkLedgerSpent(ledger, 0)
+  echo "NF_PROFILE_CONTEXT_WITNESS " & $(%*{
+    "profile_id": "coder.create", "profile_version": "1.1.0",
+    "input_ceiling": 1, "broker_invocations": broker.calls,
+    "tool_arguments_counted": withoutSchema >= 1000, "schema_counted": withSchema >= withoutSchema + 1000,
+    "stop_reason": stopped.stopReason, "file_absent": true})
 echo "native_profile_qualification: ok"

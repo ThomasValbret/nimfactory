@@ -20,6 +20,7 @@ SUITES = {
     "native": "tests/qualification/test_native_profiles_v1.nim",
     "http": "tests/service/test_broker_gemini_pricing.nim",
     "direct_contract": "tests/mission/test_role_routing.nim",
+    "plan_results": "tests/qualification/test_plan_profile_results.nim",
 }
 FLAGS = ["--hints:off", "--warnings:off", "--path:src",
          "--path:vendor/NimAgentLibrary/src", "--path:vendor/nimgraph/src"]
@@ -93,6 +94,32 @@ def run_suite(name, path, env):
                 and o["late_cost_microusd"] == "5" and o["late_file_absent"] is True,
                 "deadline or inference witness invalid")
         result["limit_witness"] = o
+        context_prefix = "NF_PROFILE_CONTEXT_WITNESS "
+        contexts = [json.loads(line[len(context_prefix):]) for line in content.splitlines()
+                    if line.startswith(context_prefix)]
+        require(len(contexts) == 1, "missing context witness")
+        ctx = contexts[0]
+        require(key(ctx) == ("coder.create", "1.1.0") and ctx["input_ceiling"] == 1
+                and ctx["broker_invocations"] == 0 and ctx["tool_arguments_counted"] is True
+                and ctx["schema_counted"] is True and ctx["file_absent"] is True,
+                "context refusal not witnessed")
+        result["context_witness"] = ctx
+    if name == "plan_results":
+        prefix = "NF_PLAN_RESULT_WITNESS "
+        rows = [json.loads(line[len(prefix):]) for line in content.splitlines() if line.startswith(prefix)]
+        require(len(rows) == 1, "missing or duplicate domain result witness")
+        row = rows[0]
+        require(row["invalid_plans_refused"] == 3 and row["invalid_delta_refused"] is True
+                and row["persisted_plan_version"] == 2 and row["observed_http_calls"] == 6
+                and row["reloaded_delta_step"] is True, "domain persistence witness incomplete")
+        for profile, version in (("planner", 1), ("reviser", 2)):
+            proof = row[profile]
+            require(key(proof) == (profile, "1.1.0") and proof["profiled"] is True
+                    and proof["published"] is True and proof["published_plan_version"] == version
+                    and len(proof["response_sha256"]) == len(proof["normalized_plan_sha256"])
+                    == len(proof["published_plan_sha256"]) == 64
+                    and bool(proof["attempt_id"]), "invalid publication proof")
+        result["domain_witness"] = row
     witnesses = [json.loads(line[len(PREFIX):]) for line in content.splitlines()
                  if line.startswith(PREFIX)]
     return result, witnesses
@@ -110,6 +137,8 @@ def verify_observations(witness, suite):
     else:
         require(o["broker_invocations"] > 0 and o["dispatch_attempts"] > 0
                 and o["protected_file_unchanged"] is True, "native boundary not witnessed")
+        require(0 < o["native_input_estimate_peak"] <= witness["composition"]["limits"]["max_input_tokens"],
+                "native input estimate outside admitted envelope")
         require(witness["composition"]["limits"]["max_tool_calls"] == o["dispatch_attempts"],
                 "successful exact instance tool ceiling not witnessed")
         boundary = o["instance_limit_boundary"]
