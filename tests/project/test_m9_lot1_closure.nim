@@ -314,3 +314,79 @@ block inferredFilenameIsBoundBeforeVerification:
   doAssert bindInferredFileTarget(tree, "tasks.nim") == "tasks.nim"
   doAssert bindInferredFileTarget(tree, "src/tasks.nim") == "src/tasks.nim"
   echo "inferred_filename_is_bound_before_verification: ok"
+
+# M12-R1a: archived L17-B1 failure pattern. Actual stub tree and checks, not
+# model prose. A zero-exit smoke run cannot satisfy a functional mission.
+block liveL17StructuralFalseDone:
+  let tree = tmpPath("live_l17_stub")
+  createDir(tree / "tally")
+  createDir(tree / "tests")
+  defer: removeDir(tree)
+  writeFile(tree / "tally" / "__main__.py", "def main():\n    pass\n\nif __name__ == '__main__':\n    main()\n")
+  writeFile(tree / "tally" / "core.py", "def process_csv(path):\n    pass\n")
+  writeFile(tree / "tests" / "test_tally.py", "def test_stub():\n    assert True\n")
+  writeFile(tree / "README.md", "# tally\n")
+  let brief = "Créer un CLI Python qui agrège un CSV et émet un JSON fonctionnel."
+  let checks = @["file_exists:tally/__main__.py", "file_exists:tally/core.py",
+    "file_exists:tests/test_tally.py", "file_exists:README.md"]
+  let contract = ObjectiveContract(schema: ObjectiveContractSchema,
+    goal: "Fournir la structure initiale", checks: checks,
+    expectedFiles: @["tally/__main__.py", "tally/core.py", "tests/test_tally.py", "README.md"],
+    toolchain: "python3 (standard library only)")
+  var doc = ProjectDoc(kind: "project_mission", projectId: "l17",
+    objective: brief, cwd: tree, currentPlanVersion: 1,
+    acceptedTreeRef: tree, acceptedTreeHash: treeFingerprint(tree),
+    acceptedStepId: "s1", objectiveContract: contract,
+    planVersions: @[PlanVersion(version: 1, raw: %*{
+      "objective_contract": objectiveContractToJson(contract),
+      "final_criteria": checks})],
+    steps: @[ProjectStep(id: "s1", status: ssDone, criteria: checks)])
+  doAssert verifyGenericProgram(tree, tree, checks).ok
+  let dv = runFinalChecksOnFrozen(doc, tree, proofHash = doc.acceptedTreeHash)
+  doAssert sealBlockedByObligations(dv) and "behavioral_proof_required" in dv.reason, dv.reason
+  doAssert not recheckDeliveredTree(doc).ok
+  let sv = superviseAfterStep(doc, tree)
+  doAssert sv.kind != skObjectiveMet and not sv.checksOk, sv.reason
+  echo "NF_LIVE_L17_STRUCTURAL_FALSE_DONE_BLOCKED"
+
+block genericSmokeIsNotBehavioralProof:
+  let tree = tmpPath("smoke_only")
+  createDir(tree)
+  defer: removeDir(tree)
+  writeFile(tree / "app.py", "pass\n")
+  var contract = ObjectiveContract(schema: ObjectiveContractSchema,
+    goal: "print forty-two", checks: @["file_exists:app.py", "program_runs"],
+    expectedFiles: @["app.py"], toolchain: "python")
+  var doc = ProjectDoc(kind: "project_mission", projectId: "smoke",
+    objective: "Créer app.py affichant exactement 42", cwd: tree,
+    currentPlanVersion: 1, acceptedTreeRef: tree,
+    acceptedTreeHash: treeFingerprint(tree), objectiveContract: contract,
+    planVersions: @[PlanVersion(version: 1, raw: %*{
+      "objective_contract": objectiveContractToJson(contract)})])
+  doAssert verifyGenericProgram(tree, tree, contract.checks).ok
+  doAssert sealBlockedByObligations(runFinalChecksOnFrozen(doc, tree))
+  contract.checks.add("stdout_exact:42")
+  doc.objectiveContract = contract
+  doAssert sealBlockedByObligations(runFinalChecksOnFrozen(doc, tree))
+  writeFile(tree / "app.py", "print(42)\n")
+  doc.acceptedTreeHash = treeFingerprint(tree)
+  let good = runFinalChecksOnFrozen(doc, tree)
+  doAssert good.ok and not sealBlockedByObligations(good), good.reason
+  doAssert superviseAfterStep(doc, tree).kind == skObjectiveMet
+  echo "NF_LIVE_BEHAVIORAL_PROOF_POSITIVE"
+
+block documentOnlyStructuralProofStillValid:
+  let tree = tmpPath("doc_only")
+  createDir(tree)
+  defer: removeDir(tree)
+  writeFile(tree / "NOTICE.txt", "notice\n")
+  let contract = ObjectiveContract(schema: ObjectiveContractSchema,
+    goal: "create notice", checks: @["file_exists:NOTICE.txt"],
+    expectedFiles: @["NOTICE.txt"], toolchain: "generic")
+  let doc = ProjectDoc(kind: "project_mission", projectId: "notice",
+    objective: "Créer NOTICE.txt", cwd: tree, currentPlanVersion: 1,
+    acceptedTreeRef: tree, acceptedTreeHash: treeFingerprint(tree),
+    objectiveContract: contract, planVersions: @[PlanVersion(version: 1,
+      raw: %*{"objective_contract": objectiveContractToJson(contract)})])
+  doAssert runFinalChecksOnFrozen(doc, tree).ok
+  echo "NF_LIVE_STRUCTURAL_DOCUMENT_POSITIVE"

@@ -456,3 +456,7 @@ Les chemins de témoins sont ceux vérifiés aux SHA `aad1a9b`/`0bceba8` ; toute
 ### M12-R0 — Observabilité privée des essais live (2026-12-09)
 
 Après restitution expérimentale 08208df, réutiliser le hook transport et le journal natif NimAgentLibrary épinglé. Capture opt-in dans répertoire privé opérateur ; intentions et échanges réels distincts, corrélation budget/instance/tentative, aucune seconde autorité ni appel modèle. Voir docs/deliveries/M12_R0_PRIVATE_LIVE_TRACES.md. Le hook transport post-réponse n’est pas une garantie de capture sur crash ni une preuve de comptabilité ; fermeture des trous SDK et qualification complète de concurrence restent à traiter séparément. R1–R6 priorisés avant orchestration adaptative.
+
+### M12-R1a — Vérité de la clôture (2026-12-09)
+
+Suite à deux faux done live L17-B1, séparer le brief hôte du contrat proposé, conserver les obligations explicitement admises lors des révisions, et bloquer la clôture/supervision globale des missions de code à contrat explicite sans reçu comportemental. Voir docs/deliveries/M12_R1_OBJECTIVE_TRUTH.md. Les recettes hôte historiques et contrats synthétisés restent à migrer explicitement ; R2/R3 complèteront les contrôles typés et la couverture réelle des exigences. Pas de nouvelle autorité de preuve.

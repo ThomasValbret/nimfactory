@@ -71,7 +71,12 @@ Réponds UNIQUEMENT en JSON avec les clés:
 Les checks de objective_contract sont des tokens exécutables
 (file_exists:… / program_runs / stdout_exact:… / check_id recette), jamais
 de prose libre. final_criteria doit refléter objective_contract.checks.
-Dépôt vide: crée d'abord un socle exécutable adapté à l'architecture demandée.
+Dépôt vide: planifie toutes les fonctionnalités demandées jusqu'au livrable
+complet. Un socle initial n'est qu'une étape, jamais l'objectif final sauf
+si le pilote demande explicitement un squelette. Ne réduis pas le brief.
+Pour une mission de code, un contrôle de présence ou de simple compilation
+ne prouve pas le comportement demandé; propose des vérifications discriminantes
+liées à la sortie attendue ou aux contrôles de recette réellement disponibles.
 Pour un petit script CLI, un fichier autonome suffit; pour une application
 multifichiers, prévois interfaces, dépendances et intégration. Aucune limite
 arbitraire de quatre étapes. Réserve les contrôles de mission à la clôture
@@ -84,8 +89,11 @@ jamais accorder un outil non autorisé par le moteur. JSON concis.
 """.strip()
 
   ReviseSystemPrompt* = """
-Tu révises la version active du plan. Préserve les obligations explicites et
-leurs identifiants sauf amendement utilisateur référencé.
+Tu révises la stratégie de la version active du plan, jamais le brief initial.
+Préserve les obligations explicites, fichiers attendus et exclusions établis.
+Une précision du pilote ajoute des obligations; le moteur R1a ne permet pas
+encore de retirer une obligation par simple proposition du modèle. Signale
+un conflit nécessitant un amendement explicite au lieu d'affaiblir le contrat.
 Lis le motif classifié, la révision active, les artefacts encore valides et
 les identifiants d'entrées qui ont changé.
 Préserve les résultats dont les entrées, les contrôles et le mandat restent
@@ -1264,3 +1272,34 @@ proc attachObjectiveContractToMandate*(
   var fc = newJArray()
   for c in contract.checks: fc.add(%c)
   result["final_criteria"] = fc
+
+proc anchorExplicitObjective*(contract: ObjectiveContract; objective: string;
+                              previous = ObjectiveContract()): ObjectiveContract =
+  ## The brief is host-owned. A model may propose checks, not replace the goal.
+  ## Until typed amendments exist, preserve already admitted explicit checks,
+  ## expected files and exclusions monotonically, even on user refinements.
+  result = contract
+  if objective.strip().len > 0: result.goal = objective.strip()
+  if hasObjectiveContract(previous):
+    result.checks = @[]
+    result.expectedFiles = @[]
+    result.excludedPaths = @[]
+    for item in previous.checks & contract.checks:
+      if item notin result.checks: result.checks.add(item)
+    for item in previous.expectedFiles & contract.expectedFiles:
+      if item notin result.expectedFiles: result.expectedFiles.add(item)
+    for item in previous.excludedPaths & contract.excludedPaths:
+      if item notin result.excludedPaths: result.excludedPaths.add(item)
+    result.toolchain = previous.toolchain
+  validateObjectiveContract(result)
+
+proc normalizeExplicitObjectivePlan*(node: JsonNode; contract: ObjectiveContract): JsonNode =
+  ## Keep the provider's raw response in the existing capture/admission hash.
+  ## The published plan and mandate must display the actual active contract.
+  result = node.copy()
+  result["objective_contract"] = objectiveContractToJson(contract)
+  result["final_criteria"] = %contract.checks
+  if not result{"mandate_sketch"}.isNil and result["mandate_sketch"].kind == JObject:
+    result["mandate_sketch"]["goal"] = %contract.goal
+    if result["mandate_sketch"].hasKey("objective_contract"):
+      result["mandate_sketch"]["objective_contract"] = objectiveContractToJson(contract)
