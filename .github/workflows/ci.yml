@@ -208,6 +208,10 @@ jobs:
         if: matrix.suite == 'profiles'
         run: |
           python3 scripts/verify_profile_lock.py --self-test
+          # gorgeEx runs from the module directory. Prove that the same relative
+          # evidence argument produces exactly the same verified lock there.
+          (cd src/nimfactory/agents && python3 ../../../scripts/verify_profile_lock.py --stdout --evidence build/agent-profile-qualification) > build/profile-lock-from-module.json
+          cmp build/agent-profile-qualification/compatibility-lock.json build/profile-lock-from-module.json
           nim c -r --hints:off --warnings:off --path:src \
             --path:vendor/NimAgentLibrary/src --path:vendor/nimgraph/src \
             -d:nimfactoryProfileEvidence=build/agent-profile-qualification \

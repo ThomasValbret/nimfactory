@@ -323,11 +323,14 @@ def self_test(evidence, report, ident, lock):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--evidence", type=Path, default=DEFAULT_EVIDENCE)
+    parser.add_argument("--evidence", type=Path, default=DEFAULT_EVIDENCE,
+                        help="absolute path or path relative to the Factory repository root")
     parser.add_argument("--stdout", action="store_true")
     parser.add_argument("--self-test", action="store_true")
     args = parser.parse_args()
-    evidence = args.evidence.resolve()
+    # Nim gorgeEx executes from the importing module directory, not the
+    # repository root. Resolve relative paths against the verified checkout.
+    evidence = (ROOT / args.evidence).resolve()
     try:
         report = decode((evidence / "report.json").read_text())
         ident = identity()
