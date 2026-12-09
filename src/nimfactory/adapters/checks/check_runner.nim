@@ -7,6 +7,7 @@ import std/[os, osproc, streams, strutils, strtabs, tables, locks, json, times, 
 when defined(posix):
   import std/posix
 import ../../contracts/[ids, errors, checks, ports, command_cases]
+import ../../contracts/canonical as caseCanonical
 import ../../project/tree_id
 
 var spawnLock: Lock
@@ -1265,8 +1266,9 @@ method runCheck*(r: LocalCheckRunner; spec: CheckSpec;
       result.diagnostic = "config:command check requires non-empty cmd"
       return
     let typed = isCommandCase(spec.expect.customRule) or isCommandCase($spec.checkId)
+    var parsed: CommandCase
     if typed:
-      let parsed = parseCommandCase($spec.checkId)
+      parsed = parseCommandCase($spec.checkId)
       var err = parsed.reason
       if parsed.ok:
         if spec.cmd != parsed.spec.cmd or spec.expect.customRule != $spec.checkId or
@@ -1293,16 +1295,76 @@ method runCheck*(r: LocalCheckRunner; spec: CheckSpec;
     # Secrets are always dropped in runProcessCaptured. Do NOT enable
     # stripDangerEnv here — that oracle sanitizer breaks toolchain PATH/HOME
     # for go/node checks (E2E-T4-FA1-002 verify_failed regression).
-    let cap = runProcessCaptured(
-      cmdExpanded, treeDir,
-      if spec.timeoutMs > 0: spec.timeoutMs else: r.defaultTimeoutMs,
-      cmdEnv,
-      stripDangerEnv = typed, sanitizeTreeDir = (if typed: treeDir else: ""),
-      closeNetwork = true
-    )
+    var cap: ProcessCaptureResult
+    var buildObs: JsonNode = nil
+    var executedCmd = cmdExpanded
+    var binaryHash = ""
+    var buildError = ""
+    var buildDir = ""
+    defer:
+      if buildDir.len > 0:
+        try: removeDir(buildDir)
+        except CatchableError: discard
+    if typed and parsed.compiler.len > 0:
+      executedCmd = @[]
+      cap = ProcessCaptureResult(exitCode: -1)
+      try:
+        let compiler = findExe(parsed.compiler)
+        if compiler.len == 0 or not compiler.isAbsolute or isDirSegmentInsideTree(compiler, treeDir):
+          raise newException(IOError, "trusted host compiler unavailable: " & parsed.compiler)
+        buildDir = createTempDir("nf-case-build-", "")
+        if isDirSegmentInsideTree(buildDir, treeDir):
+          raise newException(IOError, "compiler output directory must be outside candidate tree")
+        when defined(posix):
+          setFilePermissions(buildDir, {fpUserRead, fpUserWrite, fpUserExec})
+        let commands = compiledCaseCommands(parsed, compiler, buildDir)
+        # No recipe-supplied compiler environment. Inherited environment is
+        # sanitized by the existing runner, plus explicit offline Go settings.
+        var compileEnv = @[("NF_CANDIDATE_TREE", absolutePath(treeDir)),
+          ("NF_TREE_ID", $effTreeId), ("TMPDIR", buildDir), ("TEMP", buildDir), ("TMP", buildDir)]
+        if parsed.compiler == "go":
+          compileEnv.add(@[("GOENV","off"),("GOWORK","off"),("GOFLAGS",""),
+            ("GO111MODULE","off"),("GOPROXY","off"),("GOSUMDB","off"),
+            ("GOTOOLCHAIN","local"),("CGO_ENABLED","0"),("GOOS",""),("GOARCH",""),
+            ("GOROOT",""),("GOEXPERIMENT",""),("GOCACHE",buildDir / "gocache"),
+            ("GOPATH",buildDir / "gopath"),("GOMODCACHE",buildDir / "gomodcache"),
+            ("GOTMPDIR",buildDir)])
+        let built = runProcessCaptured(commands.build, treeDir, parsed.compileTimeoutMs,
+          compileEnv, stripDangerEnv = true, sanitizeTreeDir = treeDir, closeNetwork = true)
+        let builtTree = $treeIdForDir(treeDir)
+        buildObs = %*{"cmd": commands.build, "spawn_ok": built.spawnOk,
+          "timed_out": built.timedOut, "exit_code": built.exitCode,
+          "stdout": built.stdoutText, "stderr": built.stderrText,
+          "error": built.errorMsg, "tree_id_after": builtTree}
+        if not built.spawnOk or built.timedOut or built.exitCode != 0:
+          buildError = "command_case compilation failed or timed out"
+        elif builtTree != $effTreeId:
+          buildError = "command_case compilation changed candidate tree"
+        elif not fileExists(commands.run[0]) or symlinkExists(commands.run[0]):
+          buildError = "command_case compiler did not produce regular executable"
+        else:
+          binaryHash = caseCanonical.sha256Hex(readFile(commands.run[0]))
+          executedCmd = commands.run
+          cap = runProcessCaptured(executedCmd, treeDir, spec.timeoutMs,
+            cmdEnv, stripDangerEnv = true, sanitizeTreeDir = treeDir, closeNetwork = true)
+          if not fileExists(commands.run[0]) or symlinkExists(commands.run[0]) or
+             caseCanonical.sha256Hex(readFile(commands.run[0])) != binaryHash:
+            buildError = "command_case compiled executable changed during execution"
+      except CatchableError as e:
+        buildError = "command_case compilation unavailable: " & e.msg
+    else:
+      cap = runProcessCaptured(
+        cmdExpanded, treeDir,
+        if spec.timeoutMs > 0: spec.timeoutMs else: r.defaultTimeoutMs,
+        cmdEnv,
+        stripDangerEnv = typed, sanitizeTreeDir = (if typed: treeDir else: ""),
+        closeNetwork = true)
     result.exitCode = cap.exitCode
     var failures: seq[string] = @[]
-    if not cap.spawnOk:
+    if buildError.len > 0:
+      failures.add(buildError)
+      result.status = csFailed
+    elif not cap.spawnOk:
       failures.add("spawn failed: " & cap.errorMsg)
       result.status = csFailed
     elif cap.timedOut:
@@ -1332,7 +1394,12 @@ method runCheck*(r: LocalCheckRunner; spec: CheckSpec;
       "stderr": cap.stderrText,
       "expect_failures": failures
     }
-    if typed: obs["tree_id_after"] = %afterTree
+    if typed:
+      obs["tree_id_after"] = %afterTree
+      if parsed.compiler.len > 0:
+        obs["compile"] = if buildObs.isNil: newJNull() else: buildObs
+        obs["execution_cmd"] = %executedCmd
+        obs["binary_sha256"] = %binaryHash
     result.observation = r.artifacts.put($obs, "application/json", "check:" & $spec.checkId).id
 
   of ckStructural:

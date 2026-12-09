@@ -14,6 +14,8 @@ type CommandCase* = object
   payload*: JsonNode
   requiredFiles*, requiredDirs*, moduleAlternatives*: seq[string]
   behavioral*: bool
+  compiler*: string
+  compileTimeoutMs*: int64
 
 proc isCommandCase*(token: string): bool =
   token.strip().toLowerAscii.startsWith(CommandCasePrefix)
@@ -52,7 +54,7 @@ proc parseCommandCase*(token: string): CommandCase =
     if node.kind != JObject: raise newException(ValueError, "command_case body must be an object")
     const allowed = ["schema", "argv", "exit_code", "timeout_ms",
       "stdout_exact", "stderr_exact", "stdout_json", "stdout_contains", "stderr_contains",
-      "fixture_paths"]
+      "fixture_paths", "compile_timeout_ms"]
     for k in node.keys:
       if k notin allowed: raise newException(ValueError, "unknown command_case field: " & k)
     for k in ["schema", "argv", "exit_code", "timeout_ms"]:
@@ -108,8 +110,22 @@ proc parseCommandCase*(token: string): CommandCase =
          not (argv[1].endsWith(".js") or argv[1].endsWith(".mjs") or argv[1].endsWith(".cjs")):
         raise newException(ValueError, "node requires a relative JavaScript entry; no inline code")
       result.requiredFiles.add(argv[1])
+    elif argv[0] in ["nim", "go"]:
+      let ext = if argv[0] == "nim": ".nim" else: ".go"
+      if not safeRelativeCasePath(argv[1]) or argv[1].startsWith("-") or
+         not argv[1].endsWith(ext):
+        raise newException(ValueError, "compiled case requires a relative source entry; compiler flags are host-owned")
+      result.compiler = argv[0]
+      result.requiredFiles.add(argv[1])
+      result.compileTimeoutMs = 60000
+      if node.hasKey("compile_timeout_ms"):
+        if node["compile_timeout_ms"].kind != JInt or node["compile_timeout_ms"].getInt notin 1..60000:
+          raise newException(ValueError, "compile_timeout_ms must be an integer 1..60000")
+        result.compileTimeoutMs = node["compile_timeout_ms"].getInt.int64
     else:
-      raise newException(ValueError, "unsupported command_case executable (python/python3/node only)")
+      raise newException(ValueError, "unsupported command_case executable (python/python3/node/nim/go only)")
+    if result.compiler.len == 0 and node.hasKey("compile_timeout_ms"):
+      raise newException(ValueError, "compile_timeout_ms is reserved for compiled cases")
     if node.hasKey("fixture_paths"):
       if node["fixture_paths"].kind != JArray or node["fixture_paths"].len > 16:
         raise newException(ValueError, "fixture_paths must be a bounded array")
@@ -162,3 +178,19 @@ proc commandCaseOutputFailures*(parsed: CommandCase; stdoutText, stderrText: str
         result.add("stdout_json semantic mismatch")
     except CatchableError:
       result.add("stdout_json requires one strict JSON line (duplicate keys forbidden)")
+
+proc compiledCaseCommands*(parsed: CommandCase; compilerPath, buildDir: string):
+                           tuple[build, run: seq[string]] =
+  ## Pure host recipe: no model-supplied compiler flags.
+  if not parsed.ok or parsed.compiler notin ["nim", "go"]: return
+  let binary = buildDir & "/program"
+  let entry = parsed.spec.cmd[1]
+  if parsed.compiler == "nim":
+    result.build = @[compilerPath, "c", "--skipUserCfg:on", "--skipParentCfg:on",
+      "--skipProjCfg:on", "--hints:off", "--warnings:off",
+      "--nimcache:" & buildDir & "/nimcache", "--out:" & binary, entry]
+  else:
+    result.build = @[compilerPath, "build", "-trimpath", "-o", binary, "./" & entry]
+  result.run = @[binary]
+  if parsed.spec.cmd.len > 2:
+    result.run.add(parsed.spec.cmd[2 .. ^1])
