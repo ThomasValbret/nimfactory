@@ -6,6 +6,7 @@ import std/[os, strutils, tables, options, uri]
 import nimagent
 import ../../contracts/[ports, pricing]
 import ../../agents/direct_profile
+import ./private_trace
 
 type
   NimAgentBrokerAdapter* = ref object of BrokerPort
@@ -281,7 +282,7 @@ proc runStructuredWithProvider(
     result.costNote = "unknown (provider error)"
     result.message = redactSecrets(e.msg, secrets)
 
-proc runWithProvider(
+proc runWithProviderUncaptured(
     provider: LLMProvider;
     provKind, effModel, route, apiKey: string;
     req: BrokerRequest
@@ -370,6 +371,20 @@ proc runWithProvider(
     result.accountingKind = "unknown"
     result.costNote = "unknown (provider error)"
     result.message = redactSecrets(e.msg, secrets)
+
+proc runWithProvider(
+    provider: LLMProvider; provKind, effModel, route, apiKey: string;
+    req: BrokerRequest): BrokerResponse =
+  var capture: PrivateBrokerCapture
+  try:
+    capture = startPrivateBrokerCapture(req, provKind, effModel, apiKey)
+  except CatchableError:
+    return BrokerResponse(ok: false, available: true, route: route,
+      providerKind: provKind, model: effModel, status: "refused",
+      code: "trace_unavailable", message: "private trace destination unavailable before send",
+      costKnown: true, costMicroUsd: "0", accountingKind: "reported")
+  defer: finishPrivateBrokerCapture(capture, result)
+  result = runWithProviderUncaptured(provider, provKind, effModel, route, apiKey, req)
 
 method invoke*(b: NimAgentBrokerAdapter; req: BrokerRequest): BrokerResponse =
   if not req.directComposition.isNil:

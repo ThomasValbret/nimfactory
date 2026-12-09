@@ -192,6 +192,7 @@ type
     budgetScope*: string
     attemptId*: string
     directComposition*: JsonNode ## exact host-selected direct profile; nil for native ReAct transport or low-level custom callers
+    traceAgentId*: string ## optional private host diagnostic correlation; never presented to model
 
   BrokerResponse* = object
     ok*: bool

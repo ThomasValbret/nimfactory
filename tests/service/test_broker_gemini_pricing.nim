@@ -2,7 +2,7 @@
 ## resolvePlannedBinding precedence, UsageRollup, and multi-provider BrokerPort adapter
 ## using synthetic keys and a local ephemeral HTTP mock server (0.00 EUR spend).
 
-import std/[os, json, strutils, tables, net, nativesockets, tempfiles, atomics]
+import std/[os, json, strutils, tables, net, nativesockets, tempfiles, atomics, sequtils]
 import nimfactory/contracts/[ports, pricing]
 import nimfactory/agents/direct_profile
 import ../qualification/profile_witness
@@ -514,6 +514,94 @@ block testBrokerAdapterAllSixProvidersAndRedaction:
   doAssert synSecret notin rErr.message
   doAssert "[REDACTED]" in rErr.message
 
+  # Private capture is opt-in. The same real HTTP fixture witnesses wire
+  # equality, scope correlation, failure response capture and zero extra POSTs.
+  block privateExchangeCapture:
+    let traceRoot = createTempDir("nf-private-http-", "")
+    defer: removeDir(traceRoot)
+    when defined(posix):
+      setFilePermissions(traceRoot, {fpUserRead, fpUserWrite, fpUserExec})
+    let previousTraceRoot = getEnv("NIMFACTORY_PRIVATE_TRACE_DIR")
+    defer:
+      if previousTraceRoot.len > 0: putEnv("NIMFACTORY_PRIVATE_TRACE_DIR", previousTraceRoot)
+      else: delEnv("NIMFACTORY_PRIVATE_TRACE_DIR")
+    delEnv("NIMFACTORY_PRIVATE_TRACE_DIR")
+    var req = BrokerRequest(binding: binding, systemPrompt: "Private trace system",
+      userPrompt: "Private trace user", attemptId: "private-off", budgetScope: "test/private")
+    doAssert prepareDirectRequestV1(req, "planner", "test/private-mandate").ok
+    let before = srv.drainCaptured().len
+    doAssert broker.invoke(req).ok
+    doAssert srv.drainCaptured().len == before + 1
+    doAssert toSeq(walkDir(traceRoot)).len == 0
+    putEnv("NIMFACTORY_PRIVATE_TRACE_DIR", traceRoot)
+    req.attemptId = "private-on"
+    # The profile composition is bound to the exact attempt id.
+    doAssert prepareDirectRequestV1(req, "planner", "test/private-mandate").ok
+    let good = broker.invoke(req)
+    doAssert good.ok and good.costKnown, good.message
+    let observed = srv.drainCaptured()
+    doAssert observed.len == before + 2
+    var dirs: seq[string]
+    for kind, path in walkDir(traceRoot):
+      if kind == pcDir: dirs.add(path)
+    doAssert dirs.len == 1
+    let first = dirs[0]
+    let intent = parseJson(readFile(first / "intent.json"))
+    doAssert intent{"factory_attempt_id"}.getStr == "private-on"
+    doAssert intent{"budget_scope"}.getStr == "test/private"
+    doAssert intent{"direct_composition", "profile_id"}.getStr == "planner"
+    let exchanges = readFile(first / "exchanges.jsonl").strip().splitLines()
+    doAssert exchanges.len == 1
+    let exchange = parseJson(exchanges[0])
+    doAssert exchange{"requestBody"}.getStr == observed[^1].split("\nNF_BODY\n", maxsplit = 1)[1]
+    doAssert "Private trace system" in exchange{"requestBody"}.getStr
+    doAssert "Private trace user" in exchange{"requestBody"}.getStr
+    doAssert "openai-compat-mock-ok" in exchange{"responseBody"}.getStr
+    doAssert exchange{"httpCode"}.getInt == 200 and exchange{"outcome"}.getStr == "sent"
+    doAssert exchange{"runId"}.getStr == "private-on"
+    let completed = parseJson(readFile(first / "completion.json"))
+    doAssert completed{"captured_exchanges"}.getInt == 1 and completed{"capture_status"}.getStr == "captured"
+    doAssert completed{"cost_microusd"}.getStr == good.costMicroUsd
+    when defined(posix):
+      doAssert getFilePermissions(first / "exchanges.jsonl") == {fpUserRead, fpUserWrite}
+    # Rejection before the provider path produces no exchange or extra POST.
+    req.options.maxRetries = 1
+    doAssert broker.invoke(req).code == "profile_admission_denied"
+    doAssert srv.drainCaptured().len == before + 2
+    doAssert toSeq(walkDir(traceRoot)).len == 1
+    let limited = callPlannedApi(MissionContext(route: "api", systemPrompt: "Return JSON.",
+      userPrompt: "profile-rate-limit-witness", ok: true), broker, role = "planner",
+      bindingOverride = binding, attemptId = "private-rate", budgetScope = "test/private")
+    doAssert not limited.ok
+    doAssert srv.drainCaptured().len == before + 3
+    let leaked = broker.invoke(BrokerRequest(binding: ModelBinding(provider: "gemini",
+      model: "gemini-2.5-flash", baseUrl: baseHttp & "/v1beta"),
+      systemPrompt: "sys", userPrompt: "secret-leak-trigger",
+      budgetScope: "test/other", attemptId: "private-secret"))
+    doAssert not leaked.ok
+    doAssert srv.drainCaptured().len == before + 4
+    var rateSeen, secretSeen: bool
+    for kind, path in walkDir(traceRoot):
+      if kind != pcDir: continue
+      let info = parseJson(readFile(path / "intent.json"))
+      let raw = readFile(path / "exchanges.jsonl")
+      doAssert synSecret notin raw and "sk-mock-openai-0011223344" notin raw
+      if info{"factory_attempt_id"}.getStr == "private-rate":
+        let item = parseJson(raw.strip())
+        rateSeen = item{"httpCode"}.getInt == 429 and "rate limit" in item{"responseBody"}.getStr
+      elif info{"factory_attempt_id"}.getStr == "private-secret":
+        let item = parseJson(raw.strip())
+        secretSeen = item{"httpCode"}.getInt == 401 and "[REDACTED]" in item{"responseBody"}.getStr
+        doAssert info{"budget_scope"}.getStr == "test/other"
+    doAssert rateSeen and secretSeen
+    # Invalid configuration must stop before any paid operation.
+    putEnv("NIMFACTORY_PRIVATE_TRACE_DIR", traceRoot / "missing")
+    req.options.maxRetries = 0
+    let deniedTrace = broker.invoke(req)
+    doAssert not deniedTrace.ok and deniedTrace.code == "trace_unavailable"
+    doAssert srv.drainCaptured().len == before + 4
+    echo "NF_PRIVATE_HTTP_TRACE_OK"
+ 
   # 8. Missing key & NIMFACTORY_ALLOW_NETWORK=0 network guard
   delEnv("GEMINI_API_KEY")
   let rNoKey = broker.invoke(BrokerRequest(

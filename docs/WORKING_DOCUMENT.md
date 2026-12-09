@@ -452,3 +452,7 @@ python3 fixtures/loan_notebook/oracle/verify_studio_change.py --help   # oracle 
 ```
 
 Les chemins de témoins sont ceux vérifiés aux SHA `aad1a9b`/`0bceba8` ; toute divergence constatée sur la pointe courante est consignée dans le carnet de bord de la phase 0, pas corrigée silencieusement.
+
+### M12-R0 — Observabilité privée des essais live (2026-12-09)
+
+Après restitution expérimentale 08208df, réutiliser le hook transport et le journal natif NimAgentLibrary épinglé. Capture opt-in dans répertoire privé opérateur ; intentions et échanges réels distincts, corrélation budget/instance/tentative, aucune seconde autorité ni appel modèle. Voir docs/deliveries/M12_R0_PRIVATE_LIVE_TRACES.md. Le hook transport post-réponse n’est pas une garantie de capture sur crash ni une preuve de comptabilité ; fermeture des trous SDK et qualification complète de concurrence restent à traiter séparément. R1–R6 priorisés avant orchestration adaptative.

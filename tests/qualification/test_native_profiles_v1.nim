@@ -266,9 +266,48 @@ proc testCoder(mode: string) =
     "wrong profile", "qualification", "")
   doAssert not refused.ok and refused.stopReason == "profile_admission_denied" and b.calls == 0
   doAssert readFile(root / "one.txt") == "qual-before\n"
+  let privateRoot = tmp / "private-traces"
+  let previousTraceRoot = getEnv("NIMFACTORY_PRIVATE_TRACE_DIR")
+  if mode == "edit":
+    createDir(privateRoot)
+    when defined(posix):
+      setFilePermissions(privateRoot, {fpUserRead, fpUserWrite, fpUserExec})
+    putEnv("NIMFACTORY_PRIVATE_TRACE_DIR", privateRoot)
+  defer:
+    if previousTraceRoot.len > 0: putEnv("NIMFACTORY_PRIVATE_TRACE_DIR", previousTraceRoot)
+    else: delEnv("NIMFACTORY_PRIVATE_TRACE_DIR")
   let res = bindAndRunTooledAgent(builder, root, files, create, criteria, spec, host,
     "Perform the scoped fixture operation", "Qualification", "")
   doAssert res.ok, res.error
+  if mode == "edit":
+    var dirs: seq[string]
+    for kind, path in walkDir(privateRoot):
+      if kind == pcDir: dirs.add(path)
+    doAssert dirs.len == 1
+    let trace = dirs[0]
+    let meta = parseJson(readFile(trace / "agent.json"))
+    doAssert meta{"instance_id"}.getStr == spec.instanceId
+    doAssert meta{"profile_id"}.getStr == spec.profileId
+    for req in b.seen: doAssert req.traceAgentId == lastPathPart(trace)
+    let journal = readFile(trace / "journal.jsonl")
+    doAssert journal.len > 0
+    var events = 0
+    var started, toolCompleted = false
+    for line in journal.strip().splitLines():
+      let event = parseJson(line)
+      doAssert event{"diagnosticMode"}.getStr == "full"
+      if event{"kind"}.getStr == "jekRunStarted": started = true
+      if event{"kind"}.getStr == "jekToolCompleted": toolCompleted = true
+      inc events
+    doAssert events > 3
+    doAssert started and toolCompleted
+    doAssert "workRead" in journal and "workEdit" in journal
+    doAssert fileExists(trace / "context.json")
+    doAssert parseJson(readFile(trace / "completion.json")){"broker_invocations"}.getInt == b.calls
+    when defined(posix):
+      doAssert getFilePermissions(trace / "journal.jsonl") == {fpUserRead, fpUserWrite}
+    delEnv("NIMFACTORY_PRIVATE_TRACE_DIR")
+    echo "NF_PRIVATE_NATIVE_TRACE_OK"
   let receipt = res.capabilityReceipt{"profile_admission"}
   let expectedCalls = if create: 3 elif verify: 6 else: 4
   let expectedTools = expectedCalls - 1
