@@ -460,3 +460,7 @@ Après restitution expérimentale 08208df, réutiliser le hook transport et le j
 ### M12-R1a — Vérité de la clôture (2026-12-09)
 
 Suite à deux faux done live L17-B1, séparer le brief hôte du contrat proposé, conserver les obligations explicitement admises lors des révisions, et bloquer la clôture/supervision globale des missions de code à contrat explicite sans reçu comportemental. Voir docs/deliveries/M12_R1_OBJECTIVE_TRUTH.md. Les recettes hôte historiques et contrats synthétisés restent à migrer explicitement ; R2/R3 complèteront les contrôles typés et la couverture réelle des exigences. Pas de nouvelle autorité de preuve.
+
+### M12-R1b — Identités d'exigences et amendements de contrôles (2026-12-09)
+
+Les identifiants de contrôle sont conservés ; l'empreinte du contenu des exigences est séparée de plan_version. Un opérateur peut remplacer explicitement les checks finaux d'un contrat explicite non scellé via revise, sous version/empreinte attendues et command_id ; le modèle ne peut ni autoriser la modification ni réintroduire un contrôle retiré. Voir docs/deliveries/M12_R1B_REQUIREMENTS.md. Les fichiers attendus, exclusions et brief restent intacts ; amendements de leur portée et couverture sémantique restent hors lot.

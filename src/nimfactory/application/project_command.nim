@@ -242,7 +242,8 @@ proc buildReviseReceipt*(
     for key in ["provider", "artifacts", "untested", "usage_by_role", "usage_by_task", "steps",
                 "plan_versions", "refinements", "optional_questions", "proof_kept", "proof_dropped", "code",
                 "reflection_exhausted", "reflection_attempts", "identical_revise_count",
-                "reflection_policy"]:
+                "reflection_policy", "requirements", "objective_amendment",
+                "objective_contract", "objective_contract_policy"]:
       if prep.report.hasKey(key):
         result[key] = prep.report[key]
 
@@ -302,7 +303,8 @@ proc buildGenericReceipt*(
                 "compile_diagnosis", "rejected_candidate", "first_faulty_raw",
                 "first_faulty_decision", "reflection_exhausted",
                 "reflection_attempts", "identical_revise_count",
-                "reflection_policy"]:
+                "reflection_policy", "requirements", "objective_amendment",
+                "objective_contract", "objective_contract_policy"]:
       if prep.report.hasKey(key):
         result[key] = prep.report[key]
 

@@ -95,6 +95,7 @@ type
     finalTree*: string
     mandatoryCheckIds*: seq[string]
     objectiveContract*: ObjectiveContract ## structured mission acceptance (plan-time)
+    objectiveAmendments*: seq[JsonNode] ## host-accepted amendment receipts; not model plan data
     confirmations*: seq[ConfirmRecord]
     pendingConfirmations*: seq[JsonNode]
     humanGates*: seq[HumanGateRecord]
@@ -482,6 +483,8 @@ proc docToJson*(d: ProjectDoc): JsonNode =
     result["mandatory_check_ids"] = %d.mandatoryCheckIds
   if hasObjectiveContract(d.objectiveContract):
     result["objective_contract"] = objectiveContractToJson(d.objectiveContract)
+  if d.objectiveAmendments.len > 0:
+    result["objective_amendments"] = %d.objectiveAmendments
   if not d.typedRecipe.isNil and d.typedRecipe.kind == JObject:
     result["typed_recipe"] = d.typedRecipe
   if not d.qualifiedExecution.isNil and d.qualifiedExecution.kind == JObject:
@@ -537,6 +540,11 @@ proc docFromJson*(j: JsonNode): ProjectDoc =
         result.mandatoryCheckIds = result.objectiveContract.checks
     except CatchableError:
       result.objectiveContract = ObjectiveContract()
+  result.objectiveAmendments = @[]
+  let amendments = j{"objective_amendments"}
+  if not amendments.isNil and amendments.kind == JArray:
+    for amendment in amendments:
+      result.objectiveAmendments.add(amendment.copy())
   result.confirmations = @[]
   let confsNode = j{"confirmations"}
   if confsNode != nil and confsNode.kind == JArray:

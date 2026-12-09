@@ -10,7 +10,7 @@
 
 import std/[json, os, sequtils, strutils, tables, times]
 import ../contracts/[ids, checks, planning, ports]
-import ./[types, verify, recipe, tree_id, objective_guard]
+import ./[types, verify, recipe, tree_id, objective_guard, objective_requirements]
 
 type
   ObligationKind* = enum
@@ -30,7 +30,10 @@ type
 
   ActiveRequirements* = object
     ## Stable requirements projection for the active revision.
-    revisionId*: string        ## plan_version identity
+    revisionId*: string        ## plan_version identity (legacy projection)
+    requirementsRevision*: string ## content identity independent of plan version
+    projectId*: string
+    amendments*: seq[JsonNode]
     planVersion*: int
     explicitObligations*: seq[FinalObligation]
     framingAssumptions*: seq[string]
@@ -228,6 +231,9 @@ proc buildActiveRequirements*(doc: ProjectDoc): ActiveRequirements =
   ## Atomic projection of the active revision's requirements identity.
   result.planVersion = doc.currentPlanVersion
   result.revisionId = "plan_v" & $doc.currentPlanVersion
+  result.projectId = doc.projectId
+  result.requirementsRevision = objectiveRequirementsRevision(doc)
+  result.amendments = doc.objectiveAmendments
   result.explicitObligations = deriveFinalObligations(doc)
   result.framingAssumptions = framingAssumptionsFromPlan(doc)
   result.filesLikely = planGroundedExpectedFiles(doc)
@@ -237,6 +243,8 @@ proc activeRequirementsToJson*(r: ActiveRequirements): JsonNode =
   result = %*{
     "schema": "nimfactory.active-requirements/0.1",
     "revision_id": r.revisionId,
+    "requirements_revision": r.requirementsRevision,
+    "objective_amendments": r.amendments,
     "plan_version": r.planVersion,
     "explicit_obligations": newJArray(),
     "framing_assumptions": %r.framingAssumptions,
@@ -245,7 +253,8 @@ proc activeRequirementsToJson*(r: ActiveRequirements): JsonNode =
   }
   for o in r.explicitObligations:
     result["explicit_obligations"].add(%*{
-      "id": o.id, "kind": $o.kind, "source": o.source,
+      "id": o.id, "requirement_id": objectiveRequirementId(r.projectId, o.id),
+      "kind": $o.kind, "source": o.source,
       "plan_version": o.planVersion
     })
 
