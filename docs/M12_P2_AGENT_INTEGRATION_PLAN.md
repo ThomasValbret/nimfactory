@@ -41,3 +41,5 @@ P2.1f.4b.1 : plafonds d'instance outils transmis au contrôle natif, correction 
 
 
 P2.1f.4b.2 : réception des résultats plan/revise, delta strictement référentiel, garde d'estimation du contexte réellement présenté au BrokerPort. Voir `docs/deliveries/M12_P2_PROFILE_PLAN_RESULTS_CONTEXT.md`. P2.1f.4b.1 validé sur main (48133409623, 12/12).
+
+P2.1f.4b.3a : plafond monétaire du spécialiste sur un sous-scope individuel du ledger existant ; conservation des plafonds parents ; coût excédentaire conservé et réponse neutralisée. Voir docs/deliveries/M12_P2_PROFILE_SPECIALIST_BUDGET.md. Qualification CI requise. Effets déjà engagés, combinaisons facultatives et variantes métier restent ouverts avant le verrou.

@@ -36,7 +36,11 @@ method invoke*(b: ProbeBroker; req: BrokerRequest): BrokerResponse =
   inc b.calls
   b.seen.add(req)
   doAssert req.options.maxRetries == 0
-  doAssert req.attemptId.len > 0 and req.budgetScope == "default"
+  doAssert req.attemptId.len > 0
+  if b.scenario in ["ro-read", "ro-search", "cap-read", "cap-search", "ro-overrun"]:
+    doAssert req.budgetScope.startsWith("default/instance-")
+  else:
+    doAssert req.budgetScope == "default"
   doAssert not req.toolsSchema.isNil
   let tools = $req.toolsSchema
   if b.scenario in ["ro-read", "ro-search"]:
@@ -78,6 +82,11 @@ method invoke*(b: ProbeBroker; req: BrokerRequest): BrokerResponse =
     if b.calls == 1: return reply("workCreate", """{"path":"new.txt","content":"qual-created\n"}""", b.calls)
     if b.calls == 2: return reply("workRead", """{"path":"new.txt"}""", b.calls)
     if b.calls == 3: b.readObserved = "qual-created" in toolOutput(req, "workRead")
+  of "ro-overrun":
+    doAssert b.calls == 1
+    result = reply("workRead", """{"path":"one.txt"}""", b.calls)
+    result.costMicroUsd = "6000"
+    return
   of "ro-read":
     if b.calls == 1: return reply("workRead", """{"path":"one.txt"}""", b.calls)
     if b.calls == 2: b.readObserved = "qual-before" in toolOutput(req, "workRead")
@@ -317,6 +326,14 @@ proc testSpecialist(searchOnly: bool) =
   doAssert not negative.ok and negative.stopReason == "profile_admission_denied" and b.calls == 0
   checkLedgerSpent(ledger, 0)
   req.maxToolCalls = 1
+  req.budgetMicroUsd = "1"
+  let noBudget = runSpecialistDiagnose(builder, req)
+  doAssert not noBudget.ok and b.calls == 0
+  checkLedgerSpent(ledger, 0)
+  req.budgetMicroUsd = "-1"
+  let negativeBudget = runSpecialistDiagnose(builder, req)
+  doAssert not negativeBudget.ok and b.calls == 0
+  req.budgetMicroUsd = "5000"
   let res = runSpecialistDiagnose(builder, req)
   doAssert res.ok, res.error
   var receipt: JsonNode
@@ -344,13 +361,27 @@ proc testSpecialist(searchOnly: bool) =
   doAssert repeated.readObserved or repeated.searchObserved
   doAssert stopped.costMicroUsd == "10"
   checkLedgerSpent(ledger, 4)
+  doAssert b.seen[0].budgetScope != repeated.seen[0].budgetScope
+  ensureBudgetLeaf(ledger, "default/another-step")
+  var instanceCount = 0
+  for entry in ledger.snapshot()["scopes"]:
+    if entry{"scope"}.getStr == "default":
+      doAssert entry{"ceiling_microusd"}.getStr == "1000000"
+      doAssert entry{"max_sends"}.getInt == 40
+    elif entry{"scope"}.getStr in [b.seen[0].budgetScope, repeated.seen[0].budgetScope]:
+      inc instanceCount
+      doAssert entry{"ceiling_microusd"}.getStr == "5000"
+      doAssert entry{"spent_microusd"}.getStr == "10"
+  doAssert instanceCount == 2
   doAssert readFile(root / "one.txt") == "qual-before\n"
   doAssert readFile(root / "secret.txt") == "protected\n"
   let boundary = %*{"instance_tool_cap": 1, "attempted_over_cap": true,
     "actual_dispatches": stoppedReceipt{"tool_dispatch_attempts"}.getInt,
     "actual_broker_invocations": repeated.calls, "first_effect_preserved": true,
     "second_effect_blocked": true, "excessive_limit_zero_send": true,
-    "negative_limit_zero_send": true, "settled_cost_microusd": "10"}
+    "negative_limit_zero_send": true, "settled_cost_microusd": "10",
+    "insufficient_money_zero_send": true, "negative_money_zero_send": true,
+    "distinct_instance_scopes": true, "parent_ceiling_preserved": true}
   emitProfileWitness("specialist.ro", version, receipt, %*{
     "instance_limit_boundary": boundary,
     "native_input_estimate_peak": receipt{"max_attempted_input_estimate"}.getInt,
@@ -358,6 +389,34 @@ proc testSpecialist(searchOnly: bool) =
     "dispatch_attempts": 1, "cost_microusd": res.costMicroUsd,
     "write_request_zero_send": true, "protected_file_unchanged": true,
     "read_result_observed": b.readObserved, "search_result_observed": b.searchObserved})
+
+proc testSpecialistOverrun() =
+  let tmp = createTempDir("nf-profile-ro-overrun-", "")
+  defer: removeDir(tmp)
+  let root = tmp / "candidate"
+  initRepo(root)
+  let ledger = newProbeLedger(tmp / "ledger")
+  defer: closeFileBudgetLedger(ledger)
+  let b = ProbeBroker(scenario: "ro-overrun")
+  let builder = newNimagentAgentBuilder(broker = b, workspaceRoot = root)
+  let req = SpecialistDiagnoseRequest(question: "Read fixture", candidateRoot: root,
+    allowedTools: @["workRead"], readableFiles: @["one.txt"], maxInferences: 2,
+    budgetMicroUsd: "5000", budgetLedger: ledger, budgetScope: "default")
+  let res = runSpecialistDiagnose(builder, req)
+  doAssert not res.ok and res.stopReason == "specialist_budget_exceeded", res.error
+  doAssert b.calls == 1 and res.costMicroUsd == "6000"
+  var receipt: JsonNode
+  for e in res.evidence:
+    if e{"kind"}.getStr == "agent_capability_resolution":
+      receipt = e{"receipt", "profile_admission"}
+  checkNativeReceipt(receipt, b, 1, 0)
+  for entry in ledger.snapshot()["scopes"]:
+    if entry{"scope"}.getStr in ["default", b.seen[0].budgetScope]:
+      doAssert entry{"spent_microusd"}.getStr == "6000"
+      doAssert entry{"reserved_microusd"}.getStr == "0"
+  doAssert readFile(root / "one.txt") == "qual-before\n"
+  echo "NF_PROFILE_BUDGET_WITNESS " & $(%*{"actual_cost_microusd": "6000",
+    "ceiling_microusd": "5000", "broker_invocations": 1, "dispatches": 0})
 
 proc testInferenceAndDeadline() =
   let tmp = createTempDir("nf-profile-deadline-", "")
@@ -408,8 +467,11 @@ putEnv("NIMFACTORY_DISABLE_KEYS_FILE", "1")
 putEnv("NIMFACTORY_ALLOW_NETWORK", "0")
 # The only provider is the injected ProbeBroker, never a remote endpoint.
 for mode in ["edit", "create", "verify"]: testCoder(mode)
+putEnv("NIMFACTORY_ROLE_SPECIALIST_PROVIDER", "openai")
+putEnv("NIMFACTORY_ROLE_SPECIALIST_MODEL", "gpt-4o-mini")
 testSpecialist(false)
 testSpecialist(true)
+testSpecialistOverrun()
 testInferenceAndDeadline()
 
 block contextBoundary:
