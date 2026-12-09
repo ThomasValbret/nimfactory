@@ -71,6 +71,12 @@ Réponds UNIQUEMENT en JSON avec les clés:
 Les checks de objective_contract sont des tokens exécutables
 (file_exists:… / program_runs / stdout_exact:… / check_id recette), jamais
 de prose libre. final_criteria doit refléter objective_contract.checks.
+Chaque token doit être réellement compris par le moteur : un identifiant de
+recette doit exister, build/compile nécessite une recette hôte, cli_cases
+nécessite un cas concret et run_stdout sans attente est refusé. Ne propose
+pas de token fictif, ni dans les postconditions locales. Les contrôles finaux
+ne peuvent pas disparaître par normalisation. Pour une mission de code,
+au moins un contrôle comportemental concret est requis dès l'admission.
 Pour une CLI Python/Node avec arguments, une chaîne de contrôle structurée
 command_case:{"schema":"nimfactory.command-case/0.1","argv":["python3","app.py","Alice"],"exit_code":0,"timeout_ms":5000,"stdout_exact":"Bonjour, Alice!\n"}
 décrit une invocation exacte, sans shell. Champs optionnels: stdout_exact,
@@ -136,7 +142,9 @@ Ne code pas. Réponds UNIQUEMENT en JSON avec les clés:
   mandate_sketch ({goal, constraints, exclusions, files_likely}),
   change_notes (string: ce qui change dans le traitement du blocage),
   invalidates (string[], optionnel: étapes done à ré-exécuter).
-Les checks restent des tokens exécutables (pas de prose). Pour les commandes
+Les checks restent des tokens exécutables (pas de prose). Les mêmes règles
+d'admission s'appliquent aux postconditions locales et au contrat actif ;
+les contrôles finaux ne peuvent pas disparaître silencieusement. Pour les commandes
 Python/Node/Nim/Go paramétrées, conserve les chaînes command_case:JSON du plan précédent
 ou propose les mêmes champs schema/argv/exit_code/timeout_ms et attentes
 stdout_exact/stderr_exact/stdout_json/stdout_contains/stderr_contains/fixture_paths

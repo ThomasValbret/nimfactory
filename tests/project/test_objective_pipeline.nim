@@ -4,7 +4,7 @@ import std/[os, json, strutils, times, sequtils]
 import nimfactory/application/compose
 import nimfactory/contracts/[planning, command_cases, checks, ids]
 import nimfactory/mission/apply
-import nimfactory/project/[pipeline, types, store, plan_context, verify, objective_requirements, tree_id, recipe]
+import nimfactory/project/[pipeline, types, store, plan_context, verify, objective_requirements, objective_admission, tree_id, recipe]
 import ../helpers/mock_openai_server
 
 let root = getCurrentDir()
@@ -704,3 +704,56 @@ block hostOraclePhysicalProof:
   echo "NF_R2B2_HOST_ORACLE_OK"
 
 echo "test_objective_pipeline: ok"
+block objectiveAdmissionR3:
+  let dir = tmpPath("r3_admission")
+  createDir(dir / "cwd")
+  createDir(dir / "art")
+  defer: removeDir(dir)
+  let valid = parseJson(readFile(mockDir / "objective_contract_plan.json"))
+  let unknown = valid.copy()
+  unknown["steps"][0]["postconditions"].add(%"phantom_check")
+  let lost = valid.copy()
+  lost["final_criteria"].add(%"file_exists:extra.md")
+  let stub = valid.copy()
+  stub["objective_contract"]["checks"] = %*["file_exists:hello.py", "program_runs"]
+  stub["final_criteria"] = stub["objective_contract"]["checks"].copy()
+  stub["steps"][0]["postconditions"] = stub["final_criteria"].copy()
+  let malformed = valid.copy()
+  malformed["objective_contract"]["checks"] = %*[]
+  let srv = startMockOpenAiServer()
+  defer: srv.stop()
+  for raw in [$unknown, $lost, $stub, $malformed, $valid, $unknown]:
+    srv.enqueue(ruleMatch(@[], raw))
+  withMockOpenAiEnv(srv):
+    var req = defaultProjectRequest()
+    req.storePath = dir / "state.sqlite"
+    req.cwd = dir / "cwd"
+    req.artifactDir = dir / "art"
+    req.worktree = dir / "worktrees"
+    req.projectId = "r3-admission"
+    req.route = "api"
+    req.objective = "Créer hello.py qui affiche exactement bonjour"
+    for reason in ["phantom_check", "not present in the active objective",
+                   "behavioral_check_required", "invalid explicit objective_contract"]:
+      let denied = projectAsk(req)
+      doAssert not denied.ok and denied.verdict == "plan_failed", denied.message
+      doAssert reason in denied.message, denied.message
+      doAssert not fileExists(dir / "art" / "plan_v1.json")
+    let accepted = projectAsk(req)
+    doAssert accepted.ok, accepted.message
+    let receipt = accepted.report["objective_admission"]
+    doAssert receipt["admitted"].getBool
+    doAssert receipt["semantic_coverage"].getStr == "not_established"
+    doAssert receipt["requirements"].len == 3
+    for row in receipt["requirements"]:
+      doAssert row["mission_check"].getBool
+      doAssert row["requirement_id"].getStr ==
+        objectiveRequirementId(req.projectId, row["check_id"].getStr)
+    req.refinement = "Revoir le plan"
+    let rejected = projectRevise(req)
+    doAssert not rejected.ok and rejected.verdict == "plan_failed", rejected.message
+    doAssert "phantom_check" in rejected.message
+    doAssert rejected.doc.currentPlanVersion == 1
+    doAssert not fileExists(dir / "art" / "plan_v2.json")
+    doAssert srv.requestCount() == 6
+  echo "NF_R3_OBJECTIVE_ADMISSION_OK"

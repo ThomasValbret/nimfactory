@@ -476,3 +476,6 @@ Les cas inline de commande reconnaissent Nim et Go. Le CheckRunner construit la 
 ### M12-R2b2 — Données d'essai indépendantes et stdin (2026-12-09)
 
 Les cas inline peuvent porter des données textuelles figées par contrat (fixture_inputs avec @fixture:nom dans argv, stdin_text borné). Le runner matérialise hors candidat, vérifie les empreintes des entrées et conserve argv physique, manifestes et preuves. Le ledger conserve aussi le CheckResult réel d'oracle hôte. Voir docs/deliveries/M12_R2B2_INDEPENDENT_INPUTS.md. R3 admission et couverture sémantique ensuite.
+
+### M12-R3a — Admission déterministe des contrôles déclarés (2026-12-09)
+Les plans explicites sont examinés avant publication et avant coercition : tokens inconnus, attentes absentes, contrat explicite invalide et objectif de code sans contrôle comportemental concret sont refusés. Les reçus d'admission relient les obligations déclarées aux étapes et à la clôture, sans prétendre prouver l'exhaustivité sémantique du brief. Le chantier R3b doit couvrir l'extraction indépendante des exigences, les cas discriminants et la couverture réelle. Voir docs/deliveries/M12_R3A_OBJECTIVE_ADMISSION.md.

@@ -20,7 +20,7 @@ proc codePath(path: string): bool =
     ".ts", ".tsx", ".jsx", ".c", ".h", ".cpp", ".hpp", ".rs", ".java", ".kt",
     ".rb", ".php", ".sh", ".cs", ".swift", ".lua", ".zig"]
 
-proc codeObjective(doc: ProjectDoc): bool =
+proc codeObjective*(doc: ProjectDoc): bool =
   if doc.objective.strip().len == 0 or not hasExplicitObjectivePlan(doc):
     return false
   for path in doc.objectiveContract.expectedFiles:
