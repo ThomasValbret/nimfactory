@@ -4,7 +4,7 @@ import std/[os, json, strutils, times, sequtils]
 import nimfactory/application/compose
 import nimfactory/contracts/planning
 import nimfactory/mission/apply
-import nimfactory/project/[pipeline, types, store, plan_context, verify]
+import nimfactory/project/[pipeline, types, store, plan_context, verify, objective_requirements]
 import ../helpers/mock_openai_server
 
 let root = getCurrentDir()
@@ -245,5 +245,96 @@ block revisionCannotReplaceEstablishedObjective:
       saved.doc.objectiveContract
     doAssert srv.requestCount() == 2
   echo "NF_LIVE_OBJECTIVE_RETENTION_OK"
+
+block requirementIdentityAndOperatorAmendment:
+  let dir = tmpPath("r1b_amendment")
+  createDir(dir / "cwd")
+  createDir(dir / "art")
+  defer: removeDir(dir)
+  let original = parseJson(readFile(mockDir / "objective_contract_plan.json"))
+  let changed = original.copy()
+  changed["objective_contract"]["checks"] = %*["file_exists:hello.py", "program_runs", "stdout_exact:salut"]
+  changed["final_criteria"] = changed["objective_contract"]["checks"]
+  changed["steps"][0]["postconditions"] = changed["final_criteria"]
+  changed["change_notes"] = %"Replace the previously incorrect stdout expectation"
+  let resurrect = original.copy()
+  resurrect["steps"].add(%*{"id": "extra_check", "title": "Extra",
+    "depends_on": ["create_hello"], "postconditions": ["file_exists:hello.py"]})
+  let srv = startMockOpenAiServer()
+  defer: srv.stop()
+  for raw in [$original, $changed, $resurrect]:
+    srv.enqueue(ruleMatch(@[], raw))
+  withMockOpenAiEnv(srv):
+    var req = defaultProjectRequest()
+    req.storePath = dir / "state.sqlite"
+    req.cwd = dir / "cwd"
+    req.artifactDir = dir / "art"
+    req.projectId = "r1b-amend"
+    req.route = "api"
+    req.objective = "Créer hello.py qui affiche exactement bonjour"
+    let asked = projectAsk(req)
+    doAssert asked.ok, asked.message
+    let before = asked.doc
+    let revision = objectiveRequirementsRevision(before)
+    doAssert revision.len > 0
+    var reordered = before
+    reordered.currentPlanVersion = 42
+    reordered.objectiveContract.checks = @["stdout_exact:bonjour", "program_runs", "file_exists:hello.py"]
+    doAssert objectiveRequirementsRevision(reordered) == revision
+    let initialProjection = activeRequirementsToJson(buildActiveRequirements(before))
+    doAssert initialProjection{"requirements_revision"}.getStr == revision
+    let unchangedId = objectiveRequirementId(before.projectId, "file_exists:hello.py")
+    doAssert initialProjection["explicit_obligations"][0]["requirement_id"].getStr == unchangedId
+    var amendment = %*{"schema": "nimfactory.objective-amendment/0.1",
+      "expected_requirements_revision": revision, "reason": "Correction explicite du résultat attendu",
+      "checks": ["file_exists:hello.py", "program_runs", "stdout_exact:salut"]}
+    req.commandId = "amend-1"
+    req.expectPlanVersion = true
+    req.expectedPlanVersion = 1
+    req.refinement = ObjectiveAmendmentPrefix & $amendment
+    var stale = amendment.copy()
+    stale["expected_requirements_revision"] = %"stale"
+    var bad = req
+    bad.refinement = ObjectiveAmendmentPrefix & $stale
+    let denied = projectRevise(bad)
+    doAssert not denied.ok and denied.verdict == "objective_amendment_refused", denied.message
+    doAssert srv.requestCount() == 1
+    var extra = amendment.copy()
+    extra["excluded_paths"] = %*[]
+    bad.refinement = ObjectiveAmendmentPrefix & $extra
+    doAssert projectRevise(bad).verdict == "objective_amendment_refused"
+    bad = req
+    bad.commandId = ""
+    doAssert projectRevise(bad).verdict == "objective_amendment_refused"
+    doAssert srv.requestCount() == 1
+    let revised = projectRevise(req)
+    doAssert revised.ok, revised.message
+    doAssert revised.doc.currentPlanVersion == 2
+    doAssert revised.doc.objectiveContract.goal == before.objectiveContract.goal
+    doAssert revised.doc.objectiveContract.excludedPaths == before.objectiveContract.excludedPaths
+    doAssert revised.doc.objectiveContract.expectedFiles == before.objectiveContract.expectedFiles
+    doAssert revised.doc.objectiveContract.checks == @["file_exists:hello.py", "program_runs", "stdout_exact:salut"]
+    doAssert objectiveRequirementsRevision(revised.doc) != revision
+    doAssert revised.doc.objectiveAmendments.len == 1
+    doAssert revised.doc.objectiveAmendments[0]{"command_id"}.getStr == req.commandId
+    doAssert revised.doc.objectiveAmendments[0]{"before_revision"}.getStr == revision
+    doAssert revised.doc.objectiveAmendments[0]{"after_revision"}.getStr == objectiveRequirementsRevision(revised.doc)
+    doAssert activeRequirementsToJson(buildActiveRequirements(revised.doc))["explicit_obligations"][0]["requirement_id"].getStr == unchangedId
+    let st = openProjectStore(req.storePath)
+    let persisted = loadProject(st, req.projectId)
+    closeProjectStore(st)
+    doAssert persisted.ok and persisted.doc.objectiveAmendments == revised.doc.objectiveAmendments
+    doAssert objectiveRequirementsRevision(persisted.doc) == objectiveRequirementsRevision(revised.doc)
+    doAssert projectRevise(req).verdict == "stale_plan_version"
+    doAssert srv.requestCount() == 2
+    # Ordinary LLM revision cannot resurrect a retired check.
+    req.commandId = "revise-after-amend"
+    req.expectedPlanVersion = 2
+    req.refinement = "Ajouter une étape de vérification"
+    let later = projectRevise(req)
+    doAssert not later.ok and later.verdict == "objective_amendment_conflict", later.message
+    doAssert later.doc.currentPlanVersion == 2 and later.doc.objectiveAmendments.len == 1
+    doAssert srv.requestCount() == 3
+    echo "NF_OBJECTIVE_AMENDMENT_OK"
 
 echo "test_objective_pipeline: ok"

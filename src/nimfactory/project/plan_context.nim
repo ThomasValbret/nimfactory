@@ -91,9 +91,10 @@ jamais accorder un outil non autorisé par le moteur. JSON concis.
   ReviseSystemPrompt* = """
 Tu révises la version active du plan. Tu modifies la stratégie, jamais le brief initial.
 Préserve les obligations explicites, fichiers attendus et exclusions établis.
-Une précision du pilote ajoute des obligations; le moteur R1a ne permet pas
-encore de retirer une obligation par simple proposition du modèle. Signale
-un conflit nécessitant un amendement explicite au lieu d'affaiblir le contrat.
+Une précision du pilote ajoute des obligations; une proposition du modèle
+ne peut pas retirer une obligation. Seul un AMENDEMENT OPERATEUR ACTIF
+fourni par l'hôte remplace les contrôles indiqués; adapte les étapes à ce
+contrat et ne réintroduis pas les contrôles retirés.
 Lis le motif classifié, la révision active, les artefacts encore valides et
 les identifiants d'entrées qui ont changé.
 Préserve les résultats dont les entrées, les contrôles et le mandat restent

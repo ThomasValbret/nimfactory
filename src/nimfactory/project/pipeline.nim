@@ -16,6 +16,7 @@ import ./supervisor
 import ./step_sizing
 import ./delivery
 import ./objective_guard
+import ./objective_requirements
 import ./local_delivery
 import ./coder_step
 import ./agent_knowledge
@@ -1176,6 +1177,7 @@ proc reportBase*(cmd: string; doc: ProjectDoc): JsonNode =
     result["delivery_seal"] = doc.localDelivery{"seal"}
   for k, v in deliveryProjection(doc): result[k] = v
   result["optional_questions"] = optionalFraming(doc)
+  result["requirements"] = activeRequirementsToJson(buildActiveRequirements(doc))
 
 proc effectiveDeliveryPolicy*(doc: ProjectDoc; reqPolicy = ""): DeliveryPolicy =
   let raw =
@@ -3615,6 +3617,18 @@ proc projectRevise*(store: RunStore; req: ProjectRequest): ProjectReport =
       result.message = "revise requires --refinement (or a pending revise_plan motif)"
       result.doc = doc
       return
+    let amendment = prepareObjectiveAmendment(doc, req.refinement, req.commandId,
+      req.expectPlanVersion, req.expectedPlanVersion, req.runOwnerToken.len == 0)
+    if amendment.active and not amendment.ok:
+      result.ok = false
+      result.verdict = "objective_amendment_refused"
+      result.message = amendment.reason
+      result.doc = doc
+      result.report = reportBase("revise", doc)
+      result.providerCallsThisCommand = 0
+      result.apiCallsThisCommand = 0
+      revOutcome = aoFailed
+      return
     # Bounded ReflectionLoop guard before spending an LLM call.
     let preGuard = checkReflectionExhausted(doc)
     if not preGuard.allowed:
@@ -3649,14 +3663,24 @@ proc projectRevise*(store: RunStore; req: ProjectRequest): ProjectReport =
     if doc.revisePlanPending or doc.recoveryExhausted:
       inc doc.reflectionAttempts
 
-    doc.refinements.add(refinement)
+    if not amendment.active: doc.refinements.add(refinement)
 
     let prior = currentPlan(doc)
     let priorJson = pretty(if prior.raw.isNil: newJObject() else: prior.raw)
     let failureReceipts = buildFailureReceiptSummary(doc)
-    let ctx = buildReviseContext(
+    var ctx = buildReviseContext(
       doc.cwd, doc.objective, doc.refinements, priorJson,
       implementerReason, failureReceipts)
+    if amendment.active:
+      ctx.userPrompt.add("\n\nAMENDEMENT OPERATEUR ACTIF (autorité hôte, pas proposition):\n" &
+        $objectiveContractToJson(amendment.contract) &
+        "\nMotif: " & amendment.receipt{"reason"}.getStr &
+        "\nAdapte les contrôles d'étape à ce contrat. Ne réintroduis pas les contrôles retirés.")
+    elif doc.objectiveAmendments.len > 0:
+      ctx.userPrompt.add("\n\nCONTRAT ACTIF faisant autorité sur les anciennes précisions:\n" &
+        $objectiveContractToJson(doc.objectiveContract) &
+        "\nContrôles retirés par amendement opérateur (ne pas réintroduire): " &
+        $ %retiredObjectiveChecks(doc))
     if not store.heartbeat(reviseKey, revAcq.lease, revTtlMs):
       revHeld = false
       result.ok = false
@@ -3762,7 +3786,14 @@ mandate_sketch, change_notes; steps avec id/title/depends_on/postconditions).
     let mandateKey = "mandate_v" & $newVersion
     var resolvedRev = resolveObjectiveContract(planNode, doc.objective, doc.cwd)
     let retainPriorObjective = hasExplicitObjectivePlan(doc) and hasObjectiveContract(doc.objectiveContract)
-    if retainPriorObjective:
+    if amendment.active:
+      # Only the operator's typed replacement is authoritative. The LLM
+      # response cannot widen it or reinstate removed checks.
+      resolvedRev.contract = amendment.contract
+      resolvedRev.usedFallback = false
+      resolvedRev.reason = "operator_amendment"
+      planNode = normalizeExplicitObjectivePlan(planNode, resolvedRev.contract)
+    elif retainPriorObjective:
       # Canonical deltas have no new objective_contract. In that case the
       # admitted objective survives verbatim, not a newly synthesized fallback.
       if resolvedRev.usedFallback:
@@ -3792,6 +3823,20 @@ mandate_sketch, change_notes; steps avec id/title/depends_on/postconditions).
       result.doc = doc
       revOutcome = aoFailed
       commitProjectDoc(store, doc, reviseKey, revAcq.lease, expectedPlanVersion = lockedPlanVersion)
+      return
+
+    let retiredConflict = conflictingRetiredCheck(doc, amendment, resolvedRev.contract, plan.steps)
+    if retiredConflict.len > 0:
+      recordUsage(doc, "reviser", result.provider, taskId = "revise")
+      result.ok = false
+      result.verdict = "objective_amendment_conflict"
+      result.message = "revision reintroduces retired objective check: " & retiredConflict
+      result.doc = doc
+      revOutcome = aoFailed
+      commitProjectDoc(store, doc, reviseKey, revAcq.lease, expectedPlanVersion = lockedPlanVersion)
+      result.report = reportBase("revise", doc)
+      result.report["provider"] = providerToJson(result.provider)
+      result.report["plan_result_admission"] = planResultAdmission(result, reviseRaw, revisionFormat, "domain_rejected", planNode)
       return
 
     let guard = checkEquivalenceAndBounds(
@@ -3879,6 +3924,9 @@ mandate_sketch, change_notes; steps avec id/title/depends_on/postconditions).
     mandate = attachObjectiveContractToMandate(mandate, resolvedRev.contract)
     doc.objectiveContract = resolvedRev.contract
     doc.mandatoryCheckIds = resolvedRev.contract.checks
+    if amendment.active:
+      doc.objectiveAmendments.add(amendment.receipt)
+      doc.refinements.add(refinement)
     if doc.mandates.isNil: doc.mandates = newJObject()
     doc.mandates[mandateKey] = mandate
     # Lot C: bound oversized steps after revise parse.
@@ -3932,7 +3980,8 @@ mandate_sketch, change_notes; steps avec id/title/depends_on/postconditions).
         "route": result.provider.route,
         "proof_kept": keptProof,
         "proof_dropped": droppedProof,
-        "objective_contract_fallback": resolvedRev.usedFallback
+        "objective_contract_fallback": resolvedRev.usedFallback,
+        "objective_amendment": (if amendment.active: amendment.receipt else: newJNull())
       })
     revOutcome = aoSucceeded
 
@@ -3951,8 +4000,10 @@ mandate_sketch, change_notes; steps avec id/title/depends_on/postconditions).
     result.report["artifacts"] = %*{"plan": planPath, "mandate": manPath}
     result.report["objective_contract"] = objectiveContractToJson(resolvedRev.contract)
     result.report["objective_contract_fallback"] = %resolvedRev.usedFallback
-    result.report["objective_contract_policy"] = %(if retainPriorObjective: "prior_explicit_obligations_retained"
+    result.report["objective_contract_policy"] = %(if amendment.active: "operator_amendment"
+      elif retainPriorObjective: "prior_explicit_obligations_retained"
       elif resolvedRev.usedFallback: "legacy_synthesized" else: "host_brief_anchored")
+    if amendment.active: result.report["objective_amendment"] = amendment.receipt
     result.report["proof_kept"] = keptProof
     result.report["proof_dropped"] = droppedProof
     result.report["provider_calls_this_command"] = %result.providerCallsThisCommand
