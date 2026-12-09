@@ -473,6 +473,14 @@ proc executeTypedCase(token, worktree: string; tid: TreeId;
       raw = newJObject()
     # Do not let a projection-only pass stand in for the actual runner receipt.
     var compiledProofOk = true
+    var inputProofOk = true
+    let inputDir = raw{"input_dir"}.getStr
+    if parsed.hasIndependentInputs:
+      inputProofOk = inputDir.isAbsolute and
+        not isPathInsideOrEqual(canonicalPath(inputDir),canonicalPath(worktree)) and
+        raw{"inputs_intact"}.getBool and raw{"inputs"} == caseInputManifest(parsed,inputDir)
+      if inputProofOk and parsed.compiler.len == 0:
+        inputProofOk = raw{"execution_cmd"} == %materializedCaseArgv(parsed,parsed.spec.cmd,inputDir)
     if parsed.compiler.len > 0:
       let build = raw{"compile"}
       let actual = raw{"execution_cmd"}.getElems
@@ -487,9 +495,9 @@ proc executeTypedCase(token, worktree: string; tid: TreeId;
         compiledProofOk = binary.isAbsolute and compiler.isAbsolute and
           not isPathInsideOrEqual(canonicalPath(binary), canonicalPath(worktree)) and
           extractFilename(compiler) == parsed.compiler and
-          raw{"execution_cmd"} == %expected.run and build{"cmd"} == %expected.build
+          raw{"execution_cmd"} == %materializedCaseArgv(parsed,expected.run,inputDir) and build{"cmd"} == %expected.build
     if result.proof.status == csExecuted and result.proof.outcome == coPass:
-      if not compiledProofOk or result.proof.checkId != parsed.spec.checkId or result.proof.treeRef != tid or
+      if not compiledProofOk or not inputProofOk or result.proof.checkId != parsed.spec.checkId or result.proof.treeRef != tid or
          raw{"tree_id"}.getStr != $tid or raw{"cmd"} != %parsed.spec.cmd or
          not raw{"spawn_ok"}.getBool or raw{"timed_out"}.getBool or
          not raw.hasKey("stdout") or not raw.hasKey("stderr") or
@@ -513,6 +521,10 @@ proc executeTypedCase(token, worktree: string; tid: TreeId;
     result.control["expected_exit"] = %parsed.spec.expect.exitCode
     for key in ["stdout_exact", "stderr_exact", "stdout_json", "stdout_contains", "stderr_contains"]:
       if parsed.payload.hasKey(key): result.control["expected_" & key] = parsed.payload[key]
+  if parsed.hasIndependentInputs:
+    result.control["inputs"] = if raw.hasKey("inputs"): raw["inputs"] else: newJNull()
+    result.control["inputs_intact"] = %raw{"inputs_intact"}.getBool
+    result.control["execution_cmd"] = if raw.hasKey("execution_cmd"): raw["execution_cmd"] else: newJArray()
   if parsed.compiler.len > 0:
     let compileInfo = raw{"compile"}
     result.control["compile"] = if compileInfo.isNil: newJNull() else: compileInfo.copy()

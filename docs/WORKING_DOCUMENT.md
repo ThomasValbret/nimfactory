@@ -472,3 +472,7 @@ Le token versionné command_case:JSON compile vers CheckSpec/CheckRunner existan
 ### M12-R2b1 — Vérification des programmes compilés (2026-12-09)
 
 Les cas inline de commande reconnaissent Nim et Go. Le CheckRunner construit la commande de compilation depuis une recette fixe hôte, compile dans un dossier temporaire hors arbre, exécute le binaire avec argv exact, vérifie séparément compilation, empreinte du binaire et sortie d'exécution. Voir docs/deliveries/M12_R2B1_COMPILED_CASES.md. Les fixtures indépendantes, stdin et oracles restent R2b2 ; pas de garantie de sandbox compilateur.
+
+### M12-R2b2 — Données d'essai indépendantes et stdin (2026-12-09)
+
+Les cas inline peuvent porter des données textuelles figées par contrat (fixture_inputs avec @fixture:nom dans argv, stdin_text borné). Le runner matérialise hors candidat, vérifie les empreintes des entrées et conserve argv physique, manifestes et preuves. Le ledger conserve aussi le CheckResult réel d'oracle hôte. Voir docs/deliveries/M12_R2B2_INDEPENDENT_INPUTS.md. R3 admission et couverture sémantique ensuite.
