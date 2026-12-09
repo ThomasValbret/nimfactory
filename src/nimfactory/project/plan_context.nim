@@ -89,7 +89,7 @@ jamais accorder un outil non autorisé par le moteur. JSON concis.
 """.strip()
 
   ReviseSystemPrompt* = """
-Tu révises la stratégie de la version active du plan, jamais le brief initial.
+Tu révises la version active du plan. Tu modifies la stratégie, jamais le brief initial.
 Préserve les obligations explicites, fichiers attendus et exclusions établis.
 Une précision du pilote ajoute des obligations; le moteur R1a ne permet pas
 encore de retirer une obligation par simple proposition du modèle. Signale
