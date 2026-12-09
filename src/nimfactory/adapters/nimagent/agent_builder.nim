@@ -626,7 +626,12 @@ proc runWithSeedText(
   var privateFolder = ""
   try:
     privateFolder = attachPrivateAgentJournal(agent.journal, spec)
-    if privateFolder.len > 0: provider.traceAgentId = lastPathPart(privateFolder)
+    if privateFolder.len > 0:
+      provider.traceAgentId = lastPathPart(privateFolder)
+      # SDK executeResult calls syncTracerConfig before the run. Without this
+      # matching path it disables our existing demFull JsonlJournalSink.
+      # Keep enableTracing=false: console output must not pollute CLI JSON.
+      agent.config.diagnosticJsonlPath = privateFolder / "journal.jsonl"
   except CatchableError:
     return AgentResult(ok: false, status: "trace_unavailable", stopReason: "trace_unavailable",
       error: "private native journal destination unavailable before run",

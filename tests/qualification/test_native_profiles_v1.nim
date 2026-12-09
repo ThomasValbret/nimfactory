@@ -292,11 +292,15 @@ proc testCoder(mode: string) =
     let journal = readFile(trace / "journal.jsonl")
     doAssert journal.len > 0
     var events = 0
+    var started, toolCompleted = false
     for line in journal.strip().splitLines():
       let event = parseJson(line)
       doAssert event{"diagnosticMode"}.getStr == "full"
+      if event{"kind"}.getStr == "jekRunStarted": started = true
+      if event{"kind"}.getStr == "jekToolCompleted": toolCompleted = true
       inc events
     doAssert events > 3
+    doAssert started and toolCompleted
     doAssert "workRead" in journal and "workEdit" in journal
     doAssert fileExists(trace / "context.json")
     doAssert parseJson(readFile(trace / "completion.json")){"broker_invocations"}.getInt == b.calls
