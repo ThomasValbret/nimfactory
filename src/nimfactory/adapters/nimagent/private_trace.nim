@@ -4,7 +4,7 @@ import std/[os, strutils, json, tempfiles]
 import nimagent/runtime/journal as sdkJournal
 import nimagent/runtime/trace as sdkTrace
 import nimagent/utils/http_compat as sdkHttp
-import ../../contracts/ports
+import ../../contracts/[ports, ids]
 
 const PrivateTraceEnv* = "NIMFACTORY_PRIVATE_TRACE_DIR"
 var captureActive {.threadvar.}: bool
