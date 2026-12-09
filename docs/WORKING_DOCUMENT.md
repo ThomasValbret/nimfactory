@@ -468,3 +468,7 @@ Les identifiants de contrôle sont conservés ; l'empreinte du contenu des exige
 ### M12-R2a — Contrôles de commande typés (2026-12-09)
 
 Le token versionné command_case:JSON compile vers CheckSpec/CheckRunner existants, avec argv explicite, exit_code, timeout borné et assertions exactes ou JSON strict sur stdout/stderr. Invocation Python/Node restreinte aux chemins locaux admis, preuves physiques préservées à la clôture. Validation avant publication du plan ; fixtures existantes vérifiées, génération d'entrées indépendantes et toolchains compilées à traiter en R2b. Voir docs/deliveries/M12_R2A_COMMAND_CASES.md.
+
+### M12-R2b1 — Vérification des programmes compilés (2026-12-09)
+
+Les cas inline de commande reconnaissent Nim et Go. Le CheckRunner construit la commande de compilation depuis une recette fixe hôte, compile dans un dossier temporaire hors arbre, exécute le binaire avec argv exact, vérifie séparément compilation, empreinte du binaire et sortie d'exécution. Voir docs/deliveries/M12_R2B1_COMPILED_CASES.md. Les fixtures indépendantes, stdin et oracles restent R2b2 ; pas de garantie de sandbox compilateur.

@@ -525,4 +525,69 @@ block typedCaseThroughPlanPublication:
     doAssert srv.requestCount() == 3
   echo "NF_R2_PLAN_TO_DONE_OK"
 
+block compiledNimAndGoCases:
+  let dir = tmpPath("r2b_compile")
+  createDir(dir)
+  defer: removeDir(dir)
+  writeFile(dir / "stats_logic.nim", "proc stats*(xs: seq[int]): string =\n  var lo = xs[0]\n  var hi = xs[0]\n  var sum = 0\n  for x in xs:\n    lo = min(lo,x)\n    hi = max(hi,x)\n    sum += x\n  $lo & \" \" & $hi & \" \" & $sum\n")
+  let nimSource = "import std/[os, strutils]\nimport stats_logic\nif paramCount() == 0: quit(2)\nvar xs: seq[int]\ntry:\n  for i in 1..paramCount(): xs.add(parseInt(paramStr(i)))\nexcept ValueError: quit(2)\necho stats(xs)\n"
+  writeFile(dir / "stats.nim", nimSource)
+  let nimOk = commandToken(@["nim", "stats.nim", "-4", "10", "0"], 0,
+    %*{"stdout_exact": "-4 10 6\n", "stderr_exact": "", "compile_timeout_ms": 60000})
+  let nimErr = commandToken(@["nim", "stats.nim"], 2,
+    %*{"stdout_exact": "", "stderr_exact": "", "compile_timeout_ms": 60000})
+  let before = treeFingerprint(dir)
+  let criteria = @["file_exists:stats.nim", "file_exists:stats_logic.nim", nimOk, nimErr]
+  var doc = ProjectDoc(kind: "project_mission", projectId: "r2b-l05",
+    objective: "Créer stats.nim qui calcule min max somme en Nim",
+    cwd: dir, currentPlanVersion: 1, acceptedTreeRef: dir, acceptedTreeHash: before,
+    objectiveContract: ObjectiveContract(schema: ObjectiveContractSchema,
+      goal: "CLI statistiques", checks: criteria,
+      expectedFiles: @["stats.nim","stats_logic.nim"], toolchain: "nim"))
+  doc.planVersions = @[PlanVersion(version: 1, raw: %*{
+    "objective_contract": objectiveContractToJson(doc.objectiveContract)})]
+  let good = runFinalChecksOnFrozen(doc, dir)
+  doAssert good.ok and not sealBlockedByObligations(good), good.reason
+  doAssert treeFingerprint(dir) == before
+  doAssert not fileExists(dir / "stats") and not dirExists(dir / "nimcache")
+  var compiledCount = 0
+  for control in good.verify.details["controls"]:
+    if control{"name"}.getStr in [nimOk, nimErr]:
+      inc compiledCount
+      doAssert control{"compile", "exit_code"}.getInt(-1) == 0
+      doAssert control{"compile", "spawn_ok"}.getBool
+      doAssert control{"binary_sha256"}.getStr.len == 64
+      doAssert control{"execution_cmd"}.getElems.len >= 1
+      doAssert control{"compile", "cmd"}[1].getStr == "c"
+  doAssert compiledCount == 2
+  let failureReceipt = good.ledger.results.filterIt($it.checkId == nimErr)
+  doAssert failureReceipt.len == 1 and failureReceipt[0].exitCode == 2 and
+    failureReceipt[0].outcome == coPass
+  writeFile(dir / "stats.nim", "this is not Nim code !!!\n")
+  let expectedOne = commandToken(@["nim", "stats.nim"], 1,
+    %*{"stdout_exact": "", "compile_timeout_ms": 60000})
+  let badCompile = verifyGenericProgram(dir, dir, @[expectedOne])
+  doAssert not badCompile.ok and badCompile.checkResults[0].status == csFailed
+  doAssert badCompile.details["controls"][0]{"compile","exit_code"}.getInt(-1) != 0
+  doAssert badCompile.details["controls"][0]{"execution_cmd"}.getElems.len == 0
+  writeFile(dir / "stats.nim", nimSource)
+  writeFile(dir / "main.go", "package main\nimport(\"fmt\";\"os\")\nfunc main(){if len(os.Args)!=2 {os.Exit(2)}; fmt.Println(os.Args[1])}\n")
+  let goOk = commandToken(@["go", "main.go", "Élodie Dupont"], 0,
+    %*{"stdout_exact": "Élodie Dupont\n", "stderr_exact": "", "compile_timeout_ms": 60000})
+  let goBefore = treeFingerprint(dir)
+  let goVerified = verifyGenericProgram(dir, dir, @[goOk])
+  doAssert goVerified.ok, goVerified.message
+  doAssert treeFingerprint(dir) == goBefore and not fileExists(dir / "main")
+  let goControl = goVerified.details["controls"][0]
+  doAssert goControl{"compile","cmd"}[1].getStr == "build"
+  doAssert goControl{"binary_sha256"}.getStr.len == 64
+  for tok in [
+      commandToken(@["nim", "--eval:echo(42)"], 0, %*{"stdout_exact":"42\n"}),
+      commandToken(@["go", "../main.go"], 0, %*{"stdout_exact":""}),
+      commandToken(@["go", "build", "main.go"], 0, %*{"stdout_exact":""}),
+      commandToken(@["nim", "stats.nim"], 0, %*{"compile_timeout_ms": 60001}),
+      commandToken(@["python3","x.py"], 0, %*{"compile_timeout_ms": 1000})]:
+    doAssert not parseCommandCase(tok).ok
+  echo "NF_R2B_COMPILED_CASES_OK"
+
 echo "test_objective_pipeline: ok"

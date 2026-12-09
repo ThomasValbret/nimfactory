@@ -80,7 +80,13 @@ relatifs existants passés dans argv). Python accepte aussi -m module local
 ou -m unittest fichier_test.py / discover -s tests. Déclare chaque scénario,
 y compris sans argument avec exit_code non nul. N'ajoute pas program_runs
 sans arguments ni stdout_exact legacy si ces scénarios sont déjà couverts.
-Pour une commande non supportée, utilise une recette hôte existante.
+Pour Nim ou Go, argv:["nim","stats.nim","-4","10"] ou
+argv:["go","main.go","Alice"] signifie compiler ce fichier source local
+puis exécuter le binaire avec ces arguments. Aucun flag compilateur proposé
+par le modèle ; compile_timeout_ms optionnel 1..60000, timeout_ms pour
+l'exécution. Go : fichier autonome, sans dépendance distante. La compilation
+réussie seule ne valide pas le comportement. Pour une commande non
+supportée, utilise une recette hôte existante.
 Dépôt vide: planifie toutes les fonctionnalités demandées jusqu'au livrable
 complet. Un socle initial n'est qu'une étape, jamais l'objectif final sauf
 si le pilote demande explicitement un squelette. Ne réduis pas le brief.
@@ -125,10 +131,10 @@ Ne code pas. Réponds UNIQUEMENT en JSON avec les clés:
   change_notes (string: ce qui change dans le traitement du blocage),
   invalidates (string[], optionnel: étapes done à ré-exécuter).
 Les checks restent des tokens exécutables (pas de prose). Pour les commandes
-Python/Node paramétrées, conserve les chaînes command_case:JSON du plan précédent
+Python/Node/Nim/Go paramétrées, conserve les chaînes command_case:JSON du plan précédent
 ou propose les mêmes champs schema/argv/exit_code/timeout_ms et attentes
 stdout_exact/stderr_exact/stdout_json/stdout_contains/stderr_contains/fixture_paths
-que le planificateur. Ne remplace pas un cas concret par program_runs sans args.
+et compile_timeout_ms pour Nim/Go que le planificateur. Ne remplace pas un cas concret par program_runs sans args.
 Préserve les groupes,
 périmètres et modes des tâches inchangées. Une troncature de ChangeSet justifie
 un découpage local, pas une décomposition arbitraire du projet entier.
