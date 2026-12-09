@@ -3,7 +3,7 @@
 ## individual steps and documentary deliverables. Scope: explicit planner
 ## contracts for code missions. Legacy synthesized contracts need migration.
 import std/[json, os, strutils]
-import ../contracts/[planning, checks, ids]
+import ../contracts/[planning, checks, ids, command_cases]
 import ./[types, verify, recipe]
 
 proc hasExplicitObjectivePlan*(doc: ProjectDoc): bool =
@@ -54,6 +54,10 @@ proc objectiveBehavioralGap*(doc: ProjectDoc; verified: ProjectVerifyResult;
       continue
     if cr.kind == ckOracle: return ""
     if cr.kind != ckCommand: continue
+    if isCommandCase(id):
+      let parsed = parseCommandCase(id)
+      if parsed.ok and parsed.behavioral: return ""
+      continue
     let rule = stdoutRuleFromCriterion(id)
     if rule.kind in ["exact", "contains"] and rule.expected.len > 0: return ""
     if cliCaseFromCriterion(id).ok: return ""

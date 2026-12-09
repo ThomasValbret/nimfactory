@@ -2,7 +2,7 @@
 
 import std/[os, json, tables, sequtils, strutils, times, algorithm, tempfiles]
 import nimfactory/mission/[provider, apply, context]
-import nimfactory/contracts/[ports, checks, ids, errors, events, planning, validate, plan_result]
+import nimfactory/contracts/[ports, checks, ids, errors, events, planning, validate, plan_result, command_cases]
 import nimfactory/contracts/canonical as planCanonical
 import nimfactory/budget/budget
 import ./types
@@ -366,6 +366,13 @@ proc parsePlanPayload(raw: string; profiled = false): tuple[ok: bool; node: Json
   except CatchableError as e:
     (false, newJObject(), e.msg)
 
+proc typedCaseArrayError(node: JsonNode): string =
+  if node.isNil or node.kind != JArray: return ""
+  for item in node:
+    if item.kind != JString: continue
+    let err = commandCaseError(item.getStr)
+    if err.len > 0: return err
+
 proc validatePlanNode*(node: JsonNode): tuple[ok: bool; err: string] =
   ## Explicit planning failure for empty / fabricated-looking payloads.
   ## A bare `{}` has neither summary nor steps → plan_failed.
@@ -384,6 +391,10 @@ proc validatePlanNode*(node: JsonNode): tuple[ok: bool; err: string] =
     return (false, "empty_plan: mandate_sketch object required (no fabricated mandate)")
   if mandate{"goal"}.getStr.strip().len == 0:
     return (false, "empty_plan: mandate_sketch.goal required")
+  for criteriaNode in [node{"final_criteria"}, node{"objective_contract", "checks"},
+                       mandate{"objective_contract", "checks"}]:
+    let err = typedCaseArrayError(criteriaNode)
+    if err.len > 0: return (false, err)
   let questions = node{"optional_questions"}
   if questions != nil:
     if questions.kind != JArray or questions.len > 8:
@@ -414,6 +425,8 @@ proc validatePlanNode*(node: JsonNode): tuple[ok: bool; err: string] =
       for item in s[field]:
         if item.kind != JString or item.getStr.strip().len == 0:
           return (false, field & " must contain non-empty strings")
+      let caseError = typedCaseArrayError(s[field])
+      if caseError.len > 0: return (false, field & ": " & caseError)
     let id = s{"id"}.getStr("step_" & $(i + 1))
     if id.len == 0 or id != id.strip() or id in ids:
       return (false, "invalid or duplicate step id: " & id)
@@ -581,6 +594,10 @@ proc coerceExecutableCriteria*(raw: seq[string]; st: ProjectStep;
   for c in raw:
     let cl = c.toLowerAscii.strip()
     let rawStrip = c.strip()
+    if isCommandCase(c):
+      # Preserve even invalid persisted tokens so verification fails closed.
+      addUnique(c)
+      continue
     for rid in recipeIds:
       if rawStrip == rid or cl == rid.toLowerAscii:
         addUnique(rid)
@@ -751,13 +768,14 @@ proc coerceExecutableCriteria*(raw: seq[string]; st: ProjectStep;
       next.add("file_exists")
     kept = next
   # Mission-level exact stdout quoted in the objective (transfer missions).
-  if objectiveExact.len > 0 and index == total:
+  if objectiveExact.len > 0 and index == total and
+     not kept.anyIt(isCommandCase(it)):
     addUnique("program_runs")
     addUnique("stdout_exact:" & objectiveExact)
   # Legacy Python tool fallback only; explicit contracts must not acquire
   # extra file obligations from snake_case symbols in the objective.
   if not loaded.found and index == total and
-     (allowProseHeuristics or allowLegacyScriptHint):
+     not kept.anyIt(isCommandCase(it)) and (allowProseHeuristics or allowLegacyScriptHint):
     let scriptHint = extractToolScriptHint(objective)
     if scriptHint.len > 0:
       addUnique("file_exists:" & scriptHint)
@@ -1464,6 +1482,8 @@ proc recordVerifyVerdicts(store: RunStore; projectId: string;
     return
   let rid = projectRunId(projectId)
   for cr in checkResults:
+    if isCommandCase($cr.checkId) and cr.treeRef != treeIdVal:
+      continue # never relabel a typed execution proof to another tree
     var item = cr
     item.treeRef = treeIdVal
     if ($item.observation).strip().len == 0:

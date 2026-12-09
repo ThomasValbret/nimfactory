@@ -8,6 +8,7 @@ import ./ids
 import ./errors
 import ./validate
 import ./checks
+import ./command_cases
 
 const
   TaskIntentSchema* = "nimfactory.task-intent/0.2"
@@ -813,6 +814,10 @@ proc validateProjectRecipe*(r: ProjectRecipe; path = "recipe") =
     raise newFactoryError(fecValidationFailed,
       path & ".scaffold must be null, string, array, or object", phase = "planning")
   for idx, chk in r.checks:
+    if isCommandCase($chk.checkId):
+      raise newFactoryError(fecValidationFailed,
+        path & ".checks[" & $idx & "]: command_case prefix reserved for inline plan criteria",
+        phase = "planning")
     validateCheckSpec(chk)
     discard idx
 
@@ -904,6 +909,10 @@ proc validateObjectiveContract*(c: ObjectiveContract; path = "objective_contract
     if cs.len == 0 or cs != chk:
       raise newFactoryError(fecValidationFailed,
         path & ".checks[" & $idx & "] must be a trimmed non-empty token",
+        phase = "planning")
+    let caseError = commandCaseError(chk)
+    if caseError.len > 0:
+      raise newFactoryError(fecValidationFailed, path & ".checks[" & $idx & "]: " & caseError,
         phase = "planning")
   for idx, pth in c.expectedFiles:
     let ps = pth.strip()

@@ -6,7 +6,7 @@
 import std/[os, osproc, streams, strutils, strtabs, tables, locks, json, times, tempfiles]
 when defined(posix):
   import std/posix
-import ../../contracts/[ids, errors, checks, ports]
+import ../../contracts/[ids, errors, checks, ports, command_cases]
 import ../../project/tree_id
 
 var spawnLock: Lock
@@ -905,7 +905,10 @@ proc evaluateExpectation*(kind: CheckKind; expect: Expectation; treeDir: string;
 
   if kind in {ckCommand, ckOracle} and expect.customRule.strip().len > 0:
     let rule = expect.customRule.strip()
-    if rule.startsWith("stdout_exact:"):
+    if isCommandCase(rule):
+      let parsed = parseCommandCase(rule)
+      result.add(commandCaseOutputFailures(parsed, stdoutText, stderrText))
+    elif rule.startsWith("stdout_exact:"):
       let expected = rule["stdout_exact:".len .. ^1].strip()
       if expected.len == 0:
         result.add("stdout_exact rule requires non-empty expectation")
@@ -1205,6 +1208,23 @@ method readObservation*(r: LocalCheckRunner; id: ArtifactRef): string =
   except CatchableError:
     ""
 
+proc commandCaseTargetError(parsed: CommandCase; treeDir: string): string =
+  for rel in parsed.requiredFiles:
+    let hit = isStrictlyInsideTree(rel, treeDir)
+    if not hit.ok or pathSkipped(rel) or not fileExists(hit.absPath):
+      return "command_case required local file unavailable: " & rel
+  for rel in parsed.requiredDirs:
+    let hit = isStrictlyInsideTree(rel, treeDir)
+    if not hit.ok or pathSkipped(rel) or not dirExists(hit.absPath):
+      return "command_case required local directory unavailable: " & rel
+  if parsed.moduleAlternatives.len > 0:
+    var found = false
+    for rel in parsed.moduleAlternatives:
+      let hit = isStrictlyInsideTree(rel, treeDir)
+      if not hit.ok or pathSkipped(rel): return "command_case unsafe module target: " & rel
+      if fileExists(hit.absPath): found = true
+    if not found: return "command_case module not found in candidate tree"
+
 method runCheck*(r: LocalCheckRunner; spec: CheckSpec;
                  treeDir: string; treeId: TreeId): CheckResult =
   let effTreeId =
@@ -1244,8 +1264,30 @@ method runCheck*(r: LocalCheckRunner; spec: CheckSpec;
       result.observation = r.artifacts.put($obs, "application/json", "check:" & $spec.checkId).id
       result.diagnostic = "config:command check requires non-empty cmd"
       return
+    let typed = isCommandCase(spec.expect.customRule) or isCommandCase($spec.checkId)
+    if typed:
+      let parsed = parseCommandCase($spec.checkId)
+      var err = parsed.reason
+      if parsed.ok:
+        if spec.cmd != parsed.spec.cmd or spec.expect.customRule != $spec.checkId or
+           not spec.expect.hasExitCode or spec.expect.exitCode != parsed.spec.expect.exitCode or
+           spec.timeoutMs != parsed.spec.timeoutMs:
+          err = "command_case CheckSpec differs from admitted token"
+        elif treeIdForDir(treeDir) != effTreeId:
+          err = "command_case tree identity changed before execution"
+        else:
+          err = commandCaseTargetError(parsed, treeDir)
+      if not parsed.ok or err.len > 0:
+        result.status = csNotExecuted
+        result.diagnostic = err
+        result.observation = r.artifacts.put($(%*{"kind": "command",
+          "check_id": $spec.checkId, "tree_id": $effTreeId, "spawn_ok": false,
+          "error": err}), "application/json", "check:" & $spec.checkId).id
+        return
     let cmdExpanded = expandCheckCmdTokens(spec.cmd, treeDir)
-    var cmdEnv = r.extraEnv
+    var cmdEnv: seq[(string, string)] = @[]
+    for pair in r.extraEnv:
+      if not typed or not isDangerousOracleEnvKey(pair[0]): cmdEnv.add(pair)
     cmdEnv.add(("NF_CANDIDATE_TREE", absolutePath(treeDir)))
     cmdEnv.add(("NF_TREE_ID", $effTreeId))
     # Secrets are always dropped in runProcessCaptured. Do NOT enable
@@ -1255,6 +1297,7 @@ method runCheck*(r: LocalCheckRunner; spec: CheckSpec;
       cmdExpanded, treeDir,
       if spec.timeoutMs > 0: spec.timeoutMs else: r.defaultTimeoutMs,
       cmdEnv,
+      stripDangerEnv = typed, sanitizeTreeDir = (if typed: treeDir else: ""),
       closeNetwork = true
     )
     result.exitCode = cap.exitCode
@@ -1269,6 +1312,10 @@ method runCheck*(r: LocalCheckRunner; spec: CheckSpec;
       result.status = csExecuted
       failures = evaluateExpectation(
         ckCommand, spec.expect, treeDir, cap.exitCode, cap.stdoutText, cap.stderrText)
+    let afterTree = if typed: $treeIdForDir(treeDir) else: ""
+    if typed and afterTree != $effTreeId:
+      result.status = csFailed
+      failures.add("command_case changed candidate tree during verification")
     result.outcome = if result.status == csExecuted and failures.len == 0: coPass else: coFail
     result.diagnostic = classifyCheckDiagnostic(
       cap.spawnOk, cap.timedOut, cap.errorMsg, failures)
@@ -1285,6 +1332,7 @@ method runCheck*(r: LocalCheckRunner; spec: CheckSpec;
       "stderr": cap.stderrText,
       "expect_failures": failures
     }
+    if typed: obs["tree_id_after"] = %afterTree
     result.observation = r.artifacts.put($obs, "application/json", "check:" & $spec.checkId).id
 
   of ckStructural:

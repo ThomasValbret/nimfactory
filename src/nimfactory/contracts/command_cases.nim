@@ -1,0 +1,164 @@
+## M12-R2a: typed command-case token in existing string-valued criteria.
+## No execution, filesystem, provider or shell dependency in this contract.
+import std/[json, strutils]
+import ./[checks, ids, validate, canonical]
+
+const
+  CommandCasePrefix* = "command_case:"
+  CommandCaseSchema* = "nimfactory.command-case/0.1"
+
+type CommandCase* = object
+  ok*: bool
+  reason*: string
+  spec*: CheckSpec
+  payload*: JsonNode
+  requiredFiles*, requiredDirs*, moduleAlternatives*: seq[string]
+  behavioral*: bool
+
+proc isCommandCase*(token: string): bool =
+  token.strip().toLowerAscii.startsWith(CommandCasePrefix)
+
+proc safeRelativeCasePath(path: string): bool =
+  if path.len == 0 or path != path.strip() or path.startsWith("/") or
+     '\\' in path or ':' in path or '\0' in path: return false
+  for seg in path.split('/'):
+    if seg in ["", ".", "..", ".git", ".nimfactory", "inject", "nimcache",
+               "__pycache__", "build"]: return false
+  true
+
+proc safeModule(moduleName: string): bool =
+  for part in moduleName.split('.'):
+    if part.len == 0 or part[0] notin {'a'..'z','A'..'Z','_'}: return false
+    for ch in part:
+      if ch notin {'a'..'z','A'..'Z','0'..'9','_'}: return false
+  true
+
+proc literalArg(arg: string): bool =
+  if arg.len > 4096 or '\0' in arg or arg in ["$NF_CANDIDATE_TREE", "{candidate_tree}"]:
+    return false
+  # Refuse obvious host path arguments, including option=value spellings.
+  # This is argv admission, not an OS filesystem sandbox.
+  for part in arg.split('='):
+    if part.startsWith("/") or part.startsWith("\\") or
+       (part.len >= 2 and part[1] == ':') or
+       ".." in part.replace('\\', '/').split('/'): return false
+  true
+
+proc parseCommandCase*(token: string): CommandCase =
+  try:
+    if token != token.strip() or not token.startsWith(CommandCasePrefix) or token.len > 16384:
+      raise newException(ValueError, "invalid or oversized command_case token")
+    let node = parseJsonStrict(token[CommandCasePrefix.len .. ^1])
+    if node.kind != JObject: raise newException(ValueError, "command_case body must be an object")
+    const allowed = ["schema", "argv", "exit_code", "timeout_ms",
+      "stdout_exact", "stderr_exact", "stdout_json", "stdout_contains", "stderr_contains",
+      "fixture_paths"]
+    for k in node.keys:
+      if k notin allowed: raise newException(ValueError, "unknown command_case field: " & k)
+    for k in ["schema", "argv", "exit_code", "timeout_ms"]:
+      if not node.hasKey(k): raise newException(ValueError, "missing command_case field: " & k)
+    if node{"schema"}.getStr != CommandCaseSchema:
+      raise newException(ValueError, "unsupported command_case schema")
+    if node["argv"].kind != JArray or node["argv"].len notin 2..32:
+      raise newException(ValueError, "argv must contain 2..32 strings")
+    var argv: seq[string]
+    for item in node["argv"]:
+      if item.kind != JString or not literalArg(item.getStr):
+        raise newException(ValueError, "unsafe or invalid literal argv")
+      argv.add(item.getStr)
+    if node["exit_code"].kind != JInt or node["exit_code"].getInt notin 0..125:
+      raise newException(ValueError, "exit_code must be an integer 0..125")
+    if node["timeout_ms"].kind != JInt or node["timeout_ms"].getInt notin 1..60000:
+      raise newException(ValueError, "timeout_ms must be an integer 1..60000")
+    for key in ["stdout_exact", "stderr_exact"]:
+      if node.hasKey(key) and node[key].kind != JString:
+        raise newException(ValueError, key & " must be a string (empty allowed)")
+    if node.hasKey("stdout_json") and node.hasKey("stdout_exact"):
+      raise newException(ValueError, "stdout_json and stdout_exact are mutually exclusive")
+    for key in ["stdout_contains", "stderr_contains"]:
+      if node.hasKey(key):
+        if node[key].kind != JArray or node[key].len == 0 or node[key].len > 16:
+          raise newException(ValueError, key & " must be a non-empty bounded string array")
+        for item in node[key]:
+          if item.kind != JString or item.getStr.strip().len == 0:
+            raise newException(ValueError, key & " requires non-empty strings")
+    if argv[0] in ["python", "python3"]:
+      if argv[1] == "-m":
+        if argv.len < 3 or not safeModule(argv[2]):
+          raise newException(ValueError, "python -m requires a module name")
+        if argv[2] == "unittest":
+          if argv.len == 6 and argv[3] == "discover" and argv[4] == "-s" and safeRelativeCasePath(argv[5]):
+            result.requiredDirs.add(argv[5])
+          elif argv.len >= 4:
+            for i in 3..<argv.len:
+              if not safeRelativeCasePath(argv[i]) or not argv[i].endsWith(".py") or argv[i].startsWith("-"):
+                raise newException(ValueError, "unittest requires relative .py tests or discover -s directory")
+              result.requiredFiles.add(argv[i])
+          else:
+            raise newException(ValueError, "unittest requires explicit local tests")
+        else:
+          let modulePath = argv[2].replace('.', '/')
+          result.moduleAlternatives = @[modulePath & ".py", modulePath & "/__main__.py"]
+      elif safeRelativeCasePath(argv[1]) and argv[1].endsWith(".py") and not argv[1].startsWith("-"):
+        result.requiredFiles.add(argv[1])
+      else:
+        raise newException(ValueError, "python requires a relative .py entry or -m module; no inline code")
+    elif argv[0] == "node":
+      if not safeRelativeCasePath(argv[1]) or argv[1].startsWith("-") or
+         not (argv[1].endsWith(".js") or argv[1].endsWith(".mjs") or argv[1].endsWith(".cjs")):
+        raise newException(ValueError, "node requires a relative JavaScript entry; no inline code")
+      result.requiredFiles.add(argv[1])
+    else:
+      raise newException(ValueError, "unsupported command_case executable (python/python3/node only)")
+    if node.hasKey("fixture_paths"):
+      if node["fixture_paths"].kind != JArray or node["fixture_paths"].len > 16:
+        raise newException(ValueError, "fixture_paths must be a bounded array")
+      for item in node["fixture_paths"]:
+        if item.kind != JString or not safeRelativeCasePath(item.getStr) or item.getStr notin argv:
+          raise newException(ValueError, "fixture path must be a relative literal argv item")
+        if item.getStr notin result.requiredFiles: result.requiredFiles.add(item.getStr)
+    result.payload = node
+    result.spec = CheckSpec(schema: CheckSpecSchema, checkId: checkId(token),
+      kind: ckCommand, cmd: argv, mandatory: true, timeoutMs: node["timeout_ms"].getInt.int64,
+      expect: Expectation(hasExitCode: true, exitCode: node["exit_code"].getInt,
+        customRule: token))
+    # A bare successful exit is still a smoke check, not a behavioral proof.
+    result.behavioral = node.hasKey("stdout_json") or
+      node{"stdout_exact"}.getStr.len > 0 or node{"stderr_exact"}.getStr.len > 0 or
+      node.hasKey("stdout_contains") or node.hasKey("stderr_contains") or
+      (result.spec.expect.exitCode != 0 and
+       (node.hasKey("stdout_exact") or node.hasKey("stderr_exact")))
+    validateCheckSpec(result.spec)
+    result.ok = true
+  except CatchableError as e:
+    result.reason = e.msg
+
+proc commandCaseError*(token: string): string =
+  if not isCommandCase(token): return ""
+  let parsed = parseCommandCase(token)
+  if not parsed.ok: return "invalid command_case: " & parsed.reason
+
+proc commandCaseOutputFailures*(parsed: CommandCase; stdoutText, stderrText: string): seq[string] =
+  if not parsed.ok: return @["invalid command_case: " & parsed.reason]
+  let node = parsed.payload
+  if node.hasKey("stdout_exact") and stdoutText != node["stdout_exact"].getStr:
+    result.add("stdout_exact byte mismatch")
+  if node.hasKey("stderr_exact") and stderrText != node["stderr_exact"].getStr:
+    result.add("stderr_exact byte mismatch")
+  for key in ["stdout_contains", "stderr_contains"]:
+    let actual = if key == "stdout_contains": stdoutText else: stderrText
+    for item in node{key}.getElems:
+      if item.getStr notin actual: result.add(key & " missing expected substring")
+  if node.hasKey("stdout_json"):
+    try:
+      # One JSON value on one line; optional final LF/CRLF, no extra lines.
+      var line = stdoutText
+      if line.endsWith("\n"):
+        line.setLen(line.len - 1)
+        if line.endsWith("\r"): line.setLen(line.len - 1)
+      if '\r' in line or '\n' in line:
+        raise newException(ValueError, "stdout is not one JSON line")
+      if canonicalJson(parseJsonStrict(line)) != canonicalJson(node["stdout_json"]):
+        result.add("stdout_json semantic mismatch")
+    except CatchableError:
+      result.add("stdout_json requires one strict JSON line (duplicate keys forbidden)")

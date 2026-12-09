@@ -9,7 +9,7 @@
 ## at synthesizeObjectiveContract time, not here.
 
 import std/[json, os, sequtils, strutils, tables, times]
-import ../contracts/[ids, checks, planning, ports]
+import ../contracts/[ids, checks, planning, ports, command_cases]
 import ./[types, verify, recipe, tree_id, objective_guard, objective_requirements]
 
 type
@@ -410,6 +410,13 @@ proc buildDeliveryLedger*(doc: ProjectDoc; treeRef, treeHash: string;
   let nowMs = int64(epochTime() * 1000.0)
   for id in obligationIds:
     mIds.add(checkId(id))
+    if isCommandCase(id):
+      # Preserve original physical proof, including expected nonzero exit.
+      # Missing/mismatched receipts remain missing to evaluateDone.
+      for cr in verify.checkResults:
+        if $cr.checkId == id and cr.treeRef == tid:
+          results.add(cr)
+      continue
     let hit = controlOkForId(verify, id)
     let executed = hit.found and hit.status notin ["unexecuted", "not_run", "absent", ""]
     let pass = hit.found and hit.ok and executed

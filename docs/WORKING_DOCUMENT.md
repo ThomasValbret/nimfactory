@@ -464,3 +464,7 @@ Suite à deux faux done live L17-B1, séparer le brief hôte du contrat proposé
 ### M12-R1b — Identités d'exigences et amendements de contrôles (2026-12-09)
 
 Les identifiants de contrôle sont conservés ; l'empreinte du contenu des exigences est séparée de plan_version. Un opérateur peut remplacer explicitement les checks finaux d'un contrat explicite non scellé via revise, sous version/empreinte attendues et command_id ; le modèle ne peut ni autoriser la modification ni réintroduire un contrôle retiré. Voir docs/deliveries/M12_R1B_REQUIREMENTS.md. Les fichiers attendus, exclusions et brief restent intacts ; amendements de leur portée et couverture sémantique restent hors lot.
+
+### M12-R2a — Contrôles de commande typés (2026-12-09)
+
+Le token versionné command_case:JSON compile vers CheckSpec/CheckRunner existants, avec argv explicite, exit_code, timeout borné et assertions exactes ou JSON strict sur stdout/stderr. Invocation Python/Node restreinte aux chemins locaux admis, preuves physiques préservées à la clôture. Validation avant publication du plan ; fixtures existantes vérifiées, génération d'entrées indépendantes et toolchains compilées à traiter en R2b. Voir docs/deliveries/M12_R2A_COMMAND_CASES.md.

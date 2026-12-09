@@ -53,6 +53,7 @@ TESTS=(
   tests/project/test_m10_lotd_product_catalog.nim
   tests/studio/test_m10_lotd_studio.nim
   tests/service/test_agent_builder_safety.nim
+  tests/project/test_objective_pipeline.nim
 )
 
 # Explicit disjoint partition; default remains the complete local suite.
@@ -102,7 +103,7 @@ chmod +x scripts/m1_resume3_regression.sh
 ok=$((ok+1))
 
 fi
-expected=28
-case "$SHARD" in core) expected=13 ;; engine) expected=12 ;; studio) expected=3 ;; esac
+expected=29
+case "$SHARD" in core) expected=13 ;; engine) expected=13 ;; studio) expected=3 ;; esac
 [ "$ok" -eq "$expected" ] || { echo "Wave B coverage mismatch: $ok != $expected" >&2; exit 3; }
 echo "WAVE_B_M1_OK count=${ok} sdk=${SDK_SHA} pin_verified=yes shard=${SHARD}"
