@@ -3,11 +3,12 @@
 ## through NimAgent's ToolRegistry + ConfirmationCallback -> HostServices.confirm.
 ## Tool dispatch runs exclusively inside NimAgent's agent execution loop.
 
-import std/[json, sequtils, strutils, tables, times, monotimes, atomics, options]
+import std/[json, sequtils, strutils, tables, times, monotimes, atomics, options, os]
 import nimagent
 import ../../contracts/[ids, errors, context, ports, pricing]
 import ../../mission/provider
 import ./broker_adapter
+import ./private_trace
 import ./capability_binding
 import ./knowledge_binding
 import ./profile_bindings
@@ -28,6 +29,7 @@ type
     aborted: AbortFlag
     cancelToken: BrokerCancelToken
     seqCounter: int
+    traceAgentId: string
     brokerInvokes: int
     costTotal: int64
     costUncertain: bool
@@ -339,7 +341,8 @@ method generate*(
     toolsSchema: toolsSchema,
     options: reqOpts,
     budgetScope: scope,
-    attemptId: attemptId
+    attemptId: attemptId,
+    traceAgentId: p.traceAgentId
   )
   if p.spec.limits.maxTokens > 0 and
       (req.binding.maxTokens <= 0 or req.binding.maxTokens > p.spec.limits.maxTokens):
@@ -620,6 +623,16 @@ proc runWithSeedText(
       candidateTree: candidateTree, resumeKind: resumeKind,
       costKnown: true, costMicroUsd: "0", accountingKind: "reported",
       capabilityReceipt: sealCapabilityReceipt(resolved.receipt))
+  var privateFolder = ""
+  try:
+    privateFolder = attachPrivateAgentJournal(agent.journal, spec)
+    if privateFolder.len > 0: provider.traceAgentId = lastPathPart(privateFolder)
+  except CatchableError:
+    return AgentResult(ok: false, status: "trace_unavailable", stopReason: "trace_unavailable",
+      error: "private native journal destination unavailable before run",
+      candidateTree: candidateTree, resumeKind: resumeKind, executionMode: "tooled",
+      costKnown: true, costMicroUsd: "0", accountingKind: "reported",
+      capabilityReceipt: sealCapabilityReceipt(resolved.receipt))
   resolved.receipt["assembled"] = %true
   if host.effectGuard != nil or profile.profiled:
     agent.mandateRequired = true
@@ -691,6 +704,7 @@ proc runWithSeedText(
   result.capabilityReceipt = sealCapabilityReceipt(resolved.receipt)
   if agent.lastContextManifest.isSome:
     result.contextReceipt = sdkContext.manifestToJson(agent.lastContextManifest.get)
+  finishPrivateAgentJournal(privateFolder, result)
 
 method buildAgent*(b: NimagentAgentBuilder; spec: AgentSpec; host: HostServices): AgentHandle =
   let abortedFlag = AbortFlag(flag: false)
