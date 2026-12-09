@@ -1,7 +1,7 @@
 ## Context constructors for project plan / revise (French pilot requests).
 
 import std/[os, strutils, sequtils, json, options]
-import ../contracts/[ids, context, planning, canonical, errors, catalog_memory]
+import ../contracts/[ids, context, planning, canonical, errors, catalog_memory, command_cases]
 import ../context/[repomap, assembler, cache, explore]
 import ./[recipe, types, verify]
 import ./catalog_memory as catmem
@@ -71,6 +71,16 @@ Réponds UNIQUEMENT en JSON avec les clés:
 Les checks de objective_contract sont des tokens exécutables
 (file_exists:… / program_runs / stdout_exact:… / check_id recette), jamais
 de prose libre. final_criteria doit refléter objective_contract.checks.
+Pour une CLI Python/Node avec arguments, une chaîne de contrôle structurée
+command_case:{"schema":"nimfactory.command-case/0.1","argv":["python3","app.py","Alice"],"exit_code":0,"timeout_ms":5000,"stdout_exact":"Bonjour, Alice!\n"}
+décrit une invocation exacte, sans shell. Champs optionnels: stdout_exact,
+stderr_exact (vides autorisés), stdout_json (une ligne JSON sémantique),
+stdout_contains/stderr_contains (tableaux de chaînes), fixture_paths (fichiers
+relatifs existants passés dans argv). Python accepte aussi -m module local
+ou -m unittest fichier_test.py / discover -s tests. Déclare chaque scénario,
+y compris sans argument avec exit_code non nul. N'ajoute pas program_runs
+sans arguments ni stdout_exact legacy si ces scénarios sont déjà couverts.
+Pour une commande non supportée, utilise une recette hôte existante.
 Dépôt vide: planifie toutes les fonctionnalités demandées jusqu'au livrable
 complet. Un socle initial n'est qu'une étape, jamais l'objectif final sauf
 si le pilote demande explicitement un squelette. Ne réduis pas le brief.
@@ -114,7 +124,12 @@ Ne code pas. Réponds UNIQUEMENT en JSON avec les clés:
   mandate_sketch ({goal, constraints, exclusions, files_likely}),
   change_notes (string: ce qui change dans le traitement du blocage),
   invalidates (string[], optionnel: étapes done à ré-exécuter).
-Les checks restent des tokens exécutables (pas de prose). Préserve les groupes,
+Les checks restent des tokens exécutables (pas de prose). Pour les commandes
+Python/Node paramétrées, conserve les chaînes command_case:JSON du plan précédent
+ou propose les mêmes champs schema/argv/exit_code/timeout_ms et attentes
+stdout_exact/stderr_exact/stdout_json/stdout_contains/stderr_contains/fixture_paths
+que le planificateur. Ne remplace pas un cas concret par program_runs sans args.
+Préserve les groupes,
 périmètres et modes des tâches inchangées. Une troncature de ChangeSet justifie
 un découpage local, pas une décomposition arbitraire du projet entier.
 Pour un codeur outillé, privilégie la réparation de la fonctionnalité complète.
@@ -1183,7 +1198,7 @@ proc synthesizeObjectiveContract*(
   var structured: seq[string] = @[]
   for c in checks:
     let cl = c.toLowerAscii.strip()
-    if cl.startsWith("file_exists:") or cl.startsWith("file_created:") or
+    if isCommandCase(c) or cl.startsWith("file_exists:") or cl.startsWith("file_created:") or
        cl.startsWith("stdout_exact:") or cl.startsWith("stdout_contains:") or
        cl.startsWith("cli_case:") or cl.startsWith("non_empty_file:") or
        cl.startsWith("non_comment_code:") or cl.startsWith("code_defines:") or
@@ -1203,7 +1218,7 @@ proc synthesizeObjectiveContract*(
         structured.add("stdout_contains:hello")
   checks = structured
   let exact = extractQuotedExactStdout(objective)
-  if exact.len > 0:
+  if exact.len > 0 and not checks.anyIt(isCommandCase(it)):
     addCheck("program_runs")
     addCheck("stdout_exact:" & exact)
   for p in expected:

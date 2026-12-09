@@ -2,7 +2,7 @@
 ## and CheckRunnerPort / LocalCheckRunner (language-agnostic, zero domain hardcoding).
 
 import std/[os, osproc, streams, strutils, json, sequtils, strtabs, times, tables, options]
-import ../contracts/[ids, checks, ports]
+import ../contracts/[ids, checks, ports, command_cases]
 import ../artifacts/[sha256, store]
 import ../adapters/checks/check_runner
 import ./tree_id
@@ -450,6 +450,59 @@ proc commandForGenericEntry(entry: string): tuple[ok: bool; cmd: seq[string]; er
   else:
     (false, @[], "unsupported entry language for generic run without recipe: " & entry)
 
+proc executeTypedCase(token, worktree: string; tid: TreeId;
+                      runner: CheckRunnerPort; artifacts: ArtifactStore):
+                      tuple[proof: CheckResult; control: JsonNode] =
+  let parsed = parseCommandCase(token)
+  var raw = newJObject()
+  if not parsed.ok:
+    result.proof = CheckResult(schema: CheckResultSchema, checkId: checkId(token),
+      kind: ckCommand, status: csNotExecuted, outcome: coFail, treeRef: tid,
+      observation: makeLocalObservationRef(%*{"error": parsed.reason}, artifacts),
+      exitCode: -1, ranAt: nowVerifyMs(), diagnostic: parsed.reason)
+  else:
+    var rr = runner
+    var st = artifacts
+    if rr.isNil:
+      if st.isNil: st = newDirectoryArtifactStore(getTempDir() / "nf_verify_check_artifacts")
+      rr = newCheckRunner(st)
+    result.proof = rr.runCheck(parsed.spec, worktree, tid)
+    try:
+      raw = parseJson(readRunnerObservation(rr, result.proof.observation, st))
+    except CatchableError:
+      raw = newJObject()
+    # Do not let a projection-only pass stand in for the actual runner receipt.
+    if result.proof.status == csExecuted and result.proof.outcome == coPass:
+      if result.proof.checkId != parsed.spec.checkId or result.proof.treeRef != tid or
+         raw{"tree_id"}.getStr != $tid or raw{"cmd"} != %parsed.spec.cmd or
+         not raw{"spawn_ok"}.getBool or raw{"timed_out"}.getBool or
+         not raw.hasKey("stdout") or not raw.hasKey("stderr") or
+         raw{"exit_code"}.getInt(-1) != parsed.spec.expect.exitCode or
+         raw{"tree_id_after"}.getStr != $tid:
+        result.proof.status = csFailed
+        result.proof.outcome = coFail
+        result.proof.diagnostic = "command_case raw observation does not match admitted execution"
+  let passed = result.proof.status == csExecuted and result.proof.outcome == coPass
+  let status = if passed: "passed"
+               elif result.proof.status == csNotExecuted: "unexecuted"
+               else: "failed"
+  result.control = controlNode(token, passed, status,
+    (if passed: "command_case executed with expected result" else: result.proof.diagnostic),
+    collectTreeFingerprints(worktree), %*{"kind": "command_case", "examined_tree": worktree})
+  result.control["examined_tree"] = %worktree
+  result.control["exit"] = %result.proof.exitCode
+  result.control["observation_ref"] = %($result.proof.observation)
+  if parsed.ok:
+    result.control["arguments"] = %parsed.spec.cmd
+    result.control["expected_exit"] = %parsed.spec.expect.exitCode
+    for key in ["stdout_exact", "stderr_exact", "stdout_json", "stdout_contains", "stderr_contains"]:
+      if parsed.payload.hasKey(key): result.control["expected_" & key] = parsed.payload[key]
+  for key in ["stdout", "stderr"]:
+    if raw.hasKey(key):
+      let observed = raw[key].getStr
+      result.control["observed_" & key] = %(if observed.len <= 4096: observed else: observed[0..<4096])
+      if observed.len > 4096: result.control["observed_" & key & "_truncated"] = %true
+
 proc verifyGenericProgram*(
     worktree, repoRoot: string; criteria: seq[string];
     expectedPath = ""; runner: CheckRunnerPort = nil;
@@ -507,6 +560,7 @@ proc verifyGenericProgram*(
         boundTarget = ft.path
   if boundTarget.len == 0:
     for c in criteria:
+      if isCommandCase(c): continue
       let guess = extractLikelyFilename(c)
       if guess.len > 0:
         boundTarget = guess
@@ -607,7 +661,8 @@ proc verifyGenericProgram*(
     # or package already present) — catches thin wrappers over missing modules.
     var importDiag = ""
     if ok and observed.len > 0 and '/' notin observed and
-       splitFile(observed).ext.toLowerAscii == ".py":
+       splitFile(observed).ext.toLowerAscii == ".py" and
+       not criteria.anyIt(isCommandCase(it)):
       let py = findExe("python3")
       if py.len > 0:
         let probe = runCmd(worktree, py, @[observed])
@@ -962,6 +1017,12 @@ proc verifyGenericProgram*(
     node["examined_tree"] = %worktree
     controls.add(node)
 
+  for token in criteria:
+    if isCommandCase(token):
+      let execution = executeTypedCase(token, worktree, tid, effRunner, effStore)
+      result.checkResults.add(execution.proof)
+      controls.add(execution.control)
+
   for c in criteria:
     var found = false
     let ft = fileTargetFromCriterion(c)
@@ -1197,6 +1258,7 @@ proc verifyStepCriteria*(
       orderedSpecs.add(s)
 
   for c in criteria:
+    if isCommandCase(c): continue
     if c in byId:
       enqueueSpec(byId[c])
     elif c == "cli_cases":
@@ -1210,7 +1272,7 @@ proc verifyStepCriteria*(
 
   if finalStep or criteria.len == 0:
     for chk in recipe.checks:
-      if chk.mandatory:
+      if chk.mandatory and not isCommandCase($chk.checkId):
         enqueueSpec(chk)
 
   # 2. Implicit build check when requested or needed before running program_runs / cli / stdout checks.
@@ -1463,6 +1525,15 @@ proc verifyStepCriteria*(
             for gc in gen.details["controls"]:
               controls.add(gc)
 
+  # Typed cases are not implicit recipe runs. Each has its own argv and
+  # observation, and must not be executed if an earlier build failed.
+  if not buildFailed:
+    for token in criteria:
+      if isCommandCase(token):
+        let execution = executeTypedCase(token, worktree, tid, runRunner, effStore)
+        result.checkResults.add(execution.proof)
+        controls.add(execution.control)
+
   # Ensure EVERY requested criterion was executed/covered (never fail open).
   for c in criteria:
     let cTrim = c.strip()
@@ -1592,6 +1663,9 @@ proc proofCoversCriteria*(verifyNode: JsonNode; criteria: seq[string]): bool =
     false
 
   for c in criteria:
+    if isCommandCase(c):
+      if not checkResultPassed(c): return false
+      continue
     let ft = fileTargetFromCriterion(c)
     if ft.kind != "none" and ft.path.len > 0:
       # Historical generic receipts could label a proof with the last

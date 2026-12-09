@@ -2,9 +2,9 @@
 
 import std/[os, json, strutils, times, sequtils]
 import nimfactory/application/compose
-import nimfactory/contracts/planning
+import nimfactory/contracts/[planning, command_cases, checks, ids]
 import nimfactory/mission/apply
-import nimfactory/project/[pipeline, types, store, plan_context, verify, objective_requirements]
+import nimfactory/project/[pipeline, types, store, plan_context, verify, objective_requirements, tree_id, recipe]
 import ../helpers/mock_openai_server
 
 let root = getCurrentDir()
@@ -336,5 +336,180 @@ block requirementIdentityAndOperatorAmendment:
     doAssert later.doc.currentPlanVersion == 2 and later.doc.objectiveAmendments.len == 1
     doAssert srv.requestCount() == 3
     echo "NF_OBJECTIVE_AMENDMENT_OK"
+
+proc commandToken(argv: seq[string]; exitCode: int; fields: JsonNode): string =
+  var n = %*{"schema": CommandCaseSchema, "argv": argv, "exit_code": exitCode,
+    "timeout_ms": 5000}
+  for k, value in fields: n[k] = value
+  CommandCasePrefix & $n
+
+block typedCasesL01AndL03:
+  let dir = tmpPath("r2_cases")
+  createDir(dir)
+  defer: removeDir(dir)
+  let greeting = "import sys\nif len(sys.argv) != 2:\n    print('usage', file=sys.stderr)\n    sys.exit(2)\nprint('Bonjour, ' + sys.argv[1] + '!')\n"
+  writeFile(dir / "salute.py", greeting)
+  let alice = commandToken(@["python3", "salute.py", "Alice"], 0,
+    %*{"stdout_exact": "Bonjour, Alice!\n", "stderr_exact": ""})
+  let unicodeCase = commandToken(@["python3", "salute.py", "Élodie Dupont"], 0,
+    %*{"stdout_exact": "Bonjour, Élodie Dupont!\n"})
+  let missingArg = commandToken(@["python3", "salute.py"], 2,
+    %*{"stdout_exact": "", "stderr_exact": "usage\n"})
+  let criteria = @["file_exists:salute.py", alice, unicodeCase, missingArg]
+  var doc = ProjectDoc(kind: "project_mission", projectId: "r2-l01",
+    objective: "Créer salute.py en Python, avec argument et code d'erreur",
+    cwd: dir, currentPlanVersion: 1, acceptedTreeRef: dir,
+    acceptedTreeHash: treeFingerprint(dir), objectiveContract: ObjectiveContract(
+      schema: ObjectiveContractSchema, goal: "Créer salute.py avec argument",
+      checks: criteria, expectedFiles: @["salute.py"], toolchain: "python"))
+  doc.planVersions = @[PlanVersion(version: 1, raw: %*{
+    "objective_contract": objectiveContractToJson(doc.objectiveContract)})]
+  let good = runFinalChecksOnFrozen(doc, dir)
+  doAssert good.ok and not sealBlockedByObligations(good), good.reason
+  doAssert good.verify.checkResults.len == 4
+  let observed = good.verify.checkResults.filterIt($it.checkId == missingArg)
+  doAssert observed.len == 1 and observed[0].exitCode == 2 and observed[0].outcome == coPass
+  let sealed = good.ledger.results.filterIt($it.checkId == missingArg)
+  doAssert sealed.len == 1 and sealed[0].exitCode == 2 and
+    sealed[0].observation == observed[0].observation
+  var errorControl = newJObject()
+  for control in good.verify.details["controls"]:
+    if control{"name"}.getStr == missingArg: errorControl = control
+  doAssert errorControl.hasKey("observed_stdout") and errorControl["observed_stdout"].getStr == ""
+  doAssert errorControl{"observed_stderr"}.getStr == "usage\n"
+  doAssert errorControl{"arguments"}.getElems.len == 2
+  doAssert proofCoversCriteria(verifyToJson(good.verify), criteria)
+  let spoof = %*{"ok": true, "controls": [{"name": alice, "status": "passed", "ok": true}]}
+  doAssert not proofCoversCriteria(spoof, @[alice])
+  # A stub with exit 0 cannot satisfy the argument cases or the expected failure.
+  writeFile(dir / "salute.py", "pass\n")
+  doc.acceptedTreeHash = treeFingerprint(dir)
+  doAssert sealBlockedByObligations(runFinalChecksOnFrozen(doc, dir))
+  writeFile(dir / "salute.py", greeting)
+  let wrongLf = commandToken(@["python3", "salute.py", "Alice"], 0,
+    %*{"stdout_exact": "Bonjour, Alice!"})
+  doAssert not verifyGenericProgram(dir, dir, @[wrongLf]).ok
+
+  writeFile(dir / "price.py", "def total(prices, discount):\n    if not 0 <= discount <= 100 or any(p < 0 for p in prices):\n        raise ValueError()\n    return sum(prices) * (100 - discount) // 100\n")
+  writeFile(dir / "test_price.py", "import unittest\nfrom price import total\nclass Tests(unittest.TestCase):\n    def test_rounding(self): self.assertEqual(total([101,100],25),150)\n    def test_bad_discount(self): self.assertRaises(ValueError,total,[1],101)\n    def test_bad_price(self): self.assertRaises(ValueError,total,[-1],0)\n")
+  let unit = commandToken(@["python3", "-m", "unittest", "test_price.py"], 0,
+    %*{"stdout_exact": "", "stderr_contains": ["Ran 3 tests", "OK"]})
+  let u = verifyGenericProgram(dir, dir, @[unit])
+  doAssert u.ok, u.message
+  writeFile(dir / "price.py", "def total(prices, discount): return 0\n")
+  doAssert not verifyGenericProgram(dir, dir, @[unit]).ok
+  echo "NF_R2_L01_L03_CASES_OK"
+
+block typedModuleJsonAndFixture:
+  let dir = tmpPath("r2_module")
+  createDir(dir / "tally")
+  defer: removeDir(dir)
+  writeFile(dir / "tally" / "__main__.py", "import json,sys\nwith open(sys.argv[1]) as f: n=int(f.read())\nprint(json.dumps({'total':n,'rows':1}))\n")
+  writeFile(dir / "sample.txt", "42\n")
+  let tok = commandToken(@["python3", "-m", "tally", "sample.txt"], 0,
+    %*{"fixture_paths": ["sample.txt"], "stdout_json": {"rows": 1, "total": 42}})
+  let good = verifyGenericProgram(dir, dir, @[tok])
+  doAssert good.ok, good.message
+  # The same case must take the same CheckRunner route when a recipe exists.
+  let loaded = LoadedRecipe(found: true, recipe: projectRecipeFromJson(%*{
+    "schema": RecipeSchema, "recipe_id": "typed_fixture",
+    "detect": {"files": ["tally/__main__.py"], "language": "python"},
+    "scaffold": newJNull(), "build": [], "run": [], "checks": [], "env": newJObject()}))
+  let recipeGood = verifyStepCriteria(loaded, dir, dir, @[tok], finalStep = true)
+  doAssert recipeGood.ok, recipeGood.message
+  writeFile(dir / "tally" / "__main__.py", "print('{\"rows\":1,\"total\":42,\"total\":42}')\n")
+  doAssert not verifyGenericProgram(dir, dir, @[tok]).ok
+  writeFile(dir / "tally" / "__main__.py", "print('{\"rows\":1,\"total\":42}\\n\\n')\n")
+  doAssert not verifyGenericProgram(dir, dir, @[tok]).ok
+  removeFile(dir / "sample.txt")
+  let absent = verifyGenericProgram(dir, dir, @[tok])
+  doAssert not absent.ok and absent.checkResults[0].status == csNotExecuted
+  echo "NF_R2_JSON_FIXTURE_OK"
+
+block typedCaseBoundaryAndAdmission:
+  let dir = tmpPath("r2_boundaries")
+  createDir(dir / "candidate")
+  defer: removeDir(dir)
+  let root = dir / "candidate"
+  let invalid = @[
+    commandToken(@["sh", "-c", "echo x"], 0, %*{"stdout_exact": "x\n"}),
+    commandToken(@["python3", "-c", "print(42)"], 0, %*{"stdout_exact": "42\n"}),
+    commandToken(@["python3", "../outside.py"], 0, %*{"stdout_exact": ""}),
+    commandToken(@["python3", "x.py"], 0, %*{"unexpected": true}),
+    CommandCasePrefix & """{"schema":"nimfactory.command-case/0.1","argv":["python3","x.py"],"exit_code":0,"exit_code":2,"timeout_ms":5000}"""]
+  for token in invalid:
+    doAssert not parseCommandCase(token).ok
+    var node = parseJson(readFile(mockDir / "objective_contract_plan.json"))
+    node["objective_contract"]["checks"] = %* [token]
+    doAssert not validatePlanNode(node).ok
+  writeFile(dir / "outside.py", "open('escaped.txt','w').write('bad')\n")
+  when defined(posix):
+    createSymlink(dir / "outside.py", root / "link.py")
+    let linkCase = commandToken(@["python3", "link.py"], 0, %*{"stdout_exact": ""})
+    let refused = verifyGenericProgram(root, root, @[linkCase])
+    doAssert not refused.ok and refused.checkResults[0].status == csNotExecuted
+    doAssert not fileExists(root / "escaped.txt")
+  writeFile(root / "mutate.py", "open('changed.txt','w').write('changed')\nprint('ok')\n")
+  let mutate = commandToken(@["python3", "mutate.py"], 0, %*{"stdout_exact": "ok\n"})
+  let mutated = verifyGenericProgram(root, root, @[mutate])
+  doAssert not mutated.ok and mutated.checkResults[0].status == csFailed
+  writeFile(root / "slow.py", "import time\ntime.sleep(2)\n")
+  let slow = CommandCasePrefix & $(%*{"schema": CommandCaseSchema,
+    "argv": ["python3", "slow.py"], "exit_code": 0, "timeout_ms": 50,
+    "stdout_exact": ""})
+  let timed = verifyGenericProgram(root, root, @[slow])
+  doAssert not timed.ok and timed.checkResults[0].status == csFailed
+  echo "NF_R2_CASE_BOUNDARIES_OK"
+
+block typedCaseThroughPlanPublication:
+  let dir = tmpPath("r2_publish")
+  createDir(dir / "cwd")
+  createDir(dir / "art")
+  defer: removeDir(dir)
+  let token = commandToken(@["python3", "salute.py", "Alice"], 0,
+    %*{"stdout_exact": "Bonjour, Alice!\n"})
+  let noArg = commandToken(@["python3", "salute.py"], 2, %*{"stdout_exact": ""})
+  let checks = @["file_exists:salute.py", token, noArg]
+  let valid = %*{"summary": "Salutation CLI", "hypothesis": "", "optional_question": "",
+    "final_criteria": checks, "objective_contract": {
+      "schema": ObjectiveContractSchema, "goal": "Créer salute.py",
+      "checks": checks, "expected_files": ["salute.py"], "excluded_paths": [],
+      "toolchain": "python"},
+    "steps": [{"id": "create_salute", "title": "Créer salute.py", "depends_on": [],
+      "target_files": ["salute.py"], "postconditions": checks,
+      "assigned_role": "implementer", "execution_mode": "json_patch"}],
+    "mandate_sketch": {"goal": "Créer salute.py", "constraints": [],
+      "exclusions": [], "files_likely": ["salute.py"]}}
+  let invalid = valid.copy()
+  invalid["steps"][0]["postconditions"] = %*["command_case:{\"bad\":true}"]
+  let patch = %*{"target_file": "salute.py", "decision": "create_salute",
+    "patched_content": "import sys\nif len(sys.argv) != 2:\n    sys.exit(2)\nprint('Bonjour, ' + sys.argv[1] + '!')\n"}
+  let srv = startMockOpenAiServer()
+  defer: srv.stop()
+  for raw in [$invalid, $valid, $patch]: srv.enqueue(ruleMatch(@[], raw))
+  withMockOpenAiEnv(srv):
+    var req = defaultProjectRequest()
+    req.storePath = dir / "state.sqlite"
+    req.cwd = dir / "cwd"
+    req.artifactDir = dir / "art"
+    req.worktree = dir / "worktrees"
+    req.projectId = "r2-publish"
+    req.route = "api"
+    req.coderMode = "json_patch"
+    req.objective = "Créer salute.py en Python, salutation avec argument et erreur sans argument"
+    let rejected = projectAsk(req)
+    doAssert not rejected.ok and rejected.verdict == "plan_failed", rejected.message
+    doAssert not fileExists(dir / "art" / "plan_v1.json")
+    let accepted = projectAsk(req)
+    doAssert accepted.ok, accepted.message
+    doAssert accepted.doc.objectiveContract.checks == checks
+    doAssert token in accepted.doc.steps[0].criteria and noArg in accepted.doc.steps[0].criteria
+    doAssert "program_runs" notin accepted.doc.steps[0].criteria
+    let run = projectRun(req)
+    doAssert run.ok and run.verdict == "done", run.verdict & ": " & run.message
+    doAssert fileExists(run.doc.acceptedTreeRef / "salute.py")
+    doAssert not fileExists(dir / "cwd" / "salute.py")
+    doAssert srv.requestCount() == 3
+  echo "NF_R2_PLAN_TO_DONE_OK"
 
 echo "test_objective_pipeline: ok"

@@ -8,6 +8,7 @@ import ./ids
 import ./errors
 import ./validate
 import ./checks
+import ./command_cases
 
 const
   TaskIntentSchema* = "nimfactory.task-intent/0.2"
@@ -904,6 +905,10 @@ proc validateObjectiveContract*(c: ObjectiveContract; path = "objective_contract
     if cs.len == 0 or cs != chk:
       raise newFactoryError(fecValidationFailed,
         path & ".checks[" & $idx & "] must be a trimmed non-empty token",
+        phase = "planning")
+    let caseError = commandCaseError(chk)
+    if caseError.len > 0:
+      raise newFactoryError(fecValidationFailed, path & ".checks[" & $idx & "]: " & caseError,
         phase = "planning")
   for idx, pth in c.expectedFiles:
     let ps = pth.strip()
