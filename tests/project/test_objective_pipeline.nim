@@ -590,4 +590,117 @@ block compiledNimAndGoCases:
     doAssert not parseCommandCase(tok).ok
   echo "NF_R2B_COMPILED_CASES_OK"
 
+block independentFixtureAndStdinCases:
+  let dir = tmpPath("r2b2_inputs")
+  createDir(dir / "candidate")
+  defer: removeDir(dir)
+  let root = dir / "candidate"
+  let source = "import sys,json\nwith open(sys.argv[1],encoding='utf-8') as f: n=int(f.read())\ns=sys.stdin.read()\nprint(json.dumps({'total':n,'input':s}))\n"
+  writeFile(root / "app.py", source)
+  writeFile(root / "sample.txt", "999\n")
+  let token = commandToken(@["python3","app.py","@fixture:sample.txt"], 0,
+    %*{"fixture_inputs":{"sample.txt":"42\n"}, "stdin_text":"Élodie\n",
+       "stdout_json":{"total":42,"input":"Élodie\n"}})
+  let before = treeFingerprint(root)
+  let good = verifyGenericProgram(root, root, @[token])
+  doAssert good.ok, good.message
+  doAssert treeFingerprint(root) == before and readFile(root / "sample.txt") == "999\n"
+  let control = good.details["controls"][0]
+  let inputs = control["inputs"]
+  doAssert inputs["fixture_files"].len == 1
+  doAssert inputs["fixture_files"][0]{"name"}.getStr == "sample.txt"
+  doAssert inputs["fixture_files"][0]{"sha256"}.getStr.len == 64
+  doAssert inputs["stdin"]{"sha256"}.getStr.len == 64
+  doAssert control{"inputs_intact"}.getBool
+  doAssert control["execution_cmd"][2].getStr == inputs["fixture_files"][0]{"path"}.getStr
+  doAssert not fileExists(inputs["fixture_files"][0]{"path"}.getStr)
+  # A constant answer tuned to a candidate-owned decoy must fail.
+  writeFile(root / "app.py", "print('{\"total\":999,\"input\":\"Élodie\\\\n\"}')\n")
+  doAssert not verifyGenericProgram(root, root, @[token]).ok
+  writeFile(root / "app.py", "import sys\nprint(len(sys.stdin.read()))\n")
+  let payload = repeat("x",8192)
+  let big = commandToken(@["python3","app.py"],0,
+    %*{"stdin_text":payload,"stdout_exact":"8192\n"})
+  doAssert verifyGenericProgram(root, root, @[big]).ok
+  let empty = commandToken(@["python3","app.py"],0,
+    %*{"stdin_text":"","stdout_exact":"0\n"})
+  let emptyResult = verifyGenericProgram(root, root, @[empty])
+  doAssert emptyResult.ok and emptyResult.details["controls"][0]["inputs"]["stdin"]{"bytes"}.getInt(-1) == 0
+  # The child can ignore stdin; no parent pipe writer may hang.
+  writeFile(root / "app.py", "print('ok')\n")
+  let ignored = commandToken(@["python3","app.py"],0,
+    %*{"stdin_text":payload,"stdout_exact":"ok\n"})
+  doAssert verifyGenericProgram(root, root, @[ignored]).ok
+  writeFile(root / "app.py", "import sys,os\nos.chmod(sys.argv[1],0o600)\nopen(sys.argv[1],'w').write('tampered')\nprint('ok')\n")
+  let mutate = commandToken(@["python3","app.py","@fixture:sample.txt"],0,
+    %*{"fixture_inputs":{"sample.txt":"42\n"},"stdout_exact":"ok\n"})
+  let bad = verifyGenericProgram(root, root, @[mutate])
+  doAssert not bad.ok and bad.checkResults[0].status == csFailed
+  doAssert not bad.details["controls"][0]{"inputs_intact"}.getBool
+  let invalid = @[
+    commandToken(@["python3","app.py","@fixture:missing"],0,%*{"stdout_exact":""}),
+    commandToken(@["python3","app.py"],0,%*{"fixture_inputs":{"unused.txt":"x"}}),
+    commandToken(@["python3","app.py","@fixture:../outside"],0,%*{"fixture_inputs":{"../outside":"x"}}),
+    commandToken(@["python3","@fixture:app.py"],0,%*{"fixture_inputs":{"app.py":"pass"}}),
+    commandToken(@["python3","app.py"],0,%*{"stdin_text":123}),
+    commandToken(@["python3","app.py"],0,%*{"stdin_text":repeat("x",8193)})]
+  for tok in invalid:
+    doAssert not parseCommandCase(tok).ok
+    var node = parseJson(readFile(mockDir / "objective_contract_plan.json"))
+    node["objective_contract"]["checks"] = %*[tok]
+    doAssert not validatePlanNode(node).ok
+  echo "NF_R2B2_INDEPENDENT_INPUTS_OK"
+
+block compiledIndependentInputs:
+  let dir = tmpPath("r2b2_compiled_inputs")
+  createDir(dir)
+  defer: removeDir(dir)
+  writeFile(dir / "app.nim", "import std/[os, strutils]\necho readFile(paramStr(1)).strip() & \":\" & stdin.readAll().strip()\n")
+  let tok = commandToken(@["nim","app.nim","@fixture:value.txt"],0,
+    %*{"fixture_inputs":{"value.txt":"42\n"},"stdin_text":"test\n",
+      "stdout_exact":"42:test\n","compile_timeout_ms":60000})
+  let before = treeFingerprint(dir)
+  let observed = verifyGenericProgram(dir, dir, @[tok])
+  doAssert observed.ok, observed.message
+  doAssert treeFingerprint(dir) == before
+  let ctrl = observed.details["controls"][0]
+  doAssert ctrl{"compile","exit_code"}.getInt(-1) == 0
+  doAssert ctrl["execution_cmd"][1].getStr == ctrl["inputs"]["fixture_files"][0]{"path"}.getStr
+  doAssert ctrl{"inputs_intact"}.getBool
+  echo "NF_R2B2_COMPILED_INPUTS_OK"
+
+block hostOraclePhysicalProof:
+  let dir = tmpPath("r2b2_oracle")
+  createDir(dir / "candidate")
+  createDir(dir / "host")
+  defer: removeDir(dir)
+  let candidate = dir / "candidate"
+  let host = dir / "host"
+  let oracle = host / "check.py"
+  # This is host-authored and outside the candidate, not a model command.
+  writeFile(oracle, "import os,subprocess,sys\np=subprocess.run([sys.executable,'app.py'],cwd=os.environ['NF_CANDIDATE_TREE'],input='7\\n',text=True,capture_output=True,timeout=3)\nif p.returncode!=0 or p.stdout!='49\\n': sys.exit(1)\nprint('PASS')\n")
+  writeFile(candidate / "app.py", "print(int(input())**2)\n")
+  let spec = CheckSpec(schema: CheckSpecSchema,checkId:checkId("host-square"),
+    kind:ckOracle,oracleRef:artifactRef(oracle),mandatory:true,timeoutMs:5000,
+    expect: Expectation(hasExitCode: true, exitCode: 0, stdoutContains: @["PASS"]))
+  writeFile(host / "recipe.json", $(%*{"schema":RecipeSchema,"recipe_id":"host-square",
+    "detect":{"files":["app.py"],"language":"python"},"scaffold":newJNull(),
+    "build":[],"run":[],"checks":[checkSpecToJson(spec)],"env":newJObject()}))
+  let contract = ObjectiveContract(schema:ObjectiveContractSchema,goal:"square",
+    checks: @["host-square"], expectedFiles: @["app.py"], toolchain: "python")
+  var doc = ProjectDoc(kind:"project_mission",projectId:"host-square",
+    objective:"Créer app.py en Python qui élève au carré",cwd:host,currentPlanVersion:1,
+    acceptedTreeRef:candidate,acceptedTreeHash:treeFingerprint(candidate),objectiveContract:contract,
+    planVersions: @[PlanVersion(version: 1, raw: %*{"objective_contract":objectiveContractToJson(contract)})])
+  let good = runFinalChecksOnFrozen(doc,candidate)
+  doAssert good.ok, good.reason
+  let actual = good.verify.checkResults.filterIt($it.checkId == "host-square")
+  let ledger = good.ledger.results.filterIt($it.checkId == "host-square")
+  doAssert actual.len == 1 and ledger.len == 1
+  doAssert ledger[0].kind == ckOracle and ledger[0].observation == actual[0].observation
+  writeFile(candidate / "app.py","print(0)\n")
+  doc.acceptedTreeHash = treeFingerprint(candidate)
+  doAssert sealBlockedByObligations(runFinalChecksOnFrozen(doc,candidate))
+  echo "NF_R2B2_HOST_ORACLE_OK"
+
 echo "test_objective_pipeline: ok"

@@ -76,7 +76,13 @@ command_case:{"schema":"nimfactory.command-case/0.1","argv":["python3","app.py",
 décrit une invocation exacte, sans shell. Champs optionnels: stdout_exact,
 stderr_exact (vides autorisés), stdout_json (une ligne JSON sémantique),
 stdout_contains/stderr_contains (tableaux de chaînes), fixture_paths (fichiers
-relatifs existants passés dans argv). Python accepte aussi -m module local
+relatifs existants passés dans argv). Pour une entrée indépendante du codeur,
+fixture_inputs:{"sample.csv":"a,1\n"} fige le contenu dans le contrat ;
+argv doit contenir "@fixture:sample.csv" comme argument du programme.
+Le moteur matérialise ce fichier hors du candidat. stdin_text:"7\n" fournit
+l'entrée standard exacte (8192 octets maximum). Pas de script de fixture
+à écrire par le codeur. Les oracles externes sont des checks de recette
+hôte existants, jamais des chemins arbitraires inventés. Python accepte aussi -m module local
 ou -m unittest fichier_test.py / discover -s tests. Déclare chaque scénario,
 y compris sans argument avec exit_code non nul. N'ajoute pas program_runs
 sans arguments ni stdout_exact legacy si ces scénarios sont déjà couverts.
@@ -134,7 +140,7 @@ Les checks restent des tokens exécutables (pas de prose). Pour les commandes
 Python/Node/Nim/Go paramétrées, conserve les chaînes command_case:JSON du plan précédent
 ou propose les mêmes champs schema/argv/exit_code/timeout_ms et attentes
 stdout_exact/stderr_exact/stdout_json/stdout_contains/stderr_contains/fixture_paths
-et compile_timeout_ms pour Nim/Go que le planificateur. Ne remplace pas un cas concret par program_runs sans args.
+ainsi que fixture_inputs/stdin_text et compile_timeout_ms pour Nim/Go que le planificateur. Ne remplace pas un cas concret par program_runs sans args.
 Préserve les groupes,
 périmètres et modes des tâches inchangées. Une troncature de ChangeSet justifie
 un découpage local, pas une décomposition arbitraire du projet entier.

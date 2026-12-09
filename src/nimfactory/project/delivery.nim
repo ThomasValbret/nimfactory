@@ -408,13 +408,21 @@ proc buildDeliveryLedger*(doc: ProjectDoc; treeRef, treeHash: string;
   var mIds: seq[CheckId] = @[]
   var results: seq[CheckResult] = @[]
   let nowMs = int64(epochTime() * 1000.0)
+  let hostRecipe = tryLoadProjectRecipe(doc.cwd)
+  var oracleIds: seq[string]
+  if hostRecipe.found:
+    for spec in hostRecipe.recipe.checks:
+      if spec.kind == ckOracle: oracleIds.add($spec.checkId)
+  for cr in verify.checkResults:
+    if cr.kind == ckOracle and $cr.checkId notin oracleIds: oracleIds.add($cr.checkId)
   for id in obligationIds:
     mIds.add(checkId(id))
-    if isCommandCase(id):
+    if isCommandCase(id) or id in oracleIds:
       # Preserve original physical proof, including expected nonzero exit.
       # Missing/mismatched receipts remain missing to evaluateDone.
       for cr in verify.checkResults:
-        if $cr.checkId == id and cr.treeRef == tid:
+        if $cr.checkId == id and cr.treeRef == tid and
+           (id notin oracleIds or cr.kind == ckOracle):
           results.add(cr)
       continue
     let hit = controlOkForId(verify, id)

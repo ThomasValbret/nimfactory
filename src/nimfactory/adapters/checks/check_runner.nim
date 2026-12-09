@@ -659,7 +659,14 @@ proc runProcessCaptured*(cmd: seq[string]; workingDir: string;
                          extraEnv: openArray[(string, string)] = @[];
                          stripDangerEnv = false;
                          sanitizeTreeDir = "";
-                         closeNetwork = false): ProcessCaptureResult =
+                         closeNetwork = false;
+                         stdinPath = ""): ProcessCaptureResult =
+  if stdinPath.len > 0:
+    when not defined(posix):
+      return ProcessCaptureResult(spawnOk: false, exitCode: -1,
+        errorMsg: "file-backed stdin requires POSIX")
+    if workingDir.len == 0 or not stdinPath.isAbsolute or not fileExists(stdinPath):
+      return ProcessCaptureResult(spawnOk: false, exitCode: -1, errorMsg: "invalid stdin file")
   if cmd.len == 0 or cmd[0].strip().len == 0:
     return ProcessCaptureResult(spawnOk: false, exitCode: -1, errorMsg: "empty command")
   var env = newStringTable(modeCaseSensitive)
@@ -722,24 +729,19 @@ proc runProcessCaptured*(cmd: seq[string]; workingDir: string;
           if not exeOk:
             return ProcessCaptureResult(spawnOk: false, exitCode: -1,
               errorMsg: "executable not found: " & cmd[0])
+          let launchArgs =
+            if stdinPath.len > 0:
+              @["-c", "cd \"$1\" && exec < \"$2\" && shift 2 && exec \"$@\"",
+                "_", workingDir, stdinPath] & cmd
+            else:
+              @["-c", "cd \"$1\" && shift && exec \"$@\"", "_", workingDir] & cmd
           if wrapNet:
             let unshareBin = findExe("unshare")
-            p = startProcess(
-              unshareBin,
-              workingDir = "",
-              args = @["-n", "/bin/sh", "-c",
-                       "cd \"$1\" && shift && exec \"$@\"", "_", workingDir] & cmd,
-              env = env,
-              options = {}
-            )
+            p = startProcess(unshareBin, workingDir = "",
+              args = @["-n", "/bin/sh"] & launchArgs, env = env, options = {})
           else:
-            p = startProcess(
-              "/bin/sh",
-              workingDir = "",
-              args = @["-c", "cd \"$1\" && shift && exec \"$@\"", "_", workingDir] & cmd,
-              env = env,
-              options = {}
-            )
+            p = startProcess("/bin/sh", workingDir = "",
+              args = launchArgs, env = env, options = {})
         else:
           if wrapNet:
             let unshareBin = findExe("unshare")
@@ -1226,6 +1228,30 @@ proc commandCaseTargetError(parsed: CommandCase; treeDir: string): string =
       if fileExists(hit.absPath): found = true
     if not found: return "command_case module not found in candidate tree"
 
+proc privateInputsIntact(manifest: JsonNode; inputDir: string): bool =
+  try:
+    if not dirExists(inputDir) or symlinkExists(inputDir): return false
+    var files: seq[JsonNode]
+    for item in manifest{"fixture_files"}.getElems: files.add(item)
+    if manifest{"stdin"}.kind == JObject: files.add(manifest["stdin"])
+    for item in files:
+      let path = item{"path"}.getStr
+      if not fileExists(path) or symlinkExists(path) or
+         not isPathInsideOrEqual(canonicalPath(path), canonicalPath(inputDir)):
+        return false
+      let bytes = readFile(path)
+      if bytes.len != item{"bytes"}.getInt(-1) or
+         caseCanonical.sha256Hex(bytes) != item{"sha256"}.getStr:
+        return false
+    return true
+  except CatchableError:
+    return false
+
+proc writePrivateCaseInput(path, data: string) =
+  writeFile(path,data)
+  when defined(posix):
+    setFilePermissions(path,{fpUserRead})
+
 method runCheck*(r: LocalCheckRunner; spec: CheckSpec;
                  treeDir: string; treeId: TreeId): CheckResult =
   let effTreeId =
@@ -1301,11 +1327,40 @@ method runCheck*(r: LocalCheckRunner; spec: CheckSpec;
     var binaryHash = ""
     var buildError = ""
     var buildDir = ""
+    var inputDir = ""
+    var inputManifest: JsonNode = nil
+    var stdinPath = ""
+    var inputsIntact = true
     defer:
+      if inputDir.len > 0:
+        try: removeDir(inputDir)
+        except CatchableError: discard
       if buildDir.len > 0:
         try: removeDir(buildDir)
         except CatchableError: discard
-    if typed and parsed.compiler.len > 0:
+    if typed and parsed.hasIndependentInputs:
+      try:
+        inputDir = createTempDir("nf-case-inputs-","")
+        if isDirSegmentInsideTree(inputDir,treeDir):
+          raise newException(IOError,"input directory must be outside candidate tree")
+        when defined(posix):
+          setFilePermissions(inputDir,{fpUserRead,fpUserWrite,fpUserExec})
+        inputManifest = caseInputManifest(parsed,inputDir)
+        for item in inputManifest["fixture_files"]:
+          writePrivateCaseInput(item["path"].getStr,parsed.payload["fixture_inputs"][item["name"].getStr].getStr)
+        if parsed.payload.hasKey("stdin_text"):
+          stdinPath = inputManifest["stdin"]["path"].getStr
+          writePrivateCaseInput(stdinPath,parsed.payload["stdin_text"].getStr)
+        inputsIntact = privateInputsIntact(inputManifest,inputDir)
+        if not inputsIntact:
+          raise newException(IOError,"independent input preimage mismatch")
+      except CatchableError as e:
+        buildError = "command_case input preparation failed: " & e.msg
+        inputsIntact = false
+    if buildError.len > 0:
+      cap = ProcessCaptureResult(exitCode: -1)
+      executedCmd = @[]
+    elif typed and parsed.compiler.len > 0:
       executedCmd = @[]
       cap = ProcessCaptureResult(exitCode: -1)
       try:
@@ -1342,23 +1397,31 @@ method runCheck*(r: LocalCheckRunner; spec: CheckSpec;
           buildError = "command_case compilation changed candidate tree"
         elif not fileExists(commands.run[0]) or symlinkExists(commands.run[0]):
           buildError = "command_case compiler did not produce regular executable"
+        elif parsed.hasIndependentInputs and not privateInputsIntact(inputManifest,inputDir):
+          buildError = "command_case compilation changed independent inputs"
         else:
           binaryHash = caseCanonical.sha256Hex(readFile(commands.run[0]))
-          executedCmd = commands.run
+          executedCmd = materializedCaseArgv(parsed, commands.run, inputDir)
           cap = runProcessCaptured(executedCmd, treeDir, spec.timeoutMs,
-            cmdEnv, stripDangerEnv = true, sanitizeTreeDir = treeDir, closeNetwork = true)
+            cmdEnv, stripDangerEnv = true, sanitizeTreeDir = treeDir, closeNetwork = true,
+            stdinPath = stdinPath)
           if not fileExists(commands.run[0]) or symlinkExists(commands.run[0]) or
              caseCanonical.sha256Hex(readFile(commands.run[0])) != binaryHash:
             buildError = "command_case compiled executable changed during execution"
       except CatchableError as e:
         buildError = "command_case compilation unavailable: " & e.msg
     else:
+      if typed: executedCmd = materializedCaseArgv(parsed,cmdExpanded,inputDir)
       cap = runProcessCaptured(
-        cmdExpanded, treeDir,
+        executedCmd, treeDir,
         if spec.timeoutMs > 0: spec.timeoutMs else: r.defaultTimeoutMs,
         cmdEnv,
         stripDangerEnv = typed, sanitizeTreeDir = (if typed: treeDir else: ""),
-        closeNetwork = true)
+        closeNetwork = true, stdinPath = stdinPath)
+    if typed and parsed.hasIndependentInputs:
+      inputsIntact = inputsIntact and privateInputsIntact(inputManifest,inputDir)
+      if not inputsIntact:
+        buildError = "command_case independent input integrity lost"
     result.exitCode = cap.exitCode
     var failures: seq[string] = @[]
     if buildError.len > 0:
@@ -1396,6 +1459,11 @@ method runCheck*(r: LocalCheckRunner; spec: CheckSpec;
     }
     if typed:
       obs["tree_id_after"] = %afterTree
+      if parsed.hasIndependentInputs:
+        obs["input_dir"] = %inputDir
+        obs["inputs"] = if inputManifest.isNil: newJNull() else: inputManifest
+        obs["inputs_intact"] = %inputsIntact
+        obs["execution_cmd"] = %executedCmd
       if parsed.compiler.len > 0:
         obs["compile"] = if buildObs.isNil: newJNull() else: buildObs
         obs["execution_cmd"] = %executedCmd

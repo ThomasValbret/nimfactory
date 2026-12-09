@@ -16,6 +16,10 @@ type CommandCase* = object
   behavioral*: bool
   compiler*: string
   compileTimeoutMs*: int64
+  runtimeArgStart*: int
+
+const CaseFixturePrefix* = "@fixture:"
+const MaxCaseInputBytes* = 8192
 
 proc isCommandCase*(token: string): bool =
   token.strip().toLowerAscii.startsWith(CommandCasePrefix)
@@ -54,7 +58,7 @@ proc parseCommandCase*(token: string): CommandCase =
     if node.kind != JObject: raise newException(ValueError, "command_case body must be an object")
     const allowed = ["schema", "argv", "exit_code", "timeout_ms",
       "stdout_exact", "stderr_exact", "stdout_json", "stdout_contains", "stderr_contains",
-      "fixture_paths", "compile_timeout_ms"]
+      "fixture_paths", "compile_timeout_ms", "fixture_inputs", "stdin_text"]
     for k in node.keys:
       if k notin allowed: raise newException(ValueError, "unknown command_case field: " & k)
     for k in ["schema", "argv", "exit_code", "timeout_ms"]:
@@ -84,11 +88,14 @@ proc parseCommandCase*(token: string): CommandCase =
         for item in node[key]:
           if item.kind != JString or item.getStr.strip().len == 0:
             raise newException(ValueError, key & " requires non-empty strings")
+    result.runtimeArgStart = 2
     if argv[0] in ["python", "python3"]:
       if argv[1] == "-m":
+        result.runtimeArgStart = 3
         if argv.len < 3 or not safeModule(argv[2]):
           raise newException(ValueError, "python -m requires a module name")
         if argv[2] == "unittest":
+          result.runtimeArgStart = argv.len
           if argv.len == 6 and argv[3] == "discover" and argv[4] == "-s" and safeRelativeCasePath(argv[5]):
             result.requiredDirs.add(argv[5])
           elif argv.len >= 4:
@@ -133,6 +140,32 @@ proc parseCommandCase*(token: string): CommandCase =
         if item.kind != JString or not safeRelativeCasePath(item.getStr) or item.getStr notin argv:
           raise newException(ValueError, "fixture path must be a relative literal argv item")
         if item.getStr notin result.requiredFiles: result.requiredFiles.add(item.getStr)
+    if node.hasKey("stdin_text"):
+      if node["stdin_text"].kind != JString or node["stdin_text"].getStr.len > MaxCaseInputBytes:
+        raise newException(ValueError, "stdin_text must be a string of at most 8192 bytes")
+    let fixtures = node{"fixture_inputs"}
+    if not fixtures.isNil:
+      if fixtures.kind != JObject or fixtures.len == 0 or fixtures.len > 8:
+        raise newException(ValueError, "fixture_inputs must contain 1..8 named text files")
+      var totalBytes = 0
+      for name, value in fixtures.pairs:
+        if name.len == 0 or name.len > 64 or name[0] == '.' or name in [".",".."]:
+          raise newException(ValueError, "invalid fixture name")
+        for ch in name:
+          if ch notin {'a'..'z','A'..'Z','0'..'9','_','-','.'}:
+            raise newException(ValueError, "fixture name must be a simple filename")
+        if value.kind != JString:
+          raise newException(ValueError, "fixture_inputs values must be strings")
+        totalBytes += value.getStr.len
+        if totalBytes > MaxCaseInputBytes:
+          raise newException(ValueError, "fixture_inputs total exceeds 8192 bytes")
+        if (CaseFixturePrefix & name) notin argv:
+          raise newException(ValueError, "unused fixture input: " & name)
+    for i, arg in argv:
+      if arg.startsWith(CaseFixturePrefix):
+        if i < result.runtimeArgStart or fixtures.isNil or
+           not fixtures.hasKey(arg[CaseFixturePrefix.len .. ^1]):
+          raise newException(ValueError, "fixture placeholder requires declared runtime input")
     result.payload = node
     result.spec = CheckSpec(schema: CheckSpecSchema, checkId: checkId(token),
       kind: ckCommand, cmd: argv, mandatory: true, timeoutMs: node["timeout_ms"].getInt.int64,
@@ -194,3 +227,27 @@ proc compiledCaseCommands*(parsed: CommandCase; compilerPath, buildDir: string):
   result.run = @[binary]
   if parsed.spec.cmd.len > 2:
     result.run.add(parsed.spec.cmd[2 .. ^1])
+
+proc hasIndependentInputs*(parsed: CommandCase): bool =
+  parsed.ok and (parsed.payload.hasKey("fixture_inputs") or parsed.payload.hasKey("stdin_text"))
+
+proc caseInputManifest*(parsed: CommandCase; inputDir: string): JsonNode =
+  ## Host-generated manifest, fully determined by the admitted token and private directory.
+  result = %*{"fixture_files":newJArray(),"stdin":newJNull()}
+  if not parsed.hasIndependentInputs: return
+  let fixtures = parsed.payload{"fixture_inputs"}
+  if not fixtures.isNil:
+    for name,value in fixtures.pairs:
+      let data = value.getStr
+      result["fixture_files"].add(%*{"name":name,"path":inputDir & "/fixture-" & name,
+        "sha256":sha256Hex(data),"bytes":data.len})
+  if parsed.payload.hasKey("stdin_text"):
+    let data = parsed.payload["stdin_text"].getStr
+    result["stdin"] = %*{"path":inputDir & "/stdin","sha256":sha256Hex(data),"bytes":data.len}
+
+proc materializedCaseArgv*(parsed: CommandCase; argv: seq[string]; inputDir: string): seq[string] =
+  for arg in argv:
+    if parsed.hasIndependentInputs and arg.startsWith(CaseFixturePrefix):
+      result.add(inputDir & "/fixture-" & arg[CaseFixturePrefix.len .. ^1])
+    else:
+      result.add(arg)
