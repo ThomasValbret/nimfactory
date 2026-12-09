@@ -51,7 +51,8 @@ proc ensureBudgetLeaf*(
   ## Define missing prefixes for a step/specialist leaf under an open ledger.
   if l.isNil or leafScope.strip().len == 0:
     return
-  defineNestedBudgetScopes(l, leafScope.strip(), ceilingMicroUsd, maxSends)
+  for sp in scopeChain(leafScope.strip()):
+    l.defineScope(sp, ceilingMicroUsd, maxSends, onlyIfMissing = true)
 
 proc budgetProjection*(l: FileBudgetLedger; leafScope: string): JsonNode =
   ## Remaining / reserved / spent / unknown / blocked projection for CLI + Studio.

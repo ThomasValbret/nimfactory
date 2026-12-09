@@ -472,11 +472,13 @@ proc reloadFileBudgetLedgerFromDisk*(l: FileBudgetLedger) =
   loadSnapshotInto(l)
 
 proc defineScope*(l: FileBudgetLedger; scopePath, ceilingMicroUsd: string;
-                   maxSends: int) =
+                   maxSends: int; onlyIfMissing = false) =
   validateNonNegativeAmount("ceiling_microusd", ceilingMicroUsd)
   validateNonNegativeSends("max_sends", maxSends)
   acquire(l.lock)
   defer: release(l.lock)
+  if onlyIfMissing and scopePath in l.scopes: return
+  let scopesBefore = cloneScopes(l.scopes)
   if scopePath notin l.scopes:
     l.scopes[scopePath] = ScopeRow(
       ceilingMicroUsd: ceilingMicroUsd, maxSends: maxSends,
@@ -493,9 +495,8 @@ proc defineScope*(l: FileBudgetLedger; scopePath, ceilingMicroUsd: string;
     appendJournal(l, %*{"op": "define_scope", "scope": scopePath,
       "ceiling_microusd": ceilingMicroUsd, "max_sends": maxSends})
     persistState(l)
-  except FactoryError:
-    raise
   except CatchableError as e:
+    l.scopes = scopesBefore
     truncateJournalTo(l, journalBefore)
     raise newFactoryError(fecEffectOutcomeUnknown,
       "define_scope persist failed: " & e.msg, phase = "budget", retryable = true)

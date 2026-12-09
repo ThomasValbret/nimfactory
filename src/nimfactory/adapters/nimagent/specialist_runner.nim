@@ -4,7 +4,7 @@
 ## scoped store). Offline tests use `scriptedSpecialistRunner` /
 ## `scriptedDelegationSpecialistRunner`. Live path binds workSearch/workRead only.
 
-import std/[os, strutils, sequtils, json, monotimes, options, times, asyncdispatch]
+import std/[os, strutils, sequtils, json, monotimes, options, times, asyncdispatch, atomics]
 import nimagent
 import nimagent/tools/work_tools
 import nimagent/storage/backend
@@ -77,6 +77,8 @@ proc registerRoOnlyWorkTools*(
     if t.name in RoToolNames:
       builder.registerTool(t)
 
+var specialistInstanceSeq: Atomic[int]
+
 proc runSpecialistDiagnose*(
     agentBuilder: AgentBuilderPort;
     req: SpecialistDiagnoseRequest
@@ -127,16 +129,39 @@ proc runSpecialistDiagnose*(
   let timeout = if req.timeoutMs > 0: req.timeoutMs else: 30_000
   let budget = if req.budgetMicroUsd.len > 0: req.budgetMicroUsd else: "5000"
 
-  let scope =
+  let parentScope =
     if req.budgetScope.strip().len > 0: req.budgetScope.strip()
-    else: "specialist:" & budget
-  if req.budgetLedger of FileBudgetLedger:
-    ensureBudgetLeaf(FileBudgetLedger(req.budgetLedger), scope)
+    else: "default"
+  let scope = parentScope & "/instance-" & $getCurrentProcessId() & "-" &
+    $getMonoTime().ticks & "-" & $(specialistInstanceSeq.fetchAdd(1) + 1)
+  if req.budgetLedger.isNil or not (req.budgetLedger of FileBudgetLedger):
+    result.status = "profile_admission_denied"
+    result.stopReason = result.status
+    result.error = "specialist requires scoped budget ledger"
+    return
+  let ledger = FileBudgetLedger(req.budgetLedger)
+  try:
+    validateNonNegativeAmount("specialist budget", budget)
+    let snap = ledger.snapshot()
+    var parentFound = false
+    for entry in snap["scopes"]:
+      if entry{"scope"}.getStr == parentScope: parentFound = true
+    if not parentFound:
+      result.status = "profile_admission_denied"
+      result.stopReason = result.status
+      result.error = "specialist parent budget scope absent"
+      return
+    ledger.defineScope(scope, budget, maxInf, onlyIfMissing = true)
+  except CatchableError as e:
+    result.status = "profile_admission_denied"
+    result.stopReason = result.status
+    result.error = e.msg
+    return
   let spec = AgentSpec(
     roleId: roleId("specialist"),
     profileId: "specialist.ro",
     profileVersion: (if "workRead" in filtered.tools: "1.0.0" else: "1.1.0"),
-    instanceId: scope & "/" & $getMonoTime().ticks,
+    instanceId: scope,
     binding: resolveRoleBinding("specialist").binding,
     tools: filtered.tools.mapIt(toolRef(it)),
     knowledgeFragments: req.knowledgeFragments,
@@ -163,7 +188,20 @@ proc runSpecialistDiagnose*(
                       reason: "specialist_ro_no_confirm"),
     acquire: nil,
     ledger: req.budgetLedger,
-    artifacts: nil
+    artifacts: nil,
+    effectGuard: proc(phase: string): string =
+      # Account first, then fence a response with uncertain/excess cost.
+      if phase != "after_response": return ""
+      let snap = ledger.snapshot()
+      for entry in snap["scopes"]:
+        if entry{"scope"}.getStr == scope:
+          if parseBigIntStr(entry{"reserved_microusd"}.getStr) > 0 or
+             entry{"sends_reserved"}.getInt > 0:
+            return "specialist_cost_unknown"
+          if parseBigIntStr(entry{"spent_microusd"}.getStr) > parseBigIntStr(budget):
+            return "specialist_budget_exceeded"
+          return ""
+      return "specialist_budget_scope_missing"
   )
 
   try:
@@ -177,7 +215,7 @@ proc runSpecialistDiagnose*(
     result.status = if agentRes.ok: "ok" else: agentRes.status
     result.error = agentRes.error
     result.costMicroUsd =
-      if agentRes.costMicroUsd.len > 0: agentRes.costMicroUsd else: budget
+      if agentRes.costMicroUsd.len > 0: agentRes.costMicroUsd else: "unknown"
     result.stopReason =
       if agentRes.stopReason.len > 0: agentRes.stopReason else: "specialist_ro_level_1"
     result.toolCalls = agentRes.toolCalls
