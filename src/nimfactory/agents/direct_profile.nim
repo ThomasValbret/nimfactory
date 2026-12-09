@@ -2,6 +2,7 @@
 import std/[json, strutils]
 import ../contracts/[ports, agent_contract_v1, agent_catalog_v1]
 import ./profile_catalog
+import ./profile_lock
 import ../context/assembler
 
 const DirectProfileVersionV1* = "1.1.0"
@@ -56,6 +57,9 @@ proc validateDirectRequestV1*(req: BrokerRequest): tuple[ok: bool, reason: strin
   result.receipt["composition"] = agentCompositionToJsonV1(c)
   result.receipt["catalog_fingerprint"] = %p.catalogFingerprint
   result.receipt["profile_fingerprint"] = %p.profileFingerprint
+  let compatibility = checkProfileCompatibilityV1(c, p.catalogFingerprint, p.profileFingerprint)
+  result.receipt["compatibility_lock"] = compatibility.receipt
+  if not compatibility.ok: refuse(compatibility.reason)
   result.receipt["admitted"] = %true
   result.receipt["reason"] = %"direct_envelope_admitted_pending_qualification"
   result.receipt["result_validation"] = %"downstream_domain_parser"

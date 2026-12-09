@@ -204,6 +204,15 @@ jobs:
         if: matrix.suite == 'profiles'
         run: python3 scripts/qualify_agent_profiles.py
 
+      - name: Verify offline compatibility lock independently
+        if: matrix.suite == 'profiles'
+        run: |
+          python3 scripts/verify_profile_lock.py --self-test
+          nim c -r --hints:off --warnings:off --path:src \
+            --path:vendor/NimAgentLibrary/src --path:vendor/nimgraph/src \
+            -d:nimfactoryProfileEvidence=build/agent-profile-qualification \
+            -o:build/test_profile_lock_v1 tests/qualification/test_profile_lock_v1.nim
+
       - name: Preserve profile qualification evidence
         if: matrix.suite == 'profiles' && always()
         uses: actions/upload-artifact@v4
@@ -211,6 +220,7 @@ jobs:
           name: agent-profile-qualification
           path: |
             build/agent-profile-qualification/report.json
+            build/agent-profile-qualification/compatibility-lock.json
             build/agent-profile-qualification/*.log
           if-no-files-found: warn
 

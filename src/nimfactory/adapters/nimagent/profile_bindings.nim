@@ -2,7 +2,7 @@
 ## provider calls: P2.1f.3 will enforce actual admission at execution.
 import std/[json, strutils, sequtils]
 import ../../contracts/[agent_catalog_v1, agent_contract_v1, agent_capabilities, ids, ports, context]
-import ../../agents/profile_catalog
+import ../../agents/[profile_catalog, profile_lock]
 
 proc proposedBinding(route, capability: string): string =
   case capability
@@ -76,6 +76,7 @@ proc admitNativeProfileV1*(spec: AgentSpec; actual: CapabilityResolution): Nativ
   if spec.profileId.len == 0 and spec.profileVersion.len == 0 and spec.instanceId.len == 0:
     # Preserve the library-facing custom-tool port, not a production route.
     # An explicit limit must never be silently ignored.
+    if ProfileLockEnabledV1: refuse("profile_lock_unprofiled_agent")
     if spec.limits.maxToolCalls != 0: refuse("unprofiled_tool_limit_unsupported")
     result.ok = true
     result.reason = "unprofiled_custom_agent"
@@ -150,6 +151,10 @@ proc admitNativeProfileV1*(spec: AgentSpec; actual: CapabilityResolution): Nativ
   result.receipt["catalog_fingerprint"] = projection["catalog_fingerprint"]
   result.receipt["profile_fingerprint"] = projection["profile_fingerprint"]
   result.receipt["native_tools"] = %result.toolNames
+  let compatibility = checkProfileCompatibilityV1(composition,
+    projection["catalog_fingerprint"].getStr, projection["profile_fingerprint"].getStr)
+  result.receipt["compatibility_lock"] = compatibility.receipt
+  if not compatibility.ok: refuse(compatibility.reason)
   result.receipt["admitted"] = %true
   result.receipt["reason"] = %"native_envelope_admitted_pending_qualification"
   result.ok = true
