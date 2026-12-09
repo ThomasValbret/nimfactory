@@ -193,4 +193,57 @@ block proseMatchOnlyFallback:
              allowProseHeuristics = false)
   echo "prose_match_only_fallback: ok"
 
+block revisionCannotReplaceEstablishedObjective:
+  let dir = tmpPath("r1_retention")
+  createDir(dir / "cwd")
+  createDir(dir / "art")
+  defer: removeDir(dir)
+  let original = parseJson(readFile(mockDir / "objective_contract_plan.json"))
+  let weaker = original.copy()
+  weaker["objective_contract"]["goal"] = %"squelette seulement"
+  weaker["objective_contract"]["checks"] = %*["file_exists:hello.py"]
+  weaker["objective_contract"]["expected_files"] = %*[]
+  weaker["objective_contract"]["excluded_paths"] = %*[]
+  weaker["final_criteria"] = %*["file_exists:hello.py"]
+  weaker["steps"].add(%*{"id": "extra_doc", "title": "Add note",
+    "depends_on": ["create_hello"], "postconditions": ["file_exists:NOTE.md"]})
+  weaker["change_notes"] = %"Add note"
+  let srv = startMockOpenAiServer()
+  defer: srv.stop()
+  srv.enqueue(ruleMatch(@[], $original))
+  srv.enqueue(ruleMatch(@[], $weaker))
+  withMockOpenAiEnv(srv):
+    var req = defaultProjectRequest()
+    req.storePath = dir / "state.sqlite"
+    req.cwd = dir / "cwd"
+    req.artifactDir = dir / "art"
+    req.projectId = "r1-retention"
+    req.route = "api"
+    req.objective = "Créer hello.py qui affiche exactement bonjour"
+    let asked = projectAsk(req)
+    doAssert asked.ok, asked.message
+    doAssert asked.doc.objectiveContract.goal == req.objective
+    let before = asked.doc.objectiveContract
+    req.refinement = "Ajouter une note sans retirer les obligations"
+    let revised = projectRevise(req)
+    doAssert revised.ok, revised.message
+    doAssert revised.doc.currentPlanVersion == 2
+    doAssert revised.doc.objectiveContract.goal == req.objective
+    for check in before.checks:
+      doAssert check in revised.doc.objectiveContract.checks
+    for path in before.expectedFiles:
+      doAssert path in revised.doc.objectiveContract.expectedFiles
+    for path in before.excludedPaths:
+      doAssert path in revised.doc.objectiveContract.excludedPaths
+    let st = openProjectStore(req.storePath)
+    defer: closeProjectStore(st)
+    let saved = loadProject(st, req.projectId)
+    doAssert saved.ok and saved.doc.objectiveContract == revised.doc.objectiveContract
+    doAssert objectiveContractFromJson(currentPlan(saved.doc).raw["objective_contract"]) ==
+      saved.doc.objectiveContract
+    doAssert objectiveContractFromJson(parseJson(readFile(dir / "art" / "plan_v2.json"))["objective_contract"]) ==
+      saved.doc.objectiveContract
+    doAssert srv.requestCount() == 2
+  echo "NF_LIVE_OBJECTIVE_RETENTION_OK"
+
 echo "test_objective_pipeline: ok"

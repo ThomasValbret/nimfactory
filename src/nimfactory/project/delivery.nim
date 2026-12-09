@@ -10,7 +10,7 @@
 
 import std/[json, os, sequtils, strutils, tables, times]
 import ../contracts/[ids, checks, planning, ports]
-import ./[types, verify, recipe, tree_id]
+import ./[types, verify, recipe, tree_id, objective_guard]
 
 type
   ObligationKind* = enum
@@ -569,6 +569,19 @@ proc runFinalChecksOnFrozen*(
     if not result.verify.ok:
       parts.add(result.verify.message)
     result.reason = "final obligations incomplete: " & parts.join("; ")
+    result.causes = collectObligationCauses(result)
+    result.evidence["causes"] = causesToJson(result.causes)
+    return
+  let gap = objectiveBehavioralGap(doc, result.verify, ids)
+  if gap.len > 0:
+    result.ok = false
+    result.decision = "block"
+    result.reason = gap
+    result.unknown.add("behavioral_proof_required")
+    result.verify.ok = false
+    result.verify.message = gap
+    result.evidence["behavioral_proof_gap"] = %gap
+    result.evidence["unknown"] = %result.unknown
     result.causes = collectObligationCauses(result)
     result.evidence["causes"] = causesToJson(result.causes)
     return

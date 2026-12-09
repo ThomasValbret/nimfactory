@@ -4,7 +4,7 @@
 
 import std/[json, os, strutils, sequtils]
 import ../contracts/[ids, planning, checks, ports, output_budget]
-import ./[types, verify, recipe, step_sizing]
+import ./[types, verify, recipe, step_sizing, objective_guard]
 
 const
   SupervisorObjectiveMetEvent* = "supervisor.objective_met"
@@ -211,6 +211,10 @@ proc evaluateObjectiveOnTree*(
   result.verify = verifyStepCriteria(
     recipe, treeRef, doc.cwd, result.objectiveChecks, finalStep = true,
     runner = runner, artifactStore = artifactStore)
+  let gap = objectiveBehavioralGap(doc, result.verify, result.objectiveChecks)
+  if gap.len > 0:
+    result.verify.ok = false
+    result.verify.message = gap
   result.checksOk = result.verify.ok
   if result.verify.ok:
     result.kind = skObjectiveMet

@@ -15,6 +15,7 @@ import ./reflection
 import ./supervisor
 import ./step_sizing
 import ./delivery
+import ./objective_guard
 import ./local_delivery
 import ./coder_step
 import ./agent_knowledge
@@ -1447,9 +1448,13 @@ proc recheckDeliveredTree*(doc: ProjectDoc; runner: CheckRunnerPort = nil;
   ## Re-run the tip step oracle on the current files of the accepted tree.
   let recipe = tryLoadProjectRecipe(doc.cwd)
   let criteria = tipStepCriteria(doc)
-  verifyStepCriteria(
+  result = verifyStepCriteria(
     recipe, doc.acceptedTreeRef, doc.cwd, criteria, finalStep = true,
     runner = runner, artifactStore = artifactStore)
+  let gap = objectiveBehavioralGap(doc, result, criteria)
+  if gap.len > 0:
+    result.ok = false
+    result.message = gap
 
 proc recordVerifyVerdicts(store: RunStore; projectId: string;
                           treeIdVal: TreeId; checkResults: seq[CheckResult]) =
@@ -3367,14 +3372,19 @@ postconditions/checks = tokens courts
     return
 
   let mandateKey = "mandate_v1"
-  let resolved = resolveObjectiveContract(parsed.node, effectiveObj, cwd)
+  var resolved = resolveObjectiveContract(parsed.node, effectiveObj, cwd)
+  let initialPlanNode =
+    if resolved.usedFallback: parsed.node
+    else:
+      resolved.contract = anchorExplicitObjective(resolved.contract, effectiveObj)
+      normalizeExplicitObjectivePlan(parsed.node, resolved.contract)
   var plan = PlanVersion(
     version: 1,
-    summary: parsed.node{"summary"}.getStr,
-    hypothesis: parsed.node{"hypothesis"}.getStr,
-    raw: parsed.node,
+    summary: initialPlanNode{"summary"}.getStr,
+    hypothesis: initialPlanNode{"hypothesis"}.getStr,
+    raw: initialPlanNode,
     steps: stepsFromPlanNode(
-      parsed.node, mandateKey, cwd, effectiveObj,
+      initialPlanNode, mandateKey, cwd, effectiveObj,
       objectiveContract = resolved.contract,
       allowProseHeuristics = resolved.usedFallback)
   )
@@ -3390,7 +3400,7 @@ postconditions/checks = tokens courts
   doc.steps = plan.steps
   doc.objectiveContract = resolved.contract
   doc.mandatoryCheckIds = resolved.contract.checks
-  var mandate = parsed.node{"mandate_sketch"}.copy()
+  var mandate = initialPlanNode{"mandate_sketch"}.copy()
   mandate["plan_version"] = %1
   mandate["agents_md_excerpt"] = %ctx.agentsMd
   mandate["source_ids"] = %ctx.sourceIds
@@ -3464,7 +3474,7 @@ postconditions/checks = tokens courts
       return
     raise
 
-  let planPath = writeArtifact(req.artifactDir, "plan_v1.json", pretty(parsed.node))
+  let planPath = writeArtifact(req.artifactDir, "plan_v1.json", pretty(initialPlanNode))
   let manPath = writeArtifact(req.artifactDir, "mandate_v1.json", pretty(mandate))
   result.mandatePath = manPath
   result.doc = doc
@@ -3474,11 +3484,12 @@ postconditions/checks = tokens courts
   result.report = reportBase("ask", doc)
   result.report["provider"] = providerToJson(result.provider)
   result.report["plan_result_admission"] = planResultAdmission(result, askRaw, "full_plan", "published",
-    parsed.node, doc.currentPlanVersion)
+    initialPlanNode, doc.currentPlanVersion)
   if result.recoveryAttempted: result.report["recovery_provider"] = providerToJson(result.recoveryProvider)
   result.report["artifacts"] = %*{"plan": planPath, "mandate": manPath}
   result.report["objective_contract"] = objectiveContractToJson(resolved.contract)
   result.report["objective_contract_fallback"] = %resolved.usedFallback
+  result.report["objective_contract_policy"] = %(if resolved.usedFallback: "legacy_synthesized" else: "host_brief_anchored")
   result.report["provider_calls_this_command"] = %result.providerCallsThisCommand
   result.report["api_calls_this_command"] = %result.apiCallsThisCommand
   if result.untested.len > 0:
@@ -3731,7 +3742,7 @@ mandate_sketch, change_notes; steps avec id/title/depends_on/postconditions).
       if result.recoveryAttempted: result.report["recovery_provider"] = providerToJson(result.recoveryProvider)
       return
 
-    let planNode = parsedRev.planNode
+    var planNode = parsedRev.planNode
     let validated = validatePlanNode(planNode)
     if not validated.ok:
       result.ok = false
@@ -3749,7 +3760,21 @@ mandate_sketch, change_notes; steps avec id/title/depends_on/postconditions).
 
     let newVersion = doc.currentPlanVersion + 1
     let mandateKey = "mandate_v" & $newVersion
-    let resolvedRev = resolveObjectiveContract(planNode, doc.objective, doc.cwd)
+    var resolvedRev = resolveObjectiveContract(planNode, doc.objective, doc.cwd)
+    let retainPriorObjective = hasExplicitObjectivePlan(doc) and hasObjectiveContract(doc.objectiveContract)
+    if retainPriorObjective:
+      # Canonical deltas have no new objective_contract. In that case the
+      # admitted objective survives verbatim, not a newly synthesized fallback.
+      if resolvedRev.usedFallback:
+        resolvedRev.contract = doc.objectiveContract
+        resolvedRev.usedFallback = false
+        resolvedRev.reason = "prior_explicit_contract_retained"
+      resolvedRev.contract = anchorExplicitObjective(resolvedRev.contract,
+        doc.objective, doc.objectiveContract)
+      planNode = normalizeExplicitObjectivePlan(planNode, resolvedRev.contract)
+    elif not resolvedRev.usedFallback:
+      resolvedRev.contract = anchorExplicitObjective(resolvedRev.contract, doc.objective)
+      planNode = normalizeExplicitObjectivePlan(planNode, resolvedRev.contract)
     var plan = PlanVersion(
       version: newVersion,
       summary: planNode{"summary"}.getStr,
@@ -3926,6 +3951,8 @@ mandate_sketch, change_notes; steps avec id/title/depends_on/postconditions).
     result.report["artifacts"] = %*{"plan": planPath, "mandate": manPath}
     result.report["objective_contract"] = objectiveContractToJson(resolvedRev.contract)
     result.report["objective_contract_fallback"] = %resolvedRev.usedFallback
+    result.report["objective_contract_policy"] = %(if retainPriorObjective: "prior_explicit_obligations_retained"
+      elif resolvedRev.usedFallback: "legacy_synthesized" else: "host_brief_anchored")
     result.report["proof_kept"] = keptProof
     result.report["proof_dropped"] = droppedProof
     result.report["provider_calls_this_command"] = %result.providerCallsThisCommand
