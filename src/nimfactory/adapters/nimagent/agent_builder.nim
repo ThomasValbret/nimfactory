@@ -37,6 +37,7 @@ type
     lastErrorCode: string
     lastErrorMsg: string
     guardFailure: string
+    guardFailurePhase: string
     profileActive: bool
     profileLimits: AgentEnvelopeLimitsV1
     profileTools: seq[string]
@@ -265,6 +266,7 @@ proc guardAgentEffect(p: BrokerLlmProvider; phase: string): string =
       result = "effect_guard_unavailable"
   if result.len > 0:
     p.guardFailure = result
+    p.guardFailurePhase = phase
     p.lastErrorCode = result
     p.lastErrorMsg = "Host refused agent effect at " & phase & ": " & result
     if p.cancelToken != nil: p.cancelToken.requested = true
@@ -652,6 +654,9 @@ proc runWithSeedText(
       accountingKind: (if provider.lastAccountingKind.len > 0: provider.lastAccountingKind else: "unknown")
     )
   except CatchableError as e:
+    # Even an SDK exception can return after an already dispatched effect.
+    # Recheck the live host/deadline boundary; do not turn it into success.
+    discard provider.guardAgentEffect("after_run")
     result = AgentResult(
       ok: false,
       status: (if provider.lastErrorCode.len > 0: provider.lastErrorCode else: "agent_error"),
@@ -681,6 +686,8 @@ proc runWithSeedText(
     resolved.receipt["profile_admission"]["max_attempted_input_estimate"] = %provider.profileInputPeak
     resolved.receipt["profile_admission"]["input_estimate_refusals"] = %provider.profileInputRefusals
     resolved.receipt["profile_admission"]["elapsed_ms"] = %((getMonoTime() - provider.profileStarted).inMilliseconds)
+    resolved.receipt["profile_admission"]["effect_guard_failure_phase"] = %provider.guardFailurePhase
+    resolved.receipt["profile_admission"]["effect_guard_failure_reason"] = %provider.guardFailure
   result.capabilityReceipt = sealCapabilityReceipt(resolved.receipt)
   if agent.lastContextManifest.isSome:
     result.contextReceipt = sdkContext.manifestToJson(agent.lastContextManifest.get)

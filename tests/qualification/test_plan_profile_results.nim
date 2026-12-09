@@ -51,9 +51,28 @@ block persistedDomainResults:
   cyclic["steps"][0]["depends_on"] = %*["create_hello"]
   let invalidDelta = delta("unknown-step", "modify")
   let validDelta = delta("verify_extra", "add")
+  # Full-plan dialects must apply the same proof-reference rules as deltas.
+  let hybrid = valid.copy()
+  hybrid["schema"] = %"nimfactory.revision-proposal/0.2"
+  hybrid["revision_id"] = %"qualification-hybrid"
+  hybrid["progress_claim"] = %"Add a separate hybrid check"
+  hybrid["invalidates"] = %*["create_hello"]
+  hybrid["steps"].add(validDelta["plan_delta"]["added"][0].copy())
+  hybrid["steps"].add(%*{"id": "hybrid_extra", "title": "Hybrid check",
+    "depends_on": ["verify_extra"], "postconditions": ["file_exists:hello.py"]})
+  let invalidHybrid = hybrid.copy()
+  invalidHybrid["invalidates"] = %*["unknown-proof"]
+  let legacy = hybrid.copy()
+  legacy.delete("schema")
+  legacy.delete("revision_id")
+  legacy["steps"].add(%*{"id": "legacy_extra", "title": "Legacy check",
+    "depends_on": ["hybrid_extra"], "postconditions": ["file_exists:hello.py"]})
+  let invalidLegacy = legacy.copy()
+  invalidLegacy["invalidates"] = %*["create_hello", "create_hello"]
   let srv = startMockOpenAiServer()
   defer: srv.stop()
-  for raw in ["""{"steps":[],"steps":[{}]}""", $emptyStep, $cyclic, validRaw, $invalidDelta, $validDelta]:
+  for raw in ["""{"steps":[],"steps":[{}]}""", $emptyStep, $cyclic, validRaw, $invalidDelta, $validDelta,
+      $invalidHybrid, $hybrid, $invalidLegacy, $legacy]:
     srv.enqueue(ruleMatch(@[], raw))
   withMockOpenAiEnv(srv):
     var req = defaultProjectRequest()
@@ -115,4 +134,38 @@ block persistedDomainResults:
       "invalid_plans_refused": 3, "invalid_delta_refused": true,
       "persisted_plan_version": saved.doc.currentPlanVersion, "observed_http_calls": srv.requestCount(),
       "reloaded_delta_step": added})
+    var variants = newJArray()
+    for (wire, version, id) in [("hybrid_full_plan", 3, "hybrid_extra"),
+                                ("legacy_full_plan", 4, "legacy_extra")]:
+      req.refinement = "Add " & id
+      let denied = projectRevise(req)
+      doAssert not denied.ok and denied.doc.currentPlanVersion == version - 1
+      doAssert "invalid proof invalidation" in denied.message, denied.message
+      doAssert denied.report{"plan_result_admission", "stage"}.getStr == "parse_rejected"
+      doAssert not denied.report{"plan_result_admission", "published"}.getBool
+      doAssert not fileExists(art / ("plan_v" & $version & ".json"))
+      let afterReject = openProjectStore(storePath)
+      doAssert loadProject(afterReject, req.projectId).doc.currentPlanVersion == version - 1
+      closeProjectStore(afterReject)
+      let acceptedVariant = projectRevise(req)
+      doAssert acceptedVariant.ok, acceptedVariant.message
+      let receipt = acceptedVariant.report{"plan_result_admission"}
+      doAssert receipt{"published"}.getBool and receipt{"wire_format"}.getStr == wire
+      doAssert receipt{"published_plan_version"}.getInt == version
+      let reloaded = openProjectStore(storePath)
+      let persisted = loadProject(reloaded, req.projectId)
+      doAssert persisted.ok and persisted.doc.currentPlanVersion == version
+      doAssert receipt{"published_plan_sha256"}.getStr ==
+        planCanonical.sha256Hex(planCanonical.canonicalJson(planToJson(currentPlan(persisted.doc))))
+      var found = false
+      for step in persisted.doc.steps:
+        if step.id == id: found = true
+      doAssert found
+      closeProjectStore(reloaded)
+      variants.add(%*{"wire_format": wire, "version": version,
+        "rejected_unknown_or_duplicate_invalidation": true, "persisted_step": id,
+        "published_plan_sha256": receipt{"published_plan_sha256"}.getStr})
+    doAssert srv.requestCount() == 10
+    echo "NF_PLAN_VARIANTS_WITNESS " & $(%*{"variants": variants,
+      "observed_http_calls": srv.requestCount()})
   echo "plan_profile_results: ok"

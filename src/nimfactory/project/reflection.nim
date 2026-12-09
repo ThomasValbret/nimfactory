@@ -179,6 +179,8 @@ proc parseRevisionInput*(rawText: string; doc: ProjectDoc; profiled = false): Pa
     return ParsedRevisionInput(ok: false, err: "revision payload must be a JSON object")
 
   if node.hasKey("plan_delta"):
+    if profiled and node.hasKey("steps"):
+      return ParsedRevisionInput(ok: false, err: "ambiguous revision: both plan_delta and steps")
     if not node.hasKey("revision_id"):
       return ParsedRevisionInput(ok: false, err: "revision delta missing revision_id")
     try:
@@ -206,9 +208,14 @@ proc parseRevisionInput*(rawText: string; doc: ProjectDoc; profiled = false): Pa
   let isRevSchema = schemaStr == RevisionProposalSchema
   var inv: seq[string] = @[]
   let invNode = node{"invalidates"}
+  if profiled and not invNode.isNil and invNode.kind != JArray:
+    return ParsedRevisionInput(ok: false, err: "invalid proof invalidation: expected array")
   if not invNode.isNil and invNode.kind == JArray:
     for item in invNode:
       let s = item.getStr("").strip()
+      if profiled and (item.kind != JString or s.len == 0 or s != item.getStr or
+          s in inv or not doc.steps.anyIt(it.id == s)):
+        return ParsedRevisionInput(ok: false, err: "invalid proof invalidation: " & s)
       if s.len > 0 and s notin inv:
         inv.add(s)
   let mot = node{"motivation"}.getStr(

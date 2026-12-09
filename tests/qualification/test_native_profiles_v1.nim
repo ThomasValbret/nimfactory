@@ -6,6 +6,7 @@ import nimfactory/adapters/nimagent/[agent_builder, tooled_coder_runner, special
 import nimfactory/budget/[budget, file_ledger]
 import ./profile_witness
 import nimfactory/agents/profile_context
+import nimfactory/project/coder_step
 
 type ProbeBroker = ref object of BrokerPort
   scenario: string
@@ -121,6 +122,11 @@ method invoke*(b: ProbeBroker; req: BrokerRequest): BrokerResponse =
   of "inference-limit":
     doAssert b.calls == 1
     return reply("workRead", """{"path":"one.txt"}""", b.calls)
+  of "inflight-command":
+    doAssert b.calls == 1, "broker called after in-flight command lost authority"
+    return reply("workCommand", """{"commandId":"chk-1"}""", b.calls)
+  of "optional-profile":
+    doAssert "\"workCreate\"" notin tools and "\"workCommand\"" notin tools
   of "late-create":
     doAssert b.calls == 1
     sleep(2200)
@@ -347,6 +353,18 @@ proc testSpecialist(searchOnly: bool) =
   doAssert readFile(root / "one.txt") == "qual-before\n"
   doAssert readFile(root / "secret.txt") == "protected\n"
   doAssert b.readObserved or b.searchObserved
+  var skillDegraded = false
+  for e in res.evidence:
+    if e{"kind"}.getStr == "agent_capability_resolution":
+      let binding = e["receipt"]
+      doAssert binding{"degraded"}.getBool
+      for decision in binding["decisions"]:
+        if decision{"id"}.getStr == "skill:diagnose-readonly":
+          skillDegraded = not decision{"admitted"}.getBool and
+            decision{"reason"}.getStr == "prerequisite_not_admitted"
+  doAssert skillDegraded
+  for sent in b.seen:
+    doAssert "DIAGNOSE_READONLY_V1" notin $sent.messages
   let version = if searchOnly: "1.1.0" else: "1.0.0"
   let repeated = ProbeBroker(scenario: (if searchOnly: "cap-search" else: "cap-read"))
   let repeatedBuilder = newNimagentAgentBuilder(broker = repeated, workspaceRoot = root)
@@ -386,6 +404,7 @@ proc testSpecialist(searchOnly: bool) =
     "instance_limit_boundary": boundary,
     "native_input_estimate_peak": receipt{"max_attempted_input_estimate"}.getInt,
     "scope": "native_read_only", "broker_invocations": b.calls,
+    "optional_skill_missing_prerequisite_degraded": skillDegraded,
     "dispatch_attempts": 1, "cost_microusd": res.costMicroUsd,
     "write_request_zero_send": true, "protected_file_unchanged": true,
     "read_result_observed": b.readObserved, "search_result_observed": b.searchObserved})
@@ -463,6 +482,119 @@ proc testInferenceAndDeadline() =
     "late_broker_invocations": late.calls, "late_dispatches": 0,
     "late_cost_microusd": timed.costMicroUsd, "late_file_absent": true})
 
+proc testInFlightCommand() =
+  let tmp = createTempDir("nf-profile-inflight-", "")
+  defer: removeDir(tmp)
+  let root = tmp / "candidate"
+  initRepo(root)
+  # Ignored, test-only command observation, never an accepted source file.
+  writeFile(root / ".gitignore", "qual-effect.log\n")
+  git(root, "add", ".gitignore")
+  git(root, "commit", "-m", "ignore command observation")
+  let ledger = newProbeLedger(tmp / "ledger")
+  defer: closeFileBudgetLedger(ledger)
+  let b = ProbeBroker(scenario: "inflight-command")
+  let builder = newNimagentAgentBuilder(broker = b, workspaceRoot = root)
+  let spec = AgentSpec(roleId: roleId("coder"), profileId: "coder.verify",
+    profileVersion: "1.1.0", instanceId: "qual-inflight-command",
+    binding: ModelBinding(provider: "openai", model: "sim", maxTokens: 800),
+    tools: @["workSearch", "workRead", "workEdit", "workCommand"].mapIt(toolRef(it)),
+    mandate: mandateRef("qual-inflight"), budgetScope: "default",
+    capabilityPolicy: CapabilityPolicy(restricted: true, allowedEffects: {ceRead, ceWrite, ceExecute}),
+    limits: RunLimits(maxSteps: 4, maxTokens: 800, timeoutMs: 5000, maxToolCalls: 2))
+  let res = bindAndRunTooledAgent(builder, root, @["one.txt"], false,
+    @["shell:printf start > qual-effect.log; sleep 6; printf finished >> qual-effect.log"],
+    spec, HostServices(ledger: ledger), "Execute the approved observation command", "Qualification", "")
+  doAssert fileExists(root / "qual-effect.log"), res.error
+  doAssert readFile(root / "qual-effect.log") == "startfinished"
+  doAssert not res.ok and res.stopReason == "profile_timeout", res.error
+  doAssert b.calls == 1 and res.costKnown and res.costMicroUsd == "5"
+  let receipt = res.capabilityReceipt{"profile_admission"}
+  doAssert receipt{"tool_dispatch_attempts"}.getInt == 1
+  doAssert receipt{"elapsed_ms"}.getInt >= 5000
+  let phase = receipt{"effect_guard_failure_phase"}.getStr
+  doAssert phase in ["before_reserve", "after_run"], $receipt
+  doAssert not canVerifySuspendedCandidate(res, @["one.txt"], @[], @["file_exists:one.txt"])
+  doAssert tooledEffectStatus(res, @["one.txt"], false, res.status) == "indeterminate"
+  doAssert readFile(root / "one.txt") == "qual-before\n"
+  checkLedgerSpent(ledger, 1)
+  echo "NF_PROFILE_INFLIGHT_WITNESS " & $(%*{"profile_id": "coder.verify",
+    "profile_version": "1.1.0", "deadline_ms": 5000,
+    "observed_elapsed_ms": receipt{"elapsed_ms"}.getInt,
+    "broker_invocations": b.calls, "dispatch_attempts": receipt{"tool_dispatch_attempts"}.getInt,
+    "settled_cost_microusd": res.costMicroUsd, "stop_reason": res.stopReason,
+    "guard_failure_phase": phase, "command_observation": readFile(root / "qual-effect.log"),
+    "effect_status_with_delta": tooledEffectStatus(res, @["one.txt"], false, res.status),
+    "source_unchanged": true, "preemption_proven": false})
+
+proc hasLogicalCapability(receipt: JsonNode; id: string): bool =
+  for cap in receipt{"composition", "capabilities"}:
+    if cap{"id"}.getStr == id: return true
+
+proc testOptionalCapabilities() =
+  let tmp = createTempDir("nf-profile-options-", "")
+  defer: removeDir(tmp)
+  let root = tmp / "candidate"
+  initRepo(root)
+  let ledger = newProbeLedger(tmp / "ledger")
+  defer: closeFileBudgetLedger(ledger)
+  let b = ProbeBroker(scenario: "optional-profile")
+  let builder = newNimagentAgentBuilder(broker = b, workspaceRoot = root)
+  var spec = AgentSpec(roleId: roleId("coder"), profileId: "coder.edit",
+    profileVersion: "1.1.0", instanceId: "qual-options",
+    binding: ModelBinding(provider: "openai", model: "sim", maxTokens: 800),
+    tools: @["workSearch", "workRead", "workEdit"].mapIt(toolRef(it)),
+    optionalTools: @[toolRef("workCreate")],
+    capabilityRequests: @[CapabilityRequest(id: "skill:revision-edit", version: "1"),
+      CapabilityRequest(id: "skill:qualification-missing"),
+      CapabilityRequest(id: "tool:workCommand")],
+    mandate: mandateRef("qual-options"), budgetScope: "default",
+    capabilityPolicy: CapabilityPolicy(restricted: true, allowedEffects: {ceRead, ceWrite}),
+    limits: RunLimits(maxSteps: 4, maxTokens: 800, timeoutMs: 120000, maxToolCalls: 4))
+  let invalid = Fragment(fragmentId: fragmentId("invalid-memory"), kind: fkMemory,
+    content: "INVALID_MEMORY_WITHOUT_REF", derivation: "fixture")
+  spec.knowledgeFragments = @[invalid, Fragment(fragmentId: fragmentId("valid-memory"),
+    kind: fkMemory, contentRef: artifactRef("factory-memory/qualification/valid"),
+    content: "QUAL_OPTIONAL_MEMORY_V1", derivation: "verified-receipt", estTokens: 10)]
+  let host = HostServices(ledger: ledger)
+  let accepted = bindAndRunTooledAgent(builder, root, @["one.txt"], false, @[],
+    spec, host, "Read context", "Qualification", "")
+  doAssert accepted.ok and b.calls == 1, accepted.error
+  let receipt = accepted.capabilityReceipt
+  doAssert receipt{"ok"}.getBool and receipt{"degraded"}.getBool
+  doAssert hasLogicalCapability(receipt["profile_admission"], "memory.project.read")
+  doAssert hasLogicalCapability(receipt["profile_admission"], "skill.select")
+  var degradedCount = 0
+  for decision in receipt["decisions"]:
+    if decision{"id"}.getStr in ["tool:workCreate", "skill:qualification-missing", "ungranted:tool:workCommand"]:
+      doAssert not decision{"admitted"}.getBool and not decision{"required"}.getBool
+      inc degradedCount
+  doAssert degradedCount == 3
+  let observed = $b.seen[0].messages
+  doAssert "QUAL_OPTIONAL_MEMORY_V1" in observed and "REVISION_EDIT_V1" in observed
+  doAssert "INVALID_MEMORY_WITHOUT_REF" notin observed
+  doAssert accepted.contextReceipt != nil
+  doAssert "factory-memory/qualification/valid" in $accepted.contextReceipt
+  spec.instanceId = "qual-options-invalid-fragment"
+  spec.knowledgeFragments = @[invalid]
+  let withoutMemory = bindAndRunTooledAgent(builder, root, @["one.txt"], false, @[],
+    spec, host, "Read context", "Qualification", "")
+  doAssert withoutMemory.ok and b.calls == 2, withoutMemory.error
+  doAssert not hasLogicalCapability(withoutMemory.capabilityReceipt["profile_admission"], "memory.project.read")
+  doAssert "INVALID_MEMORY_WITHOUT_REF" notin $b.seen[1].messages
+  spec.instanceId = "qual-options-required-missing"
+  spec.capabilityRequests.add(CapabilityRequest(id: "skill:qualification-missing", required: true))
+  let denied = bindAndRunTooledAgent(builder, root, @["one.txt"], false, @[],
+    spec, host, "Required skill unavailable", "Qualification", "")
+  doAssert not denied.ok and b.calls == 2 and denied.stopReason == "capability_denied"
+  doAssert "skill:qualification-missing" in denied.error
+  checkLedgerSpent(ledger, 2)
+  echo "NF_PROFILE_OPTIONAL_WITNESS " & $(%*{"profile_id": "coder.edit",
+    "profile_version": "1.1.0", "physical_broker_invocations": b.calls,
+    "optional_refusals": degradedCount, "skill_in_wire": true, "memory_in_wire": true,
+    "invalid_fragment_not_declared": true, "required_missing_zero_send": true,
+    "ungranted_tool_not_in_wire": true})
+
 putEnv("NIMFACTORY_DISABLE_KEYS_FILE", "1")
 putEnv("NIMFACTORY_ALLOW_NETWORK", "0")
 # The only provider is the injected ProbeBroker, never a remote endpoint.
@@ -473,6 +605,8 @@ testSpecialist(false)
 testSpecialist(true)
 testSpecialistOverrun()
 testInferenceAndDeadline()
+testInFlightCommand()
+testOptionalCapabilities()
 
 block contextBoundary:
   let tmp = createTempDir("nf-profile-context-", "")

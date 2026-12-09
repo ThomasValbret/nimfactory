@@ -476,6 +476,19 @@ proc canVerifySuspendedCandidate*(agent: AgentResult; changed, violations, crite
     agent.stopReason == "max_steps_reached" and agent.costKnown and
     changed.len > 0 and violations.len == 0 and criteria.len > 0
 
+proc tooledEffectStatus*(agent: AgentResult; changed: seq[string];
+    verifySuspended: bool; status: string): string =
+  ## A delta after timeout/lost authority cannot establish the outcome of
+  ## all effects, especially an already launched approved command.
+  if not agent.ok and not verifySuspended and agent.brokerSends > 0 and
+      (not agent.costKnown or agent.stopReason in
+        ["lease_conflict", "aborted", "stale_plan_version", "effect_guard_unavailable", "profile_timeout"]):
+    "indeterminate"
+  elif changed.len > 0: "confirmed"
+  elif status == "noop" or agent.brokerSends == 0: "absent"
+  elif not agent.ok: "indeterminate"
+  else: "absent"
+
 proc restrictedAgentIterations*(step: ProjectStep; requested: int): int =
   let ceiling = if requested > 0: min(requested, 16) else: 12
   let local = step.agentProfile{"max_iterations"}.getInt(ceiling)
@@ -827,16 +840,7 @@ proc runTooledCoderStep*(
     elif changed.len == 0: "noop"
     else: "completed"
   result.message = result.apply.message
-  result.effectStatus =
-    # Local deltas are observations, not proof that every effect completed.
-    if not agentRes.ok and not verifySuspended and agentRes.brokerSends > 0 and
-        (not agentRes.costKnown or agentRes.stopReason in
-          ["lease_conflict", "aborted", "stale_plan_version", "effect_guard_unavailable"]):
-      "indeterminate"
-    elif changed.len > 0: "confirmed"
-    elif result.status == "noop" or agentRes.brokerSends == 0: "absent"
-    elif not agentRes.ok: "indeterminate"
-    else: "absent"
+  result.effectStatus = tooledEffectStatus(agentRes, changed, verifySuspended, result.status)
   result.candidateIdentity{"candidate_tree_hash"} = %tree_id.treeFingerprint(cand.path)
   result.candidateIdentity{"effect_status"} = %result.effectStatus
   result.candidateIdentity["agent_status"] = %agentRes.status
