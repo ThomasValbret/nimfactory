@@ -104,6 +104,38 @@ def run_suite(name, path, env):
                 and ctx["schema_counted"] is True and ctx["file_absent"] is True,
                 "context refusal not witnessed")
         result["context_witness"] = ctx
+        def single_witness(prefix):
+            rows = [json.loads(line[len(prefix):]) for line in content.splitlines()
+                    if line.startswith(prefix)]
+            require(len(rows) == 1, "missing or duplicate " + prefix.strip())
+            return rows[0]
+
+        budget = single_witness("NF_PROFILE_BUDGET_WITNESS ")
+        require(budget["actual_cost_microusd"] == "6000" and budget["ceiling_microusd"] == "5000"
+                and budget["broker_invocations"] == 1 and budget["dispatches"] == 0,
+                "specialist budget overrun witness invalid")
+        result["budget_witness"] = budget
+        inflight = single_witness("NF_PROFILE_INFLIGHT_WITNESS ")
+        require(key(inflight) == ("coder.verify", "1.1.0")
+                and inflight["deadline_ms"] == 5000
+                and inflight["observed_elapsed_ms"] >= inflight["deadline_ms"]
+                and inflight["broker_invocations"] == inflight["dispatch_attempts"] == 1
+                and inflight["settled_cost_microusd"] == "5"
+                and inflight["stop_reason"] == "profile_timeout"
+                and inflight["guard_failure_phase"] in ("before_reserve", "after_run")
+                and inflight["command_observation"] == "startfinished"
+                and inflight["effect_status_with_delta"] == "indeterminate"
+                and inflight["source_unchanged"] is True and inflight["preemption_proven"] is False,
+                "in-flight command boundary not witnessed")
+        result["inflight_witness"] = inflight
+        optional = single_witness("NF_PROFILE_OPTIONAL_WITNESS ")
+        require(key(optional) == ("coder.edit", "1.1.0")
+                and optional["physical_broker_invocations"] == 2 and optional["optional_refusals"] == 3
+                and all(optional[field] is True for field in (
+                    "skill_in_wire", "memory_in_wire", "invalid_fragment_not_declared",
+                    "required_missing_zero_send", "ungranted_tool_not_in_wire")),
+                "optional capability boundary not witnessed")
+        result["optional_witness"] = optional
     if name == "plan_results":
         prefix = "NF_PLAN_RESULT_WITNESS "
         rows = [json.loads(line[len(prefix):]) for line in content.splitlines() if line.startswith(prefix)]
@@ -120,6 +152,20 @@ def run_suite(name, path, env):
                     == len(proof["published_plan_sha256"]) == 64
                     and bool(proof["attempt_id"]), "invalid publication proof")
         result["domain_witness"] = row
+        prefix = "NF_PLAN_VARIANTS_WITNESS "
+        variants = [json.loads(line[len(prefix):]) for line in content.splitlines()
+                    if line.startswith(prefix)]
+        require(len(variants) == 1 and variants[0]["observed_http_calls"] == 10,
+                "missing full-plan variant witness")
+        observed = variants[0]["variants"]
+        require(len(observed) == 2, "wrong variant count")
+        for item, (wire, version, step) in zip(observed, (
+                ("hybrid_full_plan", 3, "hybrid_extra"), ("legacy_full_plan", 4, "legacy_extra"))):
+            require(item["wire_format"] == wire and item["version"] == version
+                    and item["persisted_step"] == step
+                    and item["rejected_unknown_or_duplicate_invalidation"] is True
+                    and len(item["published_plan_sha256"]) == 64, "invalid full-plan publication witness")
+        result["full_plan_variants_witness"] = variants[0]
     witnesses = [json.loads(line[len(PREFIX):]) for line in content.splitlines()
                  if line.startswith(PREFIX)]
     return result, witnesses
@@ -159,6 +205,12 @@ def verify_observations(witness, suite):
                 require(o["out_of_scope_create_denied"] is True, "missing creation scope refusal")
         else:
             require(o["write_request_zero_send"] is True, "missing specialist write refusal")
+            require(o["optional_skill_missing_prerequisite_degraded"] is True,
+                    "missing specialist skill degradation witness")
+            require(all(boundary[field] is True for field in (
+                    "insufficient_money_zero_send", "negative_money_zero_send",
+                    "distinct_instance_scopes", "parent_ceiling_preserved")),
+                    "missing specialist monetary boundary witness")
             require(o["read_result_observed"] is (witness["profile_version"] == "1.0.0")
                     and o["search_result_observed"] is (witness["profile_version"] == "1.1.0"),
                     "specialist variant not witnessed")

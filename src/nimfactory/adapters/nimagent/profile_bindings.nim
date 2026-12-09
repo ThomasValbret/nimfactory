@@ -1,7 +1,7 @@
 ## Candidate mapping for the pinned SDK adapter. No tool registration or
 ## provider calls: P2.1f.3 will enforce actual admission at execution.
 import std/[json, strutils, sequtils]
-import ../../contracts/[agent_catalog_v1, agent_contract_v1, agent_capabilities, ids, ports]
+import ../../contracts/[agent_catalog_v1, agent_contract_v1, agent_capabilities, ids, ports, context]
 import ../../agents/profile_catalog
 
 proc proposedBinding(route, capability: string): string =
@@ -130,7 +130,8 @@ proc admitNativeProfileV1*(spec: AgentSpec; actual: CapabilityResolution): Nativ
     composition.capabilities.add(CapabilityRequest(id: logical, version: "1", required: d.request.required))
   # Context contributions are optional unless the native resolver required a
   # particular skill. No tools are added because of a logical declaration.
-  if spec.knowledgeFragments.len > 0:
+  # The same eligibility as knowledgeContributors; a mere fragment is not a memory binding.
+  if spec.knowledgeFragments.anyIt(it.kind == fkMemory and it.content.len > 0 and ($it.contentRef).len > 0):
     composition.capabilities.add(CapabilityRequest(id: "memory.project.read", version: "1"))
   var skillSelected = false
   var skillRequired = false

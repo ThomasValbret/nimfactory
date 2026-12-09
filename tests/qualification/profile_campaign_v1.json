@@ -19,7 +19,7 @@
       "remaining_limits": [
         "actual_provider_compatibility",
         "exact_input_tokenization",
-        "full_result_schema_and_all_domain_variants_not_exhaustively_qualified",
+        "full_result_schema_and_all_semantic_variants_not_exhaustively_qualified",
         "direct_context_skills_not_qualified"
       ]
     },
@@ -30,7 +30,7 @@
       "remaining_limits": [
         "actual_provider_compatibility",
         "exact_input_tokenization",
-        "full_result_schema_and_all_domain_variants_not_exhaustively_qualified",
+        "full_result_schema_and_all_semantic_variants_not_exhaustively_qualified",
         "direct_context_skills_not_qualified"
       ]
     },
@@ -40,7 +40,7 @@
       "suite": "native",
       "remaining_limits": [
         "provider_tokenizer_exact_context_limit",
-        "untested_limit_boundaries_and_inflight_tool_timeout",
+        "inflight_tool_preemption_not_guaranteed",
         "native_effects_under_crash",
         "optional_capabilities_not_exhaustively_qualified"
       ]
@@ -51,7 +51,7 @@
       "suite": "native",
       "remaining_limits": [
         "provider_tokenizer_exact_context_limit",
-        "untested_limit_boundaries_and_inflight_tool_timeout",
+        "inflight_tool_preemption_not_guaranteed",
         "native_effects_under_crash",
         "optional_capabilities_not_exhaustively_qualified"
       ]
@@ -62,7 +62,7 @@
       "suite": "native",
       "remaining_limits": [
         "provider_tokenizer_exact_context_limit",
-        "untested_limit_boundaries_and_inflight_tool_timeout",
+        "inflight_tool_preemption_not_guaranteed",
         "native_effects_under_crash",
         "optional_capabilities_not_exhaustively_qualified",
         "arbitrary_approved_command_effects_not_qualified"
@@ -74,10 +74,10 @@
       "suite": "native",
       "remaining_limits": [
         "provider_tokenizer_exact_context_limit",
-        "untested_limit_boundaries_and_inflight_tool_timeout",
+        "inflight_tool_preemption_not_guaranteed",
         "native_effects_under_crash",
         "optional_capabilities_not_exhaustively_qualified",
-        "request_budgetMicroUsd_not_a_separate_ledger_ceiling"
+        "provider_cost_estimation_and_overrun_not_preventable"
       ]
     },
     {
@@ -86,10 +86,10 @@
       "suite": "native",
       "remaining_limits": [
         "provider_tokenizer_exact_context_limit",
-        "untested_limit_boundaries_and_inflight_tool_timeout",
+        "inflight_tool_preemption_not_guaranteed",
         "native_effects_under_crash",
         "optional_capabilities_not_exhaustively_qualified",
-        "request_budgetMicroUsd_not_a_separate_ledger_ceiling"
+        "provider_cost_estimation_and_overrun_not_preventable"
       ]
     }
   ]
