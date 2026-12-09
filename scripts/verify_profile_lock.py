@@ -65,6 +65,9 @@ def git(*args, cwd=ROOT):
 
 def identity():
     require(not git("status", "--porcelain", "--untracked-files=no"), "dirty Factory checkout")
+    require(not git("status", "--porcelain", "--untracked-files=all", "--",
+                    "src", "tests", "scripts", "config.nims", "SOURCE_REVISION"),
+            "untracked compilation or qualification input")
     pins = dict(line.split("=", 1) for line in (ROOT / "SOURCE_REVISION").read_text().splitlines()
                 if line and not line.startswith("#") and "=" in line)
     actual = {}
@@ -120,7 +123,10 @@ def records(log, prefix):
 
 def check_composition(c, p, k):
     require(key(c) == k and c["schema"] == "nimfactory.agent-composition/1.0"
-            and c["contract"] == "1.0", "composition identity/contract mismatch")
+            and p["contract"] == "1.0", "composition identity/contract mismatch")
+    require(set(c) == {"schema", "profile_id", "profile_version", "instance_id",
+            "mandate_ref", "budget_scope", "execution_mode", "lifecycle", "result_schema",
+            "capabilities", "allowed_effects", "limits"}, "composition fields mismatch")
     for field in ("execution_mode", "lifecycle", "result_schema"):
         require(c[field] == p[field], "composition semantics mismatch")
     require(all(isinstance(c[field], str) and c[field].strip() for field in
