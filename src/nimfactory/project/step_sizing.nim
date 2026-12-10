@@ -215,7 +215,8 @@ proc boundPlanSteps*(
     provider = "";
     model = "";
     stepRaws: seq[JsonNode] = @[];
-    coderMode = ""): BoundPlanResult =
+    coderMode = "";
+    mandate: JsonNode = nil): BoundPlanResult =
   ## Split any step whose inferred file set exceeds the effective output budget.
   let effBudget =
     if budget > 0: budget
@@ -225,8 +226,7 @@ proc boundPlanSteps*(
   result.changed = false
   let sole = steps.len == 1
   for i, st in steps:
-    if isDeterministicVerification(st) or coderMode == "tooled" or
-       (coderMode != "json_patch" and st.executionMode == "tooled"):
+    if isDeterministicVerification(st) or stepUsesNativeCoder(st, mandate, coderMode):
       result.steps.add(st)
       continue
     let raw =
@@ -262,7 +262,8 @@ proc applyBoundPlanToDoc*(
   result = boundPlanSteps(
     doc.steps, mandateFiles,
     budget = effectiveOutputBudgetTokens(provider, model),
-    provider = provider, model = model, coderMode = coderMode)
+    provider = provider, model = model, coderMode = coderMode,
+    mandate = doc.mandates{mandateKey})
   if not result.changed:
     return
   doc.steps = result.steps

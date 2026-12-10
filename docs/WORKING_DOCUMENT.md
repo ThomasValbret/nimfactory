@@ -485,3 +485,6 @@ Mode strict expérimental NIMFACTORY_REQUIRE_BRIEF_COVERAGE=1 pour les plans mod
 
 ### M12-R4a — Nœuds de vérification déterministes (2026-12-10)
 Le plan ordinaire admet execution_mode=deterministic_verify et assigned_role=verifier, sans agent ni périmètre d'écriture. Contrôles concrets validés par R3a et exécutés via CheckRunner sur copie externe dont l'identité est comparée à la source. Échec bloquant, aucune génération ni correction automatique de code dans ce nœud. Un nœud en attente ne peut pas être marqué done par un raccourci superviseur. Voir docs/deliveries/M12_R4A_DETERMINISTIC_VERIFY.md. R4b : politique hôte d'itérations, composition et allocation des capacités agentiques.
+
+### M12-R4b — Composition hôte des agents (2026-12-10)
+Résolution unique du mode natif pour sizing et dispatch. Composition sur les fichiers réellement présents, plafonds du catalogue v1.1.0, réduction par défaut d'un mandat mono-fichier explicite frais à 8 itérations, outils et sortie bornés, skills dédupliqués. Le profil de tâche peut restreindre max_tool_calls et max_output_tokens. Réutilisation des profils et du runner NimAgent existants. NimGraph reste disponible via l'adaptateur existant, sans nouvelle obligation ni migration du scheduler. Voir docs/deliveries/M12_R4B_HOST_COMPOSITION.md.

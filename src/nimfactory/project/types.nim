@@ -666,6 +666,12 @@ proc validateAgentProfile*(profile: JsonNode): string =
     of "max_iterations":
       if value.kind != JInt or value.getInt notin 1..16:
         return "agent_profile.max_iterations must be 1..16"
+    of "max_tool_calls":
+      if value.kind != JInt or value.getInt notin 1..128:
+        return "agent_profile.max_tool_calls must be 1..128"
+    of "max_output_tokens":
+      if value.kind != JInt or value.getInt notin 256..32768:
+        return "agent_profile.max_output_tokens must be 256..32768"
     of "allow_shell":
       if value.kind != JBool: return "agent_profile.allow_shell must be boolean"
     of "skills", "required_skills":
@@ -679,6 +685,21 @@ proc validateAgentProfile*(profile: JsonNode): string =
 
 proc isDeterministicVerification*(step: ProjectStep): bool =
   step.executionMode == "deterministic_verify"
+
+proc stepUsesNativeCoder*(step: ProjectStep; mandate: JsonNode; coderMode: string): bool =
+  ## One route policy for sizing, reconciliation, and actual dispatch.
+  if isDeterministicVerification(step): return false
+  let mode = coderMode.strip().toLowerAscii()
+  if mode == "json_patch": return false
+  if mode == "tooled": return true
+  if step.executionMode == "tooled": return true
+  if step.executionMode == "json_patch": return false
+  if not mandate.isNil and mandate.kind == JObject:
+    let em = mandate{"execution_mode"}.getStr(
+      mandate{"coder_mode"}.getStr("")).strip().toLowerAscii()
+    if em == "tooled": return true
+    if em == "json_patch": return false
+  step.assignedRole.strip().toLowerAscii() in ["coder", "implementer_tooled", "agent", "tooled"]
 
 proc pendingDeterministicVerification*(doc: ProjectDoc): bool =
   for step in doc.steps:

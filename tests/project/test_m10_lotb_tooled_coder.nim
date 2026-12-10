@@ -9,7 +9,7 @@ import nimfactory/adapters/nimagent/[agent_builder, tooled_coder_runner, work_to
 import nimfactory/adapters/checks
 import nimfactory/artifacts/store
 import nimfactory/budget/[file_ledger, budget]
-import nimfactory/project/[pipeline, types, store, coder_step, tree_id, catalog_memory]
+import nimfactory/project/[pipeline, types, store, coder_step, tree_id, catalog_memory, step_sizing]
 import nimfactory/runtime/journal/run_store
 
 type
@@ -701,6 +701,9 @@ block b3CandidateDurableAcrossReconcile:
     doAssert ident{"base_tree_hash"}.getStr.len == 64
     let profile = ident{"agent_profile_resolved"}
     doAssert profile{"max_iterations"}.getInt == 10
+    doAssert profile{"max_tool_calls"}.getInt == 80
+    doAssert profile{"host_composition","scope_count"}.getInt == 2
+    doAssert profile{"host_composition","missing_count"}.getInt == 0
     doAssert profile{"profile_id"}.getStr == "coder.edit"
     doAssert profile{"profile_version"}.getStr == "1.1.0"
     doAssert profile{"instance_id"}.getStr.len > 0
@@ -1109,3 +1112,52 @@ block profileAdmissionRefusesWrongNativeComposition:
   doAssert receipt{"physical_broker_invokes"}.getInt == 1
   doAssert receipt{"profile_fingerprint"}.getStr.len == 64
   echo "native_profile_admission: ok"
+
+block hostCompositionR4b:
+  var step = ProjectStep(id: "small", assignedRole: "coder", targetFiles: @["a.py"])
+  let small = resolveHostCoderComposition(step,1,1,false,0,50000)
+  doAssert small.profileId == "coder.create"
+  doAssert small.maxIterations == 8 and small.maxToolCalls == 64
+  doAssert small.maxOutputTokens == 32768 and small.maxInputTokens == 8192
+  doAssert not small.commandEnabled
+  let requested = resolveHostCoderComposition(step,1,0,true,16,1000)
+  doAssert requested.profileId == "coder.verify"
+  doAssert requested.maxIterations == 16 and requested.maxToolCalls == 128
+  doAssert requested.commandEnabled
+  let recovery = resolveHostCoderComposition(step,1,0,false,0,1000,recovery=true)
+  doAssert recovery.maxIterations == 12
+  let unavailable = resolveHostCoderComposition(step,1,1,true,0,1000)
+  doAssert unavailable.profileId == "coder.create" and not unavailable.commandEnabled
+  doAssert unavailable.unavailableOptionalCapability == "machine.command"
+  step.agentProfile = %*{"max_iterations":3,"allow_shell":false}
+  let restrictive = resolveHostCoderComposition(step,1,0,true,16,1000)
+  doAssert restrictive.profileId == "coder.edit" and not restrictive.commandEnabled
+  doAssert restrictive.maxIterations == 3 and restrictive.maxToolCalls == 24
+  step.agentProfile = %*{"max_iterations":3,"max_tool_calls":2,"max_output_tokens":512}
+  doAssert validateAgentProfile(step.agentProfile).len == 0
+  let tight = resolveHostCoderComposition(step,1,0,false,16,1000)
+  doAssert tight.maxToolCalls == 2 and tight.maxOutputTokens == 512
+  doAssert tight.maxIterations == 3
+  doAssert validateAgentProfile(%*{"max_tool_calls":129}).len > 0
+  doAssert validateAgentProfile(%*{"max_output_tokens":255}).len > 0
+  let cannotExpand = resolveHostCoderComposition(
+    ProjectStep(agentProfile: %*{"max_tool_calls":128,"max_output_tokens":32768}),
+    1,0,false,2,1000)
+  doAssert cannotExpand.maxToolCalls == 16 and cannotExpand.maxOutputTokens == 1000
+  var skills: seq[CapabilityRequest]
+  addSkillRequest(skills,"skill:revision-edit")
+  addSkillRequest(skills,"skill:revision-edit",required=true)
+  addSkillRequest(skills,"skill:revision-edit")
+  doAssert skills.len == 1 and skills[0].required
+
+  step.targetFiles = @["a.py","b.py","c.py"]
+  step.executionMode = ""
+  let native = boundPlanSteps(@[step],step.targetFiles,budget=1)
+  doAssert not native.changed and native.steps.len == 1
+  let forcedPatch = boundPlanSteps(@[step],step.targetFiles,budget=1,coderMode="json_patch")
+  doAssert forcedPatch.changed
+  step.executionMode = "tooled"
+  let inherited = %*{"execution_mode":"json_patch"}
+  doAssert stepWantsTooledCoder(step,inherited,"")
+  doAssert not boundPlanSteps(@[step],step.targetFiles,budget=1,mandate=inherited).changed
+  echo "NF_R4B_HOST_COMPOSITION_OK"

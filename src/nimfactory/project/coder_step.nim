@@ -91,19 +91,7 @@ type
     candidateIdentity*: JsonNode
 
 proc stepWantsTooledCoder*(step: ProjectStep; mandate: JsonNode; coderMode: string): bool =
-  if isDeterministicVerification(step): return false
-  let mode = coderMode.strip().toLowerAscii()
-  if mode == "json_patch": return false
-  if mode == "tooled": return true
-  if not mandate.isNil and mandate.kind == JObject:
-    let em = mandate{"execution_mode"}.getStr(
-      mandate{"coder_mode"}.getStr("")).strip().toLowerAscii()
-    if em == "tooled": return true
-    if em == "json_patch": return false
-  if step.executionMode == "tooled": return true
-  if step.executionMode == "json_patch": return false
-  let role = step.assignedRole.strip().toLowerAscii()
-  role in ["coder", "implementer_tooled", "agent", "tooled"]
+  stepUsesNativeCoder(step, mandate, coderMode)
 
 proc collectScopeFiles*(step: ProjectStep; mandate: JsonNode): seq[string] =
   var seen: seq[string] = @[]
@@ -499,6 +487,73 @@ proc restrictedShellCriteria*(step: ProjectStep): seq[string] =
   if not step.agentProfile{"allow_shell"}.getBool(true): return @[]
   collectShellCriteria(step.criteria)
 
+type HostCoderComposition* = object
+  profileId*, profileVersion*, reason*, unavailableOptionalCapability*: string
+  maxIterations*, maxToolCalls*, maxInputTokens*, maxOutputTokens*: int
+  timeoutMs*: int64
+  scopeCount*, missingCount*: int
+  needsCreate*, commandEnabled*: bool
+
+proc resolveHostCoderComposition*(step: ProjectStep; scopeCount, missingCount: int;
+                                  hasApprovedCommands: bool; requestedIterations,
+                                  requestedOutput: int; recovery = false): HostCoderComposition =
+  ## Host measures the actual candidate, never accepts a model's cost estimate.
+  ## Default savings only on an explicit single-file fresh mandate; uncertain
+  ## scopes and recovery retain the established ceiling. Operator ceilings win.
+  if scopeCount < 0 or missingCount < 0 or missingCount > scopeCount:
+    raise newException(ValueError, "invalid observed file counts")
+  result.scopeCount = scopeCount
+  result.missingCount = missingCount
+  result.needsCreate = missingCount > 0
+  let wantsCommand = hasApprovedCommands and step.agentProfile{"allow_shell"}.getBool(true)
+  let chosen = chooseCoderProfileV1(result.needsCreate, wantsCommand)
+  result.profileId = chosen.profileId
+  result.profileVersion = chosen.version
+  result.unavailableOptionalCapability = chosen.unavailableOptionalCapability
+  result.commandEnabled = wantsCommand and not result.needsCreate
+  let entry = lookupBuiltinAgentProfileV1(result.profileId, result.profileVersion)
+  if not entry.found or entry.entry.state != "route_candidate":
+    raise newException(ValueError, "host-selected coder profile unavailable")
+  let ceiling = entry.entry.profile.limits
+  var iterations = restrictedAgentIterations(step, requestedIterations)
+  result.reason = "default_or_restrictive_mandate"
+  if requestedIterations > 0:
+    result.reason = "operator_ceiling"
+  elif recovery:
+    result.reason = "recovery_preserves_ceiling"
+  elif step.targetFiles.len == 1 and scopeCount == 1 and not result.commandEnabled and
+       step.agentProfile{"max_iterations"}.isNil:
+    iterations = min(iterations, 8)
+    result.reason = "explicit_single_file_fresh"
+  result.maxIterations = min(iterations, ceiling.maxInferences)
+  result.maxToolCalls = min(ceiling.maxToolCalls, max(16, 8 * result.maxIterations))
+  result.maxToolCalls = min(result.maxToolCalls,
+    max(1, step.agentProfile{"max_tool_calls"}.getInt(result.maxToolCalls)))
+  result.maxInputTokens = ceiling.maxInputTokens
+  result.maxOutputTokens = if requestedOutput > 0:
+      min(requestedOutput, ceiling.maxOutputTokens)
+    else: ceiling.maxOutputTokens
+  result.maxOutputTokens = min(result.maxOutputTokens,
+    max(1, step.agentProfile{"max_output_tokens"}.getInt(result.maxOutputTokens)))
+  result.timeoutMs = ceiling.timeoutMs
+
+proc hostCoderCompositionToJson*(p: HostCoderComposition): JsonNode =
+  %*{"schema":"nimfactory.host-coder-composition/0.1",
+    "profile_id":p.profileId,"profile_version":p.profileVersion,
+    "reason":p.reason,"scope_count":p.scopeCount,"missing_count":p.missingCount,
+    "needs_create":p.needsCreate,"command_enabled":p.commandEnabled,
+    "max_iterations":p.maxIterations,"max_tool_calls":p.maxToolCalls,
+    "max_input_tokens":p.maxInputTokens,"max_output_tokens":p.maxOutputTokens,
+    "timeout_ms":p.timeoutMs}
+
+proc addSkillRequest*(requests: var seq[CapabilityRequest]; id: string; required = false) =
+  # A required occurrence dominates an optional occurrence, never the reverse.
+  for request in requests.mitems:
+    if request.id == id:
+      request.required = request.required or required
+      return
+  requests.add(CapabilityRequest(id: id, required: required))
+
 proc runTooledCoderStep*(
     req: TooledCoderRequest;
     doc: ProjectDoc;
@@ -643,21 +698,23 @@ proc runTooledCoderStep*(
     if step.assignedRole.strip().len > 0: step.assignedRole.strip()
     else: "coder"
   let roleBind = resolveRoleBinding(roleName)
-  let binding = withEffectiveOutputBudget(roleBind.binding, "implementer")
-
-  var needsCreate = false
+  var binding = withEffectiveOutputBudget(roleBind.binding, "implementer")
+  var missingCount = 0
   for f in scopeFiles:
-    if not fileExists(cand.path / f):
-      needsCreate = true
-      break
+    if not fileExists(cand.path / f): inc missingCount
+  let shellCriteria = restrictedShellCriteria(step)
+  let policy = resolveHostCoderComposition(step, scopeFiles.len, missingCount,
+    shellCriteria.len > 0, req.maxSteps, binding.maxTokens,
+    recovery = resumeKind.len > 0)
+  binding.maxTokens = policy.maxOutputTokens
+  let needsCreate = policy.needsCreate
 
   var toolRefs: seq[ToolRef] = @[
     toolRef("workSearch"), toolRef("workRead"), toolRef("workEdit")
   ]
-  let shellCriteria = restrictedShellCriteria(step)
   # The pinned SDK project-creation profile has no workCommand. Record
   # it as optional when desired; engine checks remain independent.
-  if shellCriteria.len > 0 and not needsCreate:
+  if policy.commandEnabled:
     toolRefs.add(toolRef("workCommand"))
   if needsCreate:
     toolRefs.add(toolRef("workCreate"))
@@ -674,40 +731,40 @@ proc runTooledCoderStep*(
   # Optional defaults are tied to the actual task tools; required requests may
   # never grant their prerequisites. Host tool admission remains authoritative.
   if needsCreate:
-    skillRequests.add(CapabilityRequest(id: "skill:create-files"))
+    addSkillRequest(skillRequests, "skill:create-files")
   else:
-    skillRequests.add(CapabilityRequest(id: "skill:revision-edit"))
-  if shellCriteria.len > 0 and not needsCreate:
-    skillRequests.add(CapabilityRequest(id: "skill:verify-command"))
+    addSkillRequest(skillRequests, "skill:revision-edit")
+  if policy.commandEnabled:
+    addSkillRequest(skillRequests, "skill:verify-command")
   for name in step.agentProfile{"skills"}.getElems:
-    skillRequests.add(CapabilityRequest(id: "skill:" & name.getStr))
+    addSkillRequest(skillRequests, "skill:" & name.getStr)
   for name in step.agentProfile{"required_skills"}.getElems:
-    skillRequests.add(CapabilityRequest(id: "skill:" & name.getStr, required: true))
-  let chosenProfile = chooseCoderProfileV1(needsCreate, shellCriteria.len > 0)
+    addSkillRequest(skillRequests, "skill:" & name.getStr, required = true)
   let spec = AgentSpec(
     roleId: roleId(roleName),
-    profileId: chosenProfile.profileId, profileVersion: chosenProfile.version,
+    profileId: policy.profileId, profileVersion: policy.profileVersion,
     instanceId: doc.projectId & "/" & stepKey & "/" & attemptKey,
     capabilityRequests: skillRequests,
     knowledgeFragments: memory.fragments,
     binding: binding,
     tools: toolRefs,
     capabilityPolicy: CapabilityPolicy(restricted: true,
-      allowedEffects: (if chosenProfile.profileId == "coder.verify": {ceRead, ceWrite, ceExecute}
+      allowedEffects: (if policy.commandEnabled: {ceRead, ceWrite, ceExecute}
                        else: {ceRead, ceWrite})),
     excludedPaths: exclusions,
     mandate: mandateRef(step.mandateKey),
     budgetScope: budgetScope,
     limits: RunLimits(
-      maxSteps: restrictedAgentIterations(step, req.maxSteps),
-      maxTokens: binding.maxTokens,
-      timeoutMs: 120_000
+      maxSteps: policy.maxIterations,
+      maxTokens: policy.maxOutputTokens,
+      maxToolCalls: policy.maxToolCalls,
+      timeoutMs: policy.timeoutMs
     ),
     context: PrepOrder(
       schema: PrepOrderSchema,
       stage: "step",
       purpose: "tooled_coder",
-      maxInputTokens: 8192 + max(1024, binding.maxTokens),
+      maxInputTokens: policy.maxInputTokens + max(1024, binding.maxTokens),
       outputReserveTokens: max(1024, binding.maxTokens)
     )
   )
@@ -716,9 +773,11 @@ proc runTooledCoderStep*(
     "role": roleName, "tools": toolRefs.mapIt($it),
     "profile_id": spec.profileId, "profile_version": spec.profileVersion,
     "instance_id": spec.instanceId,
-    "unavailable_optional_capability": chosenProfile.unavailableOptionalCapability,
+    "unavailable_optional_capability": policy.unavailableOptionalCapability,
     "optional_tools": spec.optionalTools.mapIt($it),
     "max_iterations": spec.limits.maxSteps,
+    "max_tool_calls": spec.limits.maxToolCalls,
+    "host_composition": hostCoderCompositionToJson(policy),
     "shell_criteria": (if needsCreate: newJArray() else: %shellCriteria), "write_scope": scopeFiles,
     "budget_scope": budgetScope
   }
