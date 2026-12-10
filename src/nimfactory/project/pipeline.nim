@@ -4238,6 +4238,84 @@ mandate_sketch, change_notes; steps avec id/title/depends_on/postconditions).
       return
     raise
 
+proc makeCheckRecovery(doc: ProjectDoc; step: ProjectStep; v: ProjectVerifyResult;
+                       source, candidate, sourceHash, candidateHash: string;
+                       criteria: seq[string]; targetFile: string; changed: seq[string];
+                       finalStep: bool; deterministic = false): JsonNode =
+  result = checkRecoveryDirective(v)
+  result["active"] = %true
+  result["step_id"] = %step.id
+  result["plan_version"] = %doc.currentPlanVersion
+  result["source_tree"] = %source
+  result["source_hash"] = %sourceHash
+  result["candidate_tree"] = %candidate
+  result["candidate_hash"] = %candidateHash
+  result["criteria"] = %criteria
+  result["target_file"] = %targetFile
+  result["changed_files"] = %changed
+  result["final_step"] = %finalStep
+  result["deterministic"] = %deterministic
+  if sourceHash.len == 0 or candidateHash.len == 0 or
+     not dirExists(source) or not dirExists(candidate) or
+     treeFingerprint(source) != sourceHash or treeFingerprint(candidate) != candidateHash:
+    result["recheck_allowed"] = %false
+    result["action"] = %"inspect_check_failure"
+
+proc recheckHeldCandidate(req: ProjectRequest; doc: ProjectDoc;
+                          step: ProjectStep; hold: JsonNode): ProjectVerifyResult =
+  result = ProjectVerifyResult(ok:false, kind:"check_recovery", compileExit: -1,
+    details:newJObject())
+  let source = hold{"source_tree"}.getStr
+  let candidate = hold{"candidate_tree"}.getStr
+  let sourceHash = hold{"source_hash"}.getStr
+  let candidateHash = hold{"candidate_hash"}.getStr
+  if not hold{"recheck_allowed"}.getBool or hold{"plan_version"}.getInt != doc.currentPlanVersion or
+     hold{"step_id"}.getStr != step.id or source != sourceRootForStep(doc) or
+     sourceHash.len == 0 or candidateHash.len == 0 or
+     not dirExists(source) or not dirExists(candidate) or
+     treeFingerprint(source) != sourceHash or treeFingerprint(candidate) != candidateHash:
+    result.message = "check recovery identity or authority changed; inspect candidate"
+    return
+  var criteria, changed: seq[string]
+  for c in hold{"criteria"}.getElems: criteria.add(c.getStr)
+  for c in hold{"changed_files"}.getElems: changed.add(c.getStr)
+  if criteria.len == 0:
+    result.message = "check recovery criteria missing"
+    return
+  let scratch = createTempDir("nf-check-recovery-", "")
+  defer:
+    if dirExists(scratch): removeDir(scratch)
+  let copy = scratch / "tree"
+  try:
+    copyVerificationTree(candidate, copy)
+    if treeFingerprint(copy) != candidateHash:
+      result.message = "check recovery copy identity mismatch"
+      return
+    result = verifyStepCriteria(tryLoadProjectRecipe(doc.cwd), copy, doc.cwd, criteria,
+      finalStep = hold{"final_step"}.getBool, runner = req.checkRunner,
+      artifactStore = req.artifactStore, preferredTarget = hold{"target_file"}.getStr)
+    if result.ok and not hold{"deterministic"}.getBool:
+      enforceNonCommentDiff(result, source, copy, changed,
+        hold{"target_file"}.getStr, req.artifactStore)
+    let tid = treeId("tree-sha256-" & candidateHash)
+    if treeFingerprint(copy) != candidateHash or treeFingerprint(candidate) != candidateHash or
+       treeFingerprint(source) != sourceHash or result.treeId != tid:
+      result.ok = false
+      result.message = "check recovery tree identity changed"
+      return
+    if result.ok:
+      for cr in result.checkResults:
+        if cr.treeRef != tid or ($cr.observation).len == 0:
+          result.ok = false
+          result.message = "check recovery proof identity mismatch"
+          return
+      if not proofCoversCriteria(verifyToJson(result), criteria):
+        result.ok = false
+        result.message = "check recovery receipt does not cover every criterion"
+  except CatchableError as e:
+    result.ok = false
+    result.message = "check recovery: " & e.msg
+
 proc projectStep*(store: RunStore; req: ProjectRequest): ProjectReport =
   result.command = "step"
   result.projectId = req.projectId
@@ -4488,6 +4566,78 @@ proc projectStep*(store: RunStore; req: ProjectRequest): ProjectReport =
        doc.deliveryBaseRef.len == 0 and doc.acceptedTreeRef.len == 0 and
        doc.tooledCandidate.isNil and doc.steps.allIt(it.status == ssPending):
       captureDeliveryBase(doc)
+    let held = step.result{"check_recovery"}
+    if held != nil and held{"active"}.getBool:
+      # Explicit step only. A run must not spend or auto-revise this hold.
+      if req.runOwnerToken.len > 0:
+        result.verdict = "check_recovery_required"
+        result.message = doc.blockedReason
+        result.doc = doc
+        result.report = reportBase("step", doc)
+        result.report["check_recovery"] = held
+        return
+      result.verify = recheckHeldCandidate(req, doc, step, held)
+      if not store.heartbeat(stepKey, acq.lease, ttlMs):
+        leaseHeld = false
+        result.verdict = "lease_conflict"
+        result.message = "check recovery lease expired"
+        result.doc = doc
+        return
+      let latest = loadProject(store, req.projectId)
+      if latest.ok: mergeExternalControlState(doc, latest.doc)
+      if doc.aborted:
+        result.verdict = "aborted"
+        result.message = "project aborted during check recovery"
+        result.doc = doc
+        return
+      if result.verify.ok:
+        let snap = snapshotAcceptedTree(req.artifactDir, step.id, held{"candidate_tree"}.getStr)
+        let tid = treeId("tree-sha256-" & snap.hash)
+        if snap.hash != held{"candidate_hash"}.getStr or result.verify.treeId != tid or
+           treeFingerprint(held{"source_tree"}.getStr) != held{"source_hash"}.getStr:
+          result.verify.ok = false
+          result.verify.message = "check recovery snapshot identity mismatch"
+        else:
+          recordVerifyVerdicts(store, doc.projectId, tid, result.verify.checkResults)
+          doc.rememberAcceptedCandidate()
+          doc.acceptedTreeRef = snap.path
+          doc.acceptedTreeHash = snap.hash
+          doc.acceptedStepId = step.id
+          doc.rememberAcceptedCandidate()
+      let ok = result.verify.ok
+      var recovery = held.copy()
+      recovery["last_recheck"] = verifyToJson(result.verify)
+      recovery["active"] = %true
+      if ok: recovery["active"] = %false
+      for i, s in doc.steps.mpairs:
+        if s.id != step.id: continue
+        doc.steps[i].result["check_recovery"] = recovery
+        doc.steps[i].result["verify"] = verifyToJson(result.verify)
+        if ok:
+          doc.steps[i].status = ssDone
+          doc.steps[i].criteria = held{"criteria"}.getElems.mapIt(it.getStr)
+          doc.steps[i].result["accepted_tree_ref"] = %doc.acceptedTreeRef
+          doc.steps[i].result["accepted_tree_hash"] = %doc.acceptedTreeHash
+      doc.lastVerdict = if ok: "step_pass" else: "check_recovery_required"
+      doc.blockedReason = if ok: "" else: result.verify.message
+      doc.nextAction = if ok:
+          (if nextPendingStep(doc).found: "step" else: "verify_done")
+        else: held{"action"}.getStr
+      result.ok = ok
+      result.verdict = if ok: "pass" else: "check_recovery_required"
+      result.message = result.verify.message
+      commitProjectDoc(store, doc, stepKey, acq.lease, doc.currentPlanVersion,
+        "project.check_recovery", %*{"step_id":step.id,"ok":ok,"provider_calls":0,
+          "check_recovery":recovery})
+      leaseOutcome = if ok: aoSucceeded else: aoFailed
+      result.doc = doc
+      result.report = reportBase("step", doc)
+      result.report["check_recovery"] = recovery
+      result.report["verify"] = verifyToJson(result.verify)
+      result.report["provider_calls_this_command"] = %0
+      result.report["api_calls_this_command"] = %0
+      return
+
     let sourceRoot = sourceRootForStep(doc)
     let attemptStarted = now().utc.format("yyyy-MM-dd'T'HH:mm:ss'Z'")
 
@@ -4587,6 +4737,7 @@ proc projectStep*(store: RunStore; req: ProjectRequest): ProjectReport =
       defer:
         if dirExists(scratch): removeDir(scratch)
       let candidate = scratch / "tree"
+      let sourceHashBeforeCheck = treeFingerprint(sourceRoot)
       result.verify = verifyDeterministicStep(doc, step, sourceRoot, candidate,
         runner = req.checkRunner, artifactStore = req.artifactStore)
       if not store.heartbeat(stepKey, acq.lease, ttlMs):
@@ -4622,10 +4773,18 @@ proc projectStep*(store: RunStore; req: ProjectRequest): ProjectReport =
           doc.acceptedStepId = step.id
           doc.rememberAcceptedCandidate()
       let ok = result.verify.ok
+      let directive = checkRecoveryDirective(result.verify)
+      let hold = directive{"hold"}.getBool
+      var recovery = newJNull()
+      if hold:
+        recovery = makeCheckRecovery(doc, step, result.verify, sourceRoot, sourceRoot,
+          sourceHashBeforeCheck, sourceHashBeforeCheck, step.criteria, "", @[], false,
+          deterministic = true)
       for i, s in doc.steps.mpairs:
         if s.id != step.id: continue
-        doc.steps[i].status = if ok: ssDone else: ssBlocked
+        doc.steps[i].status = if ok: ssDone elif hold: ssPending else: ssBlocked
         doc.steps[i].result = %*{
+          "check_recovery":recovery,
           "deterministic": true,
           "execution_mode": "deterministic_verify",
           "verify": verifyToJson(result.verify),
@@ -4642,11 +4801,11 @@ proc projectStep*(store: RunStore; req: ProjectRequest): ProjectReport =
         doc.blockedReason = ""
         doc.nextAction = if nextPendingStep(doc).found: "step" else: "verify_done"
       else:
-        doc.lastVerdict = "deterministic_verify_failed"
+        doc.lastVerdict = if hold: "check_recovery_required" else: "deterministic_verify_failed"
         doc.blockedReason = result.verify.message
-        doc.nextAction = "revise"
+        doc.nextAction = if hold: recovery{"action"}.getStr else: "revise"
       result.ok = ok
-      result.verdict = if ok: "pass" else: "deterministic_verify_failed"
+      result.verdict = if ok: "pass" elif hold: "check_recovery_required" else: "deterministic_verify_failed"
       result.message = result.verify.message
       result.providerCallsThisCommand = 0
       result.apiCallsThisCommand = 0
@@ -4661,6 +4820,7 @@ proc projectStep*(store: RunStore; req: ProjectRequest): ProjectReport =
       result.report = reportBase("step", doc)
       result.report["deterministic"] = %true
       result.report["execution_mode"] = %"deterministic_verify"
+      result.report["check_recovery"] = recovery
       result.report["verify"] = verifyToJson(result.verify)
       result.report["provider_calls_this_command"] = %0
       result.report["api_calls_this_command"] = %0
@@ -4770,17 +4930,7 @@ proc projectStep*(store: RunStore; req: ProjectRequest): ProjectReport =
           finalStep = true,
           runner = req.checkRunner,
           artifactStore = req.artifactStore)
-        var configOnly = false
-        for cr in vres.checkResults:
-          let d = cr.diagnostic
-          if d.startsWith("config:") or d.startsWith("spawn:"):
-            configOnly = true
-          elif d.startsWith("behavior:") or d.startsWith("timeout:"):
-            configOnly = false
-            break
-          elif not (cr.status == csExecuted and cr.outcome == coPass):
-            configOnly = false
-            break
+        let configOnly = checkRecoveryDirective(vres){"category"}.getStr == "configuration"
         for i, s in doc.steps.mpairs:
           if s.id == step.id:
             if vres.ok:
@@ -5691,6 +5841,8 @@ proc projectStep*(store: RunStore; req: ProjectRequest): ProjectReport =
       rawCriteria, step, stepIndex, stepTotal, doc.cwd, doc.objective,
       finalCriteria = contractFinal,
       allowProseHeuristics = not contractDriven)
+    let recoverySourceHash = treeFingerprint(sourceRoot)
+    var recoveryCandidateHash = treeFingerprint(result.apply.worktree)
     result.verify = verifyStepCriteria(
       recipe, result.apply.worktree, doc.cwd, stepCriteria, finalStep = finalStep,
       runner = req.checkRunner, artifactStore = req.artifactStore,
@@ -5791,6 +5943,7 @@ proc projectStep*(store: RunStore; req: ProjectRequest): ProjectReport =
               sourceRoot, repaired.worktree,
               repaired.changedFiles, repaired.targetFile)
             doc.lastDiff = readable
+            recoveryCandidateHash = treeFingerprint(repaired.worktree)
             result.verify = verifyStepCriteria(
               recipe, repaired.worktree, doc.cwd, stepCriteria,
               finalStep = finalStep,
@@ -5804,6 +5957,45 @@ proc projectStep*(store: RunStore; req: ProjectRequest): ProjectReport =
 
     if not store.heartbeat(stepKey, acq.lease, ttlMs):
       commitProjectDoc(store, doc, stepKey, acq.lease, doc.currentPlanVersion)
+      return
+
+    let checkDirective = checkRecoveryDirective(result.verify)
+    if checkDirective{"hold"}.getBool:
+      let recovery = makeCheckRecovery(doc, step, result.verify, sourceRoot,
+        result.apply.worktree, recoverySourceHash, recoveryCandidateHash, stepCriteria,
+        result.apply.targetFile, result.apply.changedFiles, finalStep)
+      for i, s in doc.steps.mpairs:
+        if s.id != step.id: continue
+        doc.steps[i].status = ssPending
+        doc.steps[i].result = %*{
+          "check_recovery":recovery,"verify":verifyToJson(result.verify),
+          "apply":applyToJson(result.apply),"source_tree":sourceRoot,
+          "readable_diff":readable,"provider_attempt":{"status":"completed",
+            "attempt_id":acq.lease.attemptId}}
+      doc.lastVerdict = "check_recovery_required"
+      doc.nextAction = recovery{"action"}.getStr
+      doc.blockedReason = result.verify.message
+      doc.revisePlanPending = false
+      let latest = loadProject(store, req.projectId)
+      if latest.ok: mergeExternalControlState(doc, latest.doc)
+      if doc.aborted:
+        result.verdict = "aborted"
+        result.message = "project aborted during verification"
+        result.doc = doc
+        return
+      result.ok = false
+      result.verdict = "check_recovery_required"
+      result.message = result.verify.message
+      commitProjectDoc(store, doc, stepKey, acq.lease, doc.currentPlanVersion,
+        "project.check_recovery_hold", %*{"step_id":step.id,"check_recovery":recovery,
+          "verify":verifyToJson(result.verify)})
+      leaseOutcome = aoFailed
+      result.doc = doc
+      result.report = reportBase("step", doc)
+      result.report["check_recovery"] = recovery
+      result.report["verify"] = verifyToJson(result.verify)
+      result.report["provider_calls_this_command"] = %result.providerCallsThisCommand
+      result.report["api_calls_this_command"] = %result.apiCallsThisCommand
       return
 
     var afterStepSupervisor: JsonNode = nil
@@ -6190,6 +6382,16 @@ proc projectResume*(store: RunStore; req: ProjectRequest): ProjectReport =
         "Implementer prerequisite blocks step; run project revise (motif persisted)."
     }
     result.doc = doc
+    return
+
+  let recovery = activeCheckRecovery(doc)
+  if recovery.kind != JNull or doc.nextAction == "fix_check_config":
+    result.verdict = "check_recovery_required"
+    result.message = doc.blockedReason
+    result.report["check_recovery"] = recovery
+    result.report["resume"] = %*{"rehydrated":true,"action":doc.nextAction,
+      "action_note":"Inspect or fix the check environment; explicit project step rechecks a preserved candidate when permitted.",
+      "billable_plan_calls":0}
     return
 
   var activeId = ""
@@ -6607,6 +6809,17 @@ proc projectRun*(store: RunStore; req: ProjectRequest): ProjectReport =
     result.doc.pauseRequested = false
     commitProjectDoc(store, result.doc, runKey, runAcq.lease, result.doc.currentPlanVersion)
 
+  # A persisted hold is an operator boundary, even across run relaunches.
+  if activeCheckRecovery(result.doc).kind != JNull or result.doc.nextAction == "fix_check_config":
+    result.ok = false
+    result.verdict = "check_recovery_required"
+    result.message = result.doc.blockedReason
+    result.report = reportBase("run", result.doc)
+    result.report["check_recovery"] = activeCheckRecovery(result.doc)
+    result.report["provider_calls_this_command"] = %totalProvider
+    result.report["api_calls_this_command"] = %totalApi
+    return
+
   ## Apply an explicit refinement once; resume/relaunch must not re-bump the plan.
   if req.refinement.len > 0 and result.doc.currentPlanVersion >= 1 and
      req.refinement notin result.doc.refinements:
@@ -6763,6 +6976,18 @@ proc projectRun*(store: RunStore; req: ProjectRequest): ProjectReport =
     result.recoveryReason = stepped.recoveryReason
     result.doc = stepped.doc
     if not stepped.ok:
+      if stepped.verdict == "check_recovery_required" or stepped.doc.nextAction == "fix_check_config":
+        result.ok = false
+        result.verdict = stepped.verdict
+        result.message = stepped.message
+        result.providerCallsThisCommand = totalProvider
+        result.apiCallsThisCommand = totalApi
+        result.report = if stepped.report.isNil: reportBase("run", stepped.doc) else: stepped.report
+        result.report["sub"] = %"run"
+        result.report["interventions"] = interventions
+        result.report["provider_calls_this_command"] = %totalProvider
+        result.report["api_calls_this_command"] = %totalApi
+        return
       if autoRevises < maxAutoRevises and
          (stepped.doc.revisePlanPending or stepped.doc.recoveryExhausted):
         continue

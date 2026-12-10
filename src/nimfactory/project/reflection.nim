@@ -489,12 +489,63 @@ proc buildFailureReceiptSummary*(doc: ProjectDoc; maxBytes = 4_000): string =
     joined = joined[0 ..< maxBytes] & "\n... (failure receipts truncated)"
   joined
 
+proc checkRecoveryDirective*(v: ProjectVerifyResult): JsonNode =
+  ## Classify physical failures, not prose supplied by the code generator.
+  ## Missing target/input without an infrastructure receipt remains a code
+  ## or contract gap. Mixed failures need inspection rather than blind repair.
+  var infrastructure, timeout, integrity, behavior = false
+  var failures = newJArray()
+  if not v.ok:
+    if v.kind == "recipe_error": infrastructure = true
+    for cr in v.checkResults:
+      if cr.status == csExecuted and cr.outcome == coPass: continue
+      let d = cr.diagnostic
+      var category = "behavior_or_unknown"
+      if d.startsWith("integrity:"):
+        integrity = true
+        category = "integrity"
+      elif d.startsWith("config:") or d.startsWith("spawn:"):
+        infrastructure = true
+        category = "configuration"
+      elif d.startsWith("timeout:"):
+        timeout = true
+        category = "timeout"
+      else:
+        behavior = true
+      failures.add(%*{"check_id": $cr.checkId, "category": category,
+        "diagnostic": d, "observation_ref": $cr.observation})
+  let category =
+    if v.ok: "none"
+    elif integrity: "integrity"
+    elif (infrastructure or timeout) and behavior: "mixed"
+    elif infrastructure: "configuration"
+    elif timeout: "timeout"
+    else: "behavior_or_unknown"
+  let action =
+    if category == "configuration": "fix_check_config"
+    elif category in ["integrity","mixed","timeout"]: "inspect_check_failure"
+    elif category == "none": "none"
+    else: "existing_recovery"
+  %*{"schema":"nimfactory.check-recovery/0.1","category":category,
+     "action":action,"hold":category in ["configuration","mixed","timeout","integrity"],
+     "recheck_allowed":category in ["configuration","mixed","timeout"],
+     "failed_checks":failures,"automatic_model_retry":false}
+
 proc classifyVerifyFailure*(
     v: ProjectVerifyResult; worktree, targetFile: string): tuple[
     isBuildFailure, isTestFailure: bool; loc: LocalizedCompileHit] =
-  let compileOut =
+  var compileOut =
     if v.details.isNil: ""
     else: v.details{"compile_out"}.getStr("")
+  if checkRecoveryDirective(v){"hold"}.getBool:
+    return
+  # The structured compiled-case receipt is more precise than a check name.
+  for ctrl in v.details{"controls"}.getElems:
+    let compiled = ctrl{"compile"}
+    if compiled != nil and compiled.kind == JObject and
+       compiled{"spawn_ok"}.getBool and not compiled{"timed_out"}.getBool and
+       compiled{"exit_code"}.getInt(-1) != 0:
+      compileOut.add("\n" & compiled{"stderr"}.getStr & "\n" & compiled{"stdout"}.getStr)
   result.loc = localizeCompileDiagnosis(compileOut, worktree, targetFile)
 
   var hasBuildCheck = false
@@ -503,7 +554,8 @@ proc classifyVerifyFailure*(
   for cr in v.checkResults:
     let cidLow = ($cr.checkId).toLowerAscii
     let passed = cr.status == csExecuted and cr.outcome == coPass
-    if cidLow in ["build", "compile"] or "compile" in cidLow or "build" in cidLow:
+    if cr.diagnostic.startsWith("compile:") or cidLow in ["build", "compile"] or
+       (not cidLow.startsWith("command_case:") and ("compile" in cidLow or "build" in cidLow)):
       hasBuildCheck = true
       if not passed:
         buildCheckFailed = true
