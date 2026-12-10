@@ -5121,7 +5121,7 @@ proc projectStep*(store: RunStore; req: ProjectRequest): ProjectReport =
         route: req.route,
         worktree: req.worktree,
         artifactDir: req.artifactDir,
-        maxSteps: effectiveAgentIterations(req),
+        maxSteps: req.maxAgentIterations,
         agentBuilder: req.agentBuilder,
         budgetLedger: req.budgetLedger,
         artifactStore: req.artifactStore,
