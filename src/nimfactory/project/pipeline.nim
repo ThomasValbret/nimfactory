@@ -19,6 +19,7 @@ import ./objective_guard
 import ./objective_requirements
 import ./objective_admission
 import ./brief_review
+import ./deterministic_step
 import ./local_delivery
 import ./coder_step
 import ./agent_knowledge
@@ -415,7 +416,7 @@ proc typedCaseArrayError(node: JsonNode): string =
     let err = commandCaseError(item.getStr)
     if err.len > 0: return err
 
-proc validatePlanNode*(node: JsonNode): tuple[ok: bool; err: string] =
+proc validatePlanNode*(node: JsonNode; cwd = ""): tuple[ok: bool; err: string] =
   ## Explicit planning failure for empty / fabricated-looking payloads.
   ## A bare `{}` has neither summary nor steps → plan_failed.
   if node.isNil or node.kind != JObject:
@@ -491,8 +492,13 @@ proc validatePlanNode*(node: JsonNode): tuple[ok: bool; err: string] =
         seen.add(v.getStr)
         if k == "target_files" and (isUnsafeRelativePath(v.getStr) or pathSkipped(v.getStr)):
           return (false, "unsafe target path: " & v.getStr)
-    if s{"execution_mode"}.getStr notin ["", "tooled", "json_patch"]:
+    if s{"execution_mode"}.getStr notin ["", "tooled", "json_patch", "deterministic_verify"]:
       return (false, "unknown execution mode: " & id)
+    if s{"execution_mode"}.getStr == "deterministic_verify":
+      if s.hasKey("criteria") and s.hasKey("postconditions") and s["criteria"] != s["postconditions"]:
+        return (false, "conflicting deterministic criteria: " & id)
+      let error = deterministicStepError(stepFromJson(s), tryLoadProjectRecipe(cwd))
+      if error.len > 0: return (false, id & ": " & error)
     let profileError = validateAgentProfile(s{"agent_profile"})
     if profileError.len > 0: return (false, id & ": " & profileError)
     if s{"task_goal"} != nil and s{"task_goal"}.kind != JString:
@@ -873,9 +879,10 @@ proc stepsFromPlanNode*(node: JsonNode; mandateKey: string;
       st.title = st.id
     st.status = ssPending
     st.mandateKey = mandateKey
-    st.criteria = inferStepCriteria(
-      st, i, total, cwd, objective, finalCrit, allowProseHeuristics = prose,
-      allowLegacyScriptHint = hasObjectiveContract(objectiveContract) and allowProseHeuristics)
+    if not isDeterministicVerification(st):
+      st.criteria = inferStepCriteria(
+        st, i, total, cwd, objective, finalCrit, allowProseHeuristics = prose,
+        allowLegacyScriptHint = hasObjectiveContract(objectiveContract) and allowProseHeuristics)
     # The model can propose a step but never pre-populate its proof.
     # Only the later selective retention path may reattach verified results.
     st.result = newJObject()
@@ -3430,7 +3437,7 @@ postconditions/checks = tokens courts
     result.report["api_calls_this_command"] = %result.apiCallsThisCommand
     return
 
-  let validated = validatePlanNode(parsed.node)
+  let validated = validatePlanNode(parsed.node, cwd)
   if not validated.ok:
     result.ok = false
     result.verdict = "plan_failed"
@@ -3906,7 +3913,7 @@ mandate_sketch, change_notes; steps avec id/title/depends_on/postconditions).
       return
 
     var planNode = parsedRev.planNode
-    let validated = validatePlanNode(planNode)
+    let validated = validatePlanNode(planNode, doc.cwd)
     if not validated.ok:
       result.ok = false
       result.verdict = "plan_failed"
@@ -4484,6 +4491,8 @@ proc projectStep*(store: RunStore; req: ProjectRequest): ProjectReport =
     let sourceRoot = sourceRootForStep(doc)
     let attemptStarted = now().utc.format("yyyy-MM-dd'T'HH:mm:ss'Z'")
 
+    let deterministicVerify = isDeterministicVerification(step)
+    let initialAttemptStatus = if deterministicVerify: "not_required" else: "unknown"
     # Mark running + provider_attempt unknown BEFORE the provider call so a
     # killed process leaves an interrupted/recoverable state (TTL-based, no PID).
     for i, s in doc.steps.mpairs:
@@ -4491,7 +4500,7 @@ proc projectStep*(store: RunStore; req: ProjectRequest): ProjectReport =
         doc.steps[i].status = ssRunning
         doc.steps[i].result = %*{
           "provider_attempt": {
-            "status": "unknown",
+            "status": initialAttemptStatus,
             "started_at": attemptStarted,
             "route": req.route,
             "source_tree": sourceRoot,
@@ -4522,7 +4531,7 @@ proc projectStep*(store: RunStore; req: ProjectRequest): ProjectReport =
     commitProjectDoc(store, doc, stepKey, acq.lease, doc.currentPlanVersion,
       "project.step_running", %*{
         "step_id": step.id,
-        "provider_attempt": "unknown",
+        "provider_attempt": initialAttemptStatus,
         "attempt_id": acq.lease.attemptId,
         "epoch": acq.lease.epoch,
         "owner": acq.lease.owner,
@@ -4570,6 +4579,93 @@ proc projectStep*(store: RunStore; req: ProjectRequest): ProjectReport =
       "mandate_key": step.mandateKey,
       "path": manPath
     })
+
+    if deterministicVerify:
+      # Explicit mode wins over the global coder-mode switch. No broker or
+      # agent construction, and no model-authored command outside admission.
+      let scratch = createTempDir("nf-det-verify-", "")
+      defer:
+        if dirExists(scratch): removeDir(scratch)
+      let candidate = scratch / "tree"
+      result.verify = verifyDeterministicStep(doc, step, sourceRoot, candidate,
+        runner = req.checkRunner, artifactStore = req.artifactStore)
+      if not store.heartbeat(stepKey, acq.lease, ttlMs):
+        leaseHeld = false
+        result.ok = false
+        result.verdict = "lease_conflict"
+        result.message = "deterministic verification lease expired"
+        result.doc = doc
+        result.report = reportBase("step", doc)
+        return
+      let latest = loadProject(store, req.projectId)
+      if latest.ok:
+        mergeExternalControlState(doc, latest.doc)
+      if doc.aborted:
+        result.ok = false
+        result.verdict = "aborted"
+        result.message = "project aborted during deterministic verification"
+        result.doc = doc
+        result.report = reportBase("step", doc)
+        leaseOutcome = aoFailed
+        return
+      if result.verify.ok:
+        let snap = snapshotAcceptedTree(req.artifactDir, step.id, candidate)
+        let actualId = treeId("tree-sha256-" & snap.hash)
+        if result.verify.treeId != actualId or treeFingerprint(sourceRoot) != snap.hash:
+          result.verify.ok = false
+          result.verify.message = "verified copy cannot be published with the same identity"
+        else:
+          recordVerifyVerdicts(store, doc.projectId, actualId, result.verify.checkResults)
+          doc.rememberAcceptedCandidate()
+          doc.acceptedTreeRef = snap.path
+          doc.acceptedTreeHash = snap.hash
+          doc.acceptedStepId = step.id
+          doc.rememberAcceptedCandidate()
+      let ok = result.verify.ok
+      for i, s in doc.steps.mpairs:
+        if s.id != step.id: continue
+        doc.steps[i].status = if ok: ssDone else: ssBlocked
+        doc.steps[i].result = %*{
+          "deterministic": true,
+          "execution_mode": "deterministic_verify",
+          "verify": verifyToJson(result.verify),
+          "criteria": step.criteria,
+          "source_tree": sourceRoot,
+          "provider_calls": 0,
+          "provider_attempt": {"status":"not_required","attempt_id":acq.lease.attemptId}
+        }
+        if ok:
+          doc.steps[i].result["accepted_tree_ref"] = %doc.acceptedTreeRef
+          doc.steps[i].result["accepted_tree_hash"] = %doc.acceptedTreeHash
+      if ok:
+        doc.lastVerdict = "step_pass"
+        doc.blockedReason = ""
+        doc.nextAction = if nextPendingStep(doc).found: "step" else: "verify_done"
+      else:
+        doc.lastVerdict = "deterministic_verify_failed"
+        doc.blockedReason = result.verify.message
+        doc.nextAction = "revise"
+      result.ok = ok
+      result.verdict = if ok: "pass" else: "deterministic_verify_failed"
+      result.message = result.verify.message
+      result.providerCallsThisCommand = 0
+      result.apiCallsThisCommand = 0
+      commitProjectDoc(store, doc, stepKey, acq.lease, doc.currentPlanVersion,
+        "project.deterministic_verify", %*{
+          "step_id":step.id, "ok":ok, "provider_calls":0,
+          "verify":verifyToJson(result.verify),
+          "accepted_tree_ref":doc.acceptedTreeRef,
+          "accepted_tree_hash":doc.acceptedTreeHash})
+      leaseOutcome = if ok: aoSucceeded else: aoFailed
+      result.doc = doc
+      result.report = reportBase("step", doc)
+      result.report["deterministic"] = %true
+      result.report["execution_mode"] = %"deterministic_verify"
+      result.report["verify"] = verifyToJson(result.verify)
+      result.report["provider_calls_this_command"] = %0
+      result.report["api_calls_this_command"] = %0
+      discard writeArtifact(req.artifactDir, "verify.json", pretty(verifyToJson(result.verify)))
+      return
 
     ## M10 Lot C: typed-recipe prep = deterministic (manifests, AGENTS.md); no LLM.
     if not doc.typedRecipe.isNil and doc.typedRecipe.kind == JObject:
@@ -6687,7 +6783,7 @@ proc projectRun*(store: RunStore; req: ProjectRequest): ProjectReport =
         else: stepped.doc.cwd
       let forbidSeal = nativeRecoveryBlocksSeal(stepped.report{"native_recovery"}) or
         stepped.verdict in ["lease_conflict", "aborted", "stale_plan_version", "effect_guard_unavailable",
-                            "reconciliation_required"]
+                            "reconciliation_required", "deterministic_verify_failed"]
       let svRun = if forbidSeal:
           emptySupervisorVerdict(skDiagnostic, rtNone, "authority or reconciliation gate: no objective seal")
         else:

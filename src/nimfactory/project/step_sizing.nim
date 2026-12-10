@@ -225,7 +225,8 @@ proc boundPlanSteps*(
   result.changed = false
   let sole = steps.len == 1
   for i, st in steps:
-    if coderMode == "tooled" or (coderMode != "json_patch" and st.executionMode == "tooled"):
+    if isDeterministicVerification(st) or coderMode == "tooled" or
+       (coderMode != "json_patch" and st.executionMode == "tooled"):
       result.steps.add(st)
       continue
     let raw =

@@ -234,6 +234,8 @@ proc superviseAfterStep*(
     runner: CheckRunnerPort = nil;
     artifactStore: ArtifactStore = nil): SupervisorVerdict =
   ## Call site: after a successful step acceptance.
+  if pendingDeterministicVerification(doc):
+    return emptySupervisorVerdict(skContinue, rtNone, "defer to planned deterministic verification")
   result = evaluateObjectiveOnTree(doc, treeRef, runner, artifactStore)
   if result.kind == skObjectiveMet:
     # Current step is already done; only remaining pending steps are satisfied.
@@ -268,6 +270,8 @@ proc objectiveCoversPendingCriteria*(doc: ProjectDoc; objectiveChecks: seq[strin
   ## A pending/blocked step with no criteria cannot be proven covered — blocks
   ## vacuous seals (e.g. Witness T3 blocked-dependency resume).
   var pendingSeen = false
+  # A planned verification must carry its own executed receipt.
+  if pendingDeterministicVerification(doc): return false
   if objectiveChecks.len == 0:
     return false
   for s in doc.steps:
@@ -385,6 +389,8 @@ proc superviseBeforeClosure*(
   ## When no steps remain pending, skip re-execution here: compile recipes (nim/go)
   ## would otherwise write binaries into the accepted tip and trip proof-staleness
   ## before tryMarkDone's own recheck.
+  if pendingDeterministicVerification(doc):
+    return emptySupervisorVerdict(skContinue, rtObjectiveGap, "planned deterministic verification is unfinished")
   if pendingStepIds(doc).len == 0:
     result = emptySupervisorVerdict(
       skContinue, rtNone,

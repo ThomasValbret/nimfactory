@@ -56,7 +56,7 @@ type
     groupPath*: seq[string]      ## hierarchical functional grouping, leaves execute in DAG
     targetFiles*: seq[string]    ## explicit task-local write scope, not obligations
     taskGoal*: string            ## task-local goal in addition to mission goal
-    executionMode*: string       ## json_patch | tooled, operator override wins
+    executionMode*: string       ## json_patch | tooled | deterministic_verify
     agentProfile*: JsonNode      ## optional restrictive native-agent profile
     criteria*: seq[string]       ## acceptance checks attached to the step
     result*: JsonNode
@@ -676,6 +676,13 @@ proc validateAgentProfile*(profile: JsonNode): string =
           return "agent_profile." & k & " contains an invalid skill name"
     else: return "unknown agent_profile field: " & k
   ""
+
+proc isDeterministicVerification*(step: ProjectStep): bool =
+  step.executionMode == "deterministic_verify"
+
+proc pendingDeterministicVerification*(doc: ProjectDoc): bool =
+  for step in doc.steps:
+    if isDeterministicVerification(step) and step.status != ssDone: return true
 
 proc nextPendingStep*(d: ProjectDoc): tuple[found: bool; step: ProjectStep] =
   for s in d.steps:
