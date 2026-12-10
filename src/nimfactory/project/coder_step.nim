@@ -527,10 +527,14 @@ proc resolveHostCoderComposition*(step: ProjectStep; scopeCount, missingCount: i
     result.reason = "explicit_single_file_fresh"
   result.maxIterations = min(iterations, ceiling.maxInferences)
   result.maxToolCalls = min(ceiling.maxToolCalls, max(16, 8 * result.maxIterations))
+  result.maxToolCalls = min(result.maxToolCalls,
+    max(1, step.agentProfile{"max_tool_calls"}.getInt(result.maxToolCalls)))
   result.maxInputTokens = ceiling.maxInputTokens
   result.maxOutputTokens = if requestedOutput > 0:
       min(requestedOutput, ceiling.maxOutputTokens)
     else: ceiling.maxOutputTokens
+  result.maxOutputTokens = min(result.maxOutputTokens,
+    max(1, step.agentProfile{"max_output_tokens"}.getInt(result.maxOutputTokens)))
   result.timeoutMs = ceiling.timeoutMs
 
 proc hostCoderCompositionToJson*(p: HostCoderComposition): JsonNode =

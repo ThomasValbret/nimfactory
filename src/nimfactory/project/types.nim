@@ -666,6 +666,12 @@ proc validateAgentProfile*(profile: JsonNode): string =
     of "max_iterations":
       if value.kind != JInt or value.getInt notin 1..16:
         return "agent_profile.max_iterations must be 1..16"
+    of "max_tool_calls":
+      if value.kind != JInt or value.getInt notin 1..128:
+        return "agent_profile.max_tool_calls must be 1..128"
+    of "max_output_tokens":
+      if value.kind != JInt or value.getInt notin 256..32768:
+        return "agent_profile.max_output_tokens must be 256..32768"
     of "allow_shell":
       if value.kind != JBool: return "agent_profile.allow_shell must be boolean"
     of "skills", "required_skills":

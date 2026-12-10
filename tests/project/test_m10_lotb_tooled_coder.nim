@@ -1133,6 +1133,17 @@ block hostCompositionR4b:
   let restrictive = resolveHostCoderComposition(step,1,0,true,16,1000)
   doAssert restrictive.profileId == "coder.edit" and not restrictive.commandEnabled
   doAssert restrictive.maxIterations == 3 and restrictive.maxToolCalls == 24
+  step.agentProfile = %*{"max_iterations":3,"max_tool_calls":2,"max_output_tokens":512}
+  doAssert validateAgentProfile(step.agentProfile).len == 0
+  let tight = resolveHostCoderComposition(step,1,0,false,16,1000)
+  doAssert tight.maxToolCalls == 2 and tight.maxOutputTokens == 512
+  doAssert tight.maxIterations == 3
+  doAssert validateAgentProfile(%*{"max_tool_calls":129}).len > 0
+  doAssert validateAgentProfile(%*{"max_output_tokens":255}).len > 0
+  let cannotExpand = resolveHostCoderComposition(
+    ProjectStep(agentProfile: %*{"max_tool_calls":128,"max_output_tokens":32768}),
+    1,0,false,2,1000)
+  doAssert cannotExpand.maxToolCalls == 16 and cannotExpand.maxOutputTokens == 1000
   var skills: seq[CapabilityRequest]
   addSkillRequest(skills,"skill:revision-edit")
   addSkillRequest(skills,"skill:revision-edit",required=true)

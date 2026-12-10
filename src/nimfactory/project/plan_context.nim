@@ -68,7 +68,9 @@ Réponds UNIQUEMENT en JSON avec les clés:
     group_path: string[] optionnel, task_goal: string optionnel,
     target_files: string[] optionnel, assigned_role: "coder"|"implementer"|"verifier",
     execution_mode: "tooled"|"json_patch"|"deterministic_verify" optionnel,
-    agent_profile: {max_iterations: 1..16, allow_shell: boolean} optionnel}),
+    agent_profile: {max_iterations: 1..16, max_tool_calls: 1..128,
+      max_output_tokens: 256..32768, allow_shell: boolean,
+      skills: string[], required_skills: string[]} optionnel}),
   mandate_sketch (object: {goal, constraints: string[], exclusions: string[],
                            files_likely: string[]}).
 Les checks de objective_contract sont des tokens exécutables
@@ -115,8 +117,12 @@ si leurs prérequis ne sont pas encore présents. Les questions facultatives
 concernent des choix d’architecture significatifs; chaque question possède
 une hypothèse explicite utilisable sans réponse. Elles ne bloquent pas le run.
 Le pilote peut y répondre par une révision. Ne fabrique pas une réponse.
-Les profils agents ne peuvent que restreindre les itérations et le shell,
-jamais accorder un outil non autorisé par le moteur. JSON concis.
+L'hôte compose le profil à partir des fichiers réellement présents, du mandat
+et du catalogue. Les limites proposées ne peuvent que restreindre les plafonds.
+N'ajoute un skill que s'il apporte une instruction utile à la tâche.
+Skills existants : revision-edit, create-files, verify-command, diagnose-readonly.
+Un required_skills indisponible ou dont les prérequis ne sont pas autorisés
+fait échouer l'admission. Aucun skill n'accorde d'outil. JSON concis.
 """.strip()
 
   ReviseSystemPrompt* = """
