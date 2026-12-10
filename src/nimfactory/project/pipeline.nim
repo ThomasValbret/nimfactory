@@ -4492,7 +4492,7 @@ proc projectStep*(store: RunStore; req: ProjectRequest): ProjectReport =
     let attemptStarted = now().utc.format("yyyy-MM-dd'T'HH:mm:ss'Z'")
 
     let deterministicVerify = isDeterministicVerification(step)
-    let attemptStatus = if deterministicVerify: "not_required" else: "unknown"
+    let initialAttemptStatus = if deterministicVerify: "not_required" else: "unknown"
     # Mark running + provider_attempt unknown BEFORE the provider call so a
     # killed process leaves an interrupted/recoverable state (TTL-based, no PID).
     for i, s in doc.steps.mpairs:
@@ -4500,7 +4500,7 @@ proc projectStep*(store: RunStore; req: ProjectRequest): ProjectReport =
         doc.steps[i].status = ssRunning
         doc.steps[i].result = %*{
           "provider_attempt": {
-            "status": attemptStatus,
+            "status": initialAttemptStatus,
             "started_at": attemptStarted,
             "route": req.route,
             "source_tree": sourceRoot,
@@ -4531,7 +4531,7 @@ proc projectStep*(store: RunStore; req: ProjectRequest): ProjectReport =
     commitProjectDoc(store, doc, stepKey, acq.lease, doc.currentPlanVersion,
       "project.step_running", %*{
         "step_id": step.id,
-        "provider_attempt": attemptStatus,
+        "provider_attempt": initialAttemptStatus,
         "attempt_id": acq.lease.attemptId,
         "epoch": acq.lease.epoch,
         "owner": acq.lease.owner,
