@@ -17,6 +17,7 @@ import ./step_sizing
 import ./delivery
 import ./objective_guard
 import ./objective_requirements
+import ./objective_admission
 import ./local_delivery
 import ./coder_step
 import ./agent_knowledge
@@ -395,6 +396,10 @@ proc validatePlanNode*(node: JsonNode): tuple[ok: bool; err: string] =
                        mandate{"objective_contract", "checks"}]:
     let err = typedCaseArrayError(criteriaNode)
     if err.len > 0: return (false, err)
+  if node.hasKey("objective_contract") or mandate.hasKey("objective_contract"):
+    let explicit = tryParseObjectiveContractNode(node)
+    if not explicit.ok:
+      return (false, "invalid explicit objective_contract: " & explicit.err)
   let questions = node{"optional_questions"}
   if questions != nil:
     if questions.kind != JArray or questions.len > 8:
@@ -3417,6 +3422,26 @@ postconditions/checks = tokens courts
     result.doc = doc
     return
 
+  var objectiveAdmission = newJNull()
+  if not resolved.usedFallback:
+    let admission = admitObjectivePlan(parsed.node, resolved.contract, plan.steps,
+      cwd, doc.projectId, effectiveObj)
+    objectiveAdmission = admission.receipt
+    if not admission.ok:
+      result.ok = false
+      result.verdict = "plan_failed"
+      result.message = admission.err
+      result.doc = doc
+      askOutcome = aoFailed
+      result.report = reportBase("ask", doc)
+      result.report["provider"] = providerToJson(result.provider)
+      result.report["objective_admission"] = objectiveAdmission
+      result.report["plan_result_admission"] = planResultAdmission(result, askRaw,
+        "full_plan", "domain_rejected", parsed.node)
+      result.report["provider_calls_this_command"] = %result.providerCallsThisCommand
+      result.report["api_calls_this_command"] = %result.apiCallsThisCommand
+      return
+
   doc.planVersions = @[plan]
   doc.currentPlanVersion = 1
   doc.steps = plan.steps
@@ -3475,6 +3500,7 @@ postconditions/checks = tokens courts
         "route": result.provider.route,
         "model": result.provider.model,
         "objective_contract_fallback": resolved.usedFallback,
+        "objective_admission": objectiveAdmission,
         "step_sizing_applied": askBound.changed,
         "step_sizing_splits": askBound.splits.len
       })
@@ -3510,6 +3536,7 @@ postconditions/checks = tokens courts
   if result.recoveryAttempted: result.report["recovery_provider"] = providerToJson(result.recoveryProvider)
   result.report["artifacts"] = %*{"plan": planPath, "mandate": manPath}
   result.report["objective_contract"] = objectiveContractToJson(resolved.contract)
+  result.report["objective_admission"] = objectiveAdmission
   result.report["objective_contract_fallback"] = %resolved.usedFallback
   result.report["objective_contract_policy"] = %(if resolved.usedFallback: "legacy_synthesized" else: "host_brief_anchored")
   result.report["provider_calls_this_command"] = %result.providerCallsThisCommand
@@ -3859,6 +3886,27 @@ mandate_sketch, change_notes; steps avec id/title/depends_on/postconditions).
       result.report["plan_result_admission"] = planResultAdmission(result, reviseRaw, revisionFormat, "domain_rejected", planNode)
       return
 
+    var objectiveAdmission = newJNull()
+    if not resolvedRev.usedFallback:
+      let admission = admitObjectivePlan(parsedRev.planNode, resolvedRev.contract,
+        plan.steps, doc.cwd, doc.projectId, doc.objective,
+        allowFinalReplacement = amendment.active)
+      objectiveAdmission = admission.receipt
+      if not admission.ok:
+        recordUsage(doc, "reviser", result.provider, taskId = "revise")
+        result.ok = false
+        result.verdict = "plan_failed"
+        result.message = admission.err
+        result.doc = doc
+        revOutcome = aoFailed
+        commitProjectDoc(store, doc, reviseKey, revAcq.lease, expectedPlanVersion = lockedPlanVersion)
+        result.report = reportBase("revise", doc)
+        result.report["provider"] = providerToJson(result.provider)
+        result.report["objective_admission"] = objectiveAdmission
+        result.report["plan_result_admission"] = planResultAdmission(result, reviseRaw,
+          revisionFormat, "domain_rejected", planNode)
+        return
+
     let guard = checkEquivalenceAndBounds(
       doc, parsedRev.isRevisionSchema, doc.steps, plan.steps, prior.raw, planNode)
     if not guard.allowed:
@@ -4001,6 +4049,7 @@ mandate_sketch, change_notes; steps avec id/title/depends_on/postconditions).
         "proof_kept": keptProof,
         "proof_dropped": droppedProof,
         "objective_contract_fallback": resolvedRev.usedFallback,
+        "objective_admission": objectiveAdmission,
         "objective_amendment": (if amendment.active: amendment.receipt else: newJNull())
       })
     revOutcome = aoSucceeded
@@ -4019,6 +4068,7 @@ mandate_sketch, change_notes; steps avec id/title/depends_on/postconditions).
     if result.recoveryAttempted: result.report["recovery_provider"] = providerToJson(result.recoveryProvider)
     result.report["artifacts"] = %*{"plan": planPath, "mandate": manPath}
     result.report["objective_contract"] = objectiveContractToJson(resolvedRev.contract)
+    result.report["objective_admission"] = objectiveAdmission
     result.report["objective_contract_fallback"] = %resolvedRev.usedFallback
     result.report["objective_contract_policy"] = %(if amendment.active: "operator_amendment"
       elif retainPriorObjective: "prior_explicit_obligations_retained"
