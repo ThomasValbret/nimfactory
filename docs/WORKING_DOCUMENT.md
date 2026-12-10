@@ -488,3 +488,6 @@ Le plan ordinaire admet execution_mode=deterministic_verify et assigned_role=ver
 
 ### M12-R4b — Composition hôte des agents (2026-12-10)
 Résolution unique du mode natif pour sizing et dispatch. Composition sur les fichiers réellement présents, plafonds du catalogue v1.1.0, réduction par défaut d'un mandat mono-fichier explicite frais à 8 itérations, outils et sortie bornés, skills dédupliqués. Le profil de tâche peut restreindre max_tool_calls et max_output_tokens. Réutilisation des profils et du runner NimAgent existants. NimGraph reste disponible via l'adaptateur existant, sans nouvelle obligation ni migration du scheduler. Voir docs/deliveries/M12_R4B_HOST_COMPOSITION.md.
+
+### M12-R5a — Récupération des contrôles indisponibles (2026-12-10)
+Classification par reçus physiques : configuration/spawn, timeout, intégrité, mixte, comportement ou inconnu. La compilation typée distingue échec build et absence de lancement runtime. Les erreurs d'environnement ne déclenchent plus de réparation codeur ni de révision automatique dans les parcours ordinaires ; candidat et critères conservés sous empreinte, recheck explicite sans modèle lorsque l'identité est intacte. R5b : stratégies de réparation locale et révision de plan. Voir docs/deliveries/M12_R5A_CHECK_RECOVERY.md.

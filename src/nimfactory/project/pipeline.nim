@@ -4395,6 +4395,16 @@ proc projectStep*(store: RunStore; req: ProjectRequest): ProjectReport =
     return
 
   let actionable = nextActionableStep(doc)
+  let recoveryHold = activeCheckRecovery(doc)
+  if (recoveryHold.kind != JNull and
+      (not actionable.found or actionable.step.id != recoveryHold{"step_id"}.getStr)) or
+     (recoveryHold.kind == JNull and doc.nextAction == "fix_check_config"):
+    result.verdict = "check_recovery_required"
+    result.message = doc.blockedReason
+    result.doc = doc
+    result.report = reportBase("step", doc)
+    result.report["check_recovery"] = recoveryHold
+    return
   if not actionable.found:
     let reason = incompletePlanReason(doc)
     if reason.len > 0:
