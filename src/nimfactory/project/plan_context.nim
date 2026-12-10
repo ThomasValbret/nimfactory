@@ -49,8 +49,11 @@ Un codeur natif (assigned_role: "coder", execution_mode: "tooled") peut
 modifier ensemble plusieurs fichiers énumérés dans target_files.
 Le mode json_patch doit rester dans son budget de sortie; décompose seulement
 lorsqu'un effet cohérent ne tient pas dans ce budget.
-N'attribue pas un rôle de vérificateur autonome fictif: les contrôles sont
-exécutés par le moteur. target_files délimite le périmètre, pas une obligation
+N'attribue pas d'agent aux opérations de contrôle pur. Pour vérifier des
+fichiers existants, exécuter des scénarios command_case ou une recette hôte,
+utilise assigned_role="verifier", execution_mode="deterministic_verify".
+Déclare les contrôles exacts non vides et les dépendances, sans target_files,
+assigned_to ni agent_profile. Ce nœud ne produit ni code ni rapport rédigé. target_files délimite le périmètre, pas une obligation
 de créer chaque fichier. task_goal précise la responsabilité locale.
 Réponds UNIQUEMENT en JSON avec les clés:
   summary (string),
@@ -63,8 +66,8 @@ Réponds UNIQUEMENT en JSON avec les clés:
     toolchain:string}),
   steps (array de {id, title, depends_on: string[], postconditions: string[],
     group_path: string[] optionnel, task_goal: string optionnel,
-    target_files: string[] optionnel, assigned_role: "coder"|"implementer",
-    execution_mode: "tooled"|"json_patch" optionnel,
+    target_files: string[] optionnel, assigned_role: "coder"|"implementer"|"verifier",
+    execution_mode: "tooled"|"json_patch"|"deterministic_verify" optionnel,
     agent_profile: {max_iterations: 1..16, allow_shell: boolean} optionnel}),
   mandate_sketch (object: {goal, constraints: string[], exclusions: string[],
                            files_likely: string[]}).
@@ -144,7 +147,9 @@ Ne code pas. Réponds UNIQUEMENT en JSON avec les clés:
   invalidates (string[], optionnel: étapes done à ré-exécuter).
 Les checks restent des tokens exécutables (pas de prose). Les mêmes règles
 d'admission s'appliquent aux postconditions locales et au contrat actif ;
-les contrôles finaux ne peuvent pas disparaître silencieusement. Pour les commandes
+les contrôles finaux ne peuvent pas disparaître silencieusement. Conserve
+les nœuds de contrôle pur en mode deterministic_verify avec rôle verifier,
+sans profil agent ni périmètre d'écriture. Pour les commandes
 Python/Node/Nim/Go paramétrées, conserve les chaînes command_case:JSON du plan précédent
 ou propose les mêmes champs schema/argv/exit_code/timeout_ms et attentes
 stdout_exact/stderr_exact/stdout_json/stdout_contains/stderr_contains/fixture_paths

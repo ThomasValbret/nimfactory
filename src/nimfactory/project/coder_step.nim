@@ -91,6 +91,7 @@ type
     candidateIdentity*: JsonNode
 
 proc stepWantsTooledCoder*(step: ProjectStep; mandate: JsonNode; coderMode: string): bool =
+  if isDeterministicVerification(step): return false
   let mode = coderMode.strip().toLowerAscii()
   if mode == "json_patch": return false
   if mode == "tooled": return true

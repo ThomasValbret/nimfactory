@@ -4,7 +4,7 @@ import std/[os, json, strutils, times, sequtils]
 import nimfactory/application/compose
 import nimfactory/contracts/[planning, command_cases, checks, ids]
 import nimfactory/mission/apply
-import nimfactory/project/[pipeline, types, store, plan_context, verify, objective_requirements, objective_admission, brief_review, tree_id, recipe]
+import nimfactory/project/[pipeline, types, store, plan_context, verify, objective_requirements, objective_admission, brief_review, deterministic_step, tree_id, recipe, supervisor]
 import ../helpers/mock_openai_server
 
 let root = getCurrentDir()
@@ -832,3 +832,87 @@ block independentBriefCoverage:
     doAssert not fileExists(dir / "art" / "plan_v2.json")
     doAssert srv.requestCount() == 8
   echo "NF_R3B_INDEPENDENT_BRIEF_REVIEW_OK"
+
+block deterministicVerificationR4:
+  let dir = tmpPath("r4_verify")
+  createDir(dir / "cwd")
+  createDir(dir / "art")
+  defer: removeDir(dir)
+  let brief = "Vérifier hello.py qui affiche exactement bonjour"
+  writeFile(dir / "cwd" / "hello.py", "print('bonjour')\n")
+  let token = commandToken(@["python3","hello.py"],0,%*{"stdout_exact":"bonjour\n"})
+  let checks = @["file_exists:hello.py",token]
+  let valid = %*{"summary":"Vérification seule","hypothesis":"","optional_question":"",
+    "final_criteria":checks,"objective_contract":{
+      "schema":ObjectiveContractSchema,"goal":brief,"checks":checks,
+      "expected_files":["hello.py"],"excluded_paths":[],"toolchain":"python"},
+    "steps":[{"id":"check","title":"Contrôler le programme","depends_on":[],
+      "assigned_role":"verifier","execution_mode":"deterministic_verify",
+      "postconditions":checks}],
+    "mandate_sketch":{"goal":brief,"constraints":[],"exclusions":[],"files_likely":["hello.py"]}}
+  let invalid = valid.copy()
+  invalid["steps"][0]["target_files"] = %*["hello.py"]
+  doAssert not validatePlanNode(invalid, dir / "cwd").ok
+  let empty = valid.copy()
+  empty["steps"][0]["postconditions"] = %*[]
+  doAssert not validatePlanNode(empty, dir / "cwd").ok
+  let ambiguous = valid.copy()
+  ambiguous["steps"][0]["criteria"] = %*["file_exists:hello.py"]
+  doAssert not validatePlanNode(ambiguous, dir / "cwd").ok
+  let unknown = valid.copy()
+  unknown["steps"][0]["postconditions"] = %*["imaginary_check"]
+  doAssert not validatePlanNode(unknown, dir / "cwd").ok
+  let old = getEnv(BriefCoverageEnv)
+  let had = existsEnv(BriefCoverageEnv)
+  delEnv(BriefCoverageEnv)
+  defer:
+    if had: putEnv(BriefCoverageEnv,old)
+    else: delEnv(BriefCoverageEnv)
+  let srv = startMockOpenAiServer()
+  defer: srv.stop()
+  for raw in [$valid,$valid]: srv.enqueue(ruleMatch(@[],raw))
+  withMockOpenAiEnv(srv):
+    var req = defaultProjectRequest()
+    req.storePath = dir / "state.sqlite"
+    req.cwd = dir / "cwd"
+    req.artifactDir = dir / "art"
+    req.worktree = dir / "worktrees"
+    req.projectId = "r4-verify"
+    req.route = "api"
+    req.coderMode = "tooled"
+    req.objective = brief
+    let asked = projectAsk(req)
+    doAssert asked.ok, asked.message
+    doAssert asked.doc.steps[0].criteria == checks
+    doAssert pendingDeterministicVerification(asked.doc)
+    doAssert not objectiveCoversPendingCriteria(asked.doc,checks)
+    let before = treeFingerprint(req.cwd)
+    let checked = projectStep(req)
+    doAssert checked.ok, checked.message
+    doAssert checked.providerCallsThisCommand == 0
+    doAssert checked.doc.steps[0].status == ssDone
+    doAssert checked.doc.steps[0].result["provider_attempt"]["status"].getStr == "not_required"
+    doAssert checked.doc.acceptedTreeHash == before
+    doAssert treeFingerprint(req.cwd) == before
+    doAssert checked.verify.treeId == treeId("tree-sha256-" & before)
+    doAssert srv.requestCount() == 1
+    let finished = projectRun(req)
+    doAssert finished.ok and finished.verdict == "done", finished.message
+    doAssert srv.requestCount() == 1
+    req.projectId = "r4-fail"
+    writeFile(req.cwd / "hello.py", "print('wrong')\n")
+    doAssert projectAsk(req).ok
+    let failed = projectRun(req)
+    doAssert not failed.ok and failed.verdict == "deterministic_verify_failed", failed.message
+    doAssert failed.doc.steps[0].status == ssBlocked
+    doAssert failed.doc.acceptedTreeRef.len == 0
+    doAssert srv.requestCount() == 2
+
+  writeFile(dir / "cwd" / "hello.py",
+    "from pathlib import Path\nPath('new.txt').write_text('mutation')\nprint('bonjour')\n")
+  let step = stepFromJson(valid["steps"][0])
+  let mutation = verifyDeterministicStep(ProjectDoc(cwd:dir / "cwd"),
+    step,dir / "cwd",dir / "copy")
+  doAssert not mutation.ok
+  doAssert not fileExists(dir / "cwd" / "new.txt")
+  echo "NF_R4A_DETERMINISTIC_VERIFY_OK"
