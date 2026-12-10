@@ -18,6 +18,7 @@ import ./delivery
 import ./objective_guard
 import ./objective_requirements
 import ./objective_admission
+import ./brief_review
 import ./local_delivery
 import ./coder_step
 import ./agent_knowledge
@@ -324,6 +325,46 @@ proc callPlannedWithLedger(req: ProjectRequest; roleHint, systemPrompt, userProm
     req.budgetLedger.settle(resId, usageJson)
   else:
     req.budgetLedger.markUnknown(resId, if result.costNote.len > 0: result.costNote else: "cost_unknown_after_send")
+
+proc reviewBriefWithLedger(req: ProjectRequest; doc: var ProjectDoc;
+                          report: var ProjectReport; contract: ObjectiveContract;
+                          admission, previous: JsonNode):
+                          tuple[ok: bool, err: string, receipt: JsonNode] =
+  var inventory: JsonNode
+  var extractionMeta = newJNull()
+  if previous != nil and previous.kind == JObject:
+    inventory = previous{"inventory"}
+    extractionMeta = previous{"extraction_provider"}
+    if extractionMeta.isNil: extractionMeta = newJNull()
+    if inventory.isNil or inventory{"brief_sha256"}.getStr != planCanonical.sha256Hex(doc.objective):
+      return (false, "stored brief inventory missing or stale", newJNull())
+  else:
+    let extraction = callPlannedWithLedger(req, "planner", BriefExtractionPrompt,
+      $(%*{"brief":doc.objective}), profileId = "planner")
+    inc report.providerCallsThisCommand
+    if req.route == "api" or extraction.route == "api": inc report.apiCallsThisCommand
+    recordUsage(doc, "brief_extractor", extraction, taskId = "brief_review")
+    extractionMeta = providerToJson(extraction)
+    if not extraction.ok:
+      return (false, "brief extraction failed: " & extraction.message,
+        %*{"admitted":false,"extraction_provider":extractionMeta})
+    let parsed = inventoryFromResponse(extraction.rawText, doc.objective)
+    if not parsed.ok:
+      return (false, parsed.err, %*{"admitted":false,"extraction_provider":extractionMeta})
+    inventory = parsed.inventory
+  let review = callPlannedWithLedger(req, "reviser", BriefReviewPrompt,
+    briefReviewInput(doc.objective, inventory, contract, admission), profileId = "reviser")
+  inc report.providerCallsThisCommand
+  if req.route == "api" or review.route == "api": inc report.apiCallsThisCommand
+  recordUsage(doc, "brief_reviewer", review, taskId = "brief_review")
+  if not review.ok:
+    return (false, "brief review failed: " & review.message,
+      %*{"admitted":false,"inventory":inventory,"extraction_provider":extractionMeta,
+         "review_provider":providerToJson(review)})
+  result = validateBriefMapping(review.rawText, inventory, doc.objective, contract,
+    admission, tryLoadProjectRecipe(doc.cwd))
+  result.receipt["extraction_provider"] = extractionMeta
+  result.receipt["review_provider"] = providerToJson(review)
 
 proc invokeProjectModel(req: ProjectRequest; systemPrompt, userPrompt: string;
                         role = "implementer"; profileId = ""): ProviderCallResult =
@@ -3167,6 +3208,13 @@ proc projectAsk*(store: RunStore; req: ProjectRequest): ProjectReport =
     req.typedRecipePath.strip().len > 0 or
     (not req.typedRecipeJson.isNil and req.typedRecipeJson.kind == JObject) or
     (not doc.typedRecipe.isNil and doc.typedRecipe.kind == JObject)
+  if recipeImposed and preExisting.ok and hasBriefReview(preExisting.doc):
+    result.ok = false
+    result.verdict = "plan_failed"
+    result.message = "cannot replace reviewed project with unreviewed typed recipe"
+    result.doc = preExisting.doc
+    askOutcome = aoFailed
+    return
   if recipeImposed:
     var recipe: TypedRecipe
     if req.typedRecipePath.strip().len > 0 or
@@ -3442,6 +3490,48 @@ postconditions/checks = tokens courts
       result.report["api_calls_this_command"] = %result.apiCallsThisCommand
       return
 
+  # Only the host may mint this field. Reject a strict request that lacks
+  # explicit checks; never let a planner opt out through its payload.
+  if initialPlanNode.hasKey(BriefReviewKey): initialPlanNode.delete(BriefReviewKey)
+  var briefReview = newJNull()
+  if briefReviewRequired() or (preExisting.ok and hasBriefReview(preExisting.doc)):
+    if resolved.usedFallback:
+      result.ok = false
+      result.verdict = "plan_failed"
+      result.message = "brief_review requires explicit objective_contract"
+      result.doc = doc
+      askOutcome = aoFailed
+      result.report = reportBase("ask", doc)
+      return
+    if not store.heartbeat(askKey, askAcq.lease, askTtlMs):
+      askHeld = false
+      result.ok = false
+      result.verdict = "lease_conflict"
+      result.message = "ask lease expired before brief review"
+      result.doc = doc
+      return
+    let priorReview =
+      if preExisting.ok and hasBriefReview(preExisting.doc):
+        currentPlan(preExisting.doc).raw[BriefReviewKey]
+      else: newJNull()
+    let reviewed = reviewBriefWithLedger(req, doc, result, resolved.contract,
+      objectiveAdmission, priorReview)
+    briefReview = reviewed.receipt
+    if not reviewed.ok:
+      recordUsage(doc, "planner", result.provider, taskId = "ask_plan")
+      result.ok = false
+      result.verdict = "plan_failed"
+      result.message = "brief_review: " & reviewed.err
+      result.doc = doc
+      askOutcome = aoFailed
+      result.report = reportBase("ask", doc)
+      result.report["brief_review"] = briefReview
+      result.report["provider_calls_this_command"] = %result.providerCallsThisCommand
+      result.report["api_calls_this_command"] = %result.apiCallsThisCommand
+      return
+    initialPlanNode[BriefReviewKey] = briefReview
+    plan.raw = initialPlanNode
+
   doc.planVersions = @[plan]
   doc.currentPlanVersion = 1
   doc.steps = plan.steps
@@ -3501,6 +3591,7 @@ postconditions/checks = tokens courts
         "model": result.provider.model,
         "objective_contract_fallback": resolved.usedFallback,
         "objective_admission": objectiveAdmission,
+        "brief_review": briefReview,
         "step_sizing_applied": askBound.changed,
         "step_sizing_splits": askBound.splits.len
       })
@@ -3537,6 +3628,7 @@ postconditions/checks = tokens courts
   result.report["artifacts"] = %*{"plan": planPath, "mandate": manPath}
   result.report["objective_contract"] = objectiveContractToJson(resolved.contract)
   result.report["objective_admission"] = objectiveAdmission
+  result.report["brief_review"] = briefReview
   result.report["objective_contract_fallback"] = %resolved.usedFallback
   result.report["objective_contract_policy"] = %(if resolved.usedFallback: "legacy_synthesized" else: "host_brief_anchored")
   result.report["provider_calls_this_command"] = %result.providerCallsThisCommand
@@ -3949,6 +4041,46 @@ mandate_sketch, change_notes; steps avec id/title/depends_on/postconditions).
     doc.identicalReviseCount = guard.nextIdenticalCount
     doc.lastRevisionFingerprint = guard.structFp
 
+    if planNode.hasKey(BriefReviewKey): planNode.delete(BriefReviewKey)
+    var briefReview = newJNull()
+    if briefReviewRequired() or hasBriefReview(doc):
+      if resolvedRev.usedFallback:
+        result.ok = false
+        result.verdict = "plan_failed"
+        result.message = "brief_review requires explicit objective_contract"
+        recordUsage(doc, "reviser", result.provider, taskId = "revise")
+        result.doc = doc
+        revOutcome = aoFailed
+        commitProjectDoc(store, doc, reviseKey, revAcq.lease, expectedPlanVersion = lockedPlanVersion)
+        result.report = reportBase("revise", doc)
+        return
+      if not store.heartbeat(reviseKey, revAcq.lease, revTtlMs):
+        revHeld = false
+        result.ok = false
+        result.verdict = "lease_conflict"
+        result.message = "revise lease expired before brief review"
+        result.doc = doc
+        return
+      let previous = if hasBriefReview(doc): prior.raw[BriefReviewKey] else: newJNull()
+      let reviewed = reviewBriefWithLedger(req, doc, result, resolvedRev.contract,
+        objectiveAdmission, previous)
+      briefReview = reviewed.receipt
+      if not reviewed.ok:
+        recordUsage(doc, "reviser", result.provider, taskId = "revise")
+        result.ok = false
+        result.verdict = "plan_failed"
+        result.message = "brief_review: " & reviewed.err
+        result.doc = doc
+        revOutcome = aoFailed
+        commitProjectDoc(store, doc, reviseKey, revAcq.lease, expectedPlanVersion = lockedPlanVersion)
+        result.report = reportBase("revise", doc)
+        result.report["brief_review"] = briefReview
+        result.report["provider_calls_this_command"] = %result.providerCallsThisCommand
+        result.report["api_calls_this_command"] = %result.apiCallsThisCommand
+        return
+      planNode[BriefReviewKey] = briefReview
+      plan.raw = planNode
+
     let retention = applySelectiveProofRetention(
       doc.steps, plan.steps, parsedRev.invalidates)
     let keptProof = retention.kept
@@ -4050,6 +4182,7 @@ mandate_sketch, change_notes; steps avec id/title/depends_on/postconditions).
         "proof_dropped": droppedProof,
         "objective_contract_fallback": resolvedRev.usedFallback,
         "objective_admission": objectiveAdmission,
+        "brief_review": briefReview,
         "objective_amendment": (if amendment.active: amendment.receipt else: newJNull())
       })
     revOutcome = aoSucceeded
@@ -4069,6 +4202,7 @@ mandate_sketch, change_notes; steps avec id/title/depends_on/postconditions).
     result.report["artifacts"] = %*{"plan": planPath, "mandate": manPath}
     result.report["objective_contract"] = objectiveContractToJson(resolvedRev.contract)
     result.report["objective_admission"] = objectiveAdmission
+    result.report["brief_review"] = briefReview
     result.report["objective_contract_fallback"] = %resolvedRev.usedFallback
     result.report["objective_contract_policy"] = %(if amendment.active: "operator_amendment"
       elif retainPriorObjective: "prior_explicit_obligations_retained"

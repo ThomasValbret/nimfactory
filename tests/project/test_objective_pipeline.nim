@@ -4,7 +4,7 @@ import std/[os, json, strutils, times, sequtils]
 import nimfactory/application/compose
 import nimfactory/contracts/[planning, command_cases, checks, ids]
 import nimfactory/mission/apply
-import nimfactory/project/[pipeline, types, store, plan_context, verify, objective_requirements, objective_admission, tree_id, recipe]
+import nimfactory/project/[pipeline, types, store, plan_context, verify, objective_requirements, objective_admission, brief_review, tree_id, recipe]
 import ../helpers/mock_openai_server
 
 let root = getCurrentDir()
@@ -757,3 +757,78 @@ block objectiveAdmissionR3:
     doAssert not fileExists(dir / "art" / "plan_v2.json")
     doAssert srv.requestCount() == 6
   echo "NF_R3_OBJECTIVE_ADMISSION_OK"
+
+block independentBriefCoverage:
+  let brief = "Créer hello.py qui affiche exactement bonjour"
+  let extracted = %*{"schema":"nimfactory.brief-inventory/0.1","requirements":[
+    {"quote":"Créer hello.py","statement":"Livrer hello.py","kind":"artifact"},
+    {"quote":"affiche exactement bonjour","statement":"Afficher bonjour","kind":"behavior"}]}
+  let inv = inventoryFromResponse($extracted, brief)
+  doAssert inv.ok, inv.err
+  let fabricated = extracted.copy()
+  fabricated["requirements"][0]["quote"] = %"absent du brief"
+  doAssert not inventoryFromResponse($fabricated, brief).ok
+  let ids = inv.inventory["requirements"].mapIt(it["requirement_id"].getStr)
+  let valid = parseJson(readFile(mockDir / "objective_contract_plan.json"))
+  let good = %*{"schema":"nimfactory.brief-mapping/0.1","mappings":[
+    {"requirement_id":ids[0],"status":"covered","check_ids":["file_exists:hello.py"],
+      "rationale":"Chemin exact","counterexample":"Fichier absent"},
+    {"requirement_id":ids[1],"status":"covered","check_ids":["stdout_exact:bonjour"],
+      "rationale":"Sortie exacte","counterexample":"print('salut')"}]}
+  let bad = good.copy()
+  bad["mappings"][1]["check_ids"] = %*["file_exists:hello.py"]
+  let loaded = LoadedRecipe()
+  let a = commandToken(@["python3","hello.py","Alice"],0,%*{"stdout_exact":"Alice"})
+  let b = commandToken(@["python3","hello.py","Bob"],0,%*{"stdout_exact":"Bob"})
+  let sameOutput = commandToken(@["python3","hello.py","Bob"],0,%*{"stdout_exact":"Alice"})
+  let otherProgram = commandToken(@["python3","other.py","Bob"],0,%*{"stdout_exact":"Bob"})
+  doAssert variedCases(@[a,b],loaded)
+  doAssert not variedCases(@[a,sameOutput],loaded)
+  doAssert not variedCases(@[a,otherProgram],loaded)
+
+  let dir = tmpPath("r3b_brief")
+  createDir(dir / "cwd")
+  createDir(dir / "art")
+  defer: removeDir(dir)
+  let old = getEnv(BriefCoverageEnv)
+  let had = existsEnv(BriefCoverageEnv)
+  putEnv(BriefCoverageEnv, "1")
+  defer:
+    if had: putEnv(BriefCoverageEnv,old)
+    else: delEnv(BriefCoverageEnv)
+  let revised = valid.copy()
+  revised["summary"] = %"Nouvelle organisation"
+  revised["steps"][0]["id"] = %"changed_step"
+  let srv = startMockOpenAiServer()
+  defer: srv.stop()
+  for raw in [$valid,$extracted,$bad,$valid,$extracted,$good,$revised,$bad]:
+    srv.enqueue(ruleMatch(@[],raw))
+  withMockOpenAiEnv(srv):
+    var req = defaultProjectRequest()
+    req.storePath = dir / "state.sqlite"
+    req.cwd = dir / "cwd"
+    req.artifactDir = dir / "art"
+    req.worktree = dir / "worktrees"
+    req.projectId = "r3b-brief"
+    req.route = "api"
+    req.objective = brief
+    let rejected = projectAsk(req)
+    doAssert not rejected.ok and rejected.verdict == "plan_failed", rejected.message
+    doAssert "structural checks" in rejected.message
+    doAssert rejected.providerCallsThisCommand == 3
+    doAssert not fileExists(dir / "art" / "plan_v1.json")
+    let accepted = projectAsk(req)
+    doAssert accepted.ok, accepted.message
+    doAssert accepted.providerCallsThisCommand == 3
+    doAssert accepted.report["brief_review"]["semantic_coverage"].getStr == "reviewed_not_proven"
+    doAssert currentPlan(accepted.doc).raw[BriefReviewKey]["inventory"] == inv.inventory
+    delEnv(BriefCoverageEnv)
+    req.refinement = "Réorganiser l'étape"
+    let rejectedRevision = projectRevise(req)
+    doAssert not rejectedRevision.ok and rejectedRevision.verdict == "plan_failed", rejectedRevision.message
+    doAssert "structural checks" in rejectedRevision.message
+    doAssert rejectedRevision.providerCallsThisCommand == 2
+    doAssert rejectedRevision.doc.currentPlanVersion == 1
+    doAssert not fileExists(dir / "art" / "plan_v2.json")
+    doAssert srv.requestCount() == 8
+  echo "NF_R3B_INDEPENDENT_BRIEF_REVIEW_OK"

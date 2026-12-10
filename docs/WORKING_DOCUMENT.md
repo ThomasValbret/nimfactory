@@ -479,3 +479,6 @@ Les cas inline peuvent porter des données textuelles figées par contrat (fixtu
 
 ### M12-R3a — Admission déterministe des contrôles déclarés (2026-12-09)
 Les plans explicites sont examinés avant publication et avant coercition : tokens inconnus, attentes absentes, contrat explicite invalide et objectif de code sans contrôle comportemental concret sont refusés. Les reçus d'admission relient les obligations déclarées aux étapes et à la clôture, sans prétendre prouver l'exhaustivité sémantique du brief. Le chantier R3b doit couvrir l'extraction indépendante des exigences, les cas discriminants et la couverture réelle. Voir docs/deliveries/M12_R3A_OBJECTIVE_ADMISSION.md.
+
+### M12-R3b — Revue indépendante des exigences du brief (2026-12-10)
+Mode strict expérimental NIMFACTORY_REQUIRE_BRIEF_COVERAGE=1 pour les plans modèle. Extraction distincte du brief seul, inventaire ancré sur citations exactes, revue indépendante du contrat R3a, rattachement de chaque exigence aux contrôles effectifs. Les exigences de variation nécessitent deux command_case du même programme avec entrées et attentes distinctes ou oracle hôte. Revue réutilise inventaire en révision, ne remplace jamais les preuves physiques. Voir docs/deliveries/M12_R3B_BRIEF_REVIEW.md. Qualification avant activation par défaut ; pas de preuve formelle de couverture, tests de mutation réels à compléter.

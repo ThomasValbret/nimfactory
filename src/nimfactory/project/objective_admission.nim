@@ -46,7 +46,7 @@ proc criterionAdmissionError*(token: string; loaded: LoadedRecipe;
     return "cli_cases has no concrete case"
   "unknown or unsupported check token"
 
-proc potentiallyBehavioral(token: string; loaded: LoadedRecipe): bool =
+proc potentiallyBehavioral*(token: string; loaded: LoadedRecipe): bool =
   if isCommandCase(token):
     let c = parseCommandCase(token)
     return c.ok and c.behavioral
