@@ -68,7 +68,7 @@ proc startProjectTrace*(projectId, commandId, operation: string;
     "parent_activation_id":currentTraceCorrelation(){"trace_activation_id"}.getStr,
     "project_id":projectId,"command_id":commandId,"operation":operation,
     "run_id":key.missionId,"plan_version":key.planVersion,"step_id":key.stepId,
-    "lease_attempt_id":lease.attemptId,"lease_epoch":lease.epoch}
+    "branch":key.branch,"lease_attempt_id":lease.attemptId,"lease_epoch":lease.epoch}
   writePrivate(result.folder / "intent.json", $(%*{
     "schema":"nimfactory.private-project-intent/1.0","correlation":corr,
     "ts":utcIsoNow()}) & "\n")

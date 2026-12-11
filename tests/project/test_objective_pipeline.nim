@@ -544,6 +544,24 @@ block typedCaseThroughPlanPublication:
     doAssert audit["counts"]["planned_records"].getInt == 3
     doAssert audit["counts"]["committed_state_snapshots"].getInt > 0
     doAssert audit["counts"]["check_observations"].getInt > 0
+    # The run and the step both have att-1/epoch 1. Distinct activation
+    # keys must survive reconciliation. A wrong completion is still refused.
+    var activationCompletion = ""
+    for kind,path in walkDir(traceRoot):
+      if kind != pcDir or not path.extractFilename.startsWith("project-"): continue
+      let info = parseJson(readFile(path / "intent.json"))
+      if info{"correlation","operation"}.getStr == "step":
+        activationCompletion = path / "completion.json"
+    doAssert activationCompletion.len > 0
+    let originalCompletion = readFile(activationCompletion)
+    var wrong = parseJson(originalCompletion)
+    wrong["lease_outcome"] = %"unknown"
+    writeFile(activationCompletion,$wrong)
+    let wrongAudit = execCmdEx(cmd)
+    doAssert wrongAudit.exitCode == 2, wrongAudit.output
+    doAssert "lease_outcome_mismatch" in wrongAudit.output
+    writeFile(activationCompletion, originalCompletion)
+    doAssert execCmdEx(cmd).exitCode == 0
     var lost = ""
     for kind,path in walkDir(traceRoot):
       if kind == pcDir and path.extractFilename.startsWith("broker-"):

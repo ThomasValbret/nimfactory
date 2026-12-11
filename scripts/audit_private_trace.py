@@ -244,12 +244,18 @@ def audit(root, db, project_id, ledger=None, artifacts=None):
             committed_snapshots = set()
             for seq, raw in rows:
                 ev = json.loads(raw)
-                key = (ev.get("attempt_id"), ev.get("epoch"))
+                payload = ev.get("payload", {})
+                # attempt_id is only unique within an activation key.
+                key = (ev.get("run_id"), ev.get("plan_version"), ev.get("step_id"),
+                       payload.get("branch"), ev.get("attempt_id"), ev.get("epoch"))
                 if ev.get("kind") in ("lease.acquired", "lease.recovered"):
+                    if key in acquired:
+                        issue("duplicate_lease_acquisition", str(seq))
                     acquired[key] = ev
                 elif ev.get("kind") == "lease.released":
+                    if key in released:
+                        issue("duplicate_lease_release", str(seq))
                     released[key] = ev
-                payload = ev.get("payload", {})
                 correlation = payload.get("trace_correlation")
                 if isinstance(correlation, dict):
                     aid = correlation.get("trace_activation_id")
@@ -277,7 +283,10 @@ def audit(root, db, project_id, ledger=None, artifacts=None):
                             issue("checkpoint_identity_invalid", str(seq))
             covered = set()
             for aid, (corr, end) in projects.items():
-                key = (corr.get("lease_attempt_id"), corr.get("lease_epoch"))
+                key = (corr.get("run_id"), corr.get("plan_version"), corr.get("step_id"),
+                       corr.get("branch"), corr.get("lease_attempt_id"), corr.get("lease_epoch"))
+                if key in covered:
+                    issue("duplicate_trace_lease", aid)
                 covered.add(key)
                 if key not in acquired or key not in released:
                     issue("sqlite_lease_boundary_missing", aid)
@@ -288,7 +297,7 @@ def audit(root, db, project_id, ledger=None, artifacts=None):
             for key, ev in acquired.items():
                 if ev.get("step_id") in ("__ask__", "__revise__", "__run__") or not str(ev.get("step_id", "")).startswith("__"):
                     if key not in covered:
-                        issue("untraced_lease", str(key[0]))
+                        issue("untraced_lease", str(key))
             if row:
                 state = json.loads(row[1])
                 counts["current_plan_version"] = state.get("current_plan_version", 0)
