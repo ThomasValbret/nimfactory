@@ -5,6 +5,7 @@ import nimfactory/mission/[provider, apply, context]
 import nimfactory/contracts/[ports, checks, ids, errors, events, planning, validate, plan_result, command_cases]
 import nimfactory/contracts/canonical as planCanonical
 import nimfactory/budget/budget
+import nimfactory/diagnostics/private_scope
 import ./types
 import ./store
 import ./recipe
@@ -257,6 +258,19 @@ proc nextPlannedAttemptId(commandId, roleHint: string): string =
   cmdPart & ":" & rolePart & ":" & $gPlannedSendSeq & ":" &
     $int64(epochTime() * 1_000_000.0)
 
+proc callAuditedPlanned(ctx: MissionContext; role, profileId, attemptId,
+                        scope, mandate: string): ProviderCallResult =
+  let folder = startPlannedTrace(attemptId, role, profileId, scope)
+  # An exception leaves intent without completion. Never infer no-send.
+  result = callPlannedApi(ctx, role = role, profileId = profileId,
+    attemptId = attemptId, budgetScope = scope, mandateRef = mandate)
+  finishPlannedTrace(folder, %*{"ok":result.ok,"code":result.code,
+    "status":result.status,"provider":result.providerKind,"model":result.model,
+    "broker_invoked":result.directProfileReceipt{"broker_invoked"}.getBool,
+    "cost_known":result.costKnown,"cost_microusd":result.costMicroUsd,
+    "accounting_kind":result.accountingKind,"prompt_tokens":result.promptTokens,
+    "completion_tokens":result.completionTokens,"usage_reported":result.usageReported})
+
 proc callPlannedWithLedger(req: ProjectRequest; roleHint, systemPrompt, userPrompt: string;
     profileId = ""): ProviderCallResult =
   var ctx = MissionContext(
@@ -272,8 +286,8 @@ proc callPlannedWithLedger(req: ProjectRequest; roleHint, systemPrompt, userProm
     else: "default"
   let mandate = "project/" & req.projectId & "/" & callRole
   if req.budgetLedger.isNil:
-    return callPlannedApi(ctx, role = callRole, profileId = profileId,
-      attemptId = nextPlannedAttemptId(req.commandId, roleHint), budgetScope = scope, mandateRef = mandate)
+    return callAuditedPlanned(ctx, callRole, profileId,
+      nextPlannedAttemptId(req.commandId, roleHint), scope, mandate)
   if req.budgetLedger of FileBudgetLedger:
     ensureBudgetLeaf(FileBudgetLedger(req.budgetLedger), scope)
   var attId = nextPlannedAttemptId(req.commandId, roleHint)
@@ -294,8 +308,7 @@ proc callPlannedWithLedger(req: ProjectRequest; roleHint, systemPrompt, userProm
       "budget reserve failed after retries for " & attId, phase = "budget")
   let resId = resNode{"reservation_id"}.getStr("")
   try:
-    result = callPlannedApi(ctx, role = callRole, profileId = profileId,
-      attemptId = attId, budgetScope = scope, mandateRef = mandate)
+    result = callAuditedPlanned(ctx, callRole, profileId, attId, scope, mandate)
   except CatchableError as e:
     if resId.len > 0:
       try: req.budgetLedger.markUnknown(resId, "provider_exception:" & e.msg)
@@ -3201,6 +3214,11 @@ proc projectAsk*(store: RunStore; req: ProjectRequest): ProjectReport =
     if askHeld:
       try: store.release(askKey, askAcq.lease, askOutcome)
       except CatchableError: discard
+  let traceScope = startProjectTrace(req.projectId, req.commandId, "ask", askKey, askAcq.lease)
+  defer:
+    finishProjectTrace(traceScope, result.ok, result.verdict,
+      result.providerCallsThisCommand, result.apiCallsThisCommand,
+      result.doc.currentPlanVersion, result.doc.acceptedTreeHash, $askOutcome)
 
   var doc =
     if preExisting.ok and preExisting.doc.currentPlanVersion == 0:
@@ -3729,6 +3747,11 @@ proc projectRevise*(store: RunStore; req: ProjectRequest): ProjectReport =
     if revHeld:
       try: store.release(reviseKey, revAcq.lease, revOutcome)
       except CatchableError: discard
+  let traceScope = startProjectTrace(req.projectId, req.commandId, "revise", reviseKey, revAcq.lease)
+  defer:
+    finishProjectTrace(traceScope, result.ok, result.verdict,
+      result.providerCallsThisCommand, result.apiCallsThisCommand,
+      result.doc.currentPlanVersion, result.doc.acceptedTreeHash, $revOutcome)
 
   try:
     let reloaded = loadProject(store, req.projectId)
@@ -4462,6 +4485,11 @@ proc projectStep*(store: RunStore; req: ProjectRequest): ProjectReport =
     if leaseHeld:
       try: store.release(stepKey, acq.lease, leaseOutcome)
       except CatchableError: discard
+  let traceScope = startProjectTrace(req.projectId, req.commandId, "step", stepKey, acq.lease)
+  defer:
+    finishProjectTrace(traceScope, result.ok, result.verdict,
+      result.providerCallsThisCommand, result.apiCallsThisCommand,
+      result.doc.currentPlanVersion, result.doc.acceptedTreeHash, $leaseOutcome)
 
   try:
     # Post-acquire reload & TOCTOU re-validation.
@@ -6849,6 +6877,11 @@ proc projectRun*(store: RunStore; req: ProjectRequest): ProjectReport =
     if runLeaseHeld:
       try: store.release(runKey, runAcq.lease, runOutcome)
       except CatchableError: discard
+  let traceScope = startProjectTrace(req.projectId, req.commandId, "run", runKey, runAcq.lease)
+  defer:
+    finishProjectTrace(traceScope, result.ok, result.verdict,
+      result.providerCallsThisCommand, result.apiCallsThisCommand,
+      result.doc.currentPlanVersion, result.doc.acceptedTreeHash, $runOutcome)
 
   var interventions = newJArray()
   var reqMut = req

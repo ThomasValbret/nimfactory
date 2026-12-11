@@ -1,33 +1,14 @@
 ## Private opt-in diagnostic destination, not a second RunStore or ledger.
 ## A broker intent is NOT a transport receipt. The SDK owns exchange capture.
-import std/[os, strutils, json, tempfiles]
+import std/[os, strutils, json]
+import ../../diagnostics/private_scope
+export private_scope
 import nimagent/runtime/journal as sdkJournal
 import nimagent/runtime/trace as sdkTrace
 import nimagent/utils/http_compat as sdkHttp
 import ../../contracts/[ports, ids]
 
-const PrivateTraceEnv* = "NIMFACTORY_PRIVATE_TRACE_DIR"
 var captureActive {.threadvar.}: bool
-
-proc privateTraceDir*(prefix: string): string =
-  let root = getEnv(PrivateTraceEnv).strip()
-  if root.len == 0: return ""
-  if not root.isAbsolute or not dirExists(root) or symlinkExists(root):
-    raise newException(IOError, "private trace root must be an existing absolute non-symlink directory")
-  when defined(posix):
-    if getFilePermissions(root) != {fpUserRead, fpUserWrite, fpUserExec}:
-      raise newException(IOError, "private trace root must have permissions 0700")
-  # tempfiles creates a unique directory. Never use an identifier supplied by
-  # a model as a filename; IDs remain data in JSON.
-  result = createTempDir(prefix, "", root)
-  when defined(posix):
-    setFilePermissions(result, {fpUserRead, fpUserWrite, fpUserExec})
-
-proc writePrivate*(path, body: string) =
-  # Parent is an operator-owned, private, per-attempt directory.
-  writeFile(path, body)
-  when defined(posix):
-    setFilePermissions(path, {fpUserRead, fpUserWrite})
 
 proc scrubActiveKey(body, key: string): string =
   ## Preserve exact body unless the active credential was echoed in it.
@@ -52,6 +33,7 @@ proc brokerIntent(req: BrokerRequest; provider, model: string): JsonNode =
     "kind": "broker_intent_not_transport_receipt",
     "factory_attempt_id": req.attemptId, "budget_scope": req.budgetScope,
     "trace_agent_id": req.traceAgentId, "provider": provider, "model": model,
+    "correlation": currentTraceCorrelation(),
     "system_prompt": req.systemPrompt, "user_prompt": req.userPrompt,
     "messages": messages,
     "tools_schema": (if req.toolsSchema.isNil: newJNull() else: req.toolsSchema),
@@ -109,6 +91,8 @@ proc finishPrivateBrokerCapture*(cap: PrivateBrokerCapture; response: BrokerResp
     writePrivate(cap.folder / "completion.json", $(%*{
       "schema": "nimfactory.private-broker-completion/1.0",
       "capture_status": status, "captured_exchanges": cap.captured,
+      "intent_sha256": traceFileHash(cap.folder / "intent.json"),
+      "exchanges_sha256": traceFileHash(cap.folder / "exchanges.jsonl"),
       "capture_errors": cap.failed, "redacted_exchanges": cap.redacted,
       "broker_ok": response.ok, "broker_status": response.status,
       "broker_code": response.code, "provider": response.providerKind,
@@ -131,7 +115,8 @@ proc attachPrivateAgentJournal*(journal: sdkJournal.ExecutionJournal; spec: Agen
     "schema": "nimfactory.private-agent-trace/1.0",
     "trace_agent_id": lastPathPart(folder), "instance_id": spec.instanceId,
     "role": $spec.roleId, "profile_id": spec.profileId, "profile_version": spec.profileVersion,
-    "mandate_ref": $spec.mandate, "budget_scope": spec.budgetScope}) & "\n")
+    "mandate_ref": $spec.mandate, "budget_scope": spec.budgetScope,
+    "correlation": currentTraceCorrelation()}) & "\n")
   let path = folder / "journal.jsonl"
   writePrivate(path, "")
   journal.addSink(sdkTrace.newJsonlSink(path, mode = sdkJournal.jsmBestEffort,
@@ -148,6 +133,10 @@ proc finishPrivateAgentJournal*(folder: string; res: AgentResult) =
     writePrivate(folder / "completion.json", $(%*{
       "schema": "nimfactory.private-agent-completion/1.0",
       "broker_invocations": res.brokerSends, "tool_invocations": res.toolInvocations,
+      "agent_sha256": traceFileHash(folder / "agent.json"),
+      "journal_sha256": traceFileHash(folder / "journal.jsonl"),
+      "context_sha256": traceFileHash(folder / "context.json"),
+      "capabilities_sha256": traceFileHash(folder / "capabilities.json"),
       "ok": res.ok, "status": res.status, "stop_reason": res.stopReason,
       "cost_known": res.costKnown, "cost_microusd": res.costMicroUsd,
       "journal_sink": "sdk_demFull_best_effort"}) & "\n")
