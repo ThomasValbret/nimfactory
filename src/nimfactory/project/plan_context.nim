@@ -34,7 +34,8 @@ critères de réception.
 Conserve chaque exigence explicite. Propose pour chacune un contrôle
 observable et indique s'il existe déjà une tâche de vérification applicable.
 Une contrainte négative explicite (ex. « Pas de dépendance ») exige un
-contrôle concret dédié (ex. command_case analysant les imports du fichier).
+contrôle concret dédié (ex. command_case analysant les imports du fichier) —
+un command_case réel, jamais un identifiant de recette inventé.
 Un chemin probable sert à préparer le contexte.
 Groupe dans un même nœud de code les fichiers nécessaires à une même
 fonctionnalité lorsque le mode et le mandat le permettent.
