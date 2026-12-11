@@ -417,14 +417,19 @@ proc buildDeliveryLedger*(doc: ProjectDoc; treeRef, treeHash: string;
     if cr.kind == ckOracle and $cr.checkId notin oracleIds: oracleIds.add($cr.checkId)
   for id in obligationIds:
     mIds.add(checkId(id))
-    if isCommandCase(id) or id in oracleIds:
-      # Preserve original physical proof, including expected nonzero exit.
-      # Missing/mismatched receipts remain missing to evaluateDone.
-      for cr in verify.checkResults:
-        if $cr.checkId == id and cr.treeRef == tid and
-           (id notin oracleIds or cr.kind == ckOracle):
-          results.add(cr)
+    # Every exact physical receipt is authoritative, not just command_case
+    # and oracle receipts. Never replace its observation, exit code or kind
+    # with a synthetic projection of a control summary.
+    var exactFound = false
+    for cr in verify.checkResults:
+      if $cr.checkId == id and cr.treeRef == tid and
+         (id notin oracleIds or cr.kind == ckOracle):
+        results.add(cr)
+        exactFound = true
+    if exactFound or isCommandCase(id) or id in oracleIds:
       continue
+    # Legacy aggregates without an exact receipt retain their old projection.
+    # R0b's independent qualification explicitly refuses these synthetic refs.
     let hit = controlOkForId(verify, id)
     let executed = hit.found and hit.status notin ["unexecuted", "not_run", "absent", ""]
     let pass = hit.found and hit.ok and executed

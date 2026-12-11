@@ -1,6 +1,6 @@
 ## M8 Lot A: ask_plan emits ObjectiveContract; fallback event; verify/apply consume it.
 
-import std/[os, json, strutils, times, sequtils]
+import std/[os, osproc, json, strutils, times, sequtils]
 import nimfactory/application/compose
 import nimfactory/contracts/[planning, command_cases, checks, ids]
 import nimfactory/mission/apply
@@ -493,6 +493,16 @@ block typedCaseThroughPlanPublication:
       "assigned_role": "implementer", "execution_mode": "json_patch"}],
     "mandate_sketch": {"goal": "Créer salute.py", "constraints": [],
       "exclusions": [], "files_likely": ["salute.py"]}}
+  let traceRoot = dir / "private"
+  createDir(traceRoot)
+  when defined(posix):
+    setFilePermissions(traceRoot, {fpUserRead,fpUserWrite,fpUserExec})
+  let oldTrace = getEnv("NIMFACTORY_PRIVATE_TRACE_DIR")
+  let hadTrace = existsEnv("NIMFACTORY_PRIVATE_TRACE_DIR")
+  putEnv("NIMFACTORY_PRIVATE_TRACE_DIR",traceRoot)
+  defer:
+    if hadTrace: putEnv("NIMFACTORY_PRIVATE_TRACE_DIR",oldTrace)
+    else: delEnv("NIMFACTORY_PRIVATE_TRACE_DIR")
   let invalid = valid.copy()
   invalid["steps"][0]["postconditions"] = %*["command_case:{\"bad\":true}"]
   let patch = %*{"target_file": "salute.py", "decision": "create_salute",
@@ -523,6 +533,46 @@ block typedCaseThroughPlanPublication:
     doAssert fileExists(run.doc.acceptedTreeRef / "salute.py")
     doAssert not fileExists(dir / "cwd" / "salute.py")
     doAssert srv.requestCount() == 3
+    let cmd = "python3 scripts/audit_private_trace.py --trace-dir " & quoteShell(traceRoot) &
+      " --store " & quoteShell(req.storePath) & " --project " & quoteShell(req.projectId) &
+      " --artifacts " & quoteShell(req.artifactDir / "check_artifacts")
+    let audited = execCmdEx(cmd)
+    doAssert audited.exitCode == 0, audited.output
+    let audit = parseJson(audited.output)
+    doAssert audit["complete"].getBool
+    doAssert audit["counts"]["physical_exchanges_observed"].getInt == 3
+    doAssert audit["counts"]["planned_records"].getInt == 3
+    doAssert audit["counts"]["committed_state_snapshots"].getInt > 0
+    doAssert audit["counts"]["check_observations"].getInt > 0
+    # The run and the step both have att-1/epoch 1. Distinct activation
+    # keys must survive reconciliation. A wrong completion is still refused.
+    var activationCompletion = ""
+    for kind,path in walkDir(traceRoot):
+      if kind != pcDir or not path.extractFilename.startsWith("project-"): continue
+      let info = parseJson(readFile(path / "intent.json"))
+      if info{"correlation","operation"}.getStr == "step":
+        activationCompletion = path / "completion.json"
+    doAssert activationCompletion.len > 0
+    let originalCompletion = readFile(activationCompletion)
+    var wrong = parseJson(originalCompletion)
+    wrong["lease_outcome"] = %"unknown"
+    writeFile(activationCompletion,$wrong)
+    let wrongAudit = execCmdEx(cmd)
+    doAssert wrongAudit.exitCode == 2, wrongAudit.output
+    doAssert "lease_outcome_mismatch" in wrongAudit.output
+    writeFile(activationCompletion, originalCompletion)
+    doAssert execCmdEx(cmd).exitCode == 0
+    var lost = ""
+    for kind,path in walkDir(traceRoot):
+      if kind == pcDir and path.extractFilename.startsWith("broker-"):
+        lost = path
+        break
+    doAssert lost.len > 0
+    removeDir(lost)
+    let rejectedAudit = execCmdEx(cmd)
+    doAssert rejectedAudit.exitCode == 2, rejectedAudit.output
+    doAssert "planned_broker_missing" in rejectedAudit.output
+    echo "NF_R0B_TRACE_RECONCILIATION_OK"
   echo "NF_R2_PLAN_TO_DONE_OK"
 
 block compiledNimAndGoCases:
@@ -1098,3 +1148,84 @@ block targetedRepairR5b:
     doAssert "failed local repair strategy unchanged" in revision.message
     doAssert srv.requestCount() == 7
   echo "NF_R5B_TARGETED_REPAIR_OK"
+
+block nativeTraceR0b:
+  let dir = tmpPath("r0b_native")
+  createDir(dir / "cwd")
+  createDir(dir / "art")
+  createDir(dir / "private")
+  defer: removeDir(dir)
+  let traceRoot = dir / "private"
+  when defined(posix):
+    setFilePermissions(traceRoot, {fpUserRead,fpUserWrite,fpUserExec})
+  let oldTrace = getEnv("NIMFACTORY_PRIVATE_TRACE_DIR")
+  let hadTrace = existsEnv("NIMFACTORY_PRIVATE_TRACE_DIR")
+  putEnv("NIMFACTORY_PRIVATE_TRACE_DIR",traceRoot)
+  defer:
+    if hadTrace: putEnv("NIMFACTORY_PRIVATE_TRACE_DIR",oldTrace)
+    else: delEnv("NIMFACTORY_PRIVATE_TRACE_DIR")
+  let oldReview = getEnv(BriefCoverageEnv)
+  let hadReview = existsEnv(BriefCoverageEnv)
+  delEnv(BriefCoverageEnv)
+  defer:
+    if hadReview: putEnv(BriefCoverageEnv,oldReview)
+    else: delEnv(BriefCoverageEnv)
+  let brief = "Créer hello.py qui affiche exactement bonjour"
+  let token = commandToken(@["python3","hello.py"],0,%*{"stdout_exact":"bonjour\n"})
+  let checks = @["file_exists:hello.py",token]
+  let plan = %*{"summary":"Livrer hello.py","hypothesis":"","optional_question":"",
+    "final_criteria":checks,"objective_contract":{
+      "schema":ObjectiveContractSchema,"goal":brief,"checks":checks,
+      "expected_files":["hello.py"],"excluded_paths":[],"toolchain":"python"},
+    "steps":[{"id":"create","title":"Créer hello.py","depends_on":[],
+      "target_files":["hello.py"],"assigned_role":"coder","execution_mode":"tooled",
+      "postconditions":checks}],
+    "mandate_sketch":{"goal":brief,"constraints":[],"exclusions":[],"files_likely":["hello.py"]}}
+  let toolArguments = $(%*{"path":"hello.py","content":"print('bonjour')\n"})
+  let toolResponse = %*{"id":"chatcmpl-native-r0b","object":"chat.completion",
+    "created":1732800001,"model":"gpt-4o-mini",
+    "choices":[{"index":0,"message":{"role":"assistant","content":newJNull(),
+      "tool_calls":[{"id":"call_r0b_create","type":"function","function":{
+        "name":"workCreate","arguments":toolArguments}}]},
+      "finish_reason":"tool_calls"}],
+    "usage":{"prompt_tokens":120,"completion_tokens":48,"total_tokens":168}}
+  let srv = startMockOpenAiServer()
+  defer: srv.stop()
+  srv.enqueue(ruleMatch(@[],$plan))
+  srv.enqueue(ruleRaw(@[],"200 OK",$toolResponse))
+  srv.enqueue(ruleMatch(@[],"Created hello.py."))
+  withMockOpenAiEnv(srv):
+    var req = defaultProjectRequest()
+    req.storePath = dir / "state.sqlite"
+    req.cwd = dir / "cwd"
+    req.artifactDir = dir / "art"
+    req.worktree = dir / "worktrees"
+    req.projectId = "r0b-native"
+    req.route = "api"
+    req.coderMode = "tooled"
+    req.objective = brief
+    let completed = projectRun(req)
+    doAssert completed.ok and completed.verdict == "done", completed.message
+    doAssert srv.requestCount() == 3
+    let cmd = "python3 scripts/audit_private_trace.py --trace-dir " & quoteShell(traceRoot) &
+      " --store " & quoteShell(req.storePath) & " --project " & quoteShell(req.projectId) &
+      " --artifacts " & quoteShell(req.artifactDir / "check_artifacts")
+    let audited = execCmdEx(cmd)
+    doAssert audited.exitCode == 0, audited.output
+    let counts = parseJson(audited.output)["counts"]
+    doAssert counts["agent_records"].getInt == 1
+    doAssert counts["physical_exchanges_observed"].getInt == 3
+    doAssert counts["planned_records"].getInt == 1
+    doAssert counts["native_journal_events"].getInt > 0
+    var journal = ""
+    for kind,path in walkDir(traceRoot):
+      if kind == pcDir and path.extractFilename.startsWith("agent-"):
+        journal = path / "journal.jsonl"
+        break
+    doAssert journal.len > 0
+    writeFile(journal,readFile(journal) & "{")
+    let tampered = execCmdEx(cmd)
+    doAssert tampered.exitCode == 2, tampered.output
+    doAssert "file_hash_mismatch" in tampered.output
+    doAssert "truncated_jsonl" in tampered.output
+  echo "NF_R0B_NATIVE_TRACE_OK"

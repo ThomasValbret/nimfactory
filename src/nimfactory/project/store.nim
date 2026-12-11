@@ -3,6 +3,7 @@
 import std/[json, times, tables, os, strutils]
 import nimfactory/contracts/[ports, events]
 import ./types
+import ../diagnostics/private_scope
 
 export types.projectRunId
 
@@ -99,18 +100,28 @@ proc defaultRunLeaseTtlMs*(): int64 =
 proc commitProjectDoc*(store: RunStore; doc: ProjectDoc; key: ActivationKey; lease: Lease;
                        expectedPlanVersion: int = -1;
                        eventKind: string = ""; eventPayload: JsonNode = nil) =
+  let state = docToJson(doc)
+  let corr = currentTraceCorrelation()
   var ev: JsonNode = nil
-  if eventKind.len > 0:
+  var kind = eventKind
+  if corr.kind != JNull and kind.len == 0: kind = "project.state_checkpoint"
+  if kind.len > 0:
     ev = if eventPayload.isNil: newJObject() else: eventPayload.copy()
     ev["project_id"] = %doc.projectId
     ev["ts"] = %utcIsoNow()
+    if corr.kind != JNull:
+      ev["trace_correlation"] = corr
+      ev["state_sha256"] = %writeTraceState($state)
+      ev["state_plan_version"] = %doc.currentPlanVersion
+      ev["state_verdict"] = %doc.lastVerdict
+      ev["state_accepted_tree_hash"] = %doc.acceptedTreeHash
   store.commitProjectState(
     projectRunId(doc.projectId),
     key,
     lease,
-    docToJson(doc),
+    state,
     expectedPlanVersion = expectedPlanVersion,
-    eventKind = eventKind,
+    eventKind = kind,
     eventPayload = ev
   )
 
@@ -135,6 +146,8 @@ proc emitProjectEvent*(store: RunStore; projectId, kind: string; body: JsonNode)
   ev["kind"] = %kind
   ev["project_id"] = %projectId
   ev["ts"] = %utcIsoNow()
+  let corr = currentTraceCorrelation()
+  if corr.kind != JNull: ev["trace_correlation"] = corr
   let norm = normalizeRunEvent(rid, 0, ev)
   store.appendEvent(rid, norm)
 
