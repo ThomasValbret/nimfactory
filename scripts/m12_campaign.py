@@ -187,6 +187,8 @@ def execute_case(case, base, binary, ollama_model, gateway, budget,
         env.update(NIMFACTORY_PROVIDER="ollama",NIMFACTORY_MODEL=ollama_model,
                    NIMFACTORY_BASE_URL=ollama_url,OLLAMA_HOST=ollama_url,
                    NIMFACTORY_REASONING_EFFORT="none")
+        if os.environ.get("OLLAMA_API_KEY"):
+            env["OLLAMA_API_KEY"]=os.environ["OLLAMA_API_KEY"]
     # The runner has a 1200-second hard wall per case. Long leases are
     # confined to its fresh, disposable project store.
     env.update(NIMFACTORY_PLAN_FORMAT_REPAIR="1",NF_STEP_LEASE_TTL_MS="1260000",
@@ -434,6 +436,8 @@ def main():
     ap.add_argument("--eur-per-usd-all-in",help="verified ceiling including tax and exchange fees")
     ap.add_argument("--confirm-tariff",action="store_true",help="operator verified pinned model/rates and standard tier")
     ap.add_argument("--confirm-local-only",action="store_true",help="Ollama no-cloud, isolated disposable environment")
+    ap.add_argument("--confirm-cloud-ollama",action="store_true",help="operator-mandated: local loopback Ollama daemon hooked to cloud models + OLLAMA_API_KEY")
+    ap.add_argument("--force-main-provider",choices=("ollama","openai"),help="operator-mandated provider re-route for main-phase cases (journalisé)")
     args=ap.parse_args()
     if args.self_test: self_test(); return 0
     if args.crash_self_test:
@@ -444,6 +448,9 @@ def main():
             if proof["ok"]: print("NF_R6_CRASH_TRACE_OK")
             return 0 if proof["ok"] else 2
     matrix=json.loads(MATRIX.read_text())
+    if args.force_main_provider:
+        for c in matrix:
+            if c.get("phase")=="main": c["provider"]=args.force_main_provider
     cases=select_cases(matrix,args.provider_scope)
     selected_providers=sorted({c["provider"] for c in cases})
     needs_local="ollama" in selected_providers
@@ -455,8 +462,8 @@ def main():
         return 0
     if not args.out:
         ap.error("--out required")
-    if needs_local and (not args.ollama_model or not args.confirm_local_only):
-        ap.error("Ollama scope requires --ollama-model and --confirm-local-only")
+    if needs_local and (not args.ollama_model or not (args.confirm_local_only or args.confirm_cloud_ollama)):
+        ap.error("Ollama scope requires --ollama-model and --confirm-local-only or --confirm-cloud-ollama")
     if args.provider_scope=="openai" and not args.allow_paid:
         ap.error("OpenAI scope requires --allow-paid")
     if args.provider_scope=="ollama" and args.allow_paid:

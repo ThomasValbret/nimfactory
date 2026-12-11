@@ -44,6 +44,8 @@ Réponds uniquement en JSON :
 {"schema":"nimfactory.brief-mapping/0.1","mappings":[
 {"requirement_id":"...","status":"covered","check_ids":["..."],
 "rationale":"...","counterexample":"..."}]}
+Le tableau mappings contient exactement une entrée par requirement_id de
+l'inventaire (ni moins, ni plus).
 Aucun verdict d'exécution ou affirmation de test exécuté.
 """
 
