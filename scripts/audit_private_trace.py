@@ -245,7 +245,7 @@ def audit(root, db, project_id, ledger=None):
                 if end.get("ok") and aid not in checkpoint:
                     issue("state_checkpoint_missing", aid)
             for key, ev in acquired.items():
-                if ev.get("step_id") in ("__ask__", "__revise__", "__run__") or key in released and key not in covered and not str(ev.get("step_id", "")).startswith("__"):
+                if ev.get("step_id") in ("__ask__", "__revise__", "__run__") or not str(ev.get("step_id", "")).startswith("__"):
                     if key not in covered:
                         issue("untraced_lease", str(key[0]))
             if row:
@@ -269,13 +269,26 @@ def audit(root, db, project_id, ledger=None):
         issue("ledger_snapshot_tail_unreconciled")
     counts["ledger_reservations"] = len(reservations)
     counts["ledger_settlements"] = len(settles)
+    journal_settles = collections.defaultdict(list)
+    for event in journal:
+        if event.get("op") == "settle":
+            journal_settles[event.get("attempt_id")].append(event.get("actual_microusd"))
     for att, (_, start, end) in brokers.items():
         res = reservations.get(att)
         settlement = settles.get(att)
         if not res or res.get("state") != "settled" or not settlement:
             issue("broker_ledger_unsettled", str(att))
-        elif res.get("scope_path") != start.get("budget_scope") or settlement.get("actual_microusd") != end.get("cost_microusd"):
-            issue("broker_ledger_mismatch", str(att))
+        else:
+            cost = settlement.get("cost_microusd", settlement.get("provider_cost_microusd", settlement.get("actual_microusd")))
+            if (res.get("scope_path") != start.get("budget_scope") or cost != end.get("cost_microusd")
+                    or journal_settles[att] != [cost]):
+                issue("broker_ledger_mismatch", str(att))
+            if settlement.get("inference_attempt_id", att) != att or settlement.get("reservation_id", res.get("reservation_id")) != res.get("reservation_id"):
+                issue("ledger_receipt_identity_mismatch", str(att))
+            if "input_tokens" in settlement and settlement["input_tokens"] != end.get("prompt_tokens"):
+                issue("ledger_input_usage_mismatch", str(att))
+            if "output_tokens" in settlement and settlement["output_tokens"] != end.get("completion_tokens"):
+                issue("ledger_output_usage_mismatch", str(att))
     for att, res in reservations.items():
         if res.get("state") != "settled" or att not in brokers:
             issue("ledger_attempt_unreconciled", str(att))

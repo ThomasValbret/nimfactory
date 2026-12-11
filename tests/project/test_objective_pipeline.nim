@@ -1127,3 +1127,82 @@ block targetedRepairR5b:
     doAssert "failed local repair strategy unchanged" in revision.message
     doAssert srv.requestCount() == 7
   echo "NF_R5B_TARGETED_REPAIR_OK"
+
+block nativeTraceR0b:
+  let dir = tmpPath("r0b_native")
+  createDir(dir / "cwd")
+  createDir(dir / "art")
+  createDir(dir / "private")
+  defer: removeDir(dir)
+  let traceRoot = dir / "private"
+  when defined(posix):
+    setFilePermissions(traceRoot, {fpUserRead,fpUserWrite,fpUserExec})
+  let oldTrace = getEnv("NIMFACTORY_PRIVATE_TRACE_DIR")
+  let hadTrace = existsEnv("NIMFACTORY_PRIVATE_TRACE_DIR")
+  putEnv("NIMFACTORY_PRIVATE_TRACE_DIR",traceRoot)
+  defer:
+    if hadTrace: putEnv("NIMFACTORY_PRIVATE_TRACE_DIR",oldTrace)
+    else: delEnv("NIMFACTORY_PRIVATE_TRACE_DIR")
+  let oldReview = getEnv(BriefCoverageEnv)
+  let hadReview = existsEnv(BriefCoverageEnv)
+  delEnv(BriefCoverageEnv)
+  defer:
+    if hadReview: putEnv(BriefCoverageEnv,oldReview)
+    else: delEnv(BriefCoverageEnv)
+  let brief = "Créer hello.py qui affiche exactement bonjour"
+  let token = commandToken(@["python3","hello.py"],0,%*{"stdout_exact":"bonjour\n"})
+  let checks = @["file_exists:hello.py",token]
+  let plan = %*{"summary":"Livrer hello.py","hypothesis":"","optional_question":"",
+    "final_criteria":checks,"objective_contract":{
+      "schema":ObjectiveContractSchema,"goal":brief,"checks":checks,
+      "expected_files":["hello.py"],"excluded_paths":[],"toolchain":"python"},
+    "steps":[{"id":"create","title":"Créer hello.py","depends_on":[],
+      "target_files":["hello.py"],"assigned_role":"coder","execution_mode":"tooled",
+      "postconditions":checks}],
+    "mandate_sketch":{"goal":brief,"constraints":[],"exclusions":[],"files_likely":["hello.py"]}}
+  let toolResponse = %*{"id":"chatcmpl-native-r0b","object":"chat.completion",
+    "created":1732800001,"model":"gpt-4o-mini",
+    "choices":[{"index":0,"message":{"role":"assistant","content":newJNull(),
+      "tool_calls":[{"id":"call_r0b_create","type":"function","function":{
+        "name":"workCreate","arguments":$(%*{"path":"hello.py","content":"print('bonjour')\n"})}}]},
+      "finish_reason":"tool_calls"}],
+    "usage":{"prompt_tokens":120,"completion_tokens":48,"total_tokens":168}}
+  let srv = startMockOpenAiServer()
+  defer: srv.stop()
+  srv.enqueue(ruleMatch(@[],$plan))
+  srv.enqueue(ruleRaw(@[],"200 OK",$toolResponse))
+  srv.enqueue(ruleMatch(@[],"Created hello.py."))
+  withMockOpenAiEnv(srv):
+    var req = defaultProjectRequest()
+    req.storePath = dir / "state.sqlite"
+    req.cwd = dir / "cwd"
+    req.artifactDir = dir / "art"
+    req.worktree = dir / "worktrees"
+    req.projectId = "r0b-native"
+    req.route = "api"
+    req.coderMode = "tooled"
+    req.objective = brief
+    let completed = projectRun(req)
+    doAssert completed.ok and completed.verdict == "done", completed.message
+    doAssert srv.requestCount() == 3
+    let cmd = "python3 scripts/audit_private_trace.py --trace-dir " & quoteShell(traceRoot) &
+      " --store " & quoteShell(req.storePath) & " --project " & quoteShell(req.projectId)
+    let audited = execCmdEx(cmd)
+    doAssert audited.exitCode == 0, audited.output
+    let counts = parseJson(audited.output)["counts"]
+    doAssert counts["agent_records"].getInt == 1
+    doAssert counts["physical_exchanges_observed"].getInt == 3
+    doAssert counts["planned_records"].getInt == 1
+    doAssert counts["native_journal_events"].getInt > 0
+    var journal = ""
+    for kind,path in walkDir(traceRoot):
+      if kind == pcDir and path.extractFilename.startsWith("agent-"):
+        journal = path / "journal.jsonl"
+        break
+    doAssert journal.len > 0
+    writeFile(journal,readFile(journal) & "{")
+    let tampered = execCmdEx(cmd)
+    doAssert tampered.exitCode == 2, tampered.output
+    doAssert "file_hash_mismatch" in tampered.output
+    doAssert "truncated_jsonl" in tampered.output
+  echo "NF_R0B_NATIVE_TRACE_OK"
