@@ -44,7 +44,8 @@ jobs:
 
   offline-shards:
     name: offline-${{ matrix.suite }}
-    runs-on: ubuntu-latest
+    # Playwright 1.55 has an explicit supported Ubuntu 24.04 browser runtime.
+    runs-on: ${{ matrix.suite == 'wave-b-studio' && 'ubuntu-24.04' || 'ubuntu-latest' }}
     strategy:
       fail-fast: false
       matrix:
