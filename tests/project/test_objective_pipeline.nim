@@ -534,8 +534,8 @@ block typedCaseThroughPlanPublication:
     doAssert not fileExists(dir / "cwd" / "salute.py")
     doAssert srv.requestCount() == 3
     let cmd = "python3 scripts/audit_private_trace.py --trace-dir " & quoteShell(traceRoot) &
-      " --store " & quoteShell(req.storePath) & " --project " & quoteShell(req.projectId)
-      & " --artifacts " & quoteShell(req.artifactDir / "check_artifacts")
+      " --store " & quoteShell(req.storePath) & " --project " & quoteShell(req.projectId) &
+      " --artifacts " & quoteShell(req.artifactDir / "check_artifacts")
     let audited = execCmdEx(cmd)
     doAssert audited.exitCode == 0, audited.output
     let audit = parseJson(audited.output)
@@ -1189,8 +1189,8 @@ block nativeTraceR0b:
     doAssert completed.ok and completed.verdict == "done", completed.message
     doAssert srv.requestCount() == 3
     let cmd = "python3 scripts/audit_private_trace.py --trace-dir " & quoteShell(traceRoot) &
-      " --store " & quoteShell(req.storePath) & " --project " & quoteShell(req.projectId)
-      & " --artifacts " & quoteShell(req.artifactDir / "check_artifacts")
+      " --store " & quoteShell(req.storePath) & " --project " & quoteShell(req.projectId) &
+      " --artifacts " & quoteShell(req.artifactDir / "check_artifacts")
     let audited = execCmdEx(cmd)
     doAssert audited.exitCode == 0, audited.output
     let counts = parseJson(audited.output)["counts"]
