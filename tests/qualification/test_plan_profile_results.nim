@@ -2,6 +2,8 @@
 import std/[json, os, strutils, tempfiles]
 import nimfactory/application/compose
 import nimfactory/contracts/plan_result
+import nimfactory/contracts/ports
+import nimfactory/agents/direct_profile
 import nimfactory/contracts/canonical as planCanonical
 import nimfactory/project/[pipeline, types, store]
 import ../helpers/mock_openai_server
@@ -169,3 +171,64 @@ block persistedDomainResults:
     echo "NF_PLAN_VARIANTS_WITNESS " & $(%*{"variants": variants,
       "observed_http_calls": srv.requestCount()})
   echo "plan_profile_results: ok"
+
+block structuredCommandChecks:
+  let command = %*{"schema": "nimfactory.command-case/0.1",
+    "argv": ["python3", "hello.py", "Alice"], "exit_code": 0,
+    "timeout_ms": 5000, "stdout_exact": "Bonjour, Alice!\n"}
+  let legacy = "command_case:" & $command
+  let original = %*{"final_criteria": [command],
+    "objective_contract": {"checks": [command]},
+    "steps": [{"postconditions": [command]}],
+    "plan_delta": {"added": [{"postconditions": [command]}],
+                   "modified": [{"postconditions": [command]}]}}
+  let normalized = normalizePlanWire(original, @[legacy])
+  doAssert original["final_criteria"][0].kind == JObject
+  doAssert normalized["final_criteria"][0].getStr == legacy
+  doAssert normalized["objective_contract"]["checks"][0].getStr == legacy
+  doAssert normalized["steps"][0]["postconditions"][0].getStr == legacy
+  doAssert normalized["plan_delta"]["added"][0]["postconditions"][0].getStr == legacy
+  doAssert normalized["plan_delta"]["modified"][0]["postconditions"][0].getStr == legacy
+  let malformed = original.copy()
+  malformed["final_criteria"][0].delete("exit_code")
+  var denied = false
+  try: discard normalizePlanWire(malformed)
+  except CatchableError: denied = true
+  doAssert denied
+  echo "NF_R6_STRUCTURED_CHECKS_WITNESS"
+
+block extendedTimeoutAdmission:
+  let keys = [LocalDirectTimeoutEnv, "NF_STEP_LEASE_TTL_MS", "NF_RUN_LEASE_TTL_MS"]
+  var originals: seq[tuple[key: string, value: string, present: bool]]
+  for key in keys: originals.add((key, getEnv(key), existsEnv(key)))
+  defer:
+    for old in originals:
+      if old.present: putEnv(old.key, old.value)
+      else: delEnv(old.key)
+  var request = BrokerRequest(
+    binding: ModelBinding(provider: "ollama", model: "qwen3:8b",
+      baseUrl: "http://127.0.0.1:11435", maxTokens: 4096),
+    attemptId: "r6-timeout", budgetScope: "qualification",
+    systemPrompt: "plan", userPrompt: "test")
+  delEnv(LocalDirectTimeoutEnv)
+  doAssert prepareDirectRequestV1(request, "planner", "mandate").ok
+  doAssert request.options.timeoutMs == 120000
+  doAssert request.directComposition["profile_version"].getStr == "1.1.0"
+  putEnv(LocalDirectTimeoutEnv, "240000")
+  putEnv("NF_STEP_LEASE_TTL_MS", "120000")
+  putEnv("NF_RUN_LEASE_TTL_MS", "120000")
+  doAssert not prepareDirectRequestV1(request, "planner", "mandate").ok
+  putEnv("NF_STEP_LEASE_TTL_MS", "1260000")
+  putEnv("NF_RUN_LEASE_TTL_MS", "1260000")
+  doAssert prepareDirectRequestV1(request, "planner", "mandate").ok
+  doAssert request.options.timeoutMs == 240000
+  doAssert request.directComposition["profile_version"].getStr == "1.2.0"
+  request.binding.baseUrl = "http://example.org:11434"
+  doAssert not prepareDirectRequestV1(request, "planner", "mandate").ok
+  request.binding.baseUrl = "http://127.0.0.1:11435"
+  putEnv(LocalDirectTimeoutEnv, "300001")
+  doAssert not prepareDirectRequestV1(request, "planner", "mandate").ok
+  request.binding.provider = "openai"
+  doAssert prepareDirectRequestV1(request, "planner", "mandate").ok
+  doAssert request.options.timeoutMs == 120000
+  echo "NF_R6_EXTENDED_DIRECT_TIMEOUT_OK"

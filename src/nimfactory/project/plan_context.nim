@@ -60,11 +60,11 @@ Réponds UNIQUEMENT en JSON avec les clés:
   hypothesis (string, peut être vide),
   optional_question (string historique, vide si optional_questions utilisé),
   optional_questions (0 à 8 objets {id, question, assumption}),
-  final_criteria (string[]),
+  final_criteria (tableau de chaînes exécutables ou objets command_case),
   objective_contract (object: {schema:"nimfactory.objective/0.1", goal,
-    checks:string[], expected_files:string[], excluded_paths:string[],
+    checks:array, expected_files:string[], excluded_paths:string[],
     toolchain:string}),
-  steps (array de {id, title, depends_on: string[], postconditions: string[],
+  steps (array de {id, title, depends_on: string[], postconditions: array de contrôles,
     group_path: string[] optionnel, task_goal: string optionnel,
     target_files: string[] optionnel, assigned_role: "coder"|"implementer"|"verifier",
     execution_mode: "tooled"|"json_patch"|"deterministic_verify" optionnel,
@@ -73,7 +73,7 @@ Réponds UNIQUEMENT en JSON avec les clés:
       skills: string[], required_skills: string[]} optionnel}),
   mandate_sketch (object: {goal, constraints: string[], exclusions: string[],
                            files_likely: string[]}).
-Les checks de objective_contract sont des tokens exécutables
+Les checks de objective_contract sont des objets command_case ou des tokens exécutables
 (file_exists:… / program_runs / stdout_exact:… / check_id recette), jamais
 de prose libre. final_criteria doit refléter objective_contract.checks.
 Chaque token doit être réellement compris par le moteur : un identifiant de
@@ -82,8 +82,8 @@ nécessite un cas concret et run_stdout sans attente est refusé. Ne propose
 pas de token fictif, ni dans les postconditions locales. Les contrôles finaux
 ne peuvent pas disparaître par normalisation. Pour une mission de code,
 au moins un contrôle comportemental concret est requis dès l'admission.
-Pour une CLI Python/Node avec arguments, une chaîne de contrôle structurée
-command_case:{"schema":"nimfactory.command-case/0.1","argv":["python3","app.py","Alice"],"exit_code":0,"timeout_ms":5000,"stdout_exact":"Bonjour, Alice!\n"}
+Pour une CLI Python/Node avec arguments, insère directement cet objet dans les tableaux checks, final_criteria et postconditions (pas de chaîne JSON échappée):
+{"schema":"nimfactory.command-case/0.1","argv":["python3","app.py","Alice"],"exit_code":0,"timeout_ms":5000,"stdout_exact":"Bonjour, Alice!\n"}
 décrit une invocation exacte, sans shell. Champs optionnels: stdout_exact,
 stderr_exact (vides autorisés), stdout_json (une ligne JSON sémantique),
 stdout_contains/stderr_contains (tableaux de chaînes), fixture_paths (fichiers
@@ -151,13 +151,13 @@ Ne code pas. Réponds UNIQUEMENT en JSON avec les clés:
   mandate_sketch ({goal, constraints, exclusions, files_likely}),
   change_notes (string: ce qui change dans le traitement du blocage),
   invalidates (string[], optionnel: étapes done à ré-exécuter).
-Les checks restent des tokens exécutables (pas de prose). Les mêmes règles
+Les checks restent des objets command_case ou des tokens exécutables (pas de prose). Les mêmes règles
 d'admission s'appliquent aux postconditions locales et au contrat actif ;
 les contrôles finaux ne peuvent pas disparaître silencieusement. Conserve
 les nœuds de contrôle pur en mode deterministic_verify avec rôle verifier,
 sans profil agent ni périmètre d'écriture. Pour les commandes
 Python/Node/Nim/Go paramétrées, conserve les chaînes command_case:JSON du plan précédent
-ou propose les mêmes champs schema/argv/exit_code/timeout_ms et attentes
+ou propose directement un objet avec les mêmes champs schema/argv/exit_code/timeout_ms et attentes
 stdout_exact/stderr_exact/stdout_json/stdout_contains/stderr_contains/fixture_paths
 ainsi que fixture_inputs/stdin_text et compile_timeout_ms pour Nim/Go que le planificateur. Ne remplace pas un cas concret par program_runs sans args.
 Préserve les groupes,

@@ -1,11 +1,35 @@
 ## Direct routes share the same catalogue; no SDK import, no second broker.
-import std/[json, strutils]
+import std/[json, strutils, os, uri]
 import ../contracts/[ports, agent_contract_v1, agent_catalog_v1]
 import ./profile_catalog
 import ./profile_lock
 import ../context/assembler
 
-const DirectProfileVersionV1* = "1.1.0"
+const
+  DirectProfileVersionV1* = "1.1.0"
+  LocalDirectProfileVersion* = "1.2.0"
+  LocalDirectTimeoutEnv* = "NIMFACTORY_LOCAL_DIRECT_TIMEOUT_MS"
+
+proc localDirectTimeout(binding: ModelBinding): tuple[ok: bool, ms: int, reason: string] =
+  ## Host-only opt-in. The old qualified composition is not modified.
+  let raw = getEnv(LocalDirectTimeoutEnv).strip
+  if raw.len == 0 or binding.provider.toLowerAscii != "ollama":
+    return (true, 120000, "")
+  try:
+    let ms = parseInt(raw)
+    if ms notin 120000 .. 300000: return (false, 0, "local_direct_timeout_out_of_range")
+    if ms == 120000: return (true, ms, "")
+    let address = parseUri(binding.baseUrl)
+    if address.scheme != "http" or address.hostname notin ["127.0.0.1", "localhost", "::1"] or
+        address.username.len > 0 or address.password.len > 0:
+      return (false, 0, "extended_direct_timeout_requires_loopback")
+    for key in ["NF_STEP_LEASE_TTL_MS", "NF_RUN_LEASE_TTL_MS"]:
+      if parseBiggestInt(getEnv(key, "0")) < int64(ms) + 15000:
+        return (false, 0, "extended_direct_timeout_requires_longer_lease")
+    (true, ms, "")
+  except CatchableError:
+    (false, 0, "invalid_local_direct_timeout_or_lease")
+
 
 proc directProfileForRoleV1*(role: string): string =
   case role.strip.toLowerAscii
@@ -36,6 +60,11 @@ proc validateDirectRequestV1*(req: BrokerRequest): tuple[ok: bool, reason: strin
   result.receipt["profile_version"] = %c.profileVersion
   if c.profileId notin ["direct", "planner", "reviser"]:
     refuse("not_a_direct_route")
+  let configured = localDirectTimeout(req.binding)
+  if not configured.ok: refuse(configured.reason)
+  if c.profileVersion == LocalDirectProfileVersion and
+      (configured.ms <= 120000 or c.limits.timeoutMs != int64(configured.ms)):
+    refuse("local_direct_timeout_not_authorized")
   let p = previewBuiltinAgentCompositionV1(c)
   if not p.envelopeCompatible or not p.routeCandidate: refuse(p.reason)
   if c.executionMode != "direct" or c.limits.maxInferences != 1 or c.limits.maxToolCalls != 0:
@@ -67,7 +96,12 @@ proc validateDirectRequestV1*(req: BrokerRequest): tuple[ok: bool, reason: strin
 
 proc prepareDirectRequestV1*(req: var BrokerRequest; profileId, mandateRef: string):
     tuple[ok: bool, reason: string, receipt: JsonNode] =
-  let found = lookupBuiltinAgentProfileV1(profileId, DirectProfileVersionV1)
+  let configured = localDirectTimeout(req.binding)
+  if not configured.ok:
+    return (false, configured.reason, %*{"schema": "nimfactory.direct-profile-admission/1.0",
+      "admitted": false, "homologated": false, "broker_invoked": false, "reason": configured.reason})
+  let version = if configured.ms > 120000: LocalDirectProfileVersion else: DirectProfileVersionV1
+  let found = lookupBuiltinAgentProfileV1(profileId, version)
   if not found.found or profileId notin ["direct", "planner", "reviser"]:
     return (false, "profile_not_found", %*{"schema": "nimfactory.direct-profile-admission/1.0",
       "admitted": false, "homologated": false, "broker_invoked": false, "reason": "profile_not_found"})
@@ -78,6 +112,7 @@ proc prepareDirectRequestV1*(req: var BrokerRequest; profileId, mandateRef: stri
     capabilities: p.requiredCapabilities, allowedEffects: {}, limits: p.limits)
   # Requested output is explicit; reject exceeding the profile, never silently clamp.
   c.limits.maxOutputTokens = req.binding.maxTokens
+  c.limits.timeoutMs = int64(configured.ms)
   req.options.maxRetries = 0
   req.options.timeoutMs = int(c.limits.timeoutMs)
   req.options.forceJson = profileId != "direct"

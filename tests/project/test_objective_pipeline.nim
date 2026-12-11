@@ -885,6 +885,51 @@ block independentBriefCoverage:
     doAssert srv.requestCount() == 8
   echo "NF_R3B_INDEPENDENT_BRIEF_REVIEW_OK"
 
+  block formatRepairR6:
+    let repairDir = tmpPath("r6_plan_repair")
+    createDir(repairDir / "cwd")
+    createDir(repairDir / "art")
+    defer: removeDir(repairDir)
+    let repairEnv = "NIMFACTORY_PLAN_FORMAT_REPAIR"
+    let oldRepair = getEnv(repairEnv)
+    let hadRepair = existsEnv(repairEnv)
+    putEnv(repairEnv, "1")
+    delEnv(BriefCoverageEnv) # repair must enforce review itself
+    defer:
+      if hadRepair: putEnv(repairEnv, oldRepair)
+      else: delEnv(repairEnv)
+    let malformed = valid.copy()
+    malformed["steps"][0]["postconditions"] = %*["command_case:argv=['python3','hello.py']"]
+    let repairSrv = startMockOpenAiServer()
+    defer: repairSrv.stop()
+    # Two bad responses: stop. Then one repair + two independent review calls.
+    for raw in [$malformed, $malformed, $malformed, $valid, $extracted, $good]:
+      repairSrv.enqueue(ruleMatch(@[], raw))
+    withMockOpenAiEnv(repairSrv):
+      var req = defaultProjectRequest()
+      req.storePath = repairDir / "state.sqlite"
+      req.cwd = repairDir / "cwd"
+      req.artifactDir = repairDir / "art"
+      req.worktree = repairDir / "worktrees"
+      req.projectId = "r6-format-repair"
+      req.route = "api"
+      req.objective = brief
+      let denied = projectAsk(req)
+      doAssert not denied.ok, denied.message
+      doAssert denied.recoveryAttempted and denied.providerCallsThisCommand == 2
+      doAssert denied.doc.currentPlanVersion == 0
+      doAssert not fileExists(req.artifactDir / "plan_v1.json")
+      let accepted = projectAsk(req)
+      doAssert accepted.ok, accepted.message
+      doAssert accepted.recoveryAttempted and accepted.providerCallsThisCommand == 4
+      doAssert accepted.report["brief_review"]["semantic_coverage"].getStr == "reviewed_not_proven"
+      doAssert accepted.report["plan_result_admission"]["format_repair_attempted"].getBool
+      doAssert accepted.report["plan_result_admission"]["original_attempt_id"].getStr !=
+        accepted.report["plan_result_admission"]["attempt_id"].getStr
+      doAssert accepted.doc.currentPlanVersion == 1
+      doAssert repairSrv.requestCount() == 6
+    echo "NF_R6_BOUNDED_PLAN_REPAIR_OK"
+
 block deterministicVerificationR4:
   let dir = tmpPath("r4_verify")
   createDir(dir / "cwd")
