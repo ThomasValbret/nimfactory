@@ -74,7 +74,7 @@ for i in "${!TESTS[@]}"; do
   [ -f "$t" ] || { echo "MISSING $t" >&2; exit 3; }
   name="$(basename "$t" .nim)"
   # A2 Studio production witness requires nimfactory-studio (build once before).
-  if [ "$t" = "tests/studio/test_m10_lota_studio.nim" ] && [ ! -x build/nimfactory-studio ]; then
+  if [ "$t" = "tests/studio/test_m10_lota_studio.nim" ] && { [ ! -x build/nimfactory-studio ] || [ "${NIMFACTORY_REQUIRE_CHROMIUM:-0}" = 1 ]; }; then
     echo "=== BUILD nimfactory-studio (M10 Lot A2) ==="
     nim e scripts/build_studio.nims
     test -x build/nimfactory-studio
@@ -83,6 +83,9 @@ for i in "${!TESTS[@]}"; do
   nim c -r --hints:off --warnings:off \
     --nimcache:"$CACHE/$name" -o:"build/$name" \
     "${PATHS[@]}" "$t" | tee "build/logs/${name}.log"
+  if [ "$t" = "tests/studio/test_m10_lota_studio.nim" ] && [ "${NIMFACTORY_REQUIRE_CHROMIUM:-0}" = 1 ]; then
+    grep -qx 'NF_R6_STUDIO_CHROMIUM_RUN_OK' "build/logs/${name}.log"
+  fi
   ok=$((ok+1))
 done
 

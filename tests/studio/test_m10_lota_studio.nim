@@ -9,6 +9,7 @@ import nimfactory/project/pipeline
 import ../e2e/lib/[studio_driver, mock_llm]
 
 let root = currentSourcePath().parentDir.parentDir.parentDir
+let requireChromium = getEnv("NIMFACTORY_REQUIRE_CHROMIUM") == "1"
 
 suite "M10 LotA Studio optional fields and codec":
   test "plan_delta null and active_step null guarded in client":
@@ -67,6 +68,7 @@ suite "M10 LotA Studio production create/plan idempotence":
     if studioOpt.isNone:
       echo "SKIP_STUDIO_BIN_MISSING — build nimfactory-studio to qualify A2 E2E"
       echo "CI must run: nim e scripts/build_studio.nims before this witness"
+      check not requireChromium
     else:
       let studioBin = studioOpt.get()
       let tmp = createTempDir("nf-m10-a2-prod-", "")
@@ -78,14 +80,29 @@ suite "M10 LotA Studio production create/plan idempotence":
       createDir(cwd)
       writeFile(cwd / "README.md", "# empty project\n")
 
-      let injDir = root / "fixtures" / "linked_two_files" / "inject"
+      # Real deterministic run: no model inference after publishing the plan.
+      let brief = "Vérifier hello.py qui affiche exactement bonjour"
+      writeFile(cwd / "hello.py", "print('bonjour')\n")
+      let token = "command_case:" & $(%*{"schema":"nimfactory.command-case/0.1",
+        "argv":["python3","hello.py"],"exit_code":0,"timeout_ms":5000,
+        "stdout_exact":"bonjour\n"})
+      let checks = @["file_exists:hello.py", token]
+      let plan = %*{"summary":"Vérification seule","hypothesis":"","optional_question":"",
+        "final_criteria":checks,"objective_contract":{
+          "schema":"nimfactory.objective/0.1","goal":brief,"checks":checks,
+          "expected_files":["hello.py"],"excluded_paths":[],"toolchain":"python"},
+        "steps":[{"id":"check","title":"Contrôler le programme","depends_on":[],
+          "assigned_role":"verifier","execution_mode":"deterministic_verify",
+          "postconditions":checks}],
+        "mandate_sketch":{"goal":brief,"constraints":[],"exclusions":[],"files_likely":["hello.py"]}}
       let mockSrv = newMockLlmServer().start()
       defer: mockSrv.stop()
-      mockSrv.configureInjectDir(injDir)
-      mockSrv.enqueueFile(injDir / "plan_v1.json")
+      mockSrv.enqueue(initMockResponse(content = $plan))
+      mockSrv.setRoleRule("tu proposes un plan", initMockResponse(content = $plan))
 
       var stEnv = mockSrv.envOverrides()
       stEnv["NIMFACTORY_DISABLE_KEYS_FILE"] = "1"
+      stEnv["NIMFACTORY_REQUIRE_BRIEF_COVERAGE"] = "0"
       ## Concrete binary only — never none(Option) into start().
       let sess = initStudioSession(binary = some(studioBin), repoRoot = some(root))
       discard sess.start(
@@ -94,7 +111,7 @@ suite "M10 LotA Studio production create/plan idempotence":
         cwd = some(cwd),
         route = "api",
         artifactDir = some(art),
-        objective = "Créer un hello minimal",
+        objective = brief,
         extraEnv = stEnv,
         startupTimeoutS = 20.0,
       )
@@ -103,7 +120,7 @@ suite "M10 LotA Studio production create/plan idempotence":
       let createRes = sess.postCommand(
         "create_project", "cmd-a2-create",
         projectId = some("studio_empty"),
-        objective = some("Créer un hello minimal"),
+        objective = some(brief),
         extraPayload = some(%*{"plan_delta": newJNull(), "active_step": newJNull()}))
       check createRes.status in [200, 201, 202]
       if createRes.jsonData.isSome:
@@ -114,7 +131,7 @@ suite "M10 LotA Studio production create/plan idempotence":
       let askHttp = sess.postCommand(
         "ask_plan", "cmd-a2-ask",
         projectId = some("studio_empty"),
-        objective = some("Créer un hello minimal"))
+        objective = some(brief))
       check askHttp.status in [200, 202]
       var askDone =
         if askHttp.jsonData.isSome: askHttp.jsonData.get() else: newJObject()
@@ -122,12 +139,15 @@ suite "M10 LotA Studio production create/plan idempotence":
         askDone = sess.waitCommandDone("cmd-a2-ask", timeoutS = 45.0,
                                        projectId = some("studio_empty"))
 
+      check askDone{"ok"}.getBool
+      check sess.getSnapshot().currentPlanVersion == 1
+
       ## CLI same command_id → historical receipt / zero new spend.
       var cliReq = defaultProjectRequest()
       cliReq.storePath = storePath
       cliReq.projectId = "studio_empty"
       cliReq.cwd = cwd
-      cliReq.objective = "Créer un hello minimal"
+      cliReq.objective = brief
       cliReq.route = "api"
       cliReq.artifactDir = art
       cliReq.commandId = "cmd-a2-ask"
@@ -140,7 +160,7 @@ suite "M10 LotA Studio production create/plan idempotence":
       let askAgain = sess.postCommand(
         "ask_plan", "cmd-a2-ask",
         projectId = some("studio_empty"),
-        objective = some("Créer un hello minimal"))
+        objective = some(brief))
       check askAgain.status in [200, 202]
       var againBody =
         if askAgain.jsonData.isSome: askAgain.jsonData.get() else: newJObject()
@@ -162,8 +182,7 @@ suite "M10 LotA Studio production create/plan idempotence":
       let snap = sess.getSnapshot()
       check snap.schema == "nimfactory.studio/v1"
 
-      ## Chromium when playwright is importable (local). Offline CI soft-skips;
-      ## HTTP Studio A2 above is the CI witness. Chromium proven locally.
+      ## Browser qualification mandatory for CI/R6; otherwise report missing browser.
       let py = findExe("python3")
       let script = root / "scripts" / "m10_lota_chromium_studio.py"
       var playwrightOk = false
@@ -186,12 +205,22 @@ suite "M10 LotA Studio production create/plan idempotence":
         echo "chromium_exit=", exitCode
         echo output
         check exitCode == 0
+        check fileExists(outJson)
         if fileExists(outJson):
           let receipt = parseFile(outJson)
           check receipt{"ok"}.getBool
           check receipt{"page_errors"}.len == 0
-          check receipt{"clicks"}.len >= 2
+          check receipt{"run_proof","verdict"}.getStr == "done"
+          check receipt{"run_proof","project_id"}.getStr == "studio_empty"
+          check receipt{"run_proof","accepted_tree_hash"}.getStr.len > 0
+          check receipt{"run_proof","provider_calls"}.getInt(-1) == 0
+          check receipt{"created_via_ui"}.getBool
+          if exitCode == 0 and receipt{"ok"}.getBool and
+             receipt{"run_proof","verdict"}.getStr == "done" and
+             receipt{"run_proof","accepted_tree_hash"}.getStr.len > 0:
+            echo "NF_R6_STUDIO_CHROMIUM_RUN_OK"
       else:
-        echo "SKIP_CHROMIUM_MISSING — HTTP Studio A2 witness still ran; Chromium proven locally"
+        echo "SKIP_CHROMIUM_MISSING — browser path NOT qualified"
+        check not requireChromium
 
 echo "test_m10_lota_studio: ok"
