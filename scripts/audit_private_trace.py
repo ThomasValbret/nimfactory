@@ -14,7 +14,7 @@ import stat
 from pathlib import Path
 
 
-def audit(root, db, project_id, ledger=None):
+def audit(root, db, project_id, ledger=None, artifacts=None):
     issues = []
     counts = collections.Counter()
     projects, planned, brokers, agents = {}, {}, {}, {}
@@ -70,6 +70,27 @@ def audit(root, db, project_id, ledger=None):
                 h.update(chunk)
         if h.hexdigest() != expected:
             issue("file_hash_mismatch", ref + "/" + path.name)
+
+    def tree_fingerprint(path):
+        # Same tracked-content manifest as project/tree_id.nim.
+        skipped = {"nimcache", "build", ".git", "inject", ".nimfactory", "__pycache__"}
+        files = []
+        if not path.is_dir() or path.is_symlink():
+            return ""
+        for item in path.rglob("*"):
+            rel = item.relative_to(path)
+            if any(part in skipped for part in rel.parts):
+                continue
+            if item.is_symlink():
+                issue("snapshot_symlink_unqualified")
+                continue
+            if item.is_file():
+                files.append((rel.as_posix(), item))
+        h = hashlib.sha256(b"nimfactory.tree-manifest/0.2\n")
+        for rel, item in sorted(files):
+            b = item.read_bytes()
+            h.update((rel + "\t" + str(len(b)) + "\t" + hashlib.sha256(b).hexdigest() + "\n").encode())
+        return h.hexdigest()
 
     def private(path, directory=False):
         if path.is_symlink():
@@ -219,6 +240,8 @@ def audit(root, db, project_id, ledger=None):
                 issue("sqlite_event_sequence_gap")
             acquired, released = {}, {}
             checkpoint = {}
+            observation_refs = set()
+            committed_snapshots = set()
             for seq, raw in rows:
                 ev = json.loads(raw)
                 key = (ev.get("attempt_id"), ev.get("epoch"))
@@ -234,6 +257,24 @@ def audit(root, db, project_id, ledger=None):
                         issue("sqlite_trace_correlation_missing", str(seq))
                     if payload.get("state_sha256"):
                         checkpoint[aid] = payload
+                        digest = payload["state_sha256"]
+                        if aid in projects and isinstance(digest, str) and re.fullmatch(r"[a-f0-9]{64}", digest):
+                            path = root / aid / ("state-" + digest + ".json")
+                            verify_hash(path, digest, aid)
+                            saved = read_json(path)
+                            committed_snapshots.add(str(path))
+                            if (saved.get("current_plan_version") != payload.get("state_plan_version")
+                                    or saved.get("last_verdict") != payload.get("state_verdict")
+                                    or saved.get("accepted_tree_hash") != payload.get("state_accepted_tree_hash")):
+                                issue("checkpoint_projection_mismatch", str(seq))
+                            for step in saved.get("steps", []):
+                                verify = step.get("result", {}).get("verify") or {}
+                                for cr in verify.get("check_results", []):
+                                    ref = cr.get("observation")
+                                    if ref:
+                                        observation_refs.add(ref)
+                        else:
+                            issue("checkpoint_identity_invalid", str(seq))
             covered = set()
             for aid, (corr, end) in projects.items():
                 key = (corr.get("lease_attempt_id"), corr.get("lease_epoch"))
@@ -251,7 +292,37 @@ def audit(root, db, project_id, ledger=None):
             if row:
                 state = json.loads(row[1])
                 counts["current_plan_version"] = state.get("current_plan_version", 0)
-                counts["recorded_verdicts"] = conn.execute("SELECT count(*) FROM nf_verdicts WHERE run_id=?", (rid,)).fetchone()[0]
+                verdicts = conn.execute("SELECT check_id,tree_ref,status,outcome,result_json FROM nf_verdicts WHERE run_id=?", (rid,)).fetchall()
+                counts["recorded_verdicts"] = len(verdicts)
+                for cid, tid, status, outcome, raw in verdicts:
+                    check = json.loads(raw)
+                    if (check.get("check_id"), check.get("tree_ref"), check.get("status"), check.get("outcome")) != (cid, tid, status, outcome):
+                        issue("verdict_projection_mismatch")
+                    if check.get("observation"):
+                        observation_refs.add(check["observation"])
+                    else:
+                        issue("verdict_observation_missing")
+                if state.get("accepted_tree_hash"):
+                    if tree_fingerprint(Path(state.get("accepted_tree_ref", ""))) != state["accepted_tree_hash"]:
+                        issue("accepted_tree_hash_mismatch")
+                counts["committed_state_snapshots"] = len(committed_snapshots)
+                counts["check_observations"] = len(observation_refs)
+                if artifacts is None:
+                    issue("artifact_store_required")
+                else:
+                    for ref in sorted(observation_refs):
+                        if not isinstance(ref, str) or not re.fullmatch(r"art-sha256-[a-f0-9]{64}", ref):
+                            issue("unqualified_observation_ref")
+                            continue
+                        digest = ref.removeprefix("art-sha256-")
+                        manifest = read_json(artifacts / "manifests" / (ref + ".json"))
+                        rel = "objects/sha256/" + digest[:2] + "/" + digest + ".bin"
+                        if (manifest.get("id"), manifest.get("hash"), manifest.get("object_relpath")) != (ref, digest, rel):
+                            issue("observation_manifest_mismatch", ref)
+                        obj = artifacts / rel
+                        verify_hash(obj, digest, ref)
+                        if obj.is_file() and manifest.get("size") != obj.stat().st_size:
+                            issue("observation_size_mismatch", ref)
     except (sqlite3.Error, OSError, ValueError, TypeError):
         issue("sqlite_audit_failed")
 
@@ -305,9 +376,11 @@ def main():
     parser.add_argument("--store", type=Path, required=True)
     parser.add_argument("--project", required=True)
     parser.add_argument("--ledger", type=Path)
+    parser.add_argument("--artifacts", type=Path, required=True,
+                        help="DirectoryArtifactStore root, normally ARTIFACT_DIR/check_artifacts")
     args = parser.parse_args()
     try:
-        result = audit(args.trace_dir, args.store, args.project, args.ledger)
+        result = audit(args.trace_dir, args.store, args.project, args.ledger, args.artifacts)
     except (OSError, ValueError, TypeError, KeyError):
         result = {"complete": False, "issues": [{"code": "audit_input_invalid"}]}
     print(json.dumps(result, indent=2, ensure_ascii=False))

@@ -42,6 +42,23 @@ proc currentTraceCorrelation*(): JsonNode =
 proc traceFileHash*(path: string): string =
   if fileExists(path): sha256Hex(readFile(path)) else: ""
 
+proc writeTraceState*(body: string): string =
+  ## Exact bytes written by the project transaction, retained privately.
+  ## The SQLite event, not this file, determines whether the commit succeeded.
+  let corr = currentTraceCorrelation()
+  if corr.kind == JNull: return ""
+  let id = corr{"trace_activation_id"}.getStr
+  let folder = getEnv(PrivateTraceEnv).strip() / id
+  if id.len == 0 or not dirExists(folder) or symlinkExists(folder):
+    raise newException(IOError, "private project trace folder unavailable")
+  result = sha256Hex(body)
+  let path = folder / ("state-" & result & ".json")
+  if fileExists(path):
+    if symlinkExists(path) or traceFileHash(path) != result:
+      raise newException(IOError, "private project state snapshot identity mismatch")
+  else:
+    writePrivate(path, body)
+
 proc startProjectTrace*(projectId, commandId, operation: string;
                         key: ActivationKey; lease: Lease): ProjectTraceScope =
   result.previous = activeScope

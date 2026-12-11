@@ -535,12 +535,15 @@ block typedCaseThroughPlanPublication:
     doAssert srv.requestCount() == 3
     let cmd = "python3 scripts/audit_private_trace.py --trace-dir " & quoteShell(traceRoot) &
       " --store " & quoteShell(req.storePath) & " --project " & quoteShell(req.projectId)
+      & " --artifacts " & quoteShell(req.artifactDir / "check_artifacts")
     let audited = execCmdEx(cmd)
     doAssert audited.exitCode == 0, audited.output
     let audit = parseJson(audited.output)
     doAssert audit["complete"].getBool
     doAssert audit["counts"]["physical_exchanges_observed"].getInt == 3
     doAssert audit["counts"]["planned_records"].getInt == 3
+    doAssert audit["counts"]["committed_state_snapshots"].getInt > 0
+    doAssert audit["counts"]["check_observations"].getInt > 0
     var lost = ""
     for kind,path in walkDir(traceRoot):
       if kind == pcDir and path.extractFilename.startsWith("broker-"):
@@ -1187,6 +1190,7 @@ block nativeTraceR0b:
     doAssert srv.requestCount() == 3
     let cmd = "python3 scripts/audit_private_trace.py --trace-dir " & quoteShell(traceRoot) &
       " --store " & quoteShell(req.storePath) & " --project " & quoteShell(req.projectId)
+      & " --artifacts " & quoteShell(req.artifactDir / "check_artifacts")
     let audited = execCmdEx(cmd)
     doAssert audited.exitCode == 0, audited.output
     let counts = parseJson(audited.output)["counts"]

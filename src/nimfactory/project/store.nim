@@ -4,7 +4,6 @@ import std/[json, times, tables, os, strutils]
 import nimfactory/contracts/[ports, events]
 import ./types
 import ../diagnostics/private_scope
-import ../contracts/canonical as traceCanonical
 
 export types.projectRunId
 
@@ -112,7 +111,7 @@ proc commitProjectDoc*(store: RunStore; doc: ProjectDoc; key: ActivationKey; lea
     ev["ts"] = %utcIsoNow()
     if corr.kind != JNull:
       ev["trace_correlation"] = corr
-      ev["state_sha256"] = %traceCanonical.sha256Hex($state)
+      ev["state_sha256"] = %writeTraceState($state)
       ev["state_plan_version"] = %doc.currentPlanVersion
       ev["state_verdict"] = %doc.lastVerdict
       ev["state_accepted_tree_hash"] = %doc.acceptedTreeHash
