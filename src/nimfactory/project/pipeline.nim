@@ -1923,6 +1923,9 @@ proc tryEngineReadmeStub*(
   let loaded = loadProject(store, failed.doc.projectId)
   if not loaded.ok: return
   var doc = loaded.doc
+  # An explicit contract cannot be fulfilled by an engine-authored README stub.
+  # Preserve legacy compatibility only for the old synthesized route.
+  if hasExplicitObjectivePlan(doc): return
   let step = block:
     var hit = ProjectStep()
     var found = false
@@ -4006,8 +4009,14 @@ mandate_sketch, change_notes; steps avec id/title/depends_on/postconditions).
           revisionFormat, "domain_rejected", planNode)
         return
 
-    let guard = checkEquivalenceAndBounds(
+    var guard = checkEquivalenceAndBounds(
       doc, parsedRev.isRevisionSchema, doc.steps, plan.steps, prior.raw, planNode)
+    if guard.allowed and req.refinement.len == 0 and not amendment.active:
+      let gap = localRepairRevisionGap(doc, plan.steps)
+      if gap.len > 0:
+        guard.allowed = false
+        guard.verdict = "revise_equivalent"
+        guard.reason = gap
     if not guard.allowed:
       recordUsage(doc, "reviser", result.provider, taskId = "revise")
       if guard.verdict == "reflection_exhausted":
@@ -4525,6 +4534,20 @@ proc projectStep*(store: RunStore; req: ProjectRequest): ProjectReport =
       result.apiCallsThisCommand = 0
       result.doc = doc
       result.report = reportBase("step", doc)
+      result.report["provider_calls_this_command"] = %0
+      result.report["api_calls_this_command"] = %0
+      return
+
+    # The local repair journal is written before the provider send. A crash
+    # must not silently replay a possibly billed repair as a fresh code task.
+    if req.runOwnerToken.len > 0 and
+       step.result{"local_repair","outcome"}.getStr == "inference_started":
+      result.ok = false
+      result.verdict = "reconciliation_required"
+      result.message = "local repair outcome unknown; explicit inspection or retry required"
+      result.doc = doc
+      result.report = reportBase("step", doc)
+      result.report["local_repair"] = step.result["local_repair"]
       result.report["provider_calls_this_command"] = %0
       result.report["api_calls_this_command"] = %0
       return
@@ -5969,6 +5992,109 @@ proc projectStep*(store: RunStore; req: ProjectRequest): ProjectReport =
       commitProjectDoc(store, doc, stepKey, acq.lease, doc.currentPlanVersion)
       return
 
+    var localRepair = newJNull()
+    if not result.verify.ok and not result.repairAttempted and not tooledApplied and
+       not historicalFirst and hasExplicitObjectivePlan(doc) and canCompileRepair(req) and
+       treeFingerprint(result.apply.worktree) == recoveryCandidateHash and
+       treeFingerprint(sourceRoot) == recoverySourceHash and
+       not checkRecoveryDirective(result.verify){"hold"}.getBool:
+      localRepair = localRepairDecision(step, result.verify, result.apply.targetFile, result.apply.changedFiles)
+      if localRepair{"eligible"}.getBool:
+        let repairCtx = buildLocalBehaviorRepairContext(result.apply.worktree, step,
+          mandate, localRepair, result.verify)
+        if repairCtx.ok:
+          if not store.heartbeat(stepKey, acq.lease, ttlMs):
+            commitProjectDoc(store, doc, stepKey, acq.lease, doc.currentPlanVersion)
+            return
+          let rejectedTree = result.apply.worktree
+          let rejectedHash = treeFingerprint(rejectedTree)
+          localRepair["candidate_hash"] = %rejectedHash
+          localRepair["attempted"] = %true
+          localRepair["outcome"] = %"inference_started"
+          for s in doc.steps.mitems:
+            if s.id == step.id: s.result["local_repair"] = localRepair.copy()
+          commitProjectDoc(store, doc, stepKey, acq.lease, doc.currentPlanVersion,
+            "project.local_repair_started", %*{"step_id":step.id,"local_repair":localRepair})
+          result.repairTriggered = true
+          result.repairReason = "localized_behavior_failure"
+          result.repairProvider = invokeCompileRepair(req, repairCtx.systemPrompt,
+            repairCtx.userPrompt, role = "repair")
+          result.repairAttempted = true
+          inc result.providerCallsThisCommand
+          if req.route == "api": inc result.apiCallsThisCommand
+          recordUsage(doc, "implementer_local_repair", result.repairProvider, taskId = step.id)
+          localRepair["outcome"] = %"provider_failed"
+          if not store.heartbeat(stepKey, acq.lease, ttlMs):
+            commitProjectDoc(store, doc, stepKey, acq.lease, doc.currentPlanVersion)
+            return
+          let latestRepairDoc = loadProject(store, req.projectId)
+          if latestRepairDoc.ok: mergeExternalControlState(doc, latestRepairDoc.doc)
+          if doc.aborted:
+            result.verdict = "aborted"
+            result.message = "project aborted during local repair"
+            result.doc = doc
+            return
+          if result.repairProvider.ok:
+            localRepair["outcome"] = %"proposal_refused"
+            # Strict single-target codec; never let a ChangeSet or a second
+            # object widen this local repair to test/oracle changes.
+            var repairNode: JsonNode = nil
+            try: repairNode = parseProfiledPlanObject(result.repairProvider.rawText)
+            except CatchableError: discard
+            if repairNode != nil and repairNode.kind == JObject:
+              if repairNode{"revise_plan"}.getBool:
+                localRepair["outcome"] = %"revision_requested"
+              else:
+                let dec = parseFixDecision($repairNode)
+                var onlyAllowed = true
+                for key in repairNode.keys:
+                  if key notin ["target_file","decision","edits","patched_content"]: onlyAllowed = false
+                if onlyAllowed and dec.parseOk and dec.targetFile == localRepair["target"].getStr and
+                   not (repairNode.hasKey("edits") and repairNode.hasKey("patched_content")) and
+                   treeFingerprint(rejectedTree) == rejectedHash:
+                  let repairParent = if req.worktree.len > 0: req.worktree & "_local_repair"
+                    else: getTempDir() / ("nf-local-repair-" & doc.projectId)
+                  let repaired = applyDecision(rejectedTree, repairParent, dec,
+                    true, exclusions = stepExclusions)
+                  if repaired.ok and repaired.changedFiles == @[dec.targetFile]:
+                    localRepair["outcome"] = %"verification_failed"
+                    let repairedHash = treeFingerprint(repaired.worktree)
+                    var repairedVerify = verifyStepCriteria(recipe, repaired.worktree, doc.cwd,
+                      stepCriteria, finalStep = finalStep, runner = req.checkRunner,
+                      artifactStore = req.artifactStore, preferredTarget = dec.targetFile)
+                    if repairedVerify.ok:
+                      enforceNonCommentDiff(repairedVerify, sourceRoot, repaired.worktree,
+                        repaired.changedFiles, dec.targetFile, req.artifactStore)
+                    let tid = treeId("tree-sha256-" & repairedHash)
+                    let identityOk = treeFingerprint(repaired.worktree) == repairedHash and
+                      treeFingerprint(sourceRoot) == recoverySourceHash and
+                      repairedVerify.treeId == tid
+                    var receiptsOk = true
+                    if repairedVerify.ok:
+                      for cr in repairedVerify.checkResults:
+                        if cr.treeRef != tid or ($cr.observation).len == 0:
+                          receiptsOk = false
+                      if not proofCoversCriteria(verifyToJson(repairedVerify), stepCriteria):
+                        receiptsOk = false
+                    localRepair["repaired_hash"] = %repairedHash
+                    localRepair["repaired_verify"] = verifyToJson(repairedVerify)
+                    if not identityOk or not receiptsOk:
+                      localRepair["outcome"] = %"proof_identity_refused"
+                    else:
+                      result.apply = repaired
+                      result.verify = repairedVerify
+                      doc.worktree = repaired.worktree
+                      recoveryCandidateHash = repairedHash
+                      readable = buildReadableMultiDiff(sourceRoot, repaired.worktree,
+                        repaired.changedFiles, dec.targetFile)
+                      doc.lastDiff = readable
+                      localRepair["accepted"] = %repairedVerify.ok
+                      localRepair["outcome"] = %(if repairedVerify.ok: "verified" else: "verification_failed")
+          emitProjectEvent(store, doc.projectId, "project.local_repair_result", %*{
+            "step_id":step.id,"local_repair":localRepair})
+        else:
+          localRepair["reason"] = %repairCtx.error
+
     let checkDirective = checkRecoveryDirective(result.verify)
     if checkDirective{"hold"}.getBool:
       let recovery = makeCheckRecovery(doc, step, result.verify, sourceRoot,
@@ -5978,7 +6104,7 @@ proc projectStep*(store: RunStore; req: ProjectRequest): ProjectReport =
         if s.id != step.id: continue
         doc.steps[i].status = ssPending
         doc.steps[i].result = %*{
-          "check_recovery":recovery,"verify":verifyToJson(result.verify),
+          "check_recovery":recovery,"local_repair":localRepair,"verify":verifyToJson(result.verify),
           "apply":applyToJson(result.apply),"source_tree":sourceRoot,
           "readable_diff":readable,"provider_attempt":{"status":"completed",
             "attempt_id":acq.lease.attemptId}}
@@ -6039,6 +6165,7 @@ proc projectStep*(store: RunStore; req: ProjectRequest): ProjectReport =
             "source_tree": sourceRoot,
             "via_recovery": usedRecovery,
             "via_compile_repair": usedCompileRepair,
+            "local_repair": localRepair,
             "recovery_reason": result.recoveryReason,
             "provider_attempt": {
               "status": "completed",
@@ -6095,6 +6222,7 @@ proc projectStep*(store: RunStore; req: ProjectRequest): ProjectReport =
             "source_tree": sourceRoot,
             "via_recovery": usedRecovery,
             "via_compile_repair": usedCompileRepair,
+            "local_repair": localRepair,
             "compile_diagnosis": loc.finding,
             "provider_attempt": {
               "status": "completed",
@@ -6107,7 +6235,9 @@ proc projectStep*(store: RunStore; req: ProjectRequest): ProjectReport =
             }
           }
       # Supervisor before verify_failed/blocked: objective may already hold on the tree.
-      let svVerify = superviseBeforeFailure(
+      let svVerify = if localRepair{"attempted"}.getBool:
+          emptySupervisorVerdict(skDiagnostic, rtVerifyFailed, "failed local repair must not be sealed by supervisor")
+        else: superviseBeforeFailure(
         doc, result.apply.worktree,
         refuseCode = "verify_failed",
         stepVerdict = "verify_failed",
@@ -6136,7 +6266,7 @@ proc projectStep*(store: RunStore; req: ProjectRequest): ProjectReport =
         if svVerify.kind == skNeedsReflection:
           emitSupervisorReflection(store, doc, svVerify, step.id)
         # Motivated revise: compile still broken after repair, OR test check failed with diagnostics.
-        if tooledApplied or
+        if localRepair{"attempted"}.getBool or tooledApplied or
            (vclassAfter.isBuildFailure and (result.repairAttempted or not canCompileRepair(req))) or
            vclassAfter.isTestFailure:
           doc.revisePlanPending = true
@@ -6202,6 +6332,7 @@ proc projectStep*(store: RunStore; req: ProjectRequest): ProjectReport =
     result.report["readable_diff"] = %readable
     result.report["via_recovery"] = %usedRecovery
     result.report["via_compile_repair"] = %usedCompileRepair
+    result.report["local_repair"] = localRepair
     result.report["recovery_triggered"] = %result.recoveryTriggered
     result.report["recovery_attempted"] = %result.recoveryAttempted
     result.report["recovery_reason"] = %result.recoveryReason
@@ -7017,6 +7148,8 @@ proc projectRun*(store: RunStore; req: ProjectRequest): ProjectReport =
         if stepped.doc.acceptedTreeRef.len > 0: stepped.doc.acceptedTreeRef
         else: stepped.doc.cwd
       let forbidSeal = nativeRecoveryBlocksSeal(stepped.report{"native_recovery"}) or
+        (stepped.report{"local_repair","attempted"}.getBool and
+         not stepped.report{"local_repair","accepted"}.getBool) or
         stepped.verdict in ["lease_conflict", "aborted", "stale_plan_version", "effect_guard_unavailable",
                             "reconciliation_required", "deterministic_verify_failed"]
       let svRun = if forbidSeal:

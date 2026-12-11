@@ -4,7 +4,7 @@
 ## Pure domain module (zero NimAgentLibrary, nimgraph, sqlite_ffi, or HTTP imports).
 
 import std/[json, strutils, sequtils, algorithm, tables]
-import ../contracts/[ids, planning, checks, validate, plan_result, errors]
+import ../contracts/[ids, planning, checks, validate, plan_result, errors, command_cases]
 import ../artifacts/sha256
 import ../mission/apply
 import ./[types, verify]
@@ -295,6 +295,59 @@ proc checkReflectionExhausted*(doc: ProjectDoc): ReflectionGuardOutcome =
     nextIdenticalCount: doc.identicalReviseCount
   )
 
+proc localRepairStrategy*(step: ProjectStep): string =
+  ## Ignore cosmetic labels and id renames; compare execution-relevant
+  ## strategy, target scope and checks. This is not semantic equivalence.
+  var files = step.targetFiles
+  var checks = step.criteria
+  files.sort()
+  checks.sort()
+  sha256Hex($(%*{"files": files,"checks": checks,"mode": step.executionMode,
+    "role":step.assignedRole,"goal":step.taskGoal.strip(),
+    "profile":(if step.agentProfile.isNil: newJNull() else: step.agentProfile)}))
+
+proc localRepairDecision*(step: ProjectStep; v: ProjectVerifyResult;
+                          target: string; changed: seq[string]): JsonNode =
+  result = %*{"schema":"nimfactory.local-repair/0.1","eligible":false,
+    "attempted":false,"accepted":false,"target":target,
+    "strategy_sha256":localRepairStrategy(step),"failed_checks":newJArray()}
+  if v.ok or step.targetFiles != @[target] or target.len == 0 or changed != @[target]:
+    result["reason"] = %"requires explicit single-file change"
+    return
+  var failures = newJArray()
+  for cr in v.checkResults:
+    if cr.status == csExecuted and cr.outcome == coPass: continue
+    let token = $cr.checkId
+    let c = parseCommandCase(token)
+    if not c.ok or not c.behavioral or token notin step.criteria or
+       cr.status != csExecuted or cr.kind != ckCommand or
+       not cr.diagnostic.startsWith("behavior:") or ($cr.observation).len == 0 or
+       cr.treeRef != v.treeId or c.spec.cmd.len < 2 or c.spec.cmd[1] != target:
+      result["reason"] = %"failure not localized to an executed behavioral case"
+      return
+    failures.add(%*{"check_id":token,"diagnostic":cr.diagnostic,
+      "observation_ref": $cr.observation,"tree_id": $cr.treeRef,"exit_code":cr.exitCode})
+  if failures.len == 0:
+    result["reason"] = %"no executed failed case"
+    return
+  result["eligible"] = %true
+  result["reason"] = %"localized_behavior_failure"
+  result["failed_checks"] = failures
+
+proc localRepairRevisionGap*(doc: ProjectDoc; steps: seq[ProjectStep]): string =
+  ## A failed targeted repair cannot be replayed by merely renaming a node.
+  ## Only automatic failure-driven revisions use this extra guard.
+  for old in doc.steps:
+    let repair = old.result{"local_repair"}
+    if old.status == ssDone or not repair{"attempted"}.getBool or repair{"accepted"}.getBool:
+      continue
+    let fingerprint = repair{"strategy_sha256"}.getStr
+    if fingerprint.len == 0: continue
+    for next in steps:
+      if localRepairStrategy(next) == fingerprint:
+        return "failed local repair strategy unchanged for target " & repair{"target"}.getStr
+  ""
+
 proc checkEquivalenceAndBounds*(
     doc: ProjectDoc;
     isRevisionSchema: bool;
@@ -450,6 +503,7 @@ proc buildFailureReceiptSummary*(doc: ProjectDoc; maxBytes = 4_000): string =
     let refCode = s.result{"refuse_code"}.getStr("")
     let cdiag = s.result{"compile_diagnosis"}.getStr("")
     let diff = s.result{"readable_diff"}.getStr("")
+    let repair = s.result{"local_repair"}
     var hasDetail = false
     var sec: seq[string] = @["Step " & s.id & " (" & $s.status & "):"]
     if refCode.len > 0:
@@ -473,6 +527,11 @@ proc buildFailureReceiptSummary*(doc: ProjectDoc; maxBytes = 4_000): string =
               " outcome=" & outcome & " exit=" & $ec &
               (if diag.len > 0: " diag=" & diag else: ""))
             hasDetail = true
+    if repair{"attempted"}.getBool:
+      sec.add("  local_repair: " & repair{"reason"}.getStr &
+        " strategy=" & repair{"strategy_sha256"}.getStr &
+        " result=" & repair{"outcome"}.getStr)
+      hasDetail = true
     if cdiag.len > 0:
       sec.add("  diagnosis:\n" & cdiag)
       hasDetail = true
