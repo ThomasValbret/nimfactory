@@ -3,6 +3,10 @@
 import argparse
 import contextlib
 import hashlib
+import http.server
+import threading
+import time
+import urllib.error
 import json
 import os
 import re
@@ -100,8 +104,9 @@ def check_gateway(case_dir, pid, journal):
             observed.append((hashlib.sha256(item["requestBody"].encode()).hexdigest(),
                              hashlib.sha256(item["responseBody"].encode()).hexdigest()))
     expected=[(x["incoming_sha256"],done.get(x["id"],{}).get("response_sha256")) for x in reserves]
-    return (len(reserves)>0 and sorted(observed)==sorted(expected)
-            and all(not done.get(x["id"],{}).get("unknown",True) for x in reserves))
+    return (len(reserves)>0 and
+            all(not done.get(x["id"],{}).get("unknown",True) for x in reserves)
+            and sorted(observed)==sorted(expected))
 
 
 def execute_case(case, base, binary, ollama_model, gateway, budget):
@@ -173,6 +178,64 @@ def execute_case(case, base, binary, ollama_model, gateway, budget):
     return row
 
 
+def crash_probe(out,binary):
+    """Kill a real CLI after mock server receives request, before response.
+    No actual provider/key. A missing completion must NOT be audited as clean.
+    """
+    d=out/"P00-crash"; d.mkdir(mode=0o700)
+    for name in ("cwd","trace","artifacts","worktrees"): (d/name).mkdir(mode=0o700)
+    seen=threading.Event()
+    release=threading.Event()
+    requests=[]
+    class Held(http.server.BaseHTTPRequestHandler):
+        def log_message(self,*_): pass
+        def do_POST(self):
+            raw=self.rfile.read(int(self.headers.get("Content-Length","0")))
+            requests.append({"path":self.path,"request_sha256":hashlib.sha256(raw).hexdigest()})
+            seen.set()
+            release.wait(90)
+    server=http.server.HTTPServer(("127.0.0.1",0),Held)
+    thread=threading.Thread(target=server.serve_forever,daemon=True); thread.start()
+    env=clean_env()
+    url="http://127.0.0.1:"+str(server.server_port)+"/v1"
+    env.update(NIMFACTORY_PROVIDER="openai",NIMFACTORY_MODEL=MODEL,
+               NIMFACTORY_BASE_URL=url,OPENAI_BASE_URL=url,OPENAI_API_KEY="synthetic-crash-only",
+               NIMFACTORY_PRIVATE_TRACE_DIR=str(d/"trace"))
+    pid="P00-crash"
+    argv=[str(binary),"project","run","--store",str(d/"state.sqlite"),
+          "--project-id",pid,"--cwd",str(d/"cwd"),"--artifact-dir",str(d/"artifacts"),
+          "--worktree",str(d/"worktrees"),"--route","api","--objective",
+          "Créer hello.py qui affiche exactement bonjour suivi de LF."]
+    arrived=False
+    rc=None
+    with (d/"run.json").open("wb") as stream, (d/"run.stderr").open("wb") as err:
+        proc=subprocess.Popen(argv,cwd=ROOT,env=env,stdout=stream,stderr=err,start_new_session=True)
+        try:
+            arrived=seen.wait(60)
+        finally:
+            if proc.poll() is None: os.killpg(proc.pid,signal.SIGKILL)
+            rc=proc.wait(timeout=10)
+            release.set(); server.shutdown(); server.server_close(); thread.join(timeout=10)
+    intent=list((d/"trace").glob("broker-*/intent.json"))
+    completion=list((d/"trace").glob("broker-*/completion.json"))
+    ledger=d/"budgets"/(pid+".ledger")/"state.json"
+    try:
+        # Store convention is budgets/<id>.ledger; refuse if not observed.
+        state=json.loads(ledger.read_text())
+        unresolved=sum(x.get("state") in ("reserved","unknown") for x in state.get("reservations",{}).values())
+    except (OSError,ValueError): unresolved=0
+    try: trace=audit_case(d,pid)
+    except Exception: trace={"complete":False,"issues":[{"code":"audit_input_invalid"}]}
+    dump(d/"audit.json",trace)
+    result={"ok":arrived and len(requests)==1 and rc==-signal.SIGKILL and
+            len(intent)==1 and not completion and unresolved>0 and not trace.get("complete"),
+            "mock_posts":requests,"exit":rc,"broker_intents":len(intent),
+            "broker_completions":len(completion),"unresolved_reservations":unresolved,
+            "audit_refused":not trace.get("complete"),"paid_posts":0}
+    dump(d/"summary.json",result)
+    return result
+
+
 def self_test():
     assert RESERVE==40192
     assert limits("5","1.25")["total"]==4_000_000
@@ -190,6 +253,17 @@ def self_test():
         assert b.reserve(b"x",b"x")==1
         assert b.reserve(b"x",b"x") is None
         assert b.halted and b.spent["prequal"]==RESERVE
+        # Exercise the actual relay HTTP admission, with a halted budget.
+        # Neither an unsupported model nor a refused budget can reach upstream.
+        with relay(b,"synthetic-unused-key") as (url,token):
+            for body,expected in (({**base,"model":"other"},400),(base,429)):
+                req=urllib.request.Request(url+"/chat/completions",
+                    data=json.dumps(body).encode(),headers={"Authorization":"Bearer "+token,
+                    "Content-Type":"application/json"})
+                try: urllib.request.urlopen(req,timeout=5)
+                except urllib.error.HTTPError as e: assert e.code==expected
+                else: raise AssertionError("relay should refuse")
+        assert b.seq==1
     print("NF_R6_CAMPAIGN_GUARD_OK")
 
 
@@ -247,6 +321,9 @@ def main():
     for i,cmd in enumerate(offline):
         rc=run_logged(cmd,env,out/("offline-"+str(i)+".log"),timeout=7200)
         if rc: summary["blocker"]="offline step "+str(i); save(); return 2
+    wave=(out/"offline-2.log").read_text(errors="replace")
+    if not all(marker in wave for marker in ("NF_R0B_TRACE_RECONCILIATION_OK","NF_R0B_NATIVE_TRACE_OK","WAVE_B_M1_OK")):
+        summary["blocker"]="R0b witnesses absent"; save(); return 2
     summary["offline_ok"]=True; save()
     # Confirm actual Ollama model already installed; no pull/cloud fallback.
     if "cloud" in args.ollama_model.lower():
@@ -264,6 +341,9 @@ def main():
                   env,out/"build.log",timeout=1800):
         summary["blocker"]="CLI build failed"; save(); return 2
     summary["binary_sha256"]=hashlib.sha256(binary.read_bytes()).hexdigest()
+    summary["crash_probe"]=crash_probe(out,binary); save()
+    if not summary["crash_probe"]["ok"]:
+        summary["blocker"]="interruption witness not demonstrated"; save(); return 2
     for c in cases:
         if c["phase"]=="prequal" and c["provider"]=="ollama":
             row=execute_case(c,out,binary,args.ollama_model,None,None)

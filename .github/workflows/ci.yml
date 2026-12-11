@@ -33,6 +33,9 @@ jobs:
           parent-nim-install-directory: ${{ runner.temp }}
           repo-token: ${{ secrets.GITHUB_TOKEN }}
 
+      - name: R6 campaign budget admission self-test (no network provider)
+        run: python3 scripts/m12_campaign.py --self-test
+
       - name: Compile pure contracts (no NimAgentLibrary / nimgraph)
         run: |
           nim c --hints:off --warnings:off --path:src -o:build/contracts_check src/nimfactory/contracts.nim

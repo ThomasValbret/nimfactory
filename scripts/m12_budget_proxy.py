@@ -176,6 +176,10 @@ def relay(budget, key):
                 body = e.read(8_000_001)
             except Exception:
                 pass  # No exception text or API key in logs.
+            # Never forward a real credential even if an upstream error echoes it.
+            if key.encode() in body:
+                body=body.replace(key.encode(),b"[REDACTED]")
+                unknown=True
             budget.complete(seq, body, status, request_id, usage, unknown)
             self.reply(status, body)
     server = http.server.HTTPServer(("127.0.0.1", 0), Handler)
