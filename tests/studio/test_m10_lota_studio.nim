@@ -183,12 +183,18 @@ suite "M10 LotA Studio production create/plan idempotence":
       check snap.schema == "nimfactory.studio/v1"
 
       ## Browser qualification mandatory for CI/R6; otherwise report missing browser.
-      let py = findExe("python3")
+      # Nim findExe follows symlinks by default, which may escape the venv.
+      # Use the exact interpreter provisioned by CI/the qualification runner.
+      let configuredPy = getEnv("NIMFACTORY_CHROMIUM_PYTHON")
+      let py = if configuredPy.len > 0: configuredPy
+               else: findExe("python3", followSymlinks = false)
       let script = root / "scripts" / "m10_lota_chromium_studio.py"
       var playwrightOk = false
       if py.len > 0:
-        let probe = execCmdEx(py & " -c \"import playwright; print('ok')\"")
+        let probe = execCmdEx(quoteShell(py) & " -c \"import playwright; print('ok')\"")
         playwrightOk = probe.exitCode == 0 and "ok" in probe.output
+        if not playwrightOk:
+          echo "Playwright import failed via ", py, ": ", probe.output
       if py.len > 0 and fileExists(script) and playwrightOk:
         var env = newStringTable(modeCaseSensitive)
         for k, v in envPairs():

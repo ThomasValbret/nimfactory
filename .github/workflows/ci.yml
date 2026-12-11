@@ -107,6 +107,8 @@ jobs:
           python3 -m venv "$RUNNER_TEMP/nf-browser"
           "$RUNNER_TEMP/nf-browser/bin/python" -m pip install playwright==1.55.0
           "$RUNNER_TEMP/nf-browser/bin/python" -m playwright install --with-deps chromium
+          "$RUNNER_TEMP/nf-browser/bin/python" -c "import playwright; print('Playwright import OK')"
+          echo "NIMFACTORY_CHROMIUM_PYTHON=$RUNNER_TEMP/nf-browser/bin/python" >> "$GITHUB_ENV"
           echo "$RUNNER_TEMP/nf-browser/bin" >> "$GITHUB_PATH"
 
       - name: Wave B M1 reception
