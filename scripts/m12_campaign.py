@@ -519,14 +519,19 @@ def main():
     summary["offline_ok"]=True; save()
     if needs_local:
         # Confirm actual Ollama model already installed; no pull/cloud fallback.
-        if "cloud" in args.ollama_model.lower():
+        # --confirm-cloud-ollama (consigne opérateur) : daemon loopback branché
+        # cloud, modèles :cloud autorisés, enregistrement honnête ci-dessous.
+        if "cloud" in args.ollama_model.lower() and not args.confirm_cloud_ollama:
             summary["blocker"]="cloud model forbidden"; save(); return 2
         try:
             with urllib.request.build_opener(urllib.request.ProxyHandler({}),NoRedirect()).open(ollama_url+"/api/tags",timeout=10) as response:
                 tags=json.load(response)
             model=next(m for m in tags["models"] if m.get("name")==args.ollama_model or m.get("model")==args.ollama_model)
-            if not model.get("digest"): raise ValueError("missing model digest")
-            summary["ollama_model"]={"name":args.ollama_model,"digest":model["digest"],"url":ollama_url}
+            if args.confirm_cloud_ollama:
+                summary["ollama_model"]={"name":args.ollama_model,"digest":model.get("digest") or "cloud","url":ollama_url,"cloud":True}
+            else:
+                if not model.get("digest"): raise ValueError("missing model digest")
+                summary["ollama_model"]={"name":args.ollama_model,"digest":model["digest"],"url":ollama_url}
         except Exception:
             summary["blocker"]="local Ollama model not available"; save(); return 2
     binary=out/"nimfactory"
