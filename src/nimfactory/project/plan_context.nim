@@ -36,6 +36,9 @@ observable et indique s'il existe déjà une tâche de vérification applicable.
 Une contrainte négative explicite (ex. « Pas de dépendance ») exige un
 contrôle concret dédié (ex. command_case analysant les imports du fichier) —
 un command_case réel, jamais un identifiant de recette inventé.
+Exemple (dépendances/réseau) : {"schema":"nimfactory.command-case/0.1",
+"argv":["python3","-c","import ast,sys;m=ast.parse(open('app.py').read());mods={(n.names[0].name.split('.')[0]) for n in ast.walk(m) if isinstance(n,ast.Import)}|{((n.module or '_').split('.')[0]) for n in ast.walk(m) if isinstance(n,ast.ImportFrom)};bad=mods&{'socket','urllib','http','requests'};sys.exit(1 if bad else 0)"],
+"exit_code":0,"timeout_ms":5000} adapté au fichier et aux modules interdits.
 Un chemin probable sert à préparer le contexte.
 Groupe dans un même nœud de code les fichiers nécessaires à une même
 fonctionnalité lorsque le mode et le mandat le permettent.

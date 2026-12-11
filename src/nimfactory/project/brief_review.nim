@@ -35,7 +35,9 @@ doit pas satisfaire une exigence de variation : exige deux command_case
 du même programme, avec entrées et résultats attendus différents, ou un
 oracle hôte pertinent. Pour status=covered d'une exigence de variation,
 cite dans check_ids au moins les deux command_case formant la paire
-(ou l'oracle hôte) ; un seul cas ne couvre pas la variation. Les contraintes non vérifiables restent uncovered.
+(ou l'oracle hôte) ; un seul cas ne couvre pas la variation. Si les cas de la
+paire partagent la même attente (ex. deux rejets identiques), cite aussi un cas
+du même programme à attente différente ou le check_id de l'oracle hôte. Les contraintes non vérifiables restent uncovered.
 Utilise exclusivement les check_id exacts fournis. Décris un candidat
 incorrect concret que le contrôle rejetterait et explique le lien.
 Si une obligation n'est pas couverte, ne fabrique pas un contrôle :
