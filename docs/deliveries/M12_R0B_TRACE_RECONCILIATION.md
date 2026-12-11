@@ -1,0 +1,30 @@
+# M12-R0b — Private campaign trace reconciliation
+
+Base main f9084c9195033b9ded4324516d1d0dea519cf0ac (#82 merged, CI green).
+
+## Run a fresh campaign
+
+Use an exclusive new project/store and private 0700 directory outside candidate/worktrees:
+
+```bash
+umask 077
+export NIMFACTORY_PRIVATE_TRACE_DIR="$(mktemp -d /tmp/nf-campaign-XXXXXXXX)"
+# Run CLI/Studio and stop all writers before audit.
+python3 scripts/audit_private_trace.py --trace-dir "$NIMFACTORY_PRIVATE_TRACE_DIR" --store /path/state.sqlite --project project-id
+```
+
+Exit 0 = recorded scope reconciles; exit 2 = not qualified. The report contains only counts and issue codes, not raw prompts/responses. Keep raw directory, SQLite (including WAL if present), ledger directory, artifacts and candidate snapshots private. Do not commit raw traces.
+
+## Correlation
+
+Project lease activations ask/revise/step/run create private intent before effects and completion on return, with project, command ID when present, plan version at lease acquisition, step, epoch, attempt, parent run activation. Planned sends get a separate intent/completion even if preflight refuses; use the exact ledger attempt ID. Broker and agent metadata carry activation correlation. Existing SDK HTTP bodies and demFull native journal remain source of observations. Hashes of intent/exchange/journal/context/capability files, atomic metadata rename; missing completion or temporary file is not a successful receipt. Transactional state commits in trace mode produce correlated checkpoints even when prior code supplied no event kind, with state hash, version, verdict and accepted tree hash. Existing SQLite and ledger remain authoritative.
+
+Auditor cross-checks private file integrity and permissions, planned/broker joins, SDK transport and native event counts, activation and parent counts, SQLite lease boundaries and event sequence, ledger reservation and settlement identity/cost. Rejects unknown costs, missing trace, orphaned ledger attempt and unresolved outcome. Supports the normal synchronous project path; no fake capture is generated for a custom broker.
+
+## Qualification
+
+Existing real local HTTP plan-to-done fixture runs with a private trace root. Asserts exactly three physical exchanges, matching planned calls and a complete audit, then deletes one broker folder and requires nonzero audit and missing broker diagnostic. Existing suite unchanged except added assertions.
+
+## Limitations
+
+This is a reconciliation gate for fresh stopped campaigns, not an exhaustive forensic proof. SDK hook remains post-response/exception, so SIGKILL can leave only intention; absent transport ID is reported as a count. No SDK pin change, no universal pre-send capture, no fsync/power-loss guarantee, no signing, no quotas/rotation/encryption. Thread-local scope covers synchronous path; async propagation, specialist or alternate paths not matching totals must fail the audit, not be assumed covered. Trace privacy is opt-in; raw payload can contain secrets beyond active-key redaction. Auditor does not prove semantic correctness, check all artifact bytes, or guarantee every tool's external effect was captured. Existing non-project low-level paths are outside this gate. No paid inference or local compilation. R6 must qualify native and multiple real providers and resolve audit gaps before accepting campaign results.

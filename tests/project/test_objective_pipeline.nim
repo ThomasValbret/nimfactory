@@ -1,6 +1,6 @@
 ## M8 Lot A: ask_plan emits ObjectiveContract; fallback event; verify/apply consume it.
 
-import std/[os, json, strutils, times, sequtils]
+import std/[os, osproc, json, strutils, times, sequtils]
 import nimfactory/application/compose
 import nimfactory/contracts/[planning, command_cases, checks, ids]
 import nimfactory/mission/apply
@@ -493,6 +493,16 @@ block typedCaseThroughPlanPublication:
       "assigned_role": "implementer", "execution_mode": "json_patch"}],
     "mandate_sketch": {"goal": "Créer salute.py", "constraints": [],
       "exclusions": [], "files_likely": ["salute.py"]}}
+  let traceRoot = dir / "private"
+  createDir(traceRoot)
+  when defined(posix):
+    setFilePermissions(traceRoot, {fpUserRead,fpUserWrite,fpUserExec})
+  let oldTrace = getEnv("NIMFACTORY_PRIVATE_TRACE_DIR")
+  let hadTrace = existsEnv("NIMFACTORY_PRIVATE_TRACE_DIR")
+  putEnv("NIMFACTORY_PRIVATE_TRACE_DIR",traceRoot)
+  defer:
+    if hadTrace: putEnv("NIMFACTORY_PRIVATE_TRACE_DIR",oldTrace)
+    else: delEnv("NIMFACTORY_PRIVATE_TRACE_DIR")
   let invalid = valid.copy()
   invalid["steps"][0]["postconditions"] = %*["command_case:{\"bad\":true}"]
   let patch = %*{"target_file": "salute.py", "decision": "create_salute",
@@ -523,6 +533,25 @@ block typedCaseThroughPlanPublication:
     doAssert fileExists(run.doc.acceptedTreeRef / "salute.py")
     doAssert not fileExists(dir / "cwd" / "salute.py")
     doAssert srv.requestCount() == 3
+    let cmd = "python3 scripts/audit_private_trace.py --trace-dir " & quoteShell(traceRoot) &
+      " --store " & quoteShell(req.storePath) & " --project " & quoteShell(req.projectId)
+    let audited = execCmdEx(cmd)
+    doAssert audited.exitCode == 0, audited.output
+    let audit = parseJson(audited.output)
+    doAssert audit["complete"].getBool
+    doAssert audit["counts"]["physical_exchanges_observed"].getInt == 3
+    doAssert audit["counts"]["planned_records"].getInt == 3
+    var lost = ""
+    for kind,path in walkDir(traceRoot):
+      if kind == pcDir and path.extractFilename.startsWith("broker-"):
+        lost = path
+        break
+    doAssert lost.len > 0
+    removeDir(lost)
+    let rejectedAudit = execCmdEx(cmd)
+    doAssert rejectedAudit.exitCode == 2, rejectedAudit.output
+    doAssert "planned_broker_missing" in rejectedAudit.output
+    echo "NF_R0B_TRACE_RECONCILIATION_OK"
   echo "NF_R2_PLAN_TO_DONE_OK"
 
 block compiledNimAndGoCases:

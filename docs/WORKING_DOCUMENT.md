@@ -494,3 +494,6 @@ Classification par reçus physiques : configuration/spawn, timeout, intégrité,
 
 ### M12-R5b — Réparation comportementale ciblée (2026-12-11)
 Pour les plans explicites, le moteur peut tenter une réparation locale JSON sur le candidat rejeté : un seul fichier écrit et déclaré, échecs command_case comportementaux réellement exécutés sur ce fichier, aucune catégorie hold R5a. Une seule inférence de réparation, contrat intact, cible unique, recheck de tous les contrôles originaux et preuve du même arbre. Reçu local_repair persistant et refus d'une révision automatique simplement renommée après échec. Pas de fallback README sur contrat explicite. Voir docs/deliveries/M12_R5B_TARGETED_REPAIR.md.
+
+### M12-R0b — Corrélation et audit des traces privées (2026-12-11)
+Activations ask/revise/step/run liées aux baux et aux tentatives de fournisseur ; intentions/terminaisons privées, empreintes des fichiers, checkpoints du RunStore, rapprochement hors ligne des captures SDK, du ledger et des événements SQLite. Gate scripts/audit_private_trace.py en lecture seule : code 2 si traces incomplètes ; campagne fraîche dédiée et arrêtée exigée. Voir docs/deliveries/M12_R0B_TRACE_RECONCILIATION.md. Avant R6 : qualification de ce gate et traitement des manques détectés ; aucun appel payant.
