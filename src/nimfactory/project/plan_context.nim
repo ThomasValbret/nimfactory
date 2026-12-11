@@ -63,7 +63,7 @@ Réponds UNIQUEMENT en JSON avec les clés:
   final_criteria (tableau de chaînes exécutables ou objets command_case),
   objective_contract (object: {schema:"nimfactory.objective/0.1", goal,
     checks:array, expected_files:string[], excluded_paths:string[],
-    toolchain:string}),
+    toolchain:string non vide ("python3", "node", …)}),
   steps (array de {id, title, depends_on: string[], postconditions: array de contrôles,
     group_path: string[] optionnel, task_goal: string optionnel,
     target_files: string[] optionnel, assigned_role: "coder"|"implementer"|"verifier",
