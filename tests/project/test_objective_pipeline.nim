@@ -1163,11 +1163,12 @@ block nativeTraceR0b:
       "target_files":["hello.py"],"assigned_role":"coder","execution_mode":"tooled",
       "postconditions":checks}],
     "mandate_sketch":{"goal":brief,"constraints":[],"exclusions":[],"files_likely":["hello.py"]}}
+  let toolArguments = $(%*{"path":"hello.py","content":"print('bonjour')\n"})
   let toolResponse = %*{"id":"chatcmpl-native-r0b","object":"chat.completion",
     "created":1732800001,"model":"gpt-4o-mini",
     "choices":[{"index":0,"message":{"role":"assistant","content":newJNull(),
       "tool_calls":[{"id":"call_r0b_create","type":"function","function":{
-        "name":"workCreate","arguments":$(%*{"path":"hello.py","content":"print('bonjour')\n"})}}]},
+        "name":"workCreate","arguments":toolArguments}}]},
       "finish_reason":"tool_calls"}],
     "usage":{"prompt_tokens":120,"completion_tokens":48,"total_tokens":168}}
   let srv = startMockOpenAiServer()
