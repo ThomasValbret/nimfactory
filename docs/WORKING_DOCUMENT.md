@@ -491,3 +491,6 @@ Résolution unique du mode natif pour sizing et dispatch. Composition sur les fi
 
 ### M12-R5a — Récupération des contrôles indisponibles (2026-12-10)
 Classification par reçus physiques : configuration/spawn, timeout, intégrité, mixte, comportement ou inconnu. La compilation typée distingue échec build et absence de lancement runtime. Les erreurs d'environnement ne déclenchent plus de réparation codeur ni de révision automatique dans les parcours ordinaires ; candidat et critères conservés sous empreinte, recheck explicite sans modèle lorsque l'identité est intacte. R5b : stratégies de réparation locale et révision de plan. Voir docs/deliveries/M12_R5A_CHECK_RECOVERY.md.
+
+### M12-R5b — Réparation comportementale ciblée (2026-12-11)
+Pour les plans explicites, le moteur peut tenter une réparation locale JSON sur le candidat rejeté : un seul fichier écrit et déclaré, échecs command_case comportementaux réellement exécutés sur ce fichier, aucune catégorie hold R5a. Une seule inférence de réparation, contrat intact, cible unique, recheck de tous les contrôles originaux et preuve du même arbre. Reçu local_repair persistant et refus d'une révision automatique simplement renommée après échec. Pas de fallback README sur contrat explicite. Voir docs/deliveries/M12_R5B_TARGETED_REPAIR.md.

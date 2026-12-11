@@ -4538,6 +4538,20 @@ proc projectStep*(store: RunStore; req: ProjectRequest): ProjectReport =
       result.report["api_calls_this_command"] = %0
       return
 
+    # The local repair journal is written before the provider send. A crash
+    # must not silently replay a possibly billed repair as a fresh code task.
+    if req.runOwnerToken.len > 0 and
+       step.result{"local_repair","outcome"}.getStr == "inference_started":
+      result.ok = false
+      result.verdict = "reconciliation_required"
+      result.message = "local repair outcome unknown; explicit inspection or retry required"
+      result.doc = doc
+      result.report = reportBase("step", doc)
+      result.report["local_repair"] = step.result["local_repair"]
+      result.report["provider_calls_this_command"] = %0
+      result.report["api_calls_this_command"] = %0
+      return
+
     # A run command is not permission to silently repeat an uncertain native
     # attempt. An explicit step may only reopen a candidate with matching identity.
     let nativePrior = req.replayFirstPath.len == 0 and
@@ -5981,6 +5995,8 @@ proc projectStep*(store: RunStore; req: ProjectRequest): ProjectReport =
     var localRepair = newJNull()
     if not result.verify.ok and not result.repairAttempted and not tooledApplied and
        not historicalFirst and hasExplicitObjectivePlan(doc) and canCompileRepair(req) and
+       treeFingerprint(result.apply.worktree) == recoveryCandidateHash and
+       treeFingerprint(sourceRoot) == recoverySourceHash and
        not checkRecoveryDirective(result.verify){"hold"}.getBool:
       localRepair = localRepairDecision(step, result.verify, result.apply.targetFile, result.apply.changedFiles)
       if localRepair{"eligible"}.getBool:
@@ -6049,20 +6065,31 @@ proc projectStep*(store: RunStore; req: ProjectRequest): ProjectReport =
                     if repairedVerify.ok:
                       enforceNonCommentDiff(repairedVerify, sourceRoot, repaired.worktree,
                         repaired.changedFiles, dec.targetFile, req.artifactStore)
-                    if repairedVerify.ok and (treeFingerprint(repaired.worktree) != repairedHash or
-                       repairedVerify.treeId != treeId("tree-sha256-" & repairedHash)):
-                      repairedVerify.ok = false
-                      repairedVerify.message = "local repair proof identity changed"
-                    result.apply = repaired
-                    result.verify = repairedVerify
-                    doc.worktree = repaired.worktree
-                    recoveryCandidateHash = repairedHash
-                    readable = buildReadableMultiDiff(sourceRoot, repaired.worktree,
-                      repaired.changedFiles, dec.targetFile)
-                    doc.lastDiff = readable
-                    localRepair["accepted"] = %repairedVerify.ok
-                    localRepair["outcome"] = %(if repairedVerify.ok: "verified" else: "verification_failed")
+                    let tid = treeId("tree-sha256-" & repairedHash)
+                    let identityOk = treeFingerprint(repaired.worktree) == repairedHash and
+                      treeFingerprint(sourceRoot) == recoverySourceHash and
+                      repairedVerify.treeId == tid
+                    var receiptsOk = true
+                    if repairedVerify.ok:
+                      for cr in repairedVerify.checkResults:
+                        if cr.treeRef != tid or ($cr.observation).len == 0:
+                          receiptsOk = false
+                      if not proofCoversCriteria(verifyToJson(repairedVerify), stepCriteria):
+                        receiptsOk = false
                     localRepair["repaired_hash"] = %repairedHash
+                    localRepair["repaired_verify"] = verifyToJson(repairedVerify)
+                    if not identityOk or not receiptsOk:
+                      localRepair["outcome"] = %"proof_identity_refused"
+                    else:
+                      result.apply = repaired
+                      result.verify = repairedVerify
+                      doc.worktree = repaired.worktree
+                      recoveryCandidateHash = repairedHash
+                      readable = buildReadableMultiDiff(sourceRoot, repaired.worktree,
+                        repaired.changedFiles, dec.targetFile)
+                      doc.lastDiff = readable
+                      localRepair["accepted"] = %repairedVerify.ok
+                      localRepair["outcome"] = %(if repairedVerify.ok: "verified" else: "verification_failed")
           emitProjectEvent(store, doc.projectId, "project.local_repair_result", %*{
             "step_id":step.id,"local_repair":localRepair})
         else:
@@ -7121,6 +7148,8 @@ proc projectRun*(store: RunStore; req: ProjectRequest): ProjectReport =
         if stepped.doc.acceptedTreeRef.len > 0: stepped.doc.acceptedTreeRef
         else: stepped.doc.cwd
       let forbidSeal = nativeRecoveryBlocksSeal(stepped.report{"native_recovery"}) or
+        (stepped.report{"local_repair","attempted"}.getBool and
+         not stepped.report{"local_repair","accepted"}.getBool) or
         stepped.verdict in ["lease_conflict", "aborted", "stale_plan_version", "effect_guard_unavailable",
                             "reconciliation_required", "deterministic_verify_failed"]
       let svRun = if forbidSeal:

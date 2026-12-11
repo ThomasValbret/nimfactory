@@ -302,7 +302,7 @@ proc localRepairStrategy*(step: ProjectStep): string =
   var checks = step.criteria
   files.sort()
   checks.sort()
-  sha256Hex($( %*{"files": files,"checks": checks,"mode": step.executionMode,
+  sha256Hex($(%*{"files": files,"checks": checks,"mode": step.executionMode,
     "role":step.assignedRole,"goal":step.taskGoal.strip(),
     "profile":(if step.agentProfile.isNil: newJNull() else: step.agentProfile)}))
 

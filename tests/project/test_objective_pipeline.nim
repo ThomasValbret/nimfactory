@@ -1022,3 +1022,79 @@ block checkRecoveryR5a:
     doAssert stale.doc.acceptedTreeRef.len == 0
     doAssert srv.requestCount() == 4
   echo "NF_R5A_CHECK_RECOVERY_OK"
+
+block targetedRepairR5b:
+  let dir = tmpPath("r5b_local")
+  createDir(dir / "cwd")
+  createDir(dir / "art")
+  defer: removeDir(dir)
+  let brief = "Créer hello.py qui affiche exactement bonjour"
+  let token = commandToken(@["python3","hello.py"],0,%*{"stdout_exact":"bonjour\n"})
+  let checks = @["file_exists:hello.py",token]
+  let plan = %*{"summary":"Livrer hello.py","hypothesis":"","optional_question":"",
+    "final_criteria":checks,"objective_contract":{
+      "schema":ObjectiveContractSchema,"goal":brief,"checks":checks,
+      "expected_files":["hello.py"],"excluded_paths":[],"toolchain":"python"},
+    "steps":[{"id":"create","title":"Créer hello.py","depends_on":[],
+      "target_files":["hello.py"],"assigned_role":"implementer","execution_mode":"json_patch",
+      "postconditions":checks}],
+    "mandate_sketch":{"goal":brief,"constraints":[],"exclusions":[],"files_likely":["hello.py"]}}
+  let bad = %*{"target_file":"hello.py","decision":"create",
+    "patched_content":"print('wrong')\n"}
+  let repair = %*{"target_file":"hello.py","decision":"fix behavior",
+    "edits":[{"oldText":"print('wrong')","newText":"print('bonjour')"}]}
+  let outside = %*{"target_file":"other.py","decision":"unsafe",
+    "patched_content":"print('bonjour')\n"}
+  let renamed = plan.copy()
+  renamed["steps"][0]["id"] = %"create_renamed"
+  renamed["steps"][0]["title"] = %"Nouvelle formulation"
+  renamed["summary"] = %"Nouveau résumé"
+  let old = getEnv(BriefCoverageEnv)
+  let had = existsEnv(BriefCoverageEnv)
+  delEnv(BriefCoverageEnv)
+  defer:
+    if had: putEnv(BriefCoverageEnv,old)
+    else: delEnv(BriefCoverageEnv)
+  let srv = startMockOpenAiServer()
+  defer: srv.stop()
+  for raw in [$plan,$bad,$repair,$plan,$bad,$outside,$renamed]:
+    srv.enqueue(ruleMatch(@[],raw))
+  withMockOpenAiEnv(srv):
+    var req = defaultProjectRequest()
+    req.storePath = dir / "state.sqlite"
+    req.cwd = dir / "cwd"
+    req.artifactDir = dir / "art"
+    req.worktree = dir / "worktrees"
+    req.projectId = "r5b-repair"
+    req.route = "api"
+    req.coderMode = "json_patch"
+    req.objective = brief
+    let completed = projectRun(req)
+    doAssert completed.ok and completed.verdict == "done", completed.message
+    doAssert completed.providerCallsThisCommand == 3
+    doAssert completed.doc.currentPlanVersion == 1
+    let receipt = completed.doc.steps[0].result["local_repair"]
+    doAssert receipt["attempted"].getBool and receipt["accepted"].getBool
+    doAssert receipt["candidate_hash"].getStr != receipt["repaired_hash"].getStr
+    doAssert receipt["repaired_hash"].getStr == completed.doc.acceptedTreeHash
+    doAssert readFile(completed.doc.acceptedTreeRef / "hello.py") == "print('bonjour')\n"
+    doAssert not fileExists(req.cwd / "hello.py")
+    doAssert srv.requestCount() == 3
+
+    req.projectId = "r5b-refused"
+    req.artifactDir = dir / "art-refused"
+    req.worktree = dir / "worktrees-refused"
+    doAssert projectAsk(req).ok
+    let failed = projectStep(req)
+    doAssert not failed.ok and failed.verdict == "verify_failed", failed.message
+    doAssert failed.doc.revisePlanPending
+    doAssert failed.doc.acceptedTreeRef.len == 0
+    doAssert failed.doc.steps[0].result["local_repair"]["outcome"].getStr == "proposal_refused"
+    doAssert not fileExists(failed.doc.worktree / "other.py")
+    doAssert failed.providerCallsThisCommand == 2
+    let revision = projectRevise(req)
+    doAssert not revision.ok and revision.verdict == "revise_equivalent", revision.message
+    doAssert revision.doc.currentPlanVersion == 1
+    doAssert "failed local repair strategy unchanged" in revision.message
+    doAssert srv.requestCount() == 7
+  echo "NF_R5B_TARGETED_REPAIR_OK"
