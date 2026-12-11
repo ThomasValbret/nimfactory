@@ -84,7 +84,9 @@ ne peuvent pas disparaître par normalisation. Pour une mission de code,
 au moins un contrôle comportemental concret est requis dès l'admission.
 Pour une CLI Python/Node avec arguments, insère directement cet objet dans les tableaux checks, final_criteria et postconditions (pas de chaîne JSON échappée):
 {"schema":"nimfactory.command-case/0.1","argv":["python3","app.py","Alice"],"exit_code":0,"timeout_ms":5000,"stdout_exact":"Bonjour, Alice!\n"}
-décrit une invocation exacte, sans shell. Champs optionnels: stdout_exact,
+décrit une invocation exacte, sans shell. Champs obligatoires dans chaque objet
+command_case: schema, argv, exit_code (0..125) et timeout_ms (entier 1..60000,
+toujours présent). Champs optionnels: stdout_exact,
 stderr_exact (vides autorisés), stdout_json (une ligne JSON sémantique),
 stdout_contains/stderr_contains (tableaux de chaînes), fixture_paths (fichiers
 relatifs existants passés dans argv). Pour une entrée indépendante du codeur,
