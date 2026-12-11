@@ -250,6 +250,10 @@ jobs:
           unset NIMFACTORY_E2E_REAL_API || true
           build/run_e2e --self-test --json
 
+      - name: R6 offline crash trace witness
+        if: matrix.suite == 'e2e-1'
+        run: python3 scripts/m12_campaign.py --crash-self-test build/nimfactory_cli
+
       - name: E2E offline 4-tier suite
         if: startsWith(matrix.suite, 'e2e-')
         env:

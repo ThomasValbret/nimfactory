@@ -87,7 +87,8 @@
     "kind": "modify",
     "strict": true,
     "max_calls": 10,
-    "objective": "Modifier calc.py existant : garder add(a,b) et la CLI add inchangés ; ajouter mul(a,b) et commande mul avec deux entiers signés. python3 calc.py add 2 3 affiche 5 LF ; mul 2 3 affiche 6 LF. Erreur d'arguments ou mode inconnu exit 2, stdout vide. Ne modifier aucun autre fichier. Contrôles command_case positifs et négatifs."
+    "objective": "Modifier calc.py existant : garder add(a,b) et la CLI add inchangés ; ajouter mul(a,b) et commande mul avec deux entiers signés. python3 calc.py add 2 3 affiche 5 LF ; mul 2 3 affiche 6 LF. Erreur d'arguments ou mode inconnu exit 2, stdout vide. Ne modifier aucun autre fichier. Contrôles command_case positifs et négatifs.",
+    "delivery": true
   },
   {
     "id": "T06",

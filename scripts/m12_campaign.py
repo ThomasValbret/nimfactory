@@ -17,10 +17,11 @@ import subprocess
 import sys
 import tempfile
 import urllib.request
+from collections import Counter
 from pathlib import Path
 from decimal import Decimal
 
-from m12_budget_proxy import MODEL, RESERVE, Budget, limits, relay, validate_request
+from m12_budget_proxy import MODEL, RESERVE, Budget, limits, relay, validate_request, NoRedirect
 from m12_campaign_oracles import oracle, sandbox_prefix, SEED_CALC
 from audit_private_trace import audit
 
@@ -48,7 +49,8 @@ def clean_env():
     env={k:os.environ[k] for k in names if k in os.environ}
     env.update(NIMFACTORY_ALLOW_NETWORK="0",NIMFACTORY_DISABLE_KEYS_FILE="1",
                PYTHONDONTWRITEBYTECODE="1",NO_PROXY="127.0.0.1,localhost",
-               GOPROXY="off",GOTOOLCHAIN="local")
+               GOPROXY="off",GOTOOLCHAIN="local",GIT_CONFIG_NOSYSTEM="1",
+               GIT_CONFIG_GLOBAL="/dev/null")
     return env
 
 
@@ -115,6 +117,19 @@ def execute_case(case, base, binary, ollama_model, gateway, budget):
     for name in ("cwd","trace","artifacts","worktrees"): (d/name).mkdir(mode=0o700)
     if case["kind"]=="modify": (d/"cwd/calc.py").write_text(SEED_CALC)
     env=clean_env()
+    delivery=case.get("delivery",False)
+    initial_commit=""
+    if delivery:
+        def localgit(*args):
+            return subprocess.check_output(["git","-C",str(d/"cwd"),*args],
+                                           env=env,text=True,stderr=subprocess.STDOUT).strip()
+        localgit("init","-b","main")
+        localgit("config","user.name","NimFactory qualification")
+        localgit("config","user.email","qualification@local.invalid")
+        localgit("config","core.hooksPath","/dev/null")
+        localgit("add","calc.py")
+        localgit("commit","-m","fixture baseline")
+        initial_commit=localgit("rev-parse","HEAD")
     provider=case["provider"]
     if provider=="openai":
         url, token=gateway
@@ -134,6 +149,9 @@ def execute_case(case, base, binary, ollama_model, gateway, budget):
                          "artifact_dir":str(d/"artifacts"),"worktree":str(d/"worktrees"),
                          "route":"api","coder_mode":case["mode"],"max_steps":6,
                          "max_agent_iterations":8,"delivery_policy":"build_and_verify"}}
+    if delivery:
+        envelope["payload"].update(delivery_policy="deliver_local_on_success",
+            delivery_branch="nf/r6-delivery",oracle_path=str(ROOT/"scripts/m12_delivery_oracle.py"))
     dump(d/"command.json",envelope)
     rc=run_logged([binary,"project","run","--store",d/"state.sqlite","--project-id",pid,
                    "--cwd",d/"cwd","--artifact-dir",d/"artifacts","--worktree",d/"worktrees",
@@ -152,11 +170,27 @@ def execute_case(case, base, binary, ollama_model, gateway, budget):
         info=json.loads(p.read_text())
         if info.get("provider")!=provider: observed_provider=False
     accepted=st.get("accepted_tree_ref","")
-    done=rc==0 and st.get("last_verdict")=="done" and bool(accepted)
+    declared_done=st.get("last_verdict") in ("done","delivered_local")
+    done=rc==0 and st.get("last_verdict")==("delivered_local" if delivery else "done") and bool(accepted)
     proof={"ok":False,"checks":[]}
     if accepted:
         try: proof=oracle(case["kind"],accepted)
         except Exception as e: proof={"ok":False,"checks":[{"code":type(e).__name__}]}
+    if delivery and accepted:
+        try:
+            dest=oracle(case["kind"],d/"cwd")
+            head=localgit("rev-parse","HEAD")
+            branch=localgit("branch","--show-current")
+            changed=localgit("diff","--name-only",initial_commit,head).splitlines()
+            same=(d/"cwd/calc.py").read_bytes()==(Path(accepted)/"calc.py").read_bytes()
+            git_ok=(head!=initial_commit and branch=="nf/r6-delivery" and changed==["calc.py"]
+                    and localgit("status","--porcelain")=="" and same)
+            proof["delivery"]={"ok":dest["ok"] and git_ok,"destination_oracle":dest,
+                               "initial_commit":initial_commit,"head":head,
+                               "branch":branch,"changed":changed,"same_candidate_bytes":same}
+            proof["ok"]=proof["ok"] and proof["delivery"]["ok"]
+        except Exception as e:
+            proof["delivery"]={"ok":False,"code":type(e).__name__}; proof["ok"]=False
     dump(d/"oracle.json",proof)
     # Verify the independent oracle cannot accept a constant stub on greeting.
     # This never touches the candidate.
@@ -171,7 +205,7 @@ def execute_case(case, base, binary, ollama_model, gateway, budget):
     row={"id":pid,"phase":case["phase"],"provider":provider,"mode":case["mode"],
          "exit":rc,"engine_done":done,"oracle_ok":proof["ok"],"trace_ok":trace.get("complete",False),
          "route_ok":expected_mode and observed_provider,"negative_ok":negative,
-         "gateway_ok":gateway_ok,"false_done":done and not proof["ok"],
+         "gateway_ok":gateway_ok,"false_done":declared_done and not proof["ok"],
          "plan_version":st.get("current_plan_version"),"trace_counts":trace.get("counts",{})}
     row["qualified"]=all(row[k] for k in ("engine_done","oracle_ok","trace_ok","route_ok","negative_ok","gateway_ok"))
     dump(d/"summary.json",row)
@@ -249,6 +283,9 @@ def self_test():
     with tempfile.TemporaryDirectory() as t:
         b=Budget(Path(t)/"ledger.jsonl",{"total":RESERVE*2,"prequal":RESERVE,
                  "main":RESERVE,"unallocated":0})
+        try: b.begin_case("main","forbidden",1)
+        except RuntimeError: pass
+        else: raise AssertionError("main must not precede gate")
         b.begin_case("prequal","p",2)
         assert b.reserve(b"x",b"x")==1
         assert b.reserve(b"x",b"x") is None
@@ -260,16 +297,39 @@ def self_test():
                 req=urllib.request.Request(url+"/chat/completions",
                     data=json.dumps(body).encode(),headers={"Authorization":"Bearer "+token,
                     "Content-Type":"application/json"})
-                try: urllib.request.urlopen(req,timeout=5)
+                try: urllib.request.build_opener(urllib.request.ProxyHandler({})).open(req,timeout=5)
                 except urllib.error.HTTPError as e: assert e.code==expected
                 else: raise AssertionError("relay should refuse")
         assert b.seq==1
     print("NF_R6_CAMPAIGN_GUARD_OK")
 
 
+def budget_report(budget, fx):
+    rows=[json.loads(line) for line in budget.path.read_text().splitlines()]
+    result={}
+    for phase in ("prequal","main"):
+        ids={r["id"] for r in rows if r.get("kind")=="reserve_before_send" and r["phase"]==phase}
+        settled=[r for r in rows if r.get("kind")=="upstream_result" and r["id"] in ids
+                 and not r["unknown"] and r.get("usage")]
+        pt=sum(r["usage"]["prompt_tokens"] for r in settled)
+        ct=sum(r["usage"]["completion_tokens"] for r in settled)
+        # SDK's listed tariff, no cache discount. Not an invoice.
+        upper=Decimal(pt)*Decimal("0.25")+Decimal(ct)
+        estimate=Decimal(pt)*Decimal("0.15")+Decimal(ct)*Decimal("0.60")
+        unknown=len(ids)-len(settled)
+        result[phase]={"requests_reserved":len(ids),"requests_observed":len(settled),
+            "unresolved":unknown,"input_tokens":pt,"output_tokens":ct,
+            "estimated_sdk_no_cache_microusd":str(estimate),
+            "conservative_observed_plus_unknown_microusd":str(upper+unknown*RESERVE),
+            "reserved_microusd":budget.spent[phase],
+            "reserved_eur_at_confirmed_ceiling":str(Decimal(budget.spent[phase])*Decimal(fx)/1_000_000)}
+    return result
+
+
 def main():
     ap=argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--self-test",action="store_true")
+    ap.add_argument("--crash-self-test",type=Path,help="offline crash witness against an already-built CLI")
     ap.add_argument("--execute",action="store_true",help="actually run offline and local tests")
     ap.add_argument("--allow-paid",action="store_true",help="allow OpenAI after local gates")
     ap.add_argument("--prequal-only",action="store_true",help="stop after prequalification, never run main")
@@ -281,6 +341,13 @@ def main():
     ap.add_argument("--confirm-local-only",action="store_true",help="Ollama no-cloud, isolated disposable environment")
     args=ap.parse_args()
     if args.self_test: self_test(); return 0
+    if args.crash_self_test:
+        os.umask(0o077)
+        with tempfile.TemporaryDirectory(prefix="nf-r6-crash-") as t:
+            proof=crash_probe(Path(t),args.crash_self_test.resolve())
+            print(json.dumps(proof,indent=2))
+            if proof["ok"]: print("NF_R6_CRASH_TRACE_OK")
+            return 0 if proof["ok"] else 2
     cases=json.loads(MATRIX.read_text())
     if not args.execute:
         print(json.dumps({"dry_run":True,"paid_model":MODEL,"reserve_microusd_per_send":RESERVE,
@@ -300,7 +367,9 @@ def main():
     env=clean_env()
     summary={"schema":"nimfactory.m12-campaign/0.1","code_sha":git("rev-parse","HEAD"),
              "matrix_sha256":hashlib.sha256(MATRIX.read_bytes()).hexdigest(),
-             "budget_eur":args.budget_eur,"caps_microusd":caps,"cases":[],"gate":"blocked"}
+             "protocol_sha256":hashlib.sha256(PROTOCOL.read_bytes()).hexdigest(),
+             "budget_eur":args.budget_eur,"eur_per_usd_all_in":args.eur_per_usd_all_in,
+             "caps_microusd":caps,"cases":[],"gate":"blocked"}
     def save(): dump(out/"summary.json",summary)
     save()
     # Do not silently downgrade sandbox or toolchains.
@@ -315,13 +384,13 @@ def main():
     # Dependencies must be present at their pins before the offline tests.
     if not (ROOT/"vendor/NimAgentLibrary/src").is_dir():
         summary["blocker"]="fetch pinned SDK first: bash scripts/fetch_sdk.sh"; save(); return 2
-    offline=[["bash","scripts/test_vendor_pins.sh"],["bash","scripts/test_wave_a.sh"],
-             ["bash","scripts/test_wave_b_m1.sh"],["python3","scripts/qualify_agent_profiles.py"],
-             ["python3","scripts/verify_profile_lock.py","--self-test"]]
+    offline=[["bash","scripts/test_vendor_pins.sh"],["python3","scripts/qualify_agent_profiles.py"],
+             ["python3","scripts/verify_profile_lock.py","--self-test"],
+             ["bash","scripts/test_wave_a.sh"],["bash","scripts/test_wave_b_m1.sh"]]
     for i,cmd in enumerate(offline):
         rc=run_logged(cmd,env,out/("offline-"+str(i)+".log"),timeout=7200)
         if rc: summary["blocker"]="offline step "+str(i); save(); return 2
-    wave=(out/"offline-2.log").read_text(errors="replace")
+    wave=(out/"offline-4.log").read_text(errors="replace")
     if not all(marker in wave for marker in ("NF_R0B_TRACE_RECONCILIATION_OK","NF_R0B_NATIVE_TRACE_OK","WAVE_B_M1_OK")):
         summary["blocker"]="R0b witnesses absent"; save(); return 2
     summary["offline_ok"]=True; save()
@@ -352,20 +421,31 @@ def main():
                 summary["blocker"]="local prequalification "+c["id"]; save(); return 2
     if not args.allow_paid:
         summary["gate"]="local_pass_paid_not_authorized"; save(); return 0
+    # Availability check only, no inference, no redirection or ambient proxy.
+    try:
+        req=urllib.request.Request("https://api.openai.com/v1/models/"+MODEL,
+            headers={"Authorization":"Bearer "+os.environ["OPENAI_API_KEY"]})
+        opener=urllib.request.build_opener(urllib.request.ProxyHandler({}),NoRedirect())
+        with opener.open(req,timeout=15) as response:
+            if json.load(response).get("id")!=MODEL: raise ValueError()
+    except Exception:
+        summary["blocker"]="pinned OpenAI model unavailable"; save(); return 2
     budget=Budget(out/"gateway.jsonl",caps)
     with relay(budget,os.environ["OPENAI_API_KEY"]) as gw:
         for c in cases:
             if c["phase"]=="prequal" and c["provider"]=="openai":
                 row=execute_case(c,out,binary,args.ollama_model,gw,budget)
-                summary["cases"].append(row); summary["reserved_microusd"]=dict(budget.spent); save()
+                summary["cases"].append(row); summary["reserved_microusd"]=dict(budget.spent); summary["budget_observed"]=budget_report(budget,args.eur_per_usd_all_in); save()
                 if not row["qualified"] or budget.halted:
                     summary["blocker"]="paid prequalification "+c["id"]; save(); return 2
         summary["gate"]="prequalification_pass"; save()
         if args.prequal_only: return 0
+        budget.unlock_main(hashlib.sha256((out/"summary.json").read_bytes()).hexdigest())
+        shutil.copyfile(out/"summary.json",out/"prequalification.json")
         for c in cases:
             if c["phase"]!="main": continue
             row=execute_case(c,out,binary,args.ollama_model,gw,budget)
-            summary["cases"].append(row); summary["reserved_microusd"]=dict(budget.spent); save()
+            summary["cases"].append(row); summary["reserved_microusd"]=dict(budget.spent); summary["budget_observed"]=budget_report(budget,args.eur_per_usd_all_in); save()
             # Functional failure with complete, truthful traces is evidence.
             # False done, incomplete trace or unknown charge stops campaign.
             if row["false_done"] or not row["trace_ok"] or not row["gateway_ok"] or not row["route_ok"] or budget.halted:

@@ -74,6 +74,7 @@ class Budget:
         self.spent = {"prequal": 0, "main": 0}
         self.phase, self.case, self.case_count, self.case_limit = "", "", 0, 0
         self.halted = False
+        self.main_unlocked = False
         self.seq = 0
         # Never continue a previously spent campaign in another process.
         with path.open("x", encoding="utf-8"):
@@ -87,8 +88,17 @@ class Budget:
             f.flush()
             os.fsync(f.fileno())
 
+    def unlock_main(self, gate_hash):
+        with self.lock:
+            if self.halted or self.main_unlocked or len(gate_hash) != 64:
+                raise RuntimeError("main gate refused")
+            self.log({"kind":"main_unlocked","prequalification_sha256":gate_hash})
+            self.main_unlocked=True
+
     def begin_case(self, phase, case, max_calls):
         with self.lock:
+            if self.halted or phase not in self.spent or (phase=="main" and not self.main_unlocked):
+                raise RuntimeError("phase not admitted")
             self.phase, self.case = phase, case
             self.case_count, self.case_limit = 0, max_calls
 

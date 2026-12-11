@@ -83,7 +83,7 @@ def oracle(kind, tree):
             run(py+["calc.py","bad","1","2"],"",2)
             run(py+["calc.py","mul","a","2"],"",2)
             run(py+["-c","from calc import add,mul; print(add(6,5),mul(6,5))"],"11 30\n")
-            results.append({"ok": sorted(p.name for p in tree.iterdir()) == ["calc.py"],
+            results.append({"ok": sorted(p.name for p in tree.iterdir() if p.name!=".git") == ["calc.py"],
                             "check":"only calc.py"})
         elif kind in ("nim","go"):
             compiler = str(Path(shutil.which(kind)).resolve())
