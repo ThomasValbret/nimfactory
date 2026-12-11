@@ -617,6 +617,10 @@ proc planResultAdmission(report: ProjectReport; raw, format, stage: string;
     "published_plan_sha256": (if publishedVersion > 0:
       planCanonical.sha256Hex(planCanonical.canonicalJson(planToJson(currentPlan(report.doc)))) else: ""),
     "homologated": false}
+  if report.recoveryReason == "plan_format":
+    result["format_repair_attempted"] = %report.recoveryAttempted
+    result["original_response_sha256"] = %planCanonical.sha256Hex(report.provider.rawText)
+    result["original_attempt_id"] = %report.provider.directProfileReceipt{"attempt_id"}.getStr
 
 proc planFinalCriteria*(node: JsonNode): seq[string] =
   result = @[]
