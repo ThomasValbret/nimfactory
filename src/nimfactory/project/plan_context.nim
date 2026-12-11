@@ -66,6 +66,8 @@ Réponds UNIQUEMENT en JSON avec les clés:
   objective_contract (object: {schema:"nimfactory.objective/0.1", goal,
     checks:array, expected_files:string[], excluded_paths:string[],
     toolchain:string non vide ("python3", "node", …)}),
+  expected_files/excluded_paths: chemins relatifs canoniques, sans barre
+  finale (« tests », pas « tests/ ») ni « .. ».
   steps (array de {id, title, depends_on: string[], postconditions: array de contrôles,
     group_path: string[] optionnel, task_goal: string optionnel,
     target_files: string[] optionnel, assigned_role: "coder"|"implementer"|"verifier",
