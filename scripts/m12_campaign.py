@@ -46,7 +46,8 @@ def clean_env():
     # Allowlist OS/toolchain settings; no real API keys, no .keys, no inherited
     # provider role overrides or proxy. Offline tests set their own mocks.
     names=("PATH","HOME","USER","LOGNAME","LANG","LC_ALL","TMPDIR","NIMBLE_DIR","NF_TOOLCHAIN_ROOT",
-           "SSL_CERT_FILE","SSL_CERT_DIR","SYSTEMROOT","PLAYWRIGHT_BROWSERS_PATH")
+           "SSL_CERT_FILE","SSL_CERT_DIR","SYSTEMROOT","PLAYWRIGHT_BROWSERS_PATH",
+           "NIMFACTORY_CHROMIUM_PYTHON")
     env={k:os.environ[k] for k in names if k in os.environ}
     env.update(NIMFACTORY_ALLOW_NETWORK="0",NIMFACTORY_DISABLE_KEYS_FILE="1",
                PYTHONDONTWRITEBYTECODE="1",NO_PROXY="127.0.0.1,localhost",
@@ -496,6 +497,8 @@ def main():
     if not (ROOT/"vendor/NimAgentLibrary/src").is_dir():
         summary["blocker"]="fetch pinned SDK first: bash scripts/fetch_sdk.sh"; save(); return 2
     env["NIMFACTORY_REQUIRE_CHROMIUM"]="1"
+    # Preserve the invoking Python environment instead of resolving its symlink.
+    env.setdefault("NIMFACTORY_CHROMIUM_PYTHON",sys.executable)
     offline=[["bash","scripts/test_vendor_pins.sh"],["python3","scripts/qualify_agent_profiles.py"],
              ["python3","scripts/verify_profile_lock.py","--self-test"],
              ["bash","scripts/test_wave_a.sh"],["bash","scripts/test_wave_b_m1.sh"]]

@@ -54,4 +54,4 @@ proc normalizePlanWire*(wire: JsonNode; prior: seq[string] = @[]): JsonNode =
           if previous.ok and canonicalJson(previous.payload) == canonicalJson(parsed.payload):
             token = old
             break
-      a[i] = %token
+      a.elems[i] = %token
