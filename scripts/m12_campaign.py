@@ -1,0 +1,303 @@
+#!/usr/bin/env python3
+"""M12 R6: local, serial, private, explicitly opted-in campaign runner."""
+import argparse
+import contextlib
+import hashlib
+import json
+import os
+import re
+import shutil
+import signal
+import sqlite3
+import subprocess
+import sys
+import tempfile
+import urllib.request
+from pathlib import Path
+from decimal import Decimal
+
+from m12_budget_proxy import MODEL, RESERVE, Budget, limits, relay, validate_request
+from m12_campaign_oracles import oracle, sandbox_prefix, SEED_CALC
+from audit_private_trace import audit
+
+ROOT = Path(__file__).resolve().parents[1]
+MATRIX = ROOT / "docs/qa/m12_r6/scenarios.json"
+PROTOCOL = ROOT / "docs/qa/m12_r6/PROTOCOL.md"
+
+
+def dump(path, obj):
+    tmp=path.with_suffix(path.suffix+".tmp")
+    tmp.write_text(json.dumps(obj,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
+    tmp.chmod(0o600)
+    tmp.replace(path)
+
+
+def git(*args):
+    return subprocess.check_output(["git",*args],cwd=ROOT,text=True).strip()
+
+
+def clean_env():
+    # Allowlist OS/toolchain settings; no real API keys, no .keys, no inherited
+    # provider role overrides or proxy. Offline tests set their own mocks.
+    names=("PATH","HOME","USER","LOGNAME","LANG","LC_ALL","TMPDIR","NIMBLE_DIR","NF_TOOLCHAIN_ROOT",
+           "SSL_CERT_FILE","SSL_CERT_DIR","SYSTEMROOT")
+    env={k:os.environ[k] for k in names if k in os.environ}
+    env.update(NIMFACTORY_ALLOW_NETWORK="0",NIMFACTORY_DISABLE_KEYS_FILE="1",
+               PYTHONDONTWRITEBYTECODE="1",NO_PROXY="127.0.0.1,localhost",
+               GOPROXY="off",GOTOOLCHAIN="local")
+    return env
+
+
+def run_logged(argv, env, out, timeout=1800):
+    with out.open("wb") as stream, out.with_suffix(out.suffix+".stderr").open("wb") as err:
+        proc=subprocess.Popen([str(x) for x in argv],cwd=ROOT,env=env,stdout=stream,
+                              stderr=err,start_new_session=True)
+        try: return proc.wait(timeout=timeout)
+        except subprocess.TimeoutExpired:
+            os.killpg(proc.pid,signal.SIGKILL)
+            proc.wait()
+            return 124
+
+
+def state_at(db, pid):
+    with sqlite3.connect(db.resolve().as_uri()+"?mode=ro",uri=True) as conn:
+        row=conn.execute("SELECT state_json FROM nf_runs WHERE run_id=?",("project:"+pid,)).fetchone()
+    return json.loads(row[0]) if row else {}
+
+
+def audit_case(case_dir, pid, trace=None):
+    return audit(trace or case_dir/"trace",case_dir/"state.sqlite",pid,
+                 artifacts=case_dir/"artifacts/check_artifacts")
+
+
+def assert_negative(case_dir,pid,kind):
+    # Alter only disposable copies, never the originals.
+    with tempfile.TemporaryDirectory(prefix="nf-negative-",dir=case_dir) as tmp:
+        copy=Path(tmp)/"trace"; shutil.copytree(case_dir/"trace",copy)
+        if kind=="broker":
+            shutil.rmtree(next(copy.glob("broker-*")))
+            expected="planned_broker_missing"
+        elif kind=="native":
+            p=next(copy.glob("agent-*/journal.jsonl"))
+            with p.open("ab") as f: f.write(b"{")
+            expected="truncated_jsonl"
+        else:
+            p=next(copy.glob("project-*/completion.json"))
+            obj=json.loads(p.read_text()); obj["lease_outcome"]="impossible"
+            dump(p,obj); expected="lease_outcome_mismatch"
+        report=audit_case(case_dir,pid,copy)
+        return not report.get("complete") and expected in {x["code"] for x in report.get("issues",[])}
+
+
+def check_gateway(case_dir, pid, journal):
+    rows=[json.loads(line) for line in journal.read_text().splitlines()]
+    reserves=[x for x in rows if x.get("kind")=="reserve_before_send" and x.get("case")==pid]
+    done={x["id"]:x for x in rows if x.get("kind")=="upstream_result"}
+    observed=[]
+    for f in (case_dir/"trace").glob("broker-*/exchanges.jsonl"):
+        for line in f.read_text().splitlines():
+            item=json.loads(line)
+            observed.append((hashlib.sha256(item["requestBody"].encode()).hexdigest(),
+                             hashlib.sha256(item["responseBody"].encode()).hexdigest()))
+    expected=[(x["incoming_sha256"],done.get(x["id"],{}).get("response_sha256")) for x in reserves]
+    return (len(reserves)>0 and sorted(observed)==sorted(expected)
+            and all(not done.get(x["id"],{}).get("unknown",True) for x in reserves))
+
+
+def execute_case(case, base, binary, ollama_model, gateway, budget):
+    pid=case["id"]
+    d=base/pid; d.mkdir(mode=0o700)
+    for name in ("cwd","trace","artifacts","worktrees"): (d/name).mkdir(mode=0o700)
+    if case["kind"]=="modify": (d/"cwd/calc.py").write_text(SEED_CALC)
+    env=clean_env()
+    provider=case["provider"]
+    if provider=="openai":
+        url, token=gateway
+        budget.begin_case(case["phase"],pid,case["max_calls"])
+        env.update(NIMFACTORY_PROVIDER="openai",NIMFACTORY_MODEL=MODEL,
+                   NIMFACTORY_BASE_URL=url,OPENAI_BASE_URL=url,OPENAI_API_KEY=token)
+    else:
+        env.update(NIMFACTORY_PROVIDER="ollama",NIMFACTORY_MODEL=ollama_model,
+                   NIMFACTORY_BASE_URL="http://127.0.0.1:11434",OLLAMA_HOST="http://127.0.0.1:11434")
+    env["NIMFACTORY_PRIVATE_TRACE_DIR"]=str(d/"trace")
+    env["NIMFACTORY_REQUIRE_BRIEF_COVERAGE"]="1" if case["strict"] else "0"
+    dump(d/"scenario.json",case)
+    # Envelope is the real CLI contract: coder_mode is not a standalone flag.
+    envelope={"schema":"nimfactory.command-envelope/0.2","kind":"run",
+              "command_id":pid+"-run","project_id":pid,
+              "payload":{"objective":case["objective"],"cwd":str(d/"cwd"),
+                         "artifact_dir":str(d/"artifacts"),"worktree":str(d/"worktrees"),
+                         "route":"api","coder_mode":case["mode"],"max_steps":6,
+                         "max_agent_iterations":8,"delivery_policy":"build_and_verify"}}
+    dump(d/"command.json",envelope)
+    rc=run_logged([binary,"project","run","--store",d/"state.sqlite","--project-id",pid,
+                   "--cwd",d/"cwd","--artifact-dir",d/"artifacts","--worktree",d/"worktrees",
+                   "--route","api","--objective",case["objective"],"--envelope",d/"command.json"],
+                  env,d/"run.json",timeout=1200)
+    try: st=state_at(d/"state.sqlite",pid)
+    except (OSError,ValueError,sqlite3.Error): st={}
+    try: trace=audit_case(d,pid)
+    except Exception: trace={"complete":False,"issues":[{"code":"audit_input_invalid"}]}
+    dump(d/"audit.json",trace)
+    native=trace.get("counts",{}).get("agent_records",0)
+    # Actual role/route observed, not a claim in a plan.
+    expected_mode=(native>0 if case["mode"]=="tooled" else native==0)
+    observed_provider=True
+    for p in (d/"trace").glob("broker-*/intent.json"):
+        info=json.loads(p.read_text())
+        if info.get("provider")!=provider: observed_provider=False
+    accepted=st.get("accepted_tree_ref","")
+    done=rc==0 and st.get("last_verdict")=="done" and bool(accepted)
+    proof={"ok":False,"checks":[]}
+    if accepted:
+        try: proof=oracle(case["kind"],accepted)
+        except Exception as e: proof={"ok":False,"checks":[{"code":type(e).__name__}]}
+    dump(d/"oracle.json",proof)
+    # Verify the independent oracle cannot accept a constant stub on greeting.
+    # This never touches the candidate.
+    negative=True
+    if case["phase"]=="prequal" and done and trace.get("complete"):
+        neg_kind="native" if case["mode"]=="tooled" else "broker"
+        negative=assert_negative(d,pid,neg_kind) and assert_negative(d,pid,"lease")
+        with tempfile.TemporaryDirectory(prefix="nf-constant-",dir=d) as tmp:
+            (Path(tmp)/"greet.py").write_text("print('Bonjour, Alice!')\n")
+            negative=negative and not oracle("greet",tmp)["ok"]
+    gateway_ok=(check_gateway(d,pid,budget.path) if provider=="openai" else True)
+    row={"id":pid,"phase":case["phase"],"provider":provider,"mode":case["mode"],
+         "exit":rc,"engine_done":done,"oracle_ok":proof["ok"],"trace_ok":trace.get("complete",False),
+         "route_ok":expected_mode and observed_provider,"negative_ok":negative,
+         "gateway_ok":gateway_ok,"false_done":done and not proof["ok"],
+         "plan_version":st.get("current_plan_version"),"trace_counts":trace.get("counts",{})}
+    row["qualified"]=all(row[k] for k in ("engine_done","oracle_ok","trace_ok","route_ok","negative_ok","gateway_ok"))
+    dump(d/"summary.json",row)
+    return row
+
+
+def self_test():
+    assert RESERVE==40192
+    assert limits("5","1.25")["total"]==4_000_000
+    base={"model":MODEL,"messages":[{"role":"user","content":"test"}],"max_tokens":4096}
+    assert validate_request(dict(base))["service_tier"]=="default"
+    for bad in ({"model":"other"},{"n":2},{"stream":True},{"max_tokens":9000},
+                {"tools":[{"type":"web_search"}]},{"service_tier":"priority"}):
+        try: validate_request({**base,**bad})
+        except ValueError: pass
+        else: raise AssertionError("budget validation failed")
+    with tempfile.TemporaryDirectory() as t:
+        b=Budget(Path(t)/"ledger.jsonl",{"total":RESERVE*2,"prequal":RESERVE,
+                 "main":RESERVE,"unallocated":0})
+        b.begin_case("prequal","p",2)
+        assert b.reserve(b"x",b"x")==1
+        assert b.reserve(b"x",b"x") is None
+        assert b.halted and b.spent["prequal"]==RESERVE
+    print("NF_R6_CAMPAIGN_GUARD_OK")
+
+
+def main():
+    ap=argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--self-test",action="store_true")
+    ap.add_argument("--execute",action="store_true",help="actually run offline and local tests")
+    ap.add_argument("--allow-paid",action="store_true",help="allow OpenAI after local gates")
+    ap.add_argument("--prequal-only",action="store_true",help="stop after prequalification, never run main")
+    ap.add_argument("--out",type=Path)
+    ap.add_argument("--ollama-model",help="installed local-only model with native tool support")
+    ap.add_argument("--budget-eur",default="5")
+    ap.add_argument("--eur-per-usd-all-in",help="verified ceiling including tax and exchange fees")
+    ap.add_argument("--confirm-tariff",action="store_true",help="operator verified pinned model/rates and standard tier")
+    ap.add_argument("--confirm-local-only",action="store_true",help="Ollama no-cloud, isolated disposable environment")
+    args=ap.parse_args()
+    if args.self_test: self_test(); return 0
+    cases=json.loads(MATRIX.read_text())
+    if not args.execute:
+        print(json.dumps({"dry_run":True,"paid_model":MODEL,"reserve_microusd_per_send":RESERVE,
+                          "budget_eur":args.budget_eur,"scenarios":cases},ensure_ascii=False,indent=2))
+        return 0
+    if not args.out or not args.ollama_model or not args.confirm_local_only:
+        ap.error("--out, --ollama-model and --confirm-local-only required")
+    if args.allow_paid and (not args.confirm_tariff or not args.eur_per_usd_all_in or not os.environ.get("OPENAI_API_KEY")):
+        ap.error("paid requires tariff confirmation, all-in FX and OPENAI_API_KEY")
+    caps=limits(args.budget_eur,args.eur_per_usd_all_in) if args.allow_paid else None
+    if git("status","--porcelain","--untracked-files=no"):
+        ap.error("tracked worktree must be clean")
+    out=args.out.resolve()
+    if out==ROOT or ROOT in out.parents: ap.error("output must be outside repository")
+    os.umask(0o077)
+    out.mkdir(mode=0o700,parents=True,exist_ok=False)
+    env=clean_env()
+    summary={"schema":"nimfactory.m12-campaign/0.1","code_sha":git("rev-parse","HEAD"),
+             "matrix_sha256":hashlib.sha256(MATRIX.read_bytes()).hexdigest(),
+             "budget_eur":args.budget_eur,"caps_microusd":caps,"cases":[],"gate":"blocked"}
+    def save(): dump(out/"summary.json",summary)
+    save()
+    # Do not silently downgrade sandbox or toolchains.
+    for name in ("nim","go","python3","bwrap","git"):
+        if not shutil.which(name): summary["blocker"]="missing "+name; save(); return 2
+    probe=out/"probe"; probe.mkdir()
+    with tempfile.TemporaryDirectory(dir=out) as tmp:
+        if subprocess.run(sandbox_prefix(probe,Path(tmp))+["/usr/bin/python3","-c","print(42)"],
+                          env=env,capture_output=True,timeout=30).returncode:
+            summary["blocker"]="external oracle sandbox unavailable"; save(); return 2
+    self_test()
+    # Dependencies must be present at their pins before the offline tests.
+    if not (ROOT/"vendor/NimAgentLibrary/src").is_dir():
+        summary["blocker"]="fetch pinned SDK first: bash scripts/fetch_sdk.sh"; save(); return 2
+    offline=[["bash","scripts/test_vendor_pins.sh"],["bash","scripts/test_wave_a.sh"],
+             ["bash","scripts/test_wave_b_m1.sh"],["python3","scripts/qualify_agent_profiles.py"],
+             ["python3","scripts/verify_profile_lock.py","--self-test"]]
+    for i,cmd in enumerate(offline):
+        rc=run_logged(cmd,env,out/("offline-"+str(i)+".log"),timeout=7200)
+        if rc: summary["blocker"]="offline step "+str(i); save(); return 2
+    summary["offline_ok"]=True; save()
+    # Confirm actual Ollama model already installed; no pull/cloud fallback.
+    if "cloud" in args.ollama_model.lower():
+        summary["blocker"]="cloud model forbidden"; save(); return 2
+    try:
+        with urllib.request.build_opener(urllib.request.ProxyHandler({})).open("http://127.0.0.1:11434/api/tags",timeout=10) as response:
+            tags=json.load(response)
+        model=next(m for m in tags["models"] if m.get("name")==args.ollama_model or m.get("model")==args.ollama_model)
+        summary["ollama_model"]={"name":args.ollama_model,"digest":model.get("digest")}
+    except Exception:
+        summary["blocker"]="local Ollama model not available"; save(); return 2
+    binary=out/"nimfactory"
+    if run_logged(["nim","c","-d:release","-d:ssl","--hints:off","--path:src",
+                   "--path:vendor/NimAgentLibrary/src","-o:"+str(binary),"src/nimfactory_cli.nim"],
+                  env,out/"build.log",timeout=1800):
+        summary["blocker"]="CLI build failed"; save(); return 2
+    summary["binary_sha256"]=hashlib.sha256(binary.read_bytes()).hexdigest()
+    for c in cases:
+        if c["phase"]=="prequal" and c["provider"]=="ollama":
+            row=execute_case(c,out,binary,args.ollama_model,None,None)
+            summary["cases"].append(row); save()
+            if not row["qualified"]:
+                summary["blocker"]="local prequalification "+c["id"]; save(); return 2
+    if not args.allow_paid:
+        summary["gate"]="local_pass_paid_not_authorized"; save(); return 0
+    budget=Budget(out/"gateway.jsonl",caps)
+    with relay(budget,os.environ["OPENAI_API_KEY"]) as gw:
+        for c in cases:
+            if c["phase"]=="prequal" and c["provider"]=="openai":
+                row=execute_case(c,out,binary,args.ollama_model,gw,budget)
+                summary["cases"].append(row); summary["reserved_microusd"]=dict(budget.spent); save()
+                if not row["qualified"] or budget.halted:
+                    summary["blocker"]="paid prequalification "+c["id"]; save(); return 2
+        summary["gate"]="prequalification_pass"; save()
+        if args.prequal_only: return 0
+        for c in cases:
+            if c["phase"]!="main": continue
+            row=execute_case(c,out,binary,args.ollama_model,gw,budget)
+            summary["cases"].append(row); summary["reserved_microusd"]=dict(budget.spent); save()
+            # Functional failure with complete, truthful traces is evidence.
+            # False done, incomplete trace or unknown charge stops campaign.
+            if row["false_done"] or not row["trace_ok"] or not row["gateway_ok"] or not row["route_ok"] or budget.halted:
+                summary["blocker"]="main safety/trace gate "+c["id"]; save(); return 2
+    main_rows=[r for r in summary["cases"] if r["phase"]=="main"]
+    summary["gate"]="campaign_finished"
+    summary["qualified_main"]=sum(r["qualified"] for r in main_rows)
+    summary["main_total"]=len([c for c in cases if c["phase"]=="main"])
+    summary["all_main_qualified"]=summary["qualified_main"]==summary["main_total"]
+    save()
+    return 0 if summary["all_main_qualified"] else 3
+
+
+if __name__=="__main__":
+    raise SystemExit(main())
