@@ -3,7 +3,7 @@
 const BuiltinAgentCatalogJsonV1* = """
 {
   "schema": "nimfactory.agent-catalog/1.0",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "entries": [
     {
       "profile": {
@@ -1521,6 +1521,162 @@ const BuiltinAgentCatalogJsonV1* = """
       "blockers": [
         "provider_and_result_qualification_required",
         "input_token_estimate_not_provider_guarantee"
+      ]
+    },
+    {
+      "profile": {
+        "schema": "nimfactory.agent-profile/1.0",
+        "contract": "1.0",
+        "id": "direct",
+        "version": "1.2.0",
+        "execution_mode": "direct",
+        "lifecycle": "fresh",
+        "result_schema": "nimfactory.agent-result/0.1",
+        "required_capabilities": [
+          {
+            "id": "model.text",
+            "version": "1",
+            "required": true
+          }
+        ],
+        "optional_capabilities": [
+          {
+            "id": "memory.project.read",
+            "version": "1",
+            "required": false
+          },
+          {
+            "id": "skill.select",
+            "version": "1",
+            "required": false
+          }
+        ],
+        "allowed_effects": [
+          "ceRead"
+        ],
+        "limits": {
+          "max_inferences": 1,
+          "max_tool_calls": 0,
+          "max_input_tokens": 128000,
+          "max_output_tokens": 32768,
+          "max_child_depth": 0,
+          "max_children": 0,
+          "max_messages": 0,
+          "max_reflection_rounds": 0,
+          "max_transitions": 0,
+          "timeout_ms": 300000
+        }
+      },
+      "state": "route_candidate",
+      "route": "direct",
+      "blockers": [
+        "provider_and_result_qualification_required",
+        "input_token_estimate_not_provider_guarantee",
+        "extended_loopback_timeout_requires_qualification"
+      ]
+    },
+    {
+      "profile": {
+        "schema": "nimfactory.agent-profile/1.0",
+        "contract": "1.0",
+        "id": "planner",
+        "version": "1.2.0",
+        "execution_mode": "direct",
+        "lifecycle": "fresh",
+        "result_schema": "nimfactory.plan/target-v1",
+        "required_capabilities": [
+          {
+            "id": "model.structured",
+            "version": "1",
+            "required": true
+          }
+        ],
+        "optional_capabilities": [
+          {
+            "id": "memory.project.read",
+            "version": "1",
+            "required": false
+          },
+          {
+            "id": "skill.select",
+            "version": "1",
+            "required": false
+          }
+        ],
+        "allowed_effects": [
+          "ceRead"
+        ],
+        "limits": {
+          "max_inferences": 1,
+          "max_tool_calls": 0,
+          "max_input_tokens": 128000,
+          "max_output_tokens": 32768,
+          "max_child_depth": 0,
+          "max_children": 0,
+          "max_messages": 0,
+          "max_reflection_rounds": 0,
+          "max_transitions": 0,
+          "timeout_ms": 300000
+        }
+      },
+      "state": "route_candidate",
+      "route": "planner",
+      "blockers": [
+        "provider_and_result_qualification_required",
+        "input_token_estimate_not_provider_guarantee",
+        "extended_loopback_timeout_requires_qualification"
+      ]
+    },
+    {
+      "profile": {
+        "schema": "nimfactory.agent-profile/1.0",
+        "contract": "1.0",
+        "id": "reviser",
+        "version": "1.2.0",
+        "execution_mode": "direct",
+        "lifecycle": "fresh",
+        "result_schema": "nimfactory.plan/target-v1",
+        "required_capabilities": [
+          {
+            "id": "model.structured",
+            "version": "1",
+            "required": true
+          }
+        ],
+        "optional_capabilities": [
+          {
+            "id": "memory.project.read",
+            "version": "1",
+            "required": false
+          },
+          {
+            "id": "skill.select",
+            "version": "1",
+            "required": false
+          }
+        ],
+        "allowed_effects": [
+          "ceRead"
+        ],
+        "limits": {
+          "max_inferences": 1,
+          "max_tool_calls": 0,
+          "max_input_tokens": 128000,
+          "max_output_tokens": 32768,
+          "max_child_depth": 0,
+          "max_children": 0,
+          "max_messages": 0,
+          "max_reflection_rounds": 0,
+          "max_transitions": 0,
+          "timeout_ms": 300000
+        }
+      },
+      "state": "route_candidate",
+      "route": "reviser",
+      "blockers": [
+        "provider_and_result_qualification_required",
+        "input_token_estimate_not_provider_guarantee",
+        "extended_loopback_timeout_requires_qualification"
       ]
     }
   ]

@@ -8,7 +8,7 @@ const rawProfiles = staticRead(fixture / "profiles.json")
 const rawComposition = staticRead(fixture / "composition.json")
 let catalog = builtinAgentCatalogV1()
 let originals = parseJson(rawProfiles)
-doAssert catalog.entries.len == 23 and originals.len == 16
+doAssert catalog.entries.len == 26 and originals.len == 16
 var candidates, planned = 0
 for original in originals:
   let p = parseAgentProfileV1($original)
@@ -30,6 +30,14 @@ for entry in catalog.entries:
       doAssert entry.profile.limits.maxInferences == 16
       doAssert entry.profile.limits.maxOutputTokens == 32768
 doAssert migrationVersions == 7
+for id in ["direct", "planner", "reviser"]:
+  let previous = lookupBuiltinAgentProfileV1(id, "1.1.0")
+  let extended = lookupBuiltinAgentProfileV1(id, "1.2.0")
+  doAssert previous.found and extended.found
+  doAssert previous.entry.profile.limits.timeoutMs == 120000
+  doAssert extended.entry.profile.limits.timeoutMs == 300000
+  doAssert extended.entry.state == "route_candidate"
+  doAssert "extended_loopback_timeout_requires_qualification" in extended.entry.blockers
 doAssert not lookupBuiltinAgentProfileV1("coder.edit", "").found
 doAssert not lookupBuiltinAgentProfileV1("coder.edit", "9.0.0").found
 doAssert not lookupBuiltinAgentProfileV1("coder", "1.0.0").found
