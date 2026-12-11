@@ -173,6 +173,9 @@ proc parseRevisionInput*(rawText: string; doc: ProjectDoc; profiled = false): Pa
   try:
     node = if profiled: parseProfiledPlanObject(rawText)
            else: parseJsonStrict(extractJsonObject(rawText))
+    var known = doc.objectiveContract.checks
+    for step in doc.steps: known.add(step.criteria)
+    node = normalizePlanWire(node, known)
   except CatchableError as e:
     return ParsedRevisionInput(ok: false, err: "invalid revision JSON: " & e.msg)
   if node.isNil or node.kind != JObject:
