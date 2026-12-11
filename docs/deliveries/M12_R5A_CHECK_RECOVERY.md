@@ -1,0 +1,11 @@
+# M12-R5a — Check failure triage and explicit recheck
+
+Base main b15841bc501de64883b022bde35817355cbaa0dc (#80 merged, CI green).
+
+Physical CheckResult diagnostics distinguish configuration/spawn, timeout, integrity, mixed and behavior/unknown. Compiled typed cases classify the actual build receipt before any runtime dispatch; missing expected output artifact is not intrinsically an infrastructure failure. Compile repair ignores holds, and compilation localization can use the typed case receipt.
+
+Ordinary coder and deterministic verification paths retain an active check_recovery receipt for configuration, timeout, mixed or integrity failures. It records version, step, source/candidate paths and hashes, exact criteria and original verification. An automatic run/resume does not invoke a coder/reviser or supervisor seal on such a hold. After fixing the environment, explicit project step runs checks on an external copy, checks original hashes and proof identity, repeats the non-comment change gate for code, and publishes only a matching accepted snapshot. No new LLM call. Integrity failures or changed tree identity require inspection rather than automatic acceptance. Typed recipe verification shares the classifier; its existing config hold is preserved, without adding a new typed-recipe recheck route.
+
+Tests added to mandatory engine suite: compiled failure classification, mixed-order classification, actual absent external executable with a candidate created via local HTTP planner/coder fixtures, repeated run blocked with zero POST, recheck before/after repair, full closure, candidate tamper rejected. No tests removed.
+
+Limits: no automatic mutation repair, no attempt to infer compiler installation or edit host configuration, copy is not an OS sandbox, exact tracked content identity only; checks mutating tracked files need inspection, recipe changes inside source invalidate the preserved identity, legacy generic diagnostic strings without structured classification remain on existing recovery. Existing typed recipe hold needs explicit workflow repair, and final closure failures are not all migrated to this hold. R5b: targeted repair/revision with evidence and bounded progress. SDK and NimGraph unchanged, no paid calls, local compilation unavailable.

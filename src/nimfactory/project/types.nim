@@ -705,6 +705,13 @@ proc pendingDeterministicVerification*(doc: ProjectDoc): bool =
   for step in doc.steps:
     if isDeterministicVerification(step) and step.status != ssDone: return true
 
+proc activeCheckRecovery*(doc: ProjectDoc): JsonNode =
+  for step in doc.steps:
+    let recovery = step.result{"check_recovery"}
+    if recovery != nil and recovery{"active"}.getBool:
+      return recovery
+  newJNull()
+
 proc nextPendingStep*(d: ProjectDoc): tuple[found: bool; step: ProjectStep] =
   for s in d.steps:
     if s.status == ssPending:
@@ -719,6 +726,9 @@ proc nextActionableStep*(d: ProjectDoc): tuple[found: bool; step: ProjectStep; k
   for s in d.steps:
     if s.status in {ssRunning, ssInterrupted}:
       return (true, s, "retry")
+  for s in d.steps:
+    if s.status == ssPending and s.result{"check_recovery","active"}.getBool:
+      return (true, s, "recheck")
   var doneSet = initTable[string, bool]()
   for s in d.steps:
     if s.status == ssDone:

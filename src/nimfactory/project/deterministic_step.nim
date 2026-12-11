@@ -25,7 +25,7 @@ proc deterministicStepError*(step: ProjectStep; loaded: LoadedRecipe): string =
     return "deterministic_verify requires named file_exists, command_case or a host recipe check: " & token
   ""
 
-proc copyVerificationTree(src, dst: string) =
+proc copyVerificationTree*(src, dst: string) =
   # Never follow links; only ordinary files and directories enter this copy.
   createDir(dst)
   for kind, path in walkDir(src):

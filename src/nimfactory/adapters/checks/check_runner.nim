@@ -180,7 +180,7 @@ proc classifyCheckDiagnostic*(
     var hasConfig = false
     for f in expectFailures:
       let low = f.toLowerAscii
-      if "missing" in low and ("input" in low or "artifact" in low):
+      if "missing" in low and "input" in low:
         hasConfig = true
       elif low.startsWith("expected_artifact invalid") or
            "empty cmd" in low or "tree_dir does not exist" in low:
@@ -1442,8 +1442,22 @@ method runCheck*(r: LocalCheckRunner; spec: CheckSpec;
       result.status = csFailed
       failures.add("command_case changed candidate tree during verification")
     result.outcome = if result.status == csExecuted and failures.len == 0: coPass else: coFail
-    result.diagnostic = classifyCheckDiagnostic(
-      cap.spawnOk, cap.timedOut, cap.errorMsg, failures)
+    # For compiled cases the runtime may never have been dispatched. Its
+    # empty ProcessCaptureResult must not turn a compiler error into spawn.
+    if typed and (afterTree != $effTreeId or not inputsIntact or
+                  "changed" in buildError or "integrity" in buildError):
+      result.diagnostic = "integrity:" & failures.join("; ")
+    elif typed and buildError.len > 0:
+      if buildObs != nil and buildObs{"timed_out"}.getBool:
+        result.diagnostic = "timeout: compilation exceeded timeout"
+      elif buildObs != nil and buildObs{"spawn_ok"}.getBool and
+           buildObs{"exit_code"}.getInt(-1) != 0:
+        result.diagnostic = "compile:" & buildError
+      else:
+        result.diagnostic = "config:" & buildError
+    else:
+      result.diagnostic = classifyCheckDiagnostic(
+        cap.spawnOk, cap.timedOut, cap.errorMsg, failures)
     let obs = %*{
       "kind": "command",
       "check_id": $spec.checkId,

@@ -4,7 +4,7 @@ import std/[os, json, strutils, times, sequtils]
 import nimfactory/application/compose
 import nimfactory/contracts/[planning, command_cases, checks, ids]
 import nimfactory/mission/apply
-import nimfactory/project/[pipeline, types, store, plan_context, verify, objective_requirements, objective_admission, brief_review, deterministic_step, tree_id, recipe, supervisor]
+import nimfactory/project/[pipeline, types, store, plan_context, verify, objective_requirements, objective_admission, brief_review, deterministic_step, tree_id, recipe, supervisor, reflection]
 import ../helpers/mock_openai_server
 
 let root = getCurrentDir()
@@ -569,6 +569,8 @@ block compiledNimAndGoCases:
   let badCompile = verifyGenericProgram(dir, dir, @[expectedOne])
   doAssert not badCompile.ok and badCompile.checkResults[0].status == csFailed
   doAssert badCompile.details["controls"][0]{"compile","exit_code"}.getInt(-1) != 0
+  doAssert badCompile.checkResults[0].diagnostic.startsWith("compile:")
+  doAssert checkRecoveryDirective(badCompile)["hold"].getBool == false
   doAssert badCompile.details["controls"][0]{"execution_cmd"}.getElems.len == 0
   writeFile(dir / "stats.nim", nimSource)
   writeFile(dir / "main.go", "package main\nimport(\"fmt\";\"os\")\nfunc main(){if len(os.Args)!=2 {os.Exit(2)}; fmt.Println(os.Args[1])}\n")
@@ -916,3 +918,107 @@ block deterministicVerificationR4:
   doAssert not mutation.ok
   doAssert not fileExists(dir / "cwd" / "new.txt")
   echo "NF_R4A_DETERMINISTIC_VERIFY_OK"
+
+block checkRecoveryR5a:
+  # Physical check classification is order-independent and never promotes
+  # an unavailable check to a successful proof.
+  let spawn = CheckResult(checkId:checkId("host"),status:csFailed,outcome:coFail,
+    diagnostic:"spawn: unavailable")
+  let behavior = CheckResult(checkId:checkId("test"),status:csExecuted,outcome:coFail,
+    diagnostic:"behavior: wrong stdout")
+  let mixed = checkRecoveryDirective(ProjectVerifyResult(ok:false,checkResults: @[spawn,behavior]))
+  doAssert mixed["category"].getStr == "mixed"
+  doAssert checkRecoveryDirective(ProjectVerifyResult(ok:false,checkResults: @[behavior,spawn]))["category"].getStr == "mixed"
+  doAssert not checkRecoveryDirective(ProjectVerifyResult(ok:false,checkResults: @[behavior]))["hold"].getBool
+  doAssert checkRecoveryDirective(ProjectVerifyResult(ok:false,checkResults: @[
+    CheckResult(status:csFailed,outcome:coFail,diagnostic:"integrity: mutation")]))["recheck_allowed"].getBool == false
+
+  let dir = tmpPath("r5a_recheck")
+  createDir(dir / "cwd")
+  createDir(dir / "art")
+  defer: removeDir(dir)
+  let executable = dir / "host-check"
+  let spec = CheckSpec(schema:CheckSpecSchema,checkId:checkId("host-check"),
+    kind:ckCommand,cmd: @[executable],expect:Expectation(hasExitCode:true,exitCode:0),
+    mandatory:true,timeoutMs:5000)
+  writeFile(dir / "cwd" / "recipe.json", $(%*{"schema":RecipeSchema,"recipe_id":"r5-host",
+    "detect":{"files":["hello.py"],"language":"python"},"scaffold":newJNull(),
+    "build":[],"run":[],"checks":[checkSpecToJson(spec)],"env":newJObject()}))
+  let brief = "Créer hello.py en Python avec contrôle hôte"
+  let checks = @["file_exists:hello.py","host-check"]
+  let plan = %*{"summary":"Livrer hello.py","hypothesis":"","optional_question":"",
+    "final_criteria":checks,"objective_contract":{
+      "schema":ObjectiveContractSchema,"goal":brief,"checks":checks,
+      "expected_files":["hello.py"],"excluded_paths":[],"toolchain":"python"},
+    "steps":[{"id":"create","title":"Créer hello.py","depends_on":[],
+      "target_files":["hello.py"],"assigned_role":"implementer","execution_mode":"json_patch",
+      "postconditions":checks}],
+    "mandate_sketch":{"goal":brief,"constraints":[],"exclusions":[],"files_likely":["hello.py"]}}
+  let patch = %*{"target_file":"hello.py","decision":"create",
+    "patched_content":"print('bonjour')\n"}
+  let old = getEnv(BriefCoverageEnv)
+  let had = existsEnv(BriefCoverageEnv)
+  delEnv(BriefCoverageEnv)
+  defer:
+    if had: putEnv(BriefCoverageEnv,old)
+    else: delEnv(BriefCoverageEnv)
+  let srv = startMockOpenAiServer()
+  defer: srv.stop()
+  for raw in [$plan,$patch,$plan,$patch]: srv.enqueue(ruleMatch(@[],raw))
+  withMockOpenAiEnv(srv):
+    var req = defaultProjectRequest()
+    req.storePath = dir / "state.sqlite"
+    req.cwd = dir / "cwd"
+    req.artifactDir = dir / "art"
+    req.worktree = dir / "worktrees"
+    req.projectId = "r5a-config"
+    req.route = "api"
+    req.coderMode = "json_patch"
+    req.objective = brief
+    let blocked = projectRun(req)
+    doAssert not blocked.ok and blocked.verdict == "check_recovery_required", blocked.message
+    doAssert blocked.doc.nextAction == "fix_check_config"
+    doAssert not blocked.doc.revisePlanPending
+    doAssert blocked.doc.acceptedTreeRef.len == 0
+    let receipt = activeCheckRecovery(blocked.doc)
+    doAssert receipt["category"].getStr == "configuration"
+    doAssert receipt["recheck_allowed"].getBool
+    let candidate = receipt["candidate_tree"].getStr
+    doAssert fileExists(candidate / "hello.py")
+    doAssert receipt["candidate_hash"].getStr == treeFingerprint(candidate)
+    doAssert srv.requestCount() == 2
+    let again = projectRun(req)
+    doAssert again.verdict == "check_recovery_required" and again.providerCallsThisCommand == 0
+    doAssert srv.requestCount() == 2
+    let stillMissing = projectStep(req)
+    doAssert not stillMissing.ok and stillMissing.providerCallsThisCommand == 0
+    doAssert srv.requestCount() == 2
+    writeFile(executable,"#!/bin/sh\ntest -f hello.py\n")
+    setFilePermissions(executable,{fpUserRead,fpUserWrite,fpUserExec})
+    let rechecked = projectStep(req)
+    doAssert rechecked.ok, rechecked.message
+    doAssert rechecked.providerCallsThisCommand == 0
+    doAssert rechecked.doc.acceptedTreeHash == receipt["candidate_hash"].getStr
+    doAssert rechecked.doc.steps[0].status == ssDone
+    doAssert activeCheckRecovery(rechecked.doc).kind == JNull
+    let done = projectRun(req)
+    doAssert done.ok and done.verdict == "done", done.message
+    doAssert srv.requestCount() == 2
+
+    # A changed candidate is not the same candidate, even after fixing host.
+    removeFile(executable)
+    req.projectId = "r5a-tamper"
+    req.worktree = dir / "worktrees-tamper"
+    req.artifactDir = dir / "art-tamper"
+    let held = projectRun(req)
+    doAssert held.verdict == "check_recovery_required", held.message
+    let path = activeCheckRecovery(held.doc)["candidate_tree"].getStr
+    writeFile(path / "hello.py","print('different')\n")
+    writeFile(executable,"#!/bin/sh\nexit 0\n")
+    setFilePermissions(executable,{fpUserRead,fpUserWrite,fpUserExec})
+    let stale = projectStep(req)
+    doAssert not stale.ok and stale.verdict == "check_recovery_required"
+    doAssert "identity" in stale.message
+    doAssert stale.doc.acceptedTreeRef.len == 0
+    doAssert srv.requestCount() == 4
+  echo "NF_R5A_CHECK_RECOVERY_OK"
