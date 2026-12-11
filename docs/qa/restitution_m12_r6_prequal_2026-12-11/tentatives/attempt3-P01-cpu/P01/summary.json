@@ -1,0 +1,29 @@
+{
+  "id": "P01",
+  "phase": "prequal",
+  "provider": "ollama",
+  "mode": "json_patch",
+  "exit": 4,
+  "engine_done": false,
+  "oracle_ok": false,
+  "trace_ok": false,
+  "route_ok": true,
+  "negative_ok": true,
+  "gateway_ok": true,
+  "false_done": false,
+  "plan_version": null,
+  "trace_counts": {
+    "broker_records": 1,
+    "physical_exchanges_observed": 1,
+    "planned_records": 1,
+    "project_records": 2,
+    "sqlite_events": 5,
+    "current_plan_version": 0,
+    "recorded_verdicts": 0,
+    "committed_state_snapshots": 0,
+    "check_observations": 0,
+    "ledger_reservations": 1,
+    "ledger_settlements": 0
+  },
+  "qualified": false
+}

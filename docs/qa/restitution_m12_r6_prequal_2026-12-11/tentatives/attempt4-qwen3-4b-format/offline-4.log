@@ -1,0 +1,322 @@
+nimfactory=e5f4e36651091eadf37f8a06d3b35d377bfda601
+nimagent=7c8ce9233034fec7aa9743d30cd2a341a764c23a
+nimagent_pin_verified=yes
+base_expected=ae331bd57f7db6cbfdde8d02a74e6b819be7e872
+=== RUN tests/f5/test_executor.nim ===
+test_executor: ok
+=== RUN tests/f5/test_pending_resume.nim ===
+test_pending_resume: ok
+=== RUN tests/f5/test_resume_saturation_start_legacy.nim ===
+test_resume_saturation_start_legacy: ok
+=== RUN tests/f16/test_cli.nim ===
+{"command":"validate","status":"ok","diagnostics":[],"error":""}
+{"run_id":"cli-run-1","status":"completed","mode":"sequential","outputs":{"result":{"items":[{"branch":"left","payload":{"value":"m1","n":1,"branch":"left"},"activation_id":"left:left"},{"branch":"right","payload":{"value":"m1","n":1,"branch":"right"},"activation_id":"right:right"}],"count":2}},"activations":[{"activation_id":"left:left","node_id":"left","branch_key":"left","status":"completed","outputs":{"out":{"branch":"left","payload":{"value":"m1","n":1,"branch":"left"},"activation_id":"left:left"}}},{"activation_id":"merge:main","node_id":"merge","branch_key":"main","status":"completed","outputs":{"out":{"items":[{"branch":"left","payload":{"value":"m1","n":1,"branch":"left"},"activation_id":"left:left"},{"branch":"right","payload":{"value":"m1","n":1,"branch":"right"},"activation_id":"right:right"}],"count":2}}},{"activation_id":"reduce:main","node_id":"reduce","branch_key":"main","status":"completed","outputs":{"out":{"items":[{"branch":"left","payload":{"value":"m1","n":1,"branch":"left"},"activation_id":"left:left"},{"branch":"right","payload":{"value":"m1","n":1,"branch":"right"},"activation_id":"right:right"}],"count":2}}},{"activation_id":"right:right","node_id":"right","branch_key":"right","status":"completed","outputs":{"out":{"branch":"right","payload":{"value":"m1","n":1,"branch":"right"},"activation_id":"right:right"}}},{"activation_id":"split:main","node_id":"split","branch_key":"main","status":"completed","outputs":{"branch":{"value":"m1","n":1}}}],"activation_commits":5,"pipe_stats":{"enqueued":6,"dequeued":6,"rejected":0,"spilled":0,"waited":0,"peak_depth":2},"peak_concurrent_invocations":1,"events":[{"kind":"activation_committed","body":{"activation_id":"split:main","node_id":"split","branch_key":"main","transition_id":"act:split:main"}},{"kind":"activation_committed","body":{"activation_id":"left:left","node_id":"left","branch_key":"left","transition_id":"act:left:left"}},{"kind":"activation_committed","body":{"activation_id":"right:right","node_id":"right","branch_key":"right","transition_id":"act:right:right"}},{"kind":"activation_committed","body":{"activation_id":"merge:main","node_id":"merge","branch_key":"main","transition_id":"act:merge:main"}},{"kind":"activation_committed","body":{"activation_id":"reduce:main","node_id":"reduce","branch_key":"main","transition_id":"act:reduce:main"}},{"kind":"run_completed","body":{"outputs":{"result":{"items":[{"branch":"left","payload":{"value":"m1","n":1,"branch":"left"},"activation_id":"left:left"},{"branch":"right","payload":{"value":"m1","n":1,"branch":"right"},"activation_id":"right:right"}],"count":2}}}}],"resumed":false,"skipped_validated":[]}
+{"command":"inspect","run":{"run_id":"cli-run-1","state":{"phase":"completed","mode":"sequential","graph_id":"m1-diamond","activation_commits":5,"outputs":{"result":{"items":[{"branch":"left","payload":{"value":"m1","n":1,"branch":"left"},"activation_id":"left:left"},{"branch":"right","payload":{"value":"m1","n":1,"branch":"right"},"activation_id":"right:right"}],"count":2}},"pending_inputs":{},"ready":[],"deferred":[]},"epoch":2,"owner_token":"local-executor","events":[{"kind":"transition","seq":1,"body":{"transition_id":"run:cli-run-1:start","epoch":2,"state":{"phase":"running","mode":"sequential","graph_id":"m1-diamond","outputs":{},"run_inputs":{"start":{"value":"m1","n":1}},"pending_inputs":{"split:main":{"in":{"value":"m1","n":1}}},"ready":["split:main"],"deferred":[]},"activation_id":"run:start","attempt_id":"att-start","activation_state":{"status":"started"},"attempt_state":{"status":"started"},"invocation_validated":true},"transition_id":"run:cli-run-1:start"},{"kind":"transition","seq":2,"body":{"transition_id":"act:split:main","epoch":2,"activation_id":"split:main","attempt_id":"att-1","invocation_validated":true,"activation_state":{"status":"completed","node_id":"split","branch_key":"main","outputs":{"branch":{"value":"m1","n":1}}},"attempt_state":{"status":"completed"},"state":{"phase":"running","mode":"sequential","graph_id":"m1-diamond","activation_commits":1,"outputs":{},"pending_inputs":{"right:right":{"in":{"value":"m1","n":1,"branch":"right"}},"left:left":{"in":{"value":"m1","n":1,"branch":"left"}}},"ready":["left:left","right:right"],"deferred":[]}},"transition_id":"act:split:main"},{"message_id":"ev-activation_committed-1","epoch":2,"kind":"activation_committed","body":{"activation_id":"split:main","node_id":"split","branch_key":"main","transition_id":"act:split:main"},"schema":"nimfactory.event/0.2","seq":3,"run_id":"cli-run-1","ts":"2026-12-11T13:38:24Z"},{"kind":"transition","seq":4,"body":{"transition_id":"act:left:left","epoch":2,"activation_id":"left:left","attempt_id":"att-1","invocation_validated":true,"activation_state":{"status":"completed","node_id":"left","branch_key":"left","outputs":{"out":{"branch":"left","payload":{"value":"m1","n":1,"branch":"left"},"activation_id":"left:left"}}},"attempt_state":{"status":"completed"},"state":{"phase":"running","mode":"sequential","graph_id":"m1-diamond","activation_commits":2,"outputs":{},"pending_inputs":{"right:right":{"in":{"value":"m1","n":1,"branch":"right"}},"merge:main":{"in_left":{"branch":"left","payload":{"value":"m1","n":1,"branch":"left"},"activation_id":"left:left"}}},"ready":["right:right"],"deferred":[]}},"transition_id":"act:left:left"},{"message_id":"ev-activation_committed-2","epoch":2,"kind":"activation_committed","body":{"activation_id":"left:left","node_id":"left","branch_key":"left","transition_id":"act:left:left"},"schema":"nimfactory.event/0.2","seq":5,"run_id":"cli-run-1","ts":"2026-12-11T13:38:24Z"},{"kind":"transition","seq":6,"body":{"transition_id":"act:right:right","epoch":2,"activation_id":"right:right","attempt_id":"att-1","invocation_validated":true,"activation_state":{"status":"completed","node_id":"right","branch_key":"right","outputs":{"out":{"branch":"right","payload":{"value":"m1","n":1,"branch":"right"},"activation_id":"right:right"}}},"attempt_state":{"status":"completed"},"state":{"phase":"running","mode":"sequential","graph_id":"m1-diamond","activation_commits":3,"outputs":{},"pending_inputs":{"merge:main":{"in_left":{"branch":"left","payload":{"value":"m1","n":1,"branch":"left"},"activation_id":"left:left"},"in_right":{"branch":"right","payload":{"value":"m1","n":1,"branch":"right"},"activation_id":"right:right"}}},"ready":["merge:main"],"deferred":[]}},"transition_id":"act:right:right"},{"message_id":"ev-activation_committed-3","epoch":2,"kind":"activation_committed","body":{"activation_id":"right:right","node_id":"right","branch_key":"right","transition_id":"act:right:right"},"schema":"nimfactory.event/0.2","seq":7,"run_id":"cli-run-1","ts":"2026-12-11T13:38:24Z"},{"kind":"transition","seq":8,"body":{"transition_id":"act:merge:main","epoch":2,"activation_id":"merge:main","attempt_id":"att-1","invocation_validated":true,"activation_state":{"status":"completed","node_id":"merge","branch_key":"main","outputs":{"out":{"items":[{"branch":"left","payload":{"value":"m1","n":1,"branch":"left"},"activation_id":"left:left"},{"branch":"right","payload":{"value":"m1","n":1,"branch":"right"},"activation_id":"right:right"}],"count":2}}},"attempt_state":{"status":"completed"},"state":{"phase":"running","mode":"sequential","graph_id":"m1-diamond","activation_commits":4,"outputs":{},"pending_inputs":{"reduce:main":{"in":{"items":[{"branch":"left","payload":{"value":"m1","n":1,"branch":"left"},"activation_id":"left:left"},{"branch":"right","payload":{"value":"m1","n":1,"branch":"right"},"activation_id":"right:right"}],"count":2}}},"ready":["reduce:main"],"deferred":[]}},"transition_id":"act:merge:main"},{"message_id":"ev-activation_committed-4","epoch":2,"kind":"activation_committed","body":{"activation_id":"merge:main","node_id":"merge","branch_key":"main","transition_id":"act:merge:main"},"schema":"nimfactory.event/0.2","seq":9,"run_id":"cli-run-1","ts":"2026-12-11T13:38:24Z"},{"kind":"transition","seq":10,"body":{"transition_id":"act:reduce:main","epoch":2,"activation_id":"reduce:main","attempt_id":"att-1","invocation_validated":true,"activation_state":{"status":"completed","node_id":"reduce","branch_key":"main","outputs":{"out":{"items":[{"branch":"left","payload":{"value":"m1","n":1,"branch":"left"},"activation_id":"left:left"},{"branch":"right","payload":{"value":"m1","n":1,"branch":"right"},"activation_id":"right:right"}],"count":2}}},"attempt_state":{"status":"completed"},"state":{"phase":"running","mode":"sequential","graph_id":"m1-diamond","activation_commits":5,"outputs":{"result":{"items":[{"branch":"left","payload":{"value":"m1","n":1,"branch":"left"},"activation_id":"left:left"},{"branch":"right","payload":{"value":"m1","n":1,"branch":"right"},"activation_id":"right:right"}],"count":2}},"pending_inputs":{},"ready":[],"deferred":[]}},"transition_id":"act:reduce:main"},{"message_id":"ev-activation_committed-5","epoch":2,"kind":"activation_committed","body":{"activation_id":"reduce:main","node_id":"reduce","branch_key":"main","transition_id":"act:reduce:main"},"schema":"nimfactory.event/0.2","seq":11,"run_id":"cli-run-1","ts":"2026-12-11T13:38:24Z"},{"kind":"transition","seq":12,"body":{"transition_id":"run:cli-run-1:final","epoch":2,"state":{"phase":"completed","mode":"sequential","graph_id":"m1-diamond","activation_commits":5,"outputs":{"result":{"items":[{"branch":"left","payload":{"value":"m1","n":1,"branch":"left"},"activation_id":"left:left"},{"branch":"right","payload":{"value":"m1","n":1,"branch":"right"},"activation_id":"right:right"}],"count":2}},"pending_inputs":{},"ready":[],"deferred":[]},"activation_id":"run:final","attempt_id":"att-final","activation_state":{"status":"completed","outputs":{"result":{"items":[{"branch":"left","payload":{"value":"m1","n":1,"branch":"left"},"activation_id":"left:left"},{"branch":"right","payload":{"value":"m1","n":1,"branch":"right"},"activation_id":"right:right"}],"count":2}}},"attempt_state":{"status":"completed"},"invocation_validated":true},"transition_id":"run:cli-run-1:final"},{"message_id":"ev-run_completed-6","epoch":2,"kind":"run_completed","body":{"outputs":{"result":{"items":[{"branch":"left","payload":{"value":"m1","n":1,"branch":"left"},"activation_id":"left:left"},{"branch":"right","payload":{"value":"m1","n":1,"branch":"right"},"activation_id":"right:right"}],"count":2}}},"schema":"nimfactory.event/0.2","seq":13,"run_id":"cli-run-1","ts":"2026-12-11T13:38:24Z"}],"activations":{"left:left":{"state":{"status":"completed","node_id":"left","branch_key":"left","outputs":{"out":{"branch":"left","payload":{"value":"m1","n":1,"branch":"left"},"activation_id":"left:left"}}},"epoch":2,"invocation_validated":true},"merge:main":{"state":{"status":"completed","node_id":"merge","branch_key":"main","outputs":{"out":{"items":[{"branch":"left","payload":{"value":"m1","n":1,"branch":"left"},"activation_id":"left:left"},{"branch":"right","payload":{"value":"m1","n":1,"branch":"right"},"activation_id":"right:right"}],"count":2}}},"epoch":2,"invocation_validated":true},"reduce:main":{"state":{"status":"completed","node_id":"reduce","branch_key":"main","outputs":{"out":{"items":[{"branch":"left","payload":{"value":"m1","n":1,"branch":"left"},"activation_id":"left:left"},{"branch":"right","payload":{"value":"m1","n":1,"branch":"right"},"activation_id":"right:right"}],"count":2}}},"epoch":2,"invocation_validated":true},"right:right":{"state":{"status":"completed","node_id":"right","branch_key":"right","outputs":{"out":{"branch":"right","payload":{"value":"m1","n":1,"branch":"right"},"activation_id":"right:right"}}},"epoch":2,"invocation_validated":true},"run:final":{"state":{"status":"completed","outputs":{"result":{"items":[{"branch":"left","payload":{"value":"m1","n":1,"branch":"left"},"activation_id":"left:left"},{"branch":"right","payload":{"value":"m1","n":1,"branch":"right"},"activation_id":"right:right"}],"count":2}}},"epoch":2,"invocation_validated":true},"run:start":{"state":{"status":"started"},"epoch":2,"invocation_validated":true},"split:main":{"state":{"status":"completed","node_id":"split","branch_key":"main","outputs":{"branch":{"value":"m1","n":1}}},"epoch":2,"invocation_validated":true}},"external_effects":[],"outbox_pending":[],"reinvoke_policy":[{"activation_id":"left:left","reason":"invocation_validated","reinvoke_allowed":false},{"activation_id":"merge:main","reason":"invocation_validated","reinvoke_allowed":false},{"activation_id":"reduce:main","reason":"invocation_validated","reinvoke_allowed":false},{"activation_id":"right:right","reason":"invocation_validated","reinvoke_allowed":false},{"activation_id":"run:final","reason":"invocation_validated","reinvoke_allowed":false},{"activation_id":"run:start","reason":"invocation_validated","reinvoke_allowed":false},{"activation_id":"split:main","reason":"invocation_validated","reinvoke_allowed":false}]}}
+{"schema":"nimfactory.event/0.2","seq":1,"run_id":"cli-run-1","kind":"transition","ts":"2026-12-11T13:38:24Z","payload":{"body":{"transition_id":"run:cli-run-1:start","epoch":2,"state":{"phase":"running","mode":"sequential","graph_id":"m1-diamond","outputs":{},"run_inputs":{"start":{"value":"m1","n":1}},"pending_inputs":{"split:main":{"in":{"value":"m1","n":1}}},"ready":["split:main"],"deferred":[]},"activation_id":"run:start","attempt_id":"att-start","activation_state":{"status":"started"},"attempt_state":{"status":"started"},"invocation_validated":true},"transition_id":"run:cli-run-1:start"}}
+{"schema":"nimfactory.event/0.2","seq":2,"run_id":"cli-run-1","kind":"transition","ts":"2026-12-11T13:38:24Z","payload":{"body":{"transition_id":"act:split:main","epoch":2,"activation_id":"split:main","attempt_id":"att-1","invocation_validated":true,"activation_state":{"status":"completed","node_id":"split","branch_key":"main","outputs":{"branch":{"value":"m1","n":1}}},"attempt_state":{"status":"completed"},"state":{"phase":"running","mode":"sequential","graph_id":"m1-diamond","activation_commits":1,"outputs":{},"pending_inputs":{"right:right":{"in":{"value":"m1","n":1,"branch":"right"}},"left:left":{"in":{"value":"m1","n":1,"branch":"left"}}},"ready":["left:left","right:right"],"deferred":[]}},"transition_id":"act:split:main"}}
+{"schema":"nimfactory.event/0.2","seq":3,"run_id":"cli-run-1","kind":"activation_committed","ts":"2026-12-11T13:38:24Z","epoch":2,"payload":{"message_id":"ev-activation_committed-1","body":{"activation_id":"split:main","node_id":"split","branch_key":"main","transition_id":"act:split:main"}}}
+{"schema":"nimfactory.event/0.2","seq":4,"run_id":"cli-run-1","kind":"transition","ts":"2026-12-11T13:38:24Z","payload":{"body":{"transition_id":"act:left:left","epoch":2,"activation_id":"left:left","attempt_id":"att-1","invocation_validated":true,"activation_state":{"status":"completed","node_id":"left","branch_key":"left","outputs":{"out":{"branch":"left","payload":{"value":"m1","n":1,"branch":"left"},"activation_id":"left:left"}}},"attempt_state":{"status":"completed"},"state":{"phase":"running","mode":"sequential","graph_id":"m1-diamond","activation_commits":2,"outputs":{},"pending_inputs":{"right:right":{"in":{"value":"m1","n":1,"branch":"right"}},"merge:main":{"in_left":{"branch":"left","payload":{"value":"m1","n":1,"branch":"left"},"activation_id":"left:left"}}},"ready":["right:right"],"deferred":[]}},"transition_id":"act:left:left"}}
+{"schema":"nimfactory.event/0.2","seq":5,"run_id":"cli-run-1","kind":"activation_committed","ts":"2026-12-11T13:38:24Z","epoch":2,"payload":{"message_id":"ev-activation_committed-2","body":{"activation_id":"left:left","node_id":"left","branch_key":"left","transition_id":"act:left:left"}}}
+{"schema":"nimfactory.event/0.2","seq":6,"run_id":"cli-run-1","kind":"transition","ts":"2026-12-11T13:38:24Z","payload":{"body":{"transition_id":"act:right:right","epoch":2,"activation_id":"right:right","attempt_id":"att-1","invocation_validated":true,"activation_state":{"status":"completed","node_id":"right","branch_key":"right","outputs":{"out":{"branch":"right","payload":{"value":"m1","n":1,"branch":"right"},"activation_id":"right:right"}}},"attempt_state":{"status":"completed"},"state":{"phase":"running","mode":"sequential","graph_id":"m1-diamond","activation_commits":3,"outputs":{},"pending_inputs":{"merge:main":{"in_left":{"branch":"left","payload":{"value":"m1","n":1,"branch":"left"},"activation_id":"left:left"},"in_right":{"branch":"right","payload":{"value":"m1","n":1,"branch":"right"},"activation_id":"right:right"}}},"ready":["merge:main"],"deferred":[]}},"transition_id":"act:right:right"}}
+{"schema":"nimfactory.event/0.2","seq":7,"run_id":"cli-run-1","kind":"activation_committed","ts":"2026-12-11T13:38:24Z","epoch":2,"payload":{"message_id":"ev-activation_committed-3","body":{"activation_id":"right:right","node_id":"right","branch_key":"right","transition_id":"act:right:right"}}}
+{"schema":"nimfactory.event/0.2","seq":8,"run_id":"cli-run-1","kind":"transition","ts":"2026-12-11T13:38:24Z","payload":{"body":{"transition_id":"act:merge:main","epoch":2,"activation_id":"merge:main","attempt_id":"att-1","invocation_validated":true,"activation_state":{"status":"completed","node_id":"merge","branch_key":"main","outputs":{"out":{"items":[{"branch":"left","payload":{"value":"m1","n":1,"branch":"left"},"activation_id":"left:left"},{"branch":"right","payload":{"value":"m1","n":1,"branch":"right"},"activation_id":"right:right"}],"count":2}}},"attempt_state":{"status":"completed"},"state":{"phase":"running","mode":"sequential","graph_id":"m1-diamond","activation_commits":4,"outputs":{},"pending_inputs":{"reduce:main":{"in":{"items":[{"branch":"left","payload":{"value":"m1","n":1,"branch":"left"},"activation_id":"left:left"},{"branch":"right","payload":{"value":"m1","n":1,"branch":"right"},"activation_id":"right:right"}],"count":2}}},"ready":["reduce:main"],"deferred":[]}},"transition_id":"act:merge:main"}}
+{"schema":"nimfactory.event/0.2","seq":9,"run_id":"cli-run-1","kind":"activation_committed","ts":"2026-12-11T13:38:24Z","epoch":2,"payload":{"message_id":"ev-activation_committed-4","body":{"activation_id":"merge:main","node_id":"merge","branch_key":"main","transition_id":"act:merge:main"}}}
+{"schema":"nimfactory.event/0.2","seq":10,"run_id":"cli-run-1","kind":"transition","ts":"2026-12-11T13:38:24Z","payload":{"body":{"transition_id":"act:reduce:main","epoch":2,"activation_id":"reduce:main","attempt_id":"att-1","invocation_validated":true,"activation_state":{"status":"completed","node_id":"reduce","branch_key":"main","outputs":{"out":{"items":[{"branch":"left","payload":{"value":"m1","n":1,"branch":"left"},"activation_id":"left:left"},{"branch":"right","payload":{"value":"m1","n":1,"branch":"right"},"activation_id":"right:right"}],"count":2}}},"attempt_state":{"status":"completed"},"state":{"phase":"running","mode":"sequential","graph_id":"m1-diamond","activation_commits":5,"outputs":{"result":{"items":[{"branch":"left","payload":{"value":"m1","n":1,"branch":"left"},"activation_id":"left:left"},{"branch":"right","payload":{"value":"m1","n":1,"branch":"right"},"activation_id":"right:right"}],"count":2}},"pending_inputs":{},"ready":[],"deferred":[]}},"transition_id":"act:reduce:main"}}
+{"schema":"nimfactory.event/0.2","seq":11,"run_id":"cli-run-1","kind":"activation_committed","ts":"2026-12-11T13:38:24Z","epoch":2,"payload":{"message_id":"ev-activation_committed-5","body":{"activation_id":"reduce:main","node_id":"reduce","branch_key":"main","transition_id":"act:reduce:main"}}}
+{"schema":"nimfactory.event/0.2","seq":12,"run_id":"cli-run-1","kind":"transition","ts":"2026-12-11T13:38:24Z","payload":{"body":{"transition_id":"run:cli-run-1:final","epoch":2,"state":{"phase":"completed","mode":"sequential","graph_id":"m1-diamond","activation_commits":5,"outputs":{"result":{"items":[{"branch":"left","payload":{"value":"m1","n":1,"branch":"left"},"activation_id":"left:left"},{"branch":"right","payload":{"value":"m1","n":1,"branch":"right"},"activation_id":"right:right"}],"count":2}},"pending_inputs":{},"ready":[],"deferred":[]},"activation_id":"run:final","attempt_id":"att-final","activation_state":{"status":"completed","outputs":{"result":{"items":[{"branch":"left","payload":{"value":"m1","n":1,"branch":"left"},"activation_id":"left:left"},{"branch":"right","payload":{"value":"m1","n":1,"branch":"right"},"activation_id":"right:right"}],"count":2}}},"attempt_state":{"status":"completed"},"invocation_validated":true},"transition_id":"run:cli-run-1:final"}}
+{"schema":"nimfactory.event/0.2","seq":13,"run_id":"cli-run-1","kind":"run_completed","ts":"2026-12-11T13:38:24Z","epoch":2,"payload":{"message_id":"ev-run_completed-6","body":{"outputs":{"result":{"items":[{"branch":"left","payload":{"value":"m1","n":1,"branch":"left"},"activation_id":"left:left"},{"branch":"right","payload":{"value":"m1","n":1,"branch":"right"},"activation_id":"right:right"}],"count":2}}}}}
+test_cli: ok
+=== RUN tests/f17/test_m1_resume_recipe.nim ===
+test_m1_resume_recipe: ok
+=== RUN tests/project/test_check_runner.nim ===
+test_check_runner: ok
+=== RUN tests/project/test_witnesses_t1_t2_t3.nim ===
+[GREEN T1] comment-only and string-trap stubs rejected
+[GREEN T2] non-empty stdout and whitespace cli_case without satisfied Expectation/ckOracle rejected
+[GREEN T3] SqliteRunStore blocked done transition without finalTree/checks
+WITNESSES_GREEN all T1/T2/T3 blocked
+=== RUN tests/project/test_truncation_noop_recovery.nim ===
+truncation_motif_helper: ok
+truncation_recovery_context_lean: ok
+implement_prompt_prefers_small_changeset: ok
+output_truncation_triggers_lean_recovery: ok
+output_truncation_recovery_files_shape_applies: ok
+identical_noop_accepted_when_postconditions_true: ok
+identical_noop_refused_when_postconditions_false: ok
+bare_file_exists_accepts_package_init: ok
+criteria_hints_from_objective: ok
+structured_path_tokens_skip_prose_heuristics: ok
+engine_readme_stub_helpers: ok
+weak_preferred_target_ignored_for_program_runs: ok
+ALL truncation/noop recovery tests passed
+=== RUN tests/project/test_supervisor.nim ===
+taxonomy_truncated_relay: ok
+evaluate_objective_missing_contract: ok
+explicit_contract_does_not_invent_script_obligation: ok
+mission_b_shape_objective_met: ok
+anti_equivalent_guard_still_blocks: ok
+reflection_bounds_still_enforced: ok
+truncated_output_relay_on_recovery_fail: ok
+witnesses_still_green: ok
+ALL supervisor tests passed
+=== RUN tests/project/test_step_sizing.nim ===
+effective_budget_math: ok
+planned_binding_gets_max_tokens: ok
+split_oversized_explicit_files: ok
+mono_file_stays_intact: ok
+sole_step_uses_mandate_files_likely: ok
+truncation_bound_revision_splits: ok
+truncation_bound_revision_hint_only: ok
+ask_plan_applies_sizing: ok
+trunc_recovery_local_split: ok
+witnesses_still_green: ok
+ALL step_sizing tests passed
+=== RUN tests/project/test_m9_lot1_closure.nim ===
+closure_a_two_files_one_missing_blocks: ok
+final_obligations_from_plan_version: ok
+closure_b_two_files_two_steps_pass: ok
+closure_c_csv_mutated_invalidates: ok
+unknown_obligation_blocks_seal: ok
+counters_cli_http_replay_consistent: ok
+test_m9_lot1_closure: ok
+named_file_checks_are_independent: ok
+inferred_filename_is_bound_before_verification: ok
+NF_LIVE_L17_STRUCTURAL_FALSE_DONE_BLOCKED
+NF_LIVE_BEHAVIORAL_PROOF_POSITIVE
+NF_LIVE_STRUCTURAL_DOCUMENT_POSITIVE
+=== RUN tests/studio/test_m9_lot1_studio.nim ===
+
+[Suite] M9 Lot1 Studio codec and absent fields
+  [OK] client posts command-envelope schema matching the service
+  [OK] normalize rewrites legacy Studio schema to service codec
+  [OK] readProjectView tolerates thin docs and fills studio schema
+  [OK] bootstrap create-then-plan capabilities expose ask after create
+
+[Suite] M9 Lot1 Studio front static buttons and resume
+  [OK] primary workflow buttons are real data-action controls
+  [OK] async command id survives reload via session storage keys
+test_m9_lot1_studio: ok
+=== RUN tests/project/test_m9_lot2_tooled_coder.nim ===
+structured_broker_messages: ok
+tooled_invoked_on_failure: ok verdict=apply_failed
+tooled_private_candidate: ok verdict=pass changed=@["note.txt"]
+json_patch_comparator_default: ok
+M9_LOT2_TOOLED_CODER_OK
+=== RUN tests/project/test_m9_lot3_typed_recipe.nim ===
+M9_LOT3_TYPED_RECIPE_OK
+=== RUN tests/project/test_m9_lot4_race_improve.nim ===
+qual_A oracle=true cost_obs=120 calls=1 ms=33
+qual_B oracle=true cost_obs=480 calls=5 wasted_probes=3 ms=32
+qual_C oracle=true coder=350 specialist=75 attributed_calls=1 ms=40
+comparison: B spent more calls than A (wasted test-command discovery) — unfavorable B vs A accepted
+comparison: C includes specialist cost on top of coder — full C cost attributed
+M9_LOT4_RACE_IMPROVE_OK
+receipt_fp=1dd6dab0184e7a38587c860403b5fe8d8c32539eb7debfdf5298abb4a54ca55e
+proposal_fp=59f42ce1fdd4bdf76645a436f436516f583d5c3d0e57e1350dce7b776757dba0
+=== RUN tests/project/test_m10_lota_delivery.nim ===
+a1_program_guide_files_likely_independent: ok
+a1_amended_brief_traceable: ok
+a1_seal_diverge_missing_recheck: ok
+a1_same_projection_cli_http_studio: ok
+a1_postconditions_vs_finals_candidate: ok
+a1_csv_coder_mode_receipt: ok
+test_m10_lota_delivery: ok
+=== RUN tests/studio/test_m10_lota_studio.nim ===
+
+[Suite] M10 LotA Studio optional fields and codec
+  [OK] plan_delta null and active_step null guarded in client
+  [OK] create_project receipt exposes plan_delta null
+  [OK] normalize tolerates null optional payload fields
+
+[Suite] M10 LotA Studio production create/plan idempotence
+chromium_exit=0
+{
+  "schema": "nimfactory.m10-lota-chromium/0.1",
+  "studio_url": "http://127.0.0.1:38211",
+  "project_id": "studio_empty",
+  "clicks": [
+    {
+      "action": "load",
+      "url": "http://127.0.0.1:38211/"
+    },
+    {
+      "action": "mode_nouveau",
+      "sel": "[data-action='mode'][data-mode='Nouveau']"
+    },
+    {
+      "action": "create_workflow",
+      "sel": "[data-action='create_workflow']",
+      "i": 0
+    },
+    {
+      "action": "ask",
+      "sel": "[data-action='ask']",
+      "i": 0
+    },
+    {
+      "action": "run",
+      "sel": "[data-action='run']",
+      "i": 0
+    },
+    {
+      "action": "reload"
+    },
+    {
+      "action": "second_tab_load"
+    },
+    {
+      "action": "reload_after_error"
+    }
+  ],
+  "command_ids": {
+    "create": "cmd-chromium-create-1796996470"
+  },
+  "page_errors": [],
+  "ok": true,
+  "create_http": 409,
+  "create_plan_delta": null,
+  "created_via_ui": true,
+  "snapshot_http": 200,
+  "snapshot_schema": "nimfactory.studio/v1",
+  "snapshot_project": "studio_empty",
+  "server_error_http": 400,
+  "server_error_body_verdict": "unsupported_command",
+  "errors": []
+}
+
+  [OK] HTTP create + ask_plan; CLI replay; second same id; stale revision
+test_m10_lota_studio: ok
+=== RUN tests/project/test_m10_lotb_tooled_coder.nim ===
+b1_discover_edit_two_files: ok calls=6 verdict=pass
+b1_empty_folder_create: ok verdict=pass
+b1_refuse_out_of_mandate: ok
+b1_refuse_stale_revision: ok
+b1_refuse_symlink_escape: ok
+b1_check_runner_isolation: ok
+b2_grouped_edit_accounting: ok sends=6 tools=5
+b2_create_and_429: ok
+b2_unknown_and_cut: ok
+b2_two_tasks_distinct_reservations: ok
+b2_ceiling_blocks: ok calls=1
+b3_candidate_durable: ok effect=confirmed
+b3_lease_abort: ok
+b3_indeterminate_before_rewrite: ok
+b3_partial_effect_policy: ok
+M10_LOTB_TOOLED_CODER_OK
+suspended_candidate_requires_independent_checks: ok
+suspended_candidate_with_missing_obligation: ok
+create_scope_denied_before_native_effect: ok
+native_recovery_no_automatic_unknown_retry: ok
+native_late_response_fenced_by_epoch: ok
+native_profile_admission: ok
+NF_R4B_HOST_COMPOSITION_OK
+=== RUN tests/project/test_m10_lotc_typed_workflow.nim ===
+M10_LOTC_TYPED_WORKFLOW_OK
+=== RUN tests/studio/test_m10_lotc_studio.nim ===
+
+[Suite] M10 LotC Studio typed recipe surface
+  [OK] client exposes attach/clarify/publish and framing UI
+  [OK] CLI attach+publish ids match Studio snapshot
+  [OK] framing then clarify on production capabilities
+studio_bin_ok
+  [OK] studio binary present or soft-skip (Chromium not required for Lot C projection)
+=== RUN tests/project/test_collect_controls_nil_attempt.nim ===
+typed_prep_done_without_provider_attempt: ok
+legacy_done_with_provider_attempt: ok
+bank_b_status: skipped (no bank at /tmp/m10_d2_gpt41_bank_20261203T154028Z/tracks/B/project.sqlite)
+ALL collect_controls_nil_attempt tests passed
+=== RUN tests/project/test_m11_etape1_checks.nim ===
+e1_token_expand: ok
+e1_oracle_diagnostics: ok
+e1_prep_proof: ok
+e1_files_likely_context: ok
+e1_collect_controls_nil_safe: ok
+M11_ETAPE1_CHECKS_OK
+=== RUN tests/project/test_m10_lotd_product_catalog.nim ===
+d1_inspect_preview_accept: ok
+d1_deliver_rollback: ok
+d2_compare: ok
+d2_promotion_invalidation: ok
+d2_holdout: ok
+M10_LOTD_PRODUCT_CATALOG_OK
+=== RUN tests/studio/test_m10_lotd_studio.nim ===
+test_m10_lotd_studio: ok
+=== RUN tests/service/test_agent_builder_safety.nim ===
+static_zero_direct_callTool: ok
+confirm_nil_fail_closed: ok
+confirm_deny_allow_idempotent: ok
+budget_ledger_lifecycle: ok
+aggregate_cost_and_finish_reason: ok
+explicit_sdk_assembly_respects_mandate: ok
+dynamic_capabilities_before_send: ok
+host_guard_before_and_after_send: ok
+actual_skill_and_memory_admission: ok
+=== RUN tests/project/test_objective_pipeline.nim ===
+ask_plan_emits_contract: ok
+ask_plan_fallback_event: ok
+verify_consumes_contract_checks: ok
+apply_respects_excluded_paths: ok
+prose_match_only_fallback: ok
+NF_LIVE_OBJECTIVE_RETENTION_OK
+NF_OBJECTIVE_AMENDMENT_OK
+NF_R2_L01_L03_CASES_OK
+NF_R2_JSON_FIXTURE_OK
+NF_R2_CASE_BOUNDARIES_OK
+NF_R0B_TRACE_RECONCILIATION_OK
+NF_R2_PLAN_TO_DONE_OK
+NF_R2B_COMPILED_CASES_OK
+NF_R2B2_INDEPENDENT_INPUTS_OK
+NF_R2B2_COMPILED_INPUTS_OK
+NF_R2B2_HOST_ORACLE_OK
+test_objective_pipeline: ok
+NF_R3_OBJECTIVE_ADMISSION_OK
+NF_R3B_INDEPENDENT_BRIEF_REVIEW_OK
+NF_R4A_DETERMINISTIC_VERIFY_OK
+NF_R5A_CHECK_RECOVERY_OK
+NF_R5B_TARGETED_REPAIR_OK
+NF_R0B_NATIVE_TRACE_OK
+=== RUN scripts/m1_resume_recipe.sh ===
+{"command":"validate","status":"ok","diagnostics":[],"error":""}
+{"run_id":"m1-cont-seq","status":"completed","mode":"sequential","outputs":{"result":{"items":[{"branch":"left","payload":{"value":"m1","n":1,"branch":"left"},"activation_id":"left:left"},{"branch":"right","payload":{"value":"m1","n":1,"branch":"right"},"activation_id":"right:right"}],"count":2}},"activations":[{"activation_id":"left:left","node_id":"left","branch_key":"left","status":"completed","outputs":{"out":{"branch":"left","payload":{"value":"m1","n":1,"branch":"left"},"activation_id":"left:left"}}},{"activation_id":"merge:main","node_id":"merge","branch_key":"main","status":"completed","outputs":{"out":{"items":[{"branch":"left","payload":{"value":"m1","n":1,"branch":"left"},"activation_id":"left:left"},{"branch":"right","payload":{"value":"m1","n":1,"branch":"right"},"activation_id":"right:right"}],"count":2}}},{"activation_id":"reduce:main","node_id":"reduce","branch_key":"main","status":"completed","outputs":{"out":{"items":[{"branch":"left","payload":{"value":"m1","n":1,"branch":"left"},"activation_id":"left:left"},{"branch":"right","payload":{"value":"m1","n":1,"branch":"right"},"activation_id":"right:right"}],"count":2}}},{"activation_id":"right:right","node_id":"right","branch_key":"right","status":"completed","outputs":{"out":{"branch":"right","payload":{"value":"m1","n":1,"branch":"right"},"activation_id":"right:right"}}},{"activation_id":"split:main","node_id":"split","branch_key":"main","status":"completed","outputs":{"branch":{"value":"m1","n":1}}}],"activation_commits":5,"pipe_stats":{"enqueued":6,"dequeued":6,"rejected":0,"spilled":0,"waited":0,"peak_depth":2},"peak_concurrent_invocations":1,"events":[{"kind":"activation_committed","body":{"activation_id":"split:main","node_id":"split","branch_key":"main","transition_id":"act:split:main"}},{"kind":"activation_committed","body":{"activation_id":"left:left","node_id":"left","branch_key":"left","transition_id":"act:left:left"}},{"kind":"activation_committed","body":{"activation_id":"right:right","node_id":"right","branch_key":"right","transition_id":"act:right:right"}},{"kind":"activation_committed","body":{"activation_id":"merge:main","node_id":"merge","branch_key":"main","transition_id":"act:merge:main"}},{"kind":"activation_committed","body":{"activation_id":"reduce:main","node_id":"reduce","branch_key":"main","transition_id":"act:reduce:main"}},{"kind":"run_completed","body":{"outputs":{"result":{"items":[{"branch":"left","payload":{"value":"m1","n":1,"branch":"left"},"activation_id":"left:left"},{"branch":"right","payload":{"value":"m1","n":1,"branch":"right"},"activation_id":"right:right"}],"count":2}}}}],"resumed":false,"skipped_validated":[]}
+{"run_id":"m1-cont-conc","status":"completed","mode":"concurrent","outputs":{"result":{"items":[{"branch":"left","payload":{"value":"m1","n":1,"branch":"left"},"activation_id":"left:left"},{"branch":"right","payload":{"value":"m1","n":1,"branch":"right"},"activation_id":"right:right"}],"count":2}},"activations":[{"activation_id":"left:left","node_id":"left","branch_key":"left","status":"completed","outputs":{"out":{"branch":"left","payload":{"value":"m1","n":1,"branch":"left"},"activation_id":"left:left"}}},{"activation_id":"merge:main","node_id":"merge","branch_key":"main","status":"completed","outputs":{"out":{"items":[{"branch":"left","payload":{"value":"m1","n":1,"branch":"left"},"activation_id":"left:left"},{"branch":"right","payload":{"value":"m1","n":1,"branch":"right"},"activation_id":"right:right"}],"count":2}}},{"activation_id":"reduce:main","node_id":"reduce","branch_key":"main","status":"completed","outputs":{"out":{"items":[{"branch":"left","payload":{"value":"m1","n":1,"branch":"left"},"activation_id":"left:left"},{"branch":"right","payload":{"value":"m1","n":1,"branch":"right"},"activation_id":"right:right"}],"count":2}}},{"activation_id":"right:right","node_id":"right","branch_key":"right","status":"completed","outputs":{"out":{"branch":"right","payload":{"value":"m1","n":1,"branch":"right"},"activation_id":"right:right"}}},{"activation_id":"split:main","node_id":"split","branch_key":"main","status":"completed","outputs":{"branch":{"value":"m1","n":1}}}],"activation_commits":5,"pipe_stats":{"enqueued":6,"dequeued":6,"rejected":0,"spilled":0,"waited":0,"peak_depth":2},"peak_concurrent_invocations":2,"events":[{"kind":"activation_committed","body":{"activation_id":"split:main","node_id":"split","branch_key":"main","transition_id":"act:split:main"}},{"kind":"activation_committed","body":{"activation_id":"left:left","node_id":"left","branch_key":"left","transition_id":"act:left:left"}},{"kind":"activation_committed","body":{"activation_id":"right:right","node_id":"right","branch_key":"right","transition_id":"act:right:right"}},{"kind":"activation_committed","body":{"activation_id":"merge:main","node_id":"merge","branch_key":"main","transition_id":"act:merge:main"}},{"kind":"activation_committed","body":{"activation_id":"reduce:main","node_id":"reduce","branch_key":"main","transition_id":"act:reduce:main"}},{"kind":"run_completed","body":{"outputs":{"result":{"items":[{"branch":"left","payload":{"value":"m1","n":1,"branch":"left"},"activation_id":"left:left"},{"branch":"right","payload":{"value":"m1","n":1,"branch":"right"},"activation_id":"right:right"}],"count":2}}}}],"resumed":false,"skipped_validated":[]}
+interrupt_durable_ok ckpt=1
+{"run_id":"m1-resume-1","status":"completed","mode":"sequential","outputs":{"result":{"items":[{"branch":"left","payload":{"value":"m1","n":1,"branch":"left"},"activation_id":"left:left"},{"branch":"right","payload":{"value":"m1","n":1,"branch":"right"},"activation_id":"right:right"}],"count":2}},"activations":[{"activation_id":"left:left","node_id":"left","branch_key":"left","status":"completed","outputs":{"out":{"branch":"left","payload":{"value":"m1","n":1,"branch":"left"},"activation_id":"left:left"}}},{"activation_id":"merge:main","node_id":"merge","branch_key":"main","status":"completed","outputs":{"out":{"items":[{"branch":"left","payload":{"value":"m1","n":1,"branch":"left"},"activation_id":"left:left"},{"branch":"right","payload":{"value":"m1","n":1,"branch":"right"},"activation_id":"right:right"}],"count":2}}},{"activation_id":"reduce:main","node_id":"reduce","branch_key":"main","status":"completed","outputs":{"out":{"items":[{"branch":"left","payload":{"value":"m1","n":1,"branch":"left"},"activation_id":"left:left"},{"branch":"right","payload":{"value":"m1","n":1,"branch":"right"},"activation_id":"right:right"}],"count":2}}},{"activation_id":"right:right","node_id":"right","branch_key":"right","status":"completed","outputs":{"out":{"branch":"right","payload":{"value":"m1","n":1,"branch":"right"},"activation_id":"right:right"}}},{"activation_id":"split:main","node_id":"split","branch_key":"main","status":"completed","outputs":{"branch":{"value":"m1","n":1}}}],"activation_commits":5,"pipe_stats":{"enqueued":3,"dequeued":3,"rejected":0,"spilled":0,"waited":0,"peak_depth":1},"peak_concurrent_invocations":1,"events":[{"kind":"activation_committed","body":{"activation_id":"left:left","node_id":"left","branch_key":"left","transition_id":"act:left:left"}},{"kind":"activation_committed","body":{"activation_id":"right:right","node_id":"right","branch_key":"right","transition_id":"act:right:right"}},{"kind":"activation_committed","body":{"activation_id":"merge:main","node_id":"merge","branch_key":"main","transition_id":"act:merge:main"}},{"kind":"activation_committed","body":{"activation_id":"reduce:main","node_id":"reduce","branch_key":"main","transition_id":"act:reduce:main"}},{"kind":"run_completed","body":{"outputs":{"result":{"items":[{"branch":"left","payload":{"value":"m1","n":1,"branch":"left"},"activation_id":"left:left"},{"branch":"right","payload":{"value":"m1","n":1,"branch":"right"},"activation_id":"right:right"}],"count":2}}}}],"resumed":true,"skipped_validated":["run:start","split:main"]}
+checkpoint_1_ok validated=['split:main']
+interrupt_durable_ok ckpt=2
+{"run_id":"m1-resume-2","status":"completed","mode":"sequential","outputs":{"result":{"items":[{"branch":"left","payload":{"value":"m1","n":1,"branch":"left"},"activation_id":"left:left"},{"branch":"right","payload":{"value":"m1","n":1,"branch":"right"},"activation_id":"right:right"}],"count":2}},"activations":[{"activation_id":"left:left","node_id":"left","branch_key":"left","status":"completed","outputs":{"out":{"branch":"left","payload":{"value":"m1","n":1,"branch":"left"},"activation_id":"left:left"}}},{"activation_id":"merge:main","node_id":"merge","branch_key":"main","status":"completed","outputs":{"out":{"items":[{"branch":"left","payload":{"value":"m1","n":1,"branch":"left"},"activation_id":"left:left"},{"branch":"right","payload":{"value":"m1","n":1,"branch":"right"},"activation_id":"right:right"}],"count":2}}},{"activation_id":"reduce:main","node_id":"reduce","branch_key":"main","status":"completed","outputs":{"out":{"items":[{"branch":"left","payload":{"value":"m1","n":1,"branch":"left"},"activation_id":"left:left"},{"branch":"right","payload":{"value":"m1","n":1,"branch":"right"},"activation_id":"right:right"}],"count":2}}},{"activation_id":"right:right","node_id":"right","branch_key":"right","status":"completed","outputs":{"out":{"branch":"right","payload":{"value":"m1","n":1,"branch":"right"},"activation_id":"right:right"}}},{"activation_id":"split:main","node_id":"split","branch_key":"main","status":"completed","outputs":{"branch":{"value":"m1","n":1}}}],"activation_commits":5,"pipe_stats":{"enqueued":2,"dequeued":2,"rejected":0,"spilled":0,"waited":0,"peak_depth":1},"peak_concurrent_invocations":1,"events":[{"kind":"activation_committed","body":{"activation_id":"right:right","node_id":"right","branch_key":"right","transition_id":"act:right:right"}},{"kind":"activation_committed","body":{"activation_id":"merge:main","node_id":"merge","branch_key":"main","transition_id":"act:merge:main"}},{"kind":"activation_committed","body":{"activation_id":"reduce:main","node_id":"reduce","branch_key":"main","transition_id":"act:reduce:main"}},{"kind":"run_completed","body":{"outputs":{"result":{"items":[{"branch":"left","payload":{"value":"m1","n":1,"branch":"left"},"activation_id":"left:left"},{"branch":"right","payload":{"value":"m1","n":1,"branch":"right"},"activation_id":"right:right"}],"count":2}}}}],"resumed":true,"skipped_validated":["left:left","run:start","split:main"]}
+checkpoint_2_ok validated=['split:main', 'left:left']
+interrupt_durable_ok ckpt=3
+{"run_id":"m1-resume-3","status":"completed","mode":"sequential","outputs":{"result":{"items":[{"branch":"left","payload":{"value":"m1","n":1,"branch":"left"},"activation_id":"left:left"},{"branch":"right","payload":{"value":"m1","n":1,"branch":"right"},"activation_id":"right:right"}],"count":2}},"activations":[{"activation_id":"left:left","node_id":"left","branch_key":"left","status":"completed","outputs":{"out":{"branch":"left","payload":{"value":"m1","n":1,"branch":"left"},"activation_id":"left:left"}}},{"activation_id":"merge:main","node_id":"merge","branch_key":"main","status":"completed","outputs":{"out":{"items":[{"branch":"left","payload":{"value":"m1","n":1,"branch":"left"},"activation_id":"left:left"},{"branch":"right","payload":{"value":"m1","n":1,"branch":"right"},"activation_id":"right:right"}],"count":2}}},{"activation_id":"reduce:main","node_id":"reduce","branch_key":"main","status":"completed","outputs":{"out":{"items":[{"branch":"left","payload":{"value":"m1","n":1,"branch":"left"},"activation_id":"left:left"},{"branch":"right","payload":{"value":"m1","n":1,"branch":"right"},"activation_id":"right:right"}],"count":2}}},{"activation_id":"right:right","node_id":"right","branch_key":"right","status":"completed","outputs":{"out":{"branch":"right","payload":{"value":"m1","n":1,"branch":"right"},"activation_id":"right:right"}}},{"activation_id":"split:main","node_id":"split","branch_key":"main","status":"completed","outputs":{"branch":{"value":"m1","n":1}}}],"activation_commits":5,"pipe_stats":{"enqueued":1,"dequeued":1,"rejected":0,"spilled":0,"waited":0,"peak_depth":1},"peak_concurrent_invocations":0,"events":[{"kind":"activation_committed","body":{"activation_id":"merge:main","node_id":"merge","branch_key":"main","transition_id":"act:merge:main"}},{"kind":"activation_committed","body":{"activation_id":"reduce:main","node_id":"reduce","branch_key":"main","transition_id":"act:reduce:main"}},{"kind":"run_completed","body":{"outputs":{"result":{"items":[{"branch":"left","payload":{"value":"m1","n":1,"branch":"left"},"activation_id":"left:left"},{"branch":"right","payload":{"value":"m1","n":1,"branch":"right"},"activation_id":"right:right"}],"count":2}}}}],"resumed":true,"skipped_validated":["left:left","right:right","run:start","split:main"]}
+checkpoint_3_ok validated=['split:main', 'left:left', 'right:right']
+interrupt_durable_ok ckpt=4
+{"run_id":"m1-resume-4","status":"completed","mode":"sequential","outputs":{"result":{"items":[{"branch":"left","payload":{"value":"m1","n":1,"branch":"left"},"activation_id":"left:left"},{"branch":"right","payload":{"value":"m1","n":1,"branch":"right"},"activation_id":"right:right"}],"count":2}},"activations":[{"activation_id":"left:left","node_id":"left","branch_key":"left","status":"completed","outputs":{"out":{"branch":"left","payload":{"value":"m1","n":1,"branch":"left"},"activation_id":"left:left"}}},{"activation_id":"merge:main","node_id":"merge","branch_key":"main","status":"completed","outputs":{"out":{"items":[{"branch":"left","payload":{"value":"m1","n":1,"branch":"left"},"activation_id":"left:left"},{"branch":"right","payload":{"value":"m1","n":1,"branch":"right"},"activation_id":"right:right"}],"count":2}}},{"activation_id":"reduce:main","node_id":"reduce","branch_key":"main","status":"completed","outputs":{"out":{"items":[{"branch":"left","payload":{"value":"m1","n":1,"branch":"left"},"activation_id":"left:left"},{"branch":"right","payload":{"value":"m1","n":1,"branch":"right"},"activation_id":"right:right"}],"count":2}}},{"activation_id":"right:right","node_id":"right","branch_key":"right","status":"completed","outputs":{"out":{"branch":"right","payload":{"value":"m1","n":1,"branch":"right"},"activation_id":"right:right"}}},{"activation_id":"split:main","node_id":"split","branch_key":"main","status":"completed","outputs":{"branch":{"value":"m1","n":1}}}],"activation_commits":5,"pipe_stats":{"enqueued":0,"dequeued":0,"rejected":0,"spilled":0,"waited":0,"peak_depth":0},"peak_concurrent_invocations":0,"events":[{"kind":"activation_committed","body":{"activation_id":"reduce:main","node_id":"reduce","branch_key":"main","transition_id":"act:reduce:main"}},{"kind":"run_completed","body":{"outputs":{"result":{"items":[{"branch":"left","payload":{"value":"m1","n":1,"branch":"left"},"activation_id":"left:left"},{"branch":"right","payload":{"value":"m1","n":1,"branch":"right"},"activation_id":"right:right"}],"count":2}}}}],"resumed":true,"skipped_validated":["left:left","merge:main","right:right","run:start","split:main"]}
+checkpoint_4_ok validated=['split:main', 'left:left', 'right:right', 'merge:main']
+interrupt_durable_ok ckpt=5
+{"run_id":"m1-resume-5","status":"completed","mode":"sequential","outputs":{"result":{"items":[{"branch":"left","payload":{"value":"m1","n":1,"branch":"left"},"activation_id":"left:left"},{"branch":"right","payload":{"value":"m1","n":1,"branch":"right"},"activation_id":"right:right"}],"count":2}},"activations":[{"activation_id":"left:left","node_id":"left","branch_key":"left","status":"completed","outputs":{"out":{"branch":"left","payload":{"value":"m1","n":1,"branch":"left"},"activation_id":"left:left"}}},{"activation_id":"merge:main","node_id":"merge","branch_key":"main","status":"completed","outputs":{"out":{"items":[{"branch":"left","payload":{"value":"m1","n":1,"branch":"left"},"activation_id":"left:left"},{"branch":"right","payload":{"value":"m1","n":1,"branch":"right"},"activation_id":"right:right"}],"count":2}}},{"activation_id":"reduce:main","node_id":"reduce","branch_key":"main","status":"completed","outputs":{"out":{"items":[{"branch":"left","payload":{"value":"m1","n":1,"branch":"left"},"activation_id":"left:left"},{"branch":"right","payload":{"value":"m1","n":1,"branch":"right"},"activation_id":"right:right"}],"count":2}}},{"activation_id":"right:right","node_id":"right","branch_key":"right","status":"completed","outputs":{"out":{"branch":"right","payload":{"value":"m1","n":1,"branch":"right"},"activation_id":"right:right"}}},{"activation_id":"split:main","node_id":"split","branch_key":"main","status":"completed","outputs":{"branch":{"value":"m1","n":1}}}],"activation_commits":5,"pipe_stats":{"enqueued":0,"dequeued":0,"rejected":0,"spilled":0,"waited":0,"peak_depth":0},"peak_concurrent_invocations":0,"events":[{"kind":"run_completed","body":{"outputs":{"result":{"items":[{"branch":"left","payload":{"value":"m1","n":1,"branch":"left"},"activation_id":"left:left"},{"branch":"right","payload":{"value":"m1","n":1,"branch":"right"},"activation_id":"right:right"}],"count":2}}}}],"resumed":true,"skipped_validated":["left:left","merge:main","reduce:main","right:right","run:start","split:main"]}
+checkpoint_5_ok validated=['split:main', 'left:left', 'right:right', 'merge:main', 'reduce:main']
+M1_RESUME_RECIPE_OK
+{"checkpoints": [1, 2, 3, 4, 5], "concurrent": ["left", "right"], "oracle_branches": ["left", "right"], "peak_concurrent": 2, "sequential": ["left", "right"]}
+m1_resume_recipe: ok sdk=7c8ce9233034fec7aa9743d30cd2a341a764c23a
+=== RUN scripts/m1_pipe_backpressure_cli.sh ===
+wait_seq_ok
+wait_conc_ok
+spill_ok
+M1_PIPE_BACKPRESSURE_CLI_OK
+m1_pipe_backpressure_cli: ok sdk=7c8ce9233034fec7aa9743d30cd2a341a764c23a
+=== RUN scripts/m1_resume3_regression.sh ===
+ok sequential ckpt=1
+ok sequential ckpt=2
+ok sequential ckpt=3
+ok sequential ckpt=4
+ok sequential ckpt=5
+ok concurrent ckpt=1
+ok concurrent ckpt=2
+ok concurrent ckpt=3
+ok concurrent ckpt=4
+ok concurrent ckpt=5
+test_resume_saturation_start_legacy: ok
+false_two_diag_ok
+false_join_diag_ok
+M1_RESUME3_REGRESSION_OK
+m1_resume3_regression: ok sdk=7c8ce9233034fec7aa9743d30cd2a341a764c23a
+WAVE_B_M1_OK count=29 sdk=7c8ce9233034fec7aa9743d30cd2a341a764c23a pin_verified=yes shard=all

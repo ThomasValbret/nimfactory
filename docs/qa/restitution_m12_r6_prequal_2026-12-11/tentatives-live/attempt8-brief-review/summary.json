@@ -1,0 +1,110 @@
+{
+  "schema": "nimfactory.m12-campaign/0.1",
+  "code_sha": "ce123ffbee9fa5a63bca189134e52b077b822297",
+  "matrix_sha256": "e2ccfb8cfa8dfc16e62edb11e3e08b603d442e84b1f6ac7b8739c382469886b7",
+  "protocol_sha256": "e086a2e9f0376467a210822c105728076c9d8f046eb41f336e3c6db0ccf281a1",
+  "budget_eur": "5",
+  "eur_per_usd_all_in": "1.32",
+  "caps_microusd": {
+    "total": 3787878,
+    "prequal": 757575,
+    "main": 2651514,
+    "unallocated": 378789
+  },
+  "cases": [
+    {
+      "id": "P03",
+      "phase": "prequal",
+      "provider": "openai",
+      "mode": "json_patch",
+      "exit": 3,
+      "engine_done": false,
+      "oracle_ok": false,
+      "oracle_status": "NOT_RUN",
+      "trace_ok": true,
+      "route_status": "NOT_RUN",
+      "route_ok": false,
+      "negative_status": "NOT_RUN",
+      "negative_ok": false,
+      "negative_details": {},
+      "gateway_status": "PASS",
+      "gateway_ok": true,
+      "false_done": false,
+      "plan_version": null,
+      "trace_counts": {
+        "broker_records": 4,
+        "physical_exchanges_observed": 4,
+        "planned_records": 4,
+        "project_records": 2,
+        "sqlite_events": 5,
+        "current_plan_version": 0,
+        "recorded_verdicts": 0,
+        "committed_state_snapshots": 0,
+        "check_observations": 0,
+        "ledger_reservations": 4,
+        "ledger_settlements": 4
+      },
+      "qualified": false
+    }
+  ],
+  "gate": "blocked",
+  "provider_scope": "openai",
+  "selected_providers": [
+    "openai"
+  ],
+  "excluded_scenarios": [
+    "P01",
+    "P02",
+    "T01",
+    "T08"
+  ],
+  "qualified_prequal_providers": [],
+  "full_matrix_qualified": false,
+  "local_direct_timeout_ms": null,
+  "offline_ok": true,
+  "binary_sha256": "c6a90dbffd1d873c900ab638cc8c3b6f69056a50286dbb719b9c564172d44cd5",
+  "crash_probe": {
+    "ok": true,
+    "mock_posts": [
+      {
+        "path": "/v1/chat/completions",
+        "request_sha256": "b2b493956c40e69c1723bff034c2b492a34fb0b4aba48614701800a9f2a86064"
+      }
+    ],
+    "exit": -9,
+    "broker_intents": 1,
+    "broker_completions": 0,
+    "unresolved_reservations": 1,
+    "audit_refused": true,
+    "paid_posts": 0
+  },
+  "reserved_microusd": {
+    "prequal": 160768,
+    "main": 0
+  },
+  "budget_observed": {
+    "prequal": {
+      "requests_reserved": 4,
+      "requests_observed": 4,
+      "unresolved": 0,
+      "input_tokens": 6415,
+      "output_tokens": 2902,
+      "estimated_sdk_no_cache_microusd": "2703.45",
+      "conservative_observed_plus_unknown_microusd": "4505.75",
+      "reserved_microusd": 160768,
+      "reserved_eur_at_confirmed_ceiling": "0.21221376"
+    },
+    "main": {
+      "requests_reserved": 0,
+      "requests_observed": 0,
+      "unresolved": 0,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "estimated_sdk_no_cache_microusd": "0.00",
+      "conservative_observed_plus_unknown_microusd": "0.00",
+      "reserved_microusd": 0,
+      "reserved_eur_at_confirmed_ceiling": "0.00"
+    }
+  },
+  "blocker": "openai prequalification P03"
+}

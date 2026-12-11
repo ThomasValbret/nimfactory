@@ -1,0 +1,83 @@
+{
+  "schema": "nimfactory.m12-campaign/0.1",
+  "code_sha": "c12d2d3ee3afe1dbb42f9d0e7114e8a569ac6c40",
+  "matrix_sha256": "e2ccfb8cfa8dfc16e62edb11e3e08b603d442e84b1f6ac7b8739c382469886b7",
+  "protocol_sha256": "e086a2e9f0376467a210822c105728076c9d8f046eb41f336e3c6db0ccf281a1",
+  "budget_eur": "5",
+  "eur_per_usd_all_in": "1.32",
+  "caps_microusd": {
+    "total": 3787878,
+    "prequal": 757575,
+    "main": 2651514,
+    "unallocated": 378789
+  },
+  "cases": [
+    {
+      "id": "P01",
+      "phase": "prequal",
+      "provider": "ollama",
+      "mode": "json_patch",
+      "exit": 3,
+      "engine_done": false,
+      "oracle_ok": false,
+      "oracle_status": "NOT_RUN",
+      "trace_ok": true,
+      "route_status": "NOT_RUN",
+      "route_ok": false,
+      "negative_status": "NOT_RUN",
+      "negative_ok": false,
+      "negative_details": {},
+      "gateway_status": "NOT_APPLICABLE",
+      "gateway_ok": false,
+      "false_done": false,
+      "plan_version": null,
+      "trace_counts": {
+        "broker_records": 2,
+        "physical_exchanges_observed": 2,
+        "planned_records": 2,
+        "project_records": 2,
+        "sqlite_events": 5,
+        "current_plan_version": 0,
+        "recorded_verdicts": 0,
+        "committed_state_snapshots": 0,
+        "check_observations": 0,
+        "ledger_reservations": 2,
+        "ledger_settlements": 2
+      },
+      "qualified": false
+    }
+  ],
+  "gate": "blocked",
+  "provider_scope": "both",
+  "selected_providers": [
+    "ollama",
+    "openai"
+  ],
+  "excluded_scenarios": [],
+  "qualified_prequal_providers": [],
+  "full_matrix_qualified": false,
+  "local_direct_timeout_ms": 240000,
+  "offline_ok": true,
+  "ollama_model": {
+    "name": "qwen3:8b",
+    "digest": "500a1f067a9f782620b40bee6f7b0c89e17ae61f686b92c24933e4ca4b2b8b41",
+    "url": "http://127.0.0.1:11435"
+  },
+  "binary_sha256": "e4258150c23928859b236df0c8a77b4ce4d39d5df05db007abf5187ac1e6dfb7",
+  "crash_probe": {
+    "ok": true,
+    "mock_posts": [
+      {
+        "path": "/v1/chat/completions",
+        "request_sha256": "74a142a78e1fcc05f7c432688da5fdb6859a6f68ee14bcdb1d47d29475c86dc2"
+      }
+    ],
+    "exit": -9,
+    "broker_intents": 1,
+    "broker_completions": 0,
+    "unresolved_reservations": 1,
+    "audit_refused": true,
+    "paid_posts": 0
+  },
+  "blocker": "ollama prequalification P01"
+}

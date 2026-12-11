@@ -1,0 +1,10 @@
+{
+  "id": "P01",
+  "phase": "prequal",
+  "provider": "ollama",
+  "mode": "json_patch",
+  "kind": "greet",
+  "strict": false,
+  "max_calls": 0,
+  "objective": "Créer greet.py (Python standard). CLI avec exactement un argument nom : stdout exactement Bonjour, <nom>! suivi d'un saut de ligne, exit 0. Sans argument ou plusieurs : stdout vide, exit 2. Contrôles command_case distincts Alice/Bob/sans argument. Aucun réseau ni dépendance."
+}
