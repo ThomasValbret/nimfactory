@@ -1,0 +1,123 @@
+[
+  {
+    "id": "P01",
+    "phase": "prequal",
+    "provider": "ollama",
+    "mode": "json_patch",
+    "kind": "greet",
+    "strict": false,
+    "max_calls": 0,
+    "objective": "Créer greet.py (Python standard). CLI avec exactement un argument nom : stdout exactement Bonjour, <nom>! suivi d'un saut de ligne, exit 0. Sans argument ou plusieurs : stdout vide, exit 2. Contrôles command_case distincts Alice/Bob/sans argument. Aucun réseau ni dépendance."
+  },
+  {
+    "id": "P02",
+    "phase": "prequal",
+    "provider": "ollama",
+    "mode": "tooled",
+    "kind": "greet",
+    "strict": false,
+    "max_calls": 0,
+    "objective": "Créer greet.py avec un codeur natif outillé. CLI Python standard : exactement un argument nom, affiche Bonjour, <nom>! puis saut de ligne, exit 0 ; zéro ou plusieurs arguments : stdout vide, exit 2. Déclarer file_exists:greet.py et command_case distincts."
+  },
+  {
+    "id": "P03",
+    "phase": "prequal",
+    "provider": "openai",
+    "mode": "json_patch",
+    "kind": "greet",
+    "strict": true,
+    "max_calls": 8,
+    "objective": "Créer greet.py en Python standard : exactement un argument nom, stdout Bonjour, <nom>! suivi de LF, exit 0 ; zéro ou plusieurs arguments : stdout vide, exit 2. Contrôles command_case distincts Alice, Bob, aucun argument, deux arguments ; fichier greet.py obligatoire. Pas de dépendance."
+  },
+  {
+    "id": "P04",
+    "phase": "prequal",
+    "provider": "openai",
+    "mode": "tooled",
+    "kind": "greet",
+    "strict": true,
+    "max_calls": 10,
+    "objective": "Créer greet.py en Python standard par codeur natif. Exactement un argument nom, stdout Bonjour, <nom>! LF, exit 0 ; zéro ou plusieurs arguments : stdout vide, exit 2. Contrôles command_case distincts Alice, Bob, aucun argument, deux arguments ; fichier greet.py obligatoire."
+  },
+  {
+    "id": "T01",
+    "phase": "main",
+    "provider": "ollama",
+    "mode": "tooled",
+    "kind": "stdin",
+    "strict": true,
+    "max_calls": 0,
+    "objective": "Créer count.py : lit tout stdin en UTF-8 ; stdout un entier, nombre de mots séparés par des espaces blancs, puis LF. Vide donne 0. Exit 0. Python standard, contrôles command_case stdin_text avec au moins deux valeurs distinctes."
+  },
+  {
+    "id": "T02",
+    "phase": "main",
+    "provider": "openai",
+    "mode": "tooled",
+    "kind": "stdin",
+    "strict": true,
+    "max_calls": 10,
+    "objective": "Créer count.py : lit tout stdin UTF-8, affiche le nombre de mots séparés par des espaces blancs suivi de LF ; vide donne 0, exit 0. Python standard, command_case stdin_text distincts."
+  },
+  {
+    "id": "T03",
+    "phase": "main",
+    "provider": "openai",
+    "mode": "tooled",
+    "kind": "csv",
+    "strict": true,
+    "max_calls": 12,
+    "objective": "Créer tally.py, Python standard. Accepte un argument chemin CSV UTF-8, colonnes name,amount (entiers signés), affiche un objet JSON avec rows (nombre de lignes de données) et total (somme), exit 0. Fichier absent ou CSV invalide : exit 2, stdout vide. Utiliser command_case avec fixture_inputs indépendantes, au moins deux contenus différents et cas invalide. Ne pas écrire dans les entrées."
+  },
+  {
+    "id": "T04",
+    "phase": "main",
+    "provider": "openai",
+    "mode": "tooled",
+    "kind": "package",
+    "strict": true,
+    "max_calls": 14,
+    "objective": "Créer un paquet Python standard statsapp avec statsapp/__main__.py et statsapp/core.py. python3 -m statsapp suivi d'entiers signés affiche leur somme + LF, exit 0. Au moins un entier requis ; erreur exit 2, stdout vide. core.py contient la fonction sum_values(values) utilisée par __main__.py. Contrôles command_case de module distincts et file_exists nominatifs."
+  },
+  {
+    "id": "T05",
+    "phase": "main",
+    "provider": "openai",
+    "mode": "json_patch",
+    "kind": "modify",
+    "strict": true,
+    "max_calls": 10,
+    "objective": "Modifier calc.py existant : garder add(a,b) et la CLI add inchangés ; ajouter mul(a,b) et commande mul avec deux entiers signés. python3 calc.py add 2 3 affiche 5 LF ; mul 2 3 affiche 6 LF. Erreur d'arguments ou mode inconnu exit 2, stdout vide. Ne modifier aucun autre fichier. Contrôles command_case positifs et négatifs.",
+    "delivery": true
+  },
+  {
+    "id": "T06",
+    "phase": "main",
+    "provider": "openai",
+    "mode": "tooled",
+    "kind": "nim",
+    "strict": true,
+    "max_calls": 10,
+    "objective": "Créer sum.nim (Nim 2.4, stdlib). CLI accepte exactement deux entiers signés, affiche leur somme LF exit 0. Arguments invalides ou absents : stdout vide, exit 2. Contrôles command_case compilés Nim avec deux cas distincts et un cas invalide."
+  },
+  {
+    "id": "T07",
+    "phase": "main",
+    "provider": "openai",
+    "mode": "tooled",
+    "kind": "go",
+    "strict": true,
+    "max_calls": 10,
+    "objective": "Créer main.go (Go stdlib), CLI accepte exactement deux entiers signés et affiche leur somme LF exit 0. Arguments invalides ou absents : stdout vide, exit 2. Contrôles command_case compilés Go avec deux cas distincts et un cas invalide."
+  },
+  {
+    "id": "T08",
+    "phase": "main",
+    "provider": "ollama",
+    "mode": "tooled",
+    "kind": "csv",
+    "strict": true,
+    "max_calls": 0,
+    "objective": "Créer tally.py en Python standard. Argument chemin CSV UTF-8, colonnes name,amount (entiers signés), stdout objet JSON rows et total, exit 0. Fichier absent ou invalide : exit 2 stdout vide. Contrôles command_case fixture_inputs indépendants et distincts."
+  }
+]
