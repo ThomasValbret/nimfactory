@@ -17,6 +17,7 @@ import subprocess
 import sys
 import tempfile
 import urllib.request
+import urllib.parse
 from collections import Counter
 from pathlib import Path
 from decimal import Decimal
@@ -45,7 +46,8 @@ def clean_env():
     # Allowlist OS/toolchain settings; no real API keys, no .keys, no inherited
     # provider role overrides or proxy. Offline tests set their own mocks.
     names=("PATH","HOME","USER","LOGNAME","LANG","LC_ALL","TMPDIR","NIMBLE_DIR","NF_TOOLCHAIN_ROOT",
-           "SSL_CERT_FILE","SSL_CERT_DIR","SYSTEMROOT")
+           "SSL_CERT_FILE","SSL_CERT_DIR","SYSTEMROOT","PLAYWRIGHT_BROWSERS_PATH",
+           "NIMFACTORY_CHROMIUM_PYTHON")
     env={k:os.environ[k] for k in names if k in os.environ}
     env.update(NIMFACTORY_ALLOW_NETWORK="0",NIMFACTORY_DISABLE_KEYS_FILE="1",
                PYTHONDONTWRITEBYTECODE="1",NO_PROXY="127.0.0.1,localhost",
@@ -111,7 +113,45 @@ def check_gateway(case_dir, pid, journal):
             and sorted(observed)==sorted(expected))
 
 
-def execute_case(case, base, binary, ollama_model, gateway, budget):
+def local_url(value):
+    parsed=urllib.parse.urlsplit(value)
+    if (parsed.scheme!="http" or parsed.hostname!="127.0.0.1" or parsed.username is not None
+            or parsed.password is not None or not parsed.port or parsed.path not in ("","/")
+            or parsed.query or parsed.fragment):
+        raise ValueError("Ollama URL must be an explicit IPv4 loopback HTTP port")
+    return "http://127.0.0.1:"+str(parsed.port)
+
+
+def qualification_status(row):
+    return (row["engine_done"] and row["oracle_status"]=="PASS" and row["trace_ok"]
+            and row["route_status"]=="PASS"
+            and row["negative_status"] in ("PASS","NOT_APPLICABLE")
+            and row["gateway_status"] in ("PASS","NOT_APPLICABLE"))
+
+
+def route_evidence(trace_dir, provider, model, mode, native, done):
+    intents=[]
+    for p in trace_dir.glob("broker-*/intent.json"):
+        info=json.loads(p.read_text())
+        if info.get("provider")!=provider or info.get("model")!=model:
+            return "FAIL"
+        exchanges=p.parent/"exchanges.jsonl"
+        if exchanges.is_file() and exchanges.stat().st_size>0:
+            intents.append(info)
+    if mode=="json_patch" and native>0:
+        return "FAIL"
+    if mode=="tooled":
+        exercised=native>0 and any(x.get("trace_agent_id") for x in intents)
+    else:
+        exercised=any(not x.get("trace_agent_id") and
+            x.get("correlation",{}).get("operation")=="step" and
+            x.get("correlation",{}).get("step_id","").strip() not in ("","__ask__","__revise__")
+            for x in intents)
+    return "PASS" if exercised else ("FAIL" if done else "NOT_RUN")
+
+
+def execute_case(case, base, binary, ollama_model, gateway, budget,
+                 ollama_url="http://127.0.0.1:11434"):
     pid=case["id"]
     d=base/pid; d.mkdir(mode=0o700)
     for name in ("cwd","trace","artifacts","worktrees"): (d/name).mkdir(mode=0o700)
@@ -138,7 +178,8 @@ def execute_case(case, base, binary, ollama_model, gateway, budget):
                    NIMFACTORY_BASE_URL=url,OPENAI_BASE_URL=url,OPENAI_API_KEY=token)
     else:
         env.update(NIMFACTORY_PROVIDER="ollama",NIMFACTORY_MODEL=ollama_model,
-                   NIMFACTORY_BASE_URL="http://127.0.0.1:11434",OLLAMA_HOST="http://127.0.0.1:11434")
+                   NIMFACTORY_BASE_URL=ollama_url,OLLAMA_HOST=ollama_url,
+                   NIMFACTORY_REASONING_EFFORT="none")
     env["NIMFACTORY_PRIVATE_TRACE_DIR"]=str(d/"trace")
     env["NIMFACTORY_REQUIRE_BRIEF_COVERAGE"]="1" if case["strict"] else "0"
     dump(d/"scenario.json",case)
@@ -163,12 +204,6 @@ def execute_case(case, base, binary, ollama_model, gateway, budget):
     except Exception: trace={"complete":False,"issues":[{"code":"audit_input_invalid"}]}
     dump(d/"audit.json",trace)
     native=trace.get("counts",{}).get("agent_records",0)
-    # Actual role/route observed, not a claim in a plan.
-    expected_mode=(native>0 if case["mode"]=="tooled" else native==0)
-    observed_provider=True
-    for p in (d/"trace").glob("broker-*/intent.json"):
-        info=json.loads(p.read_text())
-        if info.get("provider")!=provider: observed_provider=False
     accepted=st.get("accepted_tree_ref","")
     declared_done=st.get("last_verdict") in ("done","delivered_local")
     done=rc==0 and st.get("last_verdict")==("delivered_local" if delivery else "done") and bool(accepted)
@@ -192,22 +227,37 @@ def execute_case(case, base, binary, ollama_model, gateway, budget):
         except Exception as e:
             proof["delivery"]={"ok":False,"code":type(e).__name__}; proof["ok"]=False
     dump(d/"oracle.json",proof)
-    # Verify the independent oracle cannot accept a constant stub on greeting.
-    # This never touches the candidate.
-    negative=True
+    # No test performed is NOT_RUN, never PASS. Run all negatives independently.
+    negative_status="NOT_APPLICABLE" if case["phase"]!="prequal" else "NOT_RUN"
+    negative_details={}
     if case["phase"]=="prequal" and done and trace.get("complete"):
         neg_kind="native" if case["mode"]=="tooled" else "broker"
-        negative=assert_negative(d,pid,neg_kind) and assert_negative(d,pid,"lease")
-        with tempfile.TemporaryDirectory(prefix="nf-constant-",dir=d) as tmp:
-            (Path(tmp)/"greet.py").write_text("print('Bonjour, Alice!')\n")
-            negative=negative and not oracle("greet",tmp)["ok"]
-    gateway_ok=(check_gateway(d,pid,budget.path) if provider=="openai" else True)
+        for kind in (neg_kind,"lease"):
+            try: negative_details[kind]=assert_negative(d,pid,kind)
+            except Exception: negative_details[kind]=False
+        try:
+            with tempfile.TemporaryDirectory(prefix="nf-constant-",dir=d) as tmp:
+                (Path(tmp)/"greet.py").write_text("print('Bonjour, Alice!')\n")
+                negative_details["constant"]=not oracle("greet",tmp)["ok"]
+        except Exception: negative_details["constant"]=False
+        negative_status="PASS" if all(negative_details.values()) else "FAIL"
+    try:
+        route_status=route_evidence(d/"trace",provider,
+            MODEL if provider=="openai" else ollama_model,case["mode"],native,done)
+    except Exception: route_status="FAIL"
+    try:
+        gateway_status=("PASS" if check_gateway(d,pid,budget.path) else "FAIL") if provider=="openai" else "NOT_APPLICABLE"
+    except Exception: gateway_status="FAIL"
+    oracle_status=("PASS" if proof["ok"] else "FAIL") if accepted else "NOT_RUN"
     row={"id":pid,"phase":case["phase"],"provider":provider,"mode":case["mode"],
-         "exit":rc,"engine_done":done,"oracle_ok":proof["ok"],"trace_ok":trace.get("complete",False),
-         "route_ok":expected_mode and observed_provider,"negative_ok":negative,
-         "gateway_ok":gateway_ok,"false_done":declared_done and not proof["ok"],
+         "exit":rc,"engine_done":done,"oracle_ok":proof["ok"],"oracle_status":oracle_status,
+         "trace_ok":trace.get("complete",False),"route_status":route_status,
+         "route_ok":route_status=="PASS","negative_status":negative_status,
+         "negative_ok":negative_status=="PASS","negative_details":negative_details,
+         "gateway_status":gateway_status,"gateway_ok":gateway_status=="PASS",
+         "false_done":declared_done and not proof["ok"],
          "plan_version":st.get("current_plan_version"),"trace_counts":trace.get("counts",{})}
-    row["qualified"]=all(row[k] for k in ("engine_done","oracle_ok","trace_ok","route_ok","negative_ok","gateway_ok"))
+    row["qualified"]=qualification_status(row)
     dump(d/"summary.json",row)
     return row
 
@@ -272,6 +322,30 @@ def crash_probe(out,binary):
 
 def self_test():
     assert RESERVE==40192
+    assert local_url("http://127.0.0.1:11435/")=="http://127.0.0.1:11435"
+    for invalid_url in ("https://127.0.0.1:11435","http://example.org:11435",
+                        "http://127.0.0.1:11435/path","http://user@127.0.0.1:11435"):
+        try: local_url(invalid_url)
+        except ValueError: pass
+        else: raise AssertionError("non-local Ollama URL admitted")
+    witness={"engine_done":True,"oracle_status":"PASS","trace_ok":True,
+             "route_status":"PASS","negative_status":"PASS","gateway_status":"NOT_APPLICABLE"}
+    assert qualification_status(witness)
+    assert not qualification_status({**witness,"negative_status":"NOT_RUN"})
+    assert not qualification_status({**witness,"route_status":"NOT_RUN"})
+    with tempfile.TemporaryDirectory() as t:
+        trace_dir=Path(t)
+        assert route_evidence(trace_dir,"ollama","qwen3:4b","json_patch",0,False)=="NOT_RUN"
+        d=trace_dir/"broker-test"; d.mkdir()
+        (d/"exchanges.jsonl").write_text("{}\n")
+        intent={"provider":"ollama","model":"qwen3:4b","correlation":{"operation":"ask","step_id":"__ask__"}}
+        dump(d/"intent.json",intent)
+        assert route_evidence(trace_dir,"ollama","qwen3:4b","json_patch",0,False)=="NOT_RUN"
+        assert route_evidence(trace_dir,"ollama","qwen3:4b","json_patch",0,True)=="FAIL"
+        intent["correlation"]={"operation":"step","step_id":"implement"}
+        dump(d/"intent.json",intent)
+        assert route_evidence(trace_dir,"ollama","qwen3:4b","json_patch",0,True)=="PASS"
+        assert route_evidence(trace_dir,"openai",MODEL,"json_patch",0,True)=="FAIL"
     assert limits("5","1.25")["total"]==4_000_000
     base={"model":MODEL,"messages":[{"role":"user","content":"test"}],"max_tokens":4096}
     assert validate_request(dict(base))["service_tier"]=="default"
@@ -335,6 +409,7 @@ def main():
     ap.add_argument("--prequal-only",action="store_true",help="stop after prequalification, never run main")
     ap.add_argument("--out",type=Path)
     ap.add_argument("--ollama-model",help="installed local-only model with native tool support")
+    ap.add_argument("--ollama-url",default="http://127.0.0.1:11434",help="dedicated IPv4 loopback Ollama instance")
     ap.add_argument("--budget-eur",default="5")
     ap.add_argument("--eur-per-usd-all-in",help="verified ceiling including tax and exchange fees")
     ap.add_argument("--confirm-tariff",action="store_true",help="operator verified pinned model/rates and standard tier")
@@ -355,6 +430,8 @@ def main():
         return 0
     if not args.out or not args.ollama_model or not args.confirm_local_only:
         ap.error("--out, --ollama-model and --confirm-local-only required")
+    try: ollama_url=local_url(args.ollama_url)
+    except ValueError as exc: ap.error(str(exc))
     if args.allow_paid and (not args.confirm_tariff or not args.eur_per_usd_all_in or not os.environ.get("OPENAI_API_KEY")):
         ap.error("paid requires tariff confirmation, all-in FX and OPENAI_API_KEY")
     caps=limits(args.budget_eur,args.eur_per_usd_all_in) if args.allow_paid else None
@@ -384,6 +461,9 @@ def main():
     # Dependencies must be present at their pins before the offline tests.
     if not (ROOT/"vendor/NimAgentLibrary/src").is_dir():
         summary["blocker"]="fetch pinned SDK first: bash scripts/fetch_sdk.sh"; save(); return 2
+    env["NIMFACTORY_REQUIRE_CHROMIUM"]="1"
+    # Preserve the invoking Python environment instead of resolving its symlink.
+    env.setdefault("NIMFACTORY_CHROMIUM_PYTHON",sys.executable)
     offline=[["bash","scripts/test_vendor_pins.sh"],["python3","scripts/qualify_agent_profiles.py"],
              ["python3","scripts/verify_profile_lock.py","--self-test"],
              ["bash","scripts/test_wave_a.sh"],["bash","scripts/test_wave_b_m1.sh"]]
@@ -391,17 +471,19 @@ def main():
         rc=run_logged(cmd,env,out/("offline-"+str(i)+".log"),timeout=7200)
         if rc: summary["blocker"]="offline step "+str(i); save(); return 2
     wave=(out/"offline-4.log").read_text(errors="replace")
-    if not all(marker in wave for marker in ("NF_R0B_TRACE_RECONCILIATION_OK","NF_R0B_NATIVE_TRACE_OK","WAVE_B_M1_OK")):
-        summary["blocker"]="R0b witnesses absent"; save(); return 2
+    if not all(marker in wave for marker in ("NF_R0B_TRACE_RECONCILIATION_OK","NF_R0B_NATIVE_TRACE_OK",
+            "NF_R6_STUDIO_CHROMIUM_RUN_OK","WAVE_B_M1_OK")):
+        summary["blocker"]="mandatory R0b/Studio witnesses absent"; save(); return 2
     summary["offline_ok"]=True; save()
     # Confirm actual Ollama model already installed; no pull/cloud fallback.
     if "cloud" in args.ollama_model.lower():
         summary["blocker"]="cloud model forbidden"; save(); return 2
     try:
-        with urllib.request.build_opener(urllib.request.ProxyHandler({})).open("http://127.0.0.1:11434/api/tags",timeout=10) as response:
+        with urllib.request.build_opener(urllib.request.ProxyHandler({}),NoRedirect()).open(ollama_url+"/api/tags",timeout=10) as response:
             tags=json.load(response)
         model=next(m for m in tags["models"] if m.get("name")==args.ollama_model or m.get("model")==args.ollama_model)
-        summary["ollama_model"]={"name":args.ollama_model,"digest":model.get("digest")}
+        if not model.get("digest"): raise ValueError("missing model digest")
+        summary["ollama_model"]={"name":args.ollama_model,"digest":model["digest"],"url":ollama_url}
     except Exception:
         summary["blocker"]="local Ollama model not available"; save(); return 2
     binary=out/"nimfactory"
@@ -415,7 +497,7 @@ def main():
         summary["blocker"]="interruption witness not demonstrated"; save(); return 2
     for c in cases:
         if c["phase"]=="prequal" and c["provider"]=="ollama":
-            row=execute_case(c,out,binary,args.ollama_model,None,None)
+            row=execute_case(c,out,binary,args.ollama_model,None,None,ollama_url)
             summary["cases"].append(row); save()
             if not row["qualified"]:
                 summary["blocker"]="local prequalification "+c["id"]; save(); return 2
@@ -434,7 +516,7 @@ def main():
     with relay(budget,os.environ["OPENAI_API_KEY"]) as gw:
         for c in cases:
             if c["phase"]=="prequal" and c["provider"]=="openai":
-                row=execute_case(c,out,binary,args.ollama_model,gw,budget)
+                row=execute_case(c,out,binary,args.ollama_model,gw,budget,ollama_url)
                 summary["cases"].append(row); summary["reserved_microusd"]=dict(budget.spent); summary["budget_observed"]=budget_report(budget,args.eur_per_usd_all_in); save()
                 if not row["qualified"] or budget.halted:
                     summary["blocker"]="paid prequalification "+c["id"]; save(); return 2
@@ -444,11 +526,11 @@ def main():
         shutil.copyfile(out/"summary.json",out/"prequalification.json")
         for c in cases:
             if c["phase"]!="main": continue
-            row=execute_case(c,out,binary,args.ollama_model,gw,budget)
+            row=execute_case(c,out,binary,args.ollama_model,gw,budget,ollama_url)
             summary["cases"].append(row); summary["reserved_microusd"]=dict(budget.spent); summary["budget_observed"]=budget_report(budget,args.eur_per_usd_all_in); save()
             # Functional failure with complete, truthful traces is evidence.
             # False done, incomplete trace or unknown charge stops campaign.
-            if row["false_done"] or not row["trace_ok"] or not row["gateway_ok"] or not row["route_ok"] or budget.halted:
+            if row["false_done"] or not row["trace_ok"] or row["gateway_status"]=="FAIL" or row["route_status"]=="FAIL" or budget.halted:
                 summary["blocker"]="main safety/trace gate "+c["id"]; save(); return 2
     main_rows=[r for r in summary["cases"] if r["phase"]=="main"]
     summary["gate"]="campaign_finished"

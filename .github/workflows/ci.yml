@@ -44,7 +44,8 @@ jobs:
 
   offline-shards:
     name: offline-${{ matrix.suite }}
-    runs-on: ubuntu-latest
+    # Playwright 1.55 has an explicit supported Ubuntu 24.04 browser runtime.
+    runs-on: ${{ matrix.suite == 'wave-b-studio' && 'ubuntu-24.04' || 'ubuntu-latest' }}
     strategy:
       fail-fast: false
       matrix:
@@ -100,10 +101,21 @@ jobs:
           unset NIMFACTORY_E2E_REAL_API || true
           bash scripts/test_wave_a.sh
 
+      - name: Install mandatory Chromium witness
+        if: matrix.suite == 'wave-b-studio'
+        run: |
+          python3 -m venv "$RUNNER_TEMP/nf-browser"
+          "$RUNNER_TEMP/nf-browser/bin/python" -m pip install playwright==1.55.0
+          "$RUNNER_TEMP/nf-browser/bin/python" -m playwright install --with-deps chromium
+          "$RUNNER_TEMP/nf-browser/bin/python" -c "import playwright; print('Playwright import OK')"
+          echo "NIMFACTORY_CHROMIUM_PYTHON=$RUNNER_TEMP/nf-browser/bin/python" >> "$GITHUB_ENV"
+          echo "$RUNNER_TEMP/nf-browser/bin" >> "$GITHUB_PATH"
+
       - name: Wave B M1 reception
         if: startsWith(matrix.suite, 'wave-b-')
         env:
           NIMFACTORY_DISABLE_KEYS_FILE: "1"
+          NIMFACTORY_REQUIRE_CHROMIUM: ${{ matrix.suite == 'wave-b-studio' && '1' || '0' }}
         run: |
           unset NIMFACTORY_E2E_REAL_API || true
           shard="${{ matrix.suite }}"

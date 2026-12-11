@@ -18,6 +18,7 @@ import sys
 import time
 import urllib.error
 import urllib.request
+import urllib.parse
 
 from playwright.sync_api import sync_playwright
 
@@ -116,6 +117,53 @@ def main() -> int:
         # Ensure SPA shell mounted.
         page.wait_for_selector("#app, #modes, [data-action]", timeout=30000)
 
+        # Require a genuine UI run on the known planned project, not just a click.
+        st, before = http_json("GET", base + "/api/snapshot?" +
+            urllib.parse.urlencode({"project_id":pid}))
+        if st != 200 or before.get("project_id") != pid or before.get("current_plan_version") != 1:
+            raise AssertionError("missing planned browser witness")
+        run = page.locator("[data-action='run']").first
+        run.wait_for(state="visible", timeout=30000)
+        def is_run_response(response):
+            if response.request.method != "POST" or urllib.parse.urlsplit(response.url).path != "/api/command":
+                return False
+            try:
+                payload = response.request.post_data_json
+                return payload.get("kind") == "run" and payload.get("project_id") == pid
+            except (ValueError, AttributeError):
+                return False
+        with page.expect_response(is_run_response, timeout=30000) as response:
+            run.click(timeout=30000)
+        sent = response.value
+        cid = sent.request.post_data_json.get("command_id")
+        if sent.status not in (200, 202) or not cid:
+            raise AssertionError("run not admitted")
+        receipt["clicks"].append({"action":"run","command_id":cid,"http":sent.status})
+        receipt["command_ids"]["run"] = cid
+        deadline = time.monotonic() + 45
+        while time.monotonic() < deadline:
+            status, result = http_json("GET", base + "/api/command?" +
+                urllib.parse.urlencode({"id":cid,"project_id":pid}))
+            if status == 200 and result.get("status") == "done":
+                break
+            if status not in (200,202,404):
+                raise AssertionError("unexpected run receipt status")
+            page.wait_for_timeout(200)
+        else:
+            raise AssertionError("run receipt did not finish")
+        if (result.get("command_id") != cid or result.get("project_id") != pid
+                or result.get("ok") is not True or result.get("verdict") != "done"
+                or result.get("provider_calls") != 0):
+            raise AssertionError("run did not complete successfully: " + str(result.get("verdict")))
+        st, after = http_json("GET", base + "/api/snapshot?" +
+            urllib.parse.urlencode({"project_id":pid}))
+        if (st != 200 or after.get("project_id") != pid or after.get("last_verdict") != "done"
+                or after.get("current_plan_version") != 1 or not after.get("accepted_tree_hash")):
+            raise AssertionError("done command lacks durable accepted tree")
+        receipt["run_proof"] = {"project_id":pid,"command_id":cid,"verdict":"done",
+            "accepted_tree_hash":after["accepted_tree_hash"],"provider_calls":result["provider_calls"]}
+        page.reload(wait_until="networkidle", timeout=30000)
+
         # Switch to Nouveau / create workflow surface if present.
         for sel in [
             "[data-action='mode'][data-mode='Nouveau']",
@@ -176,11 +224,8 @@ def main() -> int:
             "ask",
         )
 
-        # Execute / run when available and enabled.
-        click_if_enabled(
-            ["[data-action='run']", "button:has-text('Exécuter')"],
-            "run",
-        )
+        if not created_via_ui:
+            errors.append("create_workflow was not exercised")
 
         # Reload — async command resume via sessionStorage must not throw.
         page.reload(wait_until="networkidle", timeout=60000)
@@ -216,7 +261,7 @@ def main() -> int:
         )
         receipt["server_error_http"] = bad_st
         receipt["server_error_body_verdict"] = bad_body.get("verdict") or bad_body.get("message")
-        if bad_st < 400 and bad_body.get("ok") is True:
+        if bad_st != 400 or bad_body.get("verdict") != "unsupported_command":
             errors.append("expected server error for unknown kind")
         # Resume path: reload SPA after error must still render.
         page.reload(wait_until="networkidle", timeout=60000)

@@ -594,7 +594,7 @@ proc statusStrip(): string =
         (if links.len > 0: " · obligations " & html(links) else: "") & "</li>")
     result.add("</ul></div>")
   let ev = wf{"engine_verdict"}
-  if ev.kind == JObject and ev{"output_incorrect"}.getBool:
+  if not ev.isNil and ev.kind == JObject and ev{"output_incorrect"}.getBool:
     result.add("<p class='verdict-alert'><strong>Sortie incorrecte :</strong> " &
       html(ev{"incorrect_detail"}.getStr) & "</p>")
   elif proposal.len > 0:
