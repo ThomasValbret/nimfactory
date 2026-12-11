@@ -149,8 +149,15 @@ def route_evidence(trace_dir, provider, model, mode, native, done):
     return "PASS" if exercised else ("FAIL" if done else "NOT_RUN")
 
 
+def select_cases(cases, scope):
+    selected=[c for c in cases if scope=="both" or c["provider"]==scope]
+    if not selected or len({c["id"] for c in selected})!=len(selected):
+        raise ValueError("invalid or empty campaign scope")
+    return selected
+
+
 def execute_case(case, base, binary, ollama_model, gateway, budget,
-                 ollama_url="http://127.0.0.1:11434"):
+                 ollama_url="http://127.0.0.1:11434", ollama_timeout_ms=240000):
     pid=case["id"]
     d=base/pid; d.mkdir(mode=0o700)
     for name in ("cwd","trace","artifacts","worktrees"): (d/name).mkdir(mode=0o700)
@@ -179,6 +186,12 @@ def execute_case(case, base, binary, ollama_model, gateway, budget,
         env.update(NIMFACTORY_PROVIDER="ollama",NIMFACTORY_MODEL=ollama_model,
                    NIMFACTORY_BASE_URL=ollama_url,OLLAMA_HOST=ollama_url,
                    NIMFACTORY_REASONING_EFFORT="none")
+    # The runner has a 1200-second hard wall per case. Long leases are
+    # confined to its fresh, disposable project store.
+    env.update(NIMFACTORY_PLAN_FORMAT_REPAIR="1",NF_STEP_LEASE_TTL_MS="1260000",
+               NF_RUN_LEASE_TTL_MS="1260000")
+    if provider=="ollama":
+        env["NIMFACTORY_LOCAL_DIRECT_TIMEOUT_MS"]=str(ollama_timeout_ms)
     env["NIMFACTORY_PRIVATE_TRACE_DIR"]=str(d/"trace")
     env["NIMFACTORY_REQUIRE_BRIEF_COVERAGE"]="1" if case["strict"] else "0"
     dump(d/"scenario.json",case)
@@ -321,6 +334,11 @@ def crash_probe(out,binary):
 
 def self_test():
     assert RESERVE==40192
+    matrix=json.loads(MATRIX.read_text())
+    assert len(select_cases(matrix,"both"))==len(matrix)
+    assert {c["provider"] for c in select_cases(matrix,"ollama")}=={"ollama"}
+    assert {c["provider"] for c in select_cases(matrix,"openai")}=={"openai"}
+    assert len(select_cases(matrix,"ollama"))+len(select_cases(matrix,"openai"))==len(matrix)
     assert local_url("http://127.0.0.1:11435/")=="http://127.0.0.1:11435"
     for invalid_url in ("https://127.0.0.1:11435","http://example.org:11435",
                         "http://127.0.0.1:11435/path","http://user@127.0.0.1:11435"):
@@ -404,7 +422,9 @@ def main():
     ap.add_argument("--self-test",action="store_true")
     ap.add_argument("--crash-self-test",type=Path,help="offline crash witness against an already-built CLI")
     ap.add_argument("--execute",action="store_true",help="actually run offline and local tests")
-    ap.add_argument("--allow-paid",action="store_true",help="allow OpenAI after local gates")
+    ap.add_argument("--allow-paid",action="store_true",help="explicitly allow OpenAI after applicable prequalification")
+    ap.add_argument("--provider-scope",choices=("both","ollama","openai"),default="both")
+    ap.add_argument("--ollama-timeout-ms",type=int,default=240000,help="host-only direct inference timeout, 120000..300000")
     ap.add_argument("--prequal-only",action="store_true",help="stop after prequalification, never run main")
     ap.add_argument("--out",type=Path)
     ap.add_argument("--ollama-model",help="installed local-only model with native tool support")
@@ -422,13 +442,24 @@ def main():
             print(json.dumps(proof,indent=2))
             if proof["ok"]: print("NF_R6_CRASH_TRACE_OK")
             return 0 if proof["ok"] else 2
-    cases=json.loads(MATRIX.read_text())
+    matrix=json.loads(MATRIX.read_text())
+    cases=select_cases(matrix,args.provider_scope)
+    selected_providers=sorted({c["provider"] for c in cases})
+    needs_local="ollama" in selected_providers
+    if not 120000<=args.ollama_timeout_ms<=300000:
+        ap.error("--ollama-timeout-ms outside 120000..300000")
     if not args.execute:
         print(json.dumps({"dry_run":True,"paid_model":MODEL,"reserve_microusd_per_send":RESERVE,
-                          "budget_eur":args.budget_eur,"scenarios":cases},ensure_ascii=False,indent=2))
+                          "budget_eur":args.budget_eur,"provider_scope":args.provider_scope,"scenarios":cases},ensure_ascii=False,indent=2))
         return 0
-    if not args.out or not args.ollama_model or not args.confirm_local_only:
-        ap.error("--out, --ollama-model and --confirm-local-only required")
+    if not args.out:
+        ap.error("--out required")
+    if needs_local and (not args.ollama_model or not args.confirm_local_only):
+        ap.error("Ollama scope requires --ollama-model and --confirm-local-only")
+    if args.provider_scope=="openai" and not args.allow_paid:
+        ap.error("OpenAI scope requires --allow-paid")
+    if args.provider_scope=="ollama" and args.allow_paid:
+        ap.error("Ollama-only scope cannot authorize paid requests")
     try: ollama_url=local_url(args.ollama_url)
     except ValueError as exc: ap.error(str(exc))
     if args.allow_paid and (not args.confirm_tariff or not args.eur_per_usd_all_in or not os.environ.get("OPENAI_API_KEY")):
@@ -445,7 +476,11 @@ def main():
              "matrix_sha256":hashlib.sha256(MATRIX.read_bytes()).hexdigest(),
              "protocol_sha256":hashlib.sha256(PROTOCOL.read_bytes()).hexdigest(),
              "budget_eur":args.budget_eur,"eur_per_usd_all_in":args.eur_per_usd_all_in,
-             "caps_microusd":caps,"cases":[],"gate":"blocked"}
+             "caps_microusd":caps,"cases":[],"gate":"blocked",
+             "provider_scope":args.provider_scope,"selected_providers":selected_providers,
+             "excluded_scenarios":[c["id"] for c in matrix if c not in cases],
+             "qualified_prequal_providers":[],"full_matrix_qualified":False,
+             "local_direct_timeout_ms":args.ollama_timeout_ms if needs_local else None}
     def save(): dump(out/"summary.json",summary)
     save()
     # Do not silently downgrade sandbox or toolchains.
@@ -472,17 +507,18 @@ def main():
             "NF_R6_STUDIO_CHROMIUM_RUN_OK","WAVE_B_M1_OK")):
         summary["blocker"]="mandatory R0b/Studio witnesses absent"; save(); return 2
     summary["offline_ok"]=True; save()
-    # Confirm actual Ollama model already installed; no pull/cloud fallback.
-    if "cloud" in args.ollama_model.lower():
-        summary["blocker"]="cloud model forbidden"; save(); return 2
-    try:
-        with urllib.request.build_opener(urllib.request.ProxyHandler({}),NoRedirect()).open(ollama_url+"/api/tags",timeout=10) as response:
-            tags=json.load(response)
-        model=next(m for m in tags["models"] if m.get("name")==args.ollama_model or m.get("model")==args.ollama_model)
-        if not model.get("digest"): raise ValueError("missing model digest")
-        summary["ollama_model"]={"name":args.ollama_model,"digest":model["digest"],"url":ollama_url}
-    except Exception:
-        summary["blocker"]="local Ollama model not available"; save(); return 2
+    if needs_local:
+        # Confirm actual Ollama model already installed; no pull/cloud fallback.
+        if "cloud" in args.ollama_model.lower():
+            summary["blocker"]="cloud model forbidden"; save(); return 2
+        try:
+            with urllib.request.build_opener(urllib.request.ProxyHandler({}),NoRedirect()).open(ollama_url+"/api/tags",timeout=10) as response:
+                tags=json.load(response)
+            model=next(m for m in tags["models"] if m.get("name")==args.ollama_model or m.get("model")==args.ollama_model)
+            if not model.get("digest"): raise ValueError("missing model digest")
+            summary["ollama_model"]={"name":args.ollama_model,"digest":model["digest"],"url":ollama_url}
+        except Exception:
+            summary["blocker"]="local Ollama model not available"; save(); return 2
     binary=out/"nimfactory"
     if run_logged(["nim","c","-d:release","-d:ssl","--hints:off","--path:src",
                    "--path:vendor/NimAgentLibrary/src","-o:"+str(binary),"src/nimfactory_cli.nim"],
@@ -492,14 +528,57 @@ def main():
     summary["crash_probe"]=crash_probe(out,binary); save()
     if not summary["crash_probe"]["ok"]:
         summary["blocker"]="interruption witness not demonstrated"; save(); return 2
-    for c in cases:
-        if c["phase"]=="prequal" and c["provider"]=="ollama":
-            row=execute_case(c,out,binary,args.ollama_model,None,None,ollama_url)
-            summary["cases"].append(row); save()
-            if not row["qualified"]:
-                summary["blocker"]="local prequalification "+c["id"]; save(); return 2
-    if not args.allow_paid:
+    def run_case(c, gw=None, budget=None):
+        row=execute_case(c,out,binary,args.ollama_model,gw,budget,ollama_url,args.ollama_timeout_ms)
+        summary["cases"].append(row)
+        if budget is not None:
+            summary["reserved_microusd"]=dict(budget.spent)
+            summary["budget_observed"]=budget_report(budget,args.eur_per_usd_all_in)
+        save()
+        return row
+
+    def prequal(provider, gw=None, budget=None):
+        expected=[c for c in cases if c["phase"]=="prequal" and c["provider"]==provider]
+        if not expected:
+            summary["blocker"]="no prequalification cases for "+provider; save(); return False
+        for c in expected:
+            row=run_case(c,gw,budget)
+            if not row["qualified"] or (budget is not None and budget.halted):
+                summary["blocker"]=provider+" prequalification "+c["id"]; save(); return False
+        summary["qualified_prequal_providers"].append(provider); save()
+        return True
+
+    def main_campaign(gw=None,budget=None):
+        if sorted(summary["qualified_prequal_providers"])!=selected_providers:
+            summary["blocker"]="selected provider gates incomplete"; save(); return 2
+        summary["gate"]="prequalification_pass"; save()
+        shutil.copyfile(out/"summary.json",out/"prequalification.json")
+        if args.prequal_only: return 0
+        if budget is not None:
+            budget.unlock_main(hashlib.sha256((out/"prequalification.json").read_bytes()).hexdigest())
+        main_cases=[c for c in cases if c["phase"]=="main"]
+        for c in main_cases:
+            row=run_case(c,gw,budget)
+            if (row["false_done"] or not row["trace_ok"] or row["gateway_status"]=="FAIL"
+                    or row["route_status"]=="FAIL" or (budget is not None and budget.halted)):
+                summary["blocker"]="main safety/trace gate "+c["id"]; save(); return 2
+        main_rows=[r for r in summary["cases"] if r["phase"]=="main"]
+        summary["gate"]="campaign_finished"
+        summary["qualified_main"]=sum(r["qualified"] for r in main_rows)
+        summary["main_total"]=len(main_cases)
+        summary["all_main_qualified"]=bool(main_cases) and summary["qualified_main"]==len(main_cases)
+        summary["full_matrix_qualified"]=args.provider_scope=="both" and summary["all_main_qualified"]
+        save()
+        return 0 if summary["all_main_qualified"] else 3
+
+    if needs_local and not prequal("ollama"):
+        return 2
+    # Preserve the previous default: both without paid authorisation only
+    # performs local prequalification, never claims the combined gate.
+    if args.provider_scope=="both" and not args.allow_paid:
         summary["gate"]="local_pass_paid_not_authorized"; save(); return 0
+    if args.provider_scope=="ollama":
+        return main_campaign()
     # Availability check only, no inference, no redirection or ambient proxy.
     try:
         req=urllib.request.Request("https://api.openai.com/v1/models/"+MODEL,
@@ -511,31 +590,8 @@ def main():
         summary["blocker"]="pinned OpenAI model unavailable"; save(); return 2
     budget=Budget(out/"gateway.jsonl",caps)
     with relay(budget,os.environ["OPENAI_API_KEY"]) as gw:
-        for c in cases:
-            if c["phase"]=="prequal" and c["provider"]=="openai":
-                row=execute_case(c,out,binary,args.ollama_model,gw,budget,ollama_url)
-                summary["cases"].append(row); summary["reserved_microusd"]=dict(budget.spent); summary["budget_observed"]=budget_report(budget,args.eur_per_usd_all_in); save()
-                if not row["qualified"] or budget.halted:
-                    summary["blocker"]="paid prequalification "+c["id"]; save(); return 2
-        summary["gate"]="prequalification_pass"; save()
-        if args.prequal_only: return 0
-        budget.unlock_main(hashlib.sha256((out/"summary.json").read_bytes()).hexdigest())
-        shutil.copyfile(out/"summary.json",out/"prequalification.json")
-        for c in cases:
-            if c["phase"]!="main": continue
-            row=execute_case(c,out,binary,args.ollama_model,gw,budget,ollama_url)
-            summary["cases"].append(row); summary["reserved_microusd"]=dict(budget.spent); summary["budget_observed"]=budget_report(budget,args.eur_per_usd_all_in); save()
-            # Functional failure with complete, truthful traces is evidence.
-            # False done, incomplete trace or unknown charge stops campaign.
-            if row["false_done"] or not row["trace_ok"] or row["gateway_status"]=="FAIL" or row["route_status"]=="FAIL" or budget.halted:
-                summary["blocker"]="main safety/trace gate "+c["id"]; save(); return 2
-    main_rows=[r for r in summary["cases"] if r["phase"]=="main"]
-    summary["gate"]="campaign_finished"
-    summary["qualified_main"]=sum(r["qualified"] for r in main_rows)
-    summary["main_total"]=len([c for c in cases if c["phase"]=="main"])
-    summary["all_main_qualified"]=summary["qualified_main"]==summary["main_total"]
-    save()
-    return 0 if summary["all_main_qualified"] else 3
+        if not prequal("openai",gw,budget): return 2
+        return main_campaign(gw,budget)
 
 
 if __name__=="__main__":
