@@ -170,7 +170,7 @@ proc taxonomyReviseHint*(t: ReflectionTaxonomy): string =
   of rtApplyFailed:
     "apply_failed: propose a different edit that produces an effective ChangeSet"
   of rtVerifyFailed:
-    "verify_failed: revise postconditions or the implementation to satisfy executed checks"
+    "verify_failed: repair the implementation or revise its strategy; preserve active objective checks"
   of rtRecoveryExhausted:
     "recovery exhausted: change decision class (plan split / different edit)"
   of rtModelFailed:
