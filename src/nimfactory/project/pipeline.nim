@@ -340,34 +340,48 @@ proc callPlannedWithLedger(req: ProjectRequest; roleHint, systemPrompt, userProm
   else:
     req.budgetLedger.markUnknown(resId, if result.costNote.len > 0: result.costNote else: "cost_unknown_after_send")
 
-proc reviewBriefWithLedger(req: ProjectRequest; doc: var ProjectDoc;
-                          report: var ProjectReport; contract: ObjectiveContract;
-                          admission, previous: JsonNode):
-                          tuple[ok: bool, err: string, receipt: JsonNode] =
-  var inventory: JsonNode
-  var extractionMeta = newJNull()
+proc extractBriefWithLedger(req: ProjectRequest; doc: var ProjectDoc;
+    report: var ProjectReport; previous: JsonNode; beforeCall: proc(): bool {.closure.}):
+    tuple[ok: bool, err: string, receipt: JsonNode] =
   if previous != nil and previous.kind == JObject:
-    inventory = previous{"inventory"}
-    extractionMeta = previous{"extraction_provider"}
-    if extractionMeta.isNil: extractionMeta = newJNull()
+    let inventory = previous{"inventory"}
     if inventory.isNil or inventory{"brief_sha256"}.getStr != planCanonical.sha256Hex(doc.objective):
       return (false, "stored brief inventory missing or stale", newJNull())
-  else:
-    let extraction = callPlannedWithLedger(req, "planner", BriefExtractionPrompt,
-      $(%*{"brief":doc.objective}), profileId = "planner")
-    inc report.providerCallsThisCommand
-    if req.route == "api" or extraction.route == "api": inc report.apiCallsThisCommand
-    recordUsage(doc, "brief_extractor", extraction, taskId = "brief_review")
-    extractionMeta = providerToJson(extraction)
-    if not extraction.ok:
-      return (false, "brief extraction failed: " & extraction.message,
-        %*{"admitted":false,"extraction_provider":extractionMeta})
-    let parsed = inventoryFromResponse(extraction.rawText, doc.objective)
-    if not parsed.ok:
-      return (false, parsed.err, %*{"admitted":false,"extraction_provider":extractionMeta})
-    inventory = parsed.inventory
-  let review = callPlannedWithLedger(req, "reviser", BriefReviewPrompt,
-    briefReviewInput(doc.objective, inventory, contract, admission), profileId = "reviser")
+    let meta = previous{"extraction_provider"}
+    return (true, "", %*{"inventory":inventory,
+      "extraction_provider":(if meta.isNil: newJNull() else: meta)})
+  if not beforeCall.isNil and not beforeCall():
+    return (false, "lease expired before brief extraction", newJNull())
+  let extraction = callPlannedWithLedger(req, "planner", BriefExtractionPrompt,
+    $(%*{"brief":doc.objective}), profileId = "planner")
+  inc report.providerCallsThisCommand
+  if req.route == "api" or extraction.route == "api": inc report.apiCallsThisCommand
+  recordUsage(doc, "brief_extractor", extraction, taskId = "brief_review")
+  let meta = providerToJson(extraction)
+  if not extraction.ok:
+    return (false, "brief extraction failed: " & extraction.message,
+      %*{"admitted":false,"extraction_provider":meta})
+  let parsed = inventoryFromResponse(extraction.rawText, doc.objective)
+  if not parsed.ok:
+    return (false, parsed.err, %*{"admitted":false,"extraction_provider":meta})
+  (true, "", %*{"inventory":parsed.inventory,"extraction_provider":meta})
+
+proc reviewBriefWithLedger(req: ProjectRequest; doc: var ProjectDoc;
+                          report: var ProjectReport; contract: ObjectiveContract;
+                          admission, previous: JsonNode;
+                          beforeCall: proc(): bool {.closure.} = nil):
+                          tuple[ok: bool, err: string, receipt: JsonNode] =
+  let extracted = extractBriefWithLedger(req, doc, report, previous, beforeCall)
+  if not extracted.ok: return extracted
+  let inventory = extracted.receipt["inventory"]
+  let extractionMeta = extracted.receipt["extraction_provider"]
+  let compact = compactPlanningEnabled()
+  let prompt = if compact: CompactBriefReviewPrompt else: BriefReviewPrompt
+  let input = if compact: compactBriefReviewInput(doc.objective, inventory, contract, admission)
+              else: briefReviewInput(doc.objective, inventory, contract, admission)
+  if not beforeCall.isNil and not beforeCall():
+    return (false, "lease expired before brief review", extracted.receipt)
+  let review = callPlannedWithLedger(req, "reviser", prompt, input, profileId = "reviser")
   inc report.providerCallsThisCommand
   if req.route == "api" or review.route == "api": inc report.apiCallsThisCommand
   recordUsage(doc, "brief_reviewer", review, taskId = "brief_review")
@@ -375,10 +389,27 @@ proc reviewBriefWithLedger(req: ProjectRequest; doc: var ProjectDoc;
     return (false, "brief review failed: " & review.message,
       %*{"admitted":false,"inventory":inventory,"extraction_provider":extractionMeta,
          "review_provider":providerToJson(review)})
-  result = validateBriefMapping(review.rawText, inventory, doc.objective, contract,
-    admission, tryLoadProjectRecipe(doc.cwd))
+  let loaded = tryLoadProjectRecipe(doc.cwd)
+  result = validateBriefMapping(review.rawText, inventory, doc.objective, contract, admission, loaded)
+  var repairMeta = newJNull()
+  # One explicit retry for shape only. Never reinterpret an uncovered
+  # requirement as covered, and never retry an unknown transport outcome.
+  if compact and not result.ok and result.receipt{"failure_kind"}.getStr == "shape" and
+     review.costKnown and review.usageReported and review.rawText.len in 1..16384 and
+     (beforeCall.isNil or beforeCall()):
+    let diagnostic = result.err
+    let repaired = callPlannedWithLedger(req, "reviser", prompt,
+      input & "\nRépare seulement la forme du mapping, en conservant les lacunes. " &
+      $(%*{"diagnostic":diagnostic,"rejected_mapping":review.rawText}), profileId = "reviser")
+    inc report.providerCallsThisCommand
+    if req.route == "api" or repaired.route == "api": inc report.apiCallsThisCommand
+    recordUsage(doc, "brief_mapping_repair", repaired, taskId = "brief_review")
+    repairMeta = %*{"first_diagnostic":diagnostic,"provider":providerToJson(repaired)}
+    if repaired.ok:
+      result = validateBriefMapping(repaired.rawText, inventory, doc.objective, contract, admission, loaded)
   result.receipt["extraction_provider"] = extractionMeta
   result.receipt["review_provider"] = providerToJson(review)
+  if repairMeta.kind != JNull: result.receipt["mapping_repair"] = repairMeta
 
 proc invokeProjectModel(req: ProjectRequest; systemPrompt, userPrompt: string;
                         role = "implementer"; profileId = ""): ProviderCallResult =
@@ -3499,7 +3530,7 @@ proc projectAsk*(store: RunStore; req: ProjectRequest): ProjectReport =
     result.report["api_calls_this_command"] = %0
     return
 
-  let ctx = buildAskContext(cwd, effectiveObj)
+  var ctx = buildAskContext(cwd, effectiveObj)
   if not ctx.ok:
     result.ok = false
     result.verdict = "context_failed"
@@ -3507,12 +3538,44 @@ proc projectAsk*(store: RunStore; req: ProjectRequest): ProjectReport =
     result.doc = doc
     return
 
+  var priorReview =
+    if preExisting.ok and hasBriefReview(preExisting.doc):
+      currentPlan(preExisting.doc).raw[BriefReviewKey]
+    else: newJNull()
+  let beforeReviewCall = proc(): bool = store.heartbeat(askKey, askAcq.lease, askTtlMs)
+  if compactPlanningEnabled() and (briefReviewRequired() or priorReview.kind == JObject):
+    let extracted = extractBriefWithLedger(req, doc, result, priorReview, beforeReviewCall)
+    if not extracted.ok:
+      result.ok = false
+      result.verdict = "plan_failed"
+      result.message = "brief extraction: " & extracted.err
+      result.doc = doc
+      askOutcome = aoFailed
+      result.report = reportBase("ask", doc)
+      result.report["brief_review"] = extracted.receipt
+      result.report["provider_calls_this_command"] = %result.providerCallsThisCommand
+      result.report["api_calls_this_command"] = %result.apiCallsThisCommand
+      return
+    priorReview = extracted.receipt
+    ctx.userPrompt.add("
+
+Inventaire indépendant du brief (données hôte, couvre chaque exigence):
+" &
+      $compactInventoryView(priorReview["inventory"]))
+    if not beforeReviewCall():
+      askHeld = false
+      result.ok = false
+      result.verdict = "lease_conflict"
+      result.message = "ask lease expired before planner"
+      result.doc = doc
+      return
+
   result.provider = invokeProjectModel(req, ctx.systemPrompt, ctx.userPrompt,
                                        role = "planner")
   recordUsage(doc, "planner", result.provider, taskId = "ask_plan")
-  result.providerCallsThisCommand = 1
+  inc result.providerCallsThisCommand
   if req.route == "api" or result.provider.route == "api":
-    result.apiCallsThisCommand = 1
+    inc result.apiCallsThisCommand
   var askRaw = result.provider.rawText
   if not result.provider.ok:
     var truncRecovered = false
@@ -3673,12 +3736,8 @@ postconditions/checks = tokens courts
       result.message = "ask lease expired before brief review"
       result.doc = doc
       return
-    let priorReview =
-      if preExisting.ok and hasBriefReview(preExisting.doc):
-        currentPlan(preExisting.doc).raw[BriefReviewKey]
-      else: newJNull()
     let reviewed = reviewBriefWithLedger(req, doc, result, resolved.contract,
-      objectiveAdmission, priorReview)
+      objectiveAdmission, priorReview, beforeReviewCall)
     briefReview = reviewed.receipt
     if not reviewed.ok:
       result.ok = false
@@ -3993,6 +4052,12 @@ proc projectRevise*(store: RunStore; req: ProjectRequest): ProjectReport =
       result.message = "revise lease expired or fenced before provider call"
       result.doc = doc
       return
+    if compactPlanningEnabled() and hasBriefReview(doc):
+      ctx.userPrompt.add("
+
+Inventaire indépendant du brief (données hôte):
+" &
+        $compactInventoryView(prior.raw{BriefReviewKey, "inventory"}))
     result.provider = invokeProjectModel(req, ctx.systemPrompt, ctx.userPrompt,
                                          role = "reviser")
     recordUsage(doc, "reviser", result.provider, taskId = "revise")
@@ -4241,8 +4306,9 @@ mandate_sketch, change_notes; steps avec id/title/depends_on/postconditions).
         result.doc = doc
         return
       let previous = if hasBriefReview(doc): prior.raw[BriefReviewKey] else: newJNull()
+      let beforeReviewCall = proc(): bool = store.heartbeat(reviseKey, revAcq.lease, revTtlMs)
       let reviewed = reviewBriefWithLedger(req, doc, result, resolvedRev.contract,
-        objectiveAdmission, previous)
+        objectiveAdmission, previous, beforeReviewCall)
       briefReview = reviewed.receipt
       if not reviewed.ok:
         result.ok = false

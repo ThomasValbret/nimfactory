@@ -1377,3 +1377,50 @@ block r6LiveP01ProofIdentityReplay:
       let actual = execCmdEx("python3 " & quoteShell(durable.doc.acceptedTreeRef / "greet.py") & args)
       doAssert actual.exitCode == 2 and actual.output.len == 0
     echo "NF_R6_8_P01_REPLAY_DONE"
+
+block compactReviewClasses:
+  let brief = "Rejeter les entrées invalides et conserver la même sortie sur deux entrées valides."
+  let extraction = %*{"schema":"nimfactory.brief-inventory/0.1","requirements":[
+    {"quote":"Rejeter les entrées invalides","statement":"Deux rejets","kind":"input_rejection"},
+    {"quote":"conserver la même sortie sur deux entrées valides","statement":"Invariance","kind":"invariance"}]}
+  let inv = inventoryFromResponse($extraction, brief)
+  doAssert inv.ok, inv.err
+  let bad1 = commandToken(@["python3","check.py"],2,%*{"stdout_exact":""})
+  let bad2 = commandToken(@["python3","check.py","a","b"],2,%*{"stdout_exact":""})
+  let good1 = commandToken(@["python3","check.py","a"],0,%*{"stdout_exact":"ok\n"})
+  let good2 = commandToken(@["python3","check.py","b"],0,%*{"stdout_exact":"ok\n"})
+  let loaded = LoadedRecipe()
+  doAssert pairedCases(@[bad1,bad2],loaded,"input_rejection")
+  doAssert not variedCases(@[bad1,bad2],loaded)
+  doAssert pairedCases(@[good1,good2],loaded,"invariance")
+  doAssert not variedCases(@[good1,good2],loaded)
+  doAssert not pairedCases(@[bad1,bad1],loaded,"input_rejection")
+  doAssert not pairedCases(@[good1,bad1],loaded,"invariance")
+  let checks = @[bad1,bad2,good1,good2]
+  let contract = ObjectiveContract(schema: ObjectiveContractSchema, goal: brief,
+    checks: checks, expectedFiles: @["check.py"], toolchain: "python")
+  let raw = %*{"final_criteria":checks}
+  let admission = admitObjectivePlan(raw,contract,@[],"","compact-classes",brief)
+  doAssert admission.ok, admission.err
+  let wire = %*{"schema":CompactBriefMappingSchema,"mappings":{
+    "r1":{"status":"covered","check_ids":["c1","c2"],"rationale":"Rejets",
+      "counterexample":"Accepte plusieurs arguments"},
+    "r2":{"status":"covered","check_ids":["c3","c4"],"rationale":"Invariance",
+      "counterexample":"Sortie différente pour b"}}}
+  let reviewed = validateBriefMapping($wire,inv.inventory,brief,contract,admission.receipt,loaded)
+  doAssert reviewed.ok, reviewed.err
+  doAssert reviewed.receipt["mappings"][0]["check_ids"] == %*[bad1,bad2]
+  let compactInput = parseJson(compactBriefReviewInput(brief,inv.inventory,contract,admission.receipt))
+  doAssert compactInput["requirements"].len == 2 and compactInput["checks"]["c1"].kind == JObject
+  let missing = wire.copy()
+  missing["mappings"].delete("r2")
+  let missingResult = validateBriefMapping($missing,inv.inventory,brief,contract,admission.receipt,loaded)
+  doAssert not missingResult.ok and missingResult.receipt["failure_kind"].getStr == "shape"
+  let wrong = wire.copy()
+  wrong["mappings"]["r1"]["check_ids"] = %*["c1","c3"]
+  let gap = validateBriefMapping($wrong,inv.inventory,brief,contract,admission.receipt,loaded)
+  doAssert not gap.ok and gap.receipt["failure_kind"].getStr == "coverage_gap"
+  let unknown = wire.copy()
+  unknown["mappings"]["r1"]["check_ids"] = %*["c999"]
+  doAssert not validateBriefMapping($unknown,inv.inventory,brief,contract,admission.receipt,loaded).ok
+  echo "NF_R6_9_REVIEW_CLASSES_OK"
