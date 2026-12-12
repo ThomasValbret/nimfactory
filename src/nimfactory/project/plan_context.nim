@@ -69,6 +69,7 @@ Déclare les contrôles exacts non vides et les dépendances, sans target_files,
 assigned_to ni agent_profile. Ce nœud ne produit ni code ni rapport rédigé. target_files délimite le périmètre, pas une obligation
 de créer chaque fichier. task_goal précise la responsabilité locale.
 Réponds UNIQUEMENT en JSON avec les clés:
+  (règle globale : aucun champ hors schéma n'est accepté dans aucun objet)
   summary (string),
   hypothesis (string, peut être vide),
   optional_question (string historique, vide si optional_questions utilisé),
