@@ -3563,10 +3563,7 @@ proc projectAsk*(store: RunStore; req: ProjectRequest): ProjectReport =
       result.report["api_calls_this_command"] = %result.apiCallsThisCommand
       return
     priorReview = extracted.receipt
-    ctx.userPrompt.add("
-
-Inventaire indépendant du brief (données hôte, couvre chaque exigence):
-" &
+    ctx.userPrompt.add("\n\nInventaire indépendant du brief (données hôte, couvre chaque exigence):\n" &
       $compactInventoryView(priorReview["inventory"]))
     if not beforeReviewCall():
       askHeld = false
@@ -4107,10 +4104,7 @@ proc projectRevise*(store: RunStore; req: ProjectRequest): ProjectReport =
       result.doc = doc
       return
     if compactPlanningEnabled() and hasBriefReview(doc):
-      ctx.userPrompt.add("
-
-Inventaire indépendant du brief (données hôte):
-" &
+      ctx.userPrompt.add("\n\nInventaire indépendant du brief (données hôte):\n" &
         $compactInventoryView(prior.raw{BriefReviewKey, "inventory"}))
     result.provider = invokeProjectModel(req, ctx.systemPrompt, ctx.userPrompt,
                                          role = "reviser")
