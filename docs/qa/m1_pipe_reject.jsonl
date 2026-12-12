@@ -1,1 +1,1 @@
-{"error":"pipe full: rejected_full","code":"validation_failed","phase":"executor"}
+{"ok":false,"error":"pipe full: rejected_full","code":"validation_failed","phase":"executor"}

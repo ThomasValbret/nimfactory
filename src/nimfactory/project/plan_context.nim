@@ -96,8 +96,10 @@ Réponds UNIQUEMENT en JSON avec les clés:
   mandate_sketch (object: {goal, constraints: string[], exclusions: string[],
                            files_likely: string[]}).
 Les checks de objective_contract sont des objets command_case ou des tokens exécutables
-(file_exists:… / program_runs / stdout_exact:… / check_id recette), jamais
-de prose libre. final_criteria doit refléter objective_contract.checks.
+(file_exists:<chemin> / program_runs / stdout_exact:<texte non vide> /
+check_id recette existant), jamais
+de prose libre. Jamais de préfixe nu : « stdout_exact: » sans attente, ou un
+token tronqué, est refusé. final_criteria doit refléter objective_contract.checks.
 Chaque token doit être réellement compris par le moteur : un identifiant de
 recette doit exister, build/compile nécessite une recette hôte, cli_cases
 nécessite un cas concret et run_stdout sans attente est refusé. Ne propose
