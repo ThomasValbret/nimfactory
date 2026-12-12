@@ -36,9 +36,12 @@ observable et indique s'il existe déjà une tâche de vérification applicable.
 Une contrainte négative explicite (ex. « Pas de dépendance ») exige un
 contrôle concret dédié (ex. command_case analysant les imports du fichier) —
 un command_case réel, jamais un identifiant de recette inventé.
-Exemple (dépendances/réseau) : {"schema":"nimfactory.command-case/0.1",
-"argv":["python3","-c","import ast,sys;m=ast.parse(open('app.py').read());mods={(n.names[0].name.split('.')[0]) for n in ast.walk(m) if isinstance(n,ast.Import)}|{((n.module or '_').split('.')[0]) for n in ast.walk(m) if isinstance(n,ast.ImportFrom)};bad=mods&{'socket','urllib','http','requests'};sys.exit(1 if bad else 0)"],
-"exit_code":0,"timeout_ms":5000} adapté au fichier et aux modules interdits.
+Exemple (dépendances/réseau) : déclare un script de vérification au plan
+(ex. check_deps.py, dans target_files) puis un command_case
+{"schema":"nimfactory.command-case/0.1","argv":["python3","check_deps.py","app.py"],
+"exit_code":0,"timeout_ms":5000} ; check_deps.py analyse les imports de app.py
+et sort 1 si un module interdit (socket, urllib, http, requests, hors stdlib) est détecté.
+Attention : argv python = fichier .py relatif ou -m module ; le code en ligne (-c) est refusé.
 Un chemin probable sert à préparer le contexte.
 Groupe dans un même nœud de code les fichiers nécessaires à une même
 fonctionnalité lorsque le mode et le mandat le permettent.
