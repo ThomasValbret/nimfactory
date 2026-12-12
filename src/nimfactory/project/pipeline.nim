@@ -570,7 +570,8 @@ proc repairablePlanFormatError(message: string): bool =
   "invalid command_case" in m or "must be array" in m or
     "must contain non-empty strings" in m or "must be an array" in m or
     "empty string field" in m or "invalid explicit objective_contract" in m or
-    "unknown or unsupported check token" in m or "non-canonical check token" in m
+    "unknown or unsupported check token" in m or "non-canonical check token" in m or
+    "optional question requires bounded" in m
 
 proc formatRepairAllowed(req: ProjectRequest; report: ProjectReport; raw: string): bool =
   getEnv("NIMFACTORY_PLAN_FORMAT_REPAIR") == "1" and canProjectRecovery(req) and

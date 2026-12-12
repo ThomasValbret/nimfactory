@@ -68,13 +68,19 @@ Réponds UNIQUEMENT en JSON avec les clés:
   summary (string),
   hypothesis (string, peut être vide),
   optional_question (string historique, vide si optional_questions utilisé),
-  optional_questions (0 à 8 objets {id, question, assumption}),
+  optional_questions (0 à 8 objets {id unique ≤ 80 car., question, assumption}
+    avec question et assumption non vides ≤ 600 car.),
   final_criteria (tableau de chaînes exécutables ou objets command_case),
   objective_contract (object: {schema:"nimfactory.objective/0.1", goal,
     checks:array, expected_files:string[], excluded_paths:string[],
     toolchain:string non vide ("python3", "node", …)}),
   expected_files/excluded_paths: chemins relatifs canoniques, sans barre
   finale (« tests », pas « tests/ ») ni « .. ».
+  Bornes steps : id uniques non vides, title ou task_goal non vide, execution_mode
+  ∈ {"", "tooled", "json_patch", "deterministic_verify"} (deterministic_verify ⇒
+  criteria identiques à postconditions) ; depends_on/group_path/target_files :
+  chaînes non vides et propres, sans doublon (hors group_path) ; criteria/
+  postconditions : chaînes non vides ou objets command_case.
   steps (array de {id, title, depends_on: string[], postconditions: array de contrôles,
     group_path: string[] optionnel, task_goal: string optionnel,
     target_files: string[] optionnel, assigned_role: "coder"|"implementer"|"verifier",
