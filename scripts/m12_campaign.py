@@ -185,8 +185,11 @@ def execute_case(case, base, binary, ollama_model, gateway, budget,
                    NIMFACTORY_BASE_URL=url,OPENAI_BASE_URL=url,OPENAI_API_KEY=token)
     else:
         env.update(NIMFACTORY_PROVIDER="ollama",NIMFACTORY_MODEL=ollama_model,
-                   NIMFACTORY_BASE_URL=ollama_url,OLLAMA_HOST=ollama_url,
-                   NIMFACTORY_REASONING_EFFORT="none")
+                   NIMFACTORY_BASE_URL=ollama_url,OLLAMA_HOST=ollama_url)
+        if args.ollama_reasoning!="default":
+            env["NIMFACTORY_REASONING_EFFORT"]=args.ollama_reasoning
+        else:
+            env.pop("NIMFACTORY_REASONING_EFFORT",None)
         if os.environ.get("OLLAMA_API_KEY"):
             env["OLLAMA_API_KEY"]=os.environ["OLLAMA_API_KEY"]
     # The runner has a 1200-second hard wall per case. Long leases are
@@ -437,6 +440,7 @@ def main():
     ap.add_argument("--confirm-tariff",action="store_true",help="operator verified pinned model/rates and standard tier")
     ap.add_argument("--confirm-local-only",action="store_true",help="Ollama no-cloud, isolated disposable environment")
     ap.add_argument("--confirm-cloud-ollama",action="store_true",help="operator-mandated: local loopback Ollama daemon hooked to cloud models + OLLAMA_API_KEY")
+    ap.add_argument("--ollama-reasoning",choices=("none","default"),default="none",help="none=think:false ; default=réflexion native du modèle (think omis)")
     ap.add_argument("--force-main-provider",choices=("ollama","openai"),help="operator-mandated provider re-route for main-phase cases (journalisé)")
     args=ap.parse_args()
     if args.self_test: self_test(); return 0
