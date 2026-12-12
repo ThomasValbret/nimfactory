@@ -1,0 +1,110 @@
+{
+  "schema": "nimfactory.trace-audit/0.1",
+  "project_id": "P00-crash",
+  "complete": false,
+  "counts": {
+    "broker_records": 1,
+    "physical_exchanges_observed": 0,
+    "planned_records": 1,
+    "project_records": 2,
+    "sqlite_events": 2,
+    "current_plan_version": 0,
+    "recorded_verdicts": 0,
+    "committed_state_snapshots": 0,
+    "check_observations": 0,
+    "ledger_reservations": 1,
+    "ledger_settlements": 0
+  },
+  "issues": [
+    {
+      "code": "missing_or_unsafe_file",
+      "ref": "completion.json"
+    },
+    {
+      "code": "missing_file_hash",
+      "ref": "broker-ZPS1UDyk/intent.json"
+    },
+    {
+      "code": "missing_file_hash",
+      "ref": "broker-ZPS1UDyk/exchanges.jsonl"
+    },
+    {
+      "code": "transport_capture_incomplete",
+      "ref": "broker-ZPS1UDyk"
+    },
+    {
+      "code": "transport_count_mismatch",
+      "ref": "broker-ZPS1UDyk"
+    },
+    {
+      "code": "cost_unknown",
+      "ref": "broker-ZPS1UDyk"
+    },
+    {
+      "code": "missing_or_unsafe_file",
+      "ref": "completion.json"
+    },
+    {
+      "code": "missing_file_hash",
+      "ref": "planned-NSlyi6zq/intent.json"
+    },
+    {
+      "code": "missing_or_unsafe_file",
+      "ref": "completion.json"
+    },
+    {
+      "code": "missing_file_hash",
+      "ref": "project-4YMdTIZ9/intent.json"
+    },
+    {
+      "code": "activation_outcome_unknown",
+      "ref": "project-4YMdTIZ9"
+    },
+    {
+      "code": "missing_or_unsafe_file",
+      "ref": "completion.json"
+    },
+    {
+      "code": "missing_file_hash",
+      "ref": "project-Hb1O6S24/intent.json"
+    },
+    {
+      "code": "activation_outcome_unknown",
+      "ref": "project-Hb1O6S24"
+    },
+    {
+      "code": "planned_dispatch_mismatch",
+      "ref": "cli-run-1002718-1796993293495-1:planner:1:1796993293517941"
+    },
+    {
+      "code": "activation_provider_count_mismatch",
+      "ref": "project-4YMdTIZ9"
+    },
+    {
+      "code": "activation_provider_count_mismatch",
+      "ref": "project-Hb1O6S24"
+    },
+    {
+      "code": "sqlite_lease_boundary_missing",
+      "ref": "project-4YMdTIZ9"
+    },
+    {
+      "code": "sqlite_lease_boundary_missing",
+      "ref": "project-Hb1O6S24"
+    },
+    {
+      "code": "broker_ledger_unsettled",
+      "ref": "cli-run-1002718-1796993293495-1:planner:1:1796993293517941"
+    },
+    {
+      "code": "ledger_attempt_unreconciled",
+      "ref": "cli-run-1002718-1796993293495-1:planner:1:1796993293517941"
+    }
+  ],
+  "scope": "observed_sync_project_activations_and_physical_exchanges",
+  "limitations": [
+    "not a proof of semantic correctness",
+    "not a cryptographic signature",
+    "SDK post-response capture cannot prove physical send after abrupt death"
+  ]
+}

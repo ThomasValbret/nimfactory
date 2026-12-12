@@ -1,0 +1,15 @@
+{
+  "ok": true,
+  "mock_posts": [
+    {
+      "path": "/v1/chat/completions",
+      "request_sha256": "0684d693901bbcd37b0b3df986109271fa21ada2673c8d66185a12ca8f96ce2b"
+    }
+  ],
+  "exit": -9,
+  "broker_intents": 1,
+  "broker_completions": 0,
+  "unresolved_reservations": 1,
+  "audit_refused": true,
+  "paid_posts": 0
+}

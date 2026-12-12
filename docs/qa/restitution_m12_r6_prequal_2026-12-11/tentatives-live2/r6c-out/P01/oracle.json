@@ -1,0 +1,75 @@
+{
+  "ok": true,
+  "checks": [
+    {
+      "argv": [
+        "/usr/bin/python3",
+        "greet.py",
+        "Élodie"
+      ],
+      "input": "",
+      "expected": "Bonjour, Élodie!\n",
+      "actual": "Bonjour, Élodie!\n",
+      "exit": 0,
+      "expected_exit": 0,
+      "stderr": "",
+      "ok": true
+    },
+    {
+      "argv": [
+        "/usr/bin/python3",
+        "greet.py",
+        "Zed 42"
+      ],
+      "input": "",
+      "expected": "Bonjour, Zed 42!\n",
+      "actual": "Bonjour, Zed 42!\n",
+      "exit": 0,
+      "expected_exit": 0,
+      "stderr": "",
+      "ok": true
+    },
+    {
+      "argv": [
+        "/usr/bin/python3",
+        "greet.py",
+        "東京"
+      ],
+      "input": "",
+      "expected": "Bonjour, 東京!\n",
+      "actual": "Bonjour, 東京!\n",
+      "exit": 0,
+      "expected_exit": 0,
+      "stderr": "",
+      "ok": true
+    },
+    {
+      "argv": [
+        "/usr/bin/python3",
+        "greet.py"
+      ],
+      "input": "",
+      "expected": "",
+      "actual": "",
+      "exit": 2,
+      "expected_exit": 2,
+      "stderr": "",
+      "ok": true
+    },
+    {
+      "argv": [
+        "/usr/bin/python3",
+        "greet.py",
+        "a",
+        "b"
+      ],
+      "input": "",
+      "expected": "",
+      "actual": "",
+      "exit": 2,
+      "expected_exit": 2,
+      "stderr": "",
+      "ok": true
+    }
+  ]
+}

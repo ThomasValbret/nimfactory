@@ -1,0 +1,25 @@
+{
+  "schema": "nimfactory.trace-audit/0.1",
+  "project_id": "P03",
+  "complete": true,
+  "counts": {
+    "broker_records": 3,
+    "physical_exchanges_observed": 3,
+    "planned_records": 3,
+    "project_records": 2,
+    "sqlite_events": 5,
+    "current_plan_version": 0,
+    "recorded_verdicts": 0,
+    "committed_state_snapshots": 0,
+    "check_observations": 0,
+    "ledger_reservations": 3,
+    "ledger_settlements": 3
+  },
+  "issues": [],
+  "scope": "observed_sync_project_activations_and_physical_exchanges",
+  "limitations": [
+    "not a proof of semantic correctness",
+    "not a cryptographic signature",
+    "SDK post-response capture cannot prove physical send after abrupt death"
+  ]
+}
