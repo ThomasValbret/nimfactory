@@ -1,7 +1,7 @@
 ## Context constructors for project plan / revise (French pilot requests).
 
 import std/[os, strutils, sequtils, json, options]
-import ../contracts/[ids, context, planning, canonical, errors, catalog_memory, command_cases, plan_result]
+import ../contracts/[ids, context, planning, canonical, errors, catalog_memory, command_cases, plan_result, validate]
 import ../context/[repomap, assembler, cache, explore]
 import ./[recipe, types, verify]
 import ./catalog_memory as catmem
