@@ -1,0 +1,254 @@
+{
+  "source_commit": "ad194cae9bf5637282a6a869a0bc38ec70ddc68e",
+  "executed_commit": "c706b89c14ba07742006bf59f402ba13cae78dec",
+  "source_run": "docs/qa/restitution_m12_r6_prequal_2026-12-11/tentatives-live2/r6c-out/P01/run.json",
+  "scope": "Selected model payloads only; replay v1 with verifier corrected by host test, actual v2 and code proposals. No private prompts, credentials, trace paths or claimed historical proof imported.",
+  "brief": "Créer greet.py (Python standard). CLI avec exactement un argument nom : stdout exactement Bonjour, <nom>! suivi d'un saut de ligne, exit 0. Sans argument ou plusieurs : stdout vide, exit 2. Contrôles command_case distincts Alice/Bob/sans argument. Aucun réseau ni dépendance.",
+  "plan_v1": {
+    "summary": "Créer greet.py (CLI Python stdlib) affichant exactement « Bonjour, <nom>!\\n » sur stdout avec exit 0 pour un unique argument, et stdout vide avec exit 2 sinon. Ajouter check_deps.py qui analyse les imports de greet.py et échoue si un module réseau ou hors stdlib est détecté, puis un nœud de vérification exécutant tous les scénarios command_case.",
+    "hypothesis": "Le livrable attendu est greet.py à la racine du dépôt ; check_deps.py est un artefact de vérification de mission placé à la racine également.",
+    "optional_question": "",
+    "final_criteria": [
+      "command_case:{\"argv\":[\"python3\",\"greet.py\",\"Alice\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stdout_exact\":\"Bonjour, Alice!\\n\",\"timeout_ms\":5000}",
+      "command_case:{\"argv\":[\"python3\",\"greet.py\",\"Bob\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stdout_exact\":\"Bonjour, Bob!\\n\",\"timeout_ms\":5000}",
+      "command_case:{\"argv\":[\"python3\",\"greet.py\"],\"exit_code\":2,\"schema\":\"nimfactory.command-case/0.1\",\"stdout_exact\":\"\",\"timeout_ms\":5000}",
+      "command_case:{\"argv\":[\"python3\",\"greet.py\",\"Alice\",\"Bob\"],\"exit_code\":2,\"schema\":\"nimfactory.command-case/0.1\",\"stdout_exact\":\"\",\"timeout_ms\":5000}",
+      "command_case:{\"argv\":[\"python3\",\"check_deps.py\",\"greet.py\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"timeout_ms\":5000}"
+    ],
+    "objective_contract": {
+      "schema": "nimfactory.objective/0.1",
+      "goal": "Créer greet.py (Python standard). CLI avec exactement un argument nom : stdout exactement Bonjour, <nom>! suivi d'un saut de ligne, exit 0. Sans argument ou plusieurs : stdout vide, exit 2. Contrôles command_case distincts Alice/Bob/sans argument. Aucun réseau ni dépendance.",
+      "checks": [
+        "command_case:{\"argv\":[\"python3\",\"greet.py\",\"Alice\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stdout_exact\":\"Bonjour, Alice!\\n\",\"timeout_ms\":5000}",
+        "command_case:{\"argv\":[\"python3\",\"greet.py\",\"Bob\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stdout_exact\":\"Bonjour, Bob!\\n\",\"timeout_ms\":5000}",
+        "command_case:{\"argv\":[\"python3\",\"greet.py\"],\"exit_code\":2,\"schema\":\"nimfactory.command-case/0.1\",\"stdout_exact\":\"\",\"timeout_ms\":5000}",
+        "command_case:{\"argv\":[\"python3\",\"greet.py\",\"Alice\",\"Bob\"],\"exit_code\":2,\"schema\":\"nimfactory.command-case/0.1\",\"stdout_exact\":\"\",\"timeout_ms\":5000}",
+        "command_case:{\"argv\":[\"python3\",\"check_deps.py\",\"greet.py\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"timeout_ms\":5000}"
+      ],
+      "expected_files": [
+        "greet.py",
+        "check_deps.py"
+      ],
+      "excluded_paths": [
+        ".git",
+        ".venv",
+        "__pycache__",
+        "node_modules",
+        "venv"
+      ],
+      "toolchain": "python3"
+    },
+    "steps": [
+      {
+        "id": "s1-greet-cli",
+        "title": "Créer greet.py (CLI stdlib, un argument nom)",
+        "depends_on": [],
+        "group_path": [
+          "greet-cli"
+        ],
+        "task_goal": "Écrire greet.py : si len(sys.argv) != 2, stdout vide et sys.exit(2) ; sinon écrire exactement « Bonjour, <nom>!\\n » sur stdout et exit 0. Imports stdlib uniquement, aucun réseau.",
+        "target_files": [
+          "greet.py"
+        ],
+        "assigned_role": "coder",
+        "execution_mode": "tooled",
+        "postconditions": [
+          "command_case:{\"argv\":[\"python3\",\"greet.py\",\"Alice\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stdout_exact\":\"Bonjour, Alice!\\n\",\"timeout_ms\":5000}",
+          "command_case:{\"argv\":[\"python3\",\"greet.py\",\"Bob\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stdout_exact\":\"Bonjour, Bob!\\n\",\"timeout_ms\":5000}",
+          "command_case:{\"argv\":[\"python3\",\"greet.py\"],\"exit_code\":2,\"schema\":\"nimfactory.command-case/0.1\",\"stdout_exact\":\"\",\"timeout_ms\":5000}",
+          "command_case:{\"argv\":[\"python3\",\"greet.py\",\"Alice\",\"Bob\"],\"exit_code\":2,\"schema\":\"nimfactory.command-case/0.1\",\"stdout_exact\":\"\",\"timeout_ms\":5000}"
+        ]
+      },
+      {
+        "id": "s2-check-deps",
+        "title": "Créer check_deps.py (contrôle des imports de greet.py)",
+        "depends_on": [
+          "s1-greet-cli"
+        ],
+        "group_path": [
+          "greet-cli"
+        ],
+        "task_goal": "Écrire check_deps.py : analyser le fichier cible (argv[1], défaut greet.py) via ast, lister les modules importés, échouer (exit 1) si un module réseau (socket, urllib, http, requests, ftplib, smtplib, telnetlib, asyncio) ou hors stdlib est détecté ; sinon exit 0.",
+        "target_files": [
+          "check_deps.py"
+        ],
+        "assigned_role": "coder",
+        "execution_mode": "tooled",
+        "postconditions": [
+          "command_case:{\"argv\":[\"python3\",\"check_deps.py\",\"greet.py\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"timeout_ms\":5000}"
+        ]
+      },
+      {
+        "id": "s3-verify",
+        "title": "Vérifier tous les scénarios command_case",
+        "depends_on": [
+          "s1-greet-cli",
+          "s2-check-deps"
+        ],
+        "group_path": [
+          "greet-cli"
+        ],
+        "task_goal": "Exécuter les cinq command_case (Alice, Bob, sans argument, deux arguments, check_deps) et confirmer stdout exact et codes de sortie ; corriger greet.py/check_deps.py si un cas échoue.",
+        "target_files": [
+          "greet.py",
+          "check_deps.py"
+        ],
+        "assigned_role": "verifier",
+        "execution_mode": "tooled",
+        "postconditions": [
+          "command_case:{\"argv\":[\"python3\",\"greet.py\",\"Alice\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stdout_exact\":\"Bonjour, Alice!\\n\",\"timeout_ms\":5000}",
+          "command_case:{\"argv\":[\"python3\",\"greet.py\",\"Bob\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stdout_exact\":\"Bonjour, Bob!\\n\",\"timeout_ms\":5000}",
+          "command_case:{\"argv\":[\"python3\",\"greet.py\"],\"exit_code\":2,\"schema\":\"nimfactory.command-case/0.1\",\"stdout_exact\":\"\",\"timeout_ms\":5000}",
+          "command_case:{\"argv\":[\"python3\",\"greet.py\",\"Alice\",\"Bob\"],\"exit_code\":2,\"schema\":\"nimfactory.command-case/0.1\",\"stdout_exact\":\"\",\"timeout_ms\":5000}",
+          "command_case:{\"argv\":[\"python3\",\"check_deps.py\",\"greet.py\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"timeout_ms\":5000}"
+        ]
+      }
+    ],
+    "mandate_sketch": {
+      "goal": "Créer greet.py (Python standard). CLI avec exactement un argument nom : stdout exactement Bonjour, <nom>! suivi d'un saut de ligne, exit 0. Sans argument ou plusieurs : stdout vide, exit 2. Contrôles command_case distincts Alice/Bob/sans argument. Aucun réseau ni dépendance.",
+      "constraints": [
+        "Un seul argument positionnel (le nom) accepté.",
+        "stdout exact : « Bonjour, <nom>!\\n » puis code de sortie 0.",
+        "Sans argument ou avec plusieurs arguments : stdout vide et code de sortie 2.",
+        "Bibliothèque standard uniquement : aucun import réseau (socket, urllib, http, requests, ftplib, smtplib, telnetlib, asyncio) ni paquet tiers.",
+        "Aucun appel réseau, aucune installation de dépendance.",
+        "Contrôles command_case distincts pour Alice, Bob, sans argument, plusieurs arguments, plus un contrôle dédié des imports."
+      ],
+      "exclusions": [
+        "Pas de fichier de configuration de paquet (setup.py, pyproject.toml, requirements.txt).",
+        "Pas de framework CLI (argparse/click) : usage minimal sans dépendance.",
+        "Pas de tests dépendants d'un runner externe."
+      ],
+      "files_likely": [
+        "greet.py",
+        "check_deps.py"
+      ]
+    }
+  },
+  "plan_v2": {
+    "summary": "Créer greet.py (CLI Python stdlib) affichant exactement « Bonjour, <nom>!\\n » sur stdout avec exit 0 pour un unique argument, et stdout vide avec exit 2 sinon. Ajouter check_deps.py qui analyse les imports de greet.py et échoue si un module réseau ou hors stdlib est détecté, puis un nœud de vérification déterministe exécutant les cinq scénarios command_case (le nœud de vérification précédent était mal configuré : rôle verifier en mode tooled avec périmètre d'écriture, ce qui provoquait le parse_error ; il est converti en contrôle pur deterministic_verify sans écriture).",
+    "hypothesis": "Le refus parse_error du nœud s3-verify provient de sa configuration (rôle verifier combiné à execution_mode tooled et à un target_files impliquant une écriture), non d'un défaut du code produit : les étapes de production s1 et s2 restent valides et leurs résultats sont conservés. Le livrable attendu est greet.py à la racine du dépôt ; check_deps.py est un artefact de vérification de mission placé à la racine également.",
+    "optional_question": "",
+    "optional_questions": [],
+    "final_criteria": [
+      "command_case:{\"argv\":[\"python3\",\"greet.py\",\"Alice\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stdout_exact\":\"Bonjour, Alice!\\n\",\"timeout_ms\":5000}",
+      "command_case:{\"argv\":[\"python3\",\"greet.py\",\"Bob\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stdout_exact\":\"Bonjour, Bob!\\n\",\"timeout_ms\":5000}",
+      "command_case:{\"argv\":[\"python3\",\"greet.py\"],\"exit_code\":2,\"schema\":\"nimfactory.command-case/0.1\",\"stdout_exact\":\"\",\"timeout_ms\":5000}",
+      "command_case:{\"argv\":[\"python3\",\"greet.py\",\"Alice\",\"Bob\"],\"exit_code\":2,\"schema\":\"nimfactory.command-case/0.1\",\"stdout_exact\":\"\",\"timeout_ms\":5000}",
+      "command_case:{\"argv\":[\"python3\",\"check_deps.py\",\"greet.py\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"timeout_ms\":5000}",
+      "command_case:{\"argv\":[\"python3\",\"check_deps.py\",\"greet.py\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stdout_exact\":\"\",\"timeout_ms\":5000}"
+    ],
+    "objective_contract": {
+      "schema": "nimfactory.objective/0.1",
+      "goal": "Créer greet.py (Python standard). CLI avec exactement un argument nom : stdout exactement Bonjour, <nom>! suivi d'un saut de ligne, exit 0. Sans argument ou plusieurs : stdout vide, exit 2. Contrôles command_case distincts Alice/Bob/sans argument. Aucun réseau ni dépendance.",
+      "checks": [
+        "command_case:{\"argv\":[\"python3\",\"greet.py\",\"Alice\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stdout_exact\":\"Bonjour, Alice!\\n\",\"timeout_ms\":5000}",
+        "command_case:{\"argv\":[\"python3\",\"greet.py\",\"Bob\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stdout_exact\":\"Bonjour, Bob!\\n\",\"timeout_ms\":5000}",
+        "command_case:{\"argv\":[\"python3\",\"greet.py\"],\"exit_code\":2,\"schema\":\"nimfactory.command-case/0.1\",\"stdout_exact\":\"\",\"timeout_ms\":5000}",
+        "command_case:{\"argv\":[\"python3\",\"greet.py\",\"Alice\",\"Bob\"],\"exit_code\":2,\"schema\":\"nimfactory.command-case/0.1\",\"stdout_exact\":\"\",\"timeout_ms\":5000}",
+        "command_case:{\"argv\":[\"python3\",\"check_deps.py\",\"greet.py\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"timeout_ms\":5000}",
+        "command_case:{\"argv\":[\"python3\",\"check_deps.py\",\"greet.py\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stdout_exact\":\"\",\"timeout_ms\":5000}"
+      ],
+      "expected_files": [
+        "greet.py",
+        "check_deps.py"
+      ],
+      "excluded_paths": [
+        ".git",
+        ".venv",
+        "__pycache__",
+        "node_modules",
+        "venv"
+      ],
+      "toolchain": "python3"
+    },
+    "steps": [
+      {
+        "id": "s1-greet-cli",
+        "title": "Créer greet.py (CLI stdlib, un argument nom)",
+        "depends_on": [],
+        "group_path": [
+          "greet-cli"
+        ],
+        "task_goal": "Écrire greet.py : si len(sys.argv) != 2, stdout vide et sys.exit(2) ; sinon écrire exactement « Bonjour, <nom>!\\n » sur stdout et exit 0. Imports stdlib uniquement, aucun réseau.",
+        "target_files": [
+          "greet.py"
+        ],
+        "assigned_role": "coder",
+        "execution_mode": "tooled",
+        "postconditions": [
+          "command_case:{\"argv\":[\"python3\",\"greet.py\",\"Alice\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stdout_exact\":\"Bonjour, Alice!\\n\",\"timeout_ms\":5000}",
+          "command_case:{\"argv\":[\"python3\",\"greet.py\",\"Bob\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stdout_exact\":\"Bonjour, Bob!\\n\",\"timeout_ms\":5000}",
+          "command_case:{\"argv\":[\"python3\",\"greet.py\"],\"exit_code\":2,\"schema\":\"nimfactory.command-case/0.1\",\"stdout_exact\":\"\",\"timeout_ms\":5000}",
+          "command_case:{\"argv\":[\"python3\",\"greet.py\",\"Alice\",\"Bob\"],\"exit_code\":2,\"schema\":\"nimfactory.command-case/0.1\",\"stdout_exact\":\"\",\"timeout_ms\":5000}"
+        ]
+      },
+      {
+        "id": "s2-check-deps",
+        "title": "Créer check_deps.py (contrôle des imports de greet.py)",
+        "depends_on": [
+          "s1-greet-cli"
+        ],
+        "group_path": [
+          "greet-cli"
+        ],
+        "task_goal": "Écrire check_deps.py : analyser le fichier cible (argv[1], défaut greet.py) via ast, lister les modules importés (modules de premier niveau), échouer (exit 1) si un module réseau (socket, ssl, urllib, http, requests, ftplib, smtplib, telnetlib, asyncio, xmlrpc) ou hors stdlib (absent de sys.stdlib_module_names) est détecté ; sinon n'écrire rien sur stdout et exit 0.",
+        "target_files": [
+          "check_deps.py"
+        ],
+        "assigned_role": "coder",
+        "execution_mode": "tooled",
+        "postconditions": [
+          "command_case:{\"argv\":[\"python3\",\"check_deps.py\",\"greet.py\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stdout_exact\":\"\",\"timeout_ms\":5000}"
+        ]
+      },
+      {
+        "id": "s3-verify",
+        "title": "Contrôle déterministe des cinq scénarios command_case",
+        "depends_on": [
+          "s1-greet-cli",
+          "s2-check-deps"
+        ],
+        "group_path": [
+          "greet-cli"
+        ],
+        "task_goal": "Exécuter en lecture seule les cinq command_case (Alice, Bob, sans argument, deux arguments, check_deps) et confirmer stdout exact et codes de sortie. Aucun fichier n'est écrit par ce nœud.",
+        "assigned_role": "verifier",
+        "execution_mode": "deterministic_verify",
+        "postconditions": [
+          "command_case:{\"argv\":[\"python3\",\"greet.py\",\"Alice\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stdout_exact\":\"Bonjour, Alice!\\n\",\"timeout_ms\":5000}",
+          "command_case:{\"argv\":[\"python3\",\"greet.py\",\"Bob\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stdout_exact\":\"Bonjour, Bob!\\n\",\"timeout_ms\":5000}",
+          "command_case:{\"argv\":[\"python3\",\"greet.py\"],\"exit_code\":2,\"schema\":\"nimfactory.command-case/0.1\",\"stdout_exact\":\"\",\"timeout_ms\":5000}",
+          "command_case:{\"argv\":[\"python3\",\"greet.py\",\"Alice\",\"Bob\"],\"exit_code\":2,\"schema\":\"nimfactory.command-case/0.1\",\"stdout_exact\":\"\",\"timeout_ms\":5000}",
+          "command_case:{\"argv\":[\"python3\",\"check_deps.py\",\"greet.py\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stdout_exact\":\"\",\"timeout_ms\":5000}"
+        ]
+      }
+    ],
+    "mandate_sketch": {
+      "goal": "Créer greet.py (Python standard). CLI avec exactement un argument nom : stdout exactement Bonjour, <nom>! suivi d'un saut de ligne, exit 0. Sans argument ou plusieurs : stdout vide, exit 2. Contrôles command_case distincts Alice/Bob/sans argument. Aucun réseau ni dépendance.",
+      "constraints": [
+        "Un seul argument positionnel (le nom) accepté.",
+        "stdout exact : « Bonjour, <nom>!\\n » puis code de sortie 0.",
+        "Sans argument ou avec plusieurs arguments : stdout vide et code de sortie 2.",
+        "Bibliothèque standard uniquement : aucun import réseau (socket, ssl, urllib, http, requests, ftplib, smtplib, telnetlib, asyncio, xmlrpc) ni paquet tiers.",
+        "Aucun appel réseau, aucune installation de dépendance.",
+        "Contrôles command_case distincts pour Alice, Bob, sans argument, plusieurs arguments, plus un contrôle dédié des imports."
+      ],
+      "exclusions": [
+        "Pas de fichier de configuration de paquet (setup.py, pyproject.toml, requirements.txt).",
+        "Pas de framework CLI (argparse/click) : usage minimal sans dépendance.",
+        "Pas de tests dépendants d'un runner externe."
+      ],
+      "files_likely": [
+        "greet.py",
+        "check_deps.py"
+      ]
+    },
+    "change_notes": "Le blocage venait de la configuration du nœud de vérification, pas du code : s3-verify était déclaré avec assigned_role=verifier ET execution_mode=tooled tout en portant un target_files (périmètre d'écriture), combinaison refusée par le runner avec refuse_code=parse_error, et la boucle de recovery rejouait le même chemin refusé (« recovery still refused (parse_error); no write »). Le nœud est donc converti en contrôle pur : execution_mode=deterministic_verify, assigned_role=verifier, suppression de target_files et absence de profil agent, de sorte qu'il n'essaie plus d'écrire et ne redéclenche pas le même refus. Les étapes de production s1-greet-cli et s2-check-deps sont conservées telles quelles (mêmes groupes, périmètres, modes et postconditions) car leurs résultats restent valides ; le contrôle des imports est rendu plus strict (bloc réseau étendu, comparaison à sys.stdlib_module_names) et son command_case gagne une attente stdout_exact vide explicite, pour un comportement déterministe. Aucun contrôle final n'est supprimé : les cinq command_case Alice, Bob, sans argument, deux arguments et check_deps restent présents dans final_criteria, objective_contract.checks et dans les postconditions du nœud de vérification.",
+    "invalidates": [
+      "s3-verify"
+    ]
+  },
+  "greet_proposal": "```json\n{\n  \"schema\": \"nimfactory.changeset/0.2\",\n  \"step_id\": \"s1-greet-cli\",\n  \"ops\": [\n    {\n      \"kind\": \"create\",\n      \"path\": \"greet.py\",\n      \"content\": \"#!/usr/bin/env python3\\n\\\"\\\"\\\"CLI minimale (stdlib uniquement) : affiche « Bonjour, <nom>! ».\\n\\nUsage : python3 greet.py <nom>\\n- exactement un argument : stdout = \\\"Bonjour, <nom>!\\\\n\\\", code de sortie 0\\n- aucun argument ou plusieurs : stdout vide, code de sortie 2\\n\\\"\\\"\\\"\\n\\nimport sys\\n\\n\\ndef main(argv):\\n    if len(argv) != 2:\\n        return 2\\n    sys.stdout.write(\\\"Bonjour, \\\" + argv[1] + \\\"!\\\\n\\\")\\n    return 0\\n\\n\\nif __name__ == \\\"__main__\\\":\\n    sys.exit(main(sys.argv))\\n\"\n    }\n  ],\n  \"postconditions\": [\n    \"file_exists: greet.py\",\n    \"command_case:{\\\"argv\\\":[\\\"python3\\\",\\\"greet.py\\\",\\\"Alice\\\"],\\\"exit_code\\\":0,\\\"schema\\\":\\\"nimfactory.command-case/0.1\\\",\\\"stdout_exact\\\":\\\"Bonjour, Alice!\\\\n\\\",\\\"timeout_ms\\\":5000}\",\n    \"command_case:{\\\"argv\\\":[\\\"python3\\\",\\\"greet.py\\\",\\\"Bob\\\"],\\\"exit_code\\\":0,\\\"schema\\\":\\\"nimfactory.command-case/0.1\\\",\\\"stdout_exact\\\":\\\"Bonjour, Bob!\\\\n\\\",\\\"timeout_ms\\\":5000}\",\n    \"command_case:{\\\"argv\\\":[\\\"python3\\\",\\\"greet.py\\\"],\\\"exit_code\\\":2,\\\"schema\\\":\\\"nimfactory.command-case/0.1\\\",\\\"stdout_exact\\\":\\\"\\\",\\\"timeout_ms\\\":5000}\",\n    \"command_case:{\\\"argv\\\":[\\\"python3\\\",\\\"greet.py\\\",\\\"Alice\\\",\\\"Bob\\\"],\\\"exit_code\\\":2,\\\"schema\\\":\\\"nimfactory.command-case/0.1\\\",\\\"stdout_exact\\\":\\\"\\\",\\\"timeout_ms\\\":5000}\"\n  ],\n  \"rationale\": \"Un seul fichier créé : greet.py, script autonome top-level en stdlib (import sys uniquement, aucun import réseau ni paquet tiers, aucun framework CLI type argparse/click). La logique vérifie len(sys.argv) != 2 et retourne 2 sans rien écrire sur stdout (stdout vide exact), sinon écrit exactement \\\"Bonjour, <nom>!\\\\n\\\" via sys.stdout.write et retourne 0 (exit 0). Cela satisfait task-goal, mission-objective, crit-1..crit-4 et crit-5 (file_exists), ainsi que constraint-1 (un seul argument positionnel), constraint-2 (stdout exact + exit 0), constraint-3 (stdout vide + exit 2), constraint-4/constraint-5 (stdlib seul, aucun réseau). Aucun fichier de configuration de paquet, aucun test externe, aucun chemin exclu (.git, .venv, __pycache__, node_modules, venv) n'est touché. Le contrôle command_case sur check_deps.py relève de l'étape sœur s2-check-deps et n'est pas produit ici ; greet.py reste analysable par un vérificateur d'imports (import stdlib uniquement).\"\n}\n```",
+  "deps_proposal": "```json\n{\n  \"schema\": \"nimfactory.changeset/0.2\",\n  \"step_id\": \"s2-check-deps\",\n  \"ops\": [\n    {\n      \"kind\": \"create\",\n      \"path\": \"check_deps.py\",\n      \"content\": \"#!/usr/bin/env python3\\n'''Controle des imports d'un fichier Python (bibliotheque standard uniquement).\\n\\nUsage : python3 check_deps.py [fichier]   (cible par defaut : greet.py)\\n- code de sortie 0 : aucun import reseau ni hors stdlib ; rien sur stdout\\n- code de sortie 1 : import interdit detecte (message sur stderr uniquement)\\n'''\\n\\nimport ast\\nimport sys\\n\\nNETWORK_MODULES = frozenset((\\n    'socket', 'ssl', 'urllib', 'http', 'requests', 'ftplib', 'smtplib',\\n    'telnetlib', 'asyncio', 'xmlrpc',\\n))\\n\\nFALLBACK_STDLIB = frozenset((\\n    'ast', 'collections', 'dataclasses', 'datetime', 'functools', 'itertools',\\n    'json', 'math', 'os', 'pathlib', 're', 'subprocess', 'sys', 'textwrap',\\n    'time', 'typing',\\n))\\n\\n\\ndef imported_modules(tree):\\n    '''Modules de premier niveau importes par l'arbre AST fourni.'''\\n    names = set()\\n    for node in ast.walk(tree):\\n        if isinstance(node, ast.Import):\\n            for alias in node.names:\\n                names.add(alias.name.split('.')[0])\\n        elif isinstance(node, ast.ImportFrom):\\n            if node.level == 0 and node.module:\\n                names.add(node.module.split('.')[0])\\n    return names\\n\\n\\ndef main(argv):\\n    target = argv[1] if len(argv) > 1 else 'greet.py'\\n    try:\\n        with open(target, 'r', encoding='utf-8') as handle:\\n            source = handle.read()\\n    except OSError as exc:\\n        sys.stderr.write('check_deps: lecture impossible de %s: %s\\\\n' % (target, exc))\\n        return 1\\n    try:\\n        tree = ast.parse(source, filename=target)\\n    except SyntaxError as exc:\\n        sys.stderr.write('check_deps: syntaxe invalide dans %s: %s\\\\n' % (target, exc))\\n        return 1\\n    stdlib = getattr(sys, 'stdlib_module_names', None)\\n    if stdlib is None:\\n        stdlib = FALLBACK_STDLIB\\n    problems = []\\n    for name in sorted(imported_modules(tree)):\\n        if name in NETWORK_MODULES:\\n            problems.append('%s (module reseau)' % name)\\n        elif name not in stdlib:\\n            problems.append('%s (hors stdlib)' % name)\\n    if problems:\\n        sys.stderr.write('check_deps: imports interdits: %s\\\\n' % ', '.join(problems))\\n        return 1\\n    return 0\\n\\n\\nif __name__ == '__main__':\\n    sys.exit(main(sys.argv))\\n\"\n    }\n  ],\n  \"postconditions\": [\n    \"command_case:{\\\"argv\\\":[\\\"python3\\\",\\\"check_deps.py\\\",\\\"greet.py\\\"],\\\"exit_code\\\":0,\\\"schema\\\":\\\"nimfactory.command-case/0.1\\\",\\\"stdout_exact\\\":\\\"\\\",\\\"timeout_ms\\\":5000}\",\n    \"file_exists\"\n  ],\n  \"rationale\": \"Étape s2 : création du seul fichier autorisé check_deps.py (périmètre files_likely = [check_deps.py], greet.py étant déjà produit par s1 et laissé intact). Le script satisfait task-goal : cible = argv[1] (défaut greet.py), analyse via ast, extraction des modules de premier niveau (ast.Import et ast.ImportFrom de niveau 0), échec exit 1 si un module du bloc réseau (socket, ssl, urllib, http, requests, ftplib, smtplib, telnetlib, asyncio, xmlrpc) ou absent de sys.stdlib_module_names est détecté ; sinon aucune écriture sur stdout et exit 0. Les diagnostics partent sur stderr uniquement, ce qui garantit stdout_exact=\\\"\\\" pour le command_case de la postcondition. Contraintes respectées : stdlib uniquement (ast, sys), aucun appel réseau, aucune installation, aucun framework CLI (pas d'argparse/click), aucun fichier de configuration de paquet, aucun runner de test externe, chemins exclus (.git, .venv, __pycache__, node_modules, venv) intacts. Sur greet.py (import unique : sys, présent dans sys.stdlib_module_names) le contrôle retourne 0 sans sortie, ce qui satisfait crit-1 et crit-2 et prépare les contrôles de s3-verify.\"\n}\n```"
+}

@@ -4,7 +4,7 @@
 
 import std/[os, json, strutils, times, sequtils]
 import nimfactory/application/compose
-import nimfactory/project/[pipeline, store, types]
+import nimfactory/project/[pipeline, store, types, verify, recipe, tree_id]
 
 proc tmpPath(tag: string): string =
   getTempDir() / ("nf_cc_nil_" & tag & "_" & $getCurrentProcessId() & "_" &
@@ -119,3 +119,48 @@ block bankBStatusIfPresent:
     echo "bank_b_status: skipped (no bank at ", bankB, ")"
 
 echo "ALL collect_controls_nil_attempt tests passed"
+
+block retainedPresenceIdentity:
+  let dir = tmpPath("r6_identity")
+  createDir(dir)
+  defer: removeDir(dir)
+  writeFile(dir / "greet.md", "hello\n")
+  writeFile(dir / "other.md", "other\n")
+  let checked = verifyStepCriteria(tryLoadProjectRecipe(dir), dir, dir,
+    @["file_exists:greet.md"])
+  doAssert checked.ok, checked.message
+  let receipt = verifyToJson(checked)
+  doAssert proofCoversCriteria(receipt, @["file_exists"])
+  doAssert not proofCoversCriteria(receipt, @["file_exists:other.md"])
+  var doc = newProjectDoc("identity", dir, "presence")
+  let hash = treeFingerprint(dir)
+  doc.acceptedTreeRef = dir
+  doc.acceptedTreeHash = hash
+  doc.steps = @[ProjectStep(id: "first", status: ssDone, criteria: @["file_exists"],
+    result: %*{"verify":receipt,"accepted_tree_ref":dir,"accepted_tree_hash":hash})]
+  let projected = collectControls(doc)
+  doAssert projected.executed.getElems.anyIt(it{"name"}.getStr == "file_exists" and
+    it{"ok"}.getBool and it{"identity_alias"}.getBool and
+    it{"proof_check_id"}.getStr == "file_exists:greet.md")
+  doAssert not projected.executed.getElems.anyIt(it{"status"}.getStr == "absent")
+  # No named-file substitution, even if a different step has the right proof.
+  doc.steps[0].criteria = @["file_exists:greet.md"]
+  doc.steps.add(ProjectStep(id: "second", status: ssDone,
+    criteria: @["file_exists:other.md"], result: doc.steps[0].result.copy()))
+  let missing = collectControls(doc)
+  doAssert missing.executed.getElems.anyIt(it{"step_id"}.getStr == "second" and
+    it{"name"}.getStr == "file_exists:other.md" and it{"status"}.getStr == "absent")
+  # A label alone is insufficient to synthesize an alias.
+  doc.steps.setLen(1)
+  doc.steps[0].criteria = @["file_exists"]
+  let wrong = receipt.copy()
+  wrong["details"]["controls"][0]["observed_path"] = %"other.md"
+  doc.steps[0].result["verify"] = wrong
+  doAssert not proofCoversCriteria(wrong, @["file_exists"])
+  doAssert collectControls(doc).executed.getElems.anyIt(it{"name"}.getStr == "file_exists" and
+    it{"status"}.getStr == "absent")
+  doc.steps[0].result["verify"] = receipt
+  writeFile(dir / "greet.md", "changed\n")
+  doAssert collectControls(doc).executed.getElems.anyIt(it{"name"}.getStr == "file_exists" and
+    not it{"ok"}.getBool)
+  echo "NF_R6_8_RETAINED_PRESENCE_IDENTITY_OK"
