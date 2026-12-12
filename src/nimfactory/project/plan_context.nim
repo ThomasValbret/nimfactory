@@ -174,6 +174,9 @@ mandat, propose la réparation de la tâche concernée.
 Rends le schéma de révision attendu. Associe chaque invalidation proposée à
 son motif et à une dépendance observée.
 Ne code pas. Réponds UNIQUEMENT en JSON avec les clés:
+  (mêmes règles de forme que le plan : objets command_case inline, aucun champ
+  hors schéma, argv python = fichier .py relatif ou -m module (jamais -c),
+  chemins canoniques sans barre finale, tokens sans préfixe nu),
   summary, hypothesis, optional_question, optional_questions, final_criteria,
   objective_contract ({schema:"nimfactory.objective/0.1", goal, checks,
     expected_files, excluded_paths, toolchain}),
