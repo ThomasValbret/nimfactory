@@ -33,6 +33,10 @@ probables et les questions dont la réponse change la réalisation ou les
 critères de réception.
 Conserve chaque exigence explicite. Propose pour chacune un contrôle
 observable et indique s'il existe déjà une tâche de vérification applicable.
+Chaque exigence concrète (présence de fonction, pureté stdlib, absence de
+réseau…) exige son propre contrôle dédié : script de vérification déclaré au
+plan (motif check_*.py en target_files) ou command_case direct ; un simple
+file_exists ne prouve jamais un comportement.
 Une contrainte négative explicite (ex. « Pas de dépendance ») exige un
 contrôle concret dédié (ex. command_case analysant les imports du fichier) —
 un command_case réel, jamais un identifiant de recette inventé.
@@ -80,7 +84,8 @@ Réponds UNIQUEMENT en JSON avec les clés:
   ∈ {"", "tooled", "json_patch", "deterministic_verify"} (deterministic_verify ⇒
   criteria identiques à postconditions) ; depends_on/group_path/target_files :
   chaînes non vides et propres, sans doublon (hors group_path) ; criteria/
-  postconditions : chaînes non vides ou objets command_case.
+  postconditions : tokens de contrôle uniquement (chaînes non vides ou objets
+  command_case), jamais de prose.
   steps (array de {id, title, depends_on: string[], postconditions: array de contrôles,
     group_path: string[] optionnel, task_goal: string optionnel,
     target_files: string[] optionnel, assigned_role: "coder"|"implementer"|"verifier",
