@@ -78,6 +78,8 @@ Réponds UNIQUEMENT en JSON avec les clés:
   objective_contract (object: {schema:"nimfactory.objective/0.1", goal,
     checks:array, expected_files:string[], excluded_paths:string[],
     toolchain:string non vide ("python3", "node", …)}),
+  mandate_sketch (object OBLIGATOIRE avec goal non vide, constraints:string[]
+    optionnelles, objective_contract optionnel),
   expected_files/excluded_paths: chemins relatifs canoniques, sans barre
   finale (« tests », pas « tests/ ») ni « .. ».
   Bornes steps : id uniques non vides, title ou task_goal non vide, execution_mode

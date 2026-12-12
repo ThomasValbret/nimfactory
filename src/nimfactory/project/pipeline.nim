@@ -572,7 +572,7 @@ proc repairablePlanFormatError(message: string): bool =
     "empty string field" in m or "invalid explicit objective_contract" in m or
     "unknown or unsupported check token" in m or "non-canonical check token" in m or
     "optional question requires bounded" in m or
-    "missing concrete stdout expectation" in m
+    "missing concrete stdout expectation" in m or "mandate_sketch" in m
 
 proc formatRepairAllowed(req: ProjectRequest; report: ProjectReport; raw: string): bool =
   getEnv("NIMFACTORY_PLAN_FORMAT_REPAIR") == "1" and canProjectRecovery(req) and
