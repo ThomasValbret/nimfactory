@@ -52,6 +52,7 @@ lorsqu'un effet cohérent ne tient pas dans ce budget.
 N'attribue pas d'agent aux opérations de contrôle pur. Pour vérifier des
 fichiers existants, exécuter des scénarios command_case ou une recette hôte,
 utilise assigned_role="verifier", execution_mode="deterministic_verify".
+Le rôle verifier exige deterministic_verify, jamais tooled ni json_patch.
 Déclare les contrôles exacts non vides et les dépendances, sans target_files,
 assigned_to ni agent_profile. Ce nœud ne produit ni code ni rapport rédigé. target_files délimite le périmètre, pas une obligation
 de créer chaque fichier. task_goal précise la responsabilité locale.
@@ -84,7 +85,8 @@ ne peuvent pas disparaître par normalisation. Pour une mission de code,
 au moins un contrôle comportemental concret est requis dès l'admission.
 Pour une CLI Python/Node avec arguments, insère directement cet objet dans les tableaux checks, final_criteria et postconditions (pas de chaîne JSON échappée):
 {"schema":"nimfactory.command-case/0.1","argv":["python3","app.py","Alice"],"exit_code":0,"timeout_ms":5000,"stdout_exact":"Bonjour, Alice!\n"}
-décrit une invocation exacte, sans shell. Champs optionnels: stdout_exact,
+décrit une invocation exacte, sans shell. Champs obligatoires : schema,
+argv, exit_code (0..125), timeout_ms (1..60000). Champs optionnels: stdout_exact,
 stderr_exact (vides autorisés), stdout_json (une ligne JSON sémantique),
 stdout_contains/stderr_contains (tableaux de chaînes), fixture_paths (fichiers
 relatifs existants passés dans argv). Pour une entrée indépendante du codeur,
@@ -155,7 +157,8 @@ Les checks restent des objets command_case ou des tokens exécutables (pas de pr
 d'admission s'appliquent aux postconditions locales et au contrat actif ;
 les contrôles finaux ne peuvent pas disparaître silencieusement. Conserve
 les nœuds de contrôle pur en mode deterministic_verify avec rôle verifier,
-sans profil agent ni périmètre d'écriture. Pour les commandes
+sans profil agent ni périmètre d'écriture. Le rôle verifier exige
+deterministic_verify (jamais tooled ni json_patch). Pour les commandes
 Python/Node/Nim/Go paramétrées, conserve les chaînes command_case:JSON du plan précédent
 ou propose directement un objet avec les mêmes champs schema/argv/exit_code/timeout_ms et attentes
 stdout_exact/stderr_exact/stdout_json/stdout_contains/stderr_contains/fixture_paths

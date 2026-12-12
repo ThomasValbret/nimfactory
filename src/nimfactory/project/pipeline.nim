@@ -507,6 +507,10 @@ proc validatePlanNode*(node: JsonNode; cwd = ""): tuple[ok: bool; err: string] =
           return (false, "unsafe target path: " & v.getStr)
     if s{"execution_mode"}.getStr notin ["", "tooled", "json_patch", "deterministic_verify"]:
       return (false, "unknown execution mode: " & id)
+    # A pure verifier is not a write agent, even under a global coder override.
+    if s{"assigned_role"}.getStr.strip().toLowerAscii() == "verifier" and
+       s{"execution_mode"}.getStr != "deterministic_verify":
+      return (false, id & ": verifier requires deterministic_verify")
     if s{"execution_mode"}.getStr == "deterministic_verify":
       if s.hasKey("criteria") and s.hasKey("postconditions") and s["criteria"] != s["postconditions"]:
         return (false, "conflicting deterministic criteria: " & id)
@@ -568,7 +572,8 @@ proc consumedPlanProvider(report: ProjectReport): ProviderCallResult =
 proc repairablePlanFormatError(message: string): bool =
   let m = message.toLowerAscii
   "invalid command_case" in m or "must be array" in m or
-    "must contain non-empty strings" in m or "must be an array" in m
+    "must contain non-empty strings" in m or "must be an array" in m or
+    "verifier requires deterministic_verify" in m
 
 proc formatRepairAllowed(req: ProjectRequest; report: ProjectReport; raw: string): bool =
   getEnv("NIMFACTORY_PLAN_FORMAT_REPAIR") == "1" and canProjectRecovery(req) and
@@ -865,7 +870,17 @@ proc coerceExecutableCriteria*(raw: seq[string]; st: ProjectStep;
     elif next.len == 0 or not next.anyIt(
         it == "file_exists" or it.startsWith("file_exists:") or
         it == "file_created" or it.startsWith("file_created:")):
-      next.add("file_exists")
+      # Bind the host-injected presence check now, not only on a second
+      # coercion during execution. Revisions must retain the same proof identity.
+      let hint =
+        if st.targetFiles.len == 1: st.targetFiles[0]
+        elif st.targetFiles.len == 0: extractLikelyFilename(st.title)
+        else: ""
+      if hint.len > 0 and not isUnsafeRelativePath(hint) and not pathSkipped(hint):
+        let target = if st.targetFiles.len == 1: hint else: bindInferredFileTarget(cwd, hint)
+        next.add("file_exists:" & target)
+      else:
+        next.add("file_exists")
     kept = next
   # Mission-level exact stdout quoted in the objective (transfer missions).
   if objectiveExact.len > 0 and index == total and
@@ -1087,8 +1102,16 @@ proc collectControls*(doc: ProjectDoc): tuple[requested, executed: JsonNode; obs
     let attempt = step.result{"provider_attempt"}
     let detailControls =
       if v.isNil: nil else: v{"details", "controls"}
+    let directControls = v{"controls"}
+    if not directControls.isNil and not detailControls.isNil and directControls != detailControls:
+      for c in step.criteria:
+        result.executed.add(%*{"name": c, "ok": false, "status": "absent",
+          "observations": "divergent control projections for step " & step.id,
+          "step_id": step.id, "tree_ref": tree, "tree_hash": hash})
+      continue
     if detailControls != nil and detailControls.kind == JArray and
        detailControls.len > 0:
+      let firstControl = result.executed.len
       for n in detailControls:
         var node = n.copy()
         node["tree_ref"] = %tree
@@ -1122,6 +1145,35 @@ proc collectControls*(doc: ProjectDoc): tuple[requested, executed: JsonNode; obs
         result.executed.add(node)
         if step.id == doc.acceptedStepId:
           result.obs = node{"observations"}.getStr
+      # Legacy retained steps can request bare file_exists while their real
+      # receipt names the concrete path. Project that same proof, never a new
+      # execution, and only from this step. Named requests remain exact.
+      let observedEnd = result.executed.len
+      for c in step.criteria:
+        if c != "file_exists" and not c.startsWith("file_exists:"): continue
+        var found = false
+        var alias: JsonNode
+        for i in firstControl ..< observedEnd:
+          let n = result.executed[i]
+          if n{"name"}.getStr == c:
+            if not c.startsWith("file_exists:") or
+               not n{"ok"}.getBool or namedFileExistsIdentity(n):
+              found = true
+          elif c == "file_exists" and step.status == ssDone and
+               n{"ok"}.getBool and n{"status"}.getStr == "passed" and
+               namedFileExistsIdentity(n) and tree.len > 0 and hash.len > 0:
+            alias = n
+        if not found:
+          if not alias.isNil:
+            var projection = alias.copy()
+            projection["proof_check_id"] = projection["name"]
+            projection["name"] = %c
+            projection["identity_alias"] = %true
+            result.executed.add(projection)
+          else:
+            result.executed.add(%*{"name": c, "ok": false, "status": "absent",
+              "observations": "control " & c & " has no matching receipt on step " & step.id,
+              "step_id": step.id, "tree_ref": tree, "tree_hash": hash})
     elif step.status == ssDone:
       # Typed prep: evidence ports are prep proofs, not failed_legacy controls (M11 §1.2).
       # typed_kind lives on step.result (not under verify).
@@ -3264,6 +3316,41 @@ proc projectAsk*(store: RunStore; req: ProjectRequest): ProjectReport =
     else:
       newProjectDoc(req.projectId, cwd, effectiveObj)
 
+  if preExisting.ok and preExisting.doc.currentPlanVersion > 0:
+    # Re-asking is not a new billing scope.
+    doc.usageByRole = preExisting.doc.usageByRole
+    doc.usageByTask = preExisting.doc.usageByTask
+
+  # A rejected plan still consumed the provider. Keep its accounting durable
+  # under the ask lease without publishing a plan or overwriting another version.
+  defer:
+    if not result.ok and result.providerCallsThisCommand > 0 and askHeld and
+       askOutcome != aoSucceeded:
+      askOutcome = aoFailed
+      let latest = loadProject(store, req.projectId)
+      let expected = if preExisting.ok: preExisting.doc.currentPlanVersion else: 0
+      var accountingDoc =
+        if latest.ok: latest.doc
+        else: newProjectDoc(req.projectId, cwd, effectiveObj)
+      var checkpoint = "uncommitted"
+      if accountingDoc.currentPlanVersion == expected:
+        accountingDoc.usageByRole = doc.usageByRole
+        accountingDoc.usageByTask = doc.usageByTask
+        try:
+          commitProjectDoc(store, accountingDoc, askKey, askAcq.lease,
+            expectedPlanVersion = expected, eventKind = "project.ask_usage",
+            eventPayload = %*{"plan_published": false,
+              "provider_calls_this_command": result.providerCallsThisCommand})
+          checkpoint = "committed"
+          result.doc = accountingDoc
+        except FactoryError:
+          # The physical ledger remains authoritative after a fenced write.
+          discard
+      if result.report.isNil: result.report = reportBase("ask", result.doc)
+      result.report["usage_checkpoint"] = %checkpoint
+      result.report["usage_by_role"] = usageTableJson(doc)
+      result.report["usage_by_task"] = usageByTaskJson(doc)
+
   applyDeliveryPolicyToDoc(doc, req.deliveryPolicy)
 
   ## M10 Lot C: optional typed recipe → compile/validate before any planner spend.
@@ -3422,12 +3509,12 @@ proc projectAsk*(store: RunStore; req: ProjectRequest): ProjectReport =
 
   result.provider = invokeProjectModel(req, ctx.systemPrompt, ctx.userPrompt,
                                        role = "planner")
+  recordUsage(doc, "planner", result.provider, taskId = "ask_plan")
   result.providerCallsThisCommand = 1
   if req.route == "api" or result.provider.route == "api":
     result.apiCallsThisCommand = 1
   var askRaw = result.provider.rawText
   if not result.provider.ok:
-    recordUsage(doc, "planner", result.provider, taskId = "ask_plan")
     var truncRecovered = false
     if isProviderOutputTruncated(result.provider) and result.provider.available and
        canProjectRecovery(req) and store.heartbeat(askKey, askAcq.lease, askTtlMs):
@@ -3455,8 +3542,8 @@ postconditions/checks = tokens courts
       inc result.providerCallsThisCommand
       if result.recoveryProvider.route == "api" or req.route == "api":
         inc result.apiCallsThisCommand
-        recordUsage(doc, "planner_truncation_recovery", result.recoveryProvider,
-                    taskId = "ask_plan")
+      recordUsage(doc, "planner_truncation_recovery", result.recoveryProvider,
+                  taskId = "ask_plan")
       if result.recoveryProvider.ok and result.recoveryProvider.rawText.strip().len > 0:
         askRaw = result.recoveryProvider.rawText
         truncRecovered = true
@@ -3591,7 +3678,6 @@ postconditions/checks = tokens courts
       objectiveAdmission, priorReview)
     briefReview = reviewed.receipt
     if not reviewed.ok:
-      recordUsage(doc, "planner", result.provider, taskId = "ask_plan")
       result.ok = false
       result.verdict = "plan_failed"
       result.message = "brief_review: " & reviewed.err
@@ -3622,7 +3708,6 @@ postconditions/checks = tokens courts
     doc, mandateKey,
     provider = result.provider.providerKind,
     model = result.provider.model, coderMode = req.coderMode)
-  recordUsage(doc, "planner", result.provider, taskId = "ask_plan")
   doc.nextAction = "revise_or_step"
   doc.lastVerdict = "plan_v1"
 
@@ -3907,6 +3992,7 @@ proc projectRevise*(store: RunStore; req: ProjectRequest): ProjectReport =
       return
     result.provider = invokeProjectModel(req, ctx.systemPrompt, ctx.userPrompt,
                                          role = "reviser")
+    recordUsage(doc, "reviser", result.provider, taskId = "revise")
     result.providerCallsThisCommand = 1
     if result.provider.route == "api":
       result.apiCallsThisCommand = 1
@@ -3915,7 +4001,6 @@ proc projectRevise*(store: RunStore; req: ProjectRequest): ProjectReport =
       return
     var reviseRaw = result.provider.rawText
     if not result.provider.ok:
-      recordUsage(doc, "reviser", result.provider, taskId = "revise")
       var truncRecovered = false
       if isProviderOutputTruncated(result.provider) and result.provider.available and
          canProjectRecovery(req) and store.heartbeat(reviseKey, revAcq.lease, revTtlMs):
@@ -3944,8 +4029,8 @@ mandate_sketch, change_notes; steps avec id/title/depends_on/postconditions).
         inc result.providerCallsThisCommand
         if result.recoveryProvider.route == "api" or req.route == "api":
           inc result.apiCallsThisCommand
-          recordUsage(doc, "reviser_truncation_recovery", result.recoveryProvider,
-                      taskId = "revise")
+        recordUsage(doc, "reviser_truncation_recovery", result.recoveryProvider,
+                    taskId = "revise")
         if result.recoveryProvider.ok and result.recoveryProvider.rawText.strip().len > 0:
           reviseRaw = result.recoveryProvider.rawText
           truncRecovered = true
@@ -4053,7 +4138,6 @@ mandate_sketch, change_notes; steps avec id/title/depends_on/postconditions).
 
     let retiredConflict = conflictingRetiredCheck(doc, amendment, resolvedRev.contract, plan.steps)
     if retiredConflict.len > 0:
-      recordUsage(doc, "reviser", result.provider, taskId = "revise")
       result.ok = false
       result.verdict = "objective_amendment_conflict"
       result.message = "revision reintroduces retired objective check: " & retiredConflict
@@ -4072,7 +4156,6 @@ mandate_sketch, change_notes; steps avec id/title/depends_on/postconditions).
         allowFinalReplacement = amendment.active)
       objectiveAdmission = admission.receipt
       if not admission.ok:
-        recordUsage(doc, "reviser", result.provider, taskId = "revise")
         result.ok = false
         result.verdict = "plan_failed"
         result.message = admission.err
@@ -4095,7 +4178,6 @@ mandate_sketch, change_notes; steps avec id/title/depends_on/postconditions).
         guard.verdict = "revise_equivalent"
         guard.reason = gap
     if not guard.allowed:
-      recordUsage(doc, "reviser", result.provider, taskId = "revise")
       if guard.verdict == "reflection_exhausted":
         doc.lastVerdict = "reflection_exhausted"
         doc.blockedReason = guard.reason
@@ -4141,7 +4223,6 @@ mandate_sketch, change_notes; steps avec id/title/depends_on/postconditions).
         result.ok = false
         result.verdict = "plan_failed"
         result.message = "brief_review requires explicit objective_contract"
-        recordUsage(doc, "reviser", result.provider, taskId = "revise")
         result.doc = doc
         revOutcome = aoFailed
         commitProjectDoc(store, doc, reviseKey, revAcq.lease, expectedPlanVersion = lockedPlanVersion)
@@ -4159,7 +4240,6 @@ mandate_sketch, change_notes; steps avec id/title/depends_on/postconditions).
         objectiveAdmission, previous)
       briefReview = reviewed.receipt
       if not reviewed.ok:
-        recordUsage(doc, "reviser", result.provider, taskId = "revise")
         result.ok = false
         result.verdict = "plan_failed"
         result.message = "brief_review: " & reviewed.err
@@ -4230,7 +4310,6 @@ mandate_sketch, change_notes; steps avec id/title/depends_on/postconditions).
     if revBound.changed:
       for sp in revBound.splits:
         emitProjectEvent(store, doc.projectId, StepSizingBoundEvent, splitPayload(sp))
-    recordUsage(doc, "reviser", result.provider, taskId = "revise")
     # Accepted revision clears implementer + exhausted-recovery blocks.
     doc.revisePlanPending = false
     doc.revisePlanReason = ""

@@ -122,9 +122,43 @@ def local_url(value):
     return "http://127.0.0.1:"+str(parsed.port)
 
 
+def usage_rollup_evidence(trace_dir, state, report):
+    # Fresh campaign scope: reconcile committed project rollups and CLI report
+    # against the broker's completed exchanges, not the number of logical calls.
+    keys=("calls","prompt_tokens","completion_tokens")
+    observed=dict.fromkeys(keys,0)
+    try:
+        for path in sorted(trace_dir.glob("broker-*/completion.json")):
+            item=json.loads(path.read_text())
+            if item.get("usage_reported") is not True or item.get("captured_exchanges")!=1:
+                return {"status":"NOT_RUN","reason":"usage unavailable for a physical exchange"}
+            observed["calls"]+=1
+            for key in keys[1:]:
+                value=item[key]
+                if type(value) is not int or value<0: raise ValueError("invalid usage")
+                observed[key]+=value
+        if not observed["calls"]:
+            return {"status":"NOT_RUN","reason":"no completed exchange"}
+        durable={key:sum(row[key] for role,row in state["usage_by_role"].items()
+                         if role!="_total") for key in keys}
+        reported={key:report["usage_by_role"]["_total"][key] for key in keys}
+        return {"status":"PASS" if observed==durable==reported else "FAIL",
+                "broker":observed,"durable":durable,"reported":reported}
+    except (OSError,ValueError,TypeError,KeyError,AttributeError):
+        return {"status":"FAIL","reason":"usage receipt missing or invalid"}
+
+
+def ollama_reasoning_env(mode):
+    if mode=="none":
+        return {"NIMFACTORY_REASONING_EFFORT":"none"}
+    if mode=="default":
+        return {}
+    raise ValueError("unknown Ollama reasoning mode")
+
+
 def qualification_status(row):
     return (row["engine_done"] and row["oracle_status"]=="PASS" and row["trace_ok"]
-            and row["route_status"]=="PASS"
+            and row["route_status"]=="PASS" and row["usage_status"]=="PASS"
             and row["negative_status"] in ("PASS","NOT_APPLICABLE")
             and row["gateway_status"] in ("PASS","NOT_APPLICABLE"))
 
@@ -158,7 +192,8 @@ def select_cases(cases, scope):
 
 
 def execute_case(case, base, binary, ollama_model, gateway, budget,
-                 ollama_url="http://127.0.0.1:11434", ollama_timeout_ms=240000):
+                 ollama_url="http://127.0.0.1:11434", ollama_timeout_ms=240000,
+                 ollama_reasoning="none"):
     pid=case["id"]
     d=base/pid; d.mkdir(mode=0o700)
     for name in ("cwd","trace","artifacts","worktrees"): (d/name).mkdir(mode=0o700)
@@ -185,8 +220,8 @@ def execute_case(case, base, binary, ollama_model, gateway, budget,
                    NIMFACTORY_BASE_URL=url,OPENAI_BASE_URL=url,OPENAI_API_KEY=token)
     else:
         env.update(NIMFACTORY_PROVIDER="ollama",NIMFACTORY_MODEL=ollama_model,
-                   NIMFACTORY_BASE_URL=ollama_url,OLLAMA_HOST=ollama_url,
-                   NIMFACTORY_REASONING_EFFORT="none")
+                   NIMFACTORY_BASE_URL=ollama_url,OLLAMA_HOST=ollama_url)
+        env.update(ollama_reasoning_env(ollama_reasoning))
     # The runner has a 1200-second hard wall per case. Long leases are
     # confined to its fresh, disposable project store.
     env.update(NIMFACTORY_PLAN_FORMAT_REPAIR="1",NF_STEP_LEASE_TTL_MS="1260000",
@@ -262,9 +297,16 @@ def execute_case(case, base, binary, ollama_model, gateway, budget,
         gateway_status=("PASS" if check_gateway(d,pid,budget.path) else "FAIL") if provider=="openai" else "NOT_APPLICABLE"
     except Exception: gateway_status="FAIL"
     oracle_status=("PASS" if proof["ok"] else "FAIL") if accepted else "NOT_RUN"
+    usage={"status":"NOT_RUN","reason":"trace incomplete"}
+    if trace.get("complete"):
+        try: report=json.loads((d/"run.json").read_text())
+        except (OSError,ValueError): report={}
+        usage=usage_rollup_evidence(d/"trace",st,report)
+    dump(d/"usage_audit.json",usage)
     row={"id":pid,"phase":case["phase"],"provider":provider,"mode":case["mode"],
          "exit":rc,"engine_done":done,"oracle_ok":proof["ok"],"oracle_status":oracle_status,
          "trace_ok":trace.get("complete",False),"route_status":route_status,
+         "usage_status":usage["status"],"usage_evidence":usage,
          "route_ok":route_status=="PASS","negative_status":negative_status,
          "negative_ok":negative_status=="PASS","negative_details":negative_details,
          "gateway_status":gateway_status,"gateway_ok":gateway_status=="PASS",
@@ -335,6 +377,19 @@ def crash_probe(out,binary):
 
 def self_test():
     assert RESERVE==40192
+    assert ollama_reasoning_env("none")=={"NIMFACTORY_REASONING_EFFORT":"none"}
+    assert ollama_reasoning_env("default")=={}
+    with tempfile.TemporaryDirectory() as t:
+        trace_dir=Path(t)
+        d=trace_dir/"broker-test"; d.mkdir()
+        dump(d/"completion.json",{"usage_reported":True,"captured_exchanges":1,
+                                  "prompt_tokens":2460,"completion_tokens":4096})
+        row={"calls":1,"prompt_tokens":2460,"completion_tokens":4096}
+        state={"usage_by_role":{"planner":row}}
+        report={"usage_by_role":{"_total":row}}
+        assert usage_rollup_evidence(trace_dir,state,report)["status"]=="PASS"
+        report={"usage_by_role":{"_total":{**row,"calls":2,"prompt_tokens":4920}}}
+        assert usage_rollup_evidence(trace_dir,state,report)["status"]=="FAIL"
     matrix=json.loads(MATRIX.read_text())
     assert len(select_cases(matrix,"both"))==len(matrix)
     assert {c["provider"] for c in select_cases(matrix,"ollama")}=={"ollama"}
@@ -347,10 +402,11 @@ def self_test():
         except ValueError: pass
         else: raise AssertionError("non-local Ollama URL admitted")
     witness={"engine_done":True,"oracle_status":"PASS","trace_ok":True,
-             "route_status":"PASS","negative_status":"PASS","gateway_status":"NOT_APPLICABLE"}
+             "route_status":"PASS","usage_status":"PASS","negative_status":"PASS","gateway_status":"NOT_APPLICABLE"}
     assert qualification_status(witness)
     assert not qualification_status({**witness,"negative_status":"NOT_RUN"})
     assert not qualification_status({**witness,"route_status":"NOT_RUN"})
+    assert not qualification_status({**witness,"usage_status":"FAIL"})
     with tempfile.TemporaryDirectory() as t:
         trace_dir=Path(t)
         assert route_evidence(trace_dir,"ollama","qwen3:4b","json_patch",0,False)=="NOT_RUN"
@@ -426,6 +482,7 @@ def main():
     ap.add_argument("--allow-paid",action="store_true",help="explicitly allow OpenAI after applicable prequalification")
     ap.add_argument("--provider-scope",choices=("both","ollama","openai"),default="both")
     ap.add_argument("--ollama-timeout-ms",type=int,default=240000,help="host-only direct inference timeout, 120000..300000")
+    ap.add_argument("--ollama-reasoning",choices=("none","default"),default="none",help="disable thinking or retain provider default; local-only")
     ap.add_argument("--prequal-only",action="store_true",help="stop after prequalification, never run main")
     ap.add_argument("--out",type=Path)
     ap.add_argument("--ollama-model",help="installed local-only model with native tool support")
@@ -446,12 +503,16 @@ def main():
     matrix=json.loads(MATRIX.read_text())
     cases=select_cases(matrix,args.provider_scope)
     selected_providers=sorted({c["provider"] for c in cases})
+    effective_matrix={"provider_scope":args.provider_scope,"scenarios":cases}
+    effective_matrix_sha256=hashlib.sha256(json.dumps(effective_matrix,sort_keys=True,
+        separators=(",",":"),ensure_ascii=False).encode()).hexdigest()
     needs_local="ollama" in selected_providers
     if not 120000<=args.ollama_timeout_ms<=300000:
         ap.error("--ollama-timeout-ms outside 120000..300000")
     if not args.execute:
         print(json.dumps({"dry_run":True,"paid_model":MODEL,"reserve_microusd_per_send":RESERVE,
-                          "budget_eur":args.budget_eur,"provider_scope":args.provider_scope,"scenarios":cases},ensure_ascii=False,indent=2))
+                          "budget_eur":args.budget_eur,"provider_scope":args.provider_scope,
+                          "effective_matrix_sha256":effective_matrix_sha256,"scenarios":cases},ensure_ascii=False,indent=2))
         return 0
     if not args.out:
         ap.error("--out required")
@@ -473,8 +534,11 @@ def main():
     os.umask(0o077)
     out.mkdir(mode=0o700,parents=True,exist_ok=False)
     env=clean_env()
+    dump(out/"effective_matrix.json",effective_matrix)
     summary={"schema":"nimfactory.m12-campaign/0.1","code_sha":git("rev-parse","HEAD"),
              "matrix_sha256":hashlib.sha256(MATRIX.read_bytes()).hexdigest(),
+             "effective_matrix_sha256":effective_matrix_sha256,
+             "ollama_reasoning":args.ollama_reasoning if needs_local else None,
              "protocol_sha256":hashlib.sha256(PROTOCOL.read_bytes()).hexdigest(),
              "budget_eur":args.budget_eur,"eur_per_usd_all_in":args.eur_per_usd_all_in,
              "caps_microusd":caps,"cases":[],"gate":"blocked",
@@ -532,7 +596,7 @@ def main():
     if not summary["crash_probe"]["ok"]:
         summary["blocker"]="interruption witness not demonstrated"; save(); return 2
     def run_case(c, gw=None, budget=None):
-        row=execute_case(c,out,binary,args.ollama_model,gw,budget,ollama_url,args.ollama_timeout_ms)
+        row=execute_case(c,out,binary,args.ollama_model,gw,budget,ollama_url,args.ollama_timeout_ms,args.ollama_reasoning)
         summary["cases"].append(row)
         if budget is not None:
             summary["reserved_microusd"]=dict(budget.spent)
@@ -563,7 +627,9 @@ def main():
         for c in main_cases:
             row=run_case(c,gw,budget)
             if (row["false_done"] or not row["trace_ok"] or row["gateway_status"]=="FAIL"
-                    or row["route_status"]=="FAIL" or (budget is not None and budget.halted)):
+                    or row["route_status"]=="FAIL" or row["usage_status"]=="FAIL"
+                    or (row["engine_done"] and row["usage_status"]!="PASS")
+                    or (budget is not None and budget.halted)):
                 summary["blocker"]="main safety/trace gate "+c["id"]; save(); return 2
         main_rows=[r for r in summary["cases"] if r["phase"]=="main"]
         summary["gate"]="campaign_finished"

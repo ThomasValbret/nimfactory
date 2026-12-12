@@ -1274,3 +1274,106 @@ block nativeTraceR0b:
     doAssert "file_hash_mismatch" in tampered.output
     doAssert "truncated_jsonl" in tampered.output
   echo "NF_R0B_NATIVE_TRACE_OK"
+
+block r6LiveP01ProofIdentityReplay:
+  # Select actual plan and ChangeSet payloads from the published P01, not the
+  # tester's verdict. The initial malformed verifier must now fail admission.
+  # Then replay with that one role corrected, including both truncation paths.
+  let evidence = parseFile(mockDir / "r6_p01_replay.json")
+  let original = evidence["plan_v1"]
+  let corrected = original.copy()
+  corrected["steps"][2]["execution_mode"] = %"deterministic_verify"
+  corrected["steps"][2].delete("target_files")
+  corrected["steps"][2]["task_goal"] = %"Exécuter les contrôles sans écrire."
+  let rev = evidence["plan_v2"]
+  let dir = tmpPath("r6_p01_replay")
+  createDir(dir / "cwd")
+  createDir(dir / "art")
+  defer: removeDir(dir)
+  let envKeys = [BriefCoverageEnv, "NIMFACTORY_PLAN_FORMAT_REPAIR"]
+  var envBefore: seq[tuple[key, value: string, present: bool]]
+  for key in envKeys:
+    envBefore.add((key, getEnv(key), existsEnv(key)))
+    putEnv(key, "0")
+  defer:
+    for old in envBefore:
+      if old.present: putEnv(old.key, old.value)
+      else: delEnv(old.key)
+  doAssert not validatePlanNode(original, dir / "cwd").ok
+  doAssert "verifier requires deterministic_verify" in validatePlanNode(original, dir / "cwd").err
+  doAssert validatePlanNode(corrected, dir / "cwd").ok
+  doAssert validatePlanNode(rev, dir / "cwd").ok
+  let srv = startMockOpenAiServer()
+  defer: srv.stop()
+  srv.enqueue(ruleMatch(@[], $original, promptTokens=100, completionTokens=50))
+  srv.enqueue(ruleMatch(@[], "{\"summary\":", promptTokens=2460, completionTokens=4096,
+    finishReason="length"))
+  srv.enqueue(ruleMatch(@[], $corrected, promptTokens=2095, completionTokens=2106))
+  srv.enqueue(ruleMatch(@[], evidence["greet_proposal"].getStr,
+    promptTokens=6059, completionTokens=926))
+  srv.enqueue(ruleMatch(@[], "{\"summary\":", promptTokens=1000, completionTokens=400,
+    finishReason="length"))
+  srv.enqueue(ruleMatch(@[], $rev, promptTokens=3238, completionTokens=3409))
+  srv.enqueue(ruleMatch(@[], evidence["deps_proposal"].getStr,
+    promptTokens=6297, completionTokens=3599))
+  withMockOpenAiEnv(srv):
+    var req = defaultProjectRequest()
+    req.storePath = dir / "state.sqlite"
+    req.cwd = dir / "cwd"
+    req.artifactDir = dir / "art"
+    req.worktree = dir / "worktrees"
+    req.projectId = "r6-p01-replay"
+    req.objective = evidence["brief"].getStr
+    req.route = "api"
+    req.coderMode = "json_patch"
+    req.maxSteps = 6
+    let refused = projectAsk(req)
+    doAssert not refused.ok and refused.doc.currentPlanVersion == 0, refused.message
+    doAssert refused.report{"usage_checkpoint"}.getStr == "committed"
+    doAssert refused.report{"usage_by_role","_total","calls"}.getInt == 1
+    doAssert not fileExists(req.artifactDir / "plan_v1.json")
+    let asked = projectAsk(req)
+    doAssert asked.ok, asked.message
+    doAssert asked.recoveryAttempted and asked.providerCallsThisCommand == 2
+    doAssert asked.report{"usage_by_role","_total","calls"}.getInt == 3
+    doAssert asked.report{"usage_by_role","_total","prompt_tokens"}.getInt == 4655
+    doAssert asked.report{"usage_by_role","_total","completion_tokens"}.getInt == 6252
+    doAssert "file_exists:greet.py" in asked.doc.steps[0].criteria
+    doAssert "file_exists" notin asked.doc.steps[0].criteria
+    let first = projectStep(req)
+    doAssert first.ok and first.doc.steps[0].status == ssDone, first.message
+    let firstHash = first.doc.steps[0].result{"accepted_tree_hash"}.getStr
+    doAssert firstHash.len == 64
+    req.refinement = "Clarifier le contrôle des imports et garder les preuves valides."
+    let revised = projectRevise(req)
+    doAssert revised.ok and revised.doc.currentPlanVersion == 2, revised.message
+    doAssert revised.recoveryAttempted and revised.providerCallsThisCommand == 2
+    doAssert revised.doc.steps[0].status == ssDone
+    doAssert revised.doc.steps[0].result{"accepted_tree_hash"}.getStr == firstHash
+    doAssert "file_exists:greet.py" in revised.doc.steps[0].criteria
+    doAssert revised.report{"usage_by_role","_total","calls"}.getInt == 6
+    req.refinement = ""
+    let finished = projectRun(req)
+    doAssert finished.ok and finished.verdict == "done", finished.verdict & ": " & finished.message
+    doAssert finished.doc.steps.len == 3 and finished.doc.steps.allIt(it.status == ssDone)
+    doAssert finished.doc.steps[2].result{"provider_attempt","status"}.getStr == "not_required"
+    doAssert srv.requestCount() == 7
+    let total = finished.report{"usage_by_role","_total"}
+    doAssert total{"calls"}.getInt == srv.requestCount(), $total
+    doAssert total{"prompt_tokens"}.getInt == 21249, $total
+    doAssert total{"completion_tokens"}.getInt == 14586, $total
+    let stored = openProjectStore(req.storePath)
+    let durable = loadProject(stored, req.projectId)
+    closeProjectStore(stored)
+    doAssert durable.ok and durable.doc.lastVerdict == "done"
+    doAssert incompletePlanReason(durable.doc).len == 0
+    doAssert fileExists(durable.doc.acceptedTreeRef / "greet.py")
+    doAssert not fileExists(req.cwd / "greet.py") # candidate-only policy
+    for name in ["Élodie", "Zed 42", "東京"]:
+      let actual = execCmdEx("python3 " & quoteShell(durable.doc.acceptedTreeRef / "greet.py") &
+        " " & quoteShell(name))
+      doAssert actual.exitCode == 0 and actual.output == "Bonjour, " & name & "!\n", actual.output
+    for args in ["", " a b"]:
+      let actual = execCmdEx("python3 " & quoteShell(durable.doc.acceptedTreeRef / "greet.py") & args)
+      doAssert actual.exitCode == 2 and actual.output.len == 0
+    echo "NF_R6_8_P01_REPLAY_DONE"
