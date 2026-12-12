@@ -3,6 +3,7 @@ import std/[json, os, strutils, tempfiles]
 import nimfactory/application/compose
 import nimfactory/contracts/plan_result
 import nimfactory/contracts/ports
+import nimfactory/contracts/[planning, command_cases]
 import nimfactory/agents/direct_profile
 import nimfactory/contracts/canonical as planCanonical
 import nimfactory/project/[pipeline, types, store]
@@ -232,3 +233,55 @@ block extendedTimeoutAdmission:
   doAssert prepareDirectRequestV1(request, "planner", "mandate").ok
   doAssert request.options.timeoutMs == 120000
   echo "NF_R6_EXTENDED_DIRECT_TIMEOUT_OK"
+
+block compactWireCompiler:
+  let brief = "Créer greet.py avec une salutation variable"
+  let wire = %*{"schema": CompactPlanWireSchema, "summary":"Salutation",
+    "check_catalog":{"file":"file_exists:greet.py",
+      "alice":{"argv":["python3","greet.py","Alice"],"exit_code":0,
+        "stdout_exact":"Bonjour, Alice!\n"}},
+    "objective_contract":{"checks":["@check:file","@check:alice"],
+      "expected_files":["greet.py"],"excluded_paths":["secrets"]},
+    "steps":[{"id":"create","title":"Créer greet.py","depends_on":[],
+      "target_files":["greet.py"],"assigned_role":"coder","execution_mode":"json_patch",
+      "postconditions":["@check:file","@check:alice"]}]}
+  let normalized = normalizePlanWire(wire, brief = brief)
+  doAssert wire.hasKey("check_catalog") and not normalized.hasKey("check_catalog")
+  let contract = objectiveContractFromJson(normalized["objective_contract"])
+  doAssert contract.goal == brief and contract.toolchain == "python"
+  doAssert contract.excludedPaths == @["secrets"]
+  doAssert normalized["final_criteria"] == normalized["objective_contract"]["checks"]
+  doAssert normalized["mandate_sketch"]["files_likely"] == %*["greet.py"]
+  let parsed = parseCommandCase(contract.checks[1])
+  doAssert parsed.ok and parsed.payload["timeout_ms"].getInt == HostCommandTimeoutMs
+  doAssert parsed.payload["stdout_exact"].getStr == "Bonjour, Alice!\n"
+  doAssert validatePlanNode(normalized).ok
+  let view = compactPlanForPrompt(normalized)
+  doAssert view["check_catalog"].len == 2
+  doAssert view["steps"][0]["postconditions"] == view["final_criteria"]
+  doAssert normalizePlanWire(view) == normalized
+  proc refused(w: JsonNode): bool =
+    try: discard normalizePlanWire(w, brief = brief)
+    except CatchableError: return true
+  var invalid = wire.copy()
+  invalid["check_catalog"]["alice"].delete("exit_code")
+  doAssert refused(invalid)
+  invalid = wire.copy()
+  invalid["check_catalog"]["alice"]["timeout_ms"] = %0
+  doAssert refused(invalid)
+  invalid = wire.copy()
+  invalid["check_catalog"]["alice"]["schema"] = %"wrong"
+  doAssert refused(invalid)
+  invalid = wire.copy()
+  invalid["steps"][0]["postconditions"] = %*["@check:missing"]
+  doAssert refused(invalid)
+  invalid = wire.copy()
+  invalid["check_catalog"]["extra"] = %"file_exists:unmentioned.py"
+  doAssert refused(invalid)
+  invalid = wire.copy()
+  invalid["check_catalog"]["alice"]["invented"] = %true
+  doAssert refused(invalid)
+  invalid = wire.copy()
+  invalid["objective_contract"]["goal"] = %"Different goal"
+  doAssert refused(invalid)
+  echo "NF_R6_9_COMPACT_WIRE_OK"

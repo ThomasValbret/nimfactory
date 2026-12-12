@@ -6,7 +6,7 @@
 import std/[os, osproc, streams, strutils, strtabs, tables, locks, json, times, tempfiles]
 when defined(posix):
   import std/posix
-import ../../contracts/[ids, errors, checks, ports, command_cases]
+import ../../contracts/[ids, errors, checks, ports, command_cases, host_constraints]
 import ../../contracts/canonical as caseCanonical
 import ../../project/tree_id
 
@@ -928,8 +928,86 @@ proc evaluateExpectation*(kind: CheckKind; expect: Expectation; treeDir: string;
     else:
       result.add("unsupported custom_rule: " & rule)
 
+const PythonHostAstProbe = """
+import ast, json, sys
+kind, path, symbol = sys.argv[1:]
+def inspect():
+    with open(path, 'rb') as f:
+        source = f.read(262145)
+    if len(source) > 262144:
+        return {'ok': False, 'reason': 'source too large'}
+    tree = ast.parse(source, filename='<candidate>')
+    if kind == 'python_defines':
+        found = any(isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef)) and n.name == symbol
+                    for n in tree.body)
+        return {'ok': found, 'symbol': symbol, 'reason': '' if found else 'missing top-level function'}
+    stdlib = getattr(sys, 'stdlib_module_names', None)
+    if kind == 'python_stdlib_imports' and stdlib is None:
+        return {'ok': False, 'reason': 'host Python lacks stdlib inventory'}
+    network = {'socket', 'ssl', 'urllib', 'http', 'ftplib', 'smtplib', 'telnetlib',
+               'xmlrpc', 'imaplib', 'poplib', 'requests', 'httpx', 'aiohttp',
+               'urllib3', 'websocket', 'websockets'}
+    imports, violations = set(), []
+    for n in ast.walk(tree):
+        names = []
+        if isinstance(n, ast.Import):
+            names = [a.name.split('.')[0] for a in n.names]
+        elif isinstance(n, ast.ImportFrom):
+            if n.level:
+                violations.append('relative import not proven by this per-file rule')
+            elif n.module:
+                names = [n.module.split('.')[0]]
+        for name in names:
+            imports.add(name)
+            if name == 'importlib':
+                violations.append('dynamic import facility: ' + name)
+            if kind == 'python_stdlib_imports' and name not in stdlib:
+                violations.append('non-stdlib import: ' + name)
+            if kind == 'python_no_network_imports' and name in network:
+                violations.append('network import: ' + name)
+        if isinstance(n, ast.Call) and isinstance(n.func, ast.Name) and n.func.id in ('__import__', 'eval', 'exec'):
+            violations.append('dynamic code/import: ' + n.func.id)
+    return {'ok': not violations, 'imports': sorted(imports), 'violations': violations,
+            'scope': 'static imports only; not a runtime effect proof'}
+try:
+    result = inspect()
+except (OSError, SyntaxError, UnicodeError, ValueError, RecursionError) as e:
+    result = {'ok': False, 'reason': type(e).__name__}
+print(json.dumps(result, ensure_ascii=True))
+sys.exit(0 if result.get('ok') else 1)
+"""
+
+proc evaluateHostConstraint(rule, treeDir: string): tuple[ok: bool; detail: JsonNode; msg: string] =
+  let parsed = parseHostConstraint(rule)
+  if not parsed.ok: return (false, %*{"rule":rule,"reason":parsed.reason}, parsed.reason)
+  let chk = isStrictlyInsideTree(parsed.path, treeDir)
+  if not chk.ok or not fileExists(chk.absPath):
+    return (false, %*{"rule":rule,"path":parsed.path,"reason":"source unavailable"},
+      "host constraint source unavailable: " & parsed.path)
+  # Use an isolated host interpreter, never a project executable or script.
+  # -I -S ignores user/site/path injection; the AST is data, never executed.
+  let python = "/usr/bin/python3"
+  if not fileExists(python):
+    return (false, %*{"rule":rule,"reason":"host python3 unavailable"}, "host python3 unavailable")
+  let scratch = createTempDir("nf-host-ast-", "")
+  defer: removeDir(scratch)
+  let ran = runProcessCaptured(@[python, "-I", "-S", "-B", "-c", PythonHostAstProbe,
+    parsed.kind, chk.absPath, parsed.symbol], scratch, 5000,
+    stripDangerEnv = true, sanitizeTreeDir = treeDir, closeNetwork = true)
+  var detail = %*{"rule":rule,"path":parsed.path,"scope":"host_static_ast"}
+  try:
+    let observed = parseJson(ran.stdoutText)
+    if observed.kind != JObject: raise newException(ValueError, "invalid AST receipt")
+    detail["ast"] = observed
+    let ok = ran.spawnOk and not ran.timedOut and ran.exitCode == 0 and observed{"ok"}.getBool
+    (ok, detail, if ok: "host AST constraint passed" else: "host AST constraint failed: " & $observed)
+  except CatchableError:
+    detail["reason"] = %"host AST execution unavailable or invalid receipt"
+    (false, detail, detail["reason"].getStr)
+
 proc evaluateStructuralRule(rule, treeDir: string): tuple[ok: bool; detail: JsonNode; msg: string] =
   let r = rule.strip()
+  if isHostConstraint(r): return evaluateHostConstraint(r, treeDir)
   if r.startsWith("file_exists:"):
     let rel = r["file_exists:".len .. ^1].strip()
     let chk = isStrictlyInsideTree(rel, treeDir)

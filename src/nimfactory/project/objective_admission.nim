@@ -2,7 +2,7 @@
 ## A coverage map is a routing receipt, never execution proof or proof that
 ## the model extracted all natural-language requirements.
 import std/[json, strutils]
-import ../contracts/[planning, checks, command_cases, ids]
+import ../contracts/[planning, checks, command_cases, ids, host_constraints]
 import ./[types, recipe, verify, tree_id, objective_guard, objective_requirements]
 
 proc safeCheckPath(path: string): bool =
@@ -14,6 +14,9 @@ proc criterionAdmissionError*(token: string; loaded: LoadedRecipe;
     return "non-canonical check token"
   if isCommandCase(token):
     return commandCaseError(token)
+  if isHostConstraint(token):
+    let parsed = parseHostConstraint(token)
+    return if parsed.ok: "" else: parsed.reason
   if loaded.found and token in recipeCheckIds(loaded.recipe):
     return ""
   let fileRule = fileTargetFromCriterion(token)

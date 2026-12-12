@@ -2,7 +2,7 @@
 
 import std/[os, osproc, json, strutils, times, sequtils]
 import nimfactory/application/compose
-import nimfactory/contracts/[planning, command_cases, checks, ids]
+import nimfactory/contracts/[planning, command_cases, checks, ids, plan_result]
 import nimfactory/mission/apply
 import nimfactory/project/[pipeline, types, store, plan_context, verify, objective_requirements, objective_admission, brief_review, deterministic_step, tree_id, recipe, supervisor, reflection]
 import ../helpers/mock_openai_server
@@ -1377,3 +1377,167 @@ block r6LiveP01ProofIdentityReplay:
       let actual = execCmdEx("python3 " & quoteShell(durable.doc.acceptedTreeRef / "greet.py") & args)
       doAssert actual.exitCode == 2 and actual.output.len == 0
     echo "NF_R6_8_P01_REPLAY_DONE"
+
+block compactReviewClasses:
+  let brief = "Rejeter les entrées invalides et conserver la même sortie sur deux entrées valides."
+  let extraction = %*{"schema":"nimfactory.brief-inventory/0.1","requirements":[
+    {"quote":"Rejeter les entrées invalides","statement":"Deux rejets","kind":"input_rejection"},
+    {"quote":"conserver la même sortie sur deux entrées valides","statement":"Invariance","kind":"invariance"}]}
+  let inv = inventoryFromResponse($extraction, brief)
+  doAssert inv.ok, inv.err
+  let bad1 = commandToken(@["python3","check.py"],2,%*{"stdout_exact":""})
+  let bad2 = commandToken(@["python3","check.py","a","b"],2,%*{"stdout_exact":""})
+  let good1 = commandToken(@["python3","check.py","a"],0,%*{"stdout_exact":"ok\n"})
+  let good2 = commandToken(@["python3","check.py","b"],0,%*{"stdout_exact":"ok\n"})
+  let loaded = LoadedRecipe()
+  doAssert pairedCases(@[bad1,bad2],loaded,"input_rejection")
+  doAssert not variedCases(@[bad1,bad2],loaded)
+  doAssert pairedCases(@[good1,good2],loaded,"invariance")
+  doAssert not variedCases(@[good1,good2],loaded)
+  doAssert not pairedCases(@[bad1,bad1],loaded,"input_rejection")
+  doAssert not pairedCases(@[good1,bad1],loaded,"invariance")
+  let checks = @[bad1,bad2,good1,good2]
+  let contract = ObjectiveContract(schema: ObjectiveContractSchema, goal: brief,
+    checks: checks, expectedFiles: @["check.py"], toolchain: "python")
+  let raw = %*{"final_criteria":checks}
+  let admission = admitObjectivePlan(raw,contract,@[],"","compact-classes",brief)
+  doAssert admission.ok, admission.err
+  let wire = %*{"schema":CompactBriefMappingSchema,"mappings":{
+    "r1":{"status":"covered","check_ids":["c1","c2"],"rationale":"Rejets",
+      "counterexample":"Accepte plusieurs arguments"},
+    "r2":{"status":"covered","check_ids":["c3","c4"],"rationale":"Invariance",
+      "counterexample":"Sortie différente pour b"}}}
+  let reviewed = validateBriefMapping($wire,inv.inventory,brief,contract,admission.receipt,loaded)
+  doAssert reviewed.ok, reviewed.err
+  doAssert reviewed.receipt["mappings"][0]["check_ids"] == %*[bad1,bad2]
+  let compactInput = parseJson(compactBriefReviewInput(brief,inv.inventory,contract,admission.receipt))
+  doAssert compactInput["requirements"].len == 2 and compactInput["checks"]["c1"].kind == JObject
+  let missing = wire.copy()
+  missing["mappings"].delete("r2")
+  let missingResult = validateBriefMapping($missing,inv.inventory,brief,contract,admission.receipt,loaded)
+  doAssert not missingResult.ok and missingResult.receipt["failure_kind"].getStr == "shape"
+  let wrong = wire.copy()
+  wrong["mappings"]["r1"]["check_ids"] = %*["c1","c3"]
+  let gap = validateBriefMapping($wrong,inv.inventory,brief,contract,admission.receipt,loaded)
+  doAssert not gap.ok and gap.receipt["failure_kind"].getStr == "coverage_gap"
+  let unknown = wire.copy()
+  unknown["mappings"]["r1"]["check_ids"] = %*["c999"]
+  doAssert not validateBriefMapping($unknown,inv.inventory,brief,contract,admission.receipt,loaded).ok
+  echo "NF_R6_9_REVIEW_CLASSES_OK"
+
+block hostPythonConstraintChecks:
+  let dir = tmpPath("r6_host_ast")
+  createDir(dir)
+  defer: removeDir(dir)
+  # The host must parse this source, not execute its top-level side effect.
+  writeFile(dir / "app.py", "import sys\ndef sum_values(x):\n    return sum(x)\nopen('executed.txt','w').write('bad')\n")
+  writeFile(dir / "ast.py", "raise RuntimeError('candidate shadow module')\n")
+  let checks = @["python_stdlib_imports:app.py","python_no_network_imports:app.py",
+    "python_defines:app.py::sum_values"]
+  let loaded = tryLoadProjectRecipe(dir)
+  for token in checks: doAssert criterionAdmissionError(token,loaded,checks).len == 0
+  let passed = verifyStepCriteria(loaded,dir,dir,checks)
+  doAssert passed.ok, passed.message
+  doAssert passed.checkResults.len == 3
+  doAssert proofCoversCriteria(verifyToJson(passed),checks)
+  doAssert not fileExists(dir / "executed.txt")
+  writeFile(dir / "app.py","import requests\nimport socket\n# def sum_values(x): pass\n")
+  let failed = verifyStepCriteria(loaded,dir,dir,checks)
+  doAssert not failed.ok
+  doAssert failed.checkResults.len == 3
+  doAssert failed.checkResults.allIt(it.outcome != coPass)
+  doAssert not proofCoversCriteria(verifyToJson(failed),checks)
+  writeFile(dir / "app.py","__import__('requests')\n")
+  doAssert not verifyStepCriteria(loaded,dir,dir,@[checks[0]]).ok
+  doAssert criterionAdmissionError("python_defines:../app.py::sum_values",loaded,checks).len > 0
+  doAssert criterionAdmissionError("python_defines:app.py::bad symbol",loaded,checks).len > 0
+  let missing = verifyStepCriteria(loaded,dir,dir,@["python_stdlib_imports:missing.py"])
+  doAssert not missing.ok
+  echo "NF_R6_9_HOST_AST_CHECKS_OK"
+
+block compactStrictPlanningRecovery:
+  let brief = "Créer greet.py, afficher exactement bonjour et refuser zéro argument."
+  let extraction = %*{"schema":"nimfactory.brief-inventory/0.1","requirements":[
+    {"quote":"Créer greet.py","statement":"Fichier greet.py","kind":"artifact"},
+    {"quote":"afficher exactement bonjour","statement":"Sortie bonjour","kind":"behavior"},
+    {"quote":"refuser zéro argument","statement":"Erreur sans argument","kind":"behavior"}]}
+  let initial = %*{"schema":CompactPlanWireSchema,"summary":"Créer la CLI",
+    "check_catalog":{"file":"file_exists:greet.py",
+      "greet":{"argv":["python3","greet.py","Alice"],"exit_code":0,
+        "stdout_exact":"bonjour\n"}},
+    "objective_contract":{"checks":["@check:file","@check:greet"],
+      "expected_files":["greet.py"],"excluded_paths":[]},
+    "steps":[{"id":"create","title":"Créer greet.py","depends_on":[],
+      "target_files":["greet.py"],"assigned_role":"coder","execution_mode":"json_patch",
+      "postconditions":["@check:file","@check:greet"]}]}
+  let repaired = initial.copy()
+  repaired["check_catalog"]["reject"] = %*{"argv":["python3","greet.py"],
+    "exit_code":2,"stdout_exact":""}
+  repaired["objective_contract"]["checks"].add(%"@check:reject")
+  repaired["steps"][0]["postconditions"].add(%"@check:reject")
+  let gap = %*{"schema":CompactBriefMappingSchema,"mappings":{
+    "r1":{"status":"covered","check_ids":["c1"],"rationale":"Fichier",
+      "counterexample":"Fichier absent"},
+    "r2":{"status":"covered","check_ids":["c2"],"rationale":"Sortie",
+      "counterexample":"Mauvaise salutation"},
+    "r3":{"status":"uncovered","check_ids":[],"rationale":"Aucun cas sans argument",
+      "counterexample":""}}}
+  let incomplete = gap.copy()
+  incomplete["mappings"].delete("r3")
+  let complete = gap.copy()
+  complete["mappings"]["r3"] = %*{"status":"covered","check_ids":["c3"],
+    "rationale":"Rejet sans argument","counterexample":"Accepte zéro argument"}
+  let patch = %*{"target_file":"greet.py","decision":"create",
+    "patched_content":"import sys\nif len(sys.argv) != 2:\n    sys.exit(2)\nprint('bonjour')\n"}
+  let keys = [CompactPlanningEnv, BriefCoverageEnv, "NIMFACTORY_PLAN_FORMAT_REPAIR"]
+  var before: seq[tuple[key,value:string,present:bool]]
+  for key in keys:
+    before.add((key,getEnv(key),existsEnv(key)))
+    putEnv(key,"1")
+  defer:
+    for old in before:
+      if old.present: putEnv(old.key,old.value)
+      else: delEnv(old.key)
+  for success in [true,false]:
+    let dir = tmpPath("r6_compact_" & $success)
+    createDir(dir / "cwd")
+    createDir(dir / "art")
+    defer: removeDir(dir)
+    let srv = startMockOpenAiServer()
+    defer: srv.stop()
+    srv.enqueue(ruleMatch(@[], $extraction))
+    srv.enqueue(ruleMatch(@[], $initial))
+    srv.enqueue(ruleMatch(@[], $incomplete))
+    srv.enqueue(ruleMatch(@[], $gap))
+    srv.enqueue(ruleMatch(@[], $(if success: repaired else: initial)))
+    srv.enqueue(ruleMatch(@[], $(if success: complete else: gap)))
+    if success: srv.enqueue(ruleMatch(@[], $patch))
+    withMockOpenAiEnv(srv):
+      var req = defaultProjectRequest()
+      req.storePath = dir / "state.sqlite"
+      req.cwd = dir / "cwd"
+      req.artifactDir = dir / "art"
+      req.worktree = dir / "worktrees"
+      req.projectId = "r6-compact-" & $success
+      req.objective = brief
+      req.route = "api"
+      req.coderMode = "json_patch"
+      let ask = projectAsk(req)
+      doAssert ask.providerCallsThisCommand == 6, ask.message
+      doAssert ask.recoveryAttempted and ask.recoveryReason == "brief_gap"
+      doAssert srv.requestCount() == 6
+      if success:
+        doAssert ask.ok and ask.doc.currentPlanVersion == 1, ask.message
+        doAssert ask.doc.objectiveContract.checks.len == 3
+        doAssert ask.report["brief_review"]["admitted"].getBool
+        doAssert ask.report["brief_review"]["brief_gap_repair"]["inventory_reused"].getBool
+        doAssert ask.report["plan_result_admission"]["brief_gap_repair_attempted"].getBool
+        let finished = projectRun(req)
+        doAssert finished.ok and finished.verdict == "done", finished.message
+        doAssert srv.requestCount() == 7
+        doAssert finished.report{"usage_by_role","_total","calls"}.getInt == 7
+      else:
+        doAssert not ask.ok and ask.doc.currentPlanVersion == 0
+        doAssert not fileExists(req.artifactDir / "plan_v1.json")
+        doAssert ask.report{"brief_review","failure_kind"}.getStr == "coverage_gap"
+  echo "NF_R6_9_BOUNDED_BRIEF_GAP_REPAIR_OK"

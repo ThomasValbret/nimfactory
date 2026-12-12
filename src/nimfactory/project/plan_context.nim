@@ -1,7 +1,7 @@
 ## Context constructors for project plan / revise (French pilot requests).
 
 import std/[os, strutils, sequtils, json, options]
-import ../contracts/[ids, context, planning, canonical, errors, catalog_memory, command_cases]
+import ../contracts/[ids, context, planning, canonical, errors, catalog_memory, command_cases, plan_result, validate]
 import ../context/[repomap, assembler, cache, explore]
 import ./[recipe, types, verify]
 import ./catalog_memory as catmem
@@ -26,6 +26,50 @@ type
 
 const
   ## M11 §3.2 — system prompts versioned with code (mandate target + schema).
+  CompactPlanRules* = """
+Rends un seul objet JSON compact. Les champs techniques omis sont complétés par l'hôte,
+pas les exigences ni les résultats attendus.
+Schéma nimfactory.plan-wire/0.1 :
+{"schema":"nimfactory.plan-wire/0.1","summary":"...","hypothesis":"",
+ "check_catalog":{"c1":"file_exists:app.py","c2":{"argv":["python3","app.py","Alice"],
+ "exit_code":0,"stdout_exact":"Bonjour, Alice!\n"}},
+ "objective_contract":{"checks":["@check:c1","@check:c2"],
+ "expected_files":["app.py"],"excluded_paths":[]},
+ "steps":[{"id":"s1","title":"Créer app.py","depends_on":[],"target_files":["app.py"],
+ "assigned_role":"coder","execution_mode":"json_patch","postconditions":["@check:c1","@check:c2"]}]}
+Déclare chaque contrôle UNE fois, référence-le par @check:identifiant. Aucun alias inconnu
+ou inutilisé. Les contrôles finaux sont objective_contract.checks ; final_criteria est inutile.
+L'hôte fixe goal, schema du contrat, toolchain si omis, timeout_ms=5000 par défaut.
+argv, exit_code, sorties attendues et fixtures restent explicites. Objet command_case :
+argv Python (fichier .py relatif ou -m module), Node (.js/.mjs), Nim (.nim), Go (.go) ;
+jamais shell, -c ni flags compilateur. stdout_exact/stderr_exact peuvent être vides,
+stdout_json, stdout_contains/stderr_contains, stdin_text, fixture_inputs, fixture_paths
+sont disponibles. @fixture:nom dans argv exige fixture_inputs[ nom ] ; fichier candidat =
+chemin relatif normal. Aucun champ hors schéma. Identifiants de recette uniquement existants.
+Pour chaque obligation, choisis un contrôle concret qui échouerait sur un mauvais candidat.
+Contrôles hôte Python (analyse AST sans exécuter le candidat) :
+python_stdlib_imports:app.py (imports absolus stdlib uniquement),
+python_no_network_imports:app.py (imports réseau connus interdits, pas preuve d'effets runtime),
+python_defines:app.py::sum_values (fonction top-level).
+Déclare ces contrôles sur chaque source pertinente ; pas de script d'oracle écrit par le codeur
+pour ces règles. Utilise des cas discriminants, pas file_exists pour un comportement.
+Les chemins sont relatifs canoniques sans .., ni barre finale. Ne réduis pas les exclusions.
+Graphe acyclique : id, title, depends_on, postconditions obligatoires ; task_goal, group_path,
+target_files et agent_profile facultatifs. Déclare les fichiers d'une fonctionnalité ensemble.
+Rôle coder/implementer pour écrire ; verifier + deterministic_verify pour vérifier sans écrire
+(sans target_files, assigned_to, agent_profile). Un vérificateur n'est jamais un codeur.
+Les questions facultatives : optional_questions (0..8 {id,question,assumption}, textes <=600).
+mandate_sketch facultatif : constraints, exclusions, files_likely ; l'hôte lie le brief.
+Ne produis ni code ni verdict de test. JSON court, aucune prose extérieure.
+""".strip()
+  CompactPlanSystemPrompt* = "Tu proposes un plan pour une mission logicielle NimFactory. Tu ne modifies aucun fichier.\n" &
+    "Préserve tout le brief utilisateur, distingue hypothèses et obligations. Planifie le livrable complet.\n" &
+    CompactPlanRules
+  CompactReviseSystemPrompt* = "Tu révises la version active du plan. Tu modifies la stratégie, jamais le brief initial.\n" &
+    "Préserve les contrôles, fichiers et exclusions actifs, sauf amendement opérateur explicite. " &
+    "Conserve les identifiants et résultats valides. Justifie change_notes et invalidates par les preuves. " &
+    "Un contrôle mal configuré demande une réparation de configuration, pas une réécriture arbitraire.\n" &
+    CompactPlanRules & "\nRéémets le plan complet compact, avec toutes les définitions de contrôle utilisées."
   PlanSystemPrompt* = """
 Tu proposes un plan pour une mission logicielle NimFactory. Tu ne modifies aucun fichier.
 Sépare les exigences explicites, les hypothèses réversibles, les chemins
@@ -610,7 +654,7 @@ proc buildAskContext*(cwd, objective: string): PlanContext =
   # Empty cwd is allowed: bootstrap first files from objective alone.
   if result.sources.len == 0 and result.agentsMd.len == 0 and recipe.len == 0:
     result.ok = true
-    result.systemPrompt = PlanSystemPrompt
+    result.systemPrompt = if compactPlanningEnabled(): CompactPlanSystemPrompt else: PlanSystemPrompt
     result.userPrompt =
       "Demande du pilote:\n" & objective.strip() & "\n\n" &
       "Le dossier projet est vide (pas encore de sources). Propose un plan " &
@@ -618,7 +662,7 @@ proc buildAskContext*(cwd, objective: string): PlanContext =
       "Produis le JSON du plan maintenant."
     return
   result.ok = true
-  result.systemPrompt = PlanSystemPrompt
+  result.systemPrompt = if compactPlanningEnabled(): CompactPlanSystemPrompt else: PlanSystemPrompt
   result.userPrompt =
     "Demande du pilote:\n" & objective.strip() & "\n\n" &
     "AGENTS.md:\n" & (if result.agentsMd.len > 0: result.agentsMd else: "(absent)") &
@@ -674,7 +718,7 @@ proc buildReviseContext*(
   result.sourceIds = result.sources.mapIt(it.relPath)
   result.taskIntent = revIntent
   result.ok = true
-  result.systemPrompt = ReviseSystemPrompt
+  result.systemPrompt = if compactPlanningEnabled(): CompactReviseSystemPrompt else: ReviseSystemPrompt
   let implBlock =
     if implementerReason.len > 0:
       "Motif transmis par l'implémenteur (prérequis bloquant l'étape):\n" &
@@ -687,13 +731,17 @@ proc buildReviseContext*(
     else:
       ""
   let recipe = rec.text
+  var priorView = priorPlanJson
+  if compactPlanningEnabled():
+    try: priorView = $compactPlanForPrompt(parseJsonStrict(priorPlanJson))
+    except CatchableError: discard
   result.userPrompt =
     "Demande initiale:\n" & objective.strip() & "\n\n" &
     implBlock &
     failBlock &
     "Précisions du pilote:\n- " &
     (if refinements.len > 0: refinements.join("\n- ") else: "(aucune)") & "\n\n" &
-    "Plan précédent (JSON):\n```json\n" & priorPlanJson & "\n```\n\n" &
+    "Plan précédent (JSON):\n```json\n" & priorView & "\n```\n\n" &
     "AGENTS.md:\n" & (if result.agentsMd.len > 0: result.agentsMd else: "(absent)") &
     "\n\nrecipe.json:\n" & (if recipe.len > 0: recipe else: "(absent)") &
     "\n\nRepoMap:\n" & renderRepoMapPrompt(result.repoMap, maxBytes = 6_000) &
