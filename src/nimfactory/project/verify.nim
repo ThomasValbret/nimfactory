@@ -1673,6 +1673,11 @@ proc proofCoversCriteria*(verifyNode: JsonNode; criteria: seq[string]): bool =
     return false
   if not verifyNode{"ok"}.getBool(false):
     return false
+  let directControls = verifyNode{"controls"}
+  let detailedControls = verifyNode{"details", "controls"}
+  if not directControls.isNil and not detailedControls.isNil and
+     directControls != detailedControls:
+    return false
   var controls: JsonNode = nil
   if verifyNode.hasKey("controls") and verifyNode["controls"].kind == JArray:
     controls = verifyNode["controls"]

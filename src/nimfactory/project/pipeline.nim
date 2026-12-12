@@ -1102,6 +1102,13 @@ proc collectControls*(doc: ProjectDoc): tuple[requested, executed: JsonNode; obs
     let attempt = step.result{"provider_attempt"}
     let detailControls =
       if v.isNil: nil else: v{"details", "controls"}
+    let directControls = v{"controls"}
+    if not directControls.isNil and not detailControls.isNil and directControls != detailControls:
+      for c in step.criteria:
+        result.executed.add(%*{"name": c, "ok": false, "status": "absent",
+          "observations": "divergent control projections for step " & step.id,
+          "step_id": step.id, "tree_ref": tree, "tree_hash": hash})
+      continue
     if detailControls != nil and detailControls.kind == JArray and
        detailControls.len > 0:
       let firstControl = result.executed.len
