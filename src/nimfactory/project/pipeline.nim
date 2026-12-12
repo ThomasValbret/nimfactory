@@ -412,13 +412,13 @@ proc invokeCompileRepair(req: ProjectRequest; systemPrompt, userPrompt: string;
 proc canCompileRepair(req: ProjectRequest): bool =
   req.route == "api"
 
-proc parsePlanPayload(raw: string; profiled = false): tuple[ok: bool; node: JsonNode; err: string] =
+proc parsePlanPayload(raw: string; profiled = false; brief = ""): tuple[ok: bool; node: JsonNode; err: string] =
   try:
     let node = if profiled: parseProfiledPlanObject(raw)
                else: parseJsonStrict(extractJsonObject(raw))
     if node.kind != JObject:
       return (false, newJObject(), "plan payload is not an object")
-    (true, normalizePlanWire(node), "")
+    (true, normalizePlanWire(node, brief = brief), "")
   except CatchableError as e:
     (false, newJObject(), e.msg)
 
@@ -3530,7 +3530,9 @@ postconditions/checks = tokens courts
 (file_exists:… / program_runs / stdout_exact:…).
 """.strip()
       result.recoveryProvider = invokeProjectRecovery(
-        req, askTruncSystem, rctx.userPrompt, role = "recovery", profileId = "planner")
+        req, (if compactPlanningEnabled(): CompactPlanSystemPrompt &
+          "\nRépare la troncature sans omettre les obligations." else: askTruncSystem),
+        rctx.userPrompt, role = (if compactPlanningEnabled(): "planner" else: "recovery"), profileId = "planner")
       result.recoveryAttempted = true
       inc result.providerCallsThisCommand
       if result.recoveryProvider.route == "api" or req.route == "api":
@@ -3558,7 +3560,8 @@ postconditions/checks = tokens courts
       return
 
   var parsed = parsePlanPayload(askRaw,
-    profiled = consumedPlanProvider(result).directProfileReceipt{"admitted"}.getBool)
+    profiled = consumedPlanProvider(result).directProfileReceipt{"admitted"}.getBool,
+    brief = effectiveObj)
   var validated = if parsed.ok: validatePlanNode(parsed.node, cwd)
                   else: (ok: false, err: parsed.err)
   if (not parsed.ok or (not validated.ok and repairablePlanFormatError(validated.err))) and
@@ -3566,7 +3569,7 @@ postconditions/checks = tokens courts
       store.heartbeat(askKey, askAcq.lease, askTtlMs):
     if repairPlanFormat(req, doc, result, ctx, "planner", "ask_plan", askRaw, validated.err):
       askRaw = result.recoveryProvider.rawText
-      parsed = parsePlanPayload(askRaw, profiled = true)
+      parsed = parsePlanPayload(askRaw, profiled = true, brief = effectiveObj)
       validated = if parsed.ok: validatePlanNode(parsed.node, cwd)
                   else: (ok: false, err: parsed.err)
   if not parsed.ok:
@@ -4017,7 +4020,9 @@ Ne re-raisonne pas longuement. Produis UNIQUEMENT le JSON de plan révisé
 mandate_sketch, change_notes; steps avec id/title/depends_on/postconditions).
 """.strip()
         result.recoveryProvider = invokeProjectRecovery(
-          req, reviseTruncSystem, rctx.userPrompt, role = "recovery", profileId = "reviser")
+          req, (if compactPlanningEnabled(): CompactReviseSystemPrompt &
+            "\nRépare la troncature sans omettre les obligations." else: reviseTruncSystem),
+          rctx.userPrompt, role = (if compactPlanningEnabled(): "reviser" else: "recovery"), profileId = "reviser")
         result.recoveryAttempted = true
         inc result.providerCallsThisCommand
         if result.recoveryProvider.route == "api" or req.route == "api":
