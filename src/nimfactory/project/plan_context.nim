@@ -99,7 +99,9 @@ Les checks de objective_contract sont des objets command_case ou des tokens exé
 (file_exists:<chemin> / program_runs / stdout_exact:<texte non vide> /
 check_id recette existant), jamais
 de prose libre. Jamais de préfixe nu : « stdout_exact: » sans attente, ou un
-token tronqué, est refusé. final_criteria doit refléter objective_contract.checks.
+token tronqué, est refusé. Dans un plan neuf, utilise TOUJOURS l'objet
+command_case inline (pas la chaîne « command_case:… ») ; une forme libre du type
+« command_case:Alice → stdout_exact:… » est strictement refusée. final_criteria doit refléter objective_contract.checks.
 Chaque token doit être réellement compris par le moteur : un identifiant de
 recette doit exister, build/compile nécessite une recette hôte, cli_cases
 nécessite un cas concret et run_stdout sans attente est refusé. Ne propose
