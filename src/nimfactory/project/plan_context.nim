@@ -121,6 +121,8 @@ stdout_contains/stderr_contains (tableaux de chaînes), fixture_paths (fichiers
 relatifs existants passés dans argv). Pour une entrée indépendante du codeur,
 fixture_inputs:{"sample.csv":"a,1\n"} fige le contenu dans le contrat ;
 argv doit contenir "@fixture:sample.csv" comme argument du programme.
+Tout « @fixture:<nom> » exige une entrée <nom> correspondante dans fixture_inputs ;
+pour les fichiers du CANDIDAT (livrable), écris leur chemin relatif (jamais @fixture).
 Le moteur matérialise ce fichier hors du candidat. stdin_text:"7\n" fournit
 l'entrée standard exacte (8192 octets maximum). Pas de script de fixture
 à écrire par le codeur. Les oracles externes sont des checks de recette
