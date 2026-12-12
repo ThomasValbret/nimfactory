@@ -2,7 +2,7 @@
 
 import std/[os, osproc, json, strutils, times, sequtils]
 import nimfactory/application/compose
-import nimfactory/contracts/[planning, command_cases, checks, ids]
+import nimfactory/contracts/[planning, command_cases, checks, ids, plan_result]
 import nimfactory/mission/apply
 import nimfactory/project/[pipeline, types, store, plan_context, verify, objective_requirements, objective_admission, brief_review, deterministic_step, tree_id, recipe, supervisor, reflection]
 import ../helpers/mock_openai_server
@@ -1454,3 +1454,90 @@ block hostPythonConstraintChecks:
   let missing = verifyStepCriteria(loaded,dir,dir,@["python_stdlib_imports:missing.py"])
   doAssert not missing.ok
   echo "NF_R6_9_HOST_AST_CHECKS_OK"
+
+block compactStrictPlanningRecovery:
+  let brief = "Créer greet.py, afficher exactement bonjour et refuser zéro argument."
+  let extraction = %*{"schema":"nimfactory.brief-inventory/0.1","requirements":[
+    {"quote":"Créer greet.py","statement":"Fichier greet.py","kind":"artifact"},
+    {"quote":"afficher exactement bonjour","statement":"Sortie bonjour","kind":"behavior"},
+    {"quote":"refuser zéro argument","statement":"Erreur sans argument","kind":"behavior"}]}
+  let initial = %*{"schema":CompactPlanWireSchema,"summary":"Créer la CLI",
+    "check_catalog":{"file":"file_exists:greet.py",
+      "greet":{"argv":["python3","greet.py","Alice"],"exit_code":0,
+        "stdout_exact":"bonjour\n"}},
+    "objective_contract":{"checks":["@check:file","@check:greet"],
+      "expected_files":["greet.py"],"excluded_paths":[]},
+    "steps":[{"id":"create","title":"Créer greet.py","depends_on":[],
+      "target_files":["greet.py"],"assigned_role":"coder","execution_mode":"json_patch",
+      "postconditions":["@check:file","@check:greet"]}]}
+  let repaired = initial.copy()
+  repaired["check_catalog"]["reject"] = %*{"argv":["python3","greet.py"],
+    "exit_code":2,"stdout_exact":""}
+  repaired["objective_contract"]["checks"].add(%"@check:reject")
+  repaired["steps"][0]["postconditions"].add(%"@check:reject")
+  let gap = %*{"schema":CompactBriefMappingSchema,"mappings":{
+    "r1":{"status":"covered","check_ids":["c1"],"rationale":"Fichier",
+      "counterexample":"Fichier absent"},
+    "r2":{"status":"covered","check_ids":["c2"],"rationale":"Sortie",
+      "counterexample":"Mauvaise salutation"},
+    "r3":{"status":"uncovered","check_ids":[],"rationale":"Aucun cas sans argument",
+      "counterexample":""}}}
+  let incomplete = gap.copy()
+  incomplete["mappings"].delete("r3")
+  let complete = gap.copy()
+  complete["mappings"]["r3"] = %*{"status":"covered","check_ids":["c3"],
+    "rationale":"Rejet sans argument","counterexample":"Accepte zéro argument"}
+  let patch = %*{"target_file":"greet.py","decision":"create",
+    "patched_content":"import sys\nif len(sys.argv) != 2:\n    sys.exit(2)\nprint('bonjour')\n"}
+  let keys = [CompactPlanningEnv, BriefCoverageEnv, "NIMFACTORY_PLAN_FORMAT_REPAIR"]
+  var before: seq[tuple[key,value:string,present:bool]]
+  for key in keys:
+    before.add((key,getEnv(key),existsEnv(key)))
+    putEnv(key,"1")
+  defer:
+    for old in before:
+      if old.present: putEnv(old.key,old.value)
+      else: delEnv(old.key)
+  for success in [true,false]:
+    let dir = tmpPath("r6_compact_" & $success)
+    createDir(dir / "cwd")
+    createDir(dir / "art")
+    defer: removeDir(dir)
+    let srv = startMockOpenAiServer()
+    defer: srv.stop()
+    srv.enqueue(ruleMatch(@[], $extraction))
+    srv.enqueue(ruleMatch(@[], $initial))
+    srv.enqueue(ruleMatch(@[], $incomplete))
+    srv.enqueue(ruleMatch(@[], $gap))
+    srv.enqueue(ruleMatch(@[], $(if success: repaired else: initial)))
+    srv.enqueue(ruleMatch(@[], $(if success: complete else: gap)))
+    if success: srv.enqueue(ruleMatch(@[], $patch))
+    withMockOpenAiEnv(srv):
+      var req = defaultProjectRequest()
+      req.storePath = dir / "state.sqlite"
+      req.cwd = dir / "cwd"
+      req.artifactDir = dir / "art"
+      req.worktree = dir / "worktrees"
+      req.projectId = "r6-compact-" & $success
+      req.objective = brief
+      req.route = "api"
+      req.coderMode = "json_patch"
+      let ask = projectAsk(req)
+      doAssert ask.providerCallsThisCommand == 6, ask.message
+      doAssert ask.recoveryAttempted and ask.recoveryReason == "brief_gap"
+      doAssert srv.requestCount() == 6
+      if success:
+        doAssert ask.ok and ask.doc.currentPlanVersion == 1, ask.message
+        doAssert ask.doc.objectiveContract.checks.len == 3
+        doAssert ask.report["brief_review"]["admitted"].getBool
+        doAssert ask.report["brief_review"]["brief_gap_repair"]["inventory_reused"].getBool
+        doAssert ask.report["plan_result_admission"]["brief_gap_repair_attempted"].getBool
+        let finished = projectRun(req)
+        doAssert finished.ok and finished.verdict == "done", finished.message
+        doAssert srv.requestCount() == 7
+        doAssert finished.report{"usage_by_role","_total","calls"}.getInt == 7
+      else:
+        doAssert not ask.ok and ask.doc.currentPlanVersion == 0
+        doAssert not fileExists(req.artifactDir / "plan_v1.json")
+        doAssert ask.report{"brief_review","failure_kind"}.getStr == "coverage_gap"
+  echo "NF_R6_9_BOUNDED_BRIEF_GAP_REPAIR_OK"

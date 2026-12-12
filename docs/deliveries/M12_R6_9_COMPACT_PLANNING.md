@@ -1,0 +1,7 @@
+# M12-R6.9 — Compact planning candidate
+
+Depends on R6.8 (#87). The compact `nimfactory.plan-wire/0.1` transport declares a bounded catalogue once; the host compiles references, supplies schema/timeout defaults and anchors the goal. Old canonical tokens, revision delta codec and proof identities remain authoritative. No default for argv, exit code, expected behavior, required files or exclusions. Legacy transport remains usable.
+
+Strict compact planning: extract independent inventory before planner, reuse it through review; short host-generated aliases; distinct rejection/invariance/variation classes. One shape repair of mapping, then at most one initial-plan semantic gap repair if no prior plan repair was consumed, followed by full re-admission and independent review. Failed semantic revision remains blocked. Never convert a missing mapping or check into a pass. Physical ledger still governs each call. Host AST checks are static per-file Python import/function checks, no candidate-defined verification script. They do not prove dynamic runtime effects or semantic correctness.
+
+Tests added to existing qualification/engine suites: reference compilation, defaults and rejected malformed data, distinct input classes and incomplete maps, host AST positive and negative witnesses, bounded initial plan repair with durable done or no publication. Runner records selected planning wire; no new model calls performed during implementation. CI required; no homologation or live qualification claimed. No SDK pin or cloud budget change.

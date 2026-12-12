@@ -193,7 +193,7 @@ def select_cases(cases, scope):
 
 def execute_case(case, base, binary, ollama_model, gateway, budget,
                  ollama_url="http://127.0.0.1:11434", ollama_timeout_ms=240000,
-                 ollama_reasoning="none"):
+                 ollama_reasoning="none", planning_wire="compact"):
     pid=case["id"]
     d=base/pid; d.mkdir(mode=0o700)
     for name in ("cwd","trace","artifacts","worktrees"): (d/name).mkdir(mode=0o700)
@@ -225,7 +225,8 @@ def execute_case(case, base, binary, ollama_model, gateway, budget,
     # The runner has a 1200-second hard wall per case. Long leases are
     # confined to its fresh, disposable project store.
     env.update(NIMFACTORY_PLAN_FORMAT_REPAIR="1",NF_STEP_LEASE_TTL_MS="1260000",
-               NF_RUN_LEASE_TTL_MS="1260000")
+               NF_RUN_LEASE_TTL_MS="1260000",
+               NIMFACTORY_COMPACT_PLANNING="1" if planning_wire=="compact" else "0")
     if provider=="ollama":
         env["NIMFACTORY_LOCAL_DIRECT_TIMEOUT_MS"]=str(ollama_timeout_ms)
     env["NIMFACTORY_PRIVATE_TRACE_DIR"]=str(d/"trace")
@@ -483,6 +484,8 @@ def main():
     ap.add_argument("--provider-scope",choices=("both","ollama","openai"),default="both")
     ap.add_argument("--ollama-timeout-ms",type=int,default=240000,help="host-only direct inference timeout, 120000..300000")
     ap.add_argument("--ollama-reasoning",choices=("none","default"),default="none",help="disable thinking or retain provider default; local-only")
+    ap.add_argument("--planning-wire",choices=("compact","legacy"),default="compact",
+                    help="explicit plan/review transport profile; compact is a candidate")
     ap.add_argument("--prequal-only",action="store_true",help="stop after prequalification, never run main")
     ap.add_argument("--out",type=Path)
     ap.add_argument("--ollama-model",help="installed local-only model with native tool support")
@@ -503,7 +506,8 @@ def main():
     matrix=json.loads(MATRIX.read_text())
     cases=select_cases(matrix,args.provider_scope)
     selected_providers=sorted({c["provider"] for c in cases})
-    effective_matrix={"provider_scope":args.provider_scope,"scenarios":cases}
+    effective_matrix={"provider_scope":args.provider_scope,"planning_wire":args.planning_wire,
+                      "scenarios":cases}
     effective_matrix_sha256=hashlib.sha256(json.dumps(effective_matrix,sort_keys=True,
         separators=(",",":"),ensure_ascii=False).encode()).hexdigest()
     needs_local="ollama" in selected_providers
@@ -539,6 +543,7 @@ def main():
              "matrix_sha256":hashlib.sha256(MATRIX.read_bytes()).hexdigest(),
              "effective_matrix_sha256":effective_matrix_sha256,
              "ollama_reasoning":args.ollama_reasoning if needs_local else None,
+             "planning_wire":args.planning_wire,
              "protocol_sha256":hashlib.sha256(PROTOCOL.read_bytes()).hexdigest(),
              "budget_eur":args.budget_eur,"eur_per_usd_all_in":args.eur_per_usd_all_in,
              "caps_microusd":caps,"cases":[],"gate":"blocked",
@@ -596,7 +601,8 @@ def main():
     if not summary["crash_probe"]["ok"]:
         summary["blocker"]="interruption witness not demonstrated"; save(); return 2
     def run_case(c, gw=None, budget=None):
-        row=execute_case(c,out,binary,args.ollama_model,gw,budget,ollama_url,args.ollama_timeout_ms,args.ollama_reasoning)
+        row=execute_case(c,out,binary,args.ollama_model,gw,budget,ollama_url,
+                         args.ollama_timeout_ms,args.ollama_reasoning,args.planning_wire)
         summary["cases"].append(row)
         if budget is not None:
             summary["reserved_microusd"]=dict(budget.spent)
