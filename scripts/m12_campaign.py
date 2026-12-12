@@ -158,7 +158,8 @@ def select_cases(cases, scope):
 
 
 def execute_case(case, base, binary, ollama_model, gateway, budget,
-                 ollama_url="http://127.0.0.1:11434", ollama_timeout_ms=240000):
+                 ollama_url="http://127.0.0.1:11434", ollama_timeout_ms=240000,
+                 ollama_reasoning="none"):
     pid=case["id"]
     d=base/pid; d.mkdir(mode=0o700)
     for name in ("cwd","trace","artifacts","worktrees"): (d/name).mkdir(mode=0o700)
@@ -186,7 +187,7 @@ def execute_case(case, base, binary, ollama_model, gateway, budget,
     else:
         env.update(NIMFACTORY_PROVIDER="ollama",NIMFACTORY_MODEL=ollama_model,
                    NIMFACTORY_BASE_URL=ollama_url,OLLAMA_HOST=ollama_url)
-        if args.ollama_reasoning!="default":
+        if ollama_reasoning!="default":
             env["NIMFACTORY_REASONING_EFFORT"]=args.ollama_reasoning
         else:
             env.pop("NIMFACTORY_REASONING_EFFORT",None)
@@ -548,7 +549,7 @@ def main():
     if not summary["crash_probe"]["ok"]:
         summary["blocker"]="interruption witness not demonstrated"; save(); return 2
     def run_case(c, gw=None, budget=None):
-        row=execute_case(c,out,binary,args.ollama_model,gw,budget,ollama_url,args.ollama_timeout_ms)
+        row=execute_case(c,out,binary,args.ollama_model,gw,budget,ollama_url,args.ollama_timeout_ms,args.ollama_reasoning)
         summary["cases"].append(row)
         if budget is not None:
             summary["reserved_microusd"]=dict(budget.spent)
