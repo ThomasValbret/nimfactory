@@ -1,6 +1,6 @@
 ## M12-R4a: bounded deterministic verification node, no agent.
 import std/[json, os, strutils]
-import ../contracts/[command_cases, checks, ids, ports]
+import ../contracts/[command_cases, checks, ids, ports, host_constraints]
 import ./[types, recipe, verify, tree_id, objective_admission]
 
 proc deterministicStepError*(step: ProjectStep; loaded: LoadedRecipe): string =
@@ -17,7 +17,7 @@ proc deterministicStepError*(step: ProjectStep; loaded: LoadedRecipe): string =
     seen.add(token)
     let err = criterionAdmissionError(token, loaded, step.criteria)
     if err.len > 0: return err & ": " & token
-    if isCommandCase(token) or token.startsWith("file_exists:"): continue
+    if isCommandCase(token) or isHostConstraint(token) or token.startsWith("file_exists:"): continue
     if loaded.found:
       if token in recipeCheckIds(loaded.recipe) or
          (token in ["build","compile"] and loaded.recipe.build.len > 0):

@@ -47,7 +47,12 @@ stdout_json, stdout_contains/stderr_contains, stdin_text, fixture_inputs, fixtur
 sont disponibles. @fixture:nom dans argv exige fixture_inputs[ nom ] ; fichier candidat =
 chemin relatif normal. Aucun champ hors schéma. Identifiants de recette uniquement existants.
 Pour chaque obligation, choisis un contrôle concret qui échouerait sur un mauvais candidat.
-Utilise des cas d'entrée discriminants, pas un simple file_exists pour un comportement.
+Contrôles hôte Python (analyse AST sans exécuter le candidat) :
+python_stdlib_imports:app.py (imports absolus stdlib uniquement),
+python_no_network_imports:app.py (imports réseau connus interdits, pas preuve d'effets runtime),
+python_defines:app.py::sum_values (fonction top-level).
+Déclare ces contrôles sur chaque source pertinente ; pas de script d'oracle écrit par le codeur
+pour ces règles. Utilise des cas discriminants, pas file_exists pour un comportement.
 Les chemins sont relatifs canoniques sans .., ni barre finale. Ne réduis pas les exclusions.
 Graphe acyclique : id, title, depends_on, postconditions obligatoires ; task_goal, group_path,
 target_files et agent_profile facultatifs. Déclare les fichiers d'une fonctionnalité ensemble.

@@ -1424,3 +1424,33 @@ block compactReviewClasses:
   unknown["mappings"]["r1"]["check_ids"] = %*["c999"]
   doAssert not validateBriefMapping($unknown,inv.inventory,brief,contract,admission.receipt,loaded).ok
   echo "NF_R6_9_REVIEW_CLASSES_OK"
+
+block hostPythonConstraintChecks:
+  let dir = tmpPath("r6_host_ast")
+  createDir(dir)
+  defer: removeDir(dir)
+  # The host must parse this source, not execute its top-level side effect.
+  writeFile(dir / "app.py", "import sys\ndef sum_values(x):\n    return sum(x)\nopen('executed.txt','w').write('bad')\n")
+  writeFile(dir / "ast.py", "raise RuntimeError('candidate shadow module')\n")
+  let checks = @["python_stdlib_imports:app.py","python_no_network_imports:app.py",
+    "python_defines:app.py::sum_values"]
+  let loaded = tryLoadProjectRecipe(dir)
+  for token in checks: doAssert criterionAdmissionError(token,loaded,checks).len == 0
+  let passed = verifyStepCriteria(loaded,dir,dir,checks)
+  doAssert passed.ok, passed.message
+  doAssert passed.checkResults.len == 3
+  doAssert proofCoversCriteria(verifyToJson(passed),checks)
+  doAssert not fileExists(dir / "executed.txt")
+  writeFile(dir / "app.py","import requests\nimport socket\n# def sum_values(x): pass\n")
+  let failed = verifyStepCriteria(loaded,dir,dir,checks)
+  doAssert not failed.ok
+  doAssert failed.checkResults.len == 3
+  doAssert failed.checkResults.allIt(it.outcome != coPass)
+  doAssert not proofCoversCriteria(verifyToJson(failed),checks)
+  writeFile(dir / "app.py","__import__('requests')\n")
+  doAssert not verifyStepCriteria(loaded,dir,dir,@[checks[0]]).ok
+  doAssert criterionAdmissionError("python_defines:../app.py::sum_values",loaded,checks).len > 0
+  doAssert criterionAdmissionError("python_defines:app.py::bad symbol",loaded,checks).len > 0
+  let missing = verifyStepCriteria(loaded,dir,dir,@["python_stdlib_imports:missing.py"])
+  doAssert not missing.ok
+  echo "NF_R6_9_HOST_AST_CHECKS_OK"

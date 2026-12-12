@@ -1,7 +1,7 @@
 ## M12-R3b: independent brief inventory and bounded semantic review.
 ## No execution proof: model review plus deterministic checks of references.
 import std/[json, strutils, os, tables]
-import ../contracts/[planning, canonical, command_cases, plan_result, checks, ids]
+import ../contracts/[planning, canonical, command_cases, plan_result, checks, ids, host_constraints]
 import ./[types, recipe, objective_admission, objective_requirements, verify]
 
 const
@@ -19,7 +19,8 @@ sans points de suspension ajoutés. Sépare les obligations distinctes.
 kind = artifact (livrable), behavior (comportement), input_variation
 (comportement devant varier selon les entrées), input_rejection (plusieurs entrées
 invalides à rejeter), invariance (même résultat demandé sur des entrées différentes),
-constraint (restriction). Une seule entrée invalide relève de behavior. Ne duplique
+constraint (restriction), structure (présence d'une définition, structure du code).
+Une seule entrée invalide relève de behavior. Ne duplique
 pas un livrable simplement parce que le brief insiste sur son caractère obligatoire.
 Réponds uniquement en JSON :
 {"schema":"nimfactory.brief-inventory/0.1","requirements":[
@@ -34,8 +35,10 @@ Une présence de fichier ne prouve pas un comportement. input_variation exige
 deux cas du même programme, entrées ET attentes différentes. input_rejection
 exige deux entrées distinctes rejetées avec des codes non nuls ; invariance exige
 deux entrées distinctes et la même attente explicite de réussite. Un oracle hôte
-pertinent peut remplacer ces paires. Une restriction n'est couverte que par
-un contrôle qui rejetterait une violation réelle.
+pertinent peut remplacer ces paires. Pour structure, cite une règle hôte de
+définition ; pour constraint, cite une règle hôte pertinente ou un cas réellement
+discriminant. python_no_network_imports ne prouve que les imports statiques,
+jamais l'absence de tout effet réseau à l'exécution.
 Utilise uniquement les alias fournis. Décris un contre-exemple concret rejeté
 par les contrôles. Si une obligation n'est pas couverte, status=uncovered,
 check_ids=[], counterexample="", rationale=motif.
@@ -94,7 +97,7 @@ proc inventoryFromResponse*(raw, brief: string): tuple[ok: bool, err: string, in
       let statement = row["statement"].getStr
       let kind = row["kind"].getStr
       if quote.len > 2048 or quote notin brief or statement.len > 1024 or
-         kind notin ["artifact", "behavior", "input_variation", "input_rejection", "invariance", "constraint"]:
+         kind notin ["artifact", "behavior", "input_variation", "input_rejection", "invariance", "constraint", "structure"]:
         raise newException(ValueError, "invalid or ungrounded requirement: " & statement)
       let id = "brief-req-" & sha256Hex(canonicalJson(%*{
         "brief_sha256": sha256Hex(brief), "quote": quote,
@@ -263,7 +266,7 @@ proc validateBriefMapping*(raw: string; inventory: JsonNode; brief: string;
          status notin ["covered","uncovered"]:
         raise newException(ValueError, "invalid mapping fields: " & id)
       var tokens, checkRefs: seq[string]
-      var behavioral, concreteArtifact = false
+      var behavioral, concreteArtifact, hostConstraint, hostStructure = false
       for chk in checks:
         if chk.kind != JString or chk.getStr in tokens:
           raise newException(ValueError, "duplicate or invalid check reference: " & id)
@@ -276,6 +279,10 @@ proc validateBriefMapping*(raw: string; inventory: JsonNode; brief: string;
         if not found: raise newException(ValueError, "check not in active objective: " & token)
         tokens.add(token)
         if potentiallyBehavioral(token, loaded): behavioral = true
+        let staticRule = parseHostConstraint(token)
+        if staticRule.ok:
+          if staticRule.kind == "python_defines": hostStructure = true
+          else: hostConstraint = true
         let ft = fileTargetFromCriterion(token)
         if ft.kind != "none" and ft.path.len > 0: concreteArtifact = true
       let kind = requirement["kind"].getStr
@@ -287,7 +294,11 @@ proc validateBriefMapping*(raw: string; inventory: JsonNode; brief: string;
         gap = "missing check or counterexample"
       elif kind == "artifact" and not concreteArtifact and not behavioral:
         gap = "artifact requires a concrete path or behavioral check"
-      elif kind in ["behavior","constraint","input_variation","input_rejection","invariance"] and not behavioral:
+      elif kind == "constraint" and not behavioral and not hostConstraint:
+        gap = "constraint requires a relevant behavioral or host constraint check"
+      elif kind == "structure" and not hostStructure:
+        gap = "structure requires a relevant host structural check"
+      elif kind in ["behavior","input_variation","input_rejection","invariance"] and not behavioral:
         gap = "structural checks do not prove this requirement"
       elif kind in ["input_variation","input_rejection","invariance"] and not pairedCases(tokens, loaded, kind):
         gap = "appropriate distinct input pair for " & kind & " or host oracle required"

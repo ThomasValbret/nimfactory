@@ -2,7 +2,7 @@
 ## and CheckRunnerPort / LocalCheckRunner (language-agnostic, zero domain hardcoding).
 
 import std/[os, osproc, streams, strutils, json, sequtils, strtabs, times, tables, options]
-import ../contracts/[ids, checks, ports, command_cases]
+import ../contracts/[ids, checks, ports, command_cases, host_constraints]
 import ../artifacts/[sha256, store]
 import ../adapters/checks/check_runner
 import ./tree_id
@@ -554,6 +554,30 @@ proc executeTypedCase(token, worktree: string; tid: TreeId;
       result.control["observed_" & key] = %(if observed.len <= 4096: observed else: observed[0..<4096])
       if observed.len > 4096: result.control["observed_" & key & "_truncated"] = %true
 
+proc executeHostConstraint(token, worktree: string; tid: TreeId;
+                           runner: CheckRunnerPort; artifacts: ArtifactStore):
+                           tuple[proof: CheckResult; control: JsonNode] =
+  var rr = runner
+  var st = artifacts
+  if rr.isNil:
+    if st.isNil: st = newDirectoryArtifactStore(getTempDir() / "nf_verify_check_artifacts")
+    rr = newCheckRunner(st)
+  let spec = CheckSpec(schema: CheckSpecSchema, checkId: checkId(token),
+    kind: ckStructural, structuralRule: token, expect: Expectation(customRule: token),
+    mandatory: true, timeoutMs: 5000'i64)
+  result.proof = rr.runCheck(spec, worktree, tid)
+  let parsed = parseHostConstraint(token)
+  var fp = newJObject()
+  if parsed.ok:
+    let path = isStrictlyInsideTree(parsed.path, worktree)
+    if path.ok and fileExists(path.absPath):
+      fp[parsed.path] = %fileContentFingerprint(path.absPath)
+  let ok = result.proof.status == csExecuted and result.proof.outcome == coPass
+  result.control = controlNode(token, ok, (if ok: "passed" else: "failed"),
+    result.proof.diagnostic, fp)
+  result.control["observation_ref"] = %($result.proof.observation)
+  result.control["examined_tree"] = %worktree
+
 proc verifyGenericProgram*(
     worktree, repoRoot: string; criteria: seq[string];
     expectedPath = ""; runner: CheckRunnerPort = nil;
@@ -1073,6 +1097,10 @@ proc verifyGenericProgram*(
       let execution = executeTypedCase(token, worktree, tid, effRunner, effStore)
       result.checkResults.add(execution.proof)
       controls.add(execution.control)
+    elif isHostConstraint(token):
+      let execution = executeHostConstraint(token, worktree, tid, effRunner, effStore)
+      result.checkResults.add(execution.proof)
+      controls.add(execution.control)
 
   for c in criteria:
     var found = false
@@ -1409,7 +1437,8 @@ proc verifyStepCriteria*(
         "observed_path": (if cr.outcome == coPass: target else: "")
       })
       continue
-    if c.startsWith("non_empty_file:") or c.startsWith("non_comment_code:") or c.startsWith("code_defines:"):
+    if isHostConstraint(c) or c.startsWith("non_empty_file:") or
+       c.startsWith("non_comment_code:") or c.startsWith("code_defines:"):
       let spec = CheckSpec(
         schema: CheckSpecSchema,
         checkId: checkId(c),
@@ -1724,7 +1753,7 @@ proc proofCoversCriteria*(verifyNode: JsonNode; criteria: seq[string]): bool =
     false
 
   for c in criteria:
-    if isCommandCase(c):
+    if isCommandCase(c) or isHostConstraint(c):
       if not checkResultPassed(c): return false
       continue
     let ft = fileTargetFromCriterion(c)

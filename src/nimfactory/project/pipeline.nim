@@ -2,7 +2,7 @@
 
 import std/[os, json, tables, sequtils, strutils, times, algorithm, tempfiles]
 import nimfactory/mission/[provider, apply, context]
-import nimfactory/contracts/[ports, checks, ids, errors, events, planning, validate, plan_result, command_cases]
+import nimfactory/contracts/[ports, checks, ids, errors, events, planning, validate, plan_result, command_cases, host_constraints]
 import nimfactory/contracts/canonical as planCanonical
 import nimfactory/budget/budget
 import nimfactory/diagnostics/private_scope
@@ -730,7 +730,7 @@ proc coerceExecutableCriteria*(raw: seq[string]; st: ProjectStep;
   for c in raw:
     let cl = c.toLowerAscii.strip()
     let rawStrip = c.strip()
-    if isCommandCase(c):
+    if isCommandCase(c) or isHostConstraint(c):
       # Preserve even invalid persisted tokens so verification fails closed.
       addUnique(c)
       continue
