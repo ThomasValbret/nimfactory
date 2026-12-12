@@ -375,6 +375,18 @@ proc fileTargetFromCriterion*(c: string): tuple[kind, path, name: string] =
     return ("created", "", "file_created")
   ("none", "", c)
 
+proc namedFileExistsIdentity*(control: JsonNode): bool =
+  ## A named presence proof can cover the legacy bare presence criterion only
+  ## when its actual path identity is explicit. Never alias different named files.
+  if control.isNil or control.kind != JObject: return false
+  let name = control{"name"}.getStr
+  let ft = fileTargetFromCriterion(name)
+  ft.kind == "exists" and ft.path.len > 0 and
+    name == "file_exists:" & ft.path and
+    not isUnsafeRelativePath(ft.path) and not pathSkipped(ft.path) and
+    control{"expected_path"}.getStr == ft.path and
+    control{"observed_path"}.getStr == ft.path
+
 proc extractLikelyFilename*(text: string): string =
   ## Pull a relative file path mentioned in a step title / objective.
   const exts = ["txt", "py", "nim", "c", "h", "cpp", "hpp", "go", "rs",
@@ -1694,7 +1706,7 @@ proc proofCoversCriteria*(verifyNode: JsonNode; criteria: seq[string]): bool =
       let matches =
         nm == name or
         (name == "file_created" and (nm == "file_exists" or nm.startsWith("file_created:"))) or
-        (name == "file_exists" and (nm == "file_exists" or nm.startsWith("file_exists:"))) or
+        (name == "file_exists" and namedFileExistsIdentity(n)) or
         (name == "cli_cases" and nm.startsWith("cli_case:")) or
         (name == "compile" and nm == "build") or
         (name == "build" and nm == "compile")
