@@ -1,0 +1,12 @@
+{
+  "status": "pass",
+  "http_status": 200,
+  "providers": 15,
+  "models": 517,
+  "priced_models": 291,
+  "cli_studio_model_views_equal": true,
+  "embedded_resources": true,
+  "active_base_url": "https://ollama.com",
+  "inference_calls": 0,
+  "browser_rendering": "not_executed_locally_chromium_missing"
+}

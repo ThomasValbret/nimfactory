@@ -1,0 +1,10 @@
+static_zero_direct_callTool: ok
+confirm_nil_fail_closed: ok
+confirm_deny_allow_idempotent: ok
+trace_rejection_releases_before_send: ok
+budget_ledger_lifecycle: ok
+aggregate_cost_and_finish_reason: ok
+explicit_sdk_assembly_respects_mandate: ok
+dynamic_capabilities_before_send: ok
+host_guard_before_and_after_send: ok
+actual_skill_and_memory_admission: ok

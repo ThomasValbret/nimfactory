@@ -1,0 +1,31 @@
+Hint: used config file '/workspace/scratch/644f1441aaee/audit-toolchain/nim-src/config/nim.cfg' [Conf]
+Hint: used config file '/workspace/scratch/644f1441aaee/audit-toolchain/nim-src/config/config.nims' [Conf]
+Hint: used config file '/workspace/scratch/644f1441aaee/nimfactory-provider-catalog/config.nims' [Conf]
+.............................................................................................................................................................................
+/workspace/scratch/644f1441aaee/nimfactory-provider-catalog/src/nimfactory/adapters/providers/catalog.nim(5, 11) Warning: use `nimble install htmlparser` and import `pkg/htmlparser` instead; htmlparser is deprecated [Deprecated]
+..
+Hint: codegen mm: orc; threads: on; opt: none (DEBUG BUILD, `-d:release` generates faster code)
+102228 lines; 8.184s; 138.379MiB peakmem; proj: /workspace/scratch/644f1441aaee/nimfactory-provider-catalog/tests/service/test_provider_catalog.nim; out: /workspace/scratch/644f1441aaee/provider-catalog-evidence/cache-service [SuccessX]
+CC: test_provider_catalog.nim
+Hint:  [Link]
+Hint: mm: orc; threads: on; opt: none (DEBUG BUILD, `-d:release` generates faster code)
+21733 lines; 11.343s; 24.844MiB peakmem; proj: /workspace/scratch/644f1441aaee/nimfactory-provider-catalog/tests/service/test_provider_catalog.nim; out: /workspace/scratch/644f1441aaee/provider-catalog-evidence/test_provider_discovery [SuccessX]
+Hint: /workspace/scratch/644f1441aaee/provider-catalog-evidence/test_provider_discovery [Exec]
+
+[Suite] Provider catalogue discovery without inference
+  [OK] OpenRouter exact decimal prices and unsupported charges
+  [OK] Ollama HTML uses exact labels, regular tariffs, explicit units and missing values
+  [OK] Ollama Cloud refresh consults official price page without forwarding authorization
+  [OK] Gemini pagination preserves key header and never puts credentials in URLs
+  [OK] OpenAI and Anthropic use documented cursor pagination
+  [OK] redirects, transport failures and absent credentials do not expose secrets
+  [OK] format drift preserves models but never keeps old Ollama tariffs
+  [OK] xAI documented cents per 100M convert exactly and long-context pricing is bounded
+  [OK] pagination limits and malformed cursors are not advertised complete
+  [OK] unconfigured compatible endpoint and plaintext external endpoint send nothing
+    /workspace/scratch/644f1441aaee/nimfactory-provider-catalog/tests/service/test_provider_catalog.nim(168, 26): Check failed: c["models"].len == 0
+    c["models"].len was 1
+    /workspace/scratch/644f1441aaee/nimfactory-provider-catalog/tests/service/test_provider_catalog.nim(169, 28): Check failed: "sensitive-token" notin $c
+    $c was {"schema":"nimfactory.provider-catalog/0.1","generated_at":"2026-12-23T12:00:00Z","models":[{"provider":"openai","id":"sensitive-token","name":"sensitive-token","base_url":"https://api.openai.com/v1","source_url":"https://api.openai.com/v1/models","observed_at":"2026-12-23T12:00:00Z","expires_at":"2026-12-24T12:00:00Z","pricing":{"status":"unknown","reason":"verified_price_snapshot_required","source_url":"https://openai.com/api/pricing/","observed_at":"2026-12-23T12:00:00Z","expires_at":"2026-12-24T12:00:00Z","method":"official_page_snapshot"}}],"discovery":[{"provider":"openai","status":"partial","models_status":"complete","pricing_status":"unknown","pricing_method":"official_page_snapshot","pricing_source_url":"https://openai.com/api/pricing/","model_source_url":"https://api.openai.com/v1/models","pages":1,"truncated":false,"error_codes":[],"model_count":1,"price_count":0}]}
+  [FAILED] a credential echoed with JSON escapes cannot enter the catalogue
+Error: execution of an external program failed: '/workspace/scratch/644f1441aaee/provider-catalog-evidence/test_provider_discovery'

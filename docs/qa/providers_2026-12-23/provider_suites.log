@@ -1,0 +1,69 @@
+
+[Suite] Provider catalogue pure contract
+  [OK] presets separate identity, protocol and discovery without fixed prices
+  [OK] catalogue quotes exact identities with integer ceiling and cached input
+  [OK] expired, future, missing, unknown or incomplete rates never become zero
+  [OK] invalid usage and arithmetic overflow fail closed
+  [OK] closed catalogue rejects ambiguous monetary data
+  [OK] model context ceiling is explicit and cannot silently use short-context prices
+  [OK] endpoint canonicalization and linear entry projection stay explicit
+
+[Suite] Provider catalogue discovery without inference
+  [OK] OpenRouter exact decimal prices and unsupported charges
+  [OK] Ollama HTML uses exact labels, regular tariffs, explicit units and missing values
+  [OK] Ollama Cloud refresh consults official price page without forwarding authorization
+  [OK] Gemini pagination preserves key header and never puts credentials in URLs
+  [OK] OpenAI and Anthropic use documented cursor pagination
+  [OK] redirects, transport failures and absent credentials do not expose secrets
+  [OK] format drift preserves models but never keeps old Ollama tariffs
+  [OK] xAI documented cents per 100M convert exactly and long-context pricing is bounded
+  [OK] pagination limits and malformed cursors are not advertised complete
+  [OK] unconfigured compatible endpoint and plaintext external endpoint send nothing
+  [OK] a credential echoed with JSON escapes cannot enter the catalogue
+
+[Suite] provider identity and accounting contract
+  [OK] each named provider keeps its own explicit credential
+  [OK] a model name cannot borrow another provider price or a prefix price
+  [OK] provider or loopback alone never proves zero cost
+  [OK] local attestation is explicit and invalid usage cannot price as zero
+  [OK] new credential files resolve in memory without changing the environment
+  [OK] provider discovery chooses an available named credential without relabelling it
+  [OK] quoted API root matches SDK suffixes without changing generic endpoints
+  [OK] offline policy also guards local-family providers configured on remote hosts
+  [OK] an unavailable local broker is not a reported free provider execution
+
+[Suite] broker provider transport and endpoint-bound accounting
+  [OK] named compatibility providers keep identity, key and token parameter
+  [OK] cloud structured profiles use explicit consumer JSON, never native format
+  [OK] invalid consumer JSON and transport interruption each remain single attempts
+  [OK] fresh exact catalog governs quotes and actual receipts including invalid JSON
+  [OK] local zero requires explicit compatible configuration and success
+  [OK] offline gate rejects every remote preset before transport
+  [OK] remote custom endpoint cannot inherit the public OpenAI price
+  [OK] an explicitly missing catalogue does not fall back to legacy prices
+
+[Suite] provider receipt accounting
+  [OK] unlisted provider retains its exact broker estimate
+  [OK] provider identity cannot substitute another provider's price
+  [OK] unknown is sticky while known amounts remain visible
+  [OK] malformed or overflowing amounts never become zero cost
+  [OK] known subtotal survives resume while unresolved cost stays unknown
+  [OK] base broker quote is explicit unknown and never invokes
+
+[Suite] provider catalogue application
+  [OK] metadata list works offline and never exposes keys
+  [OK] exact replacement keeps unrelated model records
+  [OK] import is atomic, malformed input preserves the prior snapshot
+  [OK] same model at different endpoints remains independently priced
+  [OK] unsupported commands and providers fail before metadata GET
+  [OK] first refresh creates a snapshot at the effective inference endpoint
+  [OK] Studio distinguishes an invalid configured catalogue from an empty list
+  [OK] offline refresh preserves existing cache and reports failure
+  [OK] HTTP discovery failure never replaces a previously valid snapshot
+direct_profile_http_single_post: ok
+NF_PROFILE_WITNESS {"profile_id":"direct","profile_version":"1.1.0","profile_fingerprint":"1c0c9d75c6fa811bd18777c8668b0afb562a0543542d3e79175dfaeef9212efa","catalog_fingerprint":"49c7aadfe0f2ef649bf34ecd1d7cc754d066d8e30ca769e7142938f5abe29b57","composition":{"schema":"nimfactory.agent-composition/1.0","profile_id":"direct","profile_version":"1.1.0","instance_id":"qual-ok-direct","mandate_ref":"mission/direct","budget_scope":"test/budget","execution_mode":"direct","lifecycle":"fresh","result_schema":"nimfactory.agent-result/0.1","capabilities":[{"id":"model.text","version":"1","required":true}],"allowed_effects":[],"limits":{"max_inferences":1,"max_tool_calls":0,"max_input_tokens":128000,"max_output_tokens":4096,"max_child_depth":0,"max_children":0,"max_messages":0,"max_reflection_rounds":0,"max_transitions":0,"timeout_ms":120000}},"observations":{"scope":"openai_compatible_loopback_transport","success_posts":1,"rate_limited_posts":1,"tampered_posts":0,"cost_known":true,"prompt_tokens":100,"completion_tokens":50,"structured_mode_requested":false,"output_cap_observed":4096,"tool_free_wire_observed":true}}
+NF_PROFILE_WITNESS {"profile_id":"planner","profile_version":"1.1.0","profile_fingerprint":"047b73db9700d49f91c64dc874ae7e1e4833bc6e8d9815f1af44b7d015a44934","catalog_fingerprint":"49c7aadfe0f2ef649bf34ecd1d7cc754d066d8e30ca769e7142938f5abe29b57","composition":{"schema":"nimfactory.agent-composition/1.0","profile_id":"planner","profile_version":"1.1.0","instance_id":"qual-ok-planner","mandate_ref":"mission/planner","budget_scope":"test/budget","execution_mode":"direct","lifecycle":"fresh","result_schema":"nimfactory.plan/target-v1","capabilities":[{"id":"model.structured","version":"1","required":true}],"allowed_effects":[],"limits":{"max_inferences":1,"max_tool_calls":0,"max_input_tokens":128000,"max_output_tokens":4096,"max_child_depth":0,"max_children":0,"max_messages":0,"max_reflection_rounds":0,"max_transitions":0,"timeout_ms":120000}},"observations":{"scope":"openai_compatible_loopback_transport","success_posts":1,"rate_limited_posts":1,"tampered_posts":0,"cost_known":true,"prompt_tokens":100,"completion_tokens":50,"structured_mode_requested":true,"output_cap_observed":4096,"tool_free_wire_observed":true}}
+NF_PROFILE_WITNESS {"profile_id":"reviser","profile_version":"1.1.0","profile_fingerprint":"24250eabf85b7229ea00653fc7dc5ed73a86a4417bf7d5f8a0b5ace37a509a84","catalog_fingerprint":"49c7aadfe0f2ef649bf34ecd1d7cc754d066d8e30ca769e7142938f5abe29b57","composition":{"schema":"nimfactory.agent-composition/1.0","profile_id":"reviser","profile_version":"1.1.0","instance_id":"qual-ok-reviser","mandate_ref":"mission/reviser","budget_scope":"test/budget","execution_mode":"direct","lifecycle":"fresh","result_schema":"nimfactory.plan/target-v1","capabilities":[{"id":"model.structured","version":"1","required":true}],"allowed_effects":[],"limits":{"max_inferences":1,"max_tool_calls":0,"max_input_tokens":128000,"max_output_tokens":4096,"max_child_depth":0,"max_children":0,"max_messages":0,"max_reflection_rounds":0,"max_transitions":0,"timeout_ms":120000}},"observations":{"scope":"openai_compatible_loopback_transport","success_posts":1,"rate_limited_posts":1,"tampered_posts":0,"cost_known":true,"prompt_tokens":100,"completion_tokens":50,"structured_mode_requested":true,"output_cap_observed":4096,"tool_free_wire_observed":true}}
+NF_PRIVATE_HTTP_TRACE_OK
+test_broker_gemini_pricing: ok
+NF_PROVIDER_TESTS_OK suites=7 inference_spend=0

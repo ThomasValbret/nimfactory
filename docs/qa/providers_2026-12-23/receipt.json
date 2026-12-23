@@ -1,0 +1,144 @@
+{
+  "schema": "nimfactory.provider-delivery/0.1",
+  "source_sha": "a28606e6e2beb2d2128d125ed3387d1c08364d4a",
+  "source_tree": "a0866faab78a59c7dc042673ce1d5a4d9c699087",
+  "base_sha": "0bc23a064d48c7178d5375a94b826a47953ed503",
+  "local_equivalent_tree_commit": "f814cc346dd6add01d149a48b9dcb9f4ff3548f1",
+  "remote_tree_equality_verified": true,
+  "observed_at": "2026-12-23T03:02:53.072307+00:00",
+  "toolchain": {
+    "nim": "2.4.2",
+    "nim_compiler_source_sha": "b27dcb4f70883978e984e427cc24b64eeb7c875f",
+    "NimAgentLibrary": "7c8ce9233034fec7aa9743d30cd2a341a764c23a",
+    "nimgraph": "ea802b771f04369fd9227ddc15984e25f15f5a81"
+  },
+  "provider_presets": 15,
+  "new_test_cases": 51,
+  "provider_suites": 7,
+  "inference_calls_real_providers": 0,
+  "spend_eur": "0",
+  "authorized_ollama_cloud_envelope_eur": "10",
+  "binaries": [
+    {
+      "path": "build/nimfactory_cli",
+      "sha256": "fc5b5605841bef5d8b462ec9b9e80443f2300538bc1694aa10ca0d9709b33c19",
+      "bytes": 21335280
+    },
+    {
+      "path": "build/nimfactory-studio",
+      "sha256": "9b8ea643c80c66662ad090209366c339d4f9652aa6c7871008ac3594f735539e",
+      "bytes": 22058720
+    },
+    {
+      "path": "build/studio/client.js",
+      "sha256": "08f0660c09ce6b04049605d4b574e802d06353ab8089a22e21febdf4ad6a4941",
+      "bytes": 523146
+    }
+  ],
+  "evidence": [
+    {
+      "file": "provider_suites.log",
+      "sha256": "7da4c7f45b3088f3404c44c09fe6113a0c4a0350af8e2daf0103e1552145723e",
+      "bytes": 7469
+    },
+    {
+      "file": "generic_auth_red.log",
+      "sha256": "31ab0d782a961c240e5344c9ac44dc94352c74ddd5caccd8aa6be78192c2b379",
+      "bytes": 1229
+    },
+    {
+      "file": "generic_auth_green.log",
+      "sha256": "2db9c2ceb35d24b8dc2f1aae2f438caed944b3176612207af6a2da9c2c8ff26d",
+      "bytes": 754
+    },
+    {
+      "file": "commands_final.log",
+      "sha256": "3411860e1679a27107ad3b43403e1481ed78449b574b1714bc6bb935fcf76217",
+      "bytes": 656
+    },
+    {
+      "file": "public_metadata_replay.ndjson",
+      "sha256": "7d692de634b7a3c73c78d7f397852322a110b362f720bab324cc8d4e0e6c870b",
+      "bytes": 1050
+    },
+    {
+      "file": "contracts_purity.log",
+      "sha256": "7186dcd04a7365fa1500f0578de1d917ba7ed3f89a64ba29f2c4d6844d5f768d",
+      "bytes": 26
+    },
+    {
+      "file": "campaign_guard.log",
+      "sha256": "0514aaa2c13c6c639aed9894a0b82e00bffc4608a709c59fb2a1d0488177dff6",
+      "bytes": 24
+    },
+    {
+      "file": "agent_builder_safety.log",
+      "sha256": "7f50b79428c2162ed0df3ac7c7f1a90a5d56cda492595080c787956d7f580f3b",
+      "bytes": 355
+    },
+    {
+      "file": "trace_presend_red.log",
+      "sha256": "1adee0e1baca566a67155bc44d6953d126ebb11c1e772d6a9d827560abaff925",
+      "bytes": 1008
+    },
+    {
+      "file": "project_tooled_coder.log",
+      "sha256": "7ca67bf3a93ce8ea9999ff1cd91941599f6a2dac3237d36274d0ca342760d17f",
+      "bytes": 861
+    },
+    {
+      "file": "budget_resume.log",
+      "sha256": "7f19a738e0fc246b8b26d0f93b8fb4059cfa46ef77938b5a602aa2b945008e47",
+      "bytes": 141
+    },
+    {
+      "file": "studio_http.json",
+      "sha256": "a05b64fcb2a980e6186c95bc1cd8a02c2cacaff88736a1743ff5f5000cb36824",
+      "bytes": 306
+    },
+    {
+      "file": "public_observations.json",
+      "sha256": "2ce36bdba6821af2706a4961cd67d074e8b8e4bab7c245f57b388995f27c420b",
+      "bytes": 1067
+    },
+    {
+      "file": "escaped-key-red.log",
+      "sha256": "7217cc8db3d21b91a0eece2c05dfa8f326f0410e28f7ac8cca10a5098269662c",
+      "bytes": 3808,
+      "scope": "catalogue worker before integration; same final adapter sources"
+    },
+    {
+      "file": "escaped-key-green.log",
+      "sha256": "0c0b24652ea8a0a9f8fb31b394d94799f71cdfc87dc8a67ae206549119bdd7ed",
+      "bytes": 2456,
+      "scope": "catalogue worker before integration; same final adapter sources"
+    },
+    {
+      "file": "xai-boundary-red.log",
+      "sha256": "fa3d87cf519ec325a0f3135d12ba06e592084d91e2743f0c92362aa639b529fc",
+      "bytes": 3453,
+      "scope": "catalogue worker before integration; same final adapter sources"
+    },
+    {
+      "file": "xai-boundary-green.log",
+      "sha256": "b013178746e89018f56ff092c900fe4709d7384cf43c55b7fcec6db3041feab8",
+      "bytes": 2486,
+      "scope": "catalogue worker before integration; same final adapter sources"
+    }
+  ],
+  "validation_scope": [
+    "Seven provider suites passed before final focused corrections; affected transport and application suites rerun green.",
+    "Builder safety rerun after final pre-send classification; project tool/budget regressions passed before preflight-only changes.",
+    "The remote code tree is byte-identical to the local final code/test tree; local commits differ only in Git metadata/history.",
+    "Real Nim metadata HTTP exercised on loopback; official public GET observations downloaded via the environment proxy and replayed through the adapter.",
+    "Compiled Studio HTTP model projection equals CLI; no local Chromium rendering test.",
+    "Full offline qualification is delegated to the PR CI on its exact published head, not asserted by this local receipt."
+  ],
+  "limitations": [
+    "Direct Nim HTTP did not reach public endpoints in this proxy-only environment.",
+    "b1_network_closed skipped because unshare is unavailable.",
+    "No model is live-qualified by this delivery. No global hard EUR spend cap is certified.",
+    "Automatic price extraction covers Ollama Cloud, OpenRouter and xAI; others require verified snapshots.",
+    "Historical exact estimates for three original endpoints remain only when no catalogue is present/configured."
+  ]
+}
