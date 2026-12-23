@@ -1,9 +1,9 @@
 {
   "schema": "nimfactory.provider-delivery/0.1",
-  "source_sha": "a28606e6e2beb2d2128d125ed3387d1c08364d4a",
-  "source_tree": "a0866faab78a59c7dc042673ce1d5a4d9c699087",
+  "source_sha": "a2e73d6b1af7b99f91cf0da44b25dce9b07b8e8d",
+  "source_tree": "f744638250d75906b98d470334747360a27a0966",
   "base_sha": "0bc23a064d48c7178d5375a94b826a47953ed503",
-  "local_equivalent_tree_commit": "f814cc346dd6add01d149a48b9dcb9f4ff3548f1",
+  "local_equivalent_tree_commit": "24f986b81679a28b9b884e8bb3b9815f63654f6c",
   "remote_tree_equality_verified": true,
   "observed_at": "2026-12-23T03:02:53.072307+00:00",
   "toolchain": {
@@ -124,6 +124,59 @@
       "sha256": "b013178746e89018f56ff092c900fe4709d7384cf43c55b7fcec6db3041feab8",
       "bytes": 2486,
       "scope": "catalogue worker before integration; same final adapter sources"
+    },
+    {
+      "file": "native_profiles.log",
+      "sha256": "879b71a5c664c62446b5e7be9d974f8f5795be4bf1a67df762c84b0771a102af",
+      "bytes": 9964
+    },
+    {
+      "file": "native_profiles_verification.log",
+      "sha256": "f1d55b958c490084f744fd2f4b35ebb6677104cd1591113692debd8b06245072",
+      "bytes": 98
+    },
+    {
+      "file": "native_profiles_verification.json",
+      "sha256": "7bebfc30106a4f34cd61d81ab5e20d602560ddb4b5c9ba7e9eb801ccbdc58fdb",
+      "bytes": 3028
+    },
+    {
+      "file": "first_ci_summary.json",
+      "sha256": "19d952db14f7e750ae171782b4a571aa9d792c529d73b9e40e5415ead08e9758",
+      "bytes": 1475
+    },
+    {
+      "file": "objective_pipeline_local.log",
+      "sha256": "5a4bbc589263838e4ffe33c5cff1b33ce45abf115418ac3ef2d5834f22e0ce68",
+      "bytes": 1584
+    },
+    {
+      "file": "e2e_local_outcome.json",
+      "sha256": "1a265f45259f0d2e057bba2bfd1a0d44d8f06c3dc611693dbdc67917c64cab0b",
+      "bytes": 497,
+      "scope": "one local loopback E2E case after explicit local-only attestation; no full E2E or CI success claim"
+    },
+    {
+      "file": "e2e_local_verification.log",
+      "sha256": "1a265f45259f0d2e057bba2bfd1a0d44d8f06c3dc611693dbdc67917c64cab0b",
+      "bytes": 497,
+      "scope": "one local loopback E2E case after explicit local-only attestation; no full E2E or CI success claim"
+    },
+    {
+      "file": "e2e_local_receipt.json",
+      "sha256": "ec4b94de16e499d11d5b1e94734c9a698089cf38c561e258ed1565ac51147f55",
+      "bytes": 823,
+      "scope": "one local loopback E2E case after explicit local-only attestation; no full E2E or CI success claim"
+    },
+    {
+      "file": "objective_trace_blocks.log",
+      "sha256": "aa4e33b26512ee23dee3f8e5a95489f4194ddecb80545421a157cad4ebf2bdbd",
+      "bytes": 76
+    },
+    {
+      "file": "objective_trace_blocks_selection.json",
+      "sha256": "0f25493b7a54601bbb33fb41ca2899353d305ad54d66639f7743f6c9b256d039",
+      "bytes": 786
     }
   ],
   "validation_scope": [
@@ -139,6 +192,93 @@
     "b1_network_closed skipped because unshare is unavailable.",
     "No model is live-qualified by this delivery. No global hard EUR spend cap is certified.",
     "Automatic price extraction covers Ollama Cloud, OpenRouter and xAI; others require verified snapshots.",
-    "Historical exact estimates for three original endpoints remain only when no catalogue is present/configured."
-  ]
+    "Historical exact estimates for three original endpoints remain only when no catalogue is present/configured.",
+    "The historical M12 OpenAI gateway does not receive an endpoint-bound verified catalogue. Its strict financial audit requires this integration before a real campaign can claim complete reconciliation. Static reading only; no real campaign executed."
+  ],
+  "qualification_fixture_correction": {
+    "initial_failed_ci_run": 51233987016,
+    "initial_failed_head": "df8c4c7efd85152fb0e5aedf385133ebc1933f49",
+    "test": "tests/qualification/test_native_profiles_v1.nim",
+    "test_sha256": "3c0ee21865497729c1ed5d1722dfe91180ffc0d2066b63c3dca7756d248259d3",
+    "change": "ProbeBroker now quotes its synthetic 5 micro-USD per-inference price; production sources unchanged",
+    "historical_assertions_changed": false,
+    "budget_limits_changed": false,
+    "local_native_exit_code": 0,
+    "native_witness_verification_exit_code": 0,
+    "overrun_witness": {
+      "quote_microusd": "5",
+      "actual_cost_microusd": "6000",
+      "ceiling_microusd": "5000",
+      "broker_invocations": 1,
+      "dispatches": 0
+    }
+  },
+  "trace_audit_fixture_correction": {
+    "test": "tests/project/test_objective_pipeline.nim",
+    "change": "Fresh synthetic price bound to exact mock endpoint in the two financial trace witnesses only",
+    "historical_assertions_changed": false,
+    "observed_pass_markers": [
+      "NF_R0B_TRACE_RECONCILIATION_OK",
+      "NF_R2_PLAN_TO_DONE_OK",
+      "NF_R0B_NATIVE_TRACE_OK"
+    ],
+    "whole_local_suite_exit_code": 1,
+    "whole_local_suite_limitation": "Later Go compilation check could not run: no Go language executable was available on the configured test PATH; /usr/bin/go rejects the version option.",
+    "full_suite_gate": "New PR CI must execute the complete test on its actual checkout.",
+    "focused_probe_exit_code": 0,
+    "focused_probe_source_sha256": "d34fcddc11b80799bbcd7c20517f6402a703b212f0f67702e70e84772b845a20",
+    "focused_probe_binary_sha256": "e83c6aa8b02e278adad9389d187d8d9c331e9933cba21487373d2290723dd403",
+    "focused_scope": "The two original blocks were extracted without changing their assertions; this is not execution of the complete file.",
+    "tamper_refusals_preserved": [
+      "lease_outcome_mismatch",
+      "planned_broker_missing",
+      "file_hash_mismatch",
+      "truncated_jsonl"
+    ]
+  },
+  "e2e_local_fixture_correction": {
+    "initial_failed_ci_run": 51233987016,
+    "initial_failed_head": "df8c4c7efd85152fb0e5aedf385133ebc1933f49",
+    "case": "E2E-T1-FA5-001",
+    "test": "tests/e2e/suites/tier1/E2E_T1_FA5_001.nim",
+    "test_sha256": "31663e3bbc5c7ab9b4f09608ce891f9b27ca6efd78b9c1b9b4cb838d5a26508f",
+    "change": "The local mock fixture explicitly sets NIMFACTORY_LOCAL_ONLY=1 and restores its previous value; the broker note retains provider_cost_microusd = 0 and identifies host-attested local-only execution.",
+    "broker_adapter_sha256": "712468aa8c45de1addcfa3a83a87019d219bfa8dc4926a9cfbaa6bef842b4e8c",
+    "historical_assertions_changed": false,
+    "additional_assertions": 3,
+    "assertions_passed": 11,
+    "assertions_failed": 0,
+    "local_case_exit_code": 0,
+    "cli_sha256": "0311afc3c2c7463e05a64431243d34f5f38e334c5151caa3b41ef8aa7125a1d6",
+    "case_binary_sha256": "d77ec1257f23b81fcb3b7a60b7e7529a8d77f075d32e8368fa3fd4e1c816fd37",
+    "environment": {
+      "NIMFACTORY_ALLOW_NETWORK": "0",
+      "NIMFACTORY_DISABLE_KEYS_FILE": "1",
+      "real_api_enabled": false
+    },
+    "inference_calls_real_providers": 0,
+    "evidence_files": [
+      "e2e_local_outcome.json",
+      "e2e_local_verification.log",
+      "e2e_local_receipt.json"
+    ],
+    "scope": "Only E2E-T1-FA5-001 was compiled and executed against the rebuilt CLI; the complete E2E suite and new CI head were not executed by this focused check."
+  },
+  "initial_source_sha": "a28606e6e2beb2d2128d125ed3387d1c08364d4a",
+  "initial_source_tree": "a0866faab78a59c7dc042673ce1d5a4d9c699087",
+  "initial_local_equivalent_tree_commit": "f814cc346dd6add01d149a48b9dcb9f4ff3548f1",
+  "binaries_source_sha": "a28606e6e2beb2d2128d125ed3387d1c08364d4a",
+  "corrected_at": "2026-12-23T03:25:17.985125+00:00",
+  "ci_corrections": {
+    "initial_run_id": 51233987016,
+    "initial_run_url": "https://github.com/ThomasValbret/nimfactory/actions/runs/51233987016",
+    "initial_head": "df8c4c7efd85152fb0e5aedf385133ebc1933f49",
+    "initial_checkout": "0f5178df664571925fe6d814f991e1648f071457",
+    "successful_control_jobs": 8,
+    "failed_control_jobs": 3,
+    "aggregator": "failure",
+    "changed_code_files": 4,
+    "historical_assertions_weakened": false,
+    "new_head_gate": "Full CI on PR #89; status must be read from GitHub after publication."
+  }
 }

@@ -1,0 +1,18 @@
+ask_plan_emits_contract: ok
+ask_plan_fallback_event: ok
+verify_consumes_contract_checks: ok
+apply_respects_excluded_paths: ok
+prose_match_only_fallback: ok
+NF_LIVE_OBJECTIVE_RETENTION_OK
+NF_OBJECTIVE_AMENDMENT_OK
+NF_R2_L01_L03_CASES_OK
+NF_R2_JSON_FIXTURE_OK
+NF_R2_CASE_BOUNDARIES_OK
+NF_R0B_TRACE_RECONCILIATION_OK
+NF_R2_PLAN_TO_DONE_OK
+/workspace/scratch/644f1441aaee/nimfactory-providers/tests/project/test_objective_pipeline.nim(651) test_objective_pipeline
+/workspace/scratch/644f1441aaee/audit-toolchain/nim-src/lib/std/assertions.nim(45) failedAssertImpl
+/workspace/scratch/644f1441aaee/audit-toolchain/nim-src/lib/std/assertions.nim(40) raiseAssert
+/workspace/scratch/644f1441aaee/audit-toolchain/nim-src/lib/system/fatal.nim(62) sysFatal
+Error: unhandled exception: /workspace/scratch/644f1441aaee/nimfactory-providers/tests/project/test_objective_pipeline.nim(651, 3) `goVerified.ok` command_case:{"schema":"nimfactory.command-case/0.1","argv":["go","main.go","Élodie Dupont"],"exit_code":0,"timeout_ms":5000,"stdout_exact":"Élodie Dupont\n","stderr_exact":"","compile_timeout_ms":60000}:compile:command_case compilation failed or timed out | command_case:{"schema":"nimfactory.command-case/0.1","argv":["go","main.go","Élodie Dupont"],"exit_code":0,"timeout_ms":5000,"stdout_exact":"Élodie Dupont\n","stderr_exact":"","compile_timeout_ms":60000}:compile:command_case compilation failed or timed out [AssertionDefect]
+Error: execution of an external program failed: '/workspace/scratch/644f1441aaee/nimfactory-providers/build/provider-regressions/test_objective_pipeline'

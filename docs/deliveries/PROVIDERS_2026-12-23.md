@@ -2,13 +2,14 @@
 
 ## Identité du candidat
 
-- **Source : `a28606e6e2beb2d2128d125ed3387d1c08364d4a`.**
-- Arbre Git : `a0866faab78a59c7dc042673ce1d5a4d9c699087`.
+- **Source après corrections des fixtures CI : `a2e73d6b1af7b99f91cf0da44b25dce9b07b8e8d`.**
+- Arbre Git corrigé : `f744638250d75906b98d470334747360a27a0966`.
+- Source initiale : `a28606e6e2beb2d2128d125ed3387d1c08364d4a` ; arbre `a0866faab78a59c7dc042673ce1d5a4d9c699087`.
 - Base main : `0bc23a064d48c7178d5375a94b826a47953ed503`.
 - Nim **2.4.2**, compilateur construit au SHA `b27dcb4f70883978e984e427cc24b64eeb7c875f`.
 - NimAgentLibrary : `7c8ce9233034fec7aa9743d30cd2a341a764c23a` ; nimgraph : `ea802b771f04369fd9227ddc15984e25f15f5a81`. Pins et vendors inchangés.
 
-Le commit source publié par le connecteur GitHub a un arbre strictement identique au commit local final `f814cc346dd6add01d149a48b9dcb9f4ff3548f1`. L'égalité des deux arbres a été vérifiée avant publication. Les différences de SHA de commit proviennent des métadonnées et de l'historique Git, pas des fichiers. Les documents de ce reçu sont ajoutés séparément du commit source.
+Le commit source initial publié par le connecteur GitHub a un arbre strictement identique au commit local `f814cc346dd6add01d149a48b9dcb9f4ff3548f1`. La source corrigée a un arbre strictement identique au commit local `24f986b81679a28b9b884e8bb3b9815f63654f6c`. L'égalité de chaque paire d'arbres a été vérifiée avant publication. Les différences de SHA de commit proviennent des métadonnées et de l'historique Git, pas des fichiers. Les documents de ce reçu sont ajoutés séparément des commits source.
 
 **Dépense fournisseur : 0 EUR. Aucune inférence réelle. L'enveloppe de 10 EUR autorisée pour Ollama Cloud reste intacte.**
 
@@ -99,3 +100,27 @@ Ce lot ne qualifie aucun modèle sur une mission réelle et ne prouve pas un pla
 Sans catalogue présent ni explicitement configuré, les anciennes estimations exactes OpenAI/Gemini/Anthropic restent disponibles sur leurs endpoints publics d'origine, avec mention de fraîcheur non établie. Tout catalogue configuré désactive ce repli, même s'il est absent ou invalide. Un devis inconnu conserve la réserve d'admission historique de 50 000 micro-USD ; ce chiffre n'est pas un plafond de facturation.
 
 Les serveurs distants exigent HTTPS ; le HTTP LAN n'est pas couvert. Le rendu navigateur n'a pas été vérifié localement faute de Chromium ; la projection HTTP et les ressources compilées l'ont été. Le choix fenêtre native/WebView reste un chantier distinct. Aucun changement de partage, de modèle d'abonnement, de vendor, ni aucune fusion de branche n'est réalisé par cette livraison.
+
+## Complément de qualification — devis du faux broker natif
+
+Le [premier run CI 51233987016](https://github.com/ThomasValbret/nimfactory/actions/runs/51233987016), au HEAD `df8c4c7efd85152fb0e5aedf385133ebc1933f49`, a révélé une fixture non adaptée à l'autorité tarifaire du broker : `ProbeBroker` ne fournissait pas de devis. La réserve inconnue de 50 000 micro-USD dépassait donc le plafond de 5 000 du scénario spécialiste avant son premier envoi.
+
+La correction ajoute uniquement `ProbeBroker.quoteCost` à `tests/qualification/test_native_profiles_v1.nim`, avec le tarif synthétique de 5 micro-USD par inférence déjà porté par les réponses du faux broker. Aucune source du moteur, assertion historique ou limite budgétaire n'est modifiée. Le scénario de dépassement conserve son devis de 5, sa facture de 6 000, son plafond de 5 000 et zéro outil exécuté après le dépassement.
+
+La suite native puis la vérification Python des cinq profils et des cinq témoins supplémentaires passent. Les preuves sont dans [native_profiles.log](../qa/providers_2026-12-23/native_profiles.log) et [native_profiles_verification.json](../qa/providers_2026-12-23/native_profiles_verification.json). Ce contrôle ciblé n'émet pas à lui seul un verrou de qualification complet : le nouveau HEAD reste soumis à la CI de la PR.
+
+## Complément E2E — calcul local explicitement attesté
+
+Le même premier run CI a signalé que `E2E-T1-FA5-001` attendait encore un coût nul du seul fait de son serveur Ollama loopback. La fixture déclare désormais `NIMFACTORY_LOCAL_ONLY=1`, puis restaure l'environnement. La note du broker conserve l'identifiant historique `provider_cost_microusd = 0` et précise `host-attested local-only`. Toutes les assertions historiques restent présentes ; trois assertions vérifient en plus le coût connu, son montant nul et cette provenance explicite.
+
+Le cas ciblé, compilé et exécuté contre la CLI reconstruite, passe avec **11 assertions réussies, 0 échec et un code processus 0**. [e2e_local_outcome.json](../qa/providers_2026-12-23/e2e_local_outcome.json), [e2e_local_verification.log](../qa/providers_2026-12-23/e2e_local_verification.log) et [e2e_local_receipt.json](../qa/providers_2026-12-23/e2e_local_receipt.json) conservent le résultat, la base source et les empreintes exactes du test, de l'adaptateur et des deux binaires. Ce contrôle utilise uniquement un fournisseur simulé local, avec réseau distant et fichiers de clés désactivés : **aucune inférence réelle ni dépense fournisseur**. Il ne constitue pas un rejeu de toute la suite E2E ni une réussite de la nouvelle CI.
+
+## Complément de qualification — CI et audits financiers
+
+Le premier run CI a terminé avec **8 jobs de contrôle verts et 3 rouges** ; l'agrégateur est rouge. Les nouvelles suites providers et le shard Studio avec son contrôle Chromium ont réussi. Les trois échecs concernent le faux broker sans devis, l'attestation locale du E2E et le catalogue absent sur les endpoints des témoins de traces. Leurs corrections ne retirent ni n'affaiblissent aucune assertion historique. Les états du run sont conservés dans [first_ci_summary.json](../qa/providers_2026-12-23/first_ci_summary.json).
+
+Le helper tarifaire de `test_objective_pipeline.nim` s'applique exclusivement aux deux blocs d'audit financier. Chacun reçoit un tarif synthétique explicitement lié à son endpoint exact, avec source de fixture et expiration. Le rejeu ciblé des blocs originaux `typedCaseThroughPlanPublication` et `nativeTraceR0b` passe avec les trois marqueurs attendus. Les contre-épreuves `lease_outcome_mismatch`, `planned_broker_missing`, `file_hash_mismatch` et `truncated_jsonl` restent présentes et réussissent. Les [empreintes de sélection](../qa/providers_2026-12-23/objective_trace_blocks_selection.json) et le [journal](../qa/providers_2026-12-23/objective_trace_blocks.log) identifient cette portée précise.
+
+L'exécution locale préalable du fichier complet avait passé le premier audit puis échoué plus loin sur la compilation Go, aucun compilateur Go valide n'étant disponible dans son PATH. Elle n'est pas comptée comme une suite complète verte. **La CI sur le nouveau HEAD de la PR reste le contrôle complet requis** ; son état final doit être consulté sur [la PR #89](https://github.com/ThomasValbret/nimfactory/pull/89), sans déduire ce résultat des seuls replays ciblés.
+
+La relecture a aussi identifié une limite opérationnelle du runner M12 historique : `clean_env` (`scripts/m12_campaign.py`, lignes 45–55) ne transmet pas le catalogue, la branche OpenAI (216–220) impose la gateway loopback sans tarif associé, puis l'audit et la projection des usages (253–254 et 302–306) exigent une trace complète. Ce chemin nécessite un catalogue vérifié lié à la gateway avant une qualification financière réelle. Cette limite est établie par lecture ; aucune campagne réelle n'a été exécutée et aucun tarif fictif ne doit y être réutilisé.
