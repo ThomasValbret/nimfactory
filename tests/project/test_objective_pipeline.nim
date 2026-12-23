@@ -16,8 +16,8 @@ proc tmpPath(tag: string): string =
                   $epochTime().int)
 
 template withPricedMockOpenAiEnv(server, directory, body: untyped) =
-  ## Financial trace witnesses use an explicit synthetic rate for their exact
-  ## mock endpoint. Other mock tests retain unknown-cost behavior.
+  ## Financial trace and paid-repair witnesses use an explicit synthetic rate
+  ## for their exact mock endpoint. Other mocks retain unknown-cost behavior.
   withMockOpenAiEnv(server):
     let cataloguePath = directory / "mock-provider-catalog.json"
     let observed = getTime().utc.format("yyyy-MM-dd'T'HH:mm:ss'Z'")
@@ -929,7 +929,7 @@ block independentBriefCoverage:
     # Two bad responses: stop. Then one repair + two independent review calls.
     for raw in [$malformed, $malformed, $malformed, $valid, $extracted, $good]:
       repairSrv.enqueue(ruleMatch(@[], raw))
-    withMockOpenAiEnv(repairSrv):
+    withPricedMockOpenAiEnv(repairSrv, repairDir):
       var req = defaultProjectRequest()
       req.storePath = repairDir / "state.sqlite"
       req.cwd = repairDir / "cwd"
@@ -1536,7 +1536,7 @@ block compactStrictPlanningRecovery:
     srv.enqueue(ruleMatch(@[], $(if success: repaired else: initial)))
     srv.enqueue(ruleMatch(@[], $(if success: complete else: gap)))
     if success: srv.enqueue(ruleMatch(@[], $patch))
-    withMockOpenAiEnv(srv):
+    withPricedMockOpenAiEnv(srv, dir):
       var req = defaultProjectRequest()
       req.storePath = dir / "state.sqlite"
       req.cwd = dir / "cwd"
