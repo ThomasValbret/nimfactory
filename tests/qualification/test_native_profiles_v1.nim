@@ -16,6 +16,14 @@ type ProbeBroker = ref object of BrokerPort
   commandDenied: bool
   readObserved, searchObserved: bool
 
+method quoteCost*(b: ProbeBroker; binding: ModelBinding;
+                  promptTokens, completionTokens: int; cachedTokens = 0): BrokerCostQuote =
+  ## This scripted provider charges 5 micro-USD per normal inference, independently
+  ## of tokens. ro-overrun deliberately keeps this low quote and reports 6000
+  ## after the send, so the existing over-budget settlement witness stays intact.
+  BrokerCostQuote(costKnown: true, costMicroUsd: "5", accountingKind: "estimated",
+    costNote: "offline ProbeBroker fixed per-inference quote")
+
 proc reply(name, args: string; call: int): BrokerResponse =
   BrokerResponse(ok: true, available: true, route: "api", model: "sim",
     providerKind: "openai", status: "ok", structured: true,

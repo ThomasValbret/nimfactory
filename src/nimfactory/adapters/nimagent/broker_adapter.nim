@@ -115,7 +115,7 @@ proc quoteResolvedCost(config: ProviderConfig; promptTokens, completionTokens,
     return unknownQuote("invalid_usage")
   if config.localOnly:
     return BrokerCostQuote(costKnown: true, costMicroUsd: "0", accountingKind: "reported",
-      costNote: "host-attested local-only provider execution; no provider charge")
+      costNote: "host-attested local-only provider execution; provider_cost_microusd = 0; no provider charge")
   let snapshot = loadConfiguredProviderCatalog()
   if snapshot.found:
     if not snapshot.ok: return unknownQuote(snapshot.error)

@@ -15,6 +15,30 @@ proc tmpPath(tag: string): string =
   getTempDir() / ("nf_oc_" & tag & "_" & $getCurrentProcessId() & "_" &
                   $epochTime().int)
 
+template withPricedMockOpenAiEnv(server, directory, body: untyped) =
+  ## Financial trace witnesses use an explicit synthetic rate for their exact
+  ## mock endpoint. Other mock tests retain unknown-cost behavior.
+  withMockOpenAiEnv(server):
+    let cataloguePath = directory / "mock-provider-catalog.json"
+    let observed = getTime().utc.format("yyyy-MM-dd'T'HH:mm:ss'Z'")
+    let expires = (getTime() + initDuration(hours = 1)).utc.format("yyyy-MM-dd'T'HH:mm:ss'Z'")
+    writeFile(cataloguePath, $(%*{"schema": "nimfactory.provider-catalog/0.1",
+      "generated_at": observed, "models": [{"provider": "openai",
+        "id": "gpt-4o-mini", "name": "offline trace fixture", "base_url": server.baseUrl(),
+        "source_url": "https://fixtures.invalid/openai-pricing", "observed_at": observed,
+        "expires_at": expires, "pricing": {"status": "known", "currency": "USD",
+          "unit": "microusd_per_million_tokens", "input": "150000", "output": "600000",
+          "cached_input": "75000", "source_url": "https://fixtures.invalid/openai-pricing",
+          "observed_at": observed, "expires_at": expires, "method": "verified_snapshot",
+          "verification_ref": "offline-trace-reconciliation-fixture"}}]}))
+    let hadCatalogue = existsEnv("NIMFACTORY_PROVIDER_CATALOG")
+    let previousCatalogue = getEnv("NIMFACTORY_PROVIDER_CATALOG")
+    putEnv("NIMFACTORY_PROVIDER_CATALOG", cataloguePath)
+    defer:
+      if hadCatalogue: putEnv("NIMFACTORY_PROVIDER_CATALOG", previousCatalogue)
+      else: delEnv("NIMFACTORY_PROVIDER_CATALOG")
+    body
+
 proc eventKinds(storePath, projectId: string): seq[string] =
   result = @[]
   let evs = listEvents(storePath, projectRunId(projectId), afterSeq = 0, limit = 200)
@@ -510,7 +534,7 @@ block typedCaseThroughPlanPublication:
   let srv = startMockOpenAiServer()
   defer: srv.stop()
   for raw in [$invalid, $valid, $patch]: srv.enqueue(ruleMatch(@[], raw))
-  withMockOpenAiEnv(srv):
+  withPricedMockOpenAiEnv(srv, dir):
     var req = defaultProjectRequest()
     req.storePath = dir / "state.sqlite"
     req.cwd = dir / "cwd"
@@ -1239,7 +1263,7 @@ block nativeTraceR0b:
   srv.enqueue(ruleMatch(@[],$plan))
   srv.enqueue(ruleRaw(@[],"200 OK",$toolResponse))
   srv.enqueue(ruleMatch(@[],"Created hello.py."))
-  withMockOpenAiEnv(srv):
+  withPricedMockOpenAiEnv(srv, dir):
     var req = defaultProjectRequest()
     req.storePath = dir / "state.sqlite"
     req.cwd = dir / "cwd"
