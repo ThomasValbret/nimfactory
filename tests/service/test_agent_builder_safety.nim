@@ -239,6 +239,35 @@ block budgetLedgerLifecycle:
   doAssert sc2["reserved_microusd"].getStr == "0"
   doAssert sc2["sends_spent"].getInt == 0
 
+  # 4b-trace. Private trace admission fails before any provider send. The
+  # broker was consulted, but its explicit refusal must release the reservation.
+  let lpTrace = tmpLedgerPath("trace-presend")
+  defer:
+    if dirExists(lpTrace): removeDir(lpTrace)
+    if dirExists(lpTrace & ".ledger"): removeDir(lpTrace & ".ledger")
+  let traceLedger = openFileBudgetLedger(lpTrace)
+  defer: closeFileBudgetLedger(traceLedger)
+  traceLedger.defineScope("default", "100000", 5)
+  let traceDenied = ScriptedBroker(replies: @[
+    BrokerResponse(ok: false, available: true, route: "api", model: "gpt-4o-mini",
+      status: "refused", code: "trace_unavailable",
+      message: "private trace destination unavailable before send",
+      costKnown: true, costMicroUsd: "0", accountingKind: "reported")
+  ])
+  let traceResult = newNimagentAgentBuilder(broker = traceDenied).buildAgent(
+    specNoTools, HostServices(ledger: traceLedger)).run(seedFromPrompt("hello"))
+  doAssert not traceResult.ok
+  doAssert traceDenied.calls == 1, "broker admission must be consulted exactly once"
+  let traceScope = traceLedger.snapshot()["scopes"][0]
+  doAssert traceScope["reserved_microusd"].getStr == "0", $traceScope
+  doAssert traceScope["spent_microusd"].getStr == "0"
+  doAssert traceScope["sends_reserved"].getInt == 0
+  doAssert traceScope["sends_spent"].getInt == 0
+  # brokerSends counts BrokerPort invokes; the ledger counts provider sends.
+  doAssert traceResult.brokerSends == traceDenied.calls and traceResult.brokerSends == 1,
+    "broker consultation must be visible while provider sends remain zero"
+  echo "trace_rejection_releases_before_send: ok"
+
   # 4c. http_500 / unknown outcome -> markUnknown (not settled as zero)
   let lpUnk = tmpLedgerPath("unknown")
   defer:

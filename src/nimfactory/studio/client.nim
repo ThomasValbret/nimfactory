@@ -13,12 +13,15 @@ const
   CmdProjectStorageKey = "nf.studio.activeCommandProject"
 
 type
-  ViewMode = enum workflows = "Workflows", newwf = "Nouveau", plan = "Plan", composer = "Compositeur", ide = "IDE", code = "Code"
+  ViewMode = enum workflows = "Workflows", newwf = "Nouveau", plan = "Plan", composer = "Compositeur", ide = "IDE", code = "Code", providers = "Fournisseurs"
   CodeTab = enum diff = "Diff", source = "Source", receipt = "Reçu"
 
 var
   model = newJObject()
   projectsModel = newJObject()
+  providerView = newJObject()
+  providerFilter = ""
+  providerState = "idle"
   activeProjectId = ""
   lastReceipt = newJObject()
   selection = ""
@@ -1139,6 +1142,68 @@ proc planHistory(): string =
       "</h3><p>" & html(p{"summary"}.getStr) & "</p></article>")
   rows & "</section>"
 
+proc providerRate(rate: string): string =
+  if rate.len == 0 or not rate.allCharsInSet({'0'..'9'}): return "Inconnu"
+  let padded = repeat('0', max(0, 7 - rate.len)) & rate
+  var fractional = padded[^6 .. ^1]
+  while fractional.len > 0 and fractional[^1] == '0': fractional.setLen(fractional.len - 1)
+  padded[0 ..< padded.len - 6] &
+    (if fractional.len > 0: "," & fractional else: "") & " USD/M"
+
+proc providersPanel(): string =
+  result = "<section class='panel providers-panel'><h1>Fournisseurs et modèles</h1>" &
+    "<p>Configuration globale : fournisseur <strong>" & html(providerView{"active_provider"}.getStr) &
+    "</strong> · modèle " & html(providerView{"active_model"}.getStr("non sélectionné")) &
+    " · endpoint " & html(providerView{"active_base_url"}.getStr("non configuré")) &
+    ". Cette vue consulte le catalogue enregistré ; elle ne lance aucune inférence.</p>" &
+    button("providers_reload", "Relire le catalogue", "secondary")
+  if providerState == "loading": result.add("<p role='status'>Lecture du catalogue…</p>")
+  elif providerState == "error": result.add("<p role='alert'>Catalogue indisponible.</p>")
+  elif not providerView{"catalogue", "ok"}.getBool(true):
+    result.add("<p role='alert'>" & html(providerView{"catalogue", "message"}.getStr) & "</p>")
+  result.add("<div class='provider-filters' aria-label='Filtrer les fournisseurs'>" &
+    button("provider_filter", "Tous", "secondary", active = providerFilter.len == 0,
+      extraAttrs = "data-provider=''"))
+  for item in safeElems(providerView{"providers"}):
+    let id = item{"id"}.getStr
+    result.add(button("provider_filter", item{"label"}.getStr(id), "secondary",
+      active = providerFilter == id, extraAttrs = "data-provider='" & html(id) & "'"))
+  result.add("</div><h2>Méthodes de découverte</h2><table><thead><tr>" &
+    "<th>Fournisseur</th><th>Protocole</th><th>Tarifs</th></tr></thead><tbody>")
+  for item in safeElems(providerView{"providers"}):
+    let id = item{"id"}.getStr
+    if providerFilter.len > 0 and providerFilter != id: continue
+    result.add("<tr><td>" & html(item{"label"}.getStr(id)) & "</td><td>" &
+      html(item{"protocol"}.getStr) & "</td><td>" & html(item{"pricing_method"}.getStr) & "</td></tr>")
+  result.add("</tbody></table><h2>Modèles du catalogue</h2>" &
+    "<p class='fine'>Prix en USD par million de jetons. Un prix absent ou périmé est inconnu. " &
+    "Les estimations ne sont pas une facture et ne déduisent pas les crédits d'abonnement.</p>" &
+    "<div class='provider-models'><table><thead><tr><th>Modèle</th><th>Fournisseur / endpoint</th>" &
+    "<th>Entrée</th><th>Sortie</th><th>Cache</th><th>Source / validité</th></tr></thead><tbody>")
+  var count = 0
+  var total = 0
+  for row in safeElems(providerView{"catalogue", "models"}):
+    if providerFilter.len > 0 and row{"provider"}.getStr != providerFilter: continue
+    inc total
+    if count >= 200: continue
+    inc count
+    let price = row{"effective_pricing"}
+    let known = price{"status"}.getStr == "known"
+    result.add("<tr><td>" & html(row{"id"}.getStr) & "</td><td>" & html(row{"provider"}.getStr) &
+      "<br><span class='fine'>" & html(row{"base_url"}.getStr) & "</span>" &
+      "</td><td>" & (if known: html(providerRate(price{"input"}.getStr)) else: "Inconnu") &
+      "</td><td>" & (if known: html(providerRate(price{"output"}.getStr)) else: "Inconnu") &
+      "</td><td>" & (if known: html(providerRate(price{"cached_input"}.getStr)) else: "Inconnu") &
+      "</td><td>" & html(price{"source_url"}.getStr) & "<br>" &
+      html(if known: price{"expires_at"}.getStr else: price{"reason"}.getStr("Tarif indisponible")) &
+      "</td></tr>")
+  result.add("</tbody></table></div>")
+  if total == 0:
+    result.add("<p>Aucun modèle enregistré pour cette sélection. Actualisez le catalogue avec la commande providers refresh.</p>")
+  elif total > count:
+    result.add("<p>" & $count & " modèles affichés sur " & $total & ". Filtrez par fournisseur pour préciser la liste.</p>")
+  result.add("</section>")
+
 proc renderProjectsRail() =
   let curPid = currentProjectId()
   put("project-name", html(if curPid.len > 0: curPid else: "…"))
@@ -1193,6 +1258,8 @@ proc render() =
     notice = "<p class='verdict-alert'>" & html(note) & "</p>"
 
   let mainHtml = case view
+    of providers:
+      providersPanel()
     of newwf:
       statusStrip() & pendingHumanGatesPanel() & pendingConfirmationsPanel() &
         receiptPanel() & newProjectPanel() & parcoursPanel()
@@ -1367,6 +1434,23 @@ proc applyFocus(focus: JsonNode) =
   highlight = focus{"highlight"}.getStr
   render()
   if view == code: loadSource()
+
+proc loadProviders() =
+  if providerState == "loading": return
+  providerState = "loading"
+  let req = newGet()
+  proc finish() =
+    if req.readyState != 4: return
+    providerState = "error"
+    if req.status == 200:
+      try:
+        providerView = parseJson($req.responseText)
+        providerState = "ready"
+      except CatchableError: discard
+    if view == providers: render()
+  req.onreadystatechange = finish
+  req.open("GET", "/api/providers")
+  req.send()
 
 proc fetchProjectsList() =
   let req = newGet()
@@ -1577,6 +1661,12 @@ proc handleAction(target: Element) =
     render()
     if view == code: loadSource()
     if view == ide: loadIdeFiles()
+    if view == providers: loadProviders()
+  of "providers_reload":
+    loadProviders()
+  of "provider_filter":
+    providerFilter = $target.getAttribute("data-provider")
+    render()
   of "composer_expert", "composer_select", "composer_add", "composer_out", "composer_in",
      "composer_cancel_link", "composer_unlink", "composer_remove", "composer_apply",
      "composer_discard_form", "composer_autolayout", "composer_import", "composer_nudge", "composer_rebase":

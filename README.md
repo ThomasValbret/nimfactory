@@ -64,11 +64,31 @@ nimble studio
 CLI et Studio partagent les mêmes commandes métier (`project snapshot`,
 `revise`, etc.).
 
+## Fournisseurs, modèles et tarifs
+
+Le catalogue distingue le fournisseur, son endpoint et le protocole d'appel.
+Ollama Cloud possède un preset dédié ; les services compatibles OpenAI peuvent
+être sélectionnés par leur identité ou par un endpoint explicite.
+
+```bash
+build/nimfactory_cli providers list
+build/nimfactory_cli providers refresh --provider ollama-cloud
+build/nimfactory_cli providers inspect --provider ollama-cloud
+```
+
+Ces commandes lisent des métadonnées et ne lancent aucune inférence.
+`refresh` enregistre `./.nimfactory/provider-catalog.json` ; le moteur et
+l'onglet **Fournisseurs** de Studio consultent le même catalogue. Les prix
+inconnus ou périmés restent inconnus. La disponibilité des méthodes automatiques
+et la configuration des clés par fournisseur sont détaillées dans
+[docs/PROVIDERS.md](docs/PROVIDERS.md).
+
 ## Documents
 
 - [AGENTS.md](AGENTS.md) — cadre agents et invariants
 - [docs/WORKING_DOCUMENT.md](docs/WORKING_DOCUMENT.md) — document de travail
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
+- [docs/PROVIDERS.md](docs/PROVIDERS.md) — modèles, prix, sources et limites
 - [docs/deliveries/](docs/deliveries/) — reçus de livraison
 
 ## État

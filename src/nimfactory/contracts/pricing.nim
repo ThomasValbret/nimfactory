@@ -5,6 +5,12 @@ import std/[strutils, tables, algorithm]
 
 const
   MicroUsdPerUsd* = 1_000_000'i64
+  ProviderKeyEnvNames* = [
+    "GEMINI_API_KEY", "GOOGLE_API_KEY", "OPENAI_API_KEY", "ANTHROPIC_API_KEY",
+    "OLLAMA_API_KEY", "OLLAMA_CLOUD_API_KEY", "LMSTUDIO_API_KEY", "LLAMACPP_API_KEY",
+    "OPENROUTER_API_KEY", "GROQ_API_KEY", "MISTRAL_API_KEY", "DEEPSEEK_API_KEY",
+    "TOGETHER_API_KEY", "FIREWORKS_API_KEY", "XAI_API_KEY", "OPENAI_COMPATIBLE_API_KEY"
+  ]
 
 proc stripOuterQuotes(s: string): string =
   if s.len >= 2 and ((s[0] == '"' and s[^1] == '"') or (s[0] == '\'' and s[^1] == '\'')):
@@ -64,12 +70,9 @@ proc parseKeysContent*(raw: string): Table[string, string] =
       of "GOOGLE_API_KEY":
         if not result.hasKey("GEMINI_API_KEY"):
           result["GEMINI_API_KEY"] = val
-      of "OPENAI_API_KEY":
-        result["OPENAI_API_KEY"] = val
-      of "ANTHROPIC_API_KEY":
-        result["ANTHROPIC_API_KEY"] = val
       else:
-        discard
+        if varName in ProviderKeyEnvNames:
+          result[varName] = val
     else:
       let tok = stripOuterQuotes(stripped).strip()
       if (tok.startsWith("AIza") or tok.startsWith("AQ.")) and tok.len >= 16:
@@ -101,9 +104,8 @@ proc redactPrefixedTokens(text, prefix: string; minTailLen: int): string =
     inc i
 
 proc redactEnvAssignments(text: string): string =
-  const keys = ["GEMINI_API_KEY", "GOOGLE_API_KEY", "OPENAI_API_KEY", "ANTHROPIC_API_KEY"]
   result = text
-  for k in keys:
+  for k in ProviderKeyEnvNames:
     var outText = ""
     var i = 0
     while i < result.len:
@@ -232,72 +234,70 @@ proc defaultGeminiBaseUrlForKey*(apiKey: string): string =
   discard apiKey
   "https://generativelanguage.googleapis.com/v1beta"
 
-proc normalizeModelName(model: string): string =
-  result = model.strip().toLowerAscii()
-  if result.startsWith("models/"):
+proc normalizeModelName(provider, model: string): string =
+  result = model.strip()
+  if provider == "gemini" and result.startsWith("models/"):
     result = result["models/".len .. ^1]
 
 proc lookupModelRatesMicroUsdPerMillion(
     provider, model: string; promptTokens: int): tuple[
     known: bool; inRate: int64; outRate: int64; cacheRate: int64] =
   let p = provider.strip().toLowerAscii()
-  let m = normalizeModelName(model)
+  let m = normalizeModelName(p, model)
 
-  # Gemini models
-  if m.startsWith("gemini-3.8-flash"):
-    return (true, 750_000'i64, 3_750_000'i64, 75_000'i64)
-  if m.startsWith("gemini-3-flash"):
-    return (true, 500_000'i64, 3_000_000'i64, 50_000'i64)
-  if m.startsWith("gemini-2.5-flash-lite"):
-    return (true, 100_000'i64, 400_000'i64, 10_000'i64)
-  if m.startsWith("gemini-2.5-flash"):
-    return (true, 300_000'i64, 2_500_000'i64, 30_000'i64)
-  if m.startsWith("gemini-2.5-pro"):
-    if promptTokens > 200_000:
-      return (true, 2_500_000'i64, 15_000_000'i64, 250_000'i64)
-    return (true, 1_250_000'i64, 10_000_000'i64, 125_000'i64)
-  if m.startsWith("gemini-2.0-flash-lite"):
-    return (true, 75_000'i64, 300_000'i64, 18_750'i64)
-  if m.startsWith("gemini-2.0-flash"):
-    return (true, 100_000'i64, 400_000'i64, 25_000'i64)
-  if m.startsWith("gemini-1.5-flash"):
-    return (true, 75_000'i64, 300_000'i64, 18_750'i64)
-  if m.startsWith("gemini-1.5-pro"):
-    return (true, 1_250_000'i64, 5_000_000'i64, 312_500'i64)
-
-  # OpenAI models
-  if m.startsWith("gpt-4o-mini"):
-    return (true, 150_000'i64, 600_000'i64, 75_000'i64)
-  if m == "gpt-4o" or m.startsWith("gpt-4o-"):
-    return (true, 2_500_000'i64, 10_000_000'i64, 1_250_000'i64)
-  if m.startsWith("gpt-4.1-mini"):
-    return (true, 400_000'i64, 1_600_000'i64, 100_000'i64)
-  if m.startsWith("gpt-4.1-nano"):
-    return (true, 100_000'i64, 400_000'i64, 25_000'i64)
-  if m == "gpt-4.1" or m.startsWith("gpt-4.1-"):
-    return (true, 2_000_000'i64, 8_000_000'i64, 500_000'i64)
-
-  # Anthropic models
-  if m.startsWith("claude-3-5-haiku"):
-    return (true, 800_000'i64, 4_000_000'i64, 80_000'i64)
-  if m.startsWith("claude-3-5-sonnet") or m.startsWith("claude-3-7-sonnet") or
-     m.startsWith("claude-sonnet-4"):
-    return (true, 3_000_000'i64, 15_000_000'i64, 300_000'i64)
-  if m.startsWith("claude-opus-4"):
-    return (true, 15_000_000'i64, 75_000_000'i64, 1_500_000'i64)
-
-  discard p
+  # Legacy reference estimates are scoped to exact supplier/model identities.
+  # A newer model, suffix, reseller or compatible endpoint needs its own quote.
+  case p
+  of "gemini":
+    case m
+    of "gemini-3.8-flash": return (true, 750_000'i64, 3_750_000'i64, 75_000'i64)
+    of "gemini-3-flash": return (true, 500_000'i64, 3_000_000'i64, 50_000'i64)
+    of "gemini-2.5-flash-lite": return (true, 100_000'i64, 400_000'i64, 10_000'i64)
+    of "gemini-2.5-flash": return (true, 300_000'i64, 2_500_000'i64, 30_000'i64)
+    of "gemini-2.5-pro":
+      if promptTokens > 200_000:
+        return (true, 2_500_000'i64, 15_000_000'i64, 250_000'i64)
+      return (true, 1_250_000'i64, 10_000_000'i64, 125_000'i64)
+    of "gemini-2.0-flash-lite", "gemini-1.5-flash":
+      return (true, 75_000'i64, 300_000'i64, 18_750'i64)
+    of "gemini-2.0-flash": return (true, 100_000'i64, 400_000'i64, 25_000'i64)
+    of "gemini-1.5-pro": return (true, 1_250_000'i64, 5_000_000'i64, 312_500'i64)
+    else: discard
+  of "openai":
+    case m
+    of "gpt-4o-mini": return (true, 150_000'i64, 600_000'i64, 75_000'i64)
+    of "gpt-4o": return (true, 2_500_000'i64, 10_000_000'i64, 1_250_000'i64)
+    of "gpt-4.1-mini": return (true, 400_000'i64, 1_600_000'i64, 100_000'i64)
+    of "gpt-4.1-nano": return (true, 100_000'i64, 400_000'i64, 25_000'i64)
+    of "gpt-4.1": return (true, 2_000_000'i64, 8_000_000'i64, 500_000'i64)
+    else: discard
+  of "anthropic":
+    case m
+    of "claude-3-5-haiku", "claude-3-5-haiku-latest":
+      return (true, 800_000'i64, 4_000_000'i64, 80_000'i64)
+    of "claude-3-5-sonnet", "claude-3-5-sonnet-latest",
+       "claude-3-7-sonnet", "claude-3-7-sonnet-latest", "claude-sonnet-4":
+      return (true, 3_000_000'i64, 15_000_000'i64, 300_000'i64)
+    of "claude-opus-4": return (true, 15_000_000'i64, 75_000_000'i64, 1_500_000'i64)
+    else: discard
+  else: discard
   (false, 0'i64, 0'i64, 0'i64)
 
 proc estimateCostMicroUsd*(
     provider, model: string;
     promptTokens, completionTokens: int;
-    cachedTokens: int = 0
+    cachedTokens: int = 0;
+    localOnly = false
 ): tuple[known: bool; microUsd: int64; accountingKind: string] =
   ## Integer micro-USD cost estimation using ceiling division per 1M tokens.
-  ## Local providers report 0; unlisted models return known=false, "unknown".
+  ## localOnly is an explicit host attestation, never inferred from provider name.
+  ## The connection adapter also checks the endpoint and cloud-model conflicts.
   let p = provider.strip().toLowerAscii()
-  if p in ["ollama", "lmstudio", "llamacpp"]:
+  let m = model.strip().toLowerAscii()
+  if promptTokens < 0 or completionTokens < 0 or cachedTokens < 0 or cachedTokens > promptTokens:
+    return (false, 0'i64, "unknown")
+  let cloudModel = m.endsWith(":cloud") or m.endsWith("-cloud") or "-cloud:" in m
+  if localOnly and p in ["ollama", "lmstudio", "llamacpp"] and not cloudModel:
     return (true, 0'i64, "reported")
 
   let pt = max(0, promptTokens)
@@ -308,10 +308,13 @@ proc estimateCostMicroUsd*(
     return (false, 0'i64, "unknown")
 
   let nonCachedPrompt = int64(pt - cached)
-  let raw = nonCachedPrompt * rates.inRate +
-            int64(cached) * rates.cacheRate +
-            int64(ct) * rates.outRate
+  var raw = 0'i64
+  for part in [(nonCachedPrompt, rates.inRate), (int64(cached), rates.cacheRate),
+               (int64(ct), rates.outRate)]:
+    if part[1] > 0 and part[0] > (high(int64) - raw) div part[1]:
+      return (false, 0'i64, "unknown")
+    raw += part[0] * part[1]
   let microUsd =
     if raw == 0'i64: 0'i64
-    else: (raw + 999_999'i64) div 1_000_000'i64
+    else: raw div 1_000_000'i64 + (if raw mod 1_000_000'i64 > 0: 1'i64 else: 0'i64)
   (true, microUsd, "estimated")

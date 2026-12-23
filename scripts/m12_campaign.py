@@ -220,7 +220,8 @@ def execute_case(case, base, binary, ollama_model, gateway, budget,
                    NIMFACTORY_BASE_URL=url,OPENAI_BASE_URL=url,OPENAI_API_KEY=token)
     else:
         env.update(NIMFACTORY_PROVIDER="ollama",NIMFACTORY_MODEL=ollama_model,
-                   NIMFACTORY_BASE_URL=ollama_url,OLLAMA_HOST=ollama_url)
+                   NIMFACTORY_BASE_URL=ollama_url,OLLAMA_HOST=ollama_url,
+                   NIMFACTORY_LOCAL_ONLY="1")
         env.update(ollama_reasoning_env(ollama_reasoning))
     # The runner has a 1200-second hard wall per case. Long leases are
     # confined to its fresh, disposable project store.

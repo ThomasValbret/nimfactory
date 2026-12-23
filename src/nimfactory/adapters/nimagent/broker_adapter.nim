@@ -1,10 +1,11 @@
 ## NimAgent BrokerPort adapter (P2: sole boundary invoking NimAgent providers).
-## Supports Gemini, OpenAI (+ OPENAI_BASE_URL/OPENAI_API_BASE), Anthropic,
-## Ollama (+ OLLAMA_HOST), LM Studio (+ LMSTUDIO_HOST), and llama.cpp (+ LLAMACPP_HOST).
+## Provider billing identity is separate from the SDK transport dialect.
+## Native Ollama Cloud and named OpenAI-compatible suppliers share this boundary.
 
-import std/[os, strutils, tables, options, uri]
+import std/[os, strutils, options, json, times]
 import nimagent
-import ../../contracts/[ports, pricing]
+import ../../contracts/[ports, pricing, provider_catalog, validate]
+import ../../configuration/providers
 import ../../agents/direct_profile
 import ./private_trace
 
@@ -18,90 +19,6 @@ proc silenceAgentConsole*() =
 
 proc newNimAgentBrokerAdapter*(): NimAgentBrokerAdapter =
   NimAgentBrokerAdapter()
-
-proc nonEmptyEnv(key, fallback: string): string =
-  let v = getEnv(key).strip()
-  if v.len > 0: v else: fallback
-
-proc isLoopbackUrl(rawUrl: string): bool =
-  let u = rawUrl.strip()
-  if u.len == 0:
-    return false
-  try:
-    let parsed = parseUri(u)
-    let host = parsed.hostname.strip().toLowerAscii()
-    return host in ["127.0.0.1", "localhost", "::1", "[::1]", "0.0.0.0"]
-  except CatchableError:
-    return false
-
-proc keysFileAllowed(): bool =
-  getEnv("NIMFACTORY_ALLOW_NETWORK") != "0" and
-  getEnv("NIMFACTORY_DISABLE_KEYS_FILE") != "1"
-
-proc loadKeysFromFileInMemory(): Table[string, string] =
-  result = initTable[string, string]()
-  if not keysFileAllowed():
-    return
-  let overridePath = getEnv("NIMFACTORY_KEYS_FILE").strip()
-  let candidates =
-    if overridePath.len > 0: @[overridePath]
-    else: @[getCurrentDir() / ".keys", getCurrentDir() / ".keys" / "api_provider_key"]
-  for path in candidates:
-    try:
-      if fileExists(path):
-        let parsed = parseKeysContent(readFile(path))
-        for k, v in parsed:
-          if not result.hasKey(k):
-            result[k] = v
-        if result.len > 0:
-          break
-    except CatchableError:
-      discard
-
-proc resolveKeyInMemory(provider: string): string =
-  case provider
-  of "gemini":
-    let g = getEnv("GEMINI_API_KEY").strip()
-    if g.len > 0: return g
-    let gg = getEnv("GOOGLE_API_KEY").strip()
-    if gg.len > 0: return gg
-    if keysFileAllowed():
-      return loadKeysFromFileInMemory().getOrDefault("GEMINI_API_KEY", "")
-  of "openai":
-    let o = getEnv("OPENAI_API_KEY").strip()
-    if o.len > 0: return o
-    if keysFileAllowed():
-      return loadKeysFromFileInMemory().getOrDefault("OPENAI_API_KEY", "")
-  of "anthropic":
-    let a = getEnv("ANTHROPIC_API_KEY").strip()
-    if a.len > 0: return a
-    if keysFileAllowed():
-      return loadKeysFromFileInMemory().getOrDefault("ANTHROPIC_API_KEY", "")
-  else:
-    discard
-  ""
-
-proc inferDefaultProvider(): string =
-  let envProv = getEnv("NIMFACTORY_PROVIDER").strip().toLowerAscii()
-  if envProv.len > 0:
-    return envProv
-  if (getEnv("OPENAI_BASE_URL").strip().len > 0 or
-      getEnv("OPENAI_API_BASE").strip().len > 0) and
-      getEnv("OPENAI_API_KEY").strip().len > 0:
-    return "openai"
-  if getEnv("GEMINI_API_KEY").strip().len > 0 or
-     getEnv("GOOGLE_API_KEY").strip().len > 0:
-    return "gemini"
-  if getEnv("OPENAI_API_KEY").strip().len > 0:
-    return "openai"
-  if getEnv("ANTHROPIC_API_KEY").strip().len > 0:
-    return "anthropic"
-  if keysFileAllowed():
-    let keys = loadKeysFromFileInMemory()
-    if keys.getOrDefault("GEMINI_API_KEY", "").len > 0: return "gemini"
-    if keys.getOrDefault("OPENAI_API_KEY", "").len > 0: return "openai"
-    if keys.getOrDefault("ANTHROPIC_API_KEY", "").len > 0: return "anthropic"
-  "gemini"
 
 proc openaiNeedsMaxCompletionTokens*(model: string): bool =
   ## Newer OpenAI chat models reject `max_tokens` and require `max_completion_tokens`.
@@ -122,12 +39,16 @@ proc resolveReasoningEffort*(model: string): string =
   discard model
   ""
 
+proc needsCompletionTokenParameter(identity, model: string): bool =
+  identity in ["groq", "xai"] or
+    (identity == "openai" and openaiNeedsMaxCompletionTokens(model))
+
 proc applyGenerationBindingOptions(provider: LLMProvider; binding: ModelBinding) =
   if binding.temperature > 0.0:
     provider.options.temperature = some(binding.temperature)
   if binding.maxTokens > 0:
     provider.options.maxTokens = some(binding.maxTokens)
-  if openaiNeedsMaxCompletionTokens(binding.model):
+  if needsCompletionTokenParameter(binding.provider, binding.model):
     provider.options.useMaxCompletionTokens = true
   let effort = resolveReasoningEffort(binding.model)
   if effort.len > 0:
@@ -170,7 +91,7 @@ proc requestGenerationOptions(provider: LLMProvider; req: BrokerRequest): Genera
     result.temperature = some(req.options.temperature)
   if req.binding.maxTokens > 0:
     result.maxTokens = some(req.binding.maxTokens)
-  if openaiNeedsMaxCompletionTokens(req.binding.model):
+  if needsCompletionTokenParameter(req.binding.provider, req.binding.model):
     result.useMaxCompletionTokens = true
   let effort = resolveReasoningEffort(req.binding.model)
   if effort.len > 0:
@@ -183,61 +104,105 @@ proc requestGenerationOptions(provider: LLMProvider; req: BrokerRequest): Genera
     let token = req.options.cancel
     result.cancellation = newRunCancellation(proc(): bool = token.requested)
 
-proc fillUsageAndCost(
-    result: var BrokerResponse;
-    provKind, effModel: string;
-    usage: TokenUsage
-) =
-  let hasUsage =
-    usage.isReported or
-    usage.promptTokens > 0 or
-    usage.completionTokens > 0 or
-    usage.totalTokens > 0
+proc unknownQuote(note: string): BrokerCostQuote =
+  BrokerCostQuote(costKnown: false, costMicroUsd: "unknown",
+    accountingKind: "unknown", costNote: note)
+
+proc quoteResolvedCost(config: ProviderConfig; promptTokens, completionTokens,
+                       cachedTokens: int): BrokerCostQuote =
+  if config.errorCode.len > 0: return unknownQuote(config.errorCode)
+  if promptTokens < 0 or completionTokens < 0 or cachedTokens < 0 or cachedTokens > promptTokens:
+    return unknownQuote("invalid_usage")
+  if config.localOnly:
+    return BrokerCostQuote(costKnown: true, costMicroUsd: "0", accountingKind: "reported",
+      costNote: "host-attested local-only provider execution; no provider charge")
+  let snapshot = loadConfiguredProviderCatalog()
+  if snapshot.found:
+    if not snapshot.ok: return unknownQuote(snapshot.error)
+    let atUtc = now().utc.format("yyyy-MM-dd'T'HH:mm:ss'Z'")
+    let quoted = quoteCatalogCost(snapshot.catalog, config.provider, config.model,
+      int64(promptTokens), int64(completionTokens), atUtc,
+      int64(cachedTokens), baseUrl = config.baseUrl)
+    result = BrokerCostQuote(costKnown: quoted["known"].getBool,
+      costMicroUsd: quoted["cost_microusd"].getStr,
+      accountingKind: quoted["accounting_kind"].getStr,
+      costNote: quoted["reason"].getStr)
+    if result.costKnown:
+      result.costNote.add("; source=" & quoted["source_url"].getStr &
+        "; observed_at=" & quoted["observed_at"].getStr &
+        "; expires_at=" & quoted["expires_at"].getStr)
+    return
+  # Retain exact historical estimates only for their original public endpoint.
+  # This is not a fresh quote or proof of a spend ceiling. Custom hosts/resellers
+  # require an endpoint-bound catalogue, even if they reuse an OpenAI model ID.
+  let definition = providerDefinition(config.provider)
+  if config.provider notin ["gemini", "openai", "anthropic"] or
+      config.baseUrl != canonicalEndpoint(definition["base_url"].getStr, config.protocol):
+    return unknownQuote("no_fresh_endpoint_price")
+  let estimated = estimateCostMicroUsd(config.provider, config.model,
+    promptTokens, completionTokens, cachedTokens)
+  if not estimated.known: return unknownQuote("unlisted_exact_model_price")
+  BrokerCostQuote(costKnown: true, costMicroUsd: $estimated.microUsd,
+    accountingKind: estimated.accountingKind,
+    costNote: "legacy reference estimate; price freshness not established; not a hard spend ceiling")
+
+proc quoteConfiguredCost*(binding: ModelBinding; promptTokens, completionTokens: int;
+                          cachedTokens = 0): BrokerCostQuote =
+  quoteResolvedCost(resolveProviderConfig(binding), promptTokens, completionTokens, cachedTokens)
+
+method quoteCost*(b: NimAgentBrokerAdapter; binding: ModelBinding;
+                  promptTokens, completionTokens: int; cachedTokens = 0): BrokerCostQuote =
+  quoteConfiguredCost(binding, promptTokens, completionTokens, cachedTokens)
+
+proc fillUsageAndCost(result: var BrokerResponse; config: ProviderConfig; usage: TokenUsage) =
+  let hasUsage = usage.isReported or usage.promptTokens > 0 or
+    usage.completionTokens > 0 or usage.totalTokens > 0
   result.usageReported = hasUsage
   if hasUsage:
     result.promptTokens = usage.promptTokens
     result.completionTokens = usage.completionTokens
     result.cachedTokens = usage.cacheTokens
     result.reasoningTokens = usage.reasoningTokens
-  if provKind in ["ollama", "lmstudio", "llamacpp"]:
-    result.costKnown = true
-    result.costMicroUsd = "0"
-    result.accountingKind = "reported"
-    result.costNote = "local " & provKind & "; provider_cost_microusd = 0"
-  elif hasUsage:
-    let est = estimateCostMicroUsd(
-      provKind, effModel,
-      result.promptTokens, result.completionTokens, result.cachedTokens
-    )
-    if est.known:
-      result.costKnown = true
-      result.costMicroUsd = $est.microUsd
-      result.accountingKind = est.accountingKind
-      result.costNote = "estimated " & provKind & "/" & effModel &
-                        " cost_microusd = " & $est.microUsd
-    else:
-      result.costKnown = false
-      result.costMicroUsd = "unknown"
-      result.accountingKind = "unknown"
-      result.costNote = "unknown (unlisted model pricing)"
-  else:
-    result.costKnown = false
-    result.costMicroUsd = "unknown"
-    result.accountingKind = "unknown"
-    result.costNote = "unknown (usage not reported)"
+  let quote = if hasUsage or config.localOnly:
+      quoteResolvedCost(config, result.promptTokens, result.completionTokens, result.cachedTokens)
+    else: unknownQuote("usage_not_reported")
+  result.costKnown = quote.costKnown
+  result.costMicroUsd = quote.costMicroUsd
+  result.accountingKind = quote.accountingKind
+  result.costNote = quote.costNote
+
+proc outputMode(config: ProviderConfig; req: BrokerRequest): string =
+  if not req.options.forceJson: "text"
+  elif config.jsonMode == "unsupported": "consumer_json"
+  else: "native_json"
+
+proc validateConsumerJson(result: var BrokerResponse) =
+  if not result.ok or result.structuredOutputMode != "consumer_json": return
+  try:
+    let parsed = parseJsonStrict(result.rawText)
+    if parsed.kind != JObject:
+      raise newException(ValueError, "direct structured result must be a JSON object")
+  except CatchableError:
+    # The model already ran. Retain its usage and monetary estimate on refusal.
+    result.ok = false
+    result.status = "refused"
+    result.code = "structured_output_invalid"
+    result.message = "provider text is not one strict JSON object; downstream domain validation was not reached"
 
 proc runStructuredWithProvider(
     provider: LLMProvider;
-    provKind, effModel, route, apiKey: string;
+    config: ProviderConfig;
     req: BrokerRequest
 ): BrokerResponse =
   ## Native structured path: messages + toolsSchema + per-request options.
   ## Does not flatten turns into two strings and does not nest a tool-less agent.
-  result.route = route
-  result.model = effModel
-  result.providerKind = provKind
+  result.route = config.route
+  result.model = config.model
+  result.providerKind = config.provider
+  result.providerProtocol = config.protocol
+  result.structuredOutputMode = outputMode(config, req)
   result.structured = true
-  let secrets = if apiKey.len > 0: @[apiKey] else: @[]
+  let secrets = if config.apiKey.len > 0: @[config.apiKey] else: @[]
   if not req.options.cancel.isNil and req.options.cancel.requested:
     result.ok = false
     result.available = true
@@ -255,7 +220,7 @@ proc runStructuredWithProvider(
     let msgs = brokerMessagesToSdk(req.messages)
     let opts = requestGenerationOptions(provider, req)
     let reply = waitFor provider.generate(
-      msgs, req.toolsSchema, req.options.forceJson, opts)
+      msgs, req.toolsSchema, result.structuredOutputMode == "native_json", opts)
     result.available = true
     result.status = "rsCompleted"
     result.code = ""
@@ -265,11 +230,11 @@ proc runStructuredWithProvider(
     for tc in reply.toolCalls:
       result.toolCalls.add(BrokerToolCall(
         id: tc.id, name: tc.name, arguments: tc.arguments))
-    fillUsageAndCost(result, provKind, effModel, reply.usage)
+    fillUsageAndCost(result, config, reply.usage)
     result.ok = reply.content.len > 0 or reply.toolCalls.len > 0
     if not result.ok and result.message.len == 0:
       result.message =
-        if route == "local": "local model call did not complete with usable text"
+        if config.route == "local": "local model call did not complete with usable text"
         else: "API call did not complete with usable text"
   except CatchableError as e:
     result.ok = false
@@ -284,24 +249,26 @@ proc runStructuredWithProvider(
 
 proc runWithProviderUncaptured(
     provider: LLMProvider;
-    provKind, effModel, route, apiKey: string;
+    config: ProviderConfig;
     req: BrokerRequest
 ): BrokerResponse =
-  if not req.directComposition.isNil:
+  if not req.directComposition.isNil or (req.options.forceJson and req.messages.len == 0):
     # Single native provider.generate call, not the legacy agent/retry loop.
     # Preserve legacy prompt fields for BrokerPort clients and offline captures.
     var direct = req
     if req.systemPrompt.len > 0:
       direct.messages.add(BrokerMessage(role: "system", content: req.systemPrompt))
     direct.messages.add(BrokerMessage(role: "user", content: req.userPrompt))
-    return runStructuredWithProvider(provider, provKind, effModel, route, apiKey, direct)
+    return runStructuredWithProvider(provider, config, direct)
   if req.messages.len > 0:
-    return runStructuredWithProvider(provider, provKind, effModel, route, apiKey, req)
+    return runStructuredWithProvider(provider, config, req)
 
-  result.route = route
-  result.model = effModel
-  result.providerKind = provKind
-  let secrets = if apiKey.len > 0: @[apiKey] else: @[]
+  result.route = config.route
+  result.model = config.model
+  result.providerKind = config.provider
+  result.providerProtocol = config.protocol
+  result.structuredOutputMode = outputMode(config, req)
+  let secrets = if config.apiKey.len > 0: @[config.apiKey] else: @[]
   let max429 =
     if req.options.maxRetries >= 0: req.options.maxRetries
     else: 2
@@ -309,6 +276,7 @@ proc runWithProviderUncaptured(
   try:
     silenceAgentConsole()
     applyGenerationBindingOptions(provider, req.binding)
+    provider.options.maxRetries = 0
     var cfg = defaultConfig()
     cfg.enableTracing = false
     var reply: nimagent.RunResult
@@ -354,12 +322,21 @@ proc runWithProviderUncaptured(
     result.code = reply.code
     result.message = redactSecrets(reply.message, secrets)
     result.rawText = redactSecrets(reply.text, secrets)
-    fillUsageAndCost(result, provKind, effModel, reply.usage)
+    if reply.status == rsCompleted:
+      fillUsageAndCost(result, config, reply.usage)
+    else:
+      result.usageReported = reply.usage.isReported
+      result.promptTokens = reply.usage.promptTokens
+      result.completionTokens = reply.usage.completionTokens
+      result.costKnown = false
+      result.costMicroUsd = "unknown"
+      result.accountingKind = "unknown"
+      result.costNote = "unknown (provider execution did not complete)"
 
     result.ok = reply.status == rsCompleted and reply.text.len > 0
     if not result.ok and result.message.len == 0:
       result.message =
-        if route == "local": "local model call did not complete with usable text"
+        if config.route == "local": "local model call did not complete with usable text"
         else: "API call did not complete with usable text"
   except CatchableError as e:
     result.ok = false
@@ -372,19 +349,28 @@ proc runWithProviderUncaptured(
     result.costNote = "unknown (provider error)"
     result.message = redactSecrets(e.msg, secrets)
 
-proc runWithProvider(
-    provider: LLMProvider; provKind, effModel, route, apiKey: string;
-    req: BrokerRequest): BrokerResponse =
+proc runWithProvider(provider: LLMProvider; config: ProviderConfig;
+                     req: BrokerRequest): BrokerResponse =
   var capture: PrivateBrokerCapture
   try:
-    capture = startPrivateBrokerCapture(req, provKind, effModel, apiKey)
+    capture = startPrivateBrokerCapture(req, config.provider, config.model, config.apiKey,
+      config.protocol, outputMode(config, req))
   except CatchableError:
-    return BrokerResponse(ok: false, available: true, route: route,
-      providerKind: provKind, model: effModel, status: "refused",
+    return BrokerResponse(ok: false, available: true, route: config.route,
+      providerKind: config.provider, providerProtocol: config.protocol,
+      structuredOutputMode: outputMode(config, req), model: config.model, status: "refused",
       code: "trace_unavailable", message: "private trace destination unavailable before send",
       costKnown: true, costMicroUsd: "0", accountingKind: "reported")
   defer: finishPrivateBrokerCapture(capture, result)
-  result = runWithProviderUncaptured(provider, provKind, effModel, route, apiKey, req)
+  result = runWithProviderUncaptured(provider, config, req)
+  validateConsumerJson(result)
+
+proc unavailable(config: ProviderConfig; code, message: string): BrokerResponse =
+  BrokerResponse(ok: false, available: false, route: config.route,
+    providerKind: config.provider, providerProtocol: config.protocol, model: config.model,
+    status: "unavailable", code: code, message: message,
+    costKnown: false, costMicroUsd: "unknown", accountingKind: "unknown",
+    costNote: "unknown (provider call not executed)")
 
 method invoke*(b: NimAgentBrokerAdapter; req: BrokerRequest): BrokerResponse =
   if not req.directComposition.isNil:
@@ -393,223 +379,57 @@ method invoke*(b: NimAgentBrokerAdapter; req: BrokerRequest): BrokerResponse =
       return BrokerResponse(ok: false, available: true, status: "refused",
         code: "profile_admission_denied", message: admission.reason,
         costKnown: true, costMicroUsd: "0", accountingKind: "reported")
-  let prov =
-    if req.binding.provider.strip().len > 0:
-      req.binding.provider.strip().toLowerAscii()
+  let config = resolveProviderConfig(req.binding)
+  if config.errorCode.len > 0:
+    return unavailable(config, config.errorCode, config.error)
+  if not networkAllowedForEndpoint(config.baseUrl):
+    return unavailable(config, "provider_unavailable",
+      "network disabled (NIMFACTORY_ALLOW_NETWORK=0); " & config.provider & " API cannot be called")
+  if config.requiresApiKey and config.apiKey.len == 0:
+    let keyName = providerDefinition(config.provider)["key_env"].getStr
+    return unavailable(config, "provider_unavailable", keyName &
+      " unset (env or .keys); " & config.provider & " API cannot be called")
+  if config.model.len == 0:
+    return unavailable(config, "provider_configuration", "explicit model required for " & config.provider)
+  if req.options.forceJson and config.jsonMode == "unsupported" and req.directComposition.isNil:
+    return unavailable(config, "structured_output_unsupported",
+      "provider has no native JSON mode; an admitted direct profile with consumer validation is required")
+  # Normalize only after direct-profile admission. That admission still requires
+  # forceJson for planner/reviser; transport fallback is explicit in the receipt.
+  var request = req
+  request.binding.provider = config.provider
+  request.binding.model = config.model
+  request.binding.baseUrl = config.baseUrl
+  try:
+    var provider: LLMProvider
+    case config.protocol
+    of "gemini":
+      provider = newGeminiProvider(apiKey = config.apiKey, model = config.model, baseUrl = config.baseUrl)
+    of "anthropic":
+      # The pinned native SDK adds /v1/messages itself. Catalogue identity keeps
+      # the API root /v1; both base spellings resolve to the same wire endpoint.
+      let root = if config.baseUrl.endsWith("/v1"): config.baseUrl[0 ..< config.baseUrl.len - 3]
+        else: config.baseUrl
+      provider = newAnthropicProvider(apiKey = config.apiKey, model = config.model, baseUrl = root)
+    of "ollama":
+      provider = newOllamaProvider(apiKey = config.apiKey, model = config.model,
+        baseUrl = config.baseUrl,
+        temperature = (if req.binding.temperature > 0.0: req.binding.temperature else: 0.1))
+    of "openai":
+      if config.provider == "lmstudio":
+        provider = newLMStudioProvider(apiKey = config.apiKey, model = config.model, baseUrl = config.baseUrl)
+      elif config.provider == "llamacpp":
+        provider = newLlamaCppProvider(apiKey = config.apiKey, model = config.model, baseUrl = config.baseUrl)
+      else:
+        provider = newOpenAIProvider(apiKey = config.apiKey, model = config.model, baseUrl = config.baseUrl)
     else:
-      inferDefaultProvider()
-
-  case prov
-  of "gemini":
-    let effModel =
-      if req.binding.model.strip().len > 0: req.binding.model.strip()
-      else: nonEmptyEnv("NIMFACTORY_MODEL", "gemini-3.8-flash") # align mission/provider.DefaultGeminiModel
-    let apiKey = resolveKeyInMemory("gemini")
-    let effBaseUrl =
-      if req.binding.baseUrl.strip().len > 0: req.binding.baseUrl.strip()
-      elif getEnv("GEMINI_BASE_URL").strip().len > 0: getEnv("GEMINI_BASE_URL").strip()
-      else: defaultGeminiBaseUrlForKey(apiKey)
-    if apiKey.len == 0:
-      return BrokerResponse(
-        ok: false, available: false, route: "api",
-        model: effModel, providerKind: "gemini",
-        status: "unavailable", code: "provider_unavailable",
-        message: "GEMINI_API_KEY unset (env or .keys); gemini API cannot be called",
-        costKnown: false, costMicroUsd: "unknown", accountingKind: "unknown",
-        costNote: "unknown (provider unavailable)"
-      )
-    if getEnv("NIMFACTORY_ALLOW_NETWORK") == "0" and not isLoopbackUrl(effBaseUrl):
-      return BrokerResponse(
-        ok: false, available: false, route: "api",
-        model: effModel, providerKind: "gemini",
-        status: "unavailable", code: "provider_unavailable",
-        message: "network disabled (NIMFACTORY_ALLOW_NETWORK=0); gemini API cannot be called",
-        costKnown: false, costMicroUsd: "unknown", accountingKind: "unknown",
-        costNote: "unknown (network disabled)"
-      )
-    try:
-      let provider = newGeminiProvider(apiKey = apiKey, model = effModel, baseUrl = effBaseUrl)
-      return runWithProvider(provider, "gemini", effModel, "api", apiKey, req)
-    except CatchableError as e:
-      return BrokerResponse(
-        ok: false, available: false, route: "api",
-        model: effModel, providerKind: "gemini",
-        status: "failed", code: "provider_error",
-        message: redactSecrets(e.msg, @[apiKey]),
-        costKnown: false, costMicroUsd: "unknown", accountingKind: "unknown",
-        costNote: "unknown (provider init error)"
-      )
-
-  of "openai":
-    let effModel =
-      if req.binding.model.strip().len > 0: req.binding.model.strip()
-      else: nonEmptyEnv("NIMFACTORY_MODEL", "gpt-4o-mini")
-    let effBaseUrl =
-      if req.binding.baseUrl.strip().len > 0: req.binding.baseUrl.strip()
-      elif getEnv("OPENAI_BASE_URL").strip().len > 0: getEnv("OPENAI_BASE_URL").strip()
-      elif getEnv("OPENAI_API_BASE").strip().len > 0: getEnv("OPENAI_API_BASE").strip()
-      else: "https://api.openai.com/v1"
-    let apiKey = resolveKeyInMemory("openai")
-    if apiKey.len == 0:
-      return BrokerResponse(
-        ok: false, available: false, route: "api",
-        model: effModel, providerKind: "openai",
-        status: "unavailable", code: "provider_unavailable",
-        message: "OPENAI_API_KEY unset (env or .keys); openai API cannot be called",
-        costKnown: false, costMicroUsd: "unknown", accountingKind: "unknown",
-        costNote: "unknown (provider unavailable)"
-      )
-    if getEnv("NIMFACTORY_ALLOW_NETWORK") == "0" and not isLoopbackUrl(effBaseUrl):
-      return BrokerResponse(
-        ok: false, available: false, route: "api",
-        model: effModel, providerKind: "openai",
-        status: "unavailable", code: "provider_unavailable",
-        message: "network disabled (NIMFACTORY_ALLOW_NETWORK=0); openai API cannot be called",
-        costKnown: false, costMicroUsd: "unknown", accountingKind: "unknown",
-        costNote: "unknown (network disabled)"
-      )
-    try:
-      let provider = newOpenAIProvider(apiKey = apiKey, model = effModel, baseUrl = effBaseUrl)
-      return runWithProvider(provider, "openai", effModel, "api", apiKey, req)
-    except CatchableError as e:
-      return BrokerResponse(
-        ok: false, available: false, route: "api",
-        model: effModel, providerKind: "openai",
-        status: "failed", code: "provider_error",
-        message: redactSecrets(e.msg, @[apiKey]),
-        costKnown: false, costMicroUsd: "unknown", accountingKind: "unknown",
-        costNote: "unknown (provider init error)"
-      )
-
-  of "anthropic":
-    let effModel =
-      if req.binding.model.strip().len > 0: req.binding.model.strip()
-      else: nonEmptyEnv("NIMFACTORY_MODEL", "claude-3-5-haiku-latest")
-    let effBaseUrl =
-      if req.binding.baseUrl.strip().len > 0: req.binding.baseUrl.strip()
-      elif getEnv("ANTHROPIC_BASE_URL").strip().len > 0: getEnv("ANTHROPIC_BASE_URL").strip()
-      else: "https://api.anthropic.com"
-    let apiKey = resolveKeyInMemory("anthropic")
-    if apiKey.len == 0:
-      return BrokerResponse(
-        ok: false, available: false, route: "api",
-        model: effModel, providerKind: "anthropic",
-        status: "unavailable", code: "provider_unavailable",
-        message: "ANTHROPIC_API_KEY unset (env or .keys); anthropic API cannot be called",
-        costKnown: false, costMicroUsd: "unknown", accountingKind: "unknown",
-        costNote: "unknown (provider unavailable)"
-      )
-    if getEnv("NIMFACTORY_ALLOW_NETWORK") == "0" and not isLoopbackUrl(effBaseUrl):
-      return BrokerResponse(
-        ok: false, available: false, route: "api",
-        model: effModel, providerKind: "anthropic",
-        status: "unavailable", code: "provider_unavailable",
-        message: "network disabled (NIMFACTORY_ALLOW_NETWORK=0); anthropic API cannot be called",
-        costKnown: false, costMicroUsd: "unknown", accountingKind: "unknown",
-        costNote: "unknown (network disabled)"
-      )
-    try:
-      let provider = newAnthropicProvider(apiKey = apiKey, model = effModel, baseUrl = effBaseUrl)
-      return runWithProvider(provider, "anthropic", effModel, "api", apiKey, req)
-    except CatchableError as e:
-      return BrokerResponse(
-        ok: false, available: false, route: "api",
-        model: effModel, providerKind: "anthropic",
-        status: "failed", code: "provider_error",
-        message: redactSecrets(e.msg, @[apiKey]),
-        costKnown: false, costMicroUsd: "unknown", accountingKind: "unknown",
-        costNote: "unknown (provider init error)"
-      )
-
-  of "ollama":
-    let effModel =
-      if req.binding.model.strip().len > 0: req.binding.model.strip()
-      else: "llama3.2"
-    let effBaseUrl =
-      if req.binding.baseUrl.strip().len > 0: req.binding.baseUrl.strip()
-      else: nonEmptyEnv("OLLAMA_HOST", "http://localhost:11434")
-    let temp =
-      if req.binding.temperature > 0.0: req.binding.temperature
-      else: 0.1
-    let apiKey = getEnv("OLLAMA_API_KEY", "").strip()
-    try:
-      let provider = newOllamaProvider(
-        baseUrl = effBaseUrl,
-        model = effModel,
-        apiKey = apiKey,
-        temperature = temp
-      )
-      return runWithProvider(provider, "ollama", effModel, "local", apiKey, req)
-    except CatchableError as e:
-      return BrokerResponse(
-        ok: false, available: false, route: "local",
-        model: effModel, providerKind: "ollama",
-        status: "failed", code: "provider_error",
-        message: redactSecrets(e.msg, @[apiKey]),
-        costKnown: true, costMicroUsd: "0", accountingKind: "reported",
-        costNote: "local ollama; provider_cost_microusd = 0"
-      )
-
-  of "lmstudio":
-    let effModel =
-      if req.binding.model.strip().len > 0: req.binding.model.strip()
-      else: "local-model"
-    let effBaseUrl =
-      if req.binding.baseUrl.strip().len > 0: req.binding.baseUrl.strip()
-      else: nonEmptyEnv("LMSTUDIO_HOST", "http://localhost:1234/v1")
-    let apiKey = getEnv("LMSTUDIO_API_KEY", "").strip()
-    try:
-      let provider = newLMStudioProvider(
-        baseUrl = effBaseUrl,
-        model = effModel,
-        apiKey = apiKey
-      )
-      return runWithProvider(provider, "lmstudio", effModel, "local", apiKey, req)
-    except CatchableError as e:
-      return BrokerResponse(
-        ok: false, available: false, route: "local",
-        model: effModel, providerKind: "lmstudio",
-        status: "failed", code: "provider_error",
-        message: redactSecrets(e.msg, @[apiKey]),
-        costKnown: true, costMicroUsd: "0", accountingKind: "reported",
-        costNote: "local lmstudio; provider_cost_microusd = 0"
-      )
-
-  of "llamacpp":
-    let effModel =
-      if req.binding.model.strip().len > 0: req.binding.model.strip()
-      else: "local-model"
-    let effBaseUrl =
-      if req.binding.baseUrl.strip().len > 0: req.binding.baseUrl.strip()
-      else: nonEmptyEnv("LLAMACPP_HOST", "http://localhost:8080")
-    let apiKey = getEnv("LLAMACPP_API_KEY", "").strip()
-    try:
-      let provider = newLlamaCppProvider(
-        baseUrl = effBaseUrl,
-        model = effModel,
-        apiKey = apiKey
-      )
-      return runWithProvider(provider, "llamacpp", effModel, "local", apiKey, req)
-    except CatchableError as e:
-      return BrokerResponse(
-        ok: false, available: false, route: "local",
-        model: effModel, providerKind: "llamacpp",
-        status: "failed", code: "provider_error",
-        message: redactSecrets(e.msg, @[apiKey]),
-        costKnown: true, costMicroUsd: "0", accountingKind: "reported",
-        costNote: "local llamacpp; provider_cost_microusd = 0"
-      )
-
-  else:
-    result.route = prov
-    result.model = req.binding.model
-    result.providerKind = prov
-    result.ok = false
-    result.available = false
+      return unavailable(config, "unsupported_provider", "unsupported provider protocol")
+    if provider of OllamaProvider:
+      OllamaProvider(provider).maxRetries = 1 # SDK legacy sync interprets this as total attempts.
+    # Unknown transport outcomes are not replayed by a default SDK retry policy.
+    provider.options.maxRetries = 0
+    return runWithProvider(provider, config, request)
+  except CatchableError as e:
+    result = unavailable(config, "provider_error", redactSecrets(e.msg, @[config.apiKey]))
     result.status = "failed"
-    result.code = "unsupported_provider"
-    result.costKnown = false
-    result.costMicroUsd = "unknown"
-    result.accountingKind = "unknown"
-    result.costNote = "unknown (unsupported provider)"
-    result.message = "unsupported provider: " & prov
+    result.costNote = "unknown (provider error)"

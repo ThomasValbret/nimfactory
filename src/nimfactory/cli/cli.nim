@@ -11,6 +11,7 @@ import nimfactory/project/pipeline
 import nimfactory/project/store
 import nimfactory/application/project_view
 import nimfactory/application/project_command
+import nimfactory/application/provider_catalog
 
 const
   ExitOk* = 0
@@ -83,6 +84,9 @@ type
     execute: bool
     resetStatus: bool
     typedRecipePath: string
+    provider: string
+    providerBaseUrl: string
+    catalogPath: string
     clarifyAnswersJson: string
     positional: seq[string]
 
@@ -97,6 +101,7 @@ proc usage() =
 nimfactory — local deterministic execution (M1/M2)
 
 Commands:
+  providers list|models|prices|refresh|import|inspect [--provider ID] [--base-url URL] [--catalog PATH] [--input PATH]
   validate --graph PATH
   run --graph PATH --store PATH --run-id ID [options]
   resume --store PATH --run-id ID --graph PATH [options]
@@ -216,7 +221,7 @@ proc parseArgs(args: seq[string]): CliOptions =
     return
   result.cmd = args[0]
   var rest = args[1..^1]
-  if result.cmd == "project" and rest.len > 0 and not rest[0].startsWith("-"):
+  if result.cmd in ["project", "providers"] and rest.len > 0 and not rest[0].startsWith("-"):
     result.sub = rest[0]
     rest = rest[1..^1]
   var p = initOptParser(rest, shortNoVal = {'h'},
@@ -229,6 +234,12 @@ proc parseArgs(args: seq[string]): CliOptions =
     of cmdEnd: break
     of cmdShortOption, cmdLongOption:
       case p.key
+      of "provider":
+        result.provider = takeValue(p)
+      of "base-url":
+        result.providerBaseUrl = takeValue(p)
+      of "catalog":
+        result.catalogPath = takeValue(p)
       of "graph":
         result.graph = takeValue(p)
       of "store":
@@ -514,8 +525,22 @@ proc runCli*(args: seq[string]): int =
   if o.err.len > 0:
     writeHuman(o.err)
     return ExitInvalid
+  if o.cmd != "providers" and
+      (o.provider.len > 0 or o.providerBaseUrl.len > 0 or o.catalogPath.len > 0):
+    writeHuman("--provider, --base-url and --catalog belong to providers commands; configure project roles with NIMFACTORY_PROVIDER / NIMFACTORY_MODEL")
+    return ExitInvalid
   try:
     case o.cmd
+    of "providers":
+      try:
+        let response = providerCommand(o.sub, o.provider, o.providerBaseUrl,
+          o.catalogPath, o.input)
+        writeMachine(response)
+        return if response{"ok"}.getBool: ExitOk else: ExitFailed
+      except ValueError as e:
+        writeMachine(%*{"command": "providers", "ok": false,
+          "verdict": "invalid", "message": e.msg, "inference_calls": 0})
+        return ExitInvalid
     of "validate":
       if o.graph.len == 0:
         writeHuman("validate requires --graph")

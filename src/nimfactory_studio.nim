@@ -4,6 +4,7 @@ import nimfactory/contracts/[ports, errors, validate]
 import nimfactory/application/compose
 import nimfactory/application/project_view
 import nimfactory/application/project_command
+import nimfactory/application/provider_catalog
 import nimfactory/adapters/nimgraph/human_bridge
 import nimfactory/project/[pipeline, store]
 import nimfactory/studio/sources
@@ -247,6 +248,11 @@ proc run(config: Config) =
         of "/": reply(Http200, "text/html; charset=utf-8", html)
         of "/studio.css": reply(Http200, "text/css; charset=utf-8", css)
         of "/studio.js": reply(Http200, "text/javascript; charset=utf-8", client)
+        of "/api/providers":
+          var providerView: JsonNode
+          {.cast(gcsafe).}:
+            providerView = readProviderView()
+          reply(Http200, "application/json", $providerView)
         of "/api/projects":
           var summary: JsonNode
           {.cast(gcsafe).}:

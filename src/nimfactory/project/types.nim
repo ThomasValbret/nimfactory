@@ -213,6 +213,39 @@ proc addUsage*(u: var UsageRollup; prompt, completion: int; model: string;
     u.costKnown = false
     u.accountingKind = "unknown"
 
+proc addUsageReceipt*(u: var UsageRollup; prompt, completion: int;
+                      model, provider, costMicroUsd: string;
+                      costKnown: bool; accountingKind: string;
+                      cachedTokens = 0; reasoningTokens = 0) =
+  ## Accumulate the broker's exact receipt. The projection must not price a
+  ## model again: an identical model ID can cost differently on another host.
+  u.promptTokens += max(0, prompt)
+  u.completionTokens += max(0, completion)
+  u.cachedTokens += max(0, cachedTokens)
+  u.reasoningTokens += max(0, reasoningTokens)
+  inc u.calls
+  if model.len > 0: u.model = model
+  if provider.len > 0:
+    if u.provider.len == 0: u.provider = provider
+    elif u.provider != provider: u.provider = "mixed"
+  var amount = 0'i64
+  var valid = costKnown and accountingKind in ["reported", "estimated"] and
+    costMicroUsd.len > 0 and costMicroUsd.allCharsInSet({'0'..'9'})
+  if valid:
+    try: amount = parseBiggestInt(costMicroUsd).int64
+    except ValueError: valid = false
+  if not valid or amount > high(int64) - u.costMicroUsd:
+    u.costKnown = false
+    u.accountingKind = "unknown"
+    return
+  u.costMicroUsd += amount
+  u.estimatedUsd = float(u.costMicroUsd) / float(MicroUsdPerUsd)
+  # A later known receipt cannot settle an earlier unknown provider outcome.
+  if u.accountingKind == "unknown":
+    u.costKnown = false
+  elif accountingKind == "estimated":
+    u.accountingKind = "estimated"
+
 proc stepStatusFromStr*(s: string): StepStatus =
   case s
   of "running": ssRunning
@@ -247,6 +280,7 @@ proc usageToJson*(u: UsageRollup): JsonNode =
     "calls": u.calls,
     "estimated_usd": u.estimatedUsd,
     "cost_microusd": costStr,
+    "known_subtotal_microusd": $u.costMicroUsd,
     "accounting_kind": acctKind,
     "model": u.model
   }
@@ -285,6 +319,22 @@ proc usageFromJson*(j: JsonNode): UsageRollup =
   else:
     result.costMicroUsd = int64(result.estimatedUsd * float(MicroUsdPerUsd) + 0.5)
     result.costKnown = result.calls == 0 or result.accountingKind != "unknown"
+  # Preserve the integer subtotal through pause/resume even when the total
+  # remains unknown. Never reconstruct new receipts from the float display.
+  let subtotalNode = j{"known_subtotal_microusd"}
+  if not subtotalNode.isNil:
+    let raw = if subtotalNode.kind == JString: subtotalNode.getStr else: ""
+    var valid = raw.len > 0 and raw.allCharsInSet({'0'..'9'})
+    var subtotal = 0'i64
+    if valid:
+      try: subtotal = parseBiggestInt(raw).int64
+      except ValueError: valid = false
+    if valid and (not result.costKnown or subtotal == result.costMicroUsd):
+      result.costMicroUsd = subtotal
+      result.estimatedUsd = float(subtotal) / float(MicroUsdPerUsd)
+    else:
+      result.costKnown = false
+      result.accountingKind = "unknown"
   if result.accountingKind.len == 0:
     result.accountingKind =
       if result.calls == 0: "reported"

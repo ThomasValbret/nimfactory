@@ -2,8 +2,8 @@
 ## resolvePlannedBinding precedence, UsageRollup, and multi-provider BrokerPort adapter
 ## using synthetic keys and a local ephemeral HTTP mock server (0.00 EUR spend).
 
-import std/[os, json, strutils, tables, net, nativesockets, tempfiles, atomics, sequtils]
-import nimfactory/contracts/[ports, pricing]
+import std/[os, json, strutils, tables, net, nativesockets, tempfiles, atomics, sequtils, times]
+import nimfactory/contracts/[ports, pricing, provider_catalog]
 import nimfactory/agents/direct_profile
 import ../qualification/profile_witness
 import nimfactory/mission/[context, provider]
@@ -243,11 +243,15 @@ ANTHROPIC_API_KEY = sk-ant-SyntheticAnthropicTestKey0004
   let e7 = estimateCostMicroUsd("anthropic", "claude-3-5-haiku-latest", 1000, 1000)
   doAssert e7.known and e7.microUsd == 4_800'i64
   let e8 = estimateCostMicroUsd("ollama", "llama3.2", 1000, 1000)
-  doAssert e8.known and e8.microUsd == 0'i64 and e8.accountingKind == "reported"
+  doAssert not e8.known and e8.accountingKind == "unknown"
   let e9 = estimateCostMicroUsd("lmstudio", "local-model", 1000, 1000)
-  doAssert e9.known and e9.microUsd == 0'i64 and e9.accountingKind == "reported"
+  doAssert not e9.known and e9.accountingKind == "unknown"
   let e10 = estimateCostMicroUsd("llamacpp", "local-model", 1000, 1000)
-  doAssert e10.known and e10.microUsd == 0'i64 and e10.accountingKind == "reported"
+  doAssert not e10.known and e10.accountingKind == "unknown"
+  for localProvider in ["ollama", "lmstudio", "llamacpp"]:
+    let explicit = estimateCostMicroUsd(localProvider, "local-model", 1000, 1000, localOnly = true)
+    doAssert explicit.known and explicit.microUsd == 0'i64 and explicit.accountingKind == "reported"
+  doAssert not estimateCostMicroUsd("ollama", "test:cloud", 1000, 1000, localOnly = true).known
   let eUnknown = estimateCostMicroUsd("gemini", "gemini-unlisted-99", 1000, 1000)
   doAssert not eUnknown.known and eUnknown.accountingKind == "unknown"
 
@@ -268,21 +272,22 @@ block testUsageRollupMicroUsd:
   doAssert jUnk{"cost_microusd"}.getStr == "unknown"
   doAssert jUnk{"accounting_kind"}.getStr == "unknown"
 
-  # Sticky provider regression: ollama followed by gemini-2.5-flash (empty provider)
+  # Missing provider and local forwarding are unknown, never inherited prices.
   var uMixed = emptyUsage()
   uMixed.addUsage(100, 50, "llama3.2", "ollama")
-  doAssert uMixed.costKnown and uMixed.costMicroUsd == 0'i64 and uMixed.accountingKind == "reported"
+  doAssert not uMixed.costKnown and uMixed.accountingKind == "unknown"
   uMixed.addUsage(1000, 500, "gemini-2.5-flash", "")
-  doAssert uMixed.costKnown
-  doAssert uMixed.costMicroUsd == 1550'i64, "expected 1550, got " & $uMixed.costMicroUsd
-  doAssert uMixed.accountingKind == "estimated"
+  doAssert not uMixed.costKnown and uMixed.accountingKind == "unknown"
+  var uMissing = emptyUsage()
+  uMissing.addUsage(1000, 500, "gemini-2.5-flash", "")
+  doAssert not uMissing.costKnown and uMissing.accountingKind == "unknown"
 
-  # Explicit mixed providers set u.provider = "mixed" and keep unknown dominance
+  # Explicit billable supplier identities retain exact positive cost assertions.
   var uExplicitMixed = emptyUsage()
-  uExplicitMixed.addUsage(100, 50, "llama3.2", "ollama")
+  uExplicitMixed.addUsage(1000, 1000, "gpt-4o-mini", "openai")
   uExplicitMixed.addUsage(1000, 500, "gemini-2.5-flash", "gemini")
   doAssert uExplicitMixed.provider == "mixed"
-  doAssert uExplicitMixed.costKnown and uExplicitMixed.costMicroUsd == 1550'i64
+  doAssert uExplicitMixed.costKnown and uExplicitMixed.costMicroUsd == 2300'i64
   doAssert uExplicitMixed.accountingKind == "estimated"
   uExplicitMixed.addUsage(100, 50, "unlisted-model-x", "gemini")
   doAssert not uExplicitMixed.costKnown and uExplicitMixed.accountingKind == "unknown"
@@ -291,6 +296,7 @@ block testResolvePlannedBindingAndMemoryOnlyKeys:
   let tracked = [
     "NIMFACTORY_PROVIDER", "NIMFACTORY_MODEL", "NIMFACTORY_BASE_URL",
     "NIMFACTORY_KEYS_FILE", "NIMFACTORY_DISABLE_KEYS_FILE", "NIMFACTORY_ALLOW_NETWORK",
+    "NIMFACTORY_LOCAL_ONLY", "NIMFACTORY_PROVIDER_CATALOG",
     "GEMINI_API_KEY", "GOOGLE_API_KEY", "OPENAI_API_KEY", "ANTHROPIC_API_KEY",
     "OPENAI_BASE_URL", "OPENAI_API_BASE", "OLLAMA_HOST", "LMSTUDIO_HOST", "LLAMACPP_HOST"
   ]
@@ -335,6 +341,7 @@ block testBrokerAdapterAllSixProvidersAndRedaction:
   let tracked = [
     "NIMFACTORY_PROVIDER", "NIMFACTORY_MODEL", "NIMFACTORY_BASE_URL",
     "NIMFACTORY_KEYS_FILE", "NIMFACTORY_DISABLE_KEYS_FILE", "NIMFACTORY_ALLOW_NETWORK",
+    "NIMFACTORY_LOCAL_ONLY", "NIMFACTORY_PROVIDER_CATALOG",
     "GEMINI_API_KEY", "GOOGLE_API_KEY", "OPENAI_API_KEY", "ANTHROPIC_API_KEY",
     "OPENAI_BASE_URL", "OPENAI_API_BASE", "OLLAMA_HOST", "LMSTUDIO_HOST", "LLAMACPP_HOST"
   ]
@@ -346,6 +353,26 @@ block testBrokerAdapterAllSixProvidersAndRedaction:
   startMockServer(srv, synSecret)
   defer: stopMockServer(srv)
   let baseHttp = "http://127.0.0.1:" & $int(srv.port)
+
+  # Loopback URLs are not a public provider price identity. An explicit fresh
+  # synthetic catalogue preserves the monetary assertions on these mock sends.
+  let priceDir = createTempDir("nf-mock-price-", "")
+  defer: removeDir(priceDir)
+  let observed = (now().utc - initDuration(hours = 1)).format("yyyy-MM-dd'T'HH:mm:ss'Z'")
+  let expires = (now().utc + initDuration(hours = 1)).format("yyyy-MM-dd'T'HH:mm:ss'Z'")
+  var prices = newJArray()
+  for item in [("gemini", "gemini-2.5-flash", "/v1beta", "300000", "2500000", "30000"),
+               ("anthropic", "claude-3-5-haiku-latest", "/v1", "800000", "4000000", "80000"),
+               ("openai", "gpt-4o-mini", "/v1", "150000", "600000", "75000")]:
+    prices.add(%*{"provider": item[0], "id": item[1], "name": item[1], "base_url": baseHttp & item[2],
+      "source_url": "https://example.test/offline-prices", "observed_at": observed, "expires_at": expires,
+      "pricing": {"status": "known", "currency": "USD", "unit": ProviderPriceUnit,
+        "input": item[3], "output": item[4], "cached_input": item[5],
+        "source_url": "https://example.test/offline-prices", "observed_at": observed, "expires_at": expires,
+        "method": "verified_snapshot", "verification_ref": "offline-test-only"}})
+  let pricePath = priceDir / "catalog.json"
+  writeFile(pricePath, $(%*{"schema": ProviderCatalogSchema, "generated_at": observed, "models": prices}))
+  putEnv("NIMFACTORY_PROVIDER_CATALOG", pricePath)
 
   let broker = newNimAgentBrokerAdapter()
   putEnv("NIMFACTORY_DISABLE_KEYS_FILE", "1")
@@ -466,8 +493,13 @@ block testBrokerAdapterAllSixProvidersAndRedaction:
       "structured_mode_requested": structured, "output_cap_observed": 4096,
       "tool_free_wire_observed": true})
 
-  # 4. Ollama honoring OLLAMA_HOST
+  # 4. Ollama honoring OLLAMA_HOST; local provider name alone proves no zero.
   putEnv("OLLAMA_HOST", baseHttp)
+  let uncertainLocal = broker.invoke(BrokerRequest(
+    binding: ModelBinding(provider: "ollama", model: "llama3.2"), userPrompt: "hello local unknown"))
+  doAssert uncertainLocal.ok and not uncertainLocal.costKnown
+  doAssert uncertainLocal.costMicroUsd == "unknown"
+  putEnv("NIMFACTORY_LOCAL_ONLY", "1")
   let rOllama = broker.invoke(BrokerRequest(
     binding: ModelBinding(provider: "ollama", model: "llama3.2"),
     systemPrompt: "sys",
@@ -476,7 +508,7 @@ block testBrokerAdapterAllSixProvidersAndRedaction:
   doAssert rOllama.ok, rOllama.message
   doAssert rOllama.rawText == "ollama-mock-ok"
   doAssert rOllama.costKnown and rOllama.costMicroUsd == "0"
-  doAssert "provider_cost_microusd = 0" in rOllama.costNote
+  doAssert "host-attested local-only" in rOllama.costNote
 
   # 5. LM Studio honoring LMSTUDIO_HOST
   putEnv("LMSTUDIO_HOST", baseHttp & "/v1")
@@ -499,6 +531,8 @@ block testBrokerAdapterAllSixProvidersAndRedaction:
   doAssert rLlama.ok, rLlama.message
   doAssert rLlama.rawText == "openai-compat-mock-ok"
   doAssert rLlama.costKnown and rLlama.costMicroUsd == "0"
+
+  delEnv("NIMFACTORY_LOCAL_ONLY")
 
   # 7. Error response secret redaction
   let rErr = broker.invoke(BrokerRequest(
