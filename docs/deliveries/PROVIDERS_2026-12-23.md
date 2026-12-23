@@ -2,14 +2,14 @@
 
 ## Identité du candidat
 
-- **Source après corrections des fixtures CI : `a2e73d6b1af7b99f91cf0da44b25dce9b07b8e8d`.**
-- Arbre Git corrigé : `f744638250d75906b98d470334747360a27a0966`.
+- **Source après corrections des fixtures CI : `745fc4a423cb6c872507f86be7b1d55f96dad53d`.**
+- Arbre Git corrigé : `8944005783fe997d6d606e31f931849c15112560`.
 - Source initiale : `a28606e6e2beb2d2128d125ed3387d1c08364d4a` ; arbre `a0866faab78a59c7dc042673ce1d5a4d9c699087`.
 - Base main : `0bc23a064d48c7178d5375a94b826a47953ed503`.
 - Nim **2.4.2**, compilateur construit au SHA `b27dcb4f70883978e984e427cc24b64eeb7c875f`.
 - NimAgentLibrary : `7c8ce9233034fec7aa9743d30cd2a341a764c23a` ; nimgraph : `ea802b771f04369fd9227ddc15984e25f15f5a81`. Pins et vendors inchangés.
 
-Le commit source initial publié par le connecteur GitHub a un arbre strictement identique au commit local `f814cc346dd6add01d149a48b9dcb9f4ff3548f1`. La source corrigée a un arbre strictement identique au commit local `24f986b81679a28b9b884e8bb3b9815f63654f6c`. L'égalité de chaque paire d'arbres a été vérifiée avant publication. Les différences de SHA de commit proviennent des métadonnées et de l'historique Git, pas des fichiers. Les documents de ce reçu sont ajoutés séparément des commits source.
+Le commit source initial publié par le connecteur GitHub a un arbre strictement identique au commit local `f814cc346dd6add01d149a48b9dcb9f4ff3548f1`. La source corrigée a un arbre strictement identique au commit local `54a9d033da2e96bd236853a3df526d043138080b`. L'égalité de chaque paire d'arbres a été vérifiée avant publication. Les différences de SHA de commit proviennent des métadonnées et de l'historique Git, pas des fichiers. Les documents de ce reçu sont ajoutés séparément des commits source.
 
 **Dépense fournisseur : 0 EUR. Aucune inférence réelle. L'enveloppe de 10 EUR autorisée pour Ollama Cloud reste intacte.**
 
@@ -124,3 +124,13 @@ Le helper tarifaire de `test_objective_pipeline.nim` s'applique exclusivement au
 L'exécution locale préalable du fichier complet avait passé le premier audit puis échoué plus loin sur la compilation Go, aucun compilateur Go valide n'étant disponible dans son PATH. Elle n'est pas comptée comme une suite complète verte. **La CI sur le nouveau HEAD de la PR reste le contrôle complet requis** ; son état final doit être consulté sur [la PR #89](https://github.com/ThomasValbret/nimfactory/pull/89), sans déduire ce résultat des seuls replays ciblés.
 
 La relecture a aussi identifié une limite opérationnelle du runner M12 historique : `clean_env` (`scripts/m12_campaign.py`, lignes 45–55) ne transmet pas le catalogue, la branche OpenAI (216–220) impose la gateway loopback sans tarif associé, puis l'audit et la projection des usages (253–254 et 302–306) exigent une trace complète. Ce chemin nécessite un catalogue vérifié lié à la gateway avant une qualification financière réelle. Cette limite est établie par lecture ; aucune campagne réelle n'a été exécutée et aucun tarif fictif ne doit y être réutilisé.
+
+## Complément — admission des réparations de plan
+
+Le second run [51237495821](https://github.com/ThomasValbret/nimfactory/actions/runs/51237495821), sur `7c843ec2ceb4c6aa33c8aa880d2c5ad82df34f0d`, a dépassé l'audit financier initial puis identifié une autre fixture sans devis connu : `formatRepairR6`, assertion ligne 943. Le moteur exige un coût connu pour autoriser cette réparation de format ; cette règle reste intacte. La relecture a trouvé la même dépendance dans le scénario de réparation du mapping et de la couverture du brief.
+
+La correction raccorde exclusivement ces deux témoins au catalogue synthétique de leur endpoint exact. Les autres mocks gardent leur coût inconnu ; aucune source de production, limite de budget ou assertion n'est modifiée. Les douze fichiers précédents du shard moteur avaient déjà terminé dans ce run.
+
+Le [rejeu local des régressions](../qa/providers_2026-12-23/objective_repair_regressions.log) termine avec le code 0 : réparation de format, réparation bornée de couverture, reprises après troncature, traces et refus après altération passent. Tous les blocs originaux du fichier ont été exécutés, sauf `compiledNimAndGoCases`, qui exige le compilateur Go absent du PATH local. Les [empreintes et la portée de sélection](../qa/providers_2026-12-23/objective_repair_selection.json) conservent cette exception ; le fichier source soumis à la CI garde ce bloc et toutes ses assertions.
+
+Le second run a finalement terminé avec **10 jobs de contrôle verts et un seul rouge**, celui du scénario de réparation ci-dessus ; l’agrégateur est rouge par conséquence. Le E2E1 complet réussit ses 39 cas, dont les 11 assertions du témoin Ollama local corrigé. Studio réussit le contrôle Chromium réel. Aucun autre échec n’a été observé avant la préparation de ce dernier correctif.

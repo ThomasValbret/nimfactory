@@ -1,0 +1,10 @@
+{
+  "source": "tests/project/test_objective_pipeline.nim",
+  "source_sha256": "14ebf42c4bc752ce9c26fd6e638396817210627fb15ac2648f35807642530321",
+  "omitted_blocks": [
+    "compiledNimAndGoCases"
+  ],
+  "omitted_block_sha256": "567fdc84db405d2d635b55af5dec21fe52ef8f2bf7bf5eac1bf4302360cbcaa1",
+  "scope": "All original statements and assertions retained except the single combined Nim/Go block, because this local PATH lacks the Go language compiler. CI executes the unmodified complete file.",
+  "probe_sha256": "9fa628e86fe83b84f0d0d6a8e6d393d28b7bf2634f4f95f40866661544db47ec"
+}

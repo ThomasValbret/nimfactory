@@ -1,9 +1,9 @@
 {
   "schema": "nimfactory.provider-delivery/0.1",
-  "source_sha": "a2e73d6b1af7b99f91cf0da44b25dce9b07b8e8d",
-  "source_tree": "f744638250d75906b98d470334747360a27a0966",
+  "source_sha": "745fc4a423cb6c872507f86be7b1d55f96dad53d",
+  "source_tree": "8944005783fe997d6d606e31f931849c15112560",
   "base_sha": "0bc23a064d48c7178d5375a94b826a47953ed503",
-  "local_equivalent_tree_commit": "24f986b81679a28b9b884e8bb3b9815f63654f6c",
+  "local_equivalent_tree_commit": "54a9d033da2e96bd236853a3df526d043138080b",
   "remote_tree_equality_verified": true,
   "observed_at": "2026-12-23T03:02:53.072307+00:00",
   "toolchain": {
@@ -177,6 +177,21 @@
       "file": "objective_trace_blocks_selection.json",
       "sha256": "0f25493b7a54601bbb33fb41ca2899353d305ad54d66639f7743f6c9b256d039",
       "bytes": 786
+    },
+    {
+      "file": "objective_repair_regressions.log",
+      "sha256": "aa9011c2c0db9a1e88b744179508721db3784dec504f36d1bf77aad3f4ec6c88",
+      "bytes": 792
+    },
+    {
+      "file": "objective_repair_selection.json",
+      "sha256": "81e20b9a8c813b38640c60013a196d0461e9f63a2b6a7c6314302c33a82e811e",
+      "bytes": 583
+    },
+    {
+      "file": "second_ci_summary.json",
+      "sha256": "67633285ec248ede22b09d222dcda7d35790aa60b3b6cf1ff409ab710178faf7",
+      "bytes": 4949
     }
   ],
   "validation_scope": [
@@ -211,7 +226,8 @@
       "ceiling_microusd": "5000",
       "broker_invocations": 1,
       "dispatches": 0
-    }
+    },
+    "source_sha": "a2e73d6b1af7b99f91cf0da44b25dce9b07b8e8d"
   },
   "trace_audit_fixture_correction": {
     "test": "tests/project/test_objective_pipeline.nim",
@@ -234,7 +250,8 @@
       "planned_broker_missing",
       "file_hash_mismatch",
       "truncated_jsonl"
-    ]
+    ],
+    "source_sha": "a2e73d6b1af7b99f91cf0da44b25dce9b07b8e8d"
   },
   "e2e_local_fixture_correction": {
     "initial_failed_ci_run": 51233987016,
@@ -262,13 +279,14 @@
       "e2e_local_verification.log",
       "e2e_local_receipt.json"
     ],
-    "scope": "Only E2E-T1-FA5-001 was compiled and executed against the rebuilt CLI; the complete E2E suite and new CI head were not executed by this focused check."
+    "scope": "Only E2E-T1-FA5-001 was compiled and executed against the rebuilt CLI; the complete E2E suite and new CI head were not executed by this focused check.",
+    "source_sha": "a2e73d6b1af7b99f91cf0da44b25dce9b07b8e8d"
   },
   "initial_source_sha": "a28606e6e2beb2d2128d125ed3387d1c08364d4a",
   "initial_source_tree": "a0866faab78a59c7dc042673ce1d5a4d9c699087",
   "initial_local_equivalent_tree_commit": "f814cc346dd6add01d149a48b9dcb9f4ff3548f1",
   "binaries_source_sha": "a28606e6e2beb2d2128d125ed3387d1c08364d4a",
-  "corrected_at": "2026-12-23T03:25:17.985125+00:00",
+  "corrected_at": "2026-12-23T03:34:06.794806+00:00",
   "ci_corrections": {
     "initial_run_id": 51233987016,
     "initial_run_url": "https://github.com/ThomasValbret/nimfactory/actions/runs/51233987016",
@@ -280,5 +298,40 @@
     "changed_code_files": 4,
     "historical_assertions_weakened": false,
     "new_head_gate": "Full CI on PR #89; status must be read from GitHub after publication."
+  },
+  "intermediate_candidates": [
+    {
+      "source_sha": "a2e73d6b1af7b99f91cf0da44b25dce9b07b8e8d",
+      "source_tree": "f744638250d75906b98d470334747360a27a0966",
+      "local_equivalent_tree_commit": "24f986b81679a28b9b884e8bb3b9815f63654f6c",
+      "published_head": "7c843ec2ceb4c6aa33c8aa880d2c5ad82df34f0d",
+      "ci_run": 51237495821
+    }
+  ],
+  "repair_fixture_correction": {
+    "failed_ci_run": 51237495821,
+    "failed_ci_head": "7c843ec2ceb4c6aa33c8aa880d2c5ad82df34f0d",
+    "failed_job": 158265607580,
+    "failure": "formatRepairR6 expected a second admitted call but its custom mock endpoint had no known quote.",
+    "test": "tests/project/test_objective_pipeline.nim",
+    "test_sha256": "14ebf42c4bc752ce9c26fd6e638396817210627fb15ac2648f35807642530321",
+    "change": "Only formatRepairR6 and compactStrictPlanningRecovery now use the scoped exact-endpoint synthetic catalogue; production gates and all historical assertions unchanged.",
+    "production_sources_changed": false,
+    "historical_assertions_weakened": false,
+    "local_probe_exit_code": 0,
+    "local_probe_omitted_blocks": [
+      "compiledNimAndGoCases"
+    ],
+    "local_probe_scope": "Every other original statement and assertion executed unchanged. The omitted block requires the Go language compiler unavailable on this local PATH; complete original file remains mandatory in CI.",
+    "binary_sha256": "0bd1940f986fc8b061cdeb80353b6a719f6e41b863f497ff162d72a01630ecd9",
+    "observed_markers": [
+      "NF_R6_BOUNDED_PLAN_REPAIR_OK",
+      "NF_R6_8_P01_REPLAY_DONE",
+      "NF_R6_9_BOUNDED_BRIEF_GAP_REPAIR_OK",
+      "NF_PROVIDER_OBJECTIVE_PROBE_COMPLETE"
+    ],
+    "full_ci_gate": "New PR head must pass complete CI; no success is claimed before that run completes.",
+    "second_ci_control_success": 10,
+    "second_ci_control_failure": 1
   }
 }
