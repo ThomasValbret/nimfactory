@@ -1,0 +1,52 @@
+
+[Suite] provider execution admission, wire fidelity and accounting
+    openai
+    /workspace/scratch/644f1441aaee/nimfactory-lot1a-wire-tests/tests/service/test_provider_execution.nim(436, 14): Check failed: not denied.ok
+    denied.ok was true
+    /workspace/scratch/644f1441aaee/nimfactory-lot1a-wire-tests/tests/service/test_provider_execution.nim(437, 26): Check failed: denied.code == "generation_option_unsupported"
+    denied.code was 
+    /workspace/scratch/644f1441aaee/nimfactory-lot1a-wire-tests/tests/service/test_provider_execution.nim(438, 14): Check failed: not denied.executionReceipt{"admitted"}.getBool(true)
+    denied.executionReceipt{"admitted"}.getBool(true) was true
+    /workspace/scratch/644f1441aaee/nimfactory-lot1a-wire-tests/tests/service/test_provider_execution.nim(439, 20): Check failed: denied.costKnown
+    /workspace/scratch/644f1441aaee/nimfactory-lot1a-wire-tests/tests/service/test_provider_execution.nim(440, 34): Check failed: denied.costMicroUsd == "0"
+    denied.costMicroUsd was unknown
+    /workspace/scratch/644f1441aaee/nimfactory-lot1a-wire-tests/tests/service/test_provider_execution.nim(441, 33): Check failed: server.drain().len == 0
+    server.drain().len was 1
+    gemini
+    /workspace/scratch/644f1441aaee/nimfactory-lot1a-wire-tests/tests/service/test_provider_execution.nim(436, 14): Check failed: not denied.ok
+    denied.ok was true
+    /workspace/scratch/644f1441aaee/nimfactory-lot1a-wire-tests/tests/service/test_provider_execution.nim(437, 26): Check failed: denied.code == "generation_option_unsupported"
+    denied.code was 
+    /workspace/scratch/644f1441aaee/nimfactory-lot1a-wire-tests/tests/service/test_provider_execution.nim(438, 14): Check failed: not denied.executionReceipt{"admitted"}.getBool(true)
+    denied.executionReceipt{"admitted"}.getBool(true) was true
+    /workspace/scratch/644f1441aaee/nimfactory-lot1a-wire-tests/tests/service/test_provider_execution.nim(439, 20): Check failed: denied.costKnown
+    /workspace/scratch/644f1441aaee/nimfactory-lot1a-wire-tests/tests/service/test_provider_execution.nim(440, 34): Check failed: denied.costMicroUsd == "0"
+    denied.costMicroUsd was unknown
+    /workspace/scratch/644f1441aaee/nimfactory-lot1a-wire-tests/tests/service/test_provider_execution.nim(441, 33): Check failed: server.drain().len == 0
+    server.drain().len was 1
+    anthropic
+    /workspace/scratch/644f1441aaee/nimfactory-lot1a-wire-tests/tests/service/test_provider_execution.nim(436, 14): Check failed: not denied.ok
+    denied.ok was true
+    /workspace/scratch/644f1441aaee/nimfactory-lot1a-wire-tests/tests/service/test_provider_execution.nim(437, 26): Check failed: denied.code == "generation_option_unsupported"
+    denied.code was 
+    /workspace/scratch/644f1441aaee/nimfactory-lot1a-wire-tests/tests/service/test_provider_execution.nim(438, 14): Check failed: not denied.executionReceipt{"admitted"}.getBool(true)
+    denied.executionReceipt{"admitted"}.getBool(true) was true
+    /workspace/scratch/644f1441aaee/nimfactory-lot1a-wire-tests/tests/service/test_provider_execution.nim(439, 20): Check failed: denied.costKnown
+    /workspace/scratch/644f1441aaee/nimfactory-lot1a-wire-tests/tests/service/test_provider_execution.nim(440, 34): Check failed: denied.costMicroUsd == "0"
+    denied.costMicroUsd was unknown
+    /workspace/scratch/644f1441aaee/nimfactory-lot1a-wire-tests/tests/service/test_provider_execution.nim(441, 33): Check failed: server.drain().len == 0
+    server.drain().len was 1
+    ollama
+    /workspace/scratch/644f1441aaee/nimfactory-lot1a-wire-tests/tests/service/test_provider_execution.nim(436, 14): Check failed: not denied.ok
+    denied.ok was true
+    /workspace/scratch/644f1441aaee/nimfactory-lot1a-wire-tests/tests/service/test_provider_execution.nim(437, 26): Check failed: denied.code == "generation_option_unsupported"
+    denied.code was 
+    /workspace/scratch/644f1441aaee/nimfactory-lot1a-wire-tests/tests/service/test_provider_execution.nim(438, 14): Check failed: not denied.executionReceipt{"admitted"}.getBool(true)
+    denied.executionReceipt{"admitted"}.getBool(true) was true
+    /workspace/scratch/644f1441aaee/nimfactory-lot1a-wire-tests/tests/service/test_provider_execution.nim(439, 20): Check failed: denied.costKnown
+    /workspace/scratch/644f1441aaee/nimfactory-lot1a-wire-tests/tests/service/test_provider_execution.nim(440, 34): Check failed: denied.costMicroUsd == "0"
+    denied.costMicroUsd was unknown
+    /workspace/scratch/644f1441aaee/nimfactory-lot1a-wire-tests/tests/service/test_provider_execution.nim(441, 33): Check failed: server.drain().len == 0
+    server.drain().len was 1
+  [FAILED] schema output distinguishes native wire format from consumer JSON
+Error: execution of an external program failed: '/workspace/scratch/644f1441aaee/nimfactory-lot1a-wire-tests/build/lot1a-wire/test_provider_execution 'schema output distinguishes native wire format from consumer JSON''

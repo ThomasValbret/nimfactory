@@ -1,0 +1,10 @@
+
+[Suite] shared presence-aware generation configuration
+  [OK] planned requests keep the legacy unspecified temperature sentinel
+  [OK] direct routes require the same normalization proof as native routes
+  [OK] both provider representations keep the active credential redacted
+  [OK] role options merge field by field and can explicitly clear reasoning
+  [OK] explicit binding values override global configuration without aliasing
+  [OK] legacy effort alias is a fallback and an explicit empty role value clears it
+  [OK] malformed or unknown host options refuse before a provider is considered
+  [OK] binding codec preserves old shape and roundtrips explicit options

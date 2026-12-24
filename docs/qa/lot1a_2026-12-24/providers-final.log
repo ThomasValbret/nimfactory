@@ -1,0 +1,173 @@
+NF_PROVIDER_EXECUTION_WIRE_OK fixtures=5 inference_spend=0
+test_declared_but_missing_file_is_refused (__main__.ProviderTraceEvidence.test_declared_but_missing_file_is_refused) ... ok
+test_intact_additional_evidence_is_accepted (__main__.ProviderTraceEvidence.test_intact_additional_evidence_is_accepted) ... ok
+test_old_capture_without_these_files_remains_readable (__main__.ProviderTraceEvidence.test_old_capture_without_these_files_remains_readable) ... ok
+test_present_file_without_digest_is_refused (__main__.ProviderTraceEvidence.test_present_file_without_digest_is_refused) ... ok
+test_tampering_is_detected_in_each_new_file (__main__.ProviderTraceEvidence.test_tampering_is_detected_in_each_new_file) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.015s
+
+OK
+
+[Suite] Provider catalogue pure contract
+  [OK] presets separate identity, protocol and discovery without fixed prices
+  [OK] catalogue quotes exact identities with integer ceiling and cached input
+  [OK] expired, future, missing, unknown or incomplete rates never become zero
+  [OK] invalid usage and arithmetic overflow fail closed
+  [OK] closed catalogue rejects ambiguous monetary data
+  [OK] model context ceiling is explicit and cannot silently use short-context prices
+  [OK] endpoint canonicalization and linear entry projection stay explicit
+
+[Suite] Provider execution pure contract
+  [OK] absent options stay absent while zero false and empty sequences are explicit
+  [OK] all options roundtrip and schema null is distinct from absence
+  [OK] explicit empty reasoning clears inherited policy and stays distinct from absence
+  [OK] codec and merge deep-copy schemas and stop sequences
+  [OK] explicit schema clearing also clears only an inherited schema name
+  [OK] closed option codec rejects invalid types unknown fields and non-finite numbers
+  [OK] receipt roundtrip is stable and optional unknown model capability stays unverified
+  [OK] fingerprint binds identity options capabilities and versioned adaptations
+  [OK] changed options require a versioned truthful adaptation
+  [OK] effective defaults and dropped options are both visible adaptations
+  [OK] required capabilities cannot be admitted as unknown or unsupported
+  [OK] refusal without an effective selection is explicit and fingerprinted
+  [OK] no silent provider model or endpoint substitution
+  [OK] canonical selection normalization is recorded and never changes identity
+  [OK] whitespace-only selection stays requested while explicit defaults are recorded
+  [OK] closed receipts reject forged fingerprints schemas extra fields and URL secrets
+  [OK] receipt codec makes independent copies of adaptation payloads
+  [OK] shared independent-wire fixtures carry accepted and rejected receipts
+NF_PROVIDER_EXECUTION_CONTRACT_END
+
+[Suite] shared presence-aware generation configuration
+  [OK] planned requests keep the legacy unspecified temperature sentinel
+  [OK] direct routes require the same normalization proof as native routes
+  [OK] both provider representations keep the active credential redacted
+  [OK] role options merge field by field and can explicitly clear reasoning
+  [OK] explicit binding values override global configuration without aliasing
+  [OK] legacy effort alias is a fallback and an explicit empty role value clears it
+  [OK] malformed or unknown host options refuse before a provider is considered
+  [OK] binding codec preserves old shape and roundtrips explicit options
+
+[Suite] provider execution admission, wire fidelity and accounting
+  [OK] explicit zero temperature reaches each protocol unchanged
+  [OK] missing required usage counters never become reported zero through pricing
+  [OK] an observed send followed by transport loss remains one unknown attempt
+  [OK] explicit generation options are both receipted and emitted on four protocols
+  [OK] non-applicable reasoning and oversized output fail before any POST
+  [OK] selection receipt retains the request before canonical resolution
+  [OK] schema output distinguishes native wire format from consumer JSON
+  [OK] empty, false and phase-specific options override inherited settings explicitly
+  [OK] named and local compatibility providers inherit the same generation contract
+  [OK] generation overrides cannot disable an admitted planner result contract
+  [OK] strict profile admission refuses an unqualified final transformation
+  [OK] explicit final normalization keeps raw text, usage and one physical send
+
+[Suite] Native generation options, no hidden mutation
+  [OK] request overload forwards schema, zero, sampling, effort and token parameter
+  [OK] consecutive requests own their schema and stop lists
+  [OK] native SDK loop retains explicit binding options including false and empty stop
+  [OK] explicit schema removal never invents an SDK default schema name
+  [OK] output envelope is clamped in both binding and generation
+  [OK] exact usage counter presence survives the SDK bridge
+  [OK] pre-send refusal keeps its execution receipt and never becomes unknown cost
+  [OK] an unsupported SDK POST ceiling is refused without a broker send
+  [OK] accepted broker final normalization keeps its original and charge
+  [OK] normalized text without a matching accepted receipt is never substituted
+  [OK] a differently typed normalization receipt cannot authorize substitution
+  [OK] a post-response schema refusal settles its known bill and never retries
+
+[Suite] Explicit bounded native tool normalization
+  [OK] unsupported tool schema is refused before a broker invocation
+  [OK] unsafe floating integers never reach native tools, with or without a fence
+  [OK] exact JSON fence is normalized for both native and tooled entrypoints
+  [OK] normalization stays off by default
+  [OK] invalid, oversized or nonexact envelopes never dispatch a tool
+  [OK] plain valid JSON is unchanged and several calls retain order
+  [OK] text mentioning a tool is not converted into a structured call
+  [OK] unknown normalization profile is refused before a broker invocation
+  [OK] old qualification lock cannot authorize a new normalization profile
+
+[Suite] Admitted structured schema subset
+  [OK] primitive properties, arrays, nullable types and annotations are admitted
+  [OK] pattern ignored by pinned SDK is rejected by admission
+  [OK] unsupported validators and references are refused without interpretation
+  [OK] the root is an explicitly typed object
+  [OK] keyword shapes are checked before the SDK sees them
+  [OK] keywords that the SDK would ignore on a different type are rejected
+  [OK] unions are limited to one standard type plus null
+  [OK] schema traversal has depth, node and text ceilings
+
+[Suite] SDK pre-validation value safety
+  [OK] large floating integers are refused before machine integer conversion
+  [OK] large finite numbers remain permitted where no integer conversion occurs
+  [OK] nested integer arrays and nullable objects receive the same safety guard
+  [OK] nonfinite values and oversized trees are refused independently of unknown fields
+  [OK] ordinary schema mismatches remain the SDK validator's responsibility
+
+[Suite] Bounded extraction followed by real SDK schema validation
+  [OK] exact extraction is accepted only after validation against the admitted schema
+  [OK] huge floating integers are refused for both plain JSON and an exact fence
+  [OK] unsupported schema can never qualify an extracted argument object
+
+[Suite] Provider catalogue discovery without inference
+  [OK] OpenRouter exact decimal prices and unsupported charges
+  [OK] Ollama HTML uses exact labels, regular tariffs, explicit units and missing values
+  [OK] Ollama Cloud refresh consults official price page without forwarding authorization
+  [OK] Gemini pagination preserves key header and never puts credentials in URLs
+  [OK] OpenAI and Anthropic use documented cursor pagination
+  [OK] redirects, transport failures and absent credentials do not expose secrets
+  [OK] format drift preserves models but never keeps old Ollama tariffs
+  [OK] xAI documented cents per 100M convert exactly and long-context pricing is bounded
+  [OK] pagination limits and malformed cursors are not advertised complete
+  [OK] unconfigured compatible endpoint and plaintext external endpoint send nothing
+  [OK] a credential echoed with JSON escapes cannot enter the catalogue
+
+[Suite] provider identity and accounting contract
+  [OK] each named provider keeps its own explicit credential
+  [OK] a model name cannot borrow another provider price or a prefix price
+  [OK] provider or loopback alone never proves zero cost
+  [OK] local attestation is explicit and invalid usage cannot price as zero
+  [OK] new credential files resolve in memory without changing the environment
+  [OK] provider discovery chooses an available named credential without relabelling it
+  [OK] quoted API root matches SDK suffixes without changing generic endpoints
+  [OK] offline policy also guards local-family providers configured on remote hosts
+  [OK] an unavailable local broker is not a reported free provider execution
+
+[Suite] broker provider transport and endpoint-bound accounting
+  [OK] generic compatible endpoint can be explicitly used without authentication
+  [OK] named compatibility providers keep identity, key and token parameter
+  [OK] cloud structured profiles use explicit consumer JSON, never native format
+  [OK] invalid consumer JSON and transport interruption each remain single attempts
+  [OK] fresh exact catalog governs quotes and actual receipts including invalid JSON
+  [OK] local zero requires explicit compatible configuration and success
+  [OK] offline gate rejects every remote preset before transport
+  [OK] remote custom endpoint cannot inherit the public OpenAI price
+  [OK] an explicitly missing catalogue does not fall back to legacy prices
+
+[Suite] provider receipt accounting
+  [OK] unlisted provider retains its exact broker estimate
+  [OK] provider identity cannot substitute another provider's price
+  [OK] unknown is sticky while known amounts remain visible
+  [OK] malformed or overflowing amounts never become zero cost
+  [OK] known subtotal survives resume while unresolved cost stays unknown
+  [OK] base broker quote is explicit unknown and never invokes
+
+[Suite] provider catalogue application
+  [OK] metadata list works offline and never exposes keys
+  [OK] exact replacement keeps unrelated model records
+  [OK] import is atomic, malformed input preserves the prior snapshot
+  [OK] same model at different endpoints remains independently priced
+  [OK] unsupported commands and providers fail before metadata GET
+  [OK] first refresh creates a snapshot at the effective inference endpoint
+  [OK] Studio distinguishes an invalid configured catalogue from an empty list
+  [OK] offline refresh preserves existing cache and reports failure
+  [OK] HTTP discovery failure never replaces a previously valid snapshot
+direct_profile_http_single_post: ok
+NF_PROFILE_WITNESS {"profile_id":"direct","profile_version":"1.1.0","profile_fingerprint":"1c0c9d75c6fa811bd18777c8668b0afb562a0543542d3e79175dfaeef9212efa","catalog_fingerprint":"49c7aadfe0f2ef649bf34ecd1d7cc754d066d8e30ca769e7142938f5abe29b57","composition":{"schema":"nimfactory.agent-composition/1.0","profile_id":"direct","profile_version":"1.1.0","instance_id":"qual-ok-direct","mandate_ref":"mission/direct","budget_scope":"test/budget","execution_mode":"direct","lifecycle":"fresh","result_schema":"nimfactory.agent-result/0.1","capabilities":[{"id":"model.text","version":"1","required":true}],"allowed_effects":[],"limits":{"max_inferences":1,"max_tool_calls":0,"max_input_tokens":128000,"max_output_tokens":4096,"max_child_depth":0,"max_children":0,"max_messages":0,"max_reflection_rounds":0,"max_transitions":0,"timeout_ms":120000}},"observations":{"scope":"openai_compatible_loopback_transport","success_posts":1,"rate_limited_posts":1,"tampered_posts":0,"cost_known":true,"prompt_tokens":100,"completion_tokens":50,"structured_mode_requested":false,"output_cap_observed":4096,"tool_free_wire_observed":true}}
+NF_PROFILE_WITNESS {"profile_id":"planner","profile_version":"1.1.0","profile_fingerprint":"047b73db9700d49f91c64dc874ae7e1e4833bc6e8d9815f1af44b7d015a44934","catalog_fingerprint":"49c7aadfe0f2ef649bf34ecd1d7cc754d066d8e30ca769e7142938f5abe29b57","composition":{"schema":"nimfactory.agent-composition/1.0","profile_id":"planner","profile_version":"1.1.0","instance_id":"qual-ok-planner","mandate_ref":"mission/planner","budget_scope":"test/budget","execution_mode":"direct","lifecycle":"fresh","result_schema":"nimfactory.plan/target-v1","capabilities":[{"id":"model.structured","version":"1","required":true}],"allowed_effects":[],"limits":{"max_inferences":1,"max_tool_calls":0,"max_input_tokens":128000,"max_output_tokens":4096,"max_child_depth":0,"max_children":0,"max_messages":0,"max_reflection_rounds":0,"max_transitions":0,"timeout_ms":120000}},"observations":{"scope":"openai_compatible_loopback_transport","success_posts":1,"rate_limited_posts":1,"tampered_posts":0,"cost_known":true,"prompt_tokens":100,"completion_tokens":50,"structured_mode_requested":true,"output_cap_observed":4096,"tool_free_wire_observed":true}}
+NF_PROFILE_WITNESS {"profile_id":"reviser","profile_version":"1.1.0","profile_fingerprint":"24250eabf85b7229ea00653fc7dc5ed73a86a4417bf7d5f8a0b5ace37a509a84","catalog_fingerprint":"49c7aadfe0f2ef649bf34ecd1d7cc754d066d8e30ca769e7142938f5abe29b57","composition":{"schema":"nimfactory.agent-composition/1.0","profile_id":"reviser","profile_version":"1.1.0","instance_id":"qual-ok-reviser","mandate_ref":"mission/reviser","budget_scope":"test/budget","execution_mode":"direct","lifecycle":"fresh","result_schema":"nimfactory.plan/target-v1","capabilities":[{"id":"model.structured","version":"1","required":true}],"allowed_effects":[],"limits":{"max_inferences":1,"max_tool_calls":0,"max_input_tokens":128000,"max_output_tokens":4096,"max_child_depth":0,"max_children":0,"max_messages":0,"max_reflection_rounds":0,"max_transitions":0,"timeout_ms":120000}},"observations":{"scope":"openai_compatible_loopback_transport","success_posts":1,"rate_limited_posts":1,"tampered_posts":0,"cost_known":true,"prompt_tokens":100,"completion_tokens":50,"structured_mode_requested":true,"output_cap_observed":4096,"tool_free_wire_observed":true}}
+NF_PRIVATE_HTTP_TRACE_OK
+test_broker_gemini_pricing: ok
+NF_PROVIDER_TESTS_OK suites=12 inference_spend=0

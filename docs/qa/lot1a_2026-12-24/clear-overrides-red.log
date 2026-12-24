@@ -1,0 +1,72 @@
+
+[Suite] provider execution admission, wire fidelity and accounting
+    openai clear inherited reasoning
+    gemini clear inherited reasoning
+    anthropic clear inherited reasoning
+    ollama clear inherited reasoning
+    OpenAI tools=false
+    OpenAI tools=true
+    openai clear inherited schema and name
+    /workspace/scratch/644f1441aaee/nimfactory-lot1a-wire-tests/tests/service/test_provider_execution.nim(498, 21): Check failed: cleared.ok
+    /workspace/scratch/644f1441aaee/nimfactory-lot1a-wire-tests/tests/service/test_provider_execution.nim(500, 77): Check failed: cleared.executionReceipt{"requested", "options", "schema_name"}.isNil
+    /workspace/scratch/644f1441aaee/nimfactory-lot1a-wire-tests/tests/service/test_provider_execution.nim(501, 82): Check failed: cleared.executionReceipt{"effective", "options", "response_schema"} ==
+    newJNull()
+    newJNull() was null
+    /workspace/scratch/644f1441aaee/nimfactory-lot1a-wire-tests/tests/service/test_provider_execution.nim(503, 74): Check failed: cleared.executionReceipt{"effective", "output_mode"}.getStr == "text"
+    cleared.executionReceipt{"effective", "output_mode"}.getStr was 
+    /workspace/scratch/644f1441aaee/nimfactory-lot1a-wire-tests/tests/service/test_provider_execution.nim(505, 27): Check failed: captured.len == 1
+    captured.len was 0
+    gemini clear inherited schema and name
+    /workspace/scratch/644f1441aaee/nimfactory-lot1a-wire-tests/tests/service/test_provider_execution.nim(498, 21): Check failed: cleared.ok
+    /workspace/scratch/644f1441aaee/nimfactory-lot1a-wire-tests/tests/service/test_provider_execution.nim(500, 77): Check failed: cleared.executionReceipt{"requested", "options", "schema_name"}.isNil
+    /workspace/scratch/644f1441aaee/nimfactory-lot1a-wire-tests/tests/service/test_provider_execution.nim(501, 82): Check failed: cleared.executionReceipt{"effective", "options", "response_schema"} ==
+    newJNull()
+    newJNull() was null
+    /workspace/scratch/644f1441aaee/nimfactory-lot1a-wire-tests/tests/service/test_provider_execution.nim(503, 74): Check failed: cleared.executionReceipt{"effective", "output_mode"}.getStr == "text"
+    cleared.executionReceipt{"effective", "output_mode"}.getStr was 
+    /workspace/scratch/644f1441aaee/nimfactory-lot1a-wire-tests/tests/service/test_provider_execution.nim(505, 27): Check failed: captured.len == 1
+    captured.len was 0
+    anthropic clear inherited schema and name
+    /workspace/scratch/644f1441aaee/nimfactory-lot1a-wire-tests/tests/service/test_provider_execution.nim(498, 21): Check failed: cleared.ok
+    /workspace/scratch/644f1441aaee/nimfactory-lot1a-wire-tests/tests/service/test_provider_execution.nim(500, 77): Check failed: cleared.executionReceipt{"requested", "options", "schema_name"}.isNil
+    /workspace/scratch/644f1441aaee/nimfactory-lot1a-wire-tests/tests/service/test_provider_execution.nim(501, 82): Check failed: cleared.executionReceipt{"effective", "options", "response_schema"} ==
+    newJNull()
+    newJNull() was null
+    /workspace/scratch/644f1441aaee/nimfactory-lot1a-wire-tests/tests/service/test_provider_execution.nim(503, 74): Check failed: cleared.executionReceipt{"effective", "output_mode"}.getStr == "text"
+    cleared.executionReceipt{"effective", "output_mode"}.getStr was 
+    /workspace/scratch/644f1441aaee/nimfactory-lot1a-wire-tests/tests/service/test_provider_execution.nim(505, 27): Check failed: captured.len == 1
+    captured.len was 0
+    ollama clear inherited schema and name
+    /workspace/scratch/644f1441aaee/nimfactory-lot1a-wire-tests/tests/service/test_provider_execution.nim(498, 21): Check failed: cleared.ok
+    /workspace/scratch/644f1441aaee/nimfactory-lot1a-wire-tests/tests/service/test_provider_execution.nim(500, 77): Check failed: cleared.executionReceipt{"requested", "options", "schema_name"}.isNil
+    /workspace/scratch/644f1441aaee/nimfactory-lot1a-wire-tests/tests/service/test_provider_execution.nim(501, 82): Check failed: cleared.executionReceipt{"effective", "options", "response_schema"} ==
+    newJNull()
+    newJNull() was null
+    /workspace/scratch/644f1441aaee/nimfactory-lot1a-wire-tests/tests/service/test_provider_execution.nim(503, 74): Check failed: cleared.executionReceipt{"effective", "output_mode"}.getStr == "text"
+    cleared.executionReceipt{"effective", "output_mode"}.getStr was 
+    /workspace/scratch/644f1441aaee/nimfactory-lot1a-wire-tests/tests/service/test_provider_execution.nim(505, 27): Check failed: captured.len == 1
+    captured.len was 0
+    openai clear inherited tool reasoning
+    gemini clear inherited tool reasoning
+    /workspace/scratch/644f1441aaee/nimfactory-lot1a-wire-tests/tests/service/test_provider_execution.nim(523, 21): Check failed: cleared.ok
+    /workspace/scratch/644f1441aaee/nimfactory-lot1a-wire-tests/tests/service/test_provider_execution.nim(525, 88): Check failed: cleared.executionReceipt{"effective", "options", "tool_reasoning_effort"} ==
+    %""
+    %"" was ""
+    /workspace/scratch/644f1441aaee/nimfactory-lot1a-wire-tests/tests/service/test_provider_execution.nim(527, 27): Check failed: captured.len == 1
+    captured.len was 0
+    anthropic clear inherited tool reasoning
+    /workspace/scratch/644f1441aaee/nimfactory-lot1a-wire-tests/tests/service/test_provider_execution.nim(523, 21): Check failed: cleared.ok
+    /workspace/scratch/644f1441aaee/nimfactory-lot1a-wire-tests/tests/service/test_provider_execution.nim(525, 88): Check failed: cleared.executionReceipt{"effective", "options", "tool_reasoning_effort"} ==
+    %""
+    %"" was ""
+    /workspace/scratch/644f1441aaee/nimfactory-lot1a-wire-tests/tests/service/test_provider_execution.nim(527, 27): Check failed: captured.len == 1
+    captured.len was 0
+    ollama clear inherited tool reasoning
+    /workspace/scratch/644f1441aaee/nimfactory-lot1a-wire-tests/tests/service/test_provider_execution.nim(523, 21): Check failed: cleared.ok
+    /workspace/scratch/644f1441aaee/nimfactory-lot1a-wire-tests/tests/service/test_provider_execution.nim(525, 88): Check failed: cleared.executionReceipt{"effective", "options", "tool_reasoning_effort"} ==
+    %""
+    %"" was ""
+    /workspace/scratch/644f1441aaee/nimfactory-lot1a-wire-tests/tests/service/test_provider_execution.nim(527, 27): Check failed: captured.len == 1
+    captured.len was 0
+  [FAILED] empty, false and phase-specific options override inherited settings explicitly
+Error: execution of an external program failed: '/workspace/scratch/644f1441aaee/nimfactory-lot1a-wire-tests/build/lot1a-wire/test_provider_execution 'empty, false and phase-specific options override inherited settings explicitly''

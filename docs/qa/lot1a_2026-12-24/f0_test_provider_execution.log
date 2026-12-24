@@ -1,0 +1,21 @@
+
+[Suite] Provider execution pure contract
+  [OK] absent options stay absent while zero false and empty sequences are explicit
+  [OK] all options roundtrip and schema null is distinct from absence
+  [OK] explicit empty reasoning clears inherited policy and stays distinct from absence
+  [OK] codec and merge deep-copy schemas and stop sequences
+  [OK] explicit schema clearing also clears only an inherited schema name
+  [OK] closed option codec rejects invalid types unknown fields and non-finite numbers
+  [OK] receipt roundtrip is stable and optional unknown model capability stays unverified
+  [OK] fingerprint binds identity options capabilities and versioned adaptations
+  [OK] changed options require a versioned truthful adaptation
+  [OK] effective defaults and dropped options are both visible adaptations
+  [OK] required capabilities cannot be admitted as unknown or unsupported
+  [OK] refusal without an effective selection is explicit and fingerprinted
+  [OK] no silent provider model or endpoint substitution
+  [OK] canonical selection normalization is recorded and never changes identity
+  [OK] whitespace-only selection stays requested while explicit defaults are recorded
+  [OK] closed receipts reject forged fingerprints schemas extra fields and URL secrets
+  [OK] receipt codec makes independent copies of adaptation payloads
+  [OK] shared independent-wire fixtures carry accepted and rejected receipts
+NF_PROVIDER_EXECUTION_CONTRACT_END

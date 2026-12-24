@@ -1,0 +1,99 @@
+
+[Suite] provider execution admission, wire fidelity and accounting
+    openai
+    /workspace/scratch/644f1441aaee/nimfactory-lot1a-wire-tests/tests/service/test_provider_execution.nim(191, 16): Check failed: not value.isNil
+    value.isNil was true
+    gemini
+    /workspace/scratch/644f1441aaee/nimfactory-lot1a-wire-tests/tests/service/test_provider_execution.nim(191, 16): Check failed: not value.isNil
+    value.isNil was true
+    anthropic
+    /workspace/scratch/644f1441aaee/nimfactory-lot1a-wire-tests/tests/service/test_provider_execution.nim(191, 16): Check failed: not value.isNil
+    value.isNil was true
+    ollama
+    /workspace/scratch/644f1441aaee/nimfactory-lot1a-wire-tests/tests/service/test_provider_execution.nim(194, 33): Check failed: value.getFloat == 0.0
+    value.getFloat was 0.1
+  [FAILED] explicit zero temperature reaches each protocol unchanged
+    openai / complete
+    openai / input
+    /workspace/scratch/644f1441aaee/nimfactory-lot1a-wire-tests/tests/service/test_provider_execution.nim(223, 18): Check failed: not response.costKnown
+    response.costKnown was true
+    /workspace/scratch/644f1441aaee/nimfactory-lot1a-wire-tests/tests/service/test_provider_execution.nim(224, 40): Check failed: response.costMicroUsd == "unknown"
+    response.costMicroUsd was 200
+    /workspace/scratch/644f1441aaee/nimfactory-lot1a-wire-tests/tests/service/test_provider_execution.nim(225, 42): Check failed: response.accountingKind == "unknown"
+    response.accountingKind was estimated
+    openai / output
+    /workspace/scratch/644f1441aaee/nimfactory-lot1a-wire-tests/tests/service/test_provider_execution.nim(223, 18): Check failed: not response.costKnown
+    response.costKnown was true
+    /workspace/scratch/644f1441aaee/nimfactory-lot1a-wire-tests/tests/service/test_provider_execution.nim(224, 40): Check failed: response.costMicroUsd == "unknown"
+    response.costMicroUsd was 300
+    /workspace/scratch/644f1441aaee/nimfactory-lot1a-wire-tests/tests/service/test_provider_execution.nim(225, 42): Check failed: response.accountingKind == "unknown"
+    response.accountingKind was estimated
+    openai / total
+    /workspace/scratch/644f1441aaee/nimfactory-lot1a-wire-tests/tests/service/test_provider_execution.nim(223, 18): Check failed: not response.costKnown
+    response.costKnown was true
+    /workspace/scratch/644f1441aaee/nimfactory-lot1a-wire-tests/tests/service/test_provider_execution.nim(224, 40): Check failed: response.costMicroUsd == "unknown"
+    response.costMicroUsd was 0
+    /workspace/scratch/644f1441aaee/nimfactory-lot1a-wire-tests/tests/service/test_provider_execution.nim(225, 42): Check failed: response.accountingKind == "unknown"
+    response.accountingKind was estimated
+    openai / absent
+    openai / zero
+    gemini / complete
+    gemini / input
+    /workspace/scratch/644f1441aaee/nimfactory-lot1a-wire-tests/tests/service/test_provider_execution.nim(223, 18): Check failed: not response.costKnown
+    response.costKnown was true
+    /workspace/scratch/644f1441aaee/nimfactory-lot1a-wire-tests/tests/service/test_provider_execution.nim(224, 40): Check failed: response.costMicroUsd == "unknown"
+    response.costMicroUsd was 200
+    /workspace/scratch/644f1441aaee/nimfactory-lot1a-wire-tests/tests/service/test_provider_execution.nim(225, 42): Check failed: response.accountingKind == "unknown"
+    response.accountingKind was estimated
+    gemini / output
+    /workspace/scratch/644f1441aaee/nimfactory-lot1a-wire-tests/tests/service/test_provider_execution.nim(223, 18): Check failed: not response.costKnown
+    response.costKnown was true
+    /workspace/scratch/644f1441aaee/nimfactory-lot1a-wire-tests/tests/service/test_provider_execution.nim(224, 40): Check failed: response.costMicroUsd == "unknown"
+    response.costMicroUsd was 300
+    /workspace/scratch/644f1441aaee/nimfactory-lot1a-wire-tests/tests/service/test_provider_execution.nim(225, 42): Check failed: response.accountingKind == "unknown"
+    response.accountingKind was estimated
+    gemini / total
+    /workspace/scratch/644f1441aaee/nimfactory-lot1a-wire-tests/tests/service/test_provider_execution.nim(223, 18): Check failed: not response.costKnown
+    response.costKnown was true
+    /workspace/scratch/644f1441aaee/nimfactory-lot1a-wire-tests/tests/service/test_provider_execution.nim(224, 40): Check failed: response.costMicroUsd == "unknown"
+    response.costMicroUsd was 0
+    /workspace/scratch/644f1441aaee/nimfactory-lot1a-wire-tests/tests/service/test_provider_execution.nim(225, 42): Check failed: response.accountingKind == "unknown"
+    response.accountingKind was estimated
+    gemini / absent
+    gemini / zero
+    anthropic / complete
+    anthropic / input
+    /workspace/scratch/644f1441aaee/nimfactory-lot1a-wire-tests/tests/service/test_provider_execution.nim(223, 18): Check failed: not response.costKnown
+    response.costKnown was true
+    /workspace/scratch/644f1441aaee/nimfactory-lot1a-wire-tests/tests/service/test_provider_execution.nim(224, 40): Check failed: response.costMicroUsd == "unknown"
+    response.costMicroUsd was 200
+    /workspace/scratch/644f1441aaee/nimfactory-lot1a-wire-tests/tests/service/test_provider_execution.nim(225, 42): Check failed: response.accountingKind == "unknown"
+    response.accountingKind was estimated
+    anthropic / output
+    /workspace/scratch/644f1441aaee/nimfactory-lot1a-wire-tests/tests/service/test_provider_execution.nim(223, 18): Check failed: not response.costKnown
+    response.costKnown was true
+    /workspace/scratch/644f1441aaee/nimfactory-lot1a-wire-tests/tests/service/test_provider_execution.nim(224, 40): Check failed: response.costMicroUsd == "unknown"
+    response.costMicroUsd was 300
+    /workspace/scratch/644f1441aaee/nimfactory-lot1a-wire-tests/tests/service/test_provider_execution.nim(225, 42): Check failed: response.accountingKind == "unknown"
+    response.accountingKind was estimated
+    anthropic / total
+    anthropic / absent
+    anthropic / zero
+    ollama / complete
+    ollama / input
+    /workspace/scratch/644f1441aaee/nimfactory-lot1a-wire-tests/tests/service/test_provider_execution.nim(223, 18): Check failed: not response.costKnown
+    response.costKnown was true
+    /workspace/scratch/644f1441aaee/nimfactory-lot1a-wire-tests/tests/service/test_provider_execution.nim(224, 40): Check failed: response.costMicroUsd == "unknown"
+    response.costMicroUsd was 200
+    /workspace/scratch/644f1441aaee/nimfactory-lot1a-wire-tests/tests/service/test_provider_execution.nim(225, 42): Check failed: response.accountingKind == "unknown"
+    response.accountingKind was estimated
+    ollama / output
+    /workspace/scratch/644f1441aaee/nimfactory-lot1a-wire-tests/tests/service/test_provider_execution.nim(223, 18): Check failed: not response.costKnown
+    response.costKnown was true
+    /workspace/scratch/644f1441aaee/nimfactory-lot1a-wire-tests/tests/service/test_provider_execution.nim(224, 40): Check failed: response.costMicroUsd == "unknown"
+    response.costMicroUsd was 300
+    /workspace/scratch/644f1441aaee/nimfactory-lot1a-wire-tests/tests/service/test_provider_execution.nim(225, 42): Check failed: response.accountingKind == "unknown"
+    response.accountingKind was estimated
+  [FAILED] missing required usage counters never become reported zero through pricing
+  [OK] an observed send followed by transport loss remains one unknown attempt
+Error: execution of an external program failed: '/workspace/scratch/644f1441aaee/nimfactory-lot1a-wire-tests/build/lot1a-wire/test_provider_execution'

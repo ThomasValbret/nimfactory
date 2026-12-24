@@ -1,0 +1,29 @@
+{
+  "compile_exit": 0,
+  "compile_ms": 11514,
+  "compile_command": [
+    "/workspace/scratch/644f1441aaee/tooling/nim-2.4.2/bin/nim",
+    "c",
+    "--parallelBuild:2",
+    "--hints:off",
+    "--warnings:off",
+    "--nimcache:build/nimcache-lot1a-wire",
+    "-o:build/lot1a-wire/test_provider_execution",
+    "tests/service/test_provider_execution.nim"
+  ],
+  "env": {
+    "NIMFACTORY_ALLOW_NETWORK": "0",
+    "NIMFACTORY_DISABLE_KEYS_FILE": "1"
+  },
+  "run_exit": 0,
+  "run_ms": 1233,
+  "ok_cases": 12,
+  "failed_cases": 0,
+  "sha256": {
+    "final-inputs.json": "839592338b4f76098d6577f49a8a5964e87635047b62aaebb58a6f75b9a0463a",
+    "final-build.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "final-test.log": "f389c9806fdda716aeea9bec650f578d1c34ab98ac8304bd78e2ed3d7513d57f",
+    "test_provider_execution": "e94f9e084bff61f212ef6d4cbb0f6f9e455fb6bb8222e2f8b0502ffe0de4bba4"
+  },
+  "source_sha256": "e4dfae2e903d8bed5d0c13222e80f363a339b53a2a0f237dcdc66696d8a26f44"
+}

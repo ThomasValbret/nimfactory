@@ -1,0 +1,11 @@
+
+[Suite] provider identity and accounting contract
+  [OK] each named provider keeps its own explicit credential
+  [OK] a model name cannot borrow another provider price or a prefix price
+  [OK] provider or loopback alone never proves zero cost
+  [OK] local attestation is explicit and invalid usage cannot price as zero
+  [OK] new credential files resolve in memory without changing the environment
+  [OK] provider discovery chooses an available named credential without relabelling it
+  [OK] quoted API root matches SDK suffixes without changing generic endpoints
+  [OK] offline policy also guards local-family providers configured on remote hosts
+  [OK] an unavailable local broker is not a reported free provider execution

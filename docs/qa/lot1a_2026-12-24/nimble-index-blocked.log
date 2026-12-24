@@ -1,0 +1,8 @@
+Downloading Official package list
+    Warning Error getting official releases from nim-lang.org
+Downloading Official package list
+  Warning:  Error processing requirements for nimagent: Refresh failed
+        ... Could not download: Server returned status: 502
+Downloading Official package list
+    Error:  Refresh failed
+        ... Could not download: Server returned status: 502

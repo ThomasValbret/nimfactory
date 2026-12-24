@@ -1,0 +1,11 @@
+
+[Suite] broker provider transport and endpoint-bound accounting
+  [OK] generic compatible endpoint can be explicitly used without authentication
+  [OK] named compatibility providers keep identity, key and token parameter
+  [OK] cloud structured profiles use explicit consumer JSON, never native format
+  [OK] invalid consumer JSON and transport interruption each remain single attempts
+  [OK] fresh exact catalog governs quotes and actual receipts including invalid JSON
+  [OK] local zero requires explicit compatible configuration and success
+  [OK] offline gate rejects every remote preset before transport
+  [OK] remote custom endpoint cannot inherit the public OpenAI price
+  [OK] an explicitly missing catalogue does not fall back to legacy prices
