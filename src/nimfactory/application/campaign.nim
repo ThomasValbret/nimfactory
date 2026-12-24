@@ -406,7 +406,8 @@ proc runCampaign*(manifestPath, rootDir: string; authorizeCandidate = "";
   var state = session.state.copy()
   # This counter describes prepare only. Invocation and physical exchange
   # counts in an execution report come from that execution's receipts.
-  state.delete("inference_calls_this_command")
+  if state.hasKey("inference_calls_this_command"):
+    state.delete("inference_calls_this_command")
   let blockers = admission(prepared)
   state["admission_blockers"] = blockers
   var interrupted = false
