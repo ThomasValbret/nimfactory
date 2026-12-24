@@ -10,12 +10,15 @@ import ./checks
 import ./canonical
 import ./context
 import ./agent_capabilities
+import ./provider_execution
 export context.ModelBinding
+export provider_execution
 
 const
   BrokerPreSendRejectionCodes* = ["provider_unavailable", "broker_not_configured",
     "budget_exhausted", "provider_configuration", "unsupported_provider",
-    "local_only_conflict", "structured_output_unsupported", "trace_unavailable"]
+    "local_only_conflict", "structured_output_unsupported", "trace_unavailable",
+    "generation_options_invalid", "generation_option_unsupported", "profile_admission_denied"]
   CommandEnvelopeSchema* = "nimfactory.command-envelope/0.2"
   ValidCommandKinds* = [
     "create_project",
@@ -184,6 +187,7 @@ type
     temperature*: float = -1.0 ## <0 → unset
     forceJson*: bool = false
     cancel*: BrokerCancelToken
+    generation*: ProviderExecutionOptions ## presence-aware, request-scoped generation contract
 
   BrokerRequest* = object
     binding*: ModelBinding
@@ -214,6 +218,10 @@ type
     providerProtocol*: string ## transport dialect; distinct from billing identity
     structuredOutputMode*: string ## native_json | consumer_json | text
     rawText*: string
+    normalizedText*: string ## consumer text; rawText remains the original provider text
+    normalizationReceipt*: JsonNode
+    executionReceipt*: JsonNode ## resolved configuration, never a transport or qualification claim
+    usageReceipt*: JsonNode ## counter presence; missing counters must not become measured zeros
     status*: string
     code*: string
     message*: string
@@ -282,6 +290,7 @@ type
     budgetScope*: string
     limits*: RunLimits
     context*: PrepOrder
+    toolNormalizationProfile*: string ## explicit host choice; empty disables adaptations
 
   AgentResult* = object
     ok*: bool
@@ -304,6 +313,8 @@ type
     evidence*: seq[JsonNode]
     capabilityReceipt*: JsonNode ## preflight and actual assembly, not a success verdict
     contextReceipt*: JsonNode ## actual SDK context manifest, metadata only
+    normalizationReceipt*: JsonNode
+    executionReceipts*: JsonNode ## actual broker configurations, including refused attempts
 
   AgentHandle* = object
     run*: proc(seed: Seed): AgentResult

@@ -7,8 +7,15 @@ source "$ROOT/scripts/env_toolchains.sh"
 export NIMFACTORY_ALLOW_NETWORK=0
 export NIMFACTORY_DISABLE_KEYS_FILE=1
 mkdir -p build/provider-tests/logs build/nimcache-providers
+python3 tests/f0/test_provider_execution_wire.py
+python3 tests/service/test_provider_trace.py
 tests=(
   tests/f0/test_provider_catalog.nim
+  tests/f0/test_provider_execution.nim
+  tests/service/test_generation_configuration.nim
+  tests/service/test_provider_execution.nim
+  tests/service/test_native_provider_execution.nim
+  tests/service/test_structured_schema_admission.nim
   tests/service/test_provider_catalog.nim
   tests/service/test_provider_identity_accounting.nim
   tests/service/test_broker_provider_transports.nim

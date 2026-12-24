@@ -1,0 +1,69 @@
+{
+  "schema": "nimfactory.provider-execution/0.1",
+  "requested": {
+    "selection": {
+      "provider": "ollama-cloud",
+      "base_url": "https://ollama.com",
+      "model": "exact-fixture-model"
+    },
+    "options": {
+      "temperature": 0.0,
+      "max_output_tokens": 128,
+      "max_retries": 0,
+      "force_json": true,
+      "reasoning_effort": "",
+      "stop": [],
+      "final_normalization_profile": "off",
+      "api_key": "fixture-only-not-a-credential"
+    }
+  },
+  "effective": {
+    "selection": {
+      "provider": "ollama-cloud",
+      "base_url": "https://ollama.com",
+      "model": "exact-fixture-model"
+    },
+    "protocol": "ollama",
+    "route": "api",
+    "options": {
+      "temperature": 0.0,
+      "max_output_tokens": 128,
+      "max_retries": 0,
+      "force_json": false,
+      "reasoning_effort": "",
+      "stop": [],
+      "final_normalization_profile": "off"
+    },
+    "output_mode": "consumer_json",
+    "output_token_parameter": "num_predict"
+  },
+  "capabilities": [
+    {
+      "id": "response.json_object",
+      "required": true,
+      "support": "supported",
+      "resolution": "adapted",
+      "evidence_ref": "offline.consumer-json/1"
+    },
+    {
+      "id": "model.compatibility",
+      "required": false,
+      "support": "unknown",
+      "resolution": "unverified",
+      "evidence_ref": ""
+    }
+  ],
+  "adaptations": [
+    {
+      "id": "factory.consumer-json",
+      "version": "1",
+      "field": "options.force_json",
+      "requested": true,
+      "effective": false,
+      "reason": "native_json_unavailable_consumer_validation_required"
+    }
+  ],
+  "admitted": true,
+  "reason": "execution_options_admitted",
+  "fingerprint": "e2e89b623a0d4c305e4c0f6a7b9ea729fa5e806e759a3518c4bb8352ea2244be"
+}

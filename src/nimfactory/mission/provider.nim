@@ -3,6 +3,7 @@
 
 import std/[os, json, strutils, tables, monotimes, atomics]
 import nimfactory/contracts/[ports, pricing, output_budget, provider_catalog]
+import nimfactory/contracts/canonical as canonical
 import nimfactory/configuration/providers as configuredProviders
 import ./context
 import nimfactory/agents/direct_profile
@@ -17,6 +18,10 @@ type
     providerProtocol*: string
     structuredOutputMode*: string
     rawText*: string
+    providerRawText*: string ## original provider text retained when consumer normalization is enabled
+    executionReceipt*: JsonNode
+    normalizationReceipt*: JsonNode
+    usageReceipt*: JsonNode
     status*: string
     code*: string
     message*: string
@@ -113,6 +118,8 @@ proc resolveRoleBinding*(role: string): RoleBinding =
 
   let planned = resolvePlannedBinding()
   result.binding = planned
+  result.binding.generation = configuredProviders.configuredGenerationOptions(
+    roleEnvKey(roleName, "GENERATION_OPTIONS"))
   result.providerSource =
     if globalProv.len > 0: "global_env" else: "default"
   result.modelSource =
@@ -153,7 +160,8 @@ proc roleBindingToJson*(rb: RoleBinding): JsonNode =
     "base_url": rb.binding.baseUrl,
     "provider_source": rb.providerSource,
     "model_source": rb.modelSource,
-    "base_url_source": rb.baseUrlSource
+    "base_url_source": rb.baseUrlSource,
+    "generation": providerExecutionOptionsToJson(rb.binding.generation)
   }
 
 proc apiKeyPresent*(provider = ""): bool =
@@ -164,7 +172,7 @@ proc openaiKeyPresent*(): bool =
   resolveApiKeyInMemory("openai").len > 0
 
 proc fromBrokerResponse(r: BrokerResponse): ProviderCallResult =
-  ProviderCallResult(
+  result = ProviderCallResult(
     ok: r.ok,
     available: r.available,
     route: r.route,
@@ -173,6 +181,10 @@ proc fromBrokerResponse(r: BrokerResponse): ProviderCallResult =
     providerProtocol: r.providerProtocol,
     structuredOutputMode: r.structuredOutputMode,
     rawText: r.rawText,
+    providerRawText: r.rawText,
+    executionReceipt: r.executionReceipt,
+    normalizationReceipt: r.normalizationReceipt,
+    usageReceipt: r.usageReceipt,
     status: r.status,
     code: r.code,
     message: r.message,
@@ -186,6 +198,22 @@ proc fromBrokerResponse(r: BrokerResponse): ProviderCallResult =
     accountingKind: r.accountingKind,
     costNote: r.costNote
   )
+  let receipt = r.normalizationReceipt
+  if receipt != nil and receipt{"profile"}.getStr == "json.fence/1":
+    var valid = false
+    try:
+      valid = receipt{"schema"}.getStr == "nimfactory.provider-normalization/0.1" and
+        receipt{"changed"}.getBool == (r.rawText != r.normalizedText) and
+        receipt{"raw_sha256"}.getStr == canonical.sha256Hex(r.rawText) and
+        receipt{"normalized_sha256"}.getStr == canonical.sha256Hex(r.normalizedText)
+    except CatchableError: discard
+    if not valid:
+      result.ok = false
+      result.status = "refused"
+      result.code = "normalization_receipt_invalid"
+      result.message = "Broker normalization receipt does not match the two response representations"
+    elif r.ok and receipt{"accepted"}.getBool:
+      result.rawText = r.normalizedText
 
 proc budgetRoleFor*(role: string): string =
   ## Map RoleBinding / pipeline role hints onto Lot C output-budget roles.
@@ -221,6 +249,8 @@ proc invokeProfiledDirect(b: BrokerPort; req: BrokerRequest; profileId, mandate:
   result.directProfileReceipt["attempt_id"] = %request.attemptId
   result.directProfileReceipt["provider_protocol"] = %response.providerProtocol
   result.directProfileReceipt["structured_output_mode"] = %response.structuredOutputMode
+  if not response.executionReceipt.isNil:
+    result.directProfileReceipt["provider_execution"] = response.executionReceipt
   # The direct route cannot use an assistant tool request as a valid result.
   # Do not discard already incurred cost or usage when refusing it.
   if response.toolCalls.len > 0:
@@ -289,6 +319,7 @@ proc callPlannedApi*(ctx: MissionContext; broker: BrokerPort = nil;
     return
   let req = BrokerRequest(
     binding: binding,
+    options: BrokerRequestOptions(temperature: -1.0),
     systemPrompt: ctx.systemPrompt,
     userPrompt: ctx.userPrompt, attemptId: attemptId, budgetScope: budgetScope
   )
@@ -298,6 +329,7 @@ proc callPlannedApi*(ctx: MissionContext; broker: BrokerPort = nil;
   let extras = if activeSecret.len > 0: @[activeSecret] else: @[]
   result.message = redactSecrets(result.message, extras)
   result.rawText = redactSecrets(result.rawText, extras)
+  result.providerRawText = redactSecrets(result.providerRawText, extras)
 
 proc callLocalMicroPatch*(ctx: MissionContext;
                           model = LocalMicroPatchModel;
@@ -322,7 +354,11 @@ proc providerToJson*(r: ProviderCallResult): JsonNode =
     "status": r.status,
     "code": r.code,
     "message": r.message,
-    "raw_text": r.rawText,
+    "raw_text": (if r.providerRawText.len > 0: r.providerRawText else: r.rawText),
+    "normalized_text": r.rawText,
+    "provider_execution": (if r.executionReceipt.isNil: newJNull() else: r.executionReceipt),
+    "normalization": (if r.normalizationReceipt.isNil: newJNull() else: r.normalizationReceipt),
+    "provider_usage": (if r.usageReceipt.isNil: newJNull() else: r.usageReceipt),
     "prompt_tokens": r.promptTokens,
     "completion_tokens": r.completionTokens,
     "cached_tokens": r.cachedTokens,

@@ -840,6 +840,10 @@ proc runTooledCoderStep*(
     result.candidateIdentity["capability_resolution"] = agentRes.capabilityReceipt
   if agentRes.contextReceipt != nil:
     result.candidateIdentity["sdk_context_manifest"] = agentRes.contextReceipt
+  if agentRes.executionReceipts != nil:
+    result.candidateIdentity["provider_executions"] = agentRes.executionReceipts
+  if agentRes.normalizationReceipt != nil:
+    result.candidateIdentity["normalization"] = agentRes.normalizationReceipt
   result.provider = agentResultToProvider(agentRes, binding, req.route)
   if agentRes.accountingKind.len > 0:
     result.provider.accountingKind = agentRes.accountingKind

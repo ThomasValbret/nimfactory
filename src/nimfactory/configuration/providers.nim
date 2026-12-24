@@ -1,12 +1,28 @@
 ## Shared provider configuration. No SDK, HTTP client, model send or price fetch.
 ## Credentials stay in memory; the broker remains the sole inference boundary.
-import std/[os, strutils, tables, json, uri]
-import ../contracts/[context, pricing, provider_catalog, validate]
+import std/[os, strutils, tables, json, uri, options]
+import ../contracts/[context, pricing, provider_catalog, provider_execution, validate]
 
 type ProviderConfig* = object
   provider*, protocol*, model*, baseUrl*, apiKey*, route*, jsonMode*: string
   localOnly*, requiresApiKey*: bool
   errorCode*, error*: string
+  generation*: ProviderExecutionOptions
+
+proc configuredGenerationOptions*(roleKey = ""): ProviderExecutionOptions =
+  ## Closed, presence-aware host configuration; no model discovery or inference.
+  let raw = getEnv("NIMFACTORY_GENERATION_OPTIONS").strip()
+  if raw.len > 0:
+    result = providerExecutionOptionsFromJsonStrict(raw)
+  # Retain the published scalar alias, but an explicit JSON value takes priority.
+  let legacyEffort = getEnv("NIMFACTORY_REASONING_EFFORT").strip().toLowerAscii()
+  if legacyEffort.len > 0 and result.reasoningEffort.isNone:
+    result.reasoningEffort = some(legacyEffort)
+  if roleKey.len > 0:
+    let roleRaw = getEnv(roleKey).strip()
+    if roleRaw.len > 0:
+      result = mergeProviderExecutionOptions(result,
+        providerExecutionOptionsFromJsonStrict(roleRaw))
 
 proc keysFileAllowed*(): bool =
   getEnv("NIMFACTORY_ALLOW_NETWORK") != "0" and
@@ -95,7 +111,8 @@ proc resolvePlannedBinding*(): ModelBinding =
   let base = getEnv("NIMFACTORY_BASE_URL").strip()
   ModelBinding(provider: id,
     model: (if model.len > 0: model else: defaultModelForProvider(id)),
-    baseUrl: (if base.len > 0: base else: defaultBaseUrlForProvider(id)))
+    baseUrl: (if base.len > 0: base else: defaultBaseUrlForProvider(id)),
+    generation: configuredGenerationOptions())
 
 proc isLoopbackUrl*(rawUrl: string): bool =
   try:
@@ -114,14 +131,7 @@ proc ollamaCloudModel*(model: string): bool =
   name.endsWith(":cloud") or name.endsWith("-cloud") or "-cloud:" in name
 
 proc canonicalEndpoint*(baseUrl: string; protocol = ""; provider = ""): string =
-  result = canonicalProviderBaseUrl(baseUrl)
-  if protocol == "ollama":
-    if result.endsWith("/api"): result.setLen(result.len - 4)
-    elif result.endsWith("/v1"): result.setLen(result.len - 3)
-  # Discovery and inference share the SDK's effective API root.
-  if (protocol == "anthropic" or provider in ["lmstudio", "llamacpp"]) and
-      not result.endsWith("/v1"):
-    result.add("/v1")
+  canonicalProviderExecutionEndpoint(baseUrl, protocol, provider)
 
 proc resolveProviderConfig*(binding: ModelBinding): ProviderConfig =
   result.provider = if binding.provider.strip().len > 0: normalizeProvider(binding.provider)
@@ -133,10 +143,22 @@ proc resolveProviderConfig*(binding: ModelBinding): ProviderConfig =
     result.error = "unsupported provider: " & result.provider
     return
   result.protocol = definition{"protocol"}.getStr
+  try:
+    result.generation = mergeProviderExecutionOptions(configuredGenerationOptions(), binding.generation)
+    discard providerExecutionOptionsToJson(result.generation)
+  except CatchableError:
+    result.errorCode = "generation_options_invalid"
+    result.error = "invalid host generation options (closed presence-aware contract required)"
+    return
   result.jsonMode = definition{"capabilities", "json_mode"}.getStr("unknown")
   result.model = if binding.model.strip().len > 0: binding.model.strip()
     elif getEnv("NIMFACTORY_MODEL").strip().len > 0: getEnv("NIMFACTORY_MODEL").strip()
     else: defaultModelForProvider(result.provider)
+  for ch in result.model:
+    if ord(ch) <= 32 or ord(ch) == 127:
+      result.errorCode = "provider_configuration"
+      result.error = "model identifier must not contain whitespace or control characters"
+      return
   let base = if binding.baseUrl.strip().len > 0: binding.baseUrl.strip()
     elif getEnv("NIMFACTORY_BASE_URL").strip().len > 0: getEnv("NIMFACTORY_BASE_URL").strip()
     else: defaultBaseUrlForProvider(result.provider)

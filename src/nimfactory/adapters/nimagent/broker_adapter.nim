@@ -4,10 +4,15 @@
 
 import std/[os, strutils, options, json, times]
 import nimagent
+import nimagent/normalization/normalizer as sdkNormalization
+import nimagent/validation/json_schema as sdkJsonSchema
 import ../../contracts/[ports, pricing, provider_catalog, validate]
+import ../../contracts/canonical as factoryCanonical
 import ../../configuration/providers
 import ../../agents/direct_profile
 import ./private_trace
+import ./generation_adapter
+import ./structured_schema
 
 type
   NimAgentBrokerAdapter* = ref object of BrokerPort
@@ -39,28 +44,6 @@ proc resolveReasoningEffort*(model: string): string =
   discard model
   ""
 
-proc needsCompletionTokenParameter(identity, model: string): bool =
-  identity in ["groq", "xai"] or
-    (identity == "openai" and openaiNeedsMaxCompletionTokens(model))
-
-proc applyGenerationBindingOptions(provider: LLMProvider; binding: ModelBinding) =
-  if binding.temperature > 0.0:
-    provider.options.temperature = some(binding.temperature)
-  if binding.maxTokens > 0:
-    provider.options.maxTokens = some(binding.maxTokens)
-  if needsCompletionTokenParameter(binding.provider, binding.model):
-    provider.options.useMaxCompletionTokens = true
-  let effort = resolveReasoningEffort(binding.model)
-  if effort.len > 0:
-    provider.options.reasoningEffort = effort
-
-proc isRateLimit429(code, msg: string): bool =
-  let c = code.toLowerAscii()
-  let m = msg.toLowerAscii()
-  ("429" in c) or ("429" in m) or
-    ("rate limit" in m) or ("rate_limit" in c) or
-    ("too many requests" in m)
-
 proc brokerRoleToSdk(role: string): Role =
   case role.strip().toLowerAscii()
   of "system": Role.System
@@ -82,27 +65,6 @@ proc brokerMessagesToSdk(messages: seq[BrokerMessage]): seq[Message] =
       toolCalls: calls,
       finishReason: m.finishReason
     ))
-
-proc requestGenerationOptions(provider: LLMProvider; req: BrokerRequest): GenerationOptions =
-  result = snapshotGenerationOptions(provider.options)
-  if req.binding.temperature > 0.0:
-    result.temperature = some(req.binding.temperature)
-  elif req.options.temperature > 0.0:
-    result.temperature = some(req.options.temperature)
-  if req.binding.maxTokens > 0:
-    result.maxTokens = some(req.binding.maxTokens)
-  if needsCompletionTokenParameter(req.binding.provider, req.binding.model):
-    result.useMaxCompletionTokens = true
-  let effort = resolveReasoningEffort(req.binding.model)
-  if effort.len > 0:
-    result.reasoningEffort = effort
-  if req.options.timeoutMs > 0:
-    result.timeoutMs = req.options.timeoutMs
-  if req.options.maxRetries >= 0:
-    result.maxRetries = req.options.maxRetries
-  if not req.options.cancel.isNil:
-    let token = req.options.cancel
-    result.cancellation = newRunCancellation(proc(): bool = token.requested)
 
 proc unknownQuote(note: string): BrokerCostQuote =
   BrokerCostQuote(costKnown: false, costMicroUsd: "unknown",
@@ -155,44 +117,76 @@ method quoteCost*(b: NimAgentBrokerAdapter; binding: ModelBinding;
   quoteConfiguredCost(binding, promptTokens, completionTokens, cachedTokens)
 
 proc fillUsageAndCost(result: var BrokerResponse; config: ProviderConfig; usage: TokenUsage) =
-  let hasUsage = usage.isReported or usage.promptTokens > 0 or
-    usage.completionTokens > 0 or usage.totalTokens > 0
+  let hasUsage = usage.isReported
   result.usageReported = hasUsage
+  var presence = newJArray()
+  var counters = newJObject()
+  for item in [(ucInput, "input_tokens", usage.promptTokens),
+               (ucOutput, "output_tokens", usage.completionTokens),
+               (ucTotal, "total_tokens", usage.totalTokens),
+               (ucCache, "cached_tokens", usage.cacheTokens),
+               (ucReasoning, "reasoning_tokens", usage.reasoningTokens)]:
+    if usage.hasCounter(item[0]):
+      presence.add(%item[1])
+      counters[item[1]] = %item[2]
+  let complete = usage.hasCounter(ucInput) and usage.hasCounter(ucOutput)
+  result.usageReceipt = %*{"schema": "nimfactory.provider-usage/0.1",
+    "reported": hasUsage, "counter_presence": presence, "counters": counters,
+    "complete_for_token_quote": complete}
   if hasUsage:
     result.promptTokens = usage.promptTokens
     result.completionTokens = usage.completionTokens
     result.cachedTokens = usage.cacheTokens
     result.reasoningTokens = usage.reasoningTokens
-  let quote = if hasUsage or config.localOnly:
+  let quote = if complete or config.localOnly:
       quoteResolvedCost(config, result.promptTokens, result.completionTokens, result.cachedTokens)
-    else: unknownQuote("usage_not_reported")
+    else: unknownQuote(if hasUsage: "usage_incomplete_for_price" else: "usage_not_reported")
   result.costKnown = quote.costKnown
   result.costMicroUsd = quote.costMicroUsd
   result.accountingKind = quote.accountingKind
   result.costNote = quote.costNote
 
-proc outputMode(config: ProviderConfig; req: BrokerRequest): string =
-  if not req.options.forceJson: "text"
-  elif config.jsonMode == "unsupported": "consumer_json"
-  else: "native_json"
-
-proc validateConsumerJson(result: var BrokerResponse) =
-  if not result.ok or result.structuredOutputMode != "consumer_json": return
-  try:
-    let parsed = parseJsonStrict(result.rawText)
-    if parsed.kind != JObject:
-      raise newException(ValueError, "direct structured result must be a JSON object")
-  except CatchableError:
-    # The model already ran. Retain its usage and monetary estimate on refusal.
+proc normalizeProviderText(result: var BrokerResponse; req: BrokerRequest;
+                           generation: ResolvedGeneration) =
+  result.normalizedText = result.rawText
+  if not result.ok or result.toolCalls.len > 0 or generation.outputMode == "text": return
+  var rules = newJArray()
+  var refusal = ""
+  if generation.finalNormalizationProfile == "json.fence/1":
+    var policy = sdkNormalization.defaultNormalization()
+    policy.removeRule("git.terminal-lf")
+    let adjusted = normalizeWithSchema(policy,
+      ToolCall(id: req.attemptId, name: "factory_final", arguments: result.rawText),
+      generation.consumerSchema)
+    refusal = adjusted.refusal
+    if refusal.len == 0: result.normalizedText = adjusted.arguments
+    for r in adjusted.receipts: rules.add(r)
+  else:
+    try:
+      let parsed = parseJsonStrict(result.rawText)
+      if parsed.kind != JObject or schemaValueSafetyError(parsed, generation.consumerSchema).len > 0 or
+          sdkJsonSchema.validateToolArguments(parsed, generation.consumerSchema).len > 0:
+        refusal = "invalid_structured_result"
+    except CatchableError:
+      refusal = "invalid_structured_result"
+  result.normalizationReceipt = %*{"schema": "nimfactory.provider-normalization/0.1",
+    "profile": generation.finalNormalizationProfile, "rules": rules,
+    "changed": result.normalizedText != result.rawText, "accepted": refusal.len == 0,
+    "reason": refusal, "input_bytes": result.rawText.len, "output_bytes": result.normalizedText.len,
+    "raw_sha256": factoryCanonical.sha256Hex(result.rawText),
+    "normalized_sha256": factoryCanonical.sha256Hex(result.normalizedText)}
+  if refusal.len > 0:
+    # Refusal after a completed generation never discards its usage or charge.
     result.ok = false
     result.status = "refused"
     result.code = "structured_output_invalid"
-    result.message = "provider text is not one strict JSON object; downstream domain validation was not reached"
+    result.message = "provider text does not satisfy the explicit structured-result contract"
 
 proc runStructuredWithProvider(
     provider: LLMProvider;
     config: ProviderConfig;
-    req: BrokerRequest
+    req: BrokerRequest;
+    generation: ResolvedGeneration
 ): BrokerResponse =
   ## Native structured path: messages + toolsSchema + per-request options.
   ## Does not flatten turns into two strings and does not nest a tool-less agent.
@@ -200,7 +194,8 @@ proc runStructuredWithProvider(
   result.model = config.model
   result.providerKind = config.provider
   result.providerProtocol = config.protocol
-  result.structuredOutputMode = outputMode(config, req)
+  result.structuredOutputMode = generation.outputMode
+  result.executionReceipt = generation.receipt
   result.structured = true
   let secrets = if config.apiKey.len > 0: @[config.apiKey] else: @[]
   if not req.options.cancel.isNil and req.options.cancel.requested:
@@ -216,9 +211,8 @@ proc runStructuredWithProvider(
     return
   try:
     silenceAgentConsole()
-    applyGenerationBindingOptions(provider, req.binding)
     let msgs = brokerMessagesToSdk(req.messages)
-    let opts = requestGenerationOptions(provider, req)
+    let opts = snapshotGenerationOptions(generation.options)
     let reply = waitFor provider.generate(
       msgs, req.toolsSchema, result.structuredOutputMode == "native_json", opts)
     result.available = true
@@ -247,123 +241,44 @@ proc runStructuredWithProvider(
     result.costNote = "unknown (provider error)"
     result.message = redactSecrets(e.msg, secrets)
 
-proc runWithProviderUncaptured(
-    provider: LLMProvider;
-    config: ProviderConfig;
-    req: BrokerRequest
-): BrokerResponse =
-  if not req.directComposition.isNil or (req.options.forceJson and req.messages.len == 0):
-    # Single native provider.generate call, not the legacy agent/retry loop.
-    # Preserve legacy prompt fields for BrokerPort clients and offline captures.
-    var direct = req
-    if req.systemPrompt.len > 0:
-      direct.messages.add(BrokerMessage(role: "system", content: req.systemPrompt))
-    direct.messages.add(BrokerMessage(role: "user", content: req.userPrompt))
-    return runStructuredWithProvider(provider, config, direct)
-  if req.messages.len > 0:
-    return runStructuredWithProvider(provider, config, req)
-
-  result.route = config.route
-  result.model = config.model
-  result.providerKind = config.provider
-  result.providerProtocol = config.protocol
-  result.structuredOutputMode = outputMode(config, req)
-  let secrets = if config.apiKey.len > 0: @[config.apiKey] else: @[]
-  let max429 =
-    if req.options.maxRetries >= 0: req.options.maxRetries
-    else: 2
-  const BackoffMs = [150, 300, 600, 1200]
-  try:
-    silenceAgentConsole()
-    applyGenerationBindingOptions(provider, req.binding)
-    provider.options.maxRetries = 0
-    var cfg = defaultConfig()
-    cfg.enableTracing = false
-    var reply: nimagent.RunResult
-    var attempt = 0
-    while true:
-      if not req.options.cancel.isNil and req.options.cancel.requested:
-        result.ok = false
-        result.available = true
-        result.status = "cancelled"
-        result.code = "aborted"
-        result.message = "BrokerPort send cancelled before provider call"
-        result.costKnown = false
-        result.costMicroUsd = "unknown"
-        result.accountingKind = "unknown"
-        result.costNote = "unknown (cancelled before send)"
-        return
-      try:
-        var directCfg = cfg
-        if req.systemPrompt.len > 0:
-          directCfg.systemPrompt = req.systemPrompt
-        let agent = nimagent.buildAgent("nf-broker",
-          AgentOptions(provider: provider, config: directCfg,
-            security: true, executionMode: emDirect))
-        reply = agent.runSync(req.userPrompt)
-        let rateLimited =
-          (not (reply.status == rsCompleted and reply.text.len > 0)) and
-          isRateLimit429(reply.code, reply.message)
-        if rateLimited and attempt < max429:
-          let delay = BackoffMs[min(attempt, BackoffMs.high)]
-          sleep(delay)
-          inc attempt
-          continue
-        break
-      except CatchableError as e:
-        if isRateLimit429("", e.msg) and attempt < max429:
-          let delay = BackoffMs[min(attempt, BackoffMs.high)]
-          sleep(delay)
-          inc attempt
-          continue
-        raise
-    result.available = true
-    result.status = $reply.status
-    result.code = reply.code
-    result.message = redactSecrets(reply.message, secrets)
-    result.rawText = redactSecrets(reply.text, secrets)
-    if reply.status == rsCompleted:
-      fillUsageAndCost(result, config, reply.usage)
-    else:
-      result.usageReported = reply.usage.isReported
-      result.promptTokens = reply.usage.promptTokens
-      result.completionTokens = reply.usage.completionTokens
-      result.costKnown = false
-      result.costMicroUsd = "unknown"
-      result.accountingKind = "unknown"
-      result.costNote = "unknown (provider execution did not complete)"
-
-    result.ok = reply.status == rsCompleted and reply.text.len > 0
-    if not result.ok and result.message.len == 0:
-      result.message =
-        if config.route == "local": "local model call did not complete with usable text"
-        else: "API call did not complete with usable text"
-  except CatchableError as e:
-    result.ok = false
-    result.available = false
-    result.status = "failed"
-    result.code = "provider_error"
-    result.costKnown = false
-    result.costMicroUsd = "unknown"
-    result.accountingKind = "unknown"
-    result.costNote = "unknown (provider error)"
-    result.message = redactSecrets(e.msg, secrets)
-
 proc runWithProvider(provider: LLMProvider; config: ProviderConfig;
                      req: BrokerRequest): BrokerResponse =
+  var generation: ResolvedGeneration
+  try:
+    generation = resolveGeneration(provider, config, req)
+  except CatchableError:
+    return BrokerResponse(ok: false, available: true, route: config.route,
+      providerKind: config.provider, providerProtocol: config.protocol, model: config.model,
+      status: "refused", code: "generation_options_invalid",
+      message: "generation configuration could not be resolved before send",
+      costKnown: true, costMicroUsd: "0", accountingKind: "reported")
+  if not generation.ok:
+    return BrokerResponse(ok: false, available: true, route: config.route,
+      providerKind: config.provider, providerProtocol: config.protocol, model: config.model,
+      status: "refused", code: generation.code, message: generation.message,
+      executionReceipt: generation.receipt, costKnown: true, costMicroUsd: "0",
+      accountingKind: "reported", costNote: "no provider send occurred")
   var capture: PrivateBrokerCapture
   try:
     capture = startPrivateBrokerCapture(req, config.provider, config.model, config.apiKey,
-      config.protocol, outputMode(config, req))
+      config.protocol, generation.outputMode, generation.receipt)
   except CatchableError:
     return BrokerResponse(ok: false, available: true, route: config.route,
       providerKind: config.provider, providerProtocol: config.protocol,
-      structuredOutputMode: outputMode(config, req), model: config.model, status: "refused",
+      structuredOutputMode: generation.outputMode, model: config.model, status: "refused",
+      executionReceipt: generation.receipt,
       code: "trace_unavailable", message: "private trace destination unavailable before send",
       costKnown: true, costMicroUsd: "0", accountingKind: "reported")
   defer: finishPrivateBrokerCapture(capture, result)
-  result = runWithProviderUncaptured(provider, config, req)
-  validateConsumerJson(result)
+  # Every route now uses exactly one request-scoped SDK generate call. Legacy
+  # prompt fields are translated to messages without an additional agent/retry loop.
+  var request = req
+  if request.messages.len == 0:
+    if req.systemPrompt.len > 0:
+      request.messages.add(BrokerMessage(role: "system", content: req.systemPrompt))
+    request.messages.add(BrokerMessage(role: "user", content: req.userPrompt))
+  result = runStructuredWithProvider(provider, config, request, generation)
+  normalizeProviderText(result, req, generation)
 
 proc unavailable(config: ProviderConfig; code, message: string): BrokerResponse =
   BrokerResponse(ok: false, available: false, route: config.route,
@@ -391,15 +306,8 @@ method invoke*(b: NimAgentBrokerAdapter; req: BrokerRequest): BrokerResponse =
       " unset (env or .keys); " & config.provider & " API cannot be called")
   if config.model.len == 0:
     return unavailable(config, "provider_configuration", "explicit model required for " & config.provider)
-  if req.options.forceJson and config.jsonMode == "unsupported" and req.directComposition.isNil:
-    return unavailable(config, "structured_output_unsupported",
-      "provider has no native JSON mode; an admitted direct profile with consumer validation is required")
-  # Normalize only after direct-profile admission. That admission still requires
-  # forceJson for planner/reviser; transport fallback is explicit in the receipt.
-  var request = req
-  request.binding.provider = config.provider
-  request.binding.model = config.model
-  request.binding.baseUrl = config.baseUrl
+  # Preserve the caller's selection for the requested/effective receipt. The
+  # provider constructor and transport always use the validated effective config.
   try:
     var provider: LLMProvider
     case config.protocol
@@ -428,7 +336,7 @@ method invoke*(b: NimAgentBrokerAdapter; req: BrokerRequest): BrokerResponse =
       OllamaProvider(provider).maxRetries = 1 # SDK legacy sync interprets this as total attempts.
     # Unknown transport outcomes are not replayed by a default SDK retry policy.
     provider.options.maxRetries = 0
-    return runWithProvider(provider, config, request)
+    return runWithProvider(provider, config, req)
   except CatchableError as e:
     result = unavailable(config, "provider_error", redactSecrets(e.msg, @[config.apiKey]))
     result.status = "failed"

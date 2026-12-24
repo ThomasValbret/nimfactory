@@ -4,6 +4,8 @@ Sources officielles consultées le **23 décembre 2026**. Cette documentation d�
 
 NimFactory sépare l'identité du fournisseur qui facture, le protocole de transport, les modèles observés et les tarifs utilisables. Un modèle présent dans un catalogue n'est pas nécessairement accessible à une clé donnée, compatible avec tous les paramètres ou qualifié pour un rôle du builder. Un transport compatible OpenAI ne rend pas les tarifs, les limites ou les capacités identiques à ceux d'OpenAI.
 
+Le [contrat d'exécution des fournisseurs](PROVIDER_EXECUTION.md) décrit les options de génération par rôle, les reçus demandés/effectifs, les adaptations, la normalisation explicite et leurs limites dans le lot 1a.
+
 ## Consulter les métadonnées avant toute exécution
 
 Les commandes suivantes ne construisent pas d'agent et n'appellent aucune génération de modèle. `models`, `prices` et `refresh` effectuent des lectures HTTP de métadonnées ; certains fournisseurs exigent une clé pour ces lectures. `refresh` et `import` écrivent le catalogue local.

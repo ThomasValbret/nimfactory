@@ -41,6 +41,10 @@ jobs:
           nim c --hints:off --warnings:off --path:src -o:build/contracts_check src/nimfactory/contracts.nim
           nim c -r --hints:off --warnings:off --path:src tests/f0/test_contracts_purity.nim
           nim c -r --hints:off --warnings:off --path:src tests/f0/test_contracts_v02.nim
+          nim c -r --noNimblePath --hints:off --warnings:off --path:src \
+            -d:nimagentSrc=/nonexistent -d:nimgraphSrc=/nonexistent \
+            -o:build/test_provider_execution_pure tests/f0/test_provider_execution.nim
+          python3 tests/f0/test_provider_execution_wire.py
 
   offline-shards:
     name: offline-${{ matrix.suite }}
