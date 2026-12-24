@@ -1,0 +1,3 @@
+PROFILE_LOCK_NEGATIVE_OK cases=9
+PROFILE_LOCK_OK profiles=8 scope=exact_offline_witness_shape_only
+PROFILE_LOCK_STRICT_OK profiles=8
