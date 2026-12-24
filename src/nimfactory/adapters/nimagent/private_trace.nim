@@ -20,7 +20,7 @@ proc scrubActiveKey(body, key: string): string =
     if escaped.len > 2:
       result = result.replace(escaped[1 ..< escaped.high], "[REDACTED]")
 
-proc brokerIntent(req: BrokerRequest; provider, model: string): JsonNode =
+proc brokerIntent(req: BrokerRequest; provider, model, protocol, outputMode: string): JsonNode =
   var messages = newJArray()
   for m in req.messages:
     var calls = newJArray()
@@ -33,6 +33,7 @@ proc brokerIntent(req: BrokerRequest; provider, model: string): JsonNode =
     "kind": "broker_intent_not_transport_receipt",
     "factory_attempt_id": req.attemptId, "budget_scope": req.budgetScope,
     "trace_agent_id": req.traceAgentId, "provider": provider, "model": model,
+    "provider_protocol": protocol, "structured_output_mode": outputMode,
     "correlation": currentTraceCorrelation(),
     "system_prompt": req.systemPrompt, "user_prompt": req.userPrompt,
     "messages": messages,
@@ -49,7 +50,8 @@ type
     store: sdkJournal.ExchangeCaptureStore
     captured, failed, redacted: int
 
-proc startPrivateBrokerCapture*(req: BrokerRequest; provider, model, apiKey: string): PrivateBrokerCapture =
+proc startPrivateBrokerCapture*(req: BrokerRequest; provider, model, apiKey: string;
+                                protocol = ""; outputMode = ""): PrivateBrokerCapture =
   if getEnv(PrivateTraceEnv).strip().len == 0: return nil
   # The pinned SDK hook is thread-local, not request-local. Never silently
   # replace the hook during a reentrant synchronous broker invocation.
@@ -57,7 +59,7 @@ proc startPrivateBrokerCapture*(req: BrokerRequest; provider, model, apiKey: str
     raise newException(IOError, "nested private broker capture is unsupported")
   let folder = privateTraceDir("broker-")
   let cap = PrivateBrokerCapture(folder: folder)
-  writePrivate(folder / "intent.json", scrubActiveKey($brokerIntent(req, provider, model), apiKey) & "\n")
+  writePrivate(folder / "intent.json", scrubActiveKey($brokerIntent(req, provider, model, protocol, outputMode), apiKey) & "\n")
   writePrivate(folder / "exchanges.jsonl", "")
   cap.store = sdkJournal.newExchangeCaptureStore(folder / "exchanges.jsonl")
   sdkHttp.setProviderExchangeCapture(proc(attemptId, requestBody, responseBody: string,
@@ -96,6 +98,8 @@ proc finishPrivateBrokerCapture*(cap: PrivateBrokerCapture; response: BrokerResp
       "capture_errors": cap.failed, "redacted_exchanges": cap.redacted,
       "broker_ok": response.ok, "broker_status": response.status,
       "broker_code": response.code, "provider": response.providerKind,
+      "provider_protocol": response.providerProtocol,
+      "structured_output_mode": response.structuredOutputMode,
       "model": response.model, "cost_known": response.costKnown,
       "cost_microusd": response.costMicroUsd, "accounting_kind": response.accountingKind,
       "prompt_tokens": response.promptTokens, "completion_tokens": response.completionTokens,

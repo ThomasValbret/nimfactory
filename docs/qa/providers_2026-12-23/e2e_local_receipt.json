@@ -1,0 +1,16 @@
+{
+  "schema": "nimfactory.provider-local-e2e-fix/0.1",
+  "case": "E2E-T1-FA5-001",
+  "status": "PASS",
+  "process_exit_code": 0,
+  "assertions_passed": 11,
+  "assertions_failed": 0,
+  "base_factory_sha": "df8c4c7efd85152fb0e5aedf385133ebc1933f49",
+  "case_source_sha256": "31663e3bbc5c7ab9b4f09608ce891f9b27ca6efd78b9c1b9b4cb838d5a26508f",
+  "cli_sha256": "0311afc3c2c7463e05a64431243d34f5f38e334c5151caa3b41ef8aa7125a1d6",
+  "case_binary_sha256": "d77ec1257f23b81fcb3b7a60b7e7529a8d77f075d32e8368fa3fd4e1c816fd37",
+  "broker_adapter_sha256": "712468aa8c45de1addcfa3a83a87019d219bfa8dc4926a9cfbaa6bef842b4e8c",
+  "outcome_sha256": "1a265f45259f0d2e057bba2bfd1a0d44d8f06c3dc611693dbdc67917c64cab0b",
+  "paid_provider_calls": 0,
+  "scope": "one local loopback E2E case; explicit host attestation; full E2E suite not rerun"
+}

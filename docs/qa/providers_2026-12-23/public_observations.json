@@ -1,0 +1,32 @@
+[
+  {
+    "file": "ollama-models.json",
+    "url": "https://ollama.com/api/tags",
+    "http_status": 200,
+    "bytes": 8631,
+    "sha256": "e4711244048289ef7b3bea2cd53772f3f33e5f11bd3e84309fa39140626c631e",
+    "observed_at": "2026-12-23T02:53:00.104978+00:00",
+    "method": "anonymous_GET_via_environment_proxy",
+    "inference_calls": 0
+  },
+  {
+    "file": "ollama-pricing.html",
+    "url": "https://ollama.com/pricing",
+    "http_status": 200,
+    "bytes": 51109,
+    "sha256": "bcfe6e8979cd6044d8d8b025a5c8d1ce7d79b6df81bea6d652837940e58cba7d",
+    "observed_at": "2026-12-23T02:53:06.066666+00:00",
+    "method": "anonymous_GET_via_environment_proxy",
+    "inference_calls": 0
+  },
+  {
+    "file": "openrouter-models.json",
+    "url": "https://openrouter.ai/api/v1/models?limit=1000&offset=0",
+    "http_status": 200,
+    "bytes": 982998,
+    "sha256": "158b2184c421eec27d5ddb1caf8ae61ba1c202e765e7049e3b8ee3d72e2d7f06",
+    "observed_at": "2026-12-23T02:53:10.806235+00:00",
+    "method": "anonymous_GET_via_environment_proxy",
+    "inference_calls": 0
+  }
+]

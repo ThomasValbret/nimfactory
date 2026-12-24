@@ -2,6 +2,19 @@
 
 Version 0.2 — 28 novembre 2026. Destinataire : codeurs embauchés sans connaissance du dossier, disposant d'un accès Git et d'un serveur vierge. Ce document est la source de travail ; les documents antérieurs (contrats v0.1, carnets, PR) sont des ressources consultables, pas des plans à suivre.
 
+### Complément du 23 décembre 2026 — catalogue fournisseurs
+
+La configuration des fournisseurs distingue identité de facturation, endpoint
+et protocole. Le contrat pur `nimfactory.provider-catalog/0.1` porte les modèles
+observés, les tarifs entiers en micro-USD par million de tokens, leurs sources et
+leur expiration. Les lectures HTTP restent dans un adaptateur, les inférences
+dans `BrokerPort`, et les réservations dans le `BudgetLedger` existant.
+La CLI et Studio partagent la projection de ce catalogue. Un prix absent,
+périmé ou appartenant à un autre endpoint n'est pas zéro ; une estimation n'est
+ni une facture ni la preuve d'un plafond dur. Le mécanisme et ses limites sont
+décrits dans [PROVIDERS.md](PROVIDERS.md). Ce complément n'ajoute aucune
+dépendance et ne modifie aucun pin amont.
+
 ## 1. Objet et destination
 
 NimFactory est un produit unique à deux surfaces, posé sur un même moteur :

@@ -898,7 +898,9 @@ OPENAI_API_KEY='sk-proj-FakeOpenAIKey987654'
   doAssert gFlash.known and gFlash.microUsd == 2_800_000'i64 and gFlash.accountingKind == "estimated"
   let gProHi = estimateCostMicroUsd("gemini", "gemini-2.5-pro", 300_000, 10_000)
   doAssert gProHi.known and gProHi.microUsd == 900_000'i64
-  let localZero = estimateCostMicroUsd("ollama", "llama3.2", 500, 200)
+  let localUnknown = estimateCostMicroUsd("ollama", "llama3.2", 500, 200)
+  doAssert not localUnknown.known and localUnknown.accountingKind == "unknown"
+  let localZero = estimateCostMicroUsd("ollama", "llama3.2", 500, 200, localOnly = true)
   doAssert localZero.known and localZero.microUsd == 0'i64 and localZero.accountingKind == "reported"
   let unknownM = estimateCostMicroUsd("gemini", "unknown-future-model", 100, 50)
   doAssert not unknownM.known and unknownM.accountingKind == "unknown"

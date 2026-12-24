@@ -6,6 +6,7 @@ import nimfactory/contracts/[ports, checks, ids, errors, events, planning, valid
 import nimfactory/contracts/canonical as planCanonical
 import nimfactory/budget/budget
 import nimfactory/diagnostics/private_scope
+import nimfactory/agents/[direct_profile, profile_catalog]
 import ./types
 import ./store
 import ./recipe
@@ -157,22 +158,12 @@ proc ensureTaskUsage(doc: var ProjectDoc; taskId, role: string) =
     doc.usageByTask[taskId][role] = emptyUsage()
 
 proc applyUsageToRollup(u: var UsageRollup; p: ProviderCallResult) =
-  let pCostKnown = p.costKnown and p.accountingKind != "unknown"
-  if p.usageReported:
-    addUsage(u, p.promptTokens, p.completionTokens, p.model,
-      provider = p.providerKind, cachedTokens = p.cachedTokens,
-      costKnown = pCostKnown, reasoningTokens = p.reasoningTokens)
-  else:
-    u.calls += 1
-    if p.model.len > 0: u.model = p.model
-    if p.providerKind.len > 0:
-      if u.provider.len == 0: u.provider = p.providerKind
-      elif u.provider != p.providerKind: u.provider = "mixed"
-    if not pCostKnown or not p.ok:
-      u.costKnown = false
-      u.accountingKind = "unknown"
-    elif u.calls == 1:
-      u.accountingKind = if p.accountingKind.len > 0: p.accountingKind else: "reported"
+  addUsageReceipt(u,
+    (if p.usageReported: p.promptTokens else: 0),
+    (if p.usageReported: p.completionTokens else: 0),
+    p.model, p.providerKind, p.costMicroUsd, p.costKnown, p.accountingKind,
+    cachedTokens = (if p.usageReported: p.cachedTokens else: 0),
+    reasoningTokens = (if p.usageReported: p.reasoningTokens else: 0))
 
 proc applyAgentUsage(u: var UsageRollup; agent: AgentResult; p: ProviderCallResult) =
   if agent.brokerSends <= 0: return
@@ -214,7 +205,7 @@ proc recordAgentUsage(doc: var ProjectDoc; role, taskId: string; agent: AgentRes
 proc recordUsage(doc: var ProjectDoc; role: string; p: ProviderCallResult;
                  taskId = "") =
   ## Accumulate usage by role and, when taskId is set, by task→role.
-  if p.code in ["provider_unavailable", "broker_not_configured"] or
+  if p.code in BrokerPreSendRejectionCodes or
       (p.code == "profile_admission_denied" and not p.directProfileReceipt{"broker_invoked"}.getBool):
     return
   ensureUsage(doc, role)
@@ -291,12 +282,29 @@ proc callPlannedWithLedger(req: ProjectRequest; roleHint, systemPrompt, userProm
   if req.budgetLedger of FileBudgetLedger:
     ensureBudgetLeaf(FileBudgetLedger(req.budgetLedger), scope)
   var attId = nextPlannedAttemptId(req.commandId, roleHint)
+  var reserveMicroUsd = "50000"
+  let bound = withEffectiveOutputBudget(resolveRoleBinding(callRole).binding, callRole)
+  let selectedProfile = if profileId.len > 0: profileId else: directProfileForRoleV1(callRole)
+  let profile = lookupBuiltinAgentProfileV1(selectedProfile, DirectProfileVersionV1)
+  let broker = getDefaultBroker()
+  if not broker.isNil and profile.found:
+    # Reserve against the admitted input envelope, not the previous fixed price
+    # for every provider. This quote is still an estimate, never an invoice.
+    let quote = broker.quoteCost(bound, profile.entry.profile.limits.maxInputTokens,
+                                 bound.maxTokens)
+    if quote.costKnown and quote.accountingKind in ["estimated", "reported"] and
+        quote.costMicroUsd.len > 0 and quote.costMicroUsd.allCharsInSet({'0'..'9'}):
+      try:
+        discard parseBiggestInt(quote.costMicroUsd)
+        reserveMicroUsd = quote.costMicroUsd
+      except ValueError:
+        discard
   var resNode: JsonNode = nil
   var reserveTries = 0
   while resNode.isNil and reserveTries < 8:
     inc reserveTries
     try:
-      resNode = req.budgetLedger.reserve(scope, attId, 1, "50000")
+      resNode = req.budgetLedger.reserve(scope, attId, 1, reserveMicroUsd)
     except FactoryError as fe:
       ## Settled attempt id collision (durable ledger + reused command id) → new id.
       if fe.code == fecValidationFailed and "already" in fe.msg.toLowerAscii:
@@ -316,7 +324,7 @@ proc callPlannedWithLedger(req: ProjectRequest; roleHint, systemPrompt, userProm
     raise
   if resId.len == 0:
     return
-  if not result.ok and (result.code in ["provider_unavailable", "broker_not_configured", "budget_exhausted"] or
+  if not result.ok and (result.code in BrokerPreSendRejectionCodes or
       (result.code == "profile_admission_denied" and
        not result.directProfileReceipt{"broker_invoked"}.getBool)):
     try: req.budgetLedger.releaseBeforeSend(resId)

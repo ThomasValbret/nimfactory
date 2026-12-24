@@ -1174,3 +1174,10 @@ h3 {
 .composer-error { color:var(--ink); border-left:3px solid #ec8274; padding-left:8px; overflow-wrap:anywhere; }
 @media(max-width:1150px) { .composer-body { grid-template-columns:136px minmax(0,1fr); } .composer-inspector { grid-column:1/-1; border-top:1px solid var(--line); border-left:0; } }
 @media(max-width:700px) { .composer-body { grid-template-columns:minmax(0,1fr); } .composer-palette { display:flex; flex-wrap:wrap; gap:5px; align-items:center; border-right:0; } .composer-palette button { width:auto; margin:0; } }
+.providers-panel { padding:24px; max-width:1400px; }
+.provider-filters { display:flex; flex-wrap:wrap; gap:6px; margin:18px 0; }
+.providers-panel table { width:100%; border-collapse:collapse; text-align:left; font-size:12px; }
+.providers-panel th,.providers-panel td { padding:10px; border-bottom:1px solid var(--line); vertical-align:top; overflow-wrap:anywhere; }
+.providers-panel th { font-weight:600; color:var(--muted); }
+.provider-models { overflow:auto; }
+.provider-models table { min-width:720px; }

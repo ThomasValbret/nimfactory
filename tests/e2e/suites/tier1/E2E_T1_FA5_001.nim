@@ -22,6 +22,14 @@ proc runCase(ctx: CaseContext): TestOutcome =
   if cliOpt.isNone:
     return skipBinaryMissing(ctx)
 
+  # This fixture is a local-only mock, not a localhost relay to a paid provider.
+  let hadLocalOnly = existsEnv("NIMFACTORY_LOCAL_ONLY")
+  let previousLocalOnly = getEnv("NIMFACTORY_LOCAL_ONLY")
+  putEnv("NIMFACTORY_LOCAL_ONLY", "1")
+  defer:
+    if hadLocalOnly: putEnv("NIMFACTORY_LOCAL_ONLY", previousLocalOnly)
+    else: delEnv("NIMFACTORY_LOCAL_ONLY")
+
   var t = initCheckTracker()
   let driver = initCliDriver(ctx.repoRoot, binary = cliOpt)
   let srv = newMockLlmServer().start()
@@ -53,7 +61,10 @@ proc runCase(ctx: CaseContext): TestOutcome =
       t.check(jsonBool(j.getOrDefault("verify"), "ok"), "verify.ok != true")
       let prov = j.getOrDefault("provider")
       t.check(jsonStr(prov, "provider_kind") == "ollama", "provider_kind != ollama")
+      t.check(jsonBool(prov, "cost_known"), "attested local provider cost must be known")
+      t.check(jsonStr(prov, "cost_microusd") == "0", "attested local provider cost must be zero")
       t.check("provider_cost_microusd = 0" in jsonStr(prov, "cost_note"), "cost_note missing zero microusd note: " & jsonStr(prov, "cost_note"))
+      t.check("host-attested local-only" in jsonStr(prov, "cost_note"), "cost_note must identify local-only host attestation")
     else:
       t.check(false, "mission-fix emitted no JSON")
   finally:

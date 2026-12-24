@@ -1,0 +1,36 @@
+Hint: used config file '/workspace/scratch/644f1441aaee/audit-toolchain/nim-src/config/nim.cfg' [Conf]
+Hint: used config file '/workspace/scratch/644f1441aaee/audit-toolchain/nim-src/config/config.nims' [Conf]
+Hint: used config file '/workspace/scratch/644f1441aaee/nimfactory-provider-catalog/config.nims' [Conf]
+.............................................................................................................................................................................
+/workspace/scratch/644f1441aaee/nimfactory-provider-catalog/src/nimfactory/adapters/providers/catalog.nim(5, 11) Warning: use `nimble install htmlparser` and import `pkg/htmlparser` instead; htmlparser is deprecated [Deprecated]
+..
+Hint: codegen mm: orc; threads: on; opt: none (DEBUG BUILD, `-d:release` generates faster code)
+102254 lines; 4.117s; 138.359MiB peakmem; proj: /workspace/scratch/644f1441aaee/nimfactory-provider-catalog/tests/service/test_provider_catalog.nim; out: /workspace/scratch/644f1441aaee/provider-catalog-evidence/cache-service [SuccessX]
+CC: json.nim
+CC: nimfactory/contracts/provider_catalog.nim
+CC: test_provider_catalog.nim
+Hint:  [Link]
+Hint: mm: orc; threads: on; opt: none (DEBUG BUILD, `-d:release` generates faster code)
+21733 lines; 6.607s; 24.844MiB peakmem; proj: /workspace/scratch/644f1441aaee/nimfactory-provider-catalog/tests/service/test_provider_catalog.nim; out: /workspace/scratch/644f1441aaee/provider-catalog-evidence/test_provider_discovery [SuccessX]
+Hint: /workspace/scratch/644f1441aaee/provider-catalog-evidence/test_provider_discovery [Exec]
+
+[Suite] Provider catalogue discovery without inference
+  [OK] OpenRouter exact decimal prices and unsupported charges
+  [OK] Ollama HTML uses exact labels, regular tariffs, explicit units and missing values
+  [OK] Ollama Cloud refresh consults official price page without forwarding authorization
+  [OK] Gemini pagination preserves key header and never puts credentials in URLs
+  [OK] OpenAI and Anthropic use documented cursor pagination
+  [OK] redirects, transport failures and absent credentials do not expose secrets
+  [OK] format drift preserves models but never keeps old Ollama tariffs
+    /workspace/scratch/644f1441aaee/nimfactory-provider-catalog/tests/service/test_provider_catalog.nim(134, 56): Check failed: rows[0]["pricing"]["max_input_tokens"].getInt == 127999
+    rows[0]["pricing"]["max_input_tokens"].getInt was 128000
+    /workspace/scratch/644f1441aaee/nimfactory-provider-catalog/tests/service/test_provider_catalog.nim(137, 10): Check failed: not quoteCatalogCost(catalogue, "xai", "grok-fixture", 128000, 1, Observed)[
+    "known"].getBool
+    quoteCatalogCost(catalogue, "xai", "grok-fixture", 128000, 1, Observed)["known"].getBool was true
+    /workspace/scratch/644f1441aaee/nimfactory-provider-catalog/tests/service/test_provider_catalog.nim(142, 55): Check failed: tinyThreshold[0]["pricing"]["status"].getStr == "unknown"
+    tinyThreshold[0]["pricing"]["status"].getStr was known
+  [FAILED] xAI documented cents per 100M convert exactly and long-context pricing is bounded
+  [OK] pagination limits and malformed cursors are not advertised complete
+  [OK] unconfigured compatible endpoint and plaintext external endpoint send nothing
+  [OK] a credential echoed with JSON escapes cannot enter the catalogue
+Error: execution of an external program failed: '/workspace/scratch/644f1441aaee/provider-catalog-evidence/test_provider_discovery'

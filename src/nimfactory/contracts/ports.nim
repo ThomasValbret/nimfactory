@@ -13,6 +13,9 @@ import ./agent_capabilities
 export context.ModelBinding
 
 const
+  BrokerPreSendRejectionCodes* = ["provider_unavailable", "broker_not_configured",
+    "budget_exhausted", "provider_configuration", "unsupported_provider",
+    "local_only_conflict", "structured_output_unsupported", "trace_unavailable"]
   CommandEnvelopeSchema* = "nimfactory.command-envelope/0.2"
   ValidCommandKinds* = [
     "create_project",
@@ -194,12 +197,22 @@ type
     directComposition*: JsonNode ## exact host-selected direct profile; nil for native ReAct transport or low-level custom callers
     traceAgentId*: string ## optional private host diagnostic correlation; never presented to model
 
+  BrokerCostQuote* = object
+    ## Pure, non-inferential price estimate supplied by the same broker that sends.
+    ## Unknown is explicit; a quote is not a reservation or a provider invoice.
+    costKnown*: bool
+    costMicroUsd*: string
+    accountingKind*: string
+    costNote*: string
+
   BrokerResponse* = object
     ok*: bool
     available*: bool
     route*: string
     model*: string
     providerKind*: string
+    providerProtocol*: string ## transport dialect; distinct from billing identity
+    structuredOutputMode*: string ## native_json | consumer_json | text
     rawText*: string
     status*: string
     code*: string
@@ -542,6 +555,12 @@ method validate*(v: GraphValidator; graph: JsonNode): CommonResult {.base, gcsaf
 
 method invoke*(b: BrokerPort; req: BrokerRequest): BrokerResponse {.base.} =
   raise newException(CatchableError, "BrokerPort.invoke not implemented")
+
+method quoteCost*(b: BrokerPort; binding: ModelBinding;
+                  promptTokens, completionTokens: int;
+                  cachedTokens = 0): BrokerCostQuote {.base.} =
+  BrokerCostQuote(costKnown: false, costMicroUsd: "unknown",
+    accountingKind: "unknown", costNote: "broker has no price catalogue")
 
 method buildAgent*(b: AgentBuilderPort; spec: AgentSpec; host: HostServices): AgentHandle {.base.} =
   raise newException(CatchableError, "AgentBuilderPort.buildAgent not implemented")

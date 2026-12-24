@@ -132,6 +132,10 @@ jobs:
             -o:build/test_role_routing \
             tests/mission/test_role_routing.nim
 
+      - name: Provider catalogues, Cloud transports and exact receipts
+        if: matrix.suite == 'recent'
+        run: bash scripts/test_providers.sh
+
       - name: M11 étape 2 delivery policy / preview / conflict
         if: matrix.suite == 'recent'
         env:

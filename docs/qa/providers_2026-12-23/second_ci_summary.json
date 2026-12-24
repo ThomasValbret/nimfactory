@@ -1,0 +1,164 @@
+{
+  "schema": "nimfactory.provider-ci-observation/0.1",
+  "observed_at": "2026-12-23T03:34:49.735Z",
+  "pull_request_url": "https://github.com/ThomasValbret/nimfactory/pull/89",
+  "head_sha": "7c843ec2ceb4c6aa33c8aa880d2c5ad82df34f0d",
+  "source_sha": "a2e73d6b1af7b99f91cf0da44b25dce9b07b8e8d",
+  "checkout_sha": "a80bd0b1962bc36ce7701a6e0af8ec5ae4e7dcd3",
+  "base_sha": "0bc23a064d48c7178d5375a94b826a47953ed503",
+  "run_url": "https://github.com/ThomasValbret/nimfactory/actions/runs/51237495821",
+  "run": {
+    "id": 51237495821,
+    "name": "CI Offline Qualification",
+    "status": "completed",
+    "conclusion": "failure",
+    "run_number": 226,
+    "jobs_url": "https://api.github.com/repos/ThomasValbret/nimfactory/actions/runs/51237495821/jobs",
+    "logs_url": "https://api.github.com/repos/ThomasValbret/nimfactory/actions/runs/51237495821/logs",
+    "workflow_id": 436583187
+  },
+  "job_counts": {
+    "total": 12,
+    "success": 10,
+    "failure": 2,
+    "control_success": 10,
+    "control_failure": 1,
+    "aggregate_failure": 1
+  },
+  "remaining_failure": {
+    "job": "offline-wave-b-engine",
+    "job_id": 158265607580,
+    "step": "Wave B M1 reception",
+    "file": "tests/project/test_objective_pipeline.nim",
+    "line": 943,
+    "assertion": "denied.recoveryAttempted and denied.providerCallsThisCommand == 2",
+    "observed": "AssertionDefect after passing NF_R0B_TRACE_RECONCILIATION_OK and NF_R2_PLAN_TO_DONE_OK",
+    "readable_cause": "formatRepairR6 uses withMockOpenAiEnv without an endpoint-bound price; formatRepairAllowed requires report.provider.costKnown (pipeline.nim:619-623).",
+    "log_file": "51237495821-offline-wave-b-engine.log"
+  },
+  "resolved_first_run_failures": {
+    "offline_profiles": "success; native_profile_qualification and independent compatibility-lock verification passed",
+    "offline_e2e_1": "39 PASS; E2E-T1-FA5-001 passed 11 assertions",
+    "first_financial_trace": "NF_R0B_TRACE_RECONCILIATION_OK and NF_R2_PLAN_TO_DONE_OK observed before later repair fixture failure"
+  },
+  "studio": {
+    "job": "offline-wave-b-studio",
+    "status": "success",
+    "chromium_version": "140.0.7339.16",
+    "chromium_exit": 0,
+    "witness": "NF_R6_STUDIO_CHROMIUM_RUN_OK"
+  },
+  "source_tree": "f744638250d75906b98d470334747360a27a0966",
+  "head_tree": "b422e78675a79ccc3404d78450ccbfafb973d3ad",
+  "checkout_tree": "b422e78675a79ccc3404d78450ccbfafb973d3ad",
+  "jobs": [
+    {
+      "id": 158265606950,
+      "name": "contracts-purity",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": null,
+      "started_at": null,
+      "completed_at": null
+    },
+    {
+      "id": 158265607397,
+      "name": "offline-e2e-4",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": null,
+      "started_at": null,
+      "completed_at": null
+    },
+    {
+      "id": 158265607408,
+      "name": "offline-foundation",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": null,
+      "started_at": null,
+      "completed_at": null
+    },
+    {
+      "id": 158265607428,
+      "name": "offline-e2e-1",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": null,
+      "started_at": null,
+      "completed_at": null
+    },
+    {
+      "id": 158265607559,
+      "name": "offline-profiles",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": null,
+      "started_at": null,
+      "completed_at": null
+    },
+    {
+      "id": 158265607571,
+      "name": "offline-e2e-2",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": null,
+      "started_at": null,
+      "completed_at": null
+    },
+    {
+      "id": 158265607580,
+      "name": "offline-wave-b-engine",
+      "status": "completed",
+      "conclusion": "failure",
+      "html_url": null,
+      "started_at": null,
+      "completed_at": null
+    },
+    {
+      "id": 158265607594,
+      "name": "offline-wave-b-core",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": null,
+      "started_at": null,
+      "completed_at": null
+    },
+    {
+      "id": 158265607599,
+      "name": "offline-e2e-3",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": null,
+      "started_at": null,
+      "completed_at": null
+    },
+    {
+      "id": 158265607606,
+      "name": "offline-recent",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": null,
+      "started_at": null,
+      "completed_at": null
+    },
+    {
+      "id": 158265607856,
+      "name": "offline-wave-b-studio",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": null,
+      "started_at": null,
+      "completed_at": null
+    },
+    {
+      "id": 158269842021,
+      "name": "offline-suites",
+      "status": "completed",
+      "conclusion": "failure",
+      "html_url": null,
+      "started_at": null,
+      "completed_at": null
+    }
+  ]
+}

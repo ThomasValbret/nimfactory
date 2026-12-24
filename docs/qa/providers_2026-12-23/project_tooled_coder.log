@@ -1,0 +1,24 @@
+b1_discover_edit_two_files: ok calls=6 verdict=pass
+b1_empty_folder_create: ok verdict=pass
+b1_refuse_out_of_mandate: ok
+b1_refuse_stale_revision: ok
+b1_refuse_symlink_escape: ok
+b1_network_closed: soft-skip (unshare unavailable)
+b1_check_runner_isolation: ok
+b2_grouped_edit_accounting: ok sends=6 tools=5
+b2_create_and_429: ok
+b2_unknown_and_cut: ok
+b2_two_tasks_distinct_reservations: ok
+b2_ceiling_blocks: ok calls=1
+b3_candidate_durable: ok effect=confirmed
+b3_lease_abort: ok
+b3_indeterminate_before_rewrite: ok
+b3_partial_effect_policy: ok
+M10_LOTB_TOOLED_CODER_OK
+suspended_candidate_requires_independent_checks: ok
+suspended_candidate_with_missing_obligation: ok
+create_scope_denied_before_native_effect: ok
+native_recovery_no_automatic_unknown_retry: ok
+native_late_response_fenced_by_epoch: ok
+native_profile_admission: ok
+NF_R4B_HOST_COMPOSITION_OK

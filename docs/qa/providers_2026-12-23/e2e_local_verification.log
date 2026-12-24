@@ -1,0 +1,23 @@
+{
+  "artifacts": [],
+  "assertions_failed": 0,
+  "assertions_passed": 11,
+  "case_id": "E2E-T1-FA5-001",
+  "details": {},
+  "exit_code": null,
+  "feature_area": "E2E-FA5",
+  "message": "OK (11 assertions passed)",
+  "status": "PASS",
+  "telemetry": {
+    "accounting_kind": "none",
+    "cached_tokens": 0,
+    "completion_tokens": 0,
+    "cost_micro_usd": "0",
+    "notes": "",
+    "prompt_tokens": 0,
+    "reasoning_tokens": 0,
+    "total_tokens": 0,
+    "wall_clock_ms": 3122
+  },
+  "tier": 1
+}

@@ -1,0 +1,9 @@
+static_zero_direct_callTool: ok
+confirm_nil_fail_closed: ok
+confirm_deny_allow_idempotent: ok
+/workspace/scratch/644f1441aaee/nimfactory-providers/tests/service/test_agent_builder_safety.nim(262) test_agent_builder_safety
+/workspace/scratch/644f1441aaee/audit-toolchain/nim-src/lib/std/assertions.nim(45) failedAssertImpl
+/workspace/scratch/644f1441aaee/audit-toolchain/nim-src/lib/std/assertions.nim(40) raiseAssert
+/workspace/scratch/644f1441aaee/audit-toolchain/nim-src/lib/system/fatal.nim(62) sysFatal
+Error: unhandled exception: /workspace/scratch/644f1441aaee/nimfactory-providers/tests/service/test_agent_builder_safety.nim(262, 3) `traceScope["reserved_microusd"].getStr == "0"` {"scope":"default","ceiling_microusd":"100000","max_sends":5,"reserved_microusd":"50000","sends_reserved":1,"spent_microusd":"0","sends_spent":0} [AssertionDefect]
+Error: execution of an external program failed: '/workspace/scratch/644f1441aaee/nimfactory-providers/build/provider-regressions/test_agent_builder_safety'

@@ -1,0 +1,92 @@
+{
+  "schema": "nimfactory.native-witness-subset-check/0.1",
+  "status": "passed",
+  "scope": "native_suite_only_no_full_campaign_or_lock_issued",
+  "homologated": false,
+  "profiles": [
+    {
+      "id": "coder.create",
+      "version": "1.1.0"
+    },
+    {
+      "id": "coder.edit",
+      "version": "1.1.0"
+    },
+    {
+      "id": "coder.verify",
+      "version": "1.1.0"
+    },
+    {
+      "id": "specialist.ro",
+      "version": "1.0.0"
+    },
+    {
+      "id": "specialist.ro",
+      "version": "1.1.0"
+    }
+  ],
+  "supplemental_witnesses": {
+    "NF_PROFILE_BUDGET_WITNESS": {
+      "actual_cost_microusd": "6000",
+      "ceiling_microusd": "5000",
+      "broker_invocations": 1,
+      "dispatches": 0
+    },
+    "NF_PROFILE_LIMIT_WITNESS": {
+      "profile_id": "coder.create",
+      "profile_version": "1.1.0",
+      "inference_ceiling": 1,
+      "inference_calls": 1,
+      "deadline_ms": 2000,
+      "observed_elapsed_ms": 2235,
+      "late_broker_invocations": 1,
+      "late_dispatches": 0,
+      "late_cost_microusd": "5",
+      "late_file_absent": true
+    },
+    "NF_PROFILE_CONTEXT_WITNESS": {
+      "profile_id": "coder.create",
+      "profile_version": "1.1.0",
+      "input_ceiling": 1,
+      "broker_invocations": 0,
+      "tool_arguments_counted": true,
+      "schema_counted": true,
+      "stop_reason": "profile_input_budget_exceeded",
+      "file_absent": true
+    },
+    "NF_PROFILE_INFLIGHT_WITNESS": {
+      "profile_id": "coder.verify",
+      "profile_version": "1.1.0",
+      "deadline_ms": 5000,
+      "observed_elapsed_ms": 6179,
+      "broker_invocations": 1,
+      "dispatch_attempts": 1,
+      "settled_cost_microusd": "5",
+      "stop_reason": "profile_timeout",
+      "guard_failure_phase": "after_run",
+      "command_observation": "startfinished",
+      "effect_status_with_delta": "indeterminate",
+      "source_unchanged": true,
+      "preemption_proven": false
+    },
+    "NF_PROFILE_OPTIONAL_WITNESS": {
+      "profile_id": "coder.edit",
+      "profile_version": "1.1.0",
+      "physical_broker_invocations": 2,
+      "optional_refusals": 3,
+      "skill_in_wire": true,
+      "memory_in_wire": true,
+      "invalid_fragment_not_declared": true,
+      "required_missing_zero_send": true,
+      "ungranted_tool_not_in_wire": true
+    }
+  },
+  "catalog_fingerprint": "49c7aadfe0f2ef649bf34ecd1d7cc754d066d8e30ca769e7142938f5abe29b57",
+  "test_source_sha256": "3c0ee21865497729c1ed5d1722dfe91180ffc0d2066b63c3dca7756d248259d3",
+  "binary_sha256": "2b3128c290a57069957fab4784fbf220bc28afb032071f04a5eed9c10ea51d8c",
+  "log_sha256": "879b71a5c664c62446b5e7be9d974f8f5795be4bf1a67df762c84b0771a102af",
+  "verifier_source_sha256": "46f69ee9a8eb57d13b25f1cc166ba4a2ab1cb482bd153a84fe1b025ac4b90373",
+  "runner_source_sha256": "8bdd1f6ca534a501a87ebc304b882da258c13c6e808b719bbb0245863bc5bde4",
+  "base_factory_sha": "df8c4c7efd85152fb0e5aedf385133ebc1933f49",
+  "uncommitted_source_delta": "tests/qualification/test_native_profiles_v1.nim: add fixed 5 micro-USD ProbeBroker.quoteCost only"
+}

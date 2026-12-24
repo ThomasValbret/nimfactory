@@ -1,0 +1,20 @@
+{
+  "source": "tests/project/test_objective_pipeline.nim",
+  "source_sha256": "d34fcddc11b80799bbcd7c20517f6402a703b212f0f67702e70e84772b845a20",
+  "selected_blocks": [
+    {
+      "name": "typedCaseThroughPlanPublication",
+      "sha256": "68485a0a17cadae6692fe44e64f8395dc6490f2740302182ae53c48af383f809",
+      "original_start_line": 501,
+      "original_end_line": 601
+    },
+    {
+      "name": "nativeTraceR0b",
+      "sha256": "bd1b49099778c729433fa120ed63e3544ca5ec3b328012b1fe6bef2c6606e191",
+      "original_start_line": 1221,
+      "original_end_line": 1301
+    }
+  ],
+  "scope": "Exact original blocks with all assertions retained. Other blocks are not executed by this focused probe.",
+  "probe_sha256": "397c0af8dea62416b0e7d61a48a11cbae8ef6696d962a7ef22bb50b8627fb7a8"
+}

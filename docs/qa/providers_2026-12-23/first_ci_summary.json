@@ -1,0 +1,69 @@
+{
+  "run_id": 51233987016,
+  "head_sha": "df8c4c7efd85152fb0e5aedf385133ebc1933f49",
+  "tested_merge_sha": "0f5178df664571925fe6d814f991e1648f071457",
+  "conclusion": "failure",
+  "observed_at": "2026-12-23T03:13:32.458Z",
+  "jobs": [
+    {
+      "id": 158253956287,
+      "name": "contracts-purity",
+      "conclusion": "success"
+    },
+    {
+      "id": 158253956496,
+      "name": "offline-e2e-1",
+      "conclusion": "failure"
+    },
+    {
+      "id": 158253956656,
+      "name": "offline-wave-b-core",
+      "conclusion": "success"
+    },
+    {
+      "id": 158253956690,
+      "name": "offline-foundation",
+      "conclusion": "success"
+    },
+    {
+      "id": 158253956695,
+      "name": "offline-wave-b-studio",
+      "conclusion": "success"
+    },
+    {
+      "id": 158253956733,
+      "name": "offline-e2e-3",
+      "conclusion": "success"
+    },
+    {
+      "id": 158253956764,
+      "name": "offline-profiles",
+      "conclusion": "failure"
+    },
+    {
+      "id": 158253956829,
+      "name": "offline-e2e-2",
+      "conclusion": "success"
+    },
+    {
+      "id": 158253956930,
+      "name": "offline-wave-b-engine",
+      "conclusion": "failure"
+    },
+    {
+      "id": 158253956954,
+      "name": "offline-recent",
+      "conclusion": "success"
+    },
+    {
+      "id": 158253957082,
+      "name": "offline-e2e-4",
+      "conclusion": "success"
+    },
+    {
+      "id": 158258659793,
+      "name": "offline-suites",
+      "conclusion": "failure"
+    }
+  ]
+}

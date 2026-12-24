@@ -160,7 +160,8 @@ proc noteCost(p: BrokerLlmProvider; resp: BrokerResponse) =
     p.lastCostMicroUsd = $p.costTotal
     p.lastAccountingKind = if p.costEstimated: "estimated" else: "reported"
 
-proc estimateSendReserveMicroUsd(spec: AgentSpec; fallbackMicroUsd: string): string =
+proc estimateSendReserveMicroUsd(broker: BrokerPort; spec: AgentSpec;
+                                 fallbackMicroUsd: string): string =
   let maxOut =
     if spec.limits.maxTokens > 0: spec.limits.maxTokens
     elif spec.binding.maxTokens > 0: spec.binding.maxTokens
@@ -169,9 +170,17 @@ proc estimateSendReserveMicroUsd(spec: AgentSpec; fallbackMicroUsd: string): str
   let maxIn =
     if spec.context.maxInputTokens > 0: spec.context.maxInputTokens
     else: 2048
-  let est = estimateCostMicroUsd(spec.binding.provider, spec.binding.model, maxIn, maxOut)
-  if est.known and est.microUsd > 0'i64:
-    return $est.microUsd
+  if not broker.isNil:
+    let quote = broker.quoteCost(spec.binding, maxIn, maxOut)
+    if quote.costKnown and quote.accountingKind in ["estimated", "reported"] and
+        quote.costMicroUsd.len > 0 and quote.costMicroUsd.allCharsInSet({'0'..'9'}):
+      try:
+        discard parseBiggestInt(quote.costMicroUsd)
+        return quote.costMicroUsd
+      except ValueError:
+        discard
+  # Historical admission reserve, not a quoted price or a global spending cap.
+  # An unknown response keeps the ledger reservation unresolved.
   fallbackMicroUsd
 
 proc sdkRoleToBroker(role: Role): string =
@@ -304,7 +313,7 @@ method generate*(
   let scope =
     if p.spec.budgetScope.strip().len > 0: p.spec.budgetScope.strip()
     else: "default"
-  let reserveStr = estimateSendReserveMicroUsd(p.spec, "50000")
+  let reserveStr = estimateSendReserveMicroUsd(p.broker, p.spec, "50000")
 
   var reservationId = ""
   if not p.ledger.isNil:
@@ -393,17 +402,22 @@ method generate*(
     p.lastErrorMsg = if resp.message.len > 0: resp.message else: resp.status
     if reservationId.len > 0 and not p.ledger.isNil:
       {.cast(gcsafe).}:
-        if resp.code in ["provider_unavailable", "broker_not_configured", "budget_exhausted", "aborted"]:
+        if resp.code in BrokerPreSendRejectionCodes or resp.code == "aborted":
           try: p.ledger.releaseBeforeSend(reservationId)
           except CatchableError: discard
         else:
           try: p.ledger.markUnknown(reservationId, p.lastErrorMsg)
           except CatchableError: discard
-    if resp.code notin ["provider_unavailable", "broker_not_configured", "budget_exhausted", "aborted"]:
+    if resp.code notin BrokerPreSendRejectionCodes and resp.code != "aborted":
       p.noteUnknownCost()
+    if resp.code in BrokerPreSendRejectionCodes:
+      raise newFactoryError(
+        (if resp.code == "budget_exhausted": fecBudgetExhausted else: fecMissingRequiredInput),
+        "BrokerPort refused before send (" & resp.code & "): " & p.lastErrorMsg,
+        phase = "agent", retryable = false)
     raise newFactoryError(fecEffectOutcomeUnknown,
       "BrokerPort invoke failed (" & resp.code & "): " & p.lastErrorMsg,
-      phase = "agent", retryable = true)
+      phase = "agent", retryable = false)
 
   p.lastPromptTokens += resp.promptTokens
   p.lastCompletionTokens += resp.completionTokens
