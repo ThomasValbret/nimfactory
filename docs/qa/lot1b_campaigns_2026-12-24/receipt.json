@@ -1,0 +1,97 @@
+{
+  "schema": "nimfactory.lot1b-offline-receipt/0.1",
+  "observed_at": "2026-12-24T13:55:14Z",
+  "status": "passed",
+  "command": "NF_TOOLCHAIN_ROOT=/workspace/scratch/644f1441aaee/tooling bash scripts/test_campaigns.sh",
+  "reproduction_command": "bash scripts/test_campaigns.sh",
+  "exit_code": 0,
+  "compiled_source_sha": "a056b97cb800074154aa1e6470b15e47e027cae3",
+  "published_source_sha": "7b5713d201fc9d68478736f9c2f4ace424f96666",
+  "source_tree": "3b9ee1bb42a1d0139f6edafcd2fddc199619df81",
+  "source_equivalence": {
+    "command": "git diff --exit-code a056b97cb800074154aa1e6470b15e47e027cae3 7b5713d201fc9d68478736f9c2f4ace424f96666",
+    "exit_code": 0,
+    "same_git_tree": true
+  },
+  "nim_version": "2.4.2",
+  "pins": {
+    "NimAgentLibrary": "7c8ce9233034fec7aa9743d30cd2a341a764c23a",
+    "nimgraph": "ea802b771f04369fd9227ddc15984e25f15f5a81"
+  },
+  "binary": {
+    "path": "build/campaign-tests/nimfactory",
+    "sha256": "c24b422b26c9e82ccd78b6d3a8b248152381ef70ae7431414671b89644ce426c",
+    "version": {
+      "schema": "nimfactory.campaign-binary/0.1",
+      "ok": true,
+      "candidate_sha": "a056b97cb800074154aa1e6470b15e47e027cae3",
+      "source_tree": "3b9ee1bb42a1d0139f6edafcd2fddc199619df81",
+      "build_clean": true,
+      "inference_calls": 0
+    }
+  },
+  "nim_suites": 7,
+  "nim_checks_passed": 68,
+  "cli_protocol_witnesses": 5,
+  "build_identity_witnesses": 7,
+  "remote_provider_calls": 0,
+  "paid_provider_calls": 0,
+  "spend_eur": "0",
+  "http_scope": "loopback synthetic providers only",
+  "logs": [
+    {
+      "file": "test_campaign.log",
+      "sha256": "b3d11bf29812a51779d44b8e4b773910ed8b2bc30b0f4b27f289f68c522fd8a7",
+      "checks_passed": 20
+    },
+    {
+      "file": "test_campaign_broker.log",
+      "sha256": "0f8422edad7e94cc124baa2104764f2fca0c33430ac8729bed5181f1a2588c6a",
+      "checks_passed": 19
+    },
+    {
+      "file": "test_campaign_budget.log",
+      "sha256": "7c0d99192e07a666037251ed3cb8b712d2d4c18adb5c8dbab283ca7786f070fa",
+      "checks_passed": 4
+    },
+    {
+      "file": "test_campaign_build_identity.log",
+      "sha256": "8114a5fc386590033772a136191ae8ca9e79b5750469e1502c6f85d056575c73",
+      "checks_passed": 7
+    },
+    {
+      "file": "test_campaign_cli.log",
+      "sha256": "9a8be6dc1082b11bd69b6f24c5cbf73594619b581b902a0124b0c65328d64e6b",
+      "checks_passed": 5
+    },
+    {
+      "file": "test_campaign_ledger_resume.log",
+      "sha256": "566f5bb35e7396ab09da94c6420f007271f3a8076267530d91b9a88e5b678fca",
+      "checks_passed": 2
+    },
+    {
+      "file": "test_campaign_paths.log",
+      "sha256": "b636317fb606e343ff7ae3adda631b40d571b4b86af571866ce7bf1833780727",
+      "checks_passed": 2
+    },
+    {
+      "file": "test_campaign_runner.log",
+      "sha256": "49d8e2fe3d2e5cf57394c93c77b389d37b464dae6ed7acd8ce015ab099d10f9f",
+      "checks_passed": 12
+    },
+    {
+      "file": "test_campaign_state.log",
+      "sha256": "ab76cad4f9a9f8183faa09621316237d88d2bbbdd6ec5eeb76329f12dc4533b2",
+      "checks_passed": 9
+    }
+  ],
+  "limits": [
+    "No live model qualification",
+    "The four protocol CLI witnesses exercise json_patch; tooled must be prequalified separately",
+    "Serial campaign controller using POSIX flock",
+    "Qualification is of the accepted candidate tree, not delivery to a destination",
+    "Budget estimates are not provider invoices or a guaranteed account-level cap",
+    "All protocol fixtures use the same minimal hello mission; this does not prove generalist autonomy"
+  ],
+  "fingerprint_sha256": "62fff0cd6b8b3fa036d1d99af232c8804cabe8cacbf709ce8f9b294e4715bb94"
+}

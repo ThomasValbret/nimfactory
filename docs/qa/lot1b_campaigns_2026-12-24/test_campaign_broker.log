@@ -1,0 +1,21 @@
+
+[Suite] campaign broker admission and invocation receipts
+  [OK] all registry suppliers are selectable without a second provider list
+  [OK] quote delegates unchanged and a current reservation is not an unknown
+  [OK] provider endpoint and model mismatches are refused without delegation
+  [OK] strict prices require a fresh exact endpoint observation
+  [OK] invalid presence-aware options are refused before delegation
+  [OK] explicit target options cannot be overridden by an invocation
+  [OK] invocations may specify options left unspecified by the target
+  [OK] freshness is checked again after the first observed invocation
+  [OK] local-only attestation admits zero price but never invents usage
+  [OK] explicit zero counters survive without positive aggregate inference
+  [OK] absent or partial counters halt even when cost is a known zero
+  [OK] an unknown reservation blocks a fresh wrapper on the shared ledger
+  [OK] unknown cost and delegate exceptions retain attempt identity and halt
+  [OK] a rejected structured result with complete usage keeps a known charge
+  [OK] unknown outcome remains unknown despite observed usage and charge
+  [OK] delegate pre-send refusal is not an unknown physical attempt
+  [OK] strict admission requires a new known quote for every invocation
+  [OK] fresh source does not admit an unknown envelope quote
+  [OK] invalid amount mismatched selection and insufficient output quote are refused
