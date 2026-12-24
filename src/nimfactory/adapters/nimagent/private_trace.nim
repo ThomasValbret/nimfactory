@@ -20,7 +20,8 @@ proc scrubActiveKey(body, key: string): string =
     if escaped.len > 2:
       result = result.replace(escaped[1 ..< escaped.high], "[REDACTED]")
 
-proc brokerIntent(req: BrokerRequest; provider, model, protocol, outputMode: string): JsonNode =
+proc brokerIntent(req: BrokerRequest; provider, model, protocol, outputMode: string;
+                  executionReceipt: JsonNode): JsonNode =
   var messages = newJArray()
   for m in req.messages:
     var calls = newJArray()
@@ -34,6 +35,7 @@ proc brokerIntent(req: BrokerRequest; provider, model, protocol, outputMode: str
     "factory_attempt_id": req.attemptId, "budget_scope": req.budgetScope,
     "trace_agent_id": req.traceAgentId, "provider": provider, "model": model,
     "provider_protocol": protocol, "structured_output_mode": outputMode,
+    "provider_execution": (if executionReceipt.isNil: newJNull() else: executionReceipt),
     "correlation": currentTraceCorrelation(),
     "system_prompt": req.systemPrompt, "user_prompt": req.userPrompt,
     "messages": messages,
@@ -51,7 +53,8 @@ type
     captured, failed, redacted: int
 
 proc startPrivateBrokerCapture*(req: BrokerRequest; provider, model, apiKey: string;
-                                protocol = ""; outputMode = ""): PrivateBrokerCapture =
+                                protocol = ""; outputMode = "";
+                                executionReceipt: JsonNode = nil): PrivateBrokerCapture =
   if getEnv(PrivateTraceEnv).strip().len == 0: return nil
   # The pinned SDK hook is thread-local, not request-local. Never silently
   # replace the hook during a reentrant synchronous broker invocation.
@@ -59,7 +62,7 @@ proc startPrivateBrokerCapture*(req: BrokerRequest; provider, model, apiKey: str
     raise newException(IOError, "nested private broker capture is unsupported")
   let folder = privateTraceDir("broker-")
   let cap = PrivateBrokerCapture(folder: folder)
-  writePrivate(folder / "intent.json", scrubActiveKey($brokerIntent(req, provider, model, protocol, outputMode), apiKey) & "\n")
+  writePrivate(folder / "intent.json", scrubActiveKey($brokerIntent(req, provider, model, protocol, outputMode, executionReceipt), apiKey) & "\n")
   writePrivate(folder / "exchanges.jsonl", "")
   cap.store = sdkJournal.newExchangeCaptureStore(folder / "exchanges.jsonl")
   sdkHttp.setProviderExchangeCapture(proc(attemptId, requestBody, responseBody: string,
@@ -100,6 +103,9 @@ proc finishPrivateBrokerCapture*(cap: PrivateBrokerCapture; response: BrokerResp
       "broker_code": response.code, "provider": response.providerKind,
       "provider_protocol": response.providerProtocol,
       "structured_output_mode": response.structuredOutputMode,
+      "provider_execution": (if response.executionReceipt.isNil: newJNull() else: response.executionReceipt),
+      "normalization": (if response.normalizationReceipt.isNil: newJNull() else: response.normalizationReceipt),
+      "provider_usage": (if response.usageReceipt.isNil: newJNull() else: response.usageReceipt),
       "model": response.model, "cost_known": response.costKnown,
       "cost_microusd": response.costMicroUsd, "accounting_kind": response.accountingKind,
       "prompt_tokens": response.promptTokens, "completion_tokens": response.completionTokens,
@@ -134,6 +140,10 @@ proc finishPrivateAgentJournal*(folder: string; res: AgentResult) =
       writePrivate(folder / "context.json", $res.contextReceipt & "\n")
     if not res.capabilityReceipt.isNil:
       writePrivate(folder / "capabilities.json", $res.capabilityReceipt & "\n")
+    if not res.normalizationReceipt.isNil:
+      writePrivate(folder / "normalization.json", $res.normalizationReceipt & "\n")
+    if not res.executionReceipts.isNil:
+      writePrivate(folder / "provider-executions.json", $res.executionReceipts & "\n")
     writePrivate(folder / "completion.json", $(%*{
       "schema": "nimfactory.private-agent-completion/1.0",
       "broker_invocations": res.brokerSends, "tool_invocations": res.toolInvocations,
@@ -141,6 +151,8 @@ proc finishPrivateAgentJournal*(folder: string; res: AgentResult) =
       "journal_sha256": traceFileHash(folder / "journal.jsonl"),
       "context_sha256": traceFileHash(folder / "context.json"),
       "capabilities_sha256": traceFileHash(folder / "capabilities.json"),
+      "normalization_sha256": traceFileHash(folder / "normalization.json"),
+      "provider_executions_sha256": traceFileHash(folder / "provider-executions.json"),
       "ok": res.ok, "status": res.status, "stop_reason": res.stopReason,
       "cost_known": res.costKnown, "cost_microusd": res.costMicroUsd,
       "journal_sink": "sdk_demFull_best_effort"}) & "\n")

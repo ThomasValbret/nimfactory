@@ -5,14 +5,18 @@
 
 import std/[json, sequtils, strutils, tables, times, monotimes, atomics, options, os]
 import nimagent
-import ../../contracts/[ids, errors, context, ports, pricing]
+import nimagent/normalization/normalizer as sdkNormalization
+import ../../contracts/[ids, errors, context, ports, pricing, provider_execution]
+import ../../contracts/canonical as canonical
 import ../../mission/provider
 import ./broker_adapter
 import ./private_trace
 import ./capability_binding
 import ./knowledge_binding
 import ./profile_bindings
+import ./structured_schema
 import ../../agents/profile_context
+import ../../agents/profile_lock
 import ../../contracts/agent_contract_v1
 import nimagent/context/builder as sdkContext
 import ../../contracts/agent_capabilities
@@ -50,6 +54,9 @@ type
     lastCostMicroUsd: string
     lastCostKnown: bool
     lastAccountingKind: string
+    executionReceipts: JsonNode
+    nativeRequestOptions: JsonNode
+    normalizedResponses: JsonNode
 
   NimagentAgentBuilder* = ref object of AgentBuilderPort
     broker*: BrokerPort
@@ -286,12 +293,126 @@ proc requireAgentEffect(p: BrokerLlmProvider; phase: string) =
   if p.guardAgentEffect(phase).len > 0:
     raise newFactoryError(fecSafetyGateDenied, p.lastErrorMsg, phase = "agent")
 
-method generate*(
+proc initialNativeOptions(spec: AgentSpec): GenerationOptions =
+  ## Seed the SDK's snapshots from the host request, without deciding whether a
+  ## real provider supports it. The single BrokerPort resolver makes that decision.
+  result = defaultGenerationOptions()
+  if spec.binding.temperature > 0: result.temperature = some(spec.binding.temperature)
+  if spec.binding.maxTokens > 0: result.maxTokens = some(spec.binding.maxTokens)
+  let declared = copyProviderExecutionOptions(spec.binding.generation)
+  if declared.temperature.isSome: result.temperature = declared.temperature
+  if declared.topP.isSome: result.topP = declared.topP
+  if declared.maxOutputTokens.isSome: result.maxTokens = declared.maxOutputTokens
+  if declared.timeoutMs.isSome: result.timeoutMs = declared.timeoutMs.get
+  if declared.maxRetries.isSome: result.maxRetries = declared.maxRetries.get
+  if declared.stop.isSome: result.stop = @(declared.stop.get)
+  if declared.reasoningEffort.isSome: result.reasoningEffort = declared.reasoningEffort.get
+  if declared.useMaxCompletionTokens.isSome:
+    result.useMaxCompletionTokens = declared.useMaxCompletionTokens.get
+  if declared.schemaName.isSome: result.schemaName = declared.schemaName.get
+  result.responseSchema = declared.responseSchema
+
+proc nativeRequestGeneration(p: BrokerLlmProvider; requested: GenerationOptions;
+                             forceJson: bool): ProviderExecutionOptions =
+  ## SDK options without presence bits must not manufacture false/empty host
+  ## overrides. A host-declared false or empty value remains explicit.
+  result = copyProviderExecutionOptions(p.spec.binding.generation)
+  result.temperature = requested.temperature
+  result.topP = requested.topP
+  result.maxOutputTokens = requested.maxTokens
+  result.timeoutMs = some(requested.timeoutMs)
+  result.maxRetries = some(requested.maxRetries)
+  if forceJson: result.forceJson = some(true)
+  if requested.stop.len > 0 or result.stop.isSome:
+    result.stop = some(@(requested.stop))
+  if requested.reasoningEffort.len > 0 or result.reasoningEffort.isSome:
+    result.reasoningEffort = some(requested.reasoningEffort)
+  if requested.useMaxCompletionTokens or result.useMaxCompletionTokens.isSome:
+    result.useMaxCompletionTokens = some(requested.useMaxCompletionTokens)
+  if requested.responseSchema != nil:
+    result.responseSchema = requested.responseSchema.copy()
+  else:
+    result.responseSchema = nil
+  if (requested.responseSchema != nil and requested.responseSchema.kind != JNull) or result.schemaName.isSome or
+      requested.schemaName notin ["", "structured_output"]:
+    result.schemaName = some(requested.schemaName)
+
+proc nativeUsage(resp: BrokerResponse): TokenUsage =
+  result = TokenUsage(promptTokens: resp.promptTokens,
+    completionTokens: resp.completionTokens,
+    totalTokens: resp.promptTokens + resp.completionTokens,
+    cacheTokens: resp.cachedTokens, reasoningTokens: resp.reasoningTokens,
+    isReported: resp.usageReported)
+  # Legacy/custom BrokerPort implementations retain the SDK's historical
+  # all-or-none contract. A new receipt supplies exact counter presence.
+  if resp.usageReceipt != nil:
+    var present: set[UsageCounter]
+    let receipt = resp.usageReceipt
+    result.isReported = receipt{"reported"}.getBool(false)
+    let presence = receipt{"counter_presence"}
+    if presence != nil and presence.kind == JArray:
+      for name in presence:
+        case name.getStr
+        of "input_tokens": present.incl(ucInput)
+        of "output_tokens": present.incl(ucOutput)
+        of "total_tokens": present.incl(ucTotal)
+        of "cached_tokens": present.incl(ucCache)
+        of "reasoning_tokens": present.incl(ucReasoning)
+        else: discard
+    result.counterPresence = some(present)
+    if ucTotal in present:
+      result.totalTokens = receipt{"counters", "total_tokens"}.getInt
+
+proc unsupportedSdkCeiling(registry: ProviderSendRegistry): bool =
+  ## SDK transport ceilings cannot be acknowledged by a BrokerPort adapter
+  ## which does not observe physical POSTs. Refuse them before reserving money.
+  var current = registry
+  var visited: seq[ProviderSendRegistry]
+  while current != nil:
+    if current.maxPosts > 0 or current in visited or visited.len >= 64: return true
+    visited.add(current)
+    current = current.parent
+
+proc normalizedBrokerContent(p: BrokerLlmProvider; resp: BrokerResponse;
+                             attemptId: string): string =
+  result = resp.rawText
+  let receipt = resp.normalizationReceipt
+  if receipt.isNil or receipt{"profile"}.getStr != "json.fence/1": return
+  let changed = resp.rawText != resp.normalizedText
+  if receipt{"schema"}.getStr != "nimfactory.provider-normalization/0.1" or
+      receipt{"changed"}.getBool != changed or
+      receipt{"raw_sha256"}.getStr != canonical.sha256Hex(resp.rawText) or
+      receipt{"normalized_sha256"}.getStr != canonical.sha256Hex(resp.normalizedText):
+    p.lastErrorCode = "normalization_receipt_invalid"
+    p.lastErrorMsg = "Broker normalization receipt does not match the two response representations"
+    raise newFactoryError(fecValidationFailed, p.lastErrorMsg, phase = "agent")
+  if receipt{"accepted"}.getBool and resp.ok:
+    result = resp.normalizedText
+  if changed or not receipt{"accepted"}.getBool:
+    if p.normalizedResponses.isNil: p.normalizedResponses = newJArray()
+    p.normalizedResponses.add(%*{"attempt_id": attemptId, "raw_text": resp.rawText,
+      "normalized_text": resp.normalizedText, "receipt": receipt.copy()})
+
+proc generateNative(
     p: BrokerLlmProvider;
     messages: seq[Message];
-    toolsSchema: JsonNode = nil;
-    forceJson: bool = false
+    toolsSchema: JsonNode;
+    forceJson: bool;
+    requestOptions: GenerationOptions
 ): Future[Message] {.async.} =
+  let requested = snapshotGenerationOptions(requestOptions)
+  if unsupportedSdkCeiling(requested.sendRegistry) or unsupportedSdkCeiling(p.sendRegistry):
+    p.lastErrorCode = "generation_option_unsupported"
+    p.lastErrorMsg = "SDK sendRegistry POST ceilings require a physical-transport binding; use the Factory host envelope"
+    raise newFactoryError(fecMissingRequiredInput, p.lastErrorMsg, phase = "agent", retryable = false)
+  if p.cancelToken.isNil:
+    p.cancelToken = BrokerCancelToken(requested: false)
+  if requested.cancellation != nil and requested.cancellation.cancellationRequested():
+    p.cancelToken.requested = true
+  if p.cancelToken.requested:
+    p.lastErrorCode = "aborted"
+    p.lastErrorMsg = "Agent request cancelled before send"
+    raise newFactoryError(fecSafetyGateDenied, p.lastErrorMsg, phase = "agent")
   if p.aborted != nil and p.aborted.flag:
     p.lastErrorCode = "aborted"
     p.lastErrorMsg = "Agent run aborted before send"
@@ -335,14 +456,16 @@ method generate*(
   ## each physical POST is reserved separately via a new generate()/attemptId.
   # The native loop owns attempts; never hide retries inside a broker call.
   let effectiveRetries = 0
+  let requestedGeneration = p.nativeRequestGeneration(requested, forceJson)
   var reqOpts = BrokerRequestOptions(
-    timeoutMs: (if p.options.timeoutMs > 0: p.options.timeoutMs
+    timeoutMs: (if requested.timeoutMs > 0: requested.timeoutMs
                 elif p.spec.limits.timeoutMs > 0: int(p.spec.limits.timeoutMs)
                 else: 0),
     maxRetries: effectiveRetries,
     temperature: -1.0,
     forceJson: forceJson,
-    cancel: p.cancelToken
+    cancel: p.cancelToken,
+    generation: copyProviderExecutionOptions(requestedGeneration)
   )
   var req = BrokerRequest(
     binding: p.spec.binding,
@@ -353,6 +476,8 @@ method generate*(
     attemptId: attemptId,
     traceAgentId: p.traceAgentId
   )
+  req.binding.generation = copyProviderExecutionOptions(p.spec.binding.generation)
+  req.options.generation.maxRetries = some(effectiveRetries)
   if p.spec.limits.maxTokens > 0 and
       (req.binding.maxTokens <= 0 or req.binding.maxTokens > p.spec.limits.maxTokens):
     req.binding.maxTokens = p.spec.limits.maxTokens
@@ -362,6 +487,32 @@ method generate*(
     let remaining = max(1'i64, p.profileLimits.timeoutMs - (getMonoTime() - p.profileStarted).inMilliseconds)
     if req.options.timeoutMs <= 0 or int64(req.options.timeoutMs) > remaining:
       req.options.timeoutMs = int(remaining)
+  elif p.spec.limits.timeoutMs > 0 and
+      (req.options.timeoutMs <= 0 or int64(req.options.timeoutMs) > p.spec.limits.timeoutMs):
+    req.options.timeoutMs = int(p.spec.limits.timeoutMs)
+  # The generation contract is what the broker applies. Legacy fields alone
+  # cannot enforce an envelope when an explicit per-request value is present.
+  if req.binding.maxTokens > 0:
+    let wanted = req.options.generation.maxOutputTokens.get(req.binding.maxTokens)
+    req.options.generation.maxOutputTokens = some(min(wanted, req.binding.maxTokens))
+  req.options.generation.timeoutMs = some(req.options.timeoutMs)
+  if p.nativeRequestOptions.isNil: p.nativeRequestOptions = newJArray()
+  var adaptations = newJArray()
+  adaptations.add(%*{"id": "native.no-hidden-retry", "version": "1",
+    "field": "max_retries", "requested": requested.maxRetries,
+    "effective": effectiveRetries, "reason": "one_reserved_attempt_per_broker_invocation"})
+  if req.options.generation.maxOutputTokens != requestedGeneration.maxOutputTokens:
+    adaptations.add(%*{"id": "native.output-envelope", "version": "1",
+      "field": "max_output_tokens", "reason": "host_or_profile_ceiling"})
+  if req.options.generation.timeoutMs != requestedGeneration.timeoutMs:
+    adaptations.add(%*{"id": "native.timeout-envelope", "version": "1",
+      "field": "timeout_ms", "reason": "host_or_profile_deadline"})
+  p.nativeRequestOptions.add(%*{"attempt_id": attemptId,
+    "requested": providerExecutionOptionsToJson(requestedGeneration),
+    "effective": providerExecutionOptionsToJson(req.options.generation),
+    "adaptations": adaptations,
+    "transport_observer": (if requested.attemptObserver == nil: "not_requested"
+      else: "not_forwarded_broker_does_not_expose_physical_attempts")})
   # The reservation is not a permission to send after authority is lost.
   if p.guardAgentEffect("before_send").len > 0:
     if reservationId.len > 0 and not p.ledger.isNil:
@@ -397,7 +548,10 @@ method generate*(
     p.lastErrorMsg = e.msg
     raise
 
-  if not resp.ok:
+  if p.executionReceipts.isNil: p.executionReceipts = newJArray()
+  p.executionReceipts.add(if resp.executionReceipt.isNil: newJNull() else: resp.executionReceipt.copy())
+  let responseValidationRejected = not resp.ok and resp.code == "structured_output_invalid"
+  if not resp.ok and not responseValidationRejected:
     p.lastErrorCode = resp.code
     p.lastErrorMsg = if resp.message.len > 0: resp.message else: resp.status
     if reservationId.len > 0 and not p.ledger.isNil:
@@ -461,27 +615,34 @@ method generate*(
   # Account for the response first; never erase a bill because of a late abort.
   # Do not expose a late tool-call payload to the SDK after fencing.
   p.requireAgentEffect("after_response")
-  let usageObj = TokenUsage(
-    promptTokens: resp.promptTokens,
-    completionTokens: resp.completionTokens,
-    totalTokens: resp.promptTokens + resp.completionTokens,
-    cacheTokens: resp.cachedTokens,
-    reasoningTokens: resp.reasoningTokens,
-    isReported: resp.usageReported
-  )
+  let usageObj = nativeUsage(resp)
+  let content = p.normalizedBrokerContent(resp, attemptId)
+  if responseValidationRejected:
+    # A rejected answer is still a received, potentially billable response.
+    # Preserve its usage/settlement without declaring success or retrying it.
+    p.lastErrorCode = resp.code
+    p.lastErrorMsg = if resp.message.len > 0: resp.message else: resp.status
+    raise newFactoryError(fecValidationFailed, p.lastErrorMsg, phase = "agent", retryable = false)
   if resp.toolCalls.len > 0:
     var calls: seq[ToolCall] = @[]
     for tc in resp.toolCalls:
       calls.add(ToolCall(id: tc.id, name: tc.name, arguments: tc.arguments))
-    return Message(role: Role.Assistant, content: resp.rawText, toolCalls: calls,
+    return Message(role: Role.Assistant, content: content, toolCalls: calls,
       usage: usageObj, finishReason: resp.finishReason)
-  let parsedTools = tryParseBrokerToolEnvelope(resp.rawText)
+  # The explicit normalization contract applies to decoded structured calls.
+  # Its activation must not promote a textual example into an executable tool.
+  let parsedTools = if p.spec.toolNormalizationProfile.len == 0:
+    tryParseBrokerToolEnvelope(resp.rawText) else: (false, "", newSeq[ToolCall]())
   if parsedTools.hasTools:
     inc p.toolRoundTrips
     return Message(role: Role.Assistant, content: parsedTools.content, toolCalls: parsedTools.toolCalls,
       usage: usageObj, finishReason: resp.finishReason)
-  return Message(role: Role.Assistant, content: resp.rawText, usage: usageObj,
+  return Message(role: Role.Assistant, content: content, usage: usageObj,
     finishReason: resp.finishReason)
+
+method generate*(p: BrokerLlmProvider; messages: seq[Message];
+    toolsSchema: JsonNode = nil; forceJson: bool = false): Future[Message] =
+  p.generateNative(messages, toolsSchema, forceJson, snapshotGenerationOptions(p.options))
 
 method generate*(
     p: BrokerLlmProvider;
@@ -489,28 +650,9 @@ method generate*(
     toolsSchema: JsonNode;
     forceJson: bool;
     requestOptions: GenerationOptions
-): Future[Message] {.async.} =
-  ## Forward per-request cancellation / timeout / retries into BrokerRequestOptions.
-  if p.cancelToken.isNil:
-    p.cancelToken = BrokerCancelToken(requested: false)
-  if p.aborted != nil and p.aborted.flag:
-    p.cancelToken.requested = true
-  elif requestOptions.cancellation != nil and
-       requestOptions.cancellation.cancellationRequested():
-    p.cancelToken.requested = true
-  let savedTimeout = p.options.timeoutMs
-  let savedRetries = p.options.maxRetries
-  if requestOptions.timeoutMs > 0:
-    p.options.timeoutMs = requestOptions.timeoutMs
-  if requestOptions.maxRetries >= 0:
-    p.options.maxRetries = requestOptions.maxRetries
-  try:
-    # Stash request-scoped timeout/retries onto cancel-aware options path via
-    # BrokerLlmProvider.generate → BrokerRequestOptions (read from p.options).
-    result = await p.generate(messages, toolsSchema, forceJson)
-  finally:
-    p.options.timeoutMs = savedTimeout
-    p.options.maxRetries = savedRetries
+): Future[Message] =
+  ## The snapshot is owned by this request; never stash fields on p.options.
+  p.generateNative(messages, toolsSchema, forceJson, requestOptions)
 
 proc countToolCompletions(agent: Agent): int =
   if agent.isNil or agent.journal.isNil:
@@ -518,6 +660,59 @@ proc countToolCompletions(agent: Agent): int =
   for ev in agent.journal.events:
     if ev.kind == jekToolCompleted:
       inc result
+
+proc nativeNormalizationAdmission(profile: string;
+    strictProfileLock = ProfileLockEnabledV1): tuple[ok: bool, reason: string, receipt: JsonNode] =
+  result.receipt = %*{"schema": "nimfactory.native-tool-normalization/0.1",
+    "profile": profile, "enabled": profile.len > 0, "homologated": false,
+    "max_bytes": 65536, "source": "sdk_session_and_journal_with_factory_validation",
+    "adapter": StructuredNormalizationVersion,
+    "rules": [], "calls": [], "events": []}
+  if profile.len == 0:
+    result.ok = true
+    result.reason = "disabled"
+  elif profile != "json.fence/1":
+    result.reason = "normalization_profile_unsupported"
+  else:
+    result.receipt["rules"].add(%*{"id": "json.fence", "version": "1",
+      "opening": "```json\n", "closing": "\n```",
+      "validation": "exact_capture+admitted_schema+value_safety+sdk_validation"})
+    let registry = %*{"schema": "nimfactory.normalization-registry/0.1",
+      "profile": profile, "adapter": StructuredNormalizationVersion,
+      "max_bytes": 65536, "rules": result.receipt["rules"]}
+    result.receipt["registry_fingerprint"] = %canonical.sha256Hex(canonical.canonicalJson(registry))
+    if strictProfileLock:
+      # Existing profile witnesses do not contain this option. Do not let their
+      # old fingerprint qualify an extra transformation by accident.
+      result.reason = "normalization_profile_unqualified"
+    else:
+      result.ok = true
+      result.reason = "candidate_unqualified"
+  result.receipt["admitted"] = %result.ok
+  result.receipt["reason"] = %result.reason
+
+proc nativeNormalizationReceipt(agent: Agent; admitted: JsonNode): JsonNode =
+  result = admitted.copy()
+  if not admitted{"enabled"}.getBool or agent.isNil: return
+  # The journal supplies the rule decisions; the session supplies both exact
+  # representations. Neither is reconstructed from a prompt or a parsed object.
+  if agent.journal != nil:
+    for event in agent.journal.events:
+      if event.kind == jekPolicyDecision and
+          event.attributes{"stage"}.getStr == "normalization":
+        result["events"].add(event.attributes.copy())
+  if agent.session != nil:
+    for entry in agent.session.entries:
+      for i, call in entry.message.toolCalls:
+        var raw = call.arguments
+        for original in entry.originalToolArguments:
+          if original.callIndex == i:
+            raw = original.arguments
+            break
+        result["calls"].add(%*{"session_message_id": entry.messageId,
+          "call_index": i, "call_id": call.id, "tool": call.name,
+          "raw_arguments": raw, "normalized_arguments": call.arguments,
+          "changed": raw != call.arguments})
 
 proc runWithSeedText(
     b: NimagentAgentBuilder;
@@ -533,6 +728,14 @@ proc runWithSeedText(
     return AgentResult(
       ok: false, status: "aborted", error: "Agent handle aborted",
       executionMode: "tooled", resumeKind: resumeKind, candidateTree: candidateTree)
+
+  let normalization = nativeNormalizationAdmission(spec.toolNormalizationProfile)
+  if not normalization.ok:
+    return AgentResult(ok: false, status: normalization.reason,
+      stopReason: normalization.reason, error: normalization.reason,
+      executionMode: "tooled", resumeKind: resumeKind, candidateTree: candidateTree,
+      costKnown: true, costMicroUsd: "0", accountingKind: "reported",
+      normalizationReceipt: normalization.receipt, executionReceipts: newJArray())
 
   var brokerToUse = b.broker
   if brokerToUse.isNil:
@@ -550,13 +753,14 @@ proc runWithSeedText(
     ledger: host.ledger,
     aborted: abortedFlag,
     cancelToken: cancelTok,
-    options: defaultGenerationOptions(),
+    options: initialNativeOptions(spec),
     lastCostKnown: true, lastCostMicroUsd: "0", lastAccountingKind: "reported"
   )
   let resolved = resolveAgentBinding(b.registeredTools, spec,
     (if candidateTree.len > 0: candidateTree else: b.workspaceRoot))
   let profile = admitNativeProfileV1(spec, resolved.resolution)
   resolved.receipt["profile_admission"] = profile.receipt
+  resolved.receipt["tool_normalization"] = normalization.receipt.copy()
   if not resolved.resolution.ok:
     var reason = "capability_denied"
     var failures: seq[string] = @[]
@@ -580,6 +784,21 @@ proc runWithSeedText(
   provider.profileTools = profile.toolNames
   provider.profileStarted = getMonoTime()
   let selectedTools = resolved.tools
+  if normalization.receipt["enabled"].getBool:
+    for selected in selectedTools:
+      let unsupported = schemaAdmissionError(selected.schema)
+      if unsupported.len > 0:
+        normalization.receipt["admitted"] = %false
+        normalization.receipt["reason"] = %"normalization_schema_unsupported"
+        normalization.receipt["tool"] = %selected.name
+        normalization.receipt["schema_error"] = %unsupported
+        resolved.receipt["tool_normalization"] = normalization.receipt.copy()
+        return AgentResult(ok: false, status: "normalization_schema_unsupported",
+          stopReason: "normalization_schema_unsupported", error: unsupported,
+          candidateTree: candidateTree, resumeKind: resumeKind, executionMode: "tooled",
+          costKnown: true, costMicroUsd: "0", accountingKind: "reported",
+          capabilityReceipt: sealCapabilityReceipt(resolved.receipt),
+          normalizationReceipt: normalization.receipt, executionReceipts: newJArray())
   var cfg = defaultConfig()
   cfg.maxSteps = if spec.limits.maxSteps > 0: spec.limits.maxSteps else: 8
   cfg.model = spec.binding.model
@@ -631,6 +850,21 @@ proc runWithSeedText(
       AgentOptions(provider: provider, tools: selectedTools, config: cfg,
         confirmationHandler: confirmCb, security: true, executionMode: mode,
         requireExplicitPermissions: true, contributors: contributors))
+    if normalization.receipt["enabled"].getBool:
+      var rules = sdkNormalization.defaultNormalization()
+      rules.removeRule("git.terminal-lf")
+      rules.maxBytes = 65536
+      let frozenRules = rules
+      let registryId = normalization.receipt["registry_fingerprint"].getStr
+      let previous = agent.session.getFact("_nimagent.normalization")
+      if agent.normalizeArguments == nil and previous notin ["", "off", registryId]:
+        raise newException(ValueError, "Restore the saved Factory normalization contract before resuming")
+      let normalizer: CallNormalizer = proc(call: ToolCall; schema: JsonNode;
+          guardedPatch: bool): CallAdjustment =
+        # This Factory profile never modifies patch bytes. The SDK still owns
+        # dispatch, schema validation and all effect/confirmation boundaries.
+        normalizeWithSchema(frozenRules, call, schema)
+      agent.attachNormalizer(normalizer, registryId)
   except CatchableError as e:
     return AgentResult(ok: false, status: "agent_assembly_failed",
       stopReason: "agent_assembly_failed", error: e.msg,
@@ -720,7 +954,14 @@ proc runWithSeedText(
     resolved.receipt["profile_admission"]["elapsed_ms"] = %((getMonoTime() - provider.profileStarted).inMilliseconds)
     resolved.receipt["profile_admission"]["effect_guard_failure_phase"] = %provider.guardFailurePhase
     resolved.receipt["profile_admission"]["effect_guard_failure_reason"] = %provider.guardFailure
+  resolved.receipt["native_request_options"] =
+    (if provider.nativeRequestOptions.isNil: newJArray() else: provider.nativeRequestOptions)
   result.capabilityReceipt = sealCapabilityReceipt(resolved.receipt)
+  result.executionReceipts =
+    (if provider.executionReceipts.isNil: newJArray() else: provider.executionReceipts)
+  result.normalizationReceipt = nativeNormalizationReceipt(agent, normalization.receipt)
+  result.normalizationReceipt["final_responses"] =
+    (if provider.normalizedResponses.isNil: newJArray() else: provider.normalizedResponses)
   if agent.lastContextManifest.isSome:
     result.contextReceipt = sdkContext.manifestToJson(agent.lastContextManifest.get)
   finishPrivateAgentJournal(privateFolder, result)

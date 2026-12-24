@@ -1,0 +1,25 @@
+
+[Suite] Native generation options, no hidden mutation
+  [OK] request overload forwards schema, zero, sampling, effort and token parameter
+  [OK] consecutive requests own their schema and stop lists
+  [OK] native SDK loop retains explicit binding options including false and empty stop
+  [OK] explicit schema removal never invents an SDK default schema name
+  [OK] output envelope is clamped in both binding and generation
+  [OK] exact usage counter presence survives the SDK bridge
+  [OK] pre-send refusal keeps its execution receipt and never becomes unknown cost
+  [OK] an unsupported SDK POST ceiling is refused without a broker send
+  [OK] accepted broker final normalization keeps its original and charge
+  [OK] normalized text without a matching accepted receipt is never substituted
+  [OK] a differently typed normalization receipt cannot authorize substitution
+  [OK] a post-response schema refusal settles its known bill and never retries
+
+[Suite] Explicit bounded native tool normalization
+  [OK] unsupported tool schema is refused before a broker invocation
+  [OK] unsafe floating integers never reach native tools, with or without a fence
+  [OK] exact JSON fence is normalized for both native and tooled entrypoints
+  [OK] normalization stays off by default
+  [OK] invalid, oversized or nonexact envelopes never dispatch a tool
+  [OK] plain valid JSON is unchanged and several calls retain order
+  [OK] text mentioning a tool is not converted into a structured call
+  [OK] unknown normalization profile is refused before a broker invocation
+  [OK] old qualification lock cannot authorize a new normalization profile

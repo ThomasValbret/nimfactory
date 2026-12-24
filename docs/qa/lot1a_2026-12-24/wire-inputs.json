@@ -1,0 +1,14 @@
+{
+  "SOURCE_REVISION": "b7c968a48a10cf1c92bb236509e82550c85e99e6d7b20b3baaae3ef5e8d1c033",
+  "src/nimfactory/adapters/nimagent/broker_adapter.nim": "38fbd9e769c681d8689113e9750b40d32cfe0462a45645a25509cc4fe76adce5",
+  "src/nimfactory/adapters/nimagent/generation_adapter.nim": "e6a3141b8c7e0f5398f952ba66f295766d67a57d47d16d5d652214fc57202f86",
+  "src/nimfactory/adapters/nimagent/private_trace.nim": "44a78838fa247d419c5b9ccbac80e47ea129b8f9ee03b89818ac28f615eff07f",
+  "src/nimfactory/adapters/nimagent/structured_schema.nim": "96ea312f5d80899ffe77ff246709f7d83e643d8d0c54e35b85d94591e84384f5",
+  "src/nimfactory/configuration/providers.nim": "bea9dc8d976734dcff67cd5cc2011dbb46154d4ca8b9b9bcf48f20182c374988",
+  "src/nimfactory/contracts/context.nim": "6bd1cb44c6d82c9eb95efbb57cfa76ac25928cebedc573513d344d5500d8578d",
+  "src/nimfactory/contracts/ports.nim": "6b3990e56b5e7a59bd25f33366f9217702882dcf08bb6d69f553e89f181bb597",
+  "src/nimfactory/contracts/provider_execution.nim": "9c8ed3ed2b265718ab7107e09ea40b04533c1485772411ac309038fbea3df3e9",
+  "src/nimfactory/mission/provider.nim": "0c3d168f0067225ea9b6947bd9ed83fd3827377d3a7843afb57609da05fd7885",
+  "src/nimfactory/project/coder_step.nim": "a45f9a37bf7d60aff759aaba0cebd4b27edf6ca24c86d0c46e103e6e2874f47d",
+  "tests/service/test_provider_execution.nim": "e4dfae2e903d8bed5d0c13222e80f363a339b53a2a0f237dcdc66696d8a26f44"
+}

@@ -1,0 +1,14 @@
+
+[Suite] provider execution admission, wire fidelity and accounting
+  [OK] explicit zero temperature reaches each protocol unchanged
+  [OK] missing required usage counters never become reported zero through pricing
+  [OK] an observed send followed by transport loss remains one unknown attempt
+  [OK] explicit generation options are both receipted and emitted on four protocols
+  [OK] non-applicable reasoning and oversized output fail before any POST
+  [OK] selection receipt retains the request before canonical resolution
+  [OK] schema output distinguishes native wire format from consumer JSON
+  [OK] empty, false and phase-specific options override inherited settings explicitly
+  [OK] named and local compatibility providers inherit the same generation contract
+  [OK] generation overrides cannot disable an admitted planner result contract
+  [OK] strict profile admission refuses an unqualified final transformation
+  [OK] explicit final normalization keeps raw text, usage and one physical send

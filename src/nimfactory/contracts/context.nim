@@ -6,6 +6,7 @@ import std/[json, strutils]
 import ./ids
 import ./errors
 import ./validate
+import ./provider_execution
 
 const
   RepoMapSchema* = "nimfactory.repo-map/0.2"
@@ -19,6 +20,7 @@ type
     baseUrl*: string
     temperature*: float
     maxTokens*: int
+    generation*: ProviderExecutionOptions ## optional, preserves explicit zero/false values
 
   RepoMapEntry* = object
     path*: string
@@ -90,7 +92,7 @@ type
 
 const
   ModelBindingAllowedFields = [
-    "provider", "model", "base_url", "temperature", "max_tokens"
+    "provider", "model", "base_url", "temperature", "max_tokens", "generation"
   ]
   RepoMapEntryRequiredFields = [
     "path", "language", "symbols", "byte_size", "est_tokens", "score"
@@ -172,13 +174,16 @@ proc isUnsafeRelativePath(path: string): bool =
 # --- ModelBinding ---
 
 proc modelBindingToJson*(b: ModelBinding): JsonNode =
-  %*{
+  result = %*{
     "provider": b.provider,
     "model": b.model,
     "base_url": b.baseUrl,
     "temperature": b.temperature,
     "max_tokens": b.maxTokens
   }
+  let generation = providerExecutionOptionsToJson(b.generation)
+  if generation.len > 0:
+    result["generation"] = generation
 
 proc modelBindingFromJson*(node: JsonNode; path = "binding"): ModelBinding =
   requireObject(node, path)
@@ -199,6 +204,8 @@ proc modelBindingFromJson*(node: JsonNode; path = "binding"): ModelBinding =
         path & ".temperature must be >= 0", phase = "context")
   if node.hasKey("max_tokens"):
     result.maxTokens = int(requireIntField(node, "max_tokens", path, minVal = 0))
+  if node.hasKey("generation"):
+    result.generation = providerExecutionOptionsFromJson(node["generation"], path & ".generation")
 
 # --- RepoMap ---
 

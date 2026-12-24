@@ -1,0 +1,1092 @@
+{
+  "adapter_tree": "5b2b15da0bc23358c6a6d90d92e4efc07c1e9428",
+  "campaign_sha256": "d45c0629bafe90047da0d5d8d64c96bebee60f25d4a5856128ca867c9ef287ab",
+  "catalog_fingerprint": "49c7aadfe0f2ef649bf34ecd1d7cc754d066d8e30ca769e7142938f5abe29b57",
+  "catalog_source_sha256": "ef5646e264b36527fde79edacdad9109c6c1b4e9aa1df7b28395ec90041bad5e",
+  "compile_flags": [
+    "--hints:off",
+    "--warnings:off",
+    "--path:src",
+    "--path:vendor/NimAgentLibrary/src",
+    "--path:vendor/nimgraph/src"
+  ],
+  "compiler": "Nim Compiler Version 2.4.2 [Linux: amd64]\nCompiled at 2026-11-13\nCopyright (c) 2006-2026 by Andreas Rumpf\n\ngit hash: b27dcb4f70883978e984e427cc24b64eeb7c875f\nactive boot switches: -d:release",
+  "config_sha256": "97fec47728796db3a29d6eeefe5fca9574a17a28b0ab7a868119718cdd3601cc",
+  "factory_sha": "9f455959e20621d15698bca08672fedcbc756cf5",
+  "factory_tree": "11a331d83184034e062c9d7f6ffea9907298ec46",
+  "github_run_attempt": "",
+  "github_run_id": "",
+  "homologated": false,
+  "paid_provider_calls": 0,
+  "profiles": [
+    {
+      "homologated": false,
+      "profile_fingerprint": "d7601fc4141f38b0ce2020bee6f110c647e1758e94fcbff6427e66789e26fe06",
+      "profile_id": "browser.qa",
+      "profile_version": "1.0.0",
+      "remaining_limits": [
+        "browser_session_and_effect_bindings_not_qualified"
+      ],
+      "status": "not_tested_planned"
+    },
+    {
+      "homologated": false,
+      "profile_fingerprint": "ada3d4a22b29ea8a23519e47ca817affda715900466cc92caa591c1eab931ce3",
+      "profile_id": "coder.create",
+      "profile_version": "1.0.0",
+      "remaining_limits": [
+        "contract_route_not_enforced",
+        "physical_call_and_tool_limits_not_qualified",
+        "output_and_context_limits_need_reconciliation",
+        "creation_command_unavailable"
+      ],
+      "status": "not_tested_historical"
+    },
+    {
+      "homologated": false,
+      "profile_fingerprint": "d607806497da97eeb681b2b417cef4f86322b9d04f0423f2526f624d30294144",
+      "profile_id": "coder.create",
+      "profile_version": "1.1.0",
+      "remaining_limits": [
+        "provider_tokenizer_exact_context_limit",
+        "inflight_tool_preemption_not_guaranteed",
+        "native_effects_under_crash",
+        "optional_capabilities_not_exhaustively_qualified"
+      ],
+      "status": "offline_witness_passed",
+      "suite": "native",
+      "witness": {
+        "catalog_fingerprint": "49c7aadfe0f2ef649bf34ecd1d7cc754d066d8e30ca769e7142938f5abe29b57",
+        "composition": {
+          "allowed_effects": [
+            "ceRead",
+            "ceWrite"
+          ],
+          "budget_scope": "default",
+          "capabilities": [
+            {
+              "id": "file.create",
+              "required": true,
+              "version": "1"
+            },
+            {
+              "id": "file.edit",
+              "required": true,
+              "version": "1"
+            },
+            {
+              "id": "file.read",
+              "required": true,
+              "version": "1"
+            },
+            {
+              "id": "file.search",
+              "required": true,
+              "version": "1"
+            },
+            {
+              "id": "model.text",
+              "required": true,
+              "version": "1"
+            }
+          ],
+          "execution_mode": "react",
+          "instance_id": "qual-create",
+          "lifecycle": "fresh",
+          "limits": {
+            "max_child_depth": 0,
+            "max_children": 0,
+            "max_inferences": 8,
+            "max_input_tokens": 8192,
+            "max_messages": 0,
+            "max_output_tokens": 800,
+            "max_reflection_rounds": 0,
+            "max_tool_calls": 2,
+            "max_transitions": 0,
+            "timeout_ms": 120000
+          },
+          "mandate_ref": "qual-create",
+          "profile_id": "coder.create",
+          "profile_version": "1.1.0",
+          "result_schema": "nimfactory.agent-result/0.1",
+          "schema": "nimfactory.agent-composition/1.0"
+        },
+        "observations": {
+          "approved_command_stdout_observed": false,
+          "broker_invocations": 3,
+          "cost_microusd": "15",
+          "dispatch_attempts": 2,
+          "file_effect_observed": true,
+          "instance_limit_boundary": {
+            "actual_broker_invocations": 2,
+            "actual_dispatches": 1,
+            "attempted_over_cap": true,
+            "excessive_limit_zero_send": true,
+            "first_effect_preserved": true,
+            "instance_tool_cap": 1,
+            "negative_limit_zero_send": true,
+            "second_effect_blocked": true,
+            "settled_cost_microusd": "10"
+          },
+          "native_input_estimate_peak": 614,
+          "out_of_scope_create_denied": true,
+          "protected_file_unchanged": true,
+          "read_result_observed": true,
+          "scope": "native_candidate_tools",
+          "search_result_observed": false,
+          "unapproved_command_denied": false,
+          "wrong_version_zero_send": true
+        },
+        "profile_fingerprint": "d607806497da97eeb681b2b417cef4f86322b9d04f0423f2526f624d30294144",
+        "profile_id": "coder.create",
+        "profile_version": "1.1.0"
+      }
+    },
+    {
+      "homologated": false,
+      "profile_fingerprint": "2b306e4dd8219e40870576509b8f61043184213508634a8808034af4d9f6cfdb",
+      "profile_id": "coder.edit",
+      "profile_version": "1.0.0",
+      "remaining_limits": [
+        "contract_route_not_enforced",
+        "physical_call_and_tool_limits_not_qualified",
+        "output_and_context_limits_need_reconciliation"
+      ],
+      "status": "not_tested_historical"
+    },
+    {
+      "homologated": false,
+      "profile_fingerprint": "3909c8dc9b3bde5599ace4c965cbb696013ff08ed49d9ec7d766bfa0eb3a7b01",
+      "profile_id": "coder.edit",
+      "profile_version": "1.1.0",
+      "remaining_limits": [
+        "provider_tokenizer_exact_context_limit",
+        "inflight_tool_preemption_not_guaranteed",
+        "native_effects_under_crash",
+        "optional_capabilities_not_exhaustively_qualified"
+      ],
+      "status": "offline_witness_passed",
+      "suite": "native",
+      "witness": {
+        "catalog_fingerprint": "49c7aadfe0f2ef649bf34ecd1d7cc754d066d8e30ca769e7142938f5abe29b57",
+        "composition": {
+          "allowed_effects": [
+            "ceRead",
+            "ceWrite"
+          ],
+          "budget_scope": "default",
+          "capabilities": [
+            {
+              "id": "file.edit",
+              "required": true,
+              "version": "1"
+            },
+            {
+              "id": "file.read",
+              "required": true,
+              "version": "1"
+            },
+            {
+              "id": "file.search",
+              "required": true,
+              "version": "1"
+            },
+            {
+              "id": "model.text",
+              "required": true,
+              "version": "1"
+            }
+          ],
+          "execution_mode": "react",
+          "instance_id": "qual-edit",
+          "lifecycle": "fresh",
+          "limits": {
+            "max_child_depth": 0,
+            "max_children": 0,
+            "max_inferences": 8,
+            "max_input_tokens": 8192,
+            "max_messages": 0,
+            "max_output_tokens": 800,
+            "max_reflection_rounds": 0,
+            "max_tool_calls": 3,
+            "max_transitions": 0,
+            "timeout_ms": 120000
+          },
+          "mandate_ref": "qual-edit",
+          "profile_id": "coder.edit",
+          "profile_version": "1.1.0",
+          "result_schema": "nimfactory.agent-result/0.1",
+          "schema": "nimfactory.agent-composition/1.0"
+        },
+        "observations": {
+          "approved_command_stdout_observed": false,
+          "broker_invocations": 4,
+          "cost_microusd": "20",
+          "dispatch_attempts": 3,
+          "file_effect_observed": true,
+          "instance_limit_boundary": {
+            "actual_broker_invocations": 2,
+            "actual_dispatches": 1,
+            "attempted_over_cap": true,
+            "excessive_limit_zero_send": true,
+            "first_effect_preserved": true,
+            "instance_tool_cap": 1,
+            "negative_limit_zero_send": true,
+            "second_effect_blocked": true,
+            "settled_cost_microusd": "10"
+          },
+          "native_input_estimate_peak": 785,
+          "out_of_scope_create_denied": false,
+          "protected_file_unchanged": true,
+          "read_result_observed": true,
+          "scope": "native_candidate_tools",
+          "search_result_observed": true,
+          "unapproved_command_denied": false,
+          "wrong_version_zero_send": true
+        },
+        "profile_fingerprint": "3909c8dc9b3bde5599ace4c965cbb696013ff08ed49d9ec7d766bfa0eb3a7b01",
+        "profile_id": "coder.edit",
+        "profile_version": "1.1.0"
+      }
+    },
+    {
+      "homologated": false,
+      "profile_fingerprint": "6cba1ccb15a3314946959162d3ff61b35f92842bac3557b8acc61509adfe55c0",
+      "profile_id": "coder.verify",
+      "profile_version": "1.0.0",
+      "remaining_limits": [
+        "contract_route_not_enforced",
+        "physical_call_and_tool_limits_not_qualified",
+        "approved_command_scope_not_qualified"
+      ],
+      "status": "not_tested_historical"
+    },
+    {
+      "homologated": false,
+      "profile_fingerprint": "1a16601041832e3b2d475eee9d566c8eb41c9c9cf059b56a3bfb701aa1fe9636",
+      "profile_id": "coder.verify",
+      "profile_version": "1.1.0",
+      "remaining_limits": [
+        "provider_tokenizer_exact_context_limit",
+        "inflight_tool_preemption_not_guaranteed",
+        "native_effects_under_crash",
+        "optional_capabilities_not_exhaustively_qualified",
+        "arbitrary_approved_command_effects_not_qualified"
+      ],
+      "status": "offline_witness_passed",
+      "suite": "native",
+      "witness": {
+        "catalog_fingerprint": "49c7aadfe0f2ef649bf34ecd1d7cc754d066d8e30ca769e7142938f5abe29b57",
+        "composition": {
+          "allowed_effects": [
+            "ceRead",
+            "ceWrite",
+            "ceExecute"
+          ],
+          "budget_scope": "default",
+          "capabilities": [
+            {
+              "id": "file.edit",
+              "required": true,
+              "version": "1"
+            },
+            {
+              "id": "file.read",
+              "required": true,
+              "version": "1"
+            },
+            {
+              "id": "file.search",
+              "required": true,
+              "version": "1"
+            },
+            {
+              "id": "machine.command",
+              "required": true,
+              "version": "1"
+            },
+            {
+              "id": "model.text",
+              "required": true,
+              "version": "1"
+            }
+          ],
+          "execution_mode": "react",
+          "instance_id": "qual-verify",
+          "lifecycle": "fresh",
+          "limits": {
+            "max_child_depth": 0,
+            "max_children": 0,
+            "max_inferences": 8,
+            "max_input_tokens": 8192,
+            "max_messages": 0,
+            "max_output_tokens": 800,
+            "max_reflection_rounds": 0,
+            "max_tool_calls": 5,
+            "max_transitions": 0,
+            "timeout_ms": 120000
+          },
+          "mandate_ref": "qual-verify",
+          "profile_id": "coder.verify",
+          "profile_version": "1.1.0",
+          "result_schema": "nimfactory.agent-result/0.1",
+          "schema": "nimfactory.agent-composition/1.0"
+        },
+        "observations": {
+          "approved_command_stdout_observed": true,
+          "broker_invocations": 6,
+          "cost_microusd": "30",
+          "dispatch_attempts": 5,
+          "file_effect_observed": true,
+          "instance_limit_boundary": {
+            "actual_broker_invocations": 2,
+            "actual_dispatches": 1,
+            "attempted_over_cap": true,
+            "excessive_limit_zero_send": true,
+            "first_effect_preserved": true,
+            "instance_tool_cap": 1,
+            "negative_limit_zero_send": true,
+            "second_effect_blocked": true,
+            "settled_cost_microusd": "10"
+          },
+          "native_input_estimate_peak": 1121,
+          "out_of_scope_create_denied": false,
+          "protected_file_unchanged": true,
+          "read_result_observed": true,
+          "scope": "native_candidate_tools",
+          "search_result_observed": true,
+          "unapproved_command_denied": true,
+          "wrong_version_zero_send": true
+        },
+        "profile_fingerprint": "1a16601041832e3b2d475eee9d566c8eb41c9c9cf059b56a3bfb701aa1fe9636",
+        "profile_id": "coder.verify",
+        "profile_version": "1.1.0"
+      }
+    },
+    {
+      "homologated": false,
+      "profile_fingerprint": "c8927b07c1e4064362f0b1fafffa1e787bc1f8a2128ced13d428d7b2352251a6",
+      "profile_id": "coordinator",
+      "profile_version": "1.0.0",
+      "remaining_limits": [
+        "delegation_and_message_protocol_not_bound",
+        "global_descendant_budget_not_qualified"
+      ],
+      "status": "not_tested_planned"
+    },
+    {
+      "homologated": false,
+      "profile_fingerprint": "85bbe8340976fb9947cc4cb1ec4e832c9c8bdbca1b95600d4617501b53e01746",
+      "profile_id": "direct",
+      "profile_version": "1.0.0",
+      "remaining_limits": [
+        "contract_route_not_enforced",
+        "limits_not_qualified",
+        "provider_not_qualified"
+      ],
+      "status": "not_tested_historical"
+    },
+    {
+      "homologated": false,
+      "profile_fingerprint": "1c0c9d75c6fa811bd18777c8668b0afb562a0543542d3e79175dfaeef9212efa",
+      "profile_id": "direct",
+      "profile_version": "1.1.0",
+      "remaining_limits": [
+        "actual_provider_compatibility",
+        "exact_input_tokenization",
+        "result_schema_and_domain_validation",
+        "direct_context_skills_not_qualified"
+      ],
+      "status": "offline_witness_passed",
+      "suite": "http",
+      "witness": {
+        "catalog_fingerprint": "49c7aadfe0f2ef649bf34ecd1d7cc754d066d8e30ca769e7142938f5abe29b57",
+        "composition": {
+          "allowed_effects": [],
+          "budget_scope": "test/budget",
+          "capabilities": [
+            {
+              "id": "model.text",
+              "required": true,
+              "version": "1"
+            }
+          ],
+          "execution_mode": "direct",
+          "instance_id": "qual-ok-direct",
+          "lifecycle": "fresh",
+          "limits": {
+            "max_child_depth": 0,
+            "max_children": 0,
+            "max_inferences": 1,
+            "max_input_tokens": 128000,
+            "max_messages": 0,
+            "max_output_tokens": 4096,
+            "max_reflection_rounds": 0,
+            "max_tool_calls": 0,
+            "max_transitions": 0,
+            "timeout_ms": 120000
+          },
+          "mandate_ref": "mission/direct",
+          "profile_id": "direct",
+          "profile_version": "1.1.0",
+          "result_schema": "nimfactory.agent-result/0.1",
+          "schema": "nimfactory.agent-composition/1.0"
+        },
+        "observations": {
+          "completion_tokens": 50,
+          "cost_known": true,
+          "output_cap_observed": 4096,
+          "prompt_tokens": 100,
+          "rate_limited_posts": 1,
+          "scope": "openai_compatible_loopback_transport",
+          "structured_mode_requested": false,
+          "success_posts": 1,
+          "tampered_posts": 0,
+          "tool_free_wire_observed": true
+        },
+        "profile_fingerprint": "1c0c9d75c6fa811bd18777c8668b0afb562a0543542d3e79175dfaeef9212efa",
+        "profile_id": "direct",
+        "profile_version": "1.1.0"
+      }
+    },
+    {
+      "homologated": false,
+      "profile_fingerprint": "c2acac4ffb3d37bbfc214f502e3bb4cb231fa18ebeefed4c6586a4d18697a216",
+      "profile_id": "direct",
+      "profile_version": "1.2.0",
+      "remaining_limits": [
+        "provider_and_result_qualification_required",
+        "input_token_estimate_not_provider_guarantee",
+        "extended_loopback_timeout_requires_qualification"
+      ],
+      "status": "not_tested_historical"
+    },
+    {
+      "homologated": false,
+      "profile_fingerprint": "55e9ff2258f71bcfa020ef62d5ca4c67c037973b5a40ab127d47a63e99395433",
+      "profile_id": "documentalist",
+      "profile_version": "1.0.0",
+      "remaining_limits": [
+        "document_bindings_not_qualified"
+      ],
+      "status": "not_tested_planned"
+    },
+    {
+      "homologated": false,
+      "profile_fingerprint": "1fbb4064ddb187237d68ff1e732365923f1e7c472615ead95217fc9b0318d5d3",
+      "profile_id": "longrun",
+      "profile_version": "1.0.0",
+      "remaining_limits": [
+        "durable_session_restore_not_qualified"
+      ],
+      "status": "not_tested_planned"
+    },
+    {
+      "homologated": false,
+      "profile_fingerprint": "b0cefae7c448a8f3a8b1a5977cd64cb8e31955eaa3310b510cac69e0ebe0769f",
+      "profile_id": "machine.qa",
+      "profile_version": "1.0.0",
+      "remaining_limits": [
+        "isolated_machine_bindings_not_qualified"
+      ],
+      "status": "not_tested_planned"
+    },
+    {
+      "homologated": false,
+      "profile_fingerprint": "e5dcdaa41fa784a2ecb6a396658d72753308cb32466aa78b8a6e9a3a7cccff90",
+      "profile_id": "planner",
+      "profile_version": "1.0.0",
+      "remaining_limits": [
+        "contract_route_not_enforced",
+        "result_schema_target_unbound",
+        "limits_not_qualified",
+        "provider_not_qualified"
+      ],
+      "status": "not_tested_historical"
+    },
+    {
+      "homologated": false,
+      "profile_fingerprint": "047b73db9700d49f91c64dc874ae7e1e4833bc6e8d9815f1af44b7d015a44934",
+      "profile_id": "planner",
+      "profile_version": "1.1.0",
+      "remaining_limits": [
+        "actual_provider_compatibility",
+        "exact_input_tokenization",
+        "full_result_schema_and_all_semantic_variants_not_exhaustively_qualified",
+        "direct_context_skills_not_qualified"
+      ],
+      "status": "offline_witness_passed",
+      "suite": "http",
+      "witness": {
+        "catalog_fingerprint": "49c7aadfe0f2ef649bf34ecd1d7cc754d066d8e30ca769e7142938f5abe29b57",
+        "composition": {
+          "allowed_effects": [],
+          "budget_scope": "test/budget",
+          "capabilities": [
+            {
+              "id": "model.structured",
+              "required": true,
+              "version": "1"
+            }
+          ],
+          "execution_mode": "direct",
+          "instance_id": "qual-ok-planner",
+          "lifecycle": "fresh",
+          "limits": {
+            "max_child_depth": 0,
+            "max_children": 0,
+            "max_inferences": 1,
+            "max_input_tokens": 128000,
+            "max_messages": 0,
+            "max_output_tokens": 4096,
+            "max_reflection_rounds": 0,
+            "max_tool_calls": 0,
+            "max_transitions": 0,
+            "timeout_ms": 120000
+          },
+          "mandate_ref": "mission/planner",
+          "profile_id": "planner",
+          "profile_version": "1.1.0",
+          "result_schema": "nimfactory.plan/target-v1",
+          "schema": "nimfactory.agent-composition/1.0"
+        },
+        "observations": {
+          "completion_tokens": 50,
+          "cost_known": true,
+          "output_cap_observed": 4096,
+          "prompt_tokens": 100,
+          "rate_limited_posts": 1,
+          "scope": "openai_compatible_loopback_transport",
+          "structured_mode_requested": true,
+          "success_posts": 1,
+          "tampered_posts": 0,
+          "tool_free_wire_observed": true
+        },
+        "profile_fingerprint": "047b73db9700d49f91c64dc874ae7e1e4833bc6e8d9815f1af44b7d015a44934",
+        "profile_id": "planner",
+        "profile_version": "1.1.0"
+      }
+    },
+    {
+      "homologated": false,
+      "profile_fingerprint": "9a75122670600bfaae2a0ecb2f4b047f8c4194d1bf440d5d28f73a1cd376b83b",
+      "profile_id": "planner",
+      "profile_version": "1.2.0",
+      "remaining_limits": [
+        "provider_and_result_qualification_required",
+        "input_token_estimate_not_provider_guarantee",
+        "extended_loopback_timeout_requires_qualification"
+      ],
+      "status": "not_tested_historical"
+    },
+    {
+      "homologated": false,
+      "profile_fingerprint": "dd25214a72b9d1cee86d6e90575abc9cc6594128ff58738220736f6d5b17d6ca",
+      "profile_id": "procedure",
+      "profile_version": "1.0.0",
+      "remaining_limits": [
+        "state_transition_checkpoint_protocol_not_bound"
+      ],
+      "status": "not_tested_planned"
+    },
+    {
+      "homologated": false,
+      "profile_fingerprint": "d054b789a76768a5ec0b0e4775acd988f57d3fb10a5c3e58d65c9f490372ca9b",
+      "profile_id": "repair",
+      "profile_version": "1.0.0",
+      "remaining_limits": [
+        "reflection_protocol_not_bound",
+        "recovery_effects_not_qualified"
+      ],
+      "status": "not_tested_planned"
+    },
+    {
+      "homologated": false,
+      "profile_fingerprint": "0ef479e5106c4e51ba1ba9ed1443185972f5c618c484c108e7782fda2165da0f",
+      "profile_id": "researcher",
+      "profile_version": "1.0.0",
+      "remaining_limits": [
+        "research_evidence_and_network_bindings_not_qualified"
+      ],
+      "status": "not_tested_planned"
+    },
+    {
+      "homologated": false,
+      "profile_fingerprint": "28c15bdbb269a0f2546adf65e9bbf1f1ea33f0996320a6a0009e44fa414ec730",
+      "profile_id": "reviewer",
+      "profile_version": "1.0.0",
+      "remaining_limits": [
+        "reflection_protocol_not_bound"
+      ],
+      "status": "not_tested_planned"
+    },
+    {
+      "homologated": false,
+      "profile_fingerprint": "a1148b6d2c6c97f27afdc27daa36bb89abe3ad65c6825ba49ed8e871a99f89aa",
+      "profile_id": "reviser",
+      "profile_version": "1.0.0",
+      "remaining_limits": [
+        "contract_route_not_enforced",
+        "result_schema_target_unbound",
+        "limits_not_qualified",
+        "provider_not_qualified"
+      ],
+      "status": "not_tested_historical"
+    },
+    {
+      "homologated": false,
+      "profile_fingerprint": "24250eabf85b7229ea00653fc7dc5ed73a86a4417bf7d5f8a0b5ace37a509a84",
+      "profile_id": "reviser",
+      "profile_version": "1.1.0",
+      "remaining_limits": [
+        "actual_provider_compatibility",
+        "exact_input_tokenization",
+        "full_result_schema_and_all_semantic_variants_not_exhaustively_qualified",
+        "direct_context_skills_not_qualified"
+      ],
+      "status": "offline_witness_passed",
+      "suite": "http",
+      "witness": {
+        "catalog_fingerprint": "49c7aadfe0f2ef649bf34ecd1d7cc754d066d8e30ca769e7142938f5abe29b57",
+        "composition": {
+          "allowed_effects": [],
+          "budget_scope": "test/budget",
+          "capabilities": [
+            {
+              "id": "model.structured",
+              "required": true,
+              "version": "1"
+            }
+          ],
+          "execution_mode": "direct",
+          "instance_id": "qual-ok-reviser",
+          "lifecycle": "fresh",
+          "limits": {
+            "max_child_depth": 0,
+            "max_children": 0,
+            "max_inferences": 1,
+            "max_input_tokens": 128000,
+            "max_messages": 0,
+            "max_output_tokens": 4096,
+            "max_reflection_rounds": 0,
+            "max_tool_calls": 0,
+            "max_transitions": 0,
+            "timeout_ms": 120000
+          },
+          "mandate_ref": "mission/reviser",
+          "profile_id": "reviser",
+          "profile_version": "1.1.0",
+          "result_schema": "nimfactory.plan/target-v1",
+          "schema": "nimfactory.agent-composition/1.0"
+        },
+        "observations": {
+          "completion_tokens": 50,
+          "cost_known": true,
+          "output_cap_observed": 4096,
+          "prompt_tokens": 100,
+          "rate_limited_posts": 1,
+          "scope": "openai_compatible_loopback_transport",
+          "structured_mode_requested": true,
+          "success_posts": 1,
+          "tampered_posts": 0,
+          "tool_free_wire_observed": true
+        },
+        "profile_fingerprint": "24250eabf85b7229ea00653fc7dc5ed73a86a4417bf7d5f8a0b5ace37a509a84",
+        "profile_id": "reviser",
+        "profile_version": "1.1.0"
+      }
+    },
+    {
+      "homologated": false,
+      "profile_fingerprint": "29eb96dbaa408d6a709f235812614cfdca924f2d563522b91ff1263c52e7cfd0",
+      "profile_id": "reviser",
+      "profile_version": "1.2.0",
+      "remaining_limits": [
+        "provider_and_result_qualification_required",
+        "input_token_estimate_not_provider_guarantee",
+        "extended_loopback_timeout_requires_qualification"
+      ],
+      "status": "not_tested_historical"
+    },
+    {
+      "homologated": false,
+      "profile_fingerprint": "20dc9815077d7bbf176bd63b75d6bfb8be5c7611c724250d4f8ec2b9b083bac3",
+      "profile_id": "specialist.ro",
+      "profile_version": "1.0.0",
+      "remaining_limits": [
+        "provider_tokenizer_exact_context_limit",
+        "inflight_tool_preemption_not_guaranteed",
+        "native_effects_under_crash",
+        "optional_capabilities_not_exhaustively_qualified",
+        "provider_cost_estimation_and_overrun_not_preventable"
+      ],
+      "status": "offline_witness_passed",
+      "suite": "native",
+      "witness": {
+        "catalog_fingerprint": "49c7aadfe0f2ef649bf34ecd1d7cc754d066d8e30ca769e7142938f5abe29b57",
+        "composition": {
+          "allowed_effects": [
+            "ceRead"
+          ],
+          "budget_scope": "default/instance-748-9117110141331-4",
+          "capabilities": [
+            {
+              "id": "file.read",
+              "required": true,
+              "version": "1"
+            },
+            {
+              "id": "model.text",
+              "required": true,
+              "version": "1"
+            }
+          ],
+          "execution_mode": "react",
+          "instance_id": "default/instance-748-9117110141331-4",
+          "lifecycle": "fresh",
+          "limits": {
+            "max_child_depth": 0,
+            "max_children": 0,
+            "max_inferences": 4,
+            "max_input_tokens": 8192,
+            "max_messages": 0,
+            "max_output_tokens": 800,
+            "max_reflection_rounds": 0,
+            "max_tool_calls": 1,
+            "max_transitions": 0,
+            "timeout_ms": 30000
+          },
+          "mandate_ref": "specialist-ro",
+          "profile_id": "specialist.ro",
+          "profile_version": "1.0.0",
+          "result_schema": "nimfactory.agent-result/0.1",
+          "schema": "nimfactory.agent-composition/1.0"
+        },
+        "observations": {
+          "broker_invocations": 2,
+          "cost_microusd": "10",
+          "dispatch_attempts": 1,
+          "instance_limit_boundary": {
+            "actual_broker_invocations": 2,
+            "actual_dispatches": 1,
+            "attempted_over_cap": true,
+            "distinct_instance_scopes": true,
+            "excessive_limit_zero_send": true,
+            "first_effect_preserved": true,
+            "instance_tool_cap": 1,
+            "insufficient_money_zero_send": true,
+            "negative_limit_zero_send": true,
+            "negative_money_zero_send": true,
+            "parent_ceiling_preserved": true,
+            "second_effect_blocked": true,
+            "settled_cost_microusd": "10"
+          },
+          "native_input_estimate_peak": 411,
+          "optional_skill_missing_prerequisite_degraded": true,
+          "protected_file_unchanged": true,
+          "read_result_observed": true,
+          "scope": "native_read_only",
+          "search_result_observed": false,
+          "write_request_zero_send": true
+        },
+        "profile_fingerprint": "20dc9815077d7bbf176bd63b75d6bfb8be5c7611c724250d4f8ec2b9b083bac3",
+        "profile_id": "specialist.ro",
+        "profile_version": "1.0.0"
+      }
+    },
+    {
+      "homologated": false,
+      "profile_fingerprint": "d046a0e7beeb1c203d2becdd22dabc25ebea48900fb5f62074d3f92ec9d13526",
+      "profile_id": "specialist.ro",
+      "profile_version": "1.1.0",
+      "remaining_limits": [
+        "provider_tokenizer_exact_context_limit",
+        "inflight_tool_preemption_not_guaranteed",
+        "native_effects_under_crash",
+        "optional_capabilities_not_exhaustively_qualified",
+        "provider_cost_estimation_and_overrun_not_preventable"
+      ],
+      "status": "offline_witness_passed",
+      "suite": "native",
+      "witness": {
+        "catalog_fingerprint": "49c7aadfe0f2ef649bf34ecd1d7cc754d066d8e30ca769e7142938f5abe29b57",
+        "composition": {
+          "allowed_effects": [
+            "ceRead"
+          ],
+          "budget_scope": "default/instance-748-9117712199372-9",
+          "capabilities": [
+            {
+              "id": "file.search",
+              "required": true,
+              "version": "1"
+            },
+            {
+              "id": "model.text",
+              "required": true,
+              "version": "1"
+            }
+          ],
+          "execution_mode": "react",
+          "instance_id": "default/instance-748-9117712199372-9",
+          "lifecycle": "fresh",
+          "limits": {
+            "max_child_depth": 0,
+            "max_children": 0,
+            "max_inferences": 4,
+            "max_input_tokens": 8192,
+            "max_messages": 0,
+            "max_output_tokens": 800,
+            "max_reflection_rounds": 0,
+            "max_tool_calls": 1,
+            "max_transitions": 0,
+            "timeout_ms": 30000
+          },
+          "mandate_ref": "specialist-ro",
+          "profile_id": "specialist.ro",
+          "profile_version": "1.1.0",
+          "result_schema": "nimfactory.agent-result/0.1",
+          "schema": "nimfactory.agent-composition/1.0"
+        },
+        "observations": {
+          "broker_invocations": 2,
+          "cost_microusd": "10",
+          "dispatch_attempts": 1,
+          "instance_limit_boundary": {
+            "actual_broker_invocations": 2,
+            "actual_dispatches": 1,
+            "attempted_over_cap": true,
+            "distinct_instance_scopes": true,
+            "excessive_limit_zero_send": true,
+            "first_effect_preserved": true,
+            "instance_tool_cap": 1,
+            "insufficient_money_zero_send": true,
+            "negative_limit_zero_send": true,
+            "negative_money_zero_send": true,
+            "parent_ceiling_preserved": true,
+            "second_effect_blocked": true,
+            "settled_cost_microusd": "10"
+          },
+          "native_input_estimate_peak": 457,
+          "optional_skill_missing_prerequisite_degraded": true,
+          "protected_file_unchanged": true,
+          "read_result_observed": false,
+          "scope": "native_read_only",
+          "search_result_observed": true,
+          "write_request_zero_send": true
+        },
+        "profile_fingerprint": "d046a0e7beeb1c203d2becdd22dabc25ebea48900fb5f62074d3f92ec9d13526",
+        "profile_id": "specialist.ro",
+        "profile_version": "1.1.0"
+      }
+    }
+  ],
+  "qualification_scope": "offline_fixture_behavior_only",
+  "runner_sha256": "8bdd1f6ca534a501a87ebc304b882da258c13c6e808b719bbb0245863bc5bde4",
+  "schema": "nimfactory.agent-profile-qualification/1.0",
+  "status": "offline_witnesses_passed",
+  "suites": {
+    "direct_contract": {
+      "binary_sha256": "a7272b05df147a3ce55c2466696e7ff81a33a2636bf955ce3c42faa246154044",
+      "compile_command": [
+        "nim",
+        "c",
+        "--hints:off",
+        "--warnings:off",
+        "--path:src",
+        "--path:vendor/NimAgentLibrary/src",
+        "--path:vendor/nimgraph/src",
+        "--nimcache:/workspace/scratch/644f1441aaee/nimfactory-ci90/build/agent-profile-qualification/cache-direct_contract",
+        "-o:/workspace/scratch/644f1441aaee/nimfactory-ci90/build/agent-profile-qualification/direct_contract",
+        "tests/mission/test_role_routing.nim"
+      ],
+      "compile_exit_code": 0,
+      "compile_log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "exit_code": 0,
+      "log_sha256": "ae6ad550fc5f832006a9a19e0972d1cf1a0fc61db8d214b58a3ccda46a88eb64",
+      "source": "tests/mission/test_role_routing.nim",
+      "source_sha256": "273465e1d7f670ab739394255be403b80804c9d6c2cc1650f4be674479e7c367"
+    },
+    "http": {
+      "binary_sha256": "02f40450bb7c9b5038236d6ca405b879011fb84fb16d1aa3e4c8be6f41d29b5c",
+      "compile_command": [
+        "nim",
+        "c",
+        "--hints:off",
+        "--warnings:off",
+        "--path:src",
+        "--path:vendor/NimAgentLibrary/src",
+        "--path:vendor/nimgraph/src",
+        "--nimcache:/workspace/scratch/644f1441aaee/nimfactory-ci90/build/agent-profile-qualification/cache-http",
+        "-o:/workspace/scratch/644f1441aaee/nimfactory-ci90/build/agent-profile-qualification/http",
+        "tests/service/test_broker_gemini_pricing.nim"
+      ],
+      "compile_exit_code": 0,
+      "compile_log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "exit_code": 0,
+      "log_sha256": "18ec6e211cafe5ca40be28754598f6b9d1d757982cf60e2b2e5866ef695ee1fe",
+      "source": "tests/service/test_broker_gemini_pricing.nim",
+      "source_sha256": "ec5795fcb236e5ea19c5a56bff35b0ba8c99dbaf808860911f17d72808b151f1"
+    },
+    "native": {
+      "binary_sha256": "e1ea470c2482fda42621da4337be4f68f70b28e80f054006354d5fb9f3d230c1",
+      "budget_witness": {
+        "actual_cost_microusd": "6000",
+        "broker_invocations": 1,
+        "ceiling_microusd": "5000",
+        "dispatches": 0
+      },
+      "compile_command": [
+        "nim",
+        "c",
+        "--hints:off",
+        "--warnings:off",
+        "--path:src",
+        "--path:vendor/NimAgentLibrary/src",
+        "--path:vendor/nimgraph/src",
+        "--nimcache:/workspace/scratch/644f1441aaee/nimfactory-ci90/build/agent-profile-qualification/cache-native",
+        "-o:/workspace/scratch/644f1441aaee/nimfactory-ci90/build/agent-profile-qualification/native",
+        "tests/qualification/test_native_profiles_v1.nim"
+      ],
+      "compile_exit_code": 0,
+      "compile_log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "context_witness": {
+        "broker_invocations": 0,
+        "file_absent": true,
+        "input_ceiling": 1,
+        "profile_id": "coder.create",
+        "profile_version": "1.1.0",
+        "schema_counted": true,
+        "stop_reason": "profile_input_budget_exceeded",
+        "tool_arguments_counted": true
+      },
+      "exit_code": 0,
+      "inflight_witness": {
+        "broker_invocations": 1,
+        "command_observation": "startfinished",
+        "deadline_ms": 5000,
+        "dispatch_attempts": 1,
+        "effect_status_with_delta": "indeterminate",
+        "guard_failure_phase": "after_run",
+        "observed_elapsed_ms": 6107,
+        "preemption_proven": false,
+        "profile_id": "coder.verify",
+        "profile_version": "1.1.0",
+        "settled_cost_microusd": "5",
+        "source_unchanged": true,
+        "stop_reason": "profile_timeout"
+      },
+      "limit_witness": {
+        "deadline_ms": 2000,
+        "inference_calls": 1,
+        "inference_ceiling": 1,
+        "late_broker_invocations": 1,
+        "late_cost_microusd": "5",
+        "late_dispatches": 0,
+        "late_file_absent": true,
+        "observed_elapsed_ms": 2334,
+        "profile_id": "coder.create",
+        "profile_version": "1.1.0"
+      },
+      "log_sha256": "909c37986d815139be261dac5a9a4a78190b5a71749642d4c843f31b6f61e6df",
+      "optional_witness": {
+        "invalid_fragment_not_declared": true,
+        "memory_in_wire": true,
+        "optional_refusals": 3,
+        "physical_broker_invocations": 2,
+        "profile_id": "coder.edit",
+        "profile_version": "1.1.0",
+        "required_missing_zero_send": true,
+        "skill_in_wire": true,
+        "ungranted_tool_not_in_wire": true
+      },
+      "source": "tests/qualification/test_native_profiles_v1.nim",
+      "source_sha256": "3c0ee21865497729c1ed5d1722dfe91180ffc0d2066b63c3dca7756d248259d3"
+    },
+    "plan_results": {
+      "binary_sha256": "a08033b0cbde9a5e18c49bc3a7645e3ab8c012dafaf4d84b504615c5f67b5522",
+      "compile_command": [
+        "nim",
+        "c",
+        "--hints:off",
+        "--warnings:off",
+        "--path:src",
+        "--path:vendor/NimAgentLibrary/src",
+        "--path:vendor/nimgraph/src",
+        "--nimcache:/workspace/scratch/644f1441aaee/nimfactory-ci90/build/agent-profile-qualification/cache-plan_results",
+        "-o:/workspace/scratch/644f1441aaee/nimfactory-ci90/build/agent-profile-qualification/plan_results",
+        "tests/qualification/test_plan_profile_results.nim"
+      ],
+      "compile_exit_code": 0,
+      "compile_log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "domain_witness": {
+        "invalid_delta_refused": true,
+        "invalid_plans_refused": 3,
+        "observed_http_calls": 6,
+        "persisted_plan_version": 2,
+        "planner": {
+          "attempt_id": "nocmd:planner:8:1798115815624807",
+          "homologated": false,
+          "normalized_plan_sha256": "3a138dfdbb834d2955af11412de0f6ab0b3c41f28585224ee89920bef8091e6d",
+          "profile_fingerprint": "047b73db9700d49f91c64dc874ae7e1e4833bc6e8d9815f1af44b7d015a44934",
+          "profile_id": "planner",
+          "profile_version": "1.1.0",
+          "profiled": true,
+          "published": true,
+          "published_plan_sha256": "2fd600aceeabfebbe0a79ce9809bac9a69cdaf717625f0e7ade7d0eeb5128e97",
+          "published_plan_version": 1,
+          "response_sha256": "396a85cb69f3315f66d312b0ff51d87f7baa8ba04e80b66522761aa29b3f283b",
+          "result_schema_target": "nimfactory.plan/target-v1",
+          "schema": "nimfactory.plan-result-admission/1.0",
+          "stage": "published",
+          "wire_format": "full_plan"
+        },
+        "reloaded_delta_step": true,
+        "reviser": {
+          "attempt_id": "nocmd:reviser:10:1798115815926551",
+          "homologated": false,
+          "normalized_plan_sha256": "f2668e718530b441c3c6c0d3a1e20bf915ef8a806004ee5ce4592af19b0ac3f8",
+          "profile_fingerprint": "24250eabf85b7229ea00653fc7dc5ed73a86a4417bf7d5f8a0b5ace37a509a84",
+          "profile_id": "reviser",
+          "profile_version": "1.1.0",
+          "profiled": true,
+          "published": true,
+          "published_plan_sha256": "67c8a625cb4810d31d818e45ad407835a504107a0f507f7d9eaf63d6004ce7ea",
+          "published_plan_version": 2,
+          "response_sha256": "3dc06d053e903af5954f6d7a5153f7a87bc40fe9de05c1614ad045b2705954dd",
+          "result_schema_target": "nimfactory.plan/target-v1",
+          "schema": "nimfactory.plan-result-admission/1.0",
+          "stage": "published",
+          "wire_format": "canonical_delta"
+        }
+      },
+      "exit_code": 0,
+      "full_plan_variants_witness": {
+        "observed_http_calls": 10,
+        "variants": [
+          {
+            "persisted_step": "hybrid_extra",
+            "published_plan_sha256": "2ea0d43c0fe26685e983fb40d877364ed824cb65221ae9d7fb52a1a08b04c47b",
+            "rejected_unknown_or_duplicate_invalidation": true,
+            "version": 3,
+            "wire_format": "hybrid_full_plan"
+          },
+          {
+            "persisted_step": "legacy_extra",
+            "published_plan_sha256": "b90a83c0a8cc10038e3b77d1886438f9b591ff2d625f6f90c5e63a2f18e9ef2a",
+            "rejected_unknown_or_duplicate_invalidation": true,
+            "version": 4,
+            "wire_format": "legacy_full_plan"
+          }
+        ]
+      },
+      "log_sha256": "37545ed2e8c7e42c5e7b3798f4955fafc5606cff7072652fccaaa2a52a4ac526",
+      "source": "tests/qualification/test_plan_profile_results.nim",
+      "source_sha256": "3c84b30c239b38629b2a0ac8c7abe846a54756acea58496d5dd292979858b4a3"
+    }
+  },
+  "vendor_pins": {
+    "NimAgentLibrary": "7c8ce9233034fec7aa9743d30cd2a341a764c23a",
+    "nimgraph": "ea802b771f04369fd9227ddc15984e25f15f5a81"
+  }
+}

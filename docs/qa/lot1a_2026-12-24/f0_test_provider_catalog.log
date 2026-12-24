@@ -1,0 +1,9 @@
+
+[Suite] Provider catalogue pure contract
+  [OK] presets separate identity, protocol and discovery without fixed prices
+  [OK] catalogue quotes exact identities with integer ceiling and cached input
+  [OK] expired, future, missing, unknown or incomplete rates never become zero
+  [OK] invalid usage and arithmetic overflow fail closed
+  [OK] closed catalogue rejects ambiguous monetary data
+  [OK] model context ceiling is explicit and cannot silently use short-context prices
+  [OK] endpoint canonicalization and linear entry projection stay explicit

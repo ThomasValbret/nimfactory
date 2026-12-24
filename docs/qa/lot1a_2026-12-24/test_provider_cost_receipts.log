@@ -1,0 +1,8 @@
+
+[Suite] provider receipt accounting
+  [OK] unlisted provider retains its exact broker estimate
+  [OK] provider identity cannot substitute another provider's price
+  [OK] unknown is sticky while known amounts remain visible
+  [OK] malformed or overflowing amounts never become zero cost
+  [OK] known subtotal survives resume while unresolved cost stays unknown
+  [OK] base broker quote is explicit unknown and never invokes

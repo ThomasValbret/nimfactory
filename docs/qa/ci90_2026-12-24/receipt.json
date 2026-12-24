@@ -1,0 +1,95 @@
+{
+  "schema": "nimfactory.ci-fix-receipt/0.1",
+  "date": "2026-12-24",
+  "pull_request": "https://github.com/ThomasValbret/nimfactory/pull/90",
+  "baseline_sha": "c097a247b3d901de7eac30736e3c850711cd0cdb",
+  "failed_ci_run": "https://github.com/ThomasValbret/nimfactory/actions/runs/51571302909",
+  "failed_job_id": 159390420659,
+  "failed_suite": "plan_results",
+  "executed_local_source_sha": "9f455959e20621d15698bca08672fedcbc756cf5",
+  "published_source_sha": "61ddbf254916f6d40f5706d7a17a545765fd3eb1",
+  "identical_source_tree": "11a331d83184034e062c9d7f6ffea9907298ec46",
+  "compiler": "Nim Compiler Version 2.4.2 [Linux: amd64]\nCompiled at 2026-11-13\nCopyright (c) 2006-2026 by Andreas Rumpf\n\ngit hash: b27dcb4f70883978e984e427cc24b64eeb7c875f\nactive boot switches: -d:release",
+  "vendor_pins": {
+    "NimAgentLibrary": "7c8ce9233034fec7aa9743d30cd2a341a764c23a",
+    "nimgraph": "ea802b771f04369fd9227ddc15984e25f15f5a81"
+  },
+  "source_files": {
+    "src/nimfactory/project/pipeline.nim": "db2399f8b4ccac5a2cb60a5a7dfa87d8a91001e85d06afd45026021d63796970",
+    "tests/qualification/test_plan_profile_results.nim": "3c84b30c239b38629b2a0ac8c7abe846a54756acea58496d5dd292979858b4a3"
+  },
+  "checks": [
+    {
+      "name": "baseline planner rejection receipt",
+      "exit_code": 1,
+      "expected": "missing planner receipt assertion",
+      "log": "planner-red.log",
+      "source_sha": "c097a247b3d901de7eac30736e3c850711cd0cdb"
+    },
+    {
+      "name": "added reviser witness on unchanged baseline engine",
+      "exit_code": 1,
+      "expected": "missing reviser receipt assertion",
+      "log": "reviser-red.log",
+      "engine_sha": "c097a247b3d901de7eac30736e3c850711cd0cdb",
+      "test_file_sha256": "3c84b30c239b38629b2a0ac8c7abe846a54756acea58496d5dd292979858b4a3"
+    },
+    {
+      "name": "complete plan result suite with added witnesses",
+      "exit_code": 0,
+      "log": "plan-results-green.log"
+    },
+    {
+      "name": "complete offline profile qualification",
+      "exit_code": 0,
+      "suites": 4,
+      "witnesses": 8,
+      "log": "qualification.log",
+      "report": "qualification-report.json"
+    },
+    {
+      "name": "independent profile lock verifier",
+      "exit_code": 0,
+      "negative_cases": 9,
+      "profiles": 8,
+      "log": "profile-lock.log"
+    },
+    {
+      "name": "same lock from module directory",
+      "exit_code": 0,
+      "method": "cmp generated lock and module-relative --stdout output"
+    },
+    {
+      "name": "strict-mode compiled profile lock test",
+      "exit_code": 0,
+      "profiles": 8,
+      "log": "profile-lock.log"
+    }
+  ],
+  "binary_sha256": {
+    "plan_results": "a08033b0cbde9a5e18c49bc3a7645e3ab8c012dafaf4d84b504615c5f67b5522",
+    "strict_profile_lock": "e2f48a544876ddfa87c5c1ac90e590f09a11322927c4391fd3f4ab0ef69022bc"
+  },
+  "evidence_sha256": {
+    "planner-red.log": "76cf627e08a2643392173e66e98743678544e2ab131f5818e338ae5c616bf272",
+    "reviser-red.log": "fd1c7730ca2c54dde922108eb1f6897f78383b00c145b4966fdc58f3d85c4c6d",
+    "plan-results-green.log": "1c9065fcc8dd85a1d02293fefdc76ec4453b2e11b562491c3c2476849ec01330",
+    "qualification.log": "eea2a16d0ffb0f31ddf87534a74ae728626fe113f81c11d813e73a8412e18dd3",
+    "qualification-report.json": "92b05e1f52e9cb20125a2896c7f0c7f8b82699869f4718d54dae2cdc84e3ac27",
+    "profile-lock.log": "4f873e174a0d1454175524e25ec1a172ed66f24b336dfa768006c3a2627db290"
+  },
+  "review": {
+    "kind": "independent code and red-log review",
+    "blocking_findings": 0,
+    "existing_assertions_removed_or_weakened": false
+  },
+  "paid_provider_calls": 0,
+  "paid_cost_eur": "0",
+  "limits": [
+    "HTTP only on loopback; no live provider or model qualification.",
+    "The two added HTTP 503 cases are complete error responses, not unknown-outcome transport loss witnesses.",
+    "The added usage witness preserves an unknown price and reported counters, not a known-price settlement proof.",
+    "The full GitHub CI must be read on the newly published HEAD; no final CI verdict is asserted by this local receipt.",
+    "Local and published source commit identifiers differ; the Git source trees are byte-identical."
+  ]
+}

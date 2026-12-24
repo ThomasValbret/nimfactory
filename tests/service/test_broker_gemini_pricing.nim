@@ -137,12 +137,17 @@ proc serverWorker(args: ServerArgs) {.thread, gcsafe.} =
             "eval_count": 12
           })
         elif "/v1/chat/completions" in target or "/chat/completions" in target:
+          # A successful structured transport witness must actually return JSON.
+          # Plain-text profiles retain the exact historical response below.
+          let structured = parseJson(req.body){"response_format", "type"}.getStr in ["json_object", "json_schema"]
+          let content = if structured: "{\"text\":\"openai-compat-mock-ok\"}"
+            else: "openai-compat-mock-ok"
           resp = buildJsonHttpResp("200 OK", %*{
             "id": "chatcmpl-mock-1",
             "object": "chat.completion",
             "choices": [{
               "index": 0,
-              "message": {"role": "assistant", "content": "openai-compat-mock-ok"},
+              "message": {"role": "assistant", "content": content},
               "finish_reason": "stop"
             }],
             "usage": {
@@ -449,7 +454,8 @@ block testBrokerAdapterAllSixProvidersAndRedaction:
     userPrompt: "valid transport witness", ok: true), broker, role = "planner",
     bindingOverride = binding, attemptId = "http-ok-profile", budgetScope = "test/budget")
   doAssert validProfile.ok, validProfile.message
-  doAssert validProfile.rawText == "openai-compat-mock-ok"
+  doAssert validProfile.rawText == "{\"text\":\"openai-compat-mock-ok\"}"
+  doAssert validProfile.normalizationReceipt{"accepted"}.getBool
   doAssert validProfile.costKnown and validProfile.promptTokens == 100
   doAssert srv.drainCaptured().len == before + 2
   echo "direct_profile_http_single_post: ok"
@@ -461,7 +467,8 @@ block testBrokerAdapterAllSixProvidersAndRedaction:
       userPrompt: "valid transport witness", ok: true), broker, role = profile,
       bindingOverride = binding, attemptId = "qual-ok-" & profile, budgetScope = "test/budget")
     doAssert good.ok and good.costKnown, good.message
-    doAssert good.rawText == "openai-compat-mock-ok"
+    doAssert good.rawText == (if profile == "direct": "openai-compat-mock-ok"
+      else: "{\"text\":\"openai-compat-mock-ok\"}")
     let captured = srv.drainCaptured()
     doAssert captured.len == startCount + 1
     let bodyParts = captured[^1].split("\nNF_BODY\n", maxsplit = 1)

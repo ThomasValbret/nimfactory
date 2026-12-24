@@ -31,6 +31,71 @@ doAssert rejectedWire("""[]""")
 doAssert rejectedWire("prose {}")
 doAssert parseProfiledPlanObject("```json\n{\"a\":1}\n```")["a"].getInt == 1
 
+block earlyStructuredRejection:
+  let tmp = createTempDir("nf-plan-early-rejection-", "")
+  defer: removeDir(tmp)
+  let ws = tmp / "workspace"
+  let art = tmp / "artifacts"
+  let storePath = tmp / "state.sqlite"
+  createDir(ws)
+  createDir(art)
+  let malformed = """{"plan_delta":{},"plan_delta":{}}"""
+  let srv = startMockOpenAiServer()
+  defer: srv.stop()
+  srv.enqueue(ruleMatch(@[], readFile("tests/fixtures/mock_llm/objective_contract_plan.json")))
+  srv.enqueue(ruleMatch(@[], malformed))
+  withMockOpenAiEnv(srv):
+    var req = defaultProjectRequest()
+    req.storePath = storePath
+    req.projectId = "early-rejection"
+    req.cwd = ws
+    req.objective = "Créer hello.py qui affiche exactement bonjour"
+    req.route = "api"
+    req.artifactDir = art
+    let accepted = projectAsk(req)
+    doAssert accepted.ok and accepted.doc.currentPlanVersion == 1, accepted.message
+    req.refinement = "Add verification"
+    let denied = projectRevise(req)
+    doAssert not denied.ok and denied.provider.code == "structured_output_invalid"
+    doAssert not denied.recoveryAttempted and denied.providerCallsThisCommand == 1
+    doAssert srv.requestCount() == 2
+    let proof = denied.report{"plan_result_admission"}
+    doAssert proof{"profile_id"}.getStr == "reviser", $denied.report
+    doAssert proof{"profile_version"}.getStr == "1.1.0"
+    doAssert proof{"stage"}.getStr == "parse_rejected"
+    doAssert proof{"wire_format"}.getStr == "revision_unparsed"
+    doAssert not proof{"published"}.getBool and proof{"published_plan_version"}.getInt == 0
+    doAssert proof{"attempt_id"}.getStr.len > 0
+    doAssert proof{"attempt_id"}.getStr == denied.provider.directProfileReceipt{"attempt_id"}.getStr
+    doAssert proof{"response_sha256"}.getStr == planCanonical.sha256Hex(malformed)
+    doAssert proof{"normalized_plan_sha256"}.getStr.len == 0
+    doAssert denied.provider.usageReported
+    doAssert denied.provider.promptTokens == 120 and denied.provider.completionTokens == 48
+    doAssert not denied.provider.costKnown and denied.provider.costMicroUsd == "unknown"
+    doAssert not fileExists(art / "plan_v2.json")
+    let store = openProjectStore(storePath)
+    let saved = loadProject(store, req.projectId)
+    doAssert saved.ok and saved.doc.currentPlanVersion == 1
+    doAssert planCanonical.canonicalJson(planToJson(currentPlan(saved.doc))) ==
+      planCanonical.canonicalJson(planToJson(currentPlan(accepted.doc)))
+    closeProjectStore(store)
+    let status = projectStatus(req)
+    let usage = status.report{"usage_by_role", "reviser"}
+    doAssert usage{"calls"}.getInt == 1 and usage{"prompt_tokens"}.getInt == 120
+    doAssert usage{"completion_tokens"}.getInt == 48
+    doAssert usage{"cost_microusd"}.getStr == "unknown"
+    # A transport failure is not evidence that a plan was parsed and rejected.
+    srv.setFailure()
+    for operation in ["ask", "revise"]:
+      req.projectId = if operation == "ask": "transport-refusal" else: "early-rejection"
+      let before = srv.requestCount()
+      let failed = if operation == "ask": projectAsk(req) else: projectRevise(req)
+      doAssert not failed.ok and failed.provider.code != "structured_output_invalid"
+      doAssert not failed.recoveryAttempted and failed.providerCallsThisCommand == 1
+      doAssert srv.requestCount() == before + 1
+      doAssert not failed.report.hasKey("plan_result_admission"), $failed.report
+    echo "NF_PLAN_EARLY_REJECTION_OK revise_receipt=1 persisted_usage=1 transport_refusals=2 calls=4"
+
 block persistedDomainResults:
   let tmp = createTempDir("nf-profile-plan-result-", "")
   defer: removeDir(tmp)

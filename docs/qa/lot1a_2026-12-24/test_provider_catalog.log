@@ -1,0 +1,13 @@
+
+[Suite] Provider catalogue discovery without inference
+  [OK] OpenRouter exact decimal prices and unsupported charges
+  [OK] Ollama HTML uses exact labels, regular tariffs, explicit units and missing values
+  [OK] Ollama Cloud refresh consults official price page without forwarding authorization
+  [OK] Gemini pagination preserves key header and never puts credentials in URLs
+  [OK] OpenAI and Anthropic use documented cursor pagination
+  [OK] redirects, transport failures and absent credentials do not expose secrets
+  [OK] format drift preserves models but never keeps old Ollama tariffs
+  [OK] xAI documented cents per 100M convert exactly and long-context pricing is bounded
+  [OK] pagination limits and malformed cursors are not advertised complete
+  [OK] unconfigured compatible endpoint and plaintext external endpoint send nothing
+  [OK] a credential echoed with JSON escapes cannot enter the catalogue

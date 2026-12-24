@@ -1,0 +1,200 @@
+{
+  "schema": "nimfactory.lot1a-offline-receipt/0.1",
+  "recorded_at_utc": "2026-12-24T11:00:16.925368+00:00",
+  "base_sha": "552b6b2bc758c35c1159d7023664b405b4b057c9",
+  "source_sha": "ef06feef396bc2cfd2cc805d1b09a3b78649c434",
+  "executed_local_sha": "2fae523442beab5c8fb8bd7c5bac08a093761767",
+  "source_tree": "3b7d6560dd8dc8a76bf9eab7c118c75f2bb5cc49",
+  "source_identity_note": "GitHub source commit and executed local commit have identical Git trees; publication uses Git data API.",
+  "red_witness": {
+    "source_sha": "96226efefd0fb6f7db4f3594d90b5f0ffc9435a0",
+    "executed_local_sha": "160af7ec1c76a047758dca12f2115b5dc4f75ff1",
+    "tree": "a40f3d1d94fbff450b0656f8f3d2ba3deaf98ec1",
+    "expected_exit_code": 1,
+    "log": "baseline-red.log",
+    "failed_cases": [
+      "explicit zero temperature reaches each protocol unchanged",
+      "missing required usage counters never become reported zero through pricing"
+    ],
+    "already_passing_case": "an observed send followed by transport loss remains one unknown attempt"
+  },
+  "compiler": {
+    "version": "2.4.2",
+    "commit": "b27dcb4f70883978e984e427cc24b64eeb7c875f"
+  },
+  "pins": {
+    "NimAgentLibrary": "7c8ce9233034fec7aa9743d30cd2a341a764c23a",
+    "nimgraph": "ea802b771f04369fd9227ddc15984e25f15f5a81"
+  },
+  "vendors_clean": true,
+  "integrated_provider_suites": [
+    {
+      "name": "f0_test_provider_catalog",
+      "exit_code": 0,
+      "named_pass": 7,
+      "named_fail": 0,
+      "log": "f0_test_provider_catalog.log",
+      "binary_sha256": "0f34bd5529bfa3f29bb627d7c52c2730d1c5dccbca8ec2d7be59ee80eec05ab6"
+    },
+    {
+      "name": "f0_test_provider_execution",
+      "exit_code": 0,
+      "named_pass": 18,
+      "named_fail": 0,
+      "log": "f0_test_provider_execution.log",
+      "binary_sha256": "62bc5def4872fbdd9f0146da57d145851cd5b86f5978e9b047c1e06c8ef79812"
+    },
+    {
+      "name": "test_broker_gemini_pricing",
+      "exit_code": 0,
+      "named_pass": 0,
+      "named_fail": 0,
+      "log": "test_broker_gemini_pricing.log",
+      "binary_sha256": "4b26e1c5309306eff65b43f86cbe68128f6299b2f27057cc1d9e7ee17563938e"
+    },
+    {
+      "name": "test_broker_provider_transports",
+      "exit_code": 0,
+      "named_pass": 9,
+      "named_fail": 0,
+      "log": "test_broker_provider_transports.log",
+      "binary_sha256": "207a37156989df27d62e6303f4ff1e712b5eeb809c29c0e571697eb1b8678f56"
+    },
+    {
+      "name": "test_generation_configuration",
+      "exit_code": 0,
+      "named_pass": 8,
+      "named_fail": 0,
+      "log": "test_generation_configuration.log",
+      "binary_sha256": "6ebac88af413afad43fd6a07ba943bb186bbe1663907de2485aa16f6a88d1912"
+    },
+    {
+      "name": "test_native_provider_execution",
+      "exit_code": 0,
+      "named_pass": 21,
+      "named_fail": 0,
+      "log": "test_native_provider_execution.log",
+      "binary_sha256": "ad9d5d5b6d00fa3ee3ea3197cbff8c22f3c567469a196e92e6a632c630eba818"
+    },
+    {
+      "name": "test_provider_catalog",
+      "exit_code": 0,
+      "named_pass": 11,
+      "named_fail": 0,
+      "log": "test_provider_catalog.log",
+      "binary_sha256": "e372aef439df51aeacfbd692d6b8eec0e880457b470f0d777d56d9949ba2a12f"
+    },
+    {
+      "name": "test_provider_commands",
+      "exit_code": 0,
+      "named_pass": 9,
+      "named_fail": 0,
+      "log": "test_provider_commands.log",
+      "binary_sha256": "6b468b970eba62c6670016b006540fd8111e390a92906c113f310bb08864c020"
+    },
+    {
+      "name": "test_provider_cost_receipts",
+      "exit_code": 0,
+      "named_pass": 6,
+      "named_fail": 0,
+      "log": "test_provider_cost_receipts.log",
+      "binary_sha256": "cf5796834bdb51b42c4f759b9de9bd716459507b773676bb8974ae9036f9ef32"
+    },
+    {
+      "name": "test_provider_execution",
+      "exit_code": 0,
+      "named_pass": 12,
+      "named_fail": 0,
+      "log": "test_provider_execution.log",
+      "binary_sha256": "4bed5fed263bc0d290695b4168a703098d98dae74f390514f601fad756c73034"
+    },
+    {
+      "name": "test_provider_identity_accounting",
+      "exit_code": 0,
+      "named_pass": 9,
+      "named_fail": 0,
+      "log": "test_provider_identity_accounting.log",
+      "binary_sha256": "36f5d2cf4272881c1fa8cda4fafd5f4ba76813384393f222f1f82ee7b95c41a7"
+    },
+    {
+      "name": "test_structured_schema_admission",
+      "exit_code": 0,
+      "named_pass": 16,
+      "named_fail": 0,
+      "log": "test_structured_schema_admission.log",
+      "binary_sha256": "891e0920335cc0afa03d9d7327753c50074f1142ce7c45ade580e3e6dff357be"
+    }
+  ],
+  "named_nim_pass": 126,
+  "named_nim_fail": 0,
+  "python_checks": {
+    "shared_contract_fixtures": 5,
+    "trace_integrity_tests": 5,
+    "exit_code": 0
+  },
+  "foundation": {
+    "command": "bash scripts/test_wave_a.sh",
+    "exit_code": 0,
+    "programs": 21,
+    "log": "wave-a.log",
+    "scope": "Supplementary run during integration; not a frozen final-candidate qualification. Final adapter and pre-send refusal-classification changes were applied afterwards."
+  },
+  "contracts_without_sdk": {
+    "exit_code": 0,
+    "log": "contracts-purity.log",
+    "arguments": "--noNimblePath -d:nimagentSrc=/nonexistent -d:nimgraphSrc=/nonexistent",
+    "source_sha": "ef06feef396bc2cfd2cc805d1b09a3b78649c434",
+    "binary_sha256": "88bdc77f5010c80005d00f5c369e46017a2e4dd84555f32450e64d33fec83334"
+  },
+  "not_executed_locally": {
+    "nimble_testf0": {
+      "status": "blocked_by_package_index_http_502",
+      "exit_code": 1,
+      "log": "nimble-index-blocked.log",
+      "note": "No test started through that wrapper. Underlying Wave A and provider contract programs did run successfully; GitHub CI installs the pinned SDK before invoking Nimble."
+    }
+  },
+  "commands": [
+    "env NIMFACTORY_ALLOW_NETWORK=0 NIMFACTORY_DISABLE_KEYS_FILE=1 bash scripts/test_providers.sh",
+    "env NIMFACTORY_ALLOW_NETWORK=0 NIMFACTORY_DISABLE_KEYS_FILE=1 bash scripts/test_wave_a.sh",
+    "nim c -r --noNimblePath -d:nimagentSrc=/nonexistent -d:nimgraphSrc=/nonexistent tests/f0/test_contracts_purity.nim"
+  ],
+  "paid_provider_calls": 0,
+  "paid_provider_spend_eur": "0",
+  "ollama_cloud_authorized_envelope_eur": "10",
+  "live_model_qualification": false,
+  "campaign_runner_lot1b": false,
+  "limitations": [
+    "Tests use loopback HTTP and synthetic credentials/usage/prices, not real provider model generations.",
+    "Strict normalization admission helper tested with strict=true; no live qualification is claimed.",
+    "Existing native aggregate usageReported still infers presence from positive totals; per-response receipts preserve explicit zero.",
+    "Supported JSON Schema subset is deliberately closed; unsupported constraints refuse before a provider send.",
+    "Provider cost estimates are not provider invoices or a universal hard spending ceiling."
+  ],
+  "file_sha256": {
+    "baseline-red.log": "aec1f8f22bcf58f8412e0df194f497a058f350080d4f9ce7903dd3f8bc18554a",
+    "clear-overrides-red.log": "377910f8cc6869452e6f6fd68b71604d62ac966a9ac912ac6a10e63b67bfbbd0",
+    "configuration.log": "cf851b016150d27a45ec8f0101236cdc0fe5c498935c962b57082e683c07cec1",
+    "contracts-purity.log": "7186dcd04a7365fa1500f0578de1d917ba7ed3f89a64ba29f2c4d6844d5f768d",
+    "f0_test_provider_catalog.log": "037d5526d09fb94b7ec71d07d122cb396c795c3ea3ebe0464b5ac7437bbce9a0",
+    "f0_test_provider_execution.log": "988b0e8180aa8ddaff1a930dd4a7da3b91133135bc9e9acdf7cc79eb373ed08b",
+    "nimble-index-blocked.log": "2cbca87dcddc323e7885ce3f64dce7521b59100189675b7515a57b322d8b1d8e",
+    "providers-final.log": "63ac98f543394a787e2b0f01795f3723858767affbb85d61af70fd72322b47f0",
+    "schema-subset-red.log": "42dfef559fc7949c3d819081041baca308fd158d62999e0007f50088c3b70f71",
+    "source-manifest.json": "a4f79b11095e98d298f4ba88c8820f519b48c912da68c6e7ffb198dfb5a18497",
+    "test_broker_gemini_pricing.log": "18ec6e211cafe5ca40be28754598f6b9d1d757982cf60e2b2e5866ef695ee1fe",
+    "test_broker_provider_transports.log": "2db9c2ceb35d24b8dc2f1aae2f438caed944b3176612207af6a2da9c2c8ff26d",
+    "test_generation_configuration.log": "cf851b016150d27a45ec8f0101236cdc0fe5c498935c962b57082e683c07cec1",
+    "test_native_provider_execution.log": "da02f19d647814154c9bc57c55e91aee7627b32723860cc7917d7fe806f43a27",
+    "test_provider_catalog.log": "2ccc5ce02d30f435fc8df1c7b434d4ccc41b087f0f8521ba5fa470b6ad33ad42",
+    "test_provider_commands.log": "3411860e1679a27107ad3b43403e1481ed78449b574b1714bc6bb935fcf76217",
+    "test_provider_cost_receipts.log": "856f51cd854504482ab433ff3f672e710e4bba2f4a65859dd3af165bb6745cd5",
+    "test_provider_execution.log": "f389c9806fdda716aeea9bec650f578d1c34ab98ac8304bd78e2ed3d7513d57f",
+    "test_provider_identity_accounting.log": "a3e982ffa014c77828628375325742800330fcfe89448f09807d79cae415784a",
+    "test_structured_schema_admission.log": "cdf61811e5c88163a80e31028ae9f5051655ce31c5c3077c3afe6448edb3d270",
+    "wave-a.log": "645c5205e4778393cd78b1c3143f4f08efe151a29e1828c360ae53b878cdf535",
+    "wire-final.log": "f389c9806fdda716aeea9bec650f578d1c34ab98ac8304bd78e2ed3d7513d57f",
+    "wire-inputs.json": "839592338b4f76098d6577f49a8a5964e87635047b62aaebb58a6f75b9a0463a",
+    "wire-verification.json": "32db6f8246de75114af79845d7fff7d2c2908a4dea17db11008f7e73e007d93e"
+  }
+}

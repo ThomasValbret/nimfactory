@@ -1,0 +1,22 @@
+
+[Suite] Admitted structured schema subset
+  [OK] primitive properties, arrays, nullable types and annotations are admitted
+  [OK] pattern ignored by pinned SDK is rejected by admission
+  [OK] unsupported validators and references are refused without interpretation
+  [OK] the root is an explicitly typed object
+  [OK] keyword shapes are checked before the SDK sees them
+  [OK] keywords that the SDK would ignore on a different type are rejected
+  [OK] unions are limited to one standard type plus null
+  [OK] schema traversal has depth, node and text ceilings
+
+[Suite] SDK pre-validation value safety
+  [OK] large floating integers are refused before machine integer conversion
+  [OK] large finite numbers remain permitted where no integer conversion occurs
+  [OK] nested integer arrays and nullable objects receive the same safety guard
+  [OK] nonfinite values and oversized trees are refused independently of unknown fields
+  [OK] ordinary schema mismatches remain the SDK validator's responsibility
+
+[Suite] Bounded extraction followed by real SDK schema validation
+  [OK] exact extraction is accepted only after validation against the admitted schema
+  [OK] huge floating integers are refused for both plain JSON and an exact fence
+  [OK] unsupported schema can never qualify an extracted argument object

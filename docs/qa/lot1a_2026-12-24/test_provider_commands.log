@@ -1,0 +1,11 @@
+
+[Suite] provider catalogue application
+  [OK] metadata list works offline and never exposes keys
+  [OK] exact replacement keeps unrelated model records
+  [OK] import is atomic, malformed input preserves the prior snapshot
+  [OK] same model at different endpoints remains independently priced
+  [OK] unsupported commands and providers fail before metadata GET
+  [OK] first refresh creates a snapshot at the effective inference endpoint
+  [OK] Studio distinguishes an invalid configured catalogue from an empty list
+  [OK] offline refresh preserves existing cache and reports failure
+  [OK] HTTP discovery failure never replaces a previously valid snapshot

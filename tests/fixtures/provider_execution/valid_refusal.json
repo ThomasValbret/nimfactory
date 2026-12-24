@@ -1,0 +1,33 @@
+{
+  "schema": "nimfactory.provider-execution/0.1",
+  "requested": {
+    "selection": {
+      "provider": "ollama-cloud",
+      "base_url": "https://ollama.com",
+      "model": "exact-fixture-model"
+    },
+    "options": {
+      "temperature": 0.0,
+      "max_output_tokens": 128,
+      "max_retries": 0,
+      "force_json": true,
+      "reasoning_effort": "",
+      "stop": [],
+      "final_normalization_profile": "off"
+    }
+  },
+  "effective": null,
+  "capabilities": [
+    {
+      "id": "model.tools",
+      "required": true,
+      "support": "unknown",
+      "resolution": "refused",
+      "evidence_ref": ""
+    }
+  ],
+  "adaptations": [],
+  "admitted": false,
+  "reason": "required_model_capability_unavailable",
+  "fingerprint": "c8f7b03927c7fb9f14f0542bc65da6843dd61b7467f2f03507671cae1e1e3732"
+}

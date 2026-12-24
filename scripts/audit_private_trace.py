@@ -172,6 +172,13 @@ def audit(root, db, project_id, ledger=None, artifacts=None):
             for name in ("context", "capabilities"):
                 verify_hash(folder / (name + ".json"), end.get(name + "_sha256"), tag)
                 read_json(folder / (name + ".json"))
+            # Lot 1a adds optional evidence files; old captures remain readable.
+            # A present file or declared digest must be checked, never ignored.
+            for name, field in (("normalization.json", "normalization_sha256"),
+                                ("provider-executions.json", "provider_executions_sha256")):
+                path = folder / name
+                if end.get(field) or path.exists() or path.is_symlink():
+                    verify_hash(path, end.get(field), tag)
             rows = lines(folder / "journal.jsonl")
             kinds = collections.Counter(x.get("kind") for x in rows)
             counts["native_journal_events"] += len(rows)
