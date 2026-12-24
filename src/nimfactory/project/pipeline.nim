@@ -672,6 +672,17 @@ proc planResultAdmission(report: ProjectReport; raw, format, stage: string;
     result["original_response_sha256"] = %planCanonical.sha256Hex(report.provider.rawText)
     result["original_attempt_id"] = %report.provider.directProfileReceipt{"attempt_id"}.getStr
 
+proc attachStructuredPlanRejection(report: var ProjectReport; format: string) =
+  ## The broker may reject the received structured result before the domain
+  ## parser runs. Preserve that rejection proof without admitting the plan,
+  ## retrying the call, or treating a transport failure as a parsing decision.
+  let provider = report.provider
+  if provider.code == "structured_output_invalid" and
+      provider.directProfileReceipt{"admitted"}.getBool and
+      provider.directProfileReceipt{"broker_invoked"}.getBool:
+    report.report["plan_result_admission"] =
+      planResultAdmission(report, provider.rawText, format, "parse_rejected")
+
 proc planFinalCriteria*(node: JsonNode): seq[string] =
   result = @[]
   let arr = node{"final_criteria"}
@@ -3631,6 +3642,7 @@ postconditions/checks = tokens courts
       askOutcome = aoFailed
       result.report = reportBase("ask", doc)
       result.report["provider"] = providerToJson(result.provider)
+      attachStructuredPlanRejection(result, "full_plan")
       result.report["recovery_triggered"] = %result.recoveryTriggered
       result.report["recovery_attempted"] = %result.recoveryAttempted
       result.report["recovery_reason"] = %result.recoveryReason
@@ -4169,6 +4181,7 @@ mandate_sketch, change_notes; steps avec id/title/depends_on/postconditions).
         commitProjectDoc(store, doc, reviseKey, revAcq.lease, expectedPlanVersion = lockedPlanVersion)
         result.report = reportBase("revise", doc)
         result.report["provider"] = providerToJson(result.provider)
+        attachStructuredPlanRejection(result, "revision_unparsed")
         result.report["recovery_triggered"] = %result.recoveryTriggered
         result.report["recovery_attempted"] = %result.recoveryAttempted
         result.report["recovery_reason"] = %result.recoveryReason
