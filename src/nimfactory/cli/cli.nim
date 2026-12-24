@@ -12,6 +12,8 @@ import nimfactory/project/store
 import nimfactory/application/project_view
 import nimfactory/application/project_command
 import nimfactory/application/provider_catalog
+import nimfactory/application/campaign as campaignApp
+import nimfactory/application/campaign_state
 
 const
   ExitOk* = 0
@@ -87,6 +89,9 @@ type
     provider: string
     providerBaseUrl: string
     catalogPath: string
+    campaignOutput: string
+    campaignCandidate: string
+    allowPaid: bool
     clarifyAnswersJson: string
     positional: seq[string]
 
@@ -101,6 +106,9 @@ proc usage() =
 nimfactory — local deterministic execution (M1/M2)
 
 Commands:
+  campaign version
+  campaign prepare|run --input MANIFEST --out ROOT [--authorize-candidate SHA --allow-paid]
+  campaign inspect --out ROOT
   providers list|models|prices|refresh|import|inspect [--provider ID] [--base-url URL] [--catalog PATH] [--input PATH]
   validate --graph PATH
   run --graph PATH --store PATH --run-id ID [options]
@@ -221,19 +229,22 @@ proc parseArgs(args: seq[string]): CliOptions =
     return
   result.cmd = args[0]
   var rest = args[1..^1]
-  if result.cmd in ["project", "providers"] and rest.len > 0 and not rest[0].startsWith("-"):
+  if result.cmd in ["project", "providers", "campaign"] and rest.len > 0 and not rest[0].startsWith("-"):
     result.sub = rest[0]
     rest = rest[1..^1]
   var p = initOptParser(rest, shortNoVal = {'h'},
                         longNoVal = @["json", "human", "help",
                                       "pause-after-step", "approved", "deny",
-                                      "execute", "reset-status"])
+                                      "execute", "reset-status", "allow-paid"])
   while true:
     p.next()
     case p.kind
     of cmdEnd: break
     of cmdShortOption, cmdLongOption:
       case p.key
+      of "out": result.campaignOutput = takeValue(p)
+      of "authorize-candidate": result.campaignCandidate = takeValue(p)
+      of "allow-paid": result.allowPaid = true
       of "provider":
         result.provider = takeValue(p)
       of "base-url":
@@ -525,12 +536,38 @@ proc runCli*(args: seq[string]): int =
   if o.err.len > 0:
     writeHuman(o.err)
     return ExitInvalid
+  if o.cmd != "campaign" and (o.campaignOutput.len > 0 or o.campaignCandidate.len > 0 or o.allowPaid):
+    writeHuman("--out, --authorize-candidate and --allow-paid belong to campaign commands")
+    return ExitInvalid
   if o.cmd != "providers" and
       (o.provider.len > 0 or o.providerBaseUrl.len > 0 or o.catalogPath.len > 0):
     writeHuman("--provider, --base-url and --catalog belong to providers commands; configure project roles with NIMFACTORY_PROVIDER / NIMFACTORY_MODEL")
     return ExitInvalid
   try:
     case o.cmd
+    of "campaign":
+      try:
+        var response: JsonNode
+        case o.sub
+        of "version":
+          response = %*{"schema": "nimfactory.campaign-binary/0.1", "ok": true,
+            "candidate_sha": campaignApp.CampaignSourceSha,
+            "source_tree": campaignApp.CampaignSourceTree,
+            "build_clean": campaignApp.CampaignBuildClean, "inference_calls": 0}
+        of "inspect":
+          if o.campaignOutput.len == 0: raise newException(ValueError, "campaign inspect requires --out")
+          response = readCampaignState(o.campaignOutput)
+        of "prepare", "run":
+          if o.input.len == 0 or o.campaignOutput.len == 0:
+            raise newException(ValueError, "campaign requires --input and --out")
+          response = if o.sub == "prepare": campaignApp.prepareCampaign(o.input, o.campaignOutput)
+            else: campaignApp.runCampaign(o.input, o.campaignOutput, o.campaignCandidate, o.allowPaid)
+        else: raise newException(ValueError, "campaign expects version, prepare, run or inspect")
+        writeMachine(response)
+        return if o.sub == "inspect" or response{"ok"}.getBool: ExitOk else: ExitBlocked
+      except ValueError as e:
+        writeMachine(%*{"command": "campaign", "ok": false, "status": "refused", "reason": e.msg})
+        return ExitInvalid
     of "providers":
       try:
         let response = providerCommand(o.sub, o.provider, o.providerBaseUrl,

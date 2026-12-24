@@ -45,6 +45,9 @@ jobs:
             -d:nimagentSrc=/nonexistent -d:nimgraphSrc=/nonexistent \
             -o:build/test_provider_execution_pure tests/f0/test_provider_execution.nim
           python3 tests/f0/test_provider_execution_wire.py
+          nim c -r --noNimblePath --hints:off --warnings:off --path:src \
+            -d:nimagentSrc=/nonexistent -d:nimgraphSrc=/nonexistent \
+            -o:build/test_campaign_pure tests/f0/test_campaign.nim
 
   offline-shards:
     name: offline-${{ matrix.suite }}
@@ -53,7 +56,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [foundation, wave-b-core, wave-b-engine, wave-b-studio, recent, profiles, e2e-1, e2e-2, e2e-3, e2e-4]
+        suite: [foundation, wave-b-core, wave-b-engine, wave-b-studio, recent, campaigns, profiles, e2e-1, e2e-2, e2e-3, e2e-4]
     steps:
       - uses: actions/checkout@v4
 
@@ -139,6 +142,18 @@ jobs:
       - name: Provider catalogues, Cloud transports and exact receipts
         if: matrix.suite == 'recent'
         run: bash scripts/test_providers.sh
+
+      - name: Universal campaigns through the real engine (offline)
+        if: matrix.suite == 'campaigns'
+        run: bash scripts/test_campaigns.sh
+
+      - name: Preserve offline campaign test evidence
+        if: matrix.suite == 'campaigns' && always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: provider-campaign-tests
+          path: build/campaign-tests/logs/*.log
+          if-no-files-found: warn
 
       - name: M11 étape 2 delivery policy / preview / conflict
         if: matrix.suite == 'recent'

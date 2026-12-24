@@ -150,10 +150,37 @@ Cette distinction a des conséquences concrètes :
 
 Une tentative envoyée dont l'issue est inconnue reste `unknown`. Un reçu ultérieur connu ne la transforme pas en coût nul. Les [usages agrégés](https://docs.ollama.com/api/cloud-usage) et le [solde Ollama](https://docs.ollama.com/api/balance) ne permettent pas, à eux seuls, d'attribuer une dépense à une tentative en présence d'autres consommateurs du compte.
 
-## Portée de validation de ce lot
+## Campagnes et portée de validation
 
-Ce lot ajoute la configuration, les lectures de catalogue et les estimations traçables. Il **n'exécute aucune inférence payante** et ne consomme pas l'enveloppe de 10 EUR autorisée pour Ollama Cloud. L'accès à un catalogue, la compilation et les tests hors ligne ne valent pas homologation d'un modèle sur les tâches de planification, de code ou de vérification du builder.
+Le contrôleur natif `campaign` utilise le même registre que les commandes
+`providers`. Les quinze presets ci-dessus sont sélectionnables pour une campagne,
+avec un identifiant de modèle exact, un endpoint et des options explicites. Le
+[guide des campagnes](CAMPAIGNS.md) décrit le manifeste `nimfactory.campaign/0.1`,
+les commandes `version`, `prepare`, `run`, `inspect` et les preuves conservées.
 
-`scripts/m12_campaign.py` conserve son protocole historique Ollama local + OpenAI. Il ne constitue pas une campagne générale de qualification des nouveaux presets. Une campagne réelle exige un candidat identifié, un objectif, une enveloppe et des reçus d'exécution ; aucune commande de cette page ne la lance.
+Le mode strict exige un catalogue frais pour chaque cible sans attestation
+`local_only`, avec un prix connu pour l'identité exacte
+`provider` + `model` + `base_url`. Le fichier est figé et son contenu fait partie
+de l'identité de reprise. Le contrôleur ne rafraîchit pas les prix en cours de
+campagne et ne crée aucun tarif de remplacement. Le `BudgetLedger` du moteur
+reste l'unique autorité de réservation et de consommation.
 
-La lecture de ce runner identifie aussi une limite sur sa branche OpenAI : `clean_env` ne transmet pas le catalogue et `run_case` sélectionne une gateway loopback sans tarif associé à son endpoint. Le rapprochement financier strict exige pourtant des coûts connus. Ce chemin doit donc recevoir un catalogue vérifié adapté à la gateway avant de pouvoir fournir un reçu financier complet. Il ne doit utiliser ni l'attestation de gratuité locale ni les tarifs synthétiques réservés aux tests. Aucune campagne réelle de ce runner n'a été exécutée dans ce lot.
+Chaque configuration doit réussir tous ses scénarios `prequal` avant ses
+scénarios `main`. Chaque `coder_mode` utilisé en phase principale doit être
+couvert par une préqualification du même mode. Les reçus d'exécution du lot 1a,
+les échanges HTTP capturés et l'oracle extérieur exécuté sur l'arbre accepté
+participent à la qualification. Une configuration admise ou une réponse HTTP
+réussie ne suffit pas à qualifier le modèle. Une issue inconnue arrête la
+campagne et sa reprise ne déclenche aucun rejeu automatique.
+
+Les tests de transport et de CLI utilisent exclusivement des serveurs de boucle
+locale, des réponses synthétiques et des tarifs synthétiques réservés aux tests :
+**zéro appel fournisseur payant**. Ils ne consomment pas l'enveloppe Ollama Cloud
+et ne démontrent pas l'aptitude de tous les modèles aux missions du builder.
+Une campagne réelle exige toujours un candidat identifié, un objectif et une
+enveloppe autorisée. Les commandes de métadonnées de cette page ne la lancent pas.
+
+[`scripts/m12_campaign.py`](../scripts/m12_campaign.py) reste un outil historique
+de régression Ollama local + OpenAI. Il n'est pas étendu aux nouveaux presets ;
+le point d'entrée général est `campaign`. Ses limites de catalogue et de gateway
+ne constituent pas une procédure à reproduire dans le contrôleur natif.

@@ -1,0 +1,241 @@
+## Pure, closed campaign configuration. No clocks, environment, files or SDK.
+## The manifest selects configurations and executable checks; it does not prove
+## model qualification, authorize payment, or replace the engine's ledger.
+import std/[json, strutils, sets, uri]
+import ./[canonical, validate, checks, ids, provider_catalog, provider_execution]
+
+const
+  CampaignSchema* = "nimfactory.campaign/0.1"
+  CampaignMaxTargets* = 64
+  CampaignMaxScenarios* = 256
+  CampaignMaxSteps* = 1000
+  CampaignMaxAgentIterations* = 16
+  CampaignMaxOracleTimeoutMs* = 300000
+  CampaignMaxSends* = 1000000
+  CampaignMaxManifestBytes* = 1048576
+
+type
+  CampaignTarget* = object
+    id*, provider*, model*, baseUrl*: string
+    generation*: ProviderExecutionOptions
+    localOnly*: bool
+
+  CampaignScenario* = object
+    id*, phase*, objective*, seedDir*, coderMode*: string
+    maxSteps*, maxAgentIterations*: int
+    oracle*: CheckSpec
+
+  CampaignSpec* = object
+    id*, candidateSha*, catalogPath*, mode*: string
+    ceilingMicroUsd*: string
+    maxSends*: int
+    targets*: seq[CampaignTarget]
+    scenarios*: seq[CampaignScenario]
+
+proc invalid(message: string) {.noreturn.} =
+  raise newException(ValueError, "campaign: " & message)
+
+proc safeId(value, path: string) =
+  if value.len notin 1..64 or value[0] notin {'a'..'z', 'A'..'Z', '0'..'9'}:
+    invalid(path & " requires a safe identifier of 1..64 characters")
+  for ch in value:
+    if ch notin {'a'..'z', 'A'..'Z', '0'..'9', '_', '-', '.'}:
+      invalid(path & " contains unsafe identifier characters")
+
+proc boundedText(value, path: string; maxBytes: int; allowEmpty = false;
+                 multiline = false) =
+  if value.len > maxBytes or (not allowEmpty and value.strip.len == 0):
+    invalid(path & " is empty or exceeds its size bound")
+  if not multiline and value != value.strip:
+    invalid(path & " must not contain surrounding whitespace")
+  for ch in value:
+    if (ord(ch) < 32 and (not multiline or ch notin {'\t', '\r', '\n'})) or ord(ch) == 127:
+      invalid(path & " contains control characters")
+
+proc stringField(node: JsonNode; key, path: string; optional = false): string =
+  if optional and not node.hasKey(key): return ""
+  requireField(node, key, {JString}, path)
+  node[key].getStr
+
+proc canonicalAmount(value: string) =
+  if value.len == 0 or value.len > 19 or (value.len > 1 and value[0] == '0'):
+    invalid("budget.ceiling_microusd must be a canonical non-negative int64 string")
+  for ch in value:
+    if ch notin {'0'..'9'}:
+      invalid("budget.ceiling_microusd must contain decimal digits only")
+  if value.len == 19 and value > "9223372036854775807":
+    invalid("budget.ceiling_microusd exceeds the ledger integer range")
+
+proc campaignTargetToJson*(target: CampaignTarget): JsonNode =
+  safeId(target.id, "target.id")
+  boundedText(target.provider, "target.provider", 64)
+  let provider = normalizeProvider(target.provider)
+  if not providerSupported(provider): invalid("unsupported target.provider")
+  let definition = providerDefinition(provider)
+  boundedText(target.model, "target.model", 512)
+  for ch in target.model:
+    if ord(ch) <= 32: invalid("target.model must be an exact model identifier")
+  let rawBase = if target.baseUrl.len > 0: target.baseUrl else: definition["base_url"].getStr
+  boundedText(rawBase, "target.base_url", 4096)
+  let protocol = definition["protocol"].getStr
+  let base = canonicalProviderExecutionEndpoint(rawBase, protocol, provider)
+  if target.localOnly:
+    let host = parseUri(base).hostname.toLowerAscii
+    let model = target.model.toLowerAscii
+    let cloud = provider == "ollama-cloud" or host == "ollama.com" or
+      (protocol == "ollama" and
+        (model.endsWith(":cloud") or model.endsWith("-cloud") or "-cloud:" in model))
+    if cloud or not definition{"default_local"}.getBool or
+        host notin ["localhost", "127.0.0.1", "::1", "[::1]"]:
+      invalid("local_only requires a local preset, loopback endpoint and non-cloud model")
+  result = %*{"id": target.id, "provider": provider, "model": target.model,
+    "base_url": base, "generation": providerExecutionOptionsToJson(target.generation),
+    "local_only": target.localOnly}
+
+proc parseTarget(node: JsonNode): CampaignTarget =
+  requireObject(node, "target")
+  rejectUnknownKeys(node, ["id", "provider", "model", "base_url", "generation", "local_only"], "target")
+  result.id = stringField(node, "id", "target")
+  result.provider = stringField(node, "provider", "target")
+  result.model = stringField(node, "model", "target")
+  if node.hasKey("base_url"):
+    result.baseUrl = stringField(node, "base_url", "target")
+    boundedText(result.baseUrl, "target.base_url", 4096)
+  if node.hasKey("generation"):
+    result.generation = providerExecutionOptionsFromJson(node["generation"], "target.generation")
+  if node.hasKey("local_only"):
+    result.localOnly = requireBoolField(node, "local_only", "target")
+  let canonical = campaignTargetToJson(result)
+  result.provider = canonical["provider"].getStr
+  result.baseUrl = canonical["base_url"].getStr
+
+proc validateOracle(oracle: CheckSpec) =
+  validateCheckSpec(oracle)
+  safeId($oracle.checkId, "oracle.check_id")
+  if not oracle.mandatory or oracle.kind notin {ckCommand, ckOracle}:
+    invalid("oracle must be a mandatory executable command or external oracle")
+  if oracle.timeoutMs notin 1'i64..int64(CampaignMaxOracleTimeoutMs):
+    invalid("oracle.timeout_ms outside 1..300000")
+  if oracle.structuralRule.len > 0:
+    invalid("an executable oracle cannot declare an ignored structural_rule")
+  if oracle.cmd.len > 128: invalid("oracle.cmd has too many arguments")
+  for arg in oracle.cmd:
+    boundedText(arg, "oracle.cmd argument", 8192, allowEmpty = true, multiline = true)
+  if oracle.kind == ckCommand and ($oracle.oracleRef).len > 0:
+    invalid("a command oracle cannot also declare oracle_ref")
+  if oracle.kind == ckOracle:
+    boundedText($oracle.oracleRef, "oracle.oracle_ref", 4096)
+    if oracle.cmd.len > 0: invalid("an external oracle cannot also declare cmd")
+  for values in [oracle.expect.stdoutContains, oracle.expect.stdoutAbsent,
+      oracle.expect.stderrContains, oracle.expect.stderrAbsent,
+      oracle.expect.expectedArtifacts]:
+    if values.len > 128: invalid("oracle expectation contains too many assertions")
+    for value in values:
+      if value.len == 0: invalid("oracle expectation cannot contain an empty assertion")
+      boundedText(value, "oracle expectation", 65536, allowEmpty = true, multiline = true)
+  boundedText(oracle.expect.customRule, "oracle custom_rule", 4096, allowEmpty = true)
+
+proc scenarioToJson(scenario: CampaignScenario): JsonNode =
+  safeId(scenario.id, "scenario.id")
+  if scenario.phase notin ["prequal", "main"]: invalid("unknown scenario.phase")
+  boundedText(scenario.objective, "scenario.objective", 65536, multiline = true)
+  boundedText(scenario.seedDir, "scenario.seed_dir", 4096, allowEmpty = true)
+  if scenario.coderMode notin ["tooled", "json_patch"]: invalid("unknown scenario.coder_mode")
+  if scenario.maxSteps notin 1..CampaignMaxSteps: invalid("scenario.max_steps outside 1..1000")
+  if scenario.maxAgentIterations notin 1..CampaignMaxAgentIterations:
+    invalid("scenario.max_agent_iterations outside 1..16")
+  validateOracle(scenario.oracle)
+  %*{"id": scenario.id, "phase": scenario.phase, "objective": scenario.objective,
+    "seed_dir": scenario.seedDir, "coder_mode": scenario.coderMode,
+    "max_steps": scenario.maxSteps, "max_agent_iterations": scenario.maxAgentIterations,
+    "oracle": checkSpecToJson(scenario.oracle)}
+
+proc parseScenario(node: JsonNode): CampaignScenario =
+  requireObject(node, "scenario")
+  rejectUnknownKeys(node, ["id", "phase", "objective", "seed_dir", "coder_mode",
+    "max_steps", "max_agent_iterations", "oracle"], "scenario")
+  result.id = stringField(node, "id", "scenario")
+  result.phase = stringField(node, "phase", "scenario")
+  result.objective = stringField(node, "objective", "scenario")
+  result.seedDir = stringField(node, "seed_dir", "scenario", optional = true)
+  result.coderMode = if node.hasKey("coder_mode"): stringField(node, "coder_mode", "scenario") else: "tooled"
+  result.maxSteps = if node.hasKey("max_steps"):
+    int(requireIntField(node, "max_steps", "scenario", 1, CampaignMaxSteps)) else: 6
+  result.maxAgentIterations = if node.hasKey("max_agent_iterations"):
+    int(requireIntField(node, "max_agent_iterations", "scenario", 1, CampaignMaxAgentIterations)) else: 8
+  requireField(node, "oracle", {JObject}, "scenario")
+  result.oracle = checkSpecFromJson(node["oracle"])
+  discard scenarioToJson(result)
+
+proc campaignToJson*(spec: CampaignSpec): JsonNode =
+  safeId(spec.id, "id")
+  if spec.candidateSha.len != 40: invalid("candidate_sha must be an exact 40-character SHA")
+  for ch in spec.candidateSha:
+    if ch notin {'0'..'9', 'a'..'f'}: invalid("candidate_sha must be lowercase hexadecimal")
+  if spec.mode notin ["strict", "exploratory"]: invalid("mode must be strict or exploratory")
+  boundedText(spec.catalogPath, "catalog_path", 4096, allowEmpty = true)
+  canonicalAmount(spec.ceilingMicroUsd)
+  if spec.maxSends notin 1..CampaignMaxSends: invalid("budget.max_sends outside 1..1000000")
+  if spec.targets.len notin 1..CampaignMaxTargets: invalid("targets must contain 1..64 entries")
+  if spec.scenarios.len notin 1..CampaignMaxScenarios: invalid("scenarios must contain 1..256 entries")
+  var targets = newJArray()
+  var targetIds = initHashSet[string]()
+  var needsCatalog = false
+  for target in spec.targets:
+    if target.id in targetIds: invalid("duplicate target.id")
+    targetIds.incl(target.id)
+    targets.add(campaignTargetToJson(target))
+    if not target.localOnly: needsCatalog = true
+  if spec.mode == "strict" and needsCatalog and spec.catalogPath.len == 0:
+    invalid("strict non-local targets require catalog_path")
+  var scenarios = newJArray()
+  var scenarioIds = initHashSet[string]()
+  var hasPrequal = false
+  var qualifiedModes = initHashSet[string]()
+  for scenario in spec.scenarios:
+    if scenario.id in scenarioIds: invalid("duplicate scenario.id")
+    scenarioIds.incl(scenario.id)
+    scenarios.add(scenarioToJson(scenario))
+    if spec.mode == "strict" and scenario.oracle.kind != ckOracle:
+      invalid("strict scenarios require an external oracle")
+    if scenario.phase == "prequal":
+      hasPrequal = true
+      qualifiedModes.incl(scenario.coderMode)
+  if not hasPrequal: invalid("campaign requires at least one prequal scenario before main")
+  for scenario in spec.scenarios:
+    if scenario.phase == "main" and scenario.coderMode notin qualifiedModes:
+      invalid("main requires a prequal scenario with the same coder_mode")
+  %*{"schema": CampaignSchema, "id": spec.id, "candidate_sha": spec.candidateSha,
+    "mode": spec.mode, "catalog_path": spec.catalogPath,
+    "budget": {"ceiling_microusd": spec.ceilingMicroUsd, "max_sends": spec.maxSends},
+    "targets": targets, "scenarios": scenarios}
+
+proc parseCampaignSpec*(raw: string): CampaignSpec =
+  if raw.len > CampaignMaxManifestBytes: invalid("manifest exceeds 1048576 bytes")
+  let node = parseJsonStrict(raw)
+  requireObject(node, "campaign")
+  rejectUnknownKeys(node, ["schema", "id", "candidate_sha", "mode", "catalog_path",
+    "budget", "targets", "scenarios"], "campaign")
+  if stringField(node, "schema", "campaign") != CampaignSchema: invalid("unsupported schema")
+  result.id = stringField(node, "id", "campaign")
+  result.candidateSha = stringField(node, "candidate_sha", "campaign")
+  result.mode = if node.hasKey("mode"): stringField(node, "mode", "campaign") else: "strict"
+  result.catalogPath = stringField(node, "catalog_path", "campaign", optional = true)
+  requireField(node, "budget", {JObject}, "campaign")
+  let budget = node["budget"]
+  rejectUnknownKeys(budget, ["ceiling_microusd", "max_sends"], "budget")
+  result.ceilingMicroUsd = stringField(budget, "ceiling_microusd", "budget")
+  result.maxSends = int(requireIntField(budget, "max_sends", "budget", 1, CampaignMaxSends))
+  requireField(node, "targets", {JArray}, "campaign")
+  requireField(node, "scenarios", {JArray}, "campaign")
+  if node["targets"].len notin 1..CampaignMaxTargets: invalid("targets must contain 1..64 entries")
+  if node["scenarios"].len notin 1..CampaignMaxScenarios: invalid("scenarios must contain 1..256 entries")
+  for target in node["targets"]: result.targets.add(parseTarget(target))
+  for scenario in node["scenarios"]: result.scenarios.add(parseScenario(scenario))
+  discard campaignToJson(result)
+
+proc campaignFingerprint*(spec: CampaignSpec): string =
+  sha256Hex(canonicalJson(campaignToJson(spec)))
+
+proc campaignTargetFingerprint*(target: CampaignTarget): string =
+  sha256Hex(canonicalJson(campaignTargetToJson(target)))

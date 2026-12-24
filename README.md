@@ -83,12 +83,31 @@ inconnus ou périmés restent inconnus. La disponibilité des méthodes automati
 et la configuration des clés par fournisseur sont détaillées dans
 [docs/PROVIDERS.md](docs/PROVIDERS.md).
 
+## Campagnes de qualification
+
+La CLI native exécute une matrice de configurations fournisseur et de missions
+avec préqualification, oracle externe, traces et budget partagés avec le moteur.
+Tous les presets du registre sont sélectionnables ; une sélection ne vaut pas
+homologation du modèle. Le mode strict est le défaut.
+
+```bash
+build/nimfactory_cli campaign version
+build/nimfactory_cli campaign prepare --input campagne.json --out ./campagne-resultats
+build/nimfactory_cli campaign inspect --out ./campagne-resultats
+```
+
+Ces trois commandes n'envoient aucune inférence. `campaign run` exige le SHA
+autorisé ; une cible sans attestation locale exige aussi `--allow-paid` et une
+enveloppe explicite. Voir [docs/CAMPAIGNS.md](docs/CAMPAIGNS.md) pour le manifeste,
+les commandes d'exécution, les preuves et la reprise sans rejeu d'une issue inconnue.
+
 ## Documents
 
 - [AGENTS.md](AGENTS.md) — cadre agents et invariants
 - [docs/WORKING_DOCUMENT.md](docs/WORKING_DOCUMENT.md) — document de travail
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
 - [docs/PROVIDERS.md](docs/PROVIDERS.md) — modèles, prix, sources et limites
+- [docs/CAMPAIGNS.md](docs/CAMPAIGNS.md) — campagnes natives, préqualification et reprise
 - [docs/deliveries/](docs/deliveries/) — reçus de livraison
 
 ## État

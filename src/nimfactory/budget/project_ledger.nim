@@ -31,7 +31,8 @@ proc projectBudgetPath*(storePath, projectId: string): string =
 proc defineNestedBudgetScopes(l: FileBudgetLedger; leafScope, ceilingMicroUsd: string;
                                maxSends: int) =
   for sp in scopeChain(leafScope):
-    l.defineScope(sp, ceilingMicroUsd, maxSends)
+    # Reopening a ledger is not permission to increase an existing envelope.
+    l.defineScope(sp, ceilingMicroUsd, maxSends, onlyIfMissing = true)
 
 proc openProjectBudgetLedger*(
     storePath, projectId: string;
@@ -104,12 +105,11 @@ proc budgetProjection*(l: FileBudgetLedger; leafScope: string): JsonNode =
   var sendsRem = maxSends - sendsReserved - sendsSpent
   if sendsRem < 0: sendsRem = 0
   var unknownCount = 0
-  let caps = snap{"capabilities"}
-  ## Count unknown reservations from live ledger snapshot (if exposed later).
-  ## FileBudgetLedger.snapshot today lists scopes only; unknown count comes from
-  ## a second pass via journal capabilities line count as soft signal when
-  ## reserved > 0 with no settle — leave 0 unless we can read reservations.
-  discard caps
+  for reservation in snap{"reservations"}.getElems:
+    let scope = reservation{"scope_path"}.getStr
+    if reservation{"state"}.getStr == "unknown" and
+        (scope == want or scope.startsWith(want & "/")):
+      inc unknownCount
   let blocked =
     (maxSends > 0 and sendsRem <= 0) or remaining <= 0
   result["ceiling_microusd"] = %ceiling

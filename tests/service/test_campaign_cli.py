@@ -1,0 +1,378 @@
+"""Offline witnesses for the real campaign CLI, engine and four HTTP dialects.
+
+Usage: python3 tests/service/test_campaign_cli.py /absolute/path/to/nimfactory
+Or set NIMFACTORY_CAMPAIGN_BINARY when invoking unittest discovery. All model
+responses and prices are synthetic; only a loopback server receives requests.
+A green broker response alone is insufficient: each case must qualify through
+an executed external oracle, physical exchange evidence and the shared ledger.
+"""
+from datetime import datetime, timedelta, timezone
+import hashlib
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import threading
+import unittest
+from urllib.parse import urlsplit
+
+
+REPO = Path(__file__).resolve().parents[2]
+PLAN = (REPO / "tests/fixtures/mock_llm/objective_contract_plan.json").read_text(encoding="utf-8")
+STEP = (REPO / "fixtures/hello_empty/inject/step_hello.json").read_text(encoding="utf-8")
+ORACLE = REPO / "tests/fixtures/campaigns/hello_oracle.py"
+MODEL = "campaign-fixture-v1"
+DIALECTS = {
+    "openai-compatible": ("openai", "/v1", "/v1/chat/completions", "OPENAI_COMPATIBLE_API_KEY"),
+    "anthropic": ("anthropic", "/v1", "/v1/messages", "ANTHROPIC_API_KEY"),
+    "gemini": ("gemini", "/v1beta", "/v1beta/models/" + MODEL + ":generateContent", "GEMINI_API_KEY"),
+    "ollama-cloud": ("ollama", "", "/api/chat", "OLLAMA_API_KEY"),
+}
+
+
+def hermetic_environment(home):
+    # Do not inherit provider credentials, role overrides, HTTP proxies, SDK
+    # configuration, user Git hooks or a Python module search path.
+    env = {key: os.environ[key] for key in ("PATH", "LD_LIBRARY_PATH", "SYSTEMROOT")
+           if key in os.environ}
+    env.update({
+        "HOME": str(home), "LANG": "C.UTF-8", "LC_ALL": "C.UTF-8",
+        "NIMFACTORY_ALLOW_NETWORK": "0", "NIMFACTORY_DISABLE_KEYS_FILE": "1",
+        "GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_GLOBAL": os.devnull,
+        "GIT_TERMINAL_PROMPT": "0", "GIT_AUTHOR_NAME": "Campaign fixture",
+        "GIT_AUTHOR_EMAIL": "campaign@fixture.test", "GIT_COMMITTER_NAME": "Campaign fixture",
+        "GIT_COMMITTER_EMAIL": "campaign@fixture.test",
+    })
+    return env
+
+
+def response_body(protocol, content, input_tokens, output_tokens):
+    if protocol == "gemini":
+        return {
+            "candidates": [{"content": {"role": "model", "parts": [{"text": content}]},
+                            "finishReason": "STOP"}],
+            "usageMetadata": {"promptTokenCount": input_tokens,
+                              "candidatesTokenCount": output_tokens,
+                              "totalTokenCount": input_tokens + output_tokens},
+        }
+    if protocol == "anthropic":
+        return {
+            "id": "synthetic-campaign", "type": "message", "role": "assistant", "model": MODEL,
+            "content": [{"type": "text", "text": content}], "stop_reason": "end_turn",
+            "usage": {"input_tokens": input_tokens, "output_tokens": output_tokens},
+        }
+    if protocol == "ollama":
+        return {
+            "model": MODEL, "message": {"role": "assistant", "content": content},
+            "done": True, "done_reason": "stop", "prompt_eval_count": input_tokens,
+            "eval_count": output_tokens,
+        }
+    return {
+        "id": "synthetic-campaign", "object": "chat.completion", "model": MODEL,
+        "choices": [{"index": 0, "message": {"role": "assistant", "content": content},
+                     "finish_reason": "stop"}],
+        "usage": {"prompt_tokens": input_tokens, "completion_tokens": output_tokens,
+                  "total_tokens": input_tokens + output_tokens},
+    }
+
+
+class WireFixture:
+    """FIFO responses, with every unexpected route or fifth send recorded."""
+
+    def __init__(self, provider, usage=(100, 50)):
+        self.protocol, self.suffix, self.route, self.key_env = DIALECTS[provider]
+        self.usage = usage
+        self.records = []
+        self.errors = []
+        self.lock = threading.Lock()
+        fixture = self
+
+        class Handler(BaseHTTPRequestHandler):
+            protocol_version = "HTTP/1.1"
+
+            def log_message(self, _format, *_args):
+                pass
+
+            def reply(self, status, value):
+                payload = json.dumps(value, ensure_ascii=False).encode("utf-8")
+                self.send_response(status)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(payload)))
+                self.send_header("Connection", "close")
+                self.end_headers()
+                self.wfile.write(payload)
+
+            def do_POST(self):
+                length = int(self.headers.get("Content-Length", "0"))
+                if not 0 < length <= 2_000_000:
+                    with fixture.lock:
+                        fixture.errors.append("invalid request body length")
+                    self.reply(400, {"error": "invalid request body length"})
+                    return
+                raw = self.rfile.read(length)
+                try:
+                    body = json.loads(raw)
+                except (UnicodeDecodeError, json.JSONDecodeError):
+                    with fixture.lock:
+                        fixture.errors.append("non-JSON request body")
+                    self.reply(400, {"error": "non-JSON request body"})
+                    return
+                with fixture.lock:
+                    index = len(fixture.records)
+                    fixture.records.append({"path": self.path, "body": body})
+                    error = ""
+                    if urlsplit(self.path).path != fixture.route:
+                        error = "unexpected inference route: " + self.path
+                    elif index >= 4:
+                        error = "unexpected extra model send after four FIFO responses"
+                    if error:
+                        fixture.errors.append(error)
+                if error:
+                    self.reply(500, {"error": error})
+                else:
+                    content = (PLAN, STEP, PLAN, STEP)[index]
+                    self.reply(200, response_body(fixture.protocol, content, *fixture.usage))
+
+            def do_GET(self):
+                with fixture.lock:
+                    fixture.errors.append("unexpected discovery request: " + self.path)
+                self.reply(500, {"error": "catalogue is supplied; discovery is not authorized"})
+
+        self.server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        self.server.daemon_threads = True
+        self.base_url = "http://127.0.0.1:" + str(self.server.server_address[1]) + self.suffix
+        self.thread = threading.Thread(target=self.server.serve_forever,
+                                       kwargs={"poll_interval": 0.05}, daemon=True)
+
+    def __enter__(self):
+        self.thread.start()
+        return self
+
+    def __exit__(self, *_args):
+        self.server.shutdown()
+        self.server.server_close()
+        self.thread.join(timeout=2)
+
+
+def write_json(path, value):
+    path.write_text(json.dumps(value, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+
+def priced_catalog(provider, base_url):
+    now = datetime.now(timezone.utc)
+    observed = (now - timedelta(minutes=1)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    expires = (now + timedelta(days=1)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    return {
+        "schema": "nimfactory.provider-catalog/0.1", "generated_at": observed,
+        "models": [{
+            "provider": provider, "id": MODEL, "name": "Synthetic campaign witness",
+            "base_url": base_url, "source_url": "https://fixture.test/models",
+            "observed_at": observed, "expires_at": expires,
+            "pricing": {
+                "status": "known", "currency": "USD", "unit": "microusd_per_million_tokens",
+                "input": "1", "output": "1", "source_url": "https://fixture.test/pricing",
+                "observed_at": observed, "expires_at": expires, "method": "verified_snapshot",
+                "verification_ref": "offline-campaign-wire-fixture",
+            },
+        }],
+    }
+
+
+class CampaignCLI(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        configured = os.environ.get("NIMFACTORY_CAMPAIGN_BINARY", "")
+        if not configured:
+            raise RuntimeError("Pass the compiled binary as argv[1] or set NIMFACTORY_CAMPAIGN_BINARY")
+        cls.binary = Path(configured).resolve(strict=True)
+        with tempfile.TemporaryDirectory(prefix="nf-campaign-version-") as temporary:
+            proc = subprocess.run([str(cls.binary), "campaign", "version"], cwd=REPO,
+                                  env=hermetic_environment(temporary), capture_output=True,
+                                  text=True, timeout=30, check=False)
+        if proc.returncode != 0:
+            raise RuntimeError("campaign version failed: " + proc.stdout + proc.stderr)
+        version = json.loads(proc.stdout)
+        cls.candidate_sha = version["candidate_sha"]
+        if len(cls.candidate_sha) != 40 or any(c not in "0123456789abcdef" for c in cls.candidate_sha):
+            raise RuntimeError("campaign version did not identify an exact candidate SHA")
+        if version.get("build_clean") is not True or version.get("inference_calls") != 0:
+            raise RuntimeError("campaign binary must identify a clean source tree without inference")
+
+    def cli(self, env, *arguments):
+        proc = subprocess.run([str(self.binary), "campaign", *map(str, arguments)], cwd=REPO,
+                              env=env, capture_output=True, text=True, timeout=90, check=False)
+        self.assertEqual(proc.returncode, 0, proc.stdout + "\n" + proc.stderr)
+        value = json.loads(proc.stdout)
+        state = value["state"] if arguments[0] == "inspect" else value
+        self.assertIs(state["ok"], True, value)
+        return value
+
+    def assert_proofs(self, report, provider, fixture, root):
+        self.assertEqual(report["schema"], "nimfactory.campaign-report/0.1")
+        self.assertEqual(report["status"], "completed", report)
+        self.assertIs(report["ok"], True, report)
+        self.assertEqual(report["candidate_sha"], self.candidate_sha)
+        self.assertEqual(report["binary_sha256"], hashlib.sha256(self.binary.read_bytes()).hexdigest())
+        self.assertEqual(report["budget_authority"], "BudgetLedger")
+        self.assertIs(report["invoice_claim"], False)
+        self.assertEqual(report["targets"][0]["prequalification"], "passed")
+        self.assertEqual(len(report["cases"]), 2)
+        self.assertEqual({row["phase"] for row in report["cases"]}, {"prequal", "main"})
+        spent = 0
+        attempts = set()
+        for row in report["cases"]:
+            with self.subTest(provider=provider, phase=row["phase"]):
+                self.assertIs(row["qualified"], True, row)
+                self.assertEqual(row["status"], "qualified", row)
+                self.assertIs(row["engine_ok"], True)
+                self.assertIn(row["engine_verdict"], ("done", "delivered_local"))
+                self.assertEqual(row["verification_scope"], "accepted_immutable_tree")
+                self.assertEqual(row["oracle_status"], "executed", row)
+                self.assertEqual(row["oracle"]["status"], "executed")
+                self.assertEqual(row["oracle"]["outcome"], "pass")
+                self.assertEqual(row["oracle"]["exit_code"], 0)
+                self.assertTrue(row["oracle"]["observation"])
+                self.assertTrue(row["oracle_files"])
+                self.assertTrue(row["tree_files"])
+                self.assertIs(row["trace"]["complete"], True, row["trace"])
+                self.assertEqual(row["trace"]["issues"], [])
+                self.assertEqual(row["trace"]["physical_exchanges"], 2)
+                self.assertEqual(row["trace"]["input_tokens"], 2 * fixture.usage[0])
+                self.assertEqual(row["trace"]["output_tokens"], 2 * fixture.usage[1])
+                self.assertEqual(len(row["invocations"]), 2)
+                tree = Path(row["accepted_tree"])
+                self.assertTrue((tree / "hello.py").is_file())
+                case_root = Path(row["case_root"])
+                self.assertTrue(case_root.is_relative_to(root))
+                captures = list((case_root / "trace").glob("broker-*/exchanges.jsonl"))
+                self.assertEqual(len(captures), 2)
+                for path in captures:
+                    exchanges = [json.loads(line) for line in path.read_text().splitlines() if line.strip()]
+                    self.assertEqual(len(exchanges), 1)
+                    self.assertEqual(exchanges[0]["outcome"], "sent")
+                    self.assertEqual(exchanges[0]["httpCode"], 200)
+                    self.assertTrue(exchanges[0]["requestBody"])
+                    self.assertTrue(exchanges[0]["responseBody"])
+                for proof in row["trace_files"]:
+                    actual = (case_root / "trace" / proof["path"]).read_bytes()
+                    self.assertEqual(hashlib.sha256(actual).hexdigest(), proof["sha256"])
+                for invocation in row["invocations"]:
+                    attempt = invocation["attempt_id"]
+                    self.assertNotIn(attempt, attempts)
+                    attempts.add(attempt)
+                    self.assertIs(invocation["delegate_invoked"], True)
+                    self.assertEqual(invocation["broker_invocations"], 1)
+                    self.assertEqual(invocation["outcome"], "response_observed")
+                    execution = invocation["provider_execution"]
+                    self.assertEqual(execution["schema"], "nimfactory.provider-execution/0.1")
+                    self.assertIs(execution["admitted"], True)
+                    self.assertEqual(execution["effective"]["selection"], {
+                        "provider": provider, "model": MODEL, "base_url": fixture.base_url})
+                    self.assertEqual(execution["effective"]["options"]["temperature"], 0)
+                    usage = invocation["provider_usage"]
+                    self.assertIs(usage["reported"], True)
+                    self.assertIs(usage["complete_for_token_quote"], True)
+                    for counter, expected in zip(("input_tokens", "output_tokens"), fixture.usage):
+                        self.assertIn(counter, usage["counter_presence"])
+                        self.assertEqual(usage["counters"][counter], expected)
+                    self.assertIs(invocation["cost_known"], True)
+                    self.assertRegex(invocation["cost_microusd"], r"^(0|[1-9][0-9]*)$")
+                    self.assertEqual(invocation["accounting_kind"], "estimated")
+                    spent += int(invocation["cost_microusd"])
+        scope = next(scope for scope in report["budget"]["scopes"] if scope["scope"] == "default")
+        self.assertEqual(scope["sends_spent"], 4)
+        self.assertEqual(scope["sends_reserved"], 0)
+        self.assertEqual(scope["spent_microusd"], str(spent))
+        self.assertEqual(scope["reserved_microusd"], "0")
+        self.assertEqual(fixture.errors, [])
+        self.assertEqual(len(fixture.records), 4)
+        for request in fixture.records:
+            self.assertEqual(urlsplit(request["path"]).path, fixture.route)
+            body = request["body"]
+            if fixture.protocol == "gemini":
+                self.assertEqual(body["generationConfig"]["temperature"], 0)
+            elif fixture.protocol == "ollama":
+                self.assertEqual(body["options"]["temperature"], 0)
+                self.assertEqual(body["model"], MODEL)
+            else:
+                self.assertEqual(body["temperature"], 0)
+                self.assertEqual(body["model"], MODEL)
+        self.assertEqual(json.loads((root / "summary.json").read_text()), report)
+
+    def run_protocol(self, provider, usage=(100, 50)):
+        with tempfile.TemporaryDirectory(prefix="nf-campaign-cli-") as temporary, WireFixture(provider, usage) as fixture:
+            temporary = Path(temporary)
+            root = temporary / "campaign"
+            catalog = temporary / "catalog.json"
+            manifest = temporary / "manifest.json"
+            write_json(catalog, priced_catalog(provider, fixture.base_url))
+            scenarios = [{
+                "id": phase, "phase": phase,
+                "objective": "Créer hello.py qui affiche exactement bonjour suivi de LF.",
+                "seed_dir": "", "coder_mode": "json_patch", "max_steps": 4, "max_agent_iterations": 4,
+                "oracle": {
+                    "schema": "nimfactory.check-spec/0.2", "check_id": "hello_external_oracle",
+                    "kind": "oracle", "oracle_ref": str(ORACLE), "mandatory": True,
+                    "expect": {"exit_code": 0, "stdout_contains": ["PASS campaign hello oracle"]},
+                    "timeout_ms": 10000,
+                },
+            } for phase in ("prequal", "main")]
+            write_json(manifest, {
+                "schema": "nimfactory.campaign/0.1", "id": "campaign-" + provider,
+                "candidate_sha": self.candidate_sha, "mode": "strict", "catalog_path": str(catalog),
+                "budget": {"ceiling_microusd": "1000000", "max_sends": 16},
+                "targets": [{"id": provider, "provider": provider, "model": MODEL,
+                             "base_url": fixture.base_url, "local_only": False,
+                             "generation": {"temperature": 0, "max_retries": 0}}],
+                "scenarios": scenarios,
+            })
+            env = hermetic_environment(temporary)
+            env[fixture.key_env] = "synthetic-campaign-key"
+            prepared = self.cli(env, "prepare", "--input", manifest, "--out", root)
+            self.assertEqual(prepared["status"], "prepared")
+            self.assertEqual(prepared["inference_calls_this_command"], 0)
+            self.assertEqual(prepared["admission_blockers"], [])
+            self.assertEqual(fixture.records, [])
+            self.assertEqual(fixture.errors, [])
+            args = ("run", "--input", manifest, "--out", root,
+                    "--authorize-candidate", self.candidate_sha, "--allow-paid")
+            report = self.cli(env, *args)
+            self.assert_proofs(report, provider, fixture, root)
+            replay = self.cli(env, *args)
+            self.assert_proofs(replay, provider, fixture, root)
+            self.assertEqual(replay["cases"], report["cases"], "resume rewrote completed case evidence")
+            self.assertEqual(replay["budget"], report["budget"], "resume changed settled accounting")
+            inspected = self.cli(env, "inspect", "--out", root)
+            self.assertEqual(inspected["schema"], "nimfactory.campaign-state/0.1")
+            self.assertEqual(inspected["root"], str(root))
+            self.assertGreater(inspected["revision"], 0)
+            self.assertEqual(inspected["identity"]["candidate_sha"], self.candidate_sha)
+            self.assertEqual(inspected["identity"]["campaign_id"], replay["campaign_id"])
+            self.assertEqual(inspected["identity"]["fingerprint"], replay["fingerprint"])
+            self.assertEqual(inspected["identity"]["binary_sha256"], replay["binary_sha256"])
+            self.assertEqual(inspected["state"], replay)
+            self.assertEqual(len(fixture.records), 4, "resume or inspect made a new inference send")
+
+    def test_openai_compatible_campaign_and_replay(self):
+        self.run_protocol("openai-compatible")
+
+    def test_anthropic_campaign_and_replay(self):
+        self.run_protocol("anthropic")
+
+    def test_gemini_campaign_and_replay(self):
+        self.run_protocol("gemini")
+
+    def test_ollama_cloud_campaign_and_replay(self):
+        self.run_protocol("ollama-cloud")
+
+    def test_reported_zero_usage_is_known_and_preserved(self):
+        self.run_protocol("openai-compatible", usage=(0, 0))
+
+
+if __name__ == "__main__":
+    if len(sys.argv) > 1 and not sys.argv[1].startswith("-"):
+        os.environ["NIMFACTORY_CAMPAIGN_BINARY"] = sys.argv.pop(1)
+    unittest.main(verbosity=2)

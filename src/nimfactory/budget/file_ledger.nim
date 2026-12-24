@@ -515,13 +515,22 @@ proc snapshot*(l: FileBudgetLedger): JsonNode =
       "spent_microusd": v.spentMicroUsd,
       "sends_spent": v.sendsSpent
     })
+  var reservations = newJArray()
+  for _, v in l.reservations:
+    reservations.add(%*{"reservation_id": v.reservationId,
+      "attempt_id": v.attemptId, "scope_path": v.scopePath,
+      "max_sends": v.maxSends, "max_microusd": v.maxMicroUsd,
+      "state": v.state, "send_state": v.sendState, "created_at": v.createdAt})
   let caps = fileBudgetLedgerCapabilities()
   %*{
     "scopes": scopes,
+    "reservations": reservations,
     "ledger_dir": l.rootDir,
     "capabilities": %*{
       "backend": caps.backend,
       "authority": caps.authority,
+      "multi_process_lock": caps.multiProcessLock,
+      "released_reservations_removed": true,
       "journal_line_count": l.journalLineCount
     }
   }

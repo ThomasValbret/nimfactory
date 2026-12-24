@@ -18,7 +18,8 @@ const
   BrokerPreSendRejectionCodes* = ["provider_unavailable", "broker_not_configured",
     "budget_exhausted", "provider_configuration", "unsupported_provider",
     "local_only_conflict", "structured_output_unsupported", "trace_unavailable",
-    "generation_options_invalid", "generation_option_unsupported", "profile_admission_denied"]
+    "generation_options_invalid", "generation_option_unsupported", "profile_admission_denied",
+    "campaign_admission_denied"]
   CommandEnvelopeSchema* = "nimfactory.command-envelope/0.2"
   ValidCommandKinds* = [
     "create_project",
