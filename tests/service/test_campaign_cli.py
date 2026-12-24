@@ -218,6 +218,8 @@ class CampaignCLI(unittest.TestCase):
         self.assertEqual(report["binary_sha256"], hashlib.sha256(self.binary.read_bytes()).hexdigest())
         self.assertEqual(report["budget_authority"], "BudgetLedger")
         self.assertIs(report["invoice_claim"], False)
+        self.assertFalse("inference_calls_this_command" in report,
+                         "the preparation-only zero must not survive into an executed report")
         self.assertEqual(report["targets"][0]["prequalification"], "passed")
         self.assertEqual(len(report["cases"]), 2)
         self.assertEqual({row["phase"] for row in report["cases"]}, {"prequal", "main"})

@@ -404,6 +404,9 @@ proc runCampaign*(manifestPath, rootDir: string; authorizeCandidate = "";
   defer: closeCampaignSession(session)
   materializeInputs(prepared)
   var state = session.state.copy()
+  # This counter describes prepare only. Invocation and physical exchange
+  # counts in an execution report come from that execution's receipts.
+  state.delete("inference_calls_this_command")
   let blockers = admission(prepared)
   state["admission_blockers"] = blockers
   var interrupted = false
