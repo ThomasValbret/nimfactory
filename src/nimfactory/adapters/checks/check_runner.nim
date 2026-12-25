@@ -670,14 +670,14 @@ proc runProcessCaptured*(cmd: seq[string]; workingDir: string;
   if cmd.len == 0 or cmd[0].strip().len == 0:
     return ProcessCaptureResult(spawnOk: false, exitCode: -1, errorMsg: "empty command")
   var env = newStringTable(modeCaseSensitive)
-  const SecretEnvExact = [
-    "OPENAI_API_KEY", "ANTHROPIC_API_KEY", "GEMINI_API_KEY", "GOOGLE_API_KEY",
-    "NF_FAKE_SECRET", "AWS_SECRET_ACCESS_KEY", "AWS_ACCESS_KEY_ID"
-  ]
+  # Provider variables and aliases must stay on the broker side. Apply the
+  # same rule to inherited values and explicit check environment overrides.
+  proc secretEnv(key: string): bool =
+    let up = key.toUpperAscii()
+    up.endsWith("_API_KEY") or up in ["API_KEY", "NIMFACTORY_KEYS_FILE",
+      "NF_FAKE_SECRET", "AWS_SECRET_ACCESS_KEY", "AWS_ACCESS_KEY_ID"]
   for k, v in envPairs():
-    let upSecret = k.toUpperAscii()
-    if upSecret in SecretEnvExact:
-      continue
+    if secretEnv(k): continue
     if stripDangerEnv:
       let up = k.toUpperAscii()
       if up == "PATH":
@@ -703,9 +703,7 @@ proc runProcessCaptured*(cmd: seq[string]; workingDir: string;
     env["PYTHONDONTWRITEBYTECODE"] = "1"
     env["PYTHONNOUSERSITE"] = "1"
   for (k, v) in extraEnv:
-    let upExtra = k.toUpperAscii()
-    if upExtra in SecretEnvExact:
-      continue
+    if secretEnv(k): continue
     env[k] = v
   let effTimeoutMs = if timeoutMs > 0: timeoutMs else: 60_000'i64
   let wantNetWrap = closeNetwork and checkNetworkClosedByDefault()

@@ -365,6 +365,8 @@ class CampaignCLI(unittest.TestCase):
             base = Path(home)
             env = hermetic_environment(home)
             env[wire.key_env] = "synthetic-loopback"
+            env["OLLAMA_API_KEY"] = env["OLLAMA_CLOUD_API_KEY"] = "synthetic-omitted"
+            env["NIMFACTORY_KEYS_FILE"] = str(base / "unused")
             env["GIT_DIR"] = str(base / "forbidden.git")
             env["GIT_INDEX_FILE"] = str(base / "forbidden-index")
             wire.responses = (PLAN, STEP, PLAN, PLAN, PLAN, STEP, PLAN, STEP, PLAN, STEP)
@@ -377,6 +379,8 @@ class CampaignCLI(unittest.TestCase):
             (base / "delivery.py").write_text(
                 "import os, pathlib, subprocess\n"
                 "p = pathlib.Path(os.environ['NF_CANDIDATE_TREE'])\n"
+                "assert not any(k in os.environ for k in ('OLLAMA_API_KEY', 'OLLAMA_CLOUD_API_KEY', "
+                "'OPENAI_COMPATIBLE_API_KEY', 'NIMFACTORY_KEYS_FILE'))\n"
                 "assert (p / '.git').is_dir() and p.name == 'cwd'\n"
                 "assert (p / 'note.txt').read_text() == 'original'\n"
                 "assert not (p / 'draft.txt').exists()\n"
