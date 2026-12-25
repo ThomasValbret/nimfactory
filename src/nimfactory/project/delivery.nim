@@ -520,16 +520,17 @@ proc runFinalChecksOnFrozen*(
     result.causes = collectObligationCauses(result)
     result.evidence["causes"] = causesToJson(result.causes)
     return
-  let live =
-    if liveHash.len > 0: liveHash
-    else: treeFingerprint(treeRef)
+  # The caller's hash is an observation, not an authority over the filesystem.
+  let live = treeFingerprint(treeRef)
+  if liveHash.len > 0:
+    result.evidence["caller_live_hash"] = %liveHash
   let proof =
     if proofHash.len > 0: proofHash
     elif doc.acceptedTreeHash.len > 0: doc.acceptedTreeHash
     else: live
   result.treeHash = proof
   result.treeId = $treeId("tree-sha256-" & proof)
-  if proof.len > 0 and live != proof:
+  if live.len == 0 or live != proof or (liveHash.len > 0 and liveHash != live):
     result.freshness = "stale"
   else:
     result.freshness = "fresh"
@@ -571,7 +572,13 @@ proc runFinalChecksOnFrozen*(
   result.missing.add(classified.missing)
   result.failed = classified.failed
   result.unknown = classified.unknown
-  result.ledger = buildDeliveryLedger(doc, treeRef, proof, result.verify, ids)
+  let after = treeFingerprint(treeRef)
+  result.evidence["files_hash_after_checks"] = %after
+  result.evidence["check_tree_identity"] = result.verify.details{"tree_identity"}
+  if after.len == 0 or after != live or
+     not result.verify.details{"tree_identity", "valid"}.getBool(false):
+    result.freshness = "stale"
+  result.evidence["proof_freshness"] = %result.freshness
   result.evidence["verify_ok"] = %result.verify.ok
   result.evidence["verify_message"] = %result.verify.message
   result.evidence["missing"] = %result.missing
@@ -581,9 +588,12 @@ proc runFinalChecksOnFrozen*(
     result.ok = false
     result.decision = "block"
     result.reason = "proof stale vs frozen candidate; current verdict invalidated"
+    result.candidateOnly = true
+    result.verify.ok = false
     result.causes = collectObligationCauses(result)
     result.evidence["causes"] = causesToJson(result.causes)
     return
+  result.ledger = buildDeliveryLedger(doc, treeRef, proof, result.verify, ids)
   if result.missing.len > 0 or result.failed.len > 0 or result.unknown.len > 0 or
      not result.verify.ok:
     result.ok = false

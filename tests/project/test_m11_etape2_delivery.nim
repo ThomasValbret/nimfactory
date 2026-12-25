@@ -432,7 +432,54 @@ proc testDestinationFailureAndBaseConflict() =
   check(not staleReplay.report{"current_destination_verified"}.getBool, "replay detects destination drift")
   check(deliveryProjection(doc){"delivery_status"}.getStr == "delivery_stale", "destination drift detected")
 
+proc testPreviewTreeIdentity() =
+  let tmp = createTempDir("nf-lot2b1-preview-", "")
+  defer: removeDir(tmp)
+  let cwd = tmp / "destination"
+  let cand = tmp / "candidate"
+  createDir(cwd)
+  writeCandidate(cand)
+  let doc = newProjectDoc("lot2b1-preview", cwd, "inspect candidate")
+  let inspected = inspectCandidateTree(doc, cand, cwd)
+  let oracle = tmp / "oracle.py"
+  # This is an offline, disposable fixture. PASS alone is insufficient if
+  # the observed preview copy differs after the oracle finishes.
+  writeFile(oracle, "from pathlib import Path\nimport sys\n" &
+    "p=Path(sys.argv[1])/'drift-marker.txt'\np.write_text('fixture\\n')\nprint('PASS')\n")
+  let failed = previewCandidateTree(inspected, oraclePath = oracle)
+  check(not failed.preview.ok and not failed.preview.oracleOk, "mutating PASS refused")
+  check(failed.seal == ssInspected, "no executed seal on a changed preview")
+  check("tree changed" in failed.preview.oracleOutput, "identity diagnostic retained")
+  check(not fileExists(cand / "drift-marker.txt"), "original candidate unchanged")
+  check(treeFingerprint(cand) == inspected.candidateTreeHash, "original fingerprint")
+  defer:
+    if dirExists(failed.preview.runnerDir): removeDir(failed.preview.runnerDir)
+  var refused = false
+  try: discard acceptCandidateTree(failed)
+  except CatchableError: refused = true
+  check(refused, "cannot accept failed preview")
+  writeFile(oracle, "print('PASS')\n")
+  let good = previewCandidateTree(inspected, oraclePath = oracle)
+  check(good.preview.ok and good.seal == ssExecuted, "stable preview passes")
+  defer:
+    if dirExists(good.preview.runnerDir): removeDir(good.preview.runnerDir)
+  check(good.userProtections{"preview_proof_scope"}.getStr == "preview_command_or_oracle",
+    "preview does not claim all mission obligations")
+  writeFile(cand / "self_oracle.py", "print('PASS')\n")
+  let selfInspected = inspectCandidateTree(doc, cand, cwd)
+  refused = false
+  try: discard previewCandidateTree(selfInspected, oraclePath = cand / "self_oracle.py")
+  except CatchableError: refused = true
+  check(refused, "candidate-supplied oracle refused")
+  writeFile(cwd / "self_oracle.py", "print('PASS')\n")
+  refused = false
+  try: discard previewCandidateTree(selfInspected, oraclePath = cwd / "self_oracle.py")
+  except CatchableError: refused = true
+  check(refused, "destination-supplied oracle refused")
+  echo "NF_LOT2B1_PREVIEW_TREE_IDENTITY_OK"
+
 when isMainModule:
+  testPreviewTreeIdentity()
   testDestinationFailureAndBaseConflict()
   testBranchCollisionAndCommitFailure()
   testManagedDeliveryAndFirstRollback()

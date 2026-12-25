@@ -1,7 +1,7 @@
 ## Deterministic project verification driven by declarative nimfactory.recipe/0.2
 ## and CheckRunnerPort / LocalCheckRunner (language-agnostic, zero domain hardcoding).
 
-import std/[os, osproc, streams, strutils, json, sequtils, strtabs, times, tables, options]
+import std/[os, osproc, streams, strutils, json, sequtils, strtabs, times, tables, options, tempfiles]
 import ../contracts/[ids, checks, ports, command_cases, host_constraints]
 import ../artifacts/[sha256, store]
 import ../adapters/checks/check_runner
@@ -431,7 +431,7 @@ proc collectTreeFingerprints(worktree: string; rels: openArray[string] = @[]): J
     if not fhashes.isNil and fhashes.kind == JObject:
       result = fhashes
 
-proc commandForGenericEntry(entry: string): tuple[ok: bool; cmd: seq[string]; err: string] =
+proc commandForGenericEntry(entry, buildDir: string): tuple[ok: bool; cmd: seq[string]; err: string] =
   let ext = splitFile(entry).ext.toLowerAscii
   case ext
   of ".py":
@@ -448,7 +448,8 @@ proc commandForGenericEntry(entry: string): tuple[ok: bool; cmd: seq[string]; er
     let nimExe = findExe("nim")
     if nimExe.len == 0:
       return (false, @[], "nim not on PATH")
-    (true, @[nimExe, "c", "-r", "--hints:off", "--warnings:off", "--nimcache:nimcache", entry], "")
+    (true, @[nimExe, "c", "-r", "--hints:off", "--warnings:off",
+      "--nimcache:" & (buildDir / "nimcache"), "--out:" & (buildDir / "program"), entry], "")
   of ".go":
     let goExe = findExe("go")
     if goExe.len == 0:
@@ -833,6 +834,12 @@ proc verifyGenericProgram*(
           ))
         cliAllOk = false
       else:
+        # Legacy compilation must not change the tree being verified.
+        let buildDir = if ext.toLowerAscii in [".nim", ".c"]:
+                         createTempDir("nf-generic-check-", "")
+                       else: ""
+        defer:
+          if buildDir.len > 0 and dirExists(buildDir): removeDir(buildDir)
         let cmdInfo =
           if ext.toLowerAscii == ".c":
             let ccExe = findExe("gcc")
@@ -840,16 +847,16 @@ proc verifyGenericProgram*(
             if compiler.len == 0:
               (ok: false, cmd: newSeq[string](), err: "C compiler (gcc/cc) not on PATH")
             else:
-              let binRel = ".nimfactory_generic_c_bin"
-              let compRes = runCmd(worktree, compiler, @["-O2", entry, "-o", binRel])
+              let binPath = buildDir / "program"
+              let compRes = runCmd(worktree, compiler, @["-O2", entry, "-o", binPath])
               if compRes.exit != 0:
                 result.compileExit = compRes.exit
                 result.details["compile_out"] = %compRes.outp
                 (ok: false, cmd: newSeq[string](), err: "C compile failed: " & compRes.outp)
               else:
-                (ok: true, cmd: @["./" & binRel], err: "")
+                (ok: true, cmd: @[binPath], err: "")
           else:
-            commandForGenericEntry(entry)
+            commandForGenericEntry(entry, buildDir)
         if not cmdInfo.ok:
           if "program_runs" in criteria or cliCases.len > 0:
             controls.add(controlNode("program_runs", false, "failed",
@@ -1135,7 +1142,7 @@ proc verifyGenericProgram*(
     elif messages.len > 0: messages.join(" | ")
     else: "no generic controls executed"
 
-proc verifyStepCriteria*(
+proc verifyStepCriteriaUnchecked(
     loaded: LoadedRecipe; worktree, repoRoot: string;
     criteria: seq[string]; finalStep = false;
     runner: CheckRunnerPort = nil;
@@ -1686,6 +1693,41 @@ proc verifyStepCriteria*(
       failMsgs.join(" | ")
     else:
       "no recipe controls executed"
+
+proc verifyStepCriteria*(
+    loaded: LoadedRecipe; worktree, repoRoot: string;
+    criteria: seq[string]; finalStep = false;
+    runner: CheckRunnerPort = nil;
+    artifactStore: ArtifactStore = nil;
+    preferredTarget = ""): ProjectVerifyResult =
+  ## A successful control must remain bound to the exact observed tree.
+  ## Keep invalidated receipts for diagnosis, never as active proof.
+  let before = treeFingerprint(worktree)
+  result = verifyStepCriteriaUnchecked(loaded, worktree, repoRoot, criteria,
+    finalStep = finalStep, runner = runner, artifactStore = artifactStore,
+    preferredTarget = preferredTarget)
+  let after = treeFingerprint(worktree)
+  let expectedId = if before.len > 0: "tree-sha256-" & before else: ""
+  let stable = before.len > 0 and after == before and $result.treeId == expectedId
+  if result.details.isNil or result.details.kind != JObject:
+    result.details = newJObject()
+  result.details["tree_identity"] = %*{
+    "before": before, "after": after, "reported_tree_id": $result.treeId,
+    "valid": stable}
+  if not stable:
+    let previousOk = result.ok
+    let previousMessage = result.message
+    result.details["observed_verify_ok"] = %previousOk
+    result.details["observed_verify_message"] = %previousMessage
+    var raw = newJArray()
+    for cr in result.checkResults:
+      raw.add(checkResultToJson(cr))
+    result.details["invalidated_check_results"] = raw
+    result.checkResults = @[]
+    result.ok = false
+    result.message = "verification tree identity changed or unavailable; proofs invalidated"
+    if previousMessage.len > 0:
+      result.message.add(" | " & previousMessage)
 
 proc verifyForRecipe*(
     loaded: LoadedRecipe; worktree, repoRoot: string;
