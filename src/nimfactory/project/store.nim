@@ -1,7 +1,7 @@
 ## Project mission persistence via RunStore port (nf_runs.state_json + events).
 
 import std/[json, times, tables, os, strutils]
-import nimfactory/contracts/[ports, events]
+import nimfactory/contracts/[ports, events, errors]
 import ./types
 import ../diagnostics/private_scope
 
@@ -133,6 +133,35 @@ proc loadProject*(store: RunStore; projectId: string): tuple[ok: bool; doc: Proj
   if state{"kind"}.getStr != "project_mission":
     return (false, ProjectDoc(), "run is not a project_mission: " & projectId)
   (true, docFromJson(state), "")
+
+proc newDeliveryEffectJournal*(store: RunStore; projectId: string;
+                               planVersion: int; key: ActivationKey; lease: Lease;
+                               commandId = ""): DeliveryEffectJournal =
+  ## Persist through the same RunStore and current lease as the project.
+  ## The writer reloads the durable doc rather than replacing it with a
+  ## captured mutable copy of a caller's ProjectDoc.
+  let effectId = lease.owner & "/" & key.stepId & "/" & lease.attemptId & "/" & $lease.epoch
+  result = DeliveryEffectJournal(effectId: effectId)
+  result.persist = proc(record: JsonNode) =
+    let loaded = loadProject(store, projectId)
+    if not loaded.ok or loaded.doc.currentPlanVersion != planVersion:
+      raise newFactoryError(fecPlanVersionConflict, "delivery journal project/plan changed", phase = "local_delivery")
+    if loaded.doc.aborted:
+      raise newFactoryError(fecValidationFailed, "project aborted before delivery effect", phase = "local_delivery")
+    if deliveryRecoveryRequired(loaded.doc) and
+       loaded.doc.deliveryEffect{"effect_id"}.getStr != effectId:
+      raise newFactoryError(fecValidationFailed, "another delivery effect requires reconciliation", phase = "local_delivery")
+    var current = loaded.doc
+    record["project_id"] = %projectId
+    record["plan_version"] = %planVersion
+    record["command_id"] = %commandId
+    record["lease_owner"] = %lease.owner
+    record["lease_attempt_id"] = %lease.attemptId
+    record["lease_epoch"] = %lease.epoch
+    record["lease_step_id"] = %key.stepId
+    current.deliveryEffect = record
+    commitProjectDoc(store, current, key, lease, planVersion,
+      "local_delivery.effect_checkpoint", record)
 
 proc saveProject*(store: RunStore; doc: ProjectDoc) =
   let rid = projectRunId(doc.projectId)

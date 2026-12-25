@@ -60,7 +60,8 @@ proc withLease*(store: RunStore; projectId, sub: string;
   # Composer and delivery mutations share the run fence, preventing concurrent
   # saves/publication/edits and racing automatic delivery.
   let key = if sub in ["save_workflow_draft", "publish_workflow_draft", "edit_candidate_file",
-                       "inspect_candidate", "preview_candidate", "accept_candidate", "deliver_local", "rollback_local"]:
+                       "inspect_candidate", "preview_candidate", "accept_candidate", "deliver_local", "rollback_local",
+                       "reconcile_delivery"]:
               runActivationKey(projectId)
             else: controlActivationKey(projectId, sub)
   let acq = store.acquire(key, ttlMs, makeLeaseOwner(sub))
@@ -83,6 +84,12 @@ proc withLease*(store: RunStore; projectId, sub: string;
       result.message = fresh.err
       return
     doc = fresh.doc
+    if deliveryRecoveryRequired(doc) and sub != "reconcile_delivery":
+      result.verdict = "delivery_reconciliation_required"
+      result.message = "delivery effect requires reconciliation; inspect journal before another mutation"
+      result.doc = doc
+      result.report = dReport(sub, doc)
+      return
     if doc.aborted:
       result.verdict = "aborted"
       result.doc = doc
@@ -105,6 +112,11 @@ proc withLease*(store: RunStore; projectId, sub: string;
     result.projectId = projectId
     result.verdict = if e.code == fecPlanVersionConflict: "stale_plan_version" else: "refused"
     result.message = e.msg
+    let latest = loadProject(store, projectId)
+    if latest.ok and deliveryRecoveryRequired(latest.doc):
+      doc = latest.doc
+      result.verdict = "delivery_reconciliation_required"
+      outcome = aoUnknown
     result.doc = doc
     result.report = dReport(sub, doc)
     result.report["error"] = %e.msg
@@ -224,9 +236,13 @@ proc projectDeliverLocal*(store: RunStore; req: ProjectRequest): ProjectReport =
       doc: var ProjectDoc; key: ActivationKey; lease: Lease) -> ProjectReport:
     let state = loadDeliveryState(doc)
     let target = if req.cwd.len > 0: req.cwd else: doc.cwd
+    let journal = newDeliveryEffectJournal(store, doc.projectId, doc.currentPlanVersion,
+      key, lease, req.commandId)
     let delivered = deliverLocalTree(state, target, req.deliveryBranch,
-      missionDoc = doc, runner = req.checkRunner, artifactStore = req.artifactStore)
+      missionDoc = doc, runner = req.checkRunner, artifactStore = req.artifactStore,
+      journal = journal)
     storeDeliveryState(doc, delivered)
+    finishDeliveryEffect(doc, journal, completed = true)
     doc.nextAction = "status"
     let projection = deliveryProjection(doc)
     let verified = projection{"destination_verified"}.getBool
@@ -263,6 +279,52 @@ proc projectDeliverLocal*(store: RunStore; req: ProjectRequest): ProjectReport =
     result.report["delivered_branch"] = %delivered.deliveredBranch
     result.report["user_protections"] = delivered.userProtections
 
+proc projectReconcileDelivery*(store: RunStore; req: ProjectRequest): ProjectReport =
+  ## Explicit operator decision, limited to a physically restored preimage.
+  ## No file or Git mutation, no provider retry, no fabricated delivery proof.
+  withLease(store, req.projectId, "reconcile_delivery") do (
+      doc: var ProjectDoc; key: ActivationKey; lease: Lease) -> ProjectReport:
+    result.doc = doc
+    result.report = dReport("reconcile_delivery", doc)
+    if not deliveryRecoveryRequired(doc):
+      result.verdict = "nothing_to_reconcile"
+      result.message = "no unresolved delivery effect"
+      return
+    let record = doc.deliveryEffect
+    let observed = deliveryRecoveryObservation(doc)
+    result.report["delivery_recovery"] = observed
+    if record{"schema"}.getStr != "nimfactory.delivery-effect/0.1" or
+       record{"project_id"}.getStr != doc.projectId or
+       record{"plan_version"}.getInt(-1) != doc.currentPlanVersion or
+       not observed{"preimage_matches"}.getBool or
+       (record{"backup_ref"}.getStr.len > 0 and not observed{"backup_matches"}.getBool):
+      result.verdict = "delivery_reconciliation_required"
+      result.message = "preimage, Git state or backup differs; no automatic recovery or replay"
+      return
+    if req.expectPlanVersion and req.expectedPlanVersion != doc.currentPlanVersion:
+      result.verdict = "stale_plan_version"
+      result.message = "plan changed before reconciliation"
+      return
+    # Retain the full original intent; record the explicit acknowledgement.
+    var next = record.copy()
+    next["phase"] = %"reconciled_preimage"
+    next["reconciliation"] = %*{
+      "preimage_matches": true, "current_tree_hash": observed{"current_tree_hash"},
+      "current_git": observed{"current_git"}, "command_id": req.commandId,
+      "meaning": "observed local preimage restored; no claim about opaque external effects"}
+    doc.deliveryEffect = next
+    doc.lastVerdict = "delivery_pending"
+    doc.nextAction = "inspect_candidate"
+    doc.blockedReason = "preimage reconciled; inspect candidate before any new delivery"
+    commitProjectDoc(store, doc, key, lease, doc.currentPlanVersion,
+      "local_delivery.reconciled_preimage", next["reconciliation"])
+    result.ok = true
+    result.verdict = "delivery_preimage_reconciled"
+    result.message = doc.blockedReason
+    result.doc = doc
+    result.report = dReport("reconcile_delivery", doc)
+    result.report["reconciliation"] = next["reconciliation"]
+
 proc projectRollbackLocal*(store: RunStore; req: ProjectRequest): ProjectReport =
   withLease(store, req.projectId, "rollback_local") do (
       doc: var ProjectDoc; key: ActivationKey; lease: Lease) -> ProjectReport:
@@ -282,8 +344,11 @@ proc projectRollbackLocal*(store: RunStore; req: ProjectRequest): ProjectReport 
       result.report["seal"] = %($state.seal)
       result.report["remit"] = %true
       return result
-    let rolled = rollbackLocalDelivery(state, target, req.forceRollback)
+    let journal = newDeliveryEffectJournal(store, doc.projectId, doc.currentPlanVersion,
+      key, lease, req.commandId)
+    let rolled = rollbackLocalDelivery(state, target, req.forceRollback, journal = journal)
     storeDeliveryState(doc, rolled)
+    finishDeliveryEffect(doc, journal, completed = true)
     doc.acceptedTreeRef = ""
     doc.acceptedTreeHash = ""
     doc.acceptedStepId = ""

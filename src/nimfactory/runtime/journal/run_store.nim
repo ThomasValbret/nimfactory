@@ -218,29 +218,44 @@ proc enforceDoneInTxn(s: SqliteRunStore; runId, finalTree: string;
   result.ok = eval.ok
   result.reason = eval.reason
 
+proc pendingDeliveryEffectInTxn(s: SqliteRunStore; runId: string): JsonNode =
+  let row = queryRow(s.db, "SELECT state_json FROM nf_runs WHERE run_id = ?", [runId])
+  if row.found and row.cols[0].len > 0:
+    let state = parseJson(row.cols[0])
+    let effect = state{"delivery_effect"}
+    if not effect.isNil and effect.kind != JNull and
+       (effect.kind != JObject or
+        effect{"schema"}.getStr != "nimfactory.delivery-effect/0.1" or
+        effect{"effect_id"}.getStr.len == 0 or
+        effect{"phase"}.getStr notin ["completed", "compensated", "reconciled_preimage"]):
+      return effect
+  nil
+
+proc requireNoUnfencedDeliveryReplacement(s: SqliteRunStore; runId: string; state: JsonNode) =
+  let pending = s.pendingDeliveryEffectInTxn(runId)
+  if not pending.isNil and state{"delivery_effect"} != pending:
+    raise newFactoryError(fecValidationFailed,
+      "pending delivery effect cannot be changed by an unfenced state replacement", phase = "journal")
+
 method putRunState*(s: SqliteRunStore; runId: string; state: JsonNode) =
-  ## Persist opaque run/project document into nf_runs.state_json.
-  ## Guard against marking done without satisfied verdicts in nf_verdicts.
-  let doneReq = extractDoneAttempt(state)
-  if doneReq.isDone:
-    execSql(s.db, "BEGIN IMMEDIATE")
-    try:
-      s.ensureRun(runId)
+  ## All state replacements (including non-done) preserve a pending effect.
+  execSql(s.db, "BEGIN IMMEDIATE")
+  try:
+    s.ensureRunInTxn(runId)
+    s.requireNoUnfencedDeliveryReplacement(runId, state)
+    let doneReq = extractDoneAttempt(state)
+    if doneReq.isDone:
       let doneRes = s.enforceDoneInTxn(runId, doneReq.finalTree, doneReq.mandatory)
       if not doneRes.ok:
         raise newFactoryError(fecCheckFailed,
           "putRunState refused done: " & doneRes.reason,
           phase = "journal", refs = @[runId, doneReq.finalTree])
-      runPrepared(s.db, "UPDATE nf_runs SET state_json = ? WHERE run_id = ?",
-        [$state, runId])
-      execSql(s.db, "COMMIT")
-      return
-    except CatchableError:
-      safeRollback(s.db)
-      raise
-  ensureRun(s, runId)
-  runPrepared(s.db, "UPDATE nf_runs SET state_json = ? WHERE run_id = ?",
-    [$state, runId])
+    runPrepared(s.db, "UPDATE nf_runs SET state_json = ? WHERE run_id = ?",
+      [$state, runId])
+    execSql(s.db, "COMMIT")
+  except CatchableError:
+    safeRollback(s.db)
+    raise
 
 method getRunState*(s: SqliteRunStore; runId: string): JsonNode =
   ## Read state_json; returns empty object if missing/null.
@@ -409,6 +424,7 @@ method commitTransition*(s: SqliteRunStore; runId: string; transition: JsonNode)
           phase = "journal", retryable = false,
           refs = @[runId, doneReq.finalTree])
     if transition.hasKey("state"):
+      s.requireNoUnfencedDeliveryReplacement(runId, transition["state"])
       runPrepared(s.db,
         "UPDATE nf_runs SET state_json = ? WHERE run_id = ?",
         [$transition["state"], runId])
@@ -941,6 +957,35 @@ method commitProjectState*(s: SqliteRunStore; runId: string; key: ActivationKey;
           "expected plan version " & $expectedPlanVersion & " got " & $curPlanVer,
           phase = "journal", refs = @[runId, $expectedPlanVersion, $curPlanVer])
 
+    # A stale ProjectDoc must not erase a pending delivery effect or
+    # claim another command's external effects as completed. This check is
+    # inside the same transaction as the state replacement.
+    let oldEffect = s.pendingDeliveryEffectInTxn(runId)
+    if not oldEffect.isNil:
+      let nextEffect = newState{"delivery_effect"}
+      if nextEffect.isNil or nextEffect{"effect_id"}.getStr.len == 0 or
+         nextEffect{"effect_id"}.getStr != oldEffect{"effect_id"}.getStr:
+        raise newFactoryError(fecValidationFailed,
+          "pending delivery effect cannot be discarded by state replacement", phase = "journal")
+      if nextEffect != oldEffect:
+        let sameLease = oldEffect{"lease_owner"}.getStr == lease.owner and
+          oldEffect{"lease_attempt_id"}.getStr == lease.attemptId and
+          oldEffect{"lease_epoch"}.getInt == lease.epoch and
+          oldEffect{"lease_step_id"}.getStr == key.stepId
+        # The sole cross-attempt terminal transition is an explicit, checked
+        # preimage reconciliation. It never asserts that the old effect ran.
+        let observation = nextEffect{"reconciliation"}
+        let preimageReconciled = eventKind == "local_delivery.reconciled_preimage" and
+          key.stepId == "__run__" and nextEffect{"phase"}.getStr == "reconciled_preimage" and
+          oldEffect{"schema"}.getStr == "nimfactory.delivery-effect/0.1" and
+          oldEffect{"destination_before_hash"}.getStr.len > 0 and
+          observation{"preimage_matches"}.getBool and
+          observation{"current_tree_hash"}.getStr == oldEffect{"destination_before_hash"}.getStr and
+          observation{"current_git"} == oldEffect{"git_before"} and
+          observation{"current_git","index_clean"}.getBool
+        if not sameLease and not preimageReconciled:
+          raise newFactoryError(fecLeaseConflict,
+            "pending delivery effect belongs to another attempt", phase = "journal")
     let doneReq = extractDoneAttempt(newState)
     if doneReq.isDone:
       let doneRes = s.enforceDoneInTxn(runId, doneReq.finalTree, doneReq.mandatory)

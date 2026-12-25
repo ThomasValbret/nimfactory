@@ -89,6 +89,8 @@ proc main() =
   check(readFile(cwd / "hello.txt") == "Hello Studio\n", "actual destination")
   let view4 = readProjectView(storePath, "m10d_studio")
   check(view4{"delivery_seal"}.getStr == "delivered", "delivered in studio")
+  check(view4{"delivery_recovery"}.isNil or not view4{"delivery_recovery","required"}.getBool,
+    "normal delivery completes its durable effect")
   check(view4{"destination_preview_verified"}.getBool, "actual preview proof visible")
   check(not view4{"destination_verified"}.getBool, "no mission proof without plan")
   check(view4{"materialized_local"}.getBool, "actual destination materialized")

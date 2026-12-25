@@ -287,6 +287,25 @@ block runStepMutexAndUnknown:
   doAssert resumed.verdict == "interrupted", resumed.verdict
   doAssert resumed.report{"resume"}{"provider_attempt_unknown"}.getBool
   doAssert resumed.report{"resume"}{"action"}.getStr == "retry_step"
+  doAssert not resumed.report{"resume"}{"automatic_relaunch"}.getBool(true)
+  let reopened = openProjectStore(store)
+  var resumeReq = runReq
+  resumeReq.coderMode = "json_patch"
+  resumeReq.resumeAndRun = true
+  let viaCommand = executeCommand(reopened, CommandEnvelope(
+    schema: CommandEnvelopeSchema, commandId: "unknown-resume",
+    kind: ResumeCommand, projectId: runReq.projectId,
+    payload: %*{"execute": true}), resumeReq)
+  doAssert viaCommand.verdict == "interrupted", viaCommand.verdict
+  doAssert viaCommand.providerCallsThisCommand == 0
+  let viaWorker = performProjectCommand(reopened, ResumeCommand, resumeReq)
+  doAssert viaWorker.verdict == "interrupted", viaWorker.verdict
+  doAssert viaWorker.providerCallsThisCommand == 0
+  let blockedAgain = pipeline.projectRun(reopened, resumeReq)
+  doAssert blockedAgain.verdict == "reconciliation_required", blockedAgain.verdict
+  doAssert blockedAgain.providerCallsThisCommand == 0
+  doAssert loadProject(reopened, runReq.projectId).doc.steps[0].result{"provider_attempt"}{"status"}.getStr == "unknown"
+  closeProjectStore(reopened)
   echo "run_step_mutex_unknown: ok"
 
 # --- 2) Exhausted recovery survives restart → different decision ---
