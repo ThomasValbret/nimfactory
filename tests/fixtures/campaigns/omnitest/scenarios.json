@@ -1,0 +1,74 @@
+{
+  "scenarios": [
+    {
+      "id": "gate",
+      "phase": "prequal",
+      "objective": "Créer un programme Python hello.py qui imprime exactement bonjour suivi d'un saut de ligne, sans autre sortie.",
+      "coder_mode": "tooled",
+      "max_steps": 8,
+      "max_agent_iterations": 10,
+      "verify_delivery": true,
+      "oracle": {
+        "schema": "nimfactory.check-spec/0.2",
+        "check_id": "hello",
+        "kind": "oracle",
+        "oracle_ref": "hello_oracle.py",
+        "mandatory": true,
+        "expect": {
+          "exit_code": 0,
+          "stdout_contains": [
+            "PASS campaign hello oracle"
+          ]
+        },
+        "timeout_ms": 60000
+      }
+    },
+    {
+      "id": "aggregate",
+      "phase": "main",
+      "objective": "Construire un utilitaire Python sans dépendance externe. Le module totals.py expose aggregate(rows), qui reçoit une liste de dictionnaires {category: chaîne, amount: entier} et retourne un dictionnaire des sommes par catégorie. main.py lit le JSON sur stdin et écrit le résultat JSON sur stdout. Une entrée invalide (dont amount booléen, catégorie vide ou liste mal formée) doit produire un code non nul sans résultat. Implémenter les deux fichiers et des tests de régression. Lancer les tests et livrer un arbre Git vérifié.",
+      "coder_mode": "tooled",
+      "max_steps": 8,
+      "max_agent_iterations": 10,
+      "verify_delivery": true,
+      "oracle": {
+        "schema": "nimfactory.check-spec/0.2",
+        "check_id": "aggregate-oracle",
+        "kind": "oracle",
+        "oracle_ref": "aggregate_oracle.py",
+        "mandatory": true,
+        "expect": {
+          "exit_code": 0,
+          "stdout_contains": [
+            "PASS aggregate"
+          ]
+        },
+        "timeout_ms": 60000
+      }
+    },
+    {
+      "id": "modify",
+      "phase": "main",
+      "objective": "Étendre le projet Python existant. Préserver la fonction total et le comportement de la commande python3 main.py N N ... . Ajouter la commande python3 main.py --median N N ... qui calcule la médiane des nombres entiers (moyenne des deux centraux si pair); aucun changement pour les appels historiques. Une liste vide ou un argument non entier doit être refusé avec code non nul. Ajouter des tests et livrer les changements.",
+      "coder_mode": "tooled",
+      "max_steps": 8,
+      "max_agent_iterations": 10,
+      "verify_delivery": true,
+      "oracle": {
+        "schema": "nimfactory.check-spec/0.2",
+        "check_id": "modify-oracle",
+        "kind": "oracle",
+        "oracle_ref": "modify_oracle.py",
+        "mandatory": true,
+        "expect": {
+          "exit_code": 0,
+          "stdout_contains": [
+            "PASS modify"
+          ]
+        },
+        "timeout_ms": 60000
+      },
+      "seed_dir": "seed-modify"
+    }
+  ]
+}

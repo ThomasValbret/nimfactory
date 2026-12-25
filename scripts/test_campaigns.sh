@@ -12,6 +12,8 @@ python3 tests/service/test_campaign_build_identity.py \
   2>&1 | tee build/campaign-tests/logs/test_campaign_build_identity.log
 python3 -B tests/service/test_lot4_protocol.py \
   2>&1 | tee build/campaign-tests/logs/test_lot4_protocol.log
+python3 -B tests/service/test_omnitest_recipe.py \
+  2>&1 | tee build/campaign-tests/logs/test_omnitest_recipe.log
 tests=(
   tests/f0/test_campaign.nim
   tests/budget/test_campaign_budget.nim
