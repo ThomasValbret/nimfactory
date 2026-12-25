@@ -565,6 +565,78 @@ class CampaignCLI(unittest.TestCase):
                 self.assertEqual(json.loads(replay.stdout)["cases"],report["cases"])
                 self.assertEqual(len(wire.records),expected)
 
+    def test_corrected_plan_still_requires_independent_review(self):
+        # The public hello fixture has three admitted controls: file existence,
+        # execution, exact output. A repaired plan must pass the same objective
+        # admission and a separate review before the coder may run.
+        objective="Créer hello.py qui affiche exactement bonjour suivi de LF."
+        bad=json.dumps({"schema":"nimfactory.plan-wire/0.1","steps":[]})
+        inventory=json.dumps({"schema":"nimfactory.brief-inventory/0.1","requirements":[
+            {"quote":"Créer hello.py","statement":"Créer le fichier hello.py","kind":"artifact"},
+            {"quote":"affiche exactement bonjour suivi de LF","statement":"Sortie exacte bonjour suivie de LF","kind":"behavior"}]})
+        for covered in (True,False):
+            with self.subTest(covered=covered), tempfile.TemporaryDirectory(prefix="nf-plan-review-") as home, WireFixture("ollama-cloud") as wire:
+                base=Path(home)
+                root=base/"out"
+                catalog=base/"catalog.json"
+                manifest=base/"manifest.json"
+                corrected=json.loads(PLAN)
+                corrected["objective_contract"]["goal"]=objective
+                corrected["mandate_sketch"]["goal"]=objective
+                # A well-formed compact mapping may still identify a real gap.
+                mapping=json.dumps({"schema":"nimfactory.brief-mapping-wire/0.1","mappings":{
+                    "r1":{"status":"covered","check_ids":["c1"],
+                          "rationale":"Le chemin du fichier est contrôlé.","counterexample":"hello.py absent."},
+                    "r2":({"status":"covered","check_ids":["c2","c3"],
+                           "rationale":"Exécution et comparaison de la sortie.",
+                           "counterexample":"Le programme imprime au revoir."} if covered else
+                          {"status":"uncovered","check_ids":[],
+                           "rationale":"La sortie exacte reste non démontrée.","counterexample":""})}})
+                wire.responses=(PLAN,STEP,bad,json.dumps(corrected),inventory,mapping)+((STEP,) if covered else ())
+                write_json(catalog,priced_catalog("ollama-cloud",wire.base_url))
+                cases=[{"id":phase,"phase":phase,"objective":objective,
+                        "coder_mode":"json_patch","max_steps":4,
+                        "oracle":{"schema":"nimfactory.check-spec/0.2","check_id":"hello","kind":"oracle",
+                                  "oracle_ref":str(ORACLE),"mandatory":True,
+                                  "expect":{"exit_code":0,"stdout_contains":["PASS campaign hello oracle"]},
+                                  "timeout_ms":10000}} for phase in ("prequal","main")]
+                write_json(manifest,{"schema":"nimfactory.campaign/0.1","id":"plan-review",
+                    "candidate_sha":self.candidate_sha,"mode":"strict","catalog_path":str(catalog),
+                    "budget":{"ceiling_microusd":"1000000","max_sends":12},
+                    "targets":[{"id":"ollama","provider":"ollama-cloud","model":MODEL,
+                                "base_url":wire.base_url,"plan_format_repair":True,
+                                "generation":{"temperature":0,"max_retries":0}}],
+                    "scenarios":cases})
+                env=hermetic_environment(home)
+                env[wire.key_env]="synthetic-campaign-key"
+                self.cli(env,"prepare","--input",manifest,"--out",root)
+                self.assertEqual(wire.records,[])
+                command=[str(self.binary),"campaign","run","--input",str(manifest),
+                         "--out",str(root),"--authorize-candidate",self.candidate_sha,"--allow-paid"]
+                proc=subprocess.run(command,cwd=REPO,env=env,capture_output=True,text=True,timeout=90)
+                report=json.loads(proc.stdout)
+                gate,main=report["cases"]
+                self.assertTrue(gate["qualified"],gate)
+                self.assertEqual(gate["metrics"]["plan_format_repairs"],0)
+                self.assertEqual(main["commands"][0]["plan_rejections"],["check_catalog"],main)
+                self.assertEqual(main["metrics"]["plan_format_repairs"],1,main)
+                self.assertEqual(main["qualified"],covered,main)
+                expected=7 if covered else 6
+                self.assertEqual(proc.returncode==0,covered,report)
+                self.assertEqual(len(wire.records),expected,wire.errors)
+                self.assertEqual(wire.errors,[])
+                self.assertEqual(main["metrics"]["physical_exchanges"],expected-2)
+                if covered:
+                    self.assertEqual(main["oracle"]["outcome"],"pass")
+                    self.assertTrue((Path(main["accepted_tree"])/"hello.py").is_file())
+                else:
+                    self.assertEqual(main["engine_verdict"],"plan_failed")
+                    self.assertEqual(main["oracle_status"],"not_executed")
+                    self.assertFalse(main["destination_delivered"])
+                ledger=next(s for s in report["budget"]["scopes"] if s["scope"]=="default")
+                self.assertEqual(ledger["sends_spent"],expected)
+                self.assertEqual(ledger["sends_reserved"],0)
+
     def test_openai_compatible_campaign_and_replay(self):
         self.run_protocol("openai-compatible")
 
