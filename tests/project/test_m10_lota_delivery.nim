@@ -7,7 +7,7 @@ import nimfactory/contracts/[ports, planning, checks, ids]
 import nimfactory/adapters/checks
 import nimfactory/artifacts/store
 import nimfactory/application/[compose, project_command, project_view]
-import nimfactory/project/[pipeline, store, verify, types, delivery, tree_id]
+import nimfactory/project/[pipeline, store, verify, types, delivery, tree_id, recipe]
 import ../helpers/mock_openai_server
 
 let root = getCurrentDir()
@@ -396,3 +396,18 @@ block lot2b1FinalProofIdentity:
   doAssert not rechecked.ok and rechecked.checkResults.len == 0
   doAssert rechecked.details{"invalidated_check_results"}.len > 0
   echo "NF_LOT2B1_FINAL_TREE_IDENTITY_OK"
+
+
+block lot2b1LegacyCompiledOutputOutsideTree:
+  let root = tmpPath("lot2b1_compile")
+  createDir(root)
+  defer: removeDir(root)
+  writeFile(root / "main.nim", "echo \"ok\"\n")
+  let before = treeFingerprint(root)
+  let result = verifyStepCriteria(tryLoadProjectRecipe(root), root, root,
+    @["file_exists:main.nim", "program_runs", "stdout_exact:ok"])
+  doAssert result.ok, result.message
+  doAssert treeFingerprint(root) == before
+  doAssert result.details{"tree_identity", "valid"}.getBool
+  doAssert not fileExists(root / "main")
+  echo "NF_LOT2B1_LEGACY_COMPILED_TREE_IDENTITY_OK"

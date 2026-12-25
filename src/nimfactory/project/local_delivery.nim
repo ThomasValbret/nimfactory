@@ -197,15 +197,16 @@ proc requireIndependentOracle(oraclePath, root: string) =
     return
   let oracle = normalizedPath(expandFilename(oraclePath))
   let base = normalizedPath(expandFilename(root))
-  if oracle == base or oracle.startsWith(base & $DirSep):
+  let prefix = if base.endsWith($DirSep): base else: base & $DirSep
+  if oracle == base or oracle.startsWith(prefix):
     raise newFactoryError(fecValidationFailed,
       "preview oracle must be outside candidate and destination", phase = "local_delivery")
 
-proc invalidatePreview(result: var PreviewResult; reason: string) =
-  result.ok = false
-  result.oracleOk = false
-  if result.oracleOutput.len > 0: result.oracleOutput.add(" | ")
-  result.oracleOutput.add(reason)
+proc invalidatePreview(preview: var PreviewResult; reason: string) =
+  preview.ok = false
+  preview.oracleOk = false
+  if preview.oracleOutput.len > 0: preview.oracleOutput.add(" | ")
+  preview.oracleOutput.add(reason)
 
 proc executeDeliveryCheck(
     runner, oraclePath, previewCommand, exampleInput: string
