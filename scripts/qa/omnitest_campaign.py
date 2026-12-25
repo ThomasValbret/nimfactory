@@ -357,11 +357,22 @@ def projection(state, plan):
         allowed_rejections = {"outer_json","wire_contract","check_catalog","command_case",
                               "brief_binding","domain_validation","revision_wire_or_json"}
         plan_rejections = []
+        command_case_diagnostics = []
+        case_codes = ["token_invalid","body_type","unknown_field","missing_field","schema","argv_shape","argv_literal","exit_code","timeout_ms","exact_output_type","output_conflict","contains_type","contains_item","python_module","unittest_target","python_entry","node_entry","compiled_entry","compile_timeout_ms","executable","compile_timeout_kind","fixture_paths_type","fixture_path","stdin_text","fixture_inputs_type","fixture_name","fixture_value_type","fixture_size","fixture_unused","fixture_placeholder","case_json_or_validation"]
+        def safe_case_code(value):
+            if value is None or value == "":
+                return None
+            return value if isinstance(value,str) and value in case_codes else "other"
         for command in row.get("commands") or []:
+            for diagnostic in command.get("command_case_diagnostics") or []:
+                command_case_diagnostics.append({
+                    "initial":safe_case_code(diagnostic.get("initial")),
+                    "last_observed":safe_case_code(diagnostic.get("last_observed"))})
             for code in command.get("plan_rejections") or []:
                 plan_rejections.append(code if isinstance(code,str) and code in allowed_rejections
                                        else "other")
         cases.append({"job":i+1,"plan_rejections":plan_rejections,
+                      "command_case_diagnostics":command_case_diagnostics,
                       "engine_verdict":engine if isinstance(engine,str) and engine in engine_codes else None,
                       "presend_refusals":refused, "phase":row.get("phase") if row.get("phase") in ("prequal","main") else None,
                       "status":row.get("status") if row.get("status") in statuses else "unknown",

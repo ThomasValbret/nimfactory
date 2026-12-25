@@ -29,8 +29,9 @@ const
 
 proc compactPlanningEnabled*(): bool = getEnv(CompactPlanningEnv) == "1"
 
-proc wireError(msg: string) {.noreturn.} =
-  raise newFactoryError(fecValidationFailed, "plan wire: " & msg, phase = "planning")
+proc wireError(msg: string; caseCode = "") {.noreturn.} =
+  raise newFactoryError(fecValidationFailed, "plan wire: " & msg, phase = "planning",
+    refs = (if caseCode.len > 0: @["command_case", caseCode] else: @[]))
 
 proc checkArrays(node: JsonNode): seq[JsonNode] =
   collectCheckArray(result, node, "final_criteria")
@@ -56,7 +57,7 @@ proc normalizeCheckObject(item: JsonNode; known: seq[string]): string =
   if not body.hasKey("timeout_ms"): body["timeout_ms"] = %HostCommandTimeoutMs
   result = CommandCasePrefix & canonicalJson(body)
   let parsed = parseCommandCase(result)
-  if not parsed.ok: wireError("invalid command_case object: " & parsed.reason)
+  if not parsed.ok: wireError("invalid command_case object: " & parsed.reason, parsed.reasonCode)
   for old in known:
     if isCommandCase(old):
       let previous = parseCommandCase(old)
@@ -171,8 +172,9 @@ proc normalizePlanWire*(wire: JsonNode; prior: seq[string] = @[];
         token = item.getStr
         if token.len == 0 or token != token.strip or token.startsWith(PlanCheckRefPrefix):
           wireError("invalid or nested check definition: " & id)
-        let err = commandCaseError(token)
-        if err.len > 0: wireError(err)
+        if isCommandCase(token):
+          let parsed = parseCommandCase(token)
+          if not parsed.ok: wireError("invalid command_case: " & parsed.reason, parsed.reasonCode)
       else: wireError("invalid check definition: " & id)
       for existing in catalogue.values:
         if existing == token: wireError("duplicate check definition: " & id)

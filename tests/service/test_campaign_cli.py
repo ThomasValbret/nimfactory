@@ -507,14 +507,23 @@ class CampaignCLI(unittest.TestCase):
     def test_plan_repair_policy_is_frozen_bounded_and_billed(self):
         # A JSON object accepted by the transport but rejected by the compact
         # wire compiler. Both replies fail before any candidate is editable.
-        bad = json.dumps({"schema":"nimfactory.plan-wire/0.1","steps":[]})
+        malformed = {"schema":"nimfactory.plan-wire/0.1","summary":"hello",
+            "check_catalog":{"c1":{"argv":["python3","hello.py"],"exit_code":0,
+                                   "stdout_contains":"bonjour"}},
+            "objective_contract":{"checks":["@check:c1"],"expected_files":["hello.py"],"excluded_paths":[]},
+            "steps":[{"id":"s1","title":"hello","depends_on":[],"postconditions":["@check:c1"]}]}
+        bad = json.dumps(malformed)
+        malformed["check_catalog"]["c1"].pop("stdout_contains")
+        malformed["check_catalog"]["c1"]["stdin_text"]={"not":"a string"}
+        malformed["check_catalog"]["c1"]["stdout_exact"]="bonjour\n"
+        bad_repair=json.dumps(malformed)
         for enable in (False, True):
             with self.subTest(enable=enable), tempfile.TemporaryDirectory(prefix="nf-plan-repair-") as home, WireFixture("ollama-cloud") as wire:
                 base=Path(home)
                 root=base/"out"
                 catalog=base/"catalog.json"
                 manifest=base/"manifest.json"
-                wire.responses=(bad,bad)
+                wire.responses=(bad,bad_repair)
                 write_json(catalog,priced_catalog("ollama-cloud",wire.base_url))
                 cases=[{"id":phase,"phase":phase,"objective":"Créer hello.py qui affiche exactement bonjour suivi de LF.",
                         "coder_mode":"json_patch","max_steps":4,
@@ -544,7 +553,9 @@ class CampaignCLI(unittest.TestCase):
                 gate,main=report["cases"]
                 self.assertEqual(gate["engine_verdict"],"parse_failed",gate)
                 self.assertEqual(gate["metrics"]["plan_format_repairs"],int(enable),gate)
-                self.assertEqual(gate["commands"][0]["plan_rejections"],["check_catalog"],gate)
+                self.assertEqual(gate["commands"][0]["plan_rejections"],["command_case"],gate)
+                self.assertEqual(gate["commands"][0]["command_case_diagnostics"],
+                    [{"initial":"contains_type","last_observed":"stdin_text" if enable else "contains_type"}],gate)
                 self.assertEqual(gate["metrics"]["physical_exchanges"],expected,gate)
                 self.assertFalse(gate["destination_delivered"])
                 self.assertEqual(main["status"],"blocked")
@@ -559,7 +570,8 @@ class CampaignCLI(unittest.TestCase):
                 if enable:
                     repair_prompt=json.dumps(wire.records[1]["body"],ensure_ascii=False)
                     self.assertIn("Corrige uniquement le format",repair_prompt)
-                    self.assertIn("check_catalog",repair_prompt)
+                    self.assertIn("contains_type",repair_prompt)
+                    self.assertIn("stdout_contains",repair_prompt)
                 replay=subprocess.run(command,cwd=REPO,env=env,capture_output=True,text=True,timeout=90)
                 self.assertNotEqual(replay.returncode,0)
                 self.assertEqual(json.loads(replay.stdout)["cases"],report["cases"])

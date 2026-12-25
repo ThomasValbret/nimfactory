@@ -495,6 +495,7 @@ proc executeScenario(session: CampaignSession; scenario: CampaignScenario;
     if kind != RunCommand: writeProjection(root / ("project" & suffix & ".json"), result.report)
     var compileRepairs, localRepairs, revisions, planFormatRepairs = 0
     var planRejections = newJArray()
+    var caseDiagnostics = newJArray()
     let actions = result.report{"interventions"}.getElems
     for action in actions:
       if action{"compile_repair_attempted"}.getBool: inc compileRepairs
@@ -503,6 +504,9 @@ proc executeScenario(session: CampaignSession; scenario: CampaignScenario;
       if action{"plan_format_repair_attempted"}.getBool: inc planFormatRepairs
       let rejection = action{"initial_plan_rejection"}.getStr
       if rejection.len > 0: planRejections.add(%rejection)
+      let diagnostic = action{"command_case_diagnostic"}
+      if diagnostic{"initial"}.getStr.len > 0 or diagnostic{"last_observed"}.getStr.len > 0:
+        caseDiagnostics.add(diagnostic.copy())
     # Standalone ask/revise commands don't have run's intervention list.
     if actions.len == 0:
       let receipt = result.report{"plan_result_admission"}
@@ -511,10 +515,14 @@ proc executeScenario(session: CampaignSession; scenario: CampaignScenario;
       let rejection = if result.initialPlanRejection.len > 0: result.initialPlanRejection
         else: receipt{"initial_plan_rejection"}.getStr
       if rejection.len > 0: planRejections.add(%rejection)
+      let diagnostic = receipt{"command_case_diagnostic"}
+      if diagnostic{"initial"}.getStr.len > 0 or diagnostic{"last_observed"}.getStr.len > 0:
+        caseDiagnostics.add(diagnostic.copy())
     row["commands"].add(%*{"kind": kind, "command_id": commandId, "ok": result.ok,
       "verdict": result.verdict, "plan_version": result.doc.currentPlanVersion,
       "compile_repairs": compileRepairs, "local_repairs": localRepairs, "auto_revisions": revisions,
-      "plan_format_repairs": planFormatRepairs, "plan_rejections": planRejections})
+      "plan_format_repairs": planFormatRepairs, "plan_rejections": planRejections,
+      "command_case_diagnostics": caseDiagnostics})
   if scenario.amendment.len == 0: return issue(RunCommand)
   result = issue(AskPlanCommand)
   if not result.ok or result.doc.currentPlanVersion <= 0: return

@@ -40,12 +40,8 @@ Schéma nimfactory.plan-wire/0.1 :
 Déclare chaque contrôle UNE fois, référence-le par @check:identifiant. Aucun alias inconnu
 ou inutilisé. Les contrôles finaux sont objective_contract.checks ; final_criteria est inutile.
 L'hôte fixe goal, schema du contrat, toolchain si omis, timeout_ms=5000 par défaut.
-argv, exit_code, sorties attendues et fixtures restent explicites. Objet command_case :
-argv Python (fichier .py relatif ou -m module), Node (.js/.mjs), Nim (.nim), Go (.go) ;
-jamais shell, -c ni flags compilateur. stdout_exact/stderr_exact peuvent être vides,
-stdout_json, stdout_contains/stderr_contains, stdin_text, fixture_inputs, fixture_paths
-sont disponibles. @fixture:nom dans argv exige fixture_inputs[ nom ] ; fichier candidat =
-chemin relatif normal. Aucun champ hors schéma. Identifiants de recette uniquement existants.
+""" & CommandCasePlannerGuide & """
+Identifiants de recette uniquement existants.
 Pour chaque obligation, choisis un contrôle concret qui échouerait sur un mauvais candidat.
 Contrôles hôte Python (analyse AST sans exécuter le candidat) :
 python_stdlib_imports:app.py (imports absolus stdlib uniquement),
