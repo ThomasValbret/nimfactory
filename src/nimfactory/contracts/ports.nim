@@ -156,6 +156,7 @@ type
     stateJson*: string
     eventSeq*: int64
     hasLease*: bool
+    executionActive*: bool  ## live run, planner, revision or step in this snapshot
     leaseStatus*: string
     leaseHolderPid*: int
     leaseOwner*: string

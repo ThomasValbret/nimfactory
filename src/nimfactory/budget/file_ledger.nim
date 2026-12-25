@@ -2,7 +2,8 @@
 ##
 ## Durability authority: atomic `state.json` checkpoint + tail replay from
 ## `journal.ndjson` for events appended after the checkpoint (crash recovery).
-## In-process: one shared ledger object per storage root (reference-counted opens).
+## One authority per physical storage root, with one handle per opening thread.
+## ORC must never finalize another thread's polymorphic handle or JSON nodes.
 
 import std/[json, locks, os, strutils, times, tables]
 import nimfactory/contracts/[ports, errors]
@@ -35,24 +36,29 @@ type
     multiProcessLock*: bool
     journalRecovery*: bool
 
-  FileBudgetLedger* = ref object of BudgetLedger
+  LedgerState = ref object
     rootDir: string
     statePath: string
     journalPath: string
     lock: Lock
     scopes: Table[string, ScopeRow]
     reservations: Table[string, ReservationRow]
-    settles: Table[string, JsonNode]
+    # Preserve the JSON schema on disk. Only value data crosses threads.
+    settles: Table[string, string]
     journalLineCount: int
+    handles: int
+
+  FileBudgetLedger* {.acyclic.} = ref object of BudgetLedger
+    state: LedgerState
     openRefs: int
 
-  OpenRegistryEntry = object
-    ledger: FileBudgetLedger
-
 var
-  gOpenRegistry = initTable[string, OpenRegistryEntry]()
+  localHandles {.threadvar.}: Table[string, FileBudgetLedger]
+  gOpenRegistry = initTable[string, LedgerState]()
   gRegistryLock: Lock
-  gRegistryInit = false
+
+# Initialized once, before concurrent Studio projections and commands.
+initLock(gRegistryLock)
 
 ## Test-only: next `persistState` raises (F14 A.1 persist-failure probe).
 var budgetLedgerTestPersistFail* = false
@@ -85,11 +91,6 @@ proc physicalLedgerRoot(root: string): string =
     result = absolutePath(normalizedPath(root))
 
 
-proc ensureRegistryLock() =
-  if not gRegistryInit:
-    initLock(gRegistryLock)
-    gRegistryInit = true
-
 proc countJournalLines(path: string): int =
   if not fileExists(path):
     return 0
@@ -98,7 +99,7 @@ proc countJournalLines(path: string): int =
     if line.strip.len > 0:
       inc result
 
-proc appendJournal(l: FileBudgetLedger; event: JsonNode) =
+proc appendJournal(l: LedgerState; event: JsonNode) =
   let line = $event & "\n"
   let f = open(l.journalPath, fmAppend)
   defer: f.close()
@@ -106,7 +107,7 @@ proc appendJournal(l: FileBudgetLedger; event: JsonNode) =
   f.flushFile()
   inc l.journalLineCount
 
-proc truncateJournalTo(l: FileBudgetLedger; lineCount: int) =
+proc truncateJournalTo(l: LedgerState; lineCount: int) =
   l.journalLineCount = lineCount
   if lineCount <= 0:
     if fileExists(l.journalPath):
@@ -123,7 +124,7 @@ proc truncateJournalTo(l: FileBudgetLedger; lineCount: int) =
   let payload = kept.join("\n") & (if kept.len > 0: "\n" else: "")
   writeFile(l.journalPath, payload)
 
-proc persistState(l: FileBudgetLedger) =
+proc persistState(l: LedgerState) =
   if budgetLedgerTestPersistFail:
     raise newFactoryError(fecEffectOutcomeUnknown,
       "budget persist failed (test hook)", phase = "budget", retryable = true)
@@ -151,7 +152,7 @@ proc persistState(l: FileBudgetLedger) =
     }
   var settles = newJObject()
   for k, v in l.settles:
-    settles[k] = v
+    settles[k] = parseJson(v)
   let payload = %*{
     "schema": "nimfactory.budget-state/0.1",
     "scopes": scopes,
@@ -192,7 +193,7 @@ proc reservationMatches*(existing: ReservationRow; scope: string;
   existing.scopePath == scope and existing.maxSends == maxSends and
     existing.maxMicroUsd == maxMicroUsd
 
-proc readScope(l: FileBudgetLedger; scopePath: string): ScopeRow =
+proc readScope(l: LedgerState; scopePath: string): ScopeRow =
   if scopePath notin l.scopes:
     raise newFactoryError(fecMissingRequiredInput,
       "unknown budget scope: " & scopePath, phase = "budget")
@@ -219,26 +220,26 @@ proc cloneReservations(t: Table[string, ReservationRow]): Table[string, Reservat
   for k, v in t:
     result[k] = v
 
-proc cloneSettles(t: Table[string, JsonNode]): Table[string, JsonNode] =
-  result = initTable[string, JsonNode]()
+proc cloneSettles(t: Table[string, string]): Table[string, string] =
+  result = initTable[string, string]()
   for k, v in t:
     result[k] = v
 
-proc bumpReserved(l: FileBudgetLedger; scopePath: string;
+proc bumpReserved(l: LedgerState; scopePath: string;
                   deltaMicroUsd: int64; deltaSends: int) =
   var row = l.scopes[scopePath]
   row.reservedMicroUsd = $(parseBigIntStr(row.reservedMicroUsd) + deltaMicroUsd)
   row.sendsReserved += deltaSends
   l.scopes[scopePath] = row
 
-proc bumpReleased(l: FileBudgetLedger; scopePath: string;
+proc bumpReleased(l: LedgerState; scopePath: string;
                   deltaMicroUsd: int64; deltaSends: int) =
   var row = l.scopes[scopePath]
   row.reservedMicroUsd = $(parseBigIntStr(row.reservedMicroUsd) - deltaMicroUsd)
   row.sendsReserved -= deltaSends
   l.scopes[scopePath] = row
 
-proc applySpend(l: FileBudgetLedger; scopePath: string;
+proc applySpend(l: LedgerState; scopePath: string;
                 reservedMax, actual: int64; maxSends: int) =
   var row = l.scopes[scopePath]
   let reserved = parseBigIntStr(row.reservedMicroUsd)
@@ -272,7 +273,7 @@ proc attemptIdFromReservation(reservationId: string): string =
   else:
     reservationId
 
-proc applyJournalEvent(l: FileBudgetLedger; ev: JsonNode) =
+proc applyJournalEvent(l: LedgerState; ev: JsonNode) =
   if ev.kind != JObject or "op" notin ev:
     return
   case ev["op"].getStr
@@ -344,7 +345,7 @@ proc applyJournalEvent(l: FileBudgetLedger; ev: JsonNode) =
     res.state = "settled"
     res.sendState = "dispatched"
     l.reservations[attemptId] = res
-    l.settles[attemptId] = %*{"attempt_id": attemptId, "actual_microusd": $actual}
+    l.settles[attemptId] = $(%*{"attempt_id": attemptId, "actual_microusd": $actual})
   of "mark_unknown":
     let attemptId = ev["attempt_id"].getStr
     if attemptId notin l.reservations:
@@ -370,7 +371,7 @@ proc applyJournalEvent(l: FileBudgetLedger; ev: JsonNode) =
   else:
     discard
 
-proc replayJournalTail(l: FileBudgetLedger; fromLine: int) =
+proc replayJournalTail(l: LedgerState; fromLine: int) =
   if not fileExists(l.journalPath):
     return
   var idx = 0
@@ -383,7 +384,7 @@ proc replayJournalTail(l: FileBudgetLedger; fromLine: int) =
     inc idx
   l.journalLineCount = idx
 
-proc loadSnapshotInto(l: FileBudgetLedger) =
+proc loadSnapshotInto(l: LedgerState) =
   l.scopes.clear()
   l.reservations.clear()
   l.settles.clear()
@@ -418,63 +419,75 @@ proc loadSnapshotInto(l: FileBudgetLedger) =
       )
   if "settles" in j:
     for k, v in j["settles"].pairs:
-      l.settles[k] = v
+      l.settles[k] = $v
   let checkpoint = j{"journal_line_count"}.getInt(0)
   l.journalLineCount = checkpoint
   let onDisk = countJournalLines(l.journalPath)
   if onDisk > checkpoint:
     replayJournalTail(l, checkpoint)
 
-proc newFileBudgetLedger(root: string): FileBudgetLedger =
-  result = FileBudgetLedger(
+proc loadLedger(root: string): LedgerState =
+  result = LedgerState(
     rootDir: root,
     statePath: root / "state.json",
-    journalPath: root / "journal.ndjson",
-    scopes: initTable[string, ScopeRow](),
-    reservations: initTable[string, ReservationRow](),
-    settles: initTable[string, JsonNode](),
-    journalLineCount: 0,
-    openRefs: 1
+    journalPath: root / "journal.ndjson"
   )
-  initLock(result.lock)
   loadSnapshotInto(result)
+  initLock(result.lock)
 
 proc openFileBudgetLedger*(dbPath: string): FileBudgetLedger =
   let lexical = ledgerRoot(dbPath)
   createDir(lexical)
   let root = physicalLedgerRoot(lexical)
-  if root != lexical:
-    createDir(root)
-  ensureRegistryLock()
+  if root in localHandles:
+    result = localHandles[root]
+    inc result.openRefs
+    return
   acquire(gRegistryLock)
   defer: release(gRegistryLock)
-  if root in gOpenRegistry:
-    let entry = gOpenRegistry[root]
-    entry.ledger.openRefs += 1
-    return entry.ledger
-  let ledger = newFileBudgetLedger(root)
-  gOpenRegistry[root] = OpenRegistryEntry(ledger: ledger)
-  ledger
+  if root notin gOpenRegistry:
+    gOpenRegistry[root] = loadLedger(root)
+  result = FileBudgetLedger(state: gOpenRegistry[root], openRefs: 1)
+  inc result.state.handles
+  localHandles[root] = result
 
 proc closeFileBudgetLedger*(l: FileBudgetLedger) =
-  if l.isNil:
-    return
-  ensureRegistryLock()
+  if l.isNil or l.state.isNil: return
+  let root = l.state.rootDir
+  if root notin localHandles or localHandles[root] != l:
+    raise newFactoryError(fecValidationFailed, "close ledger on its opening thread", phase = "budget")
+  dec l.openRefs
+  if l.openRefs > 0: return
+  localHandles.del(root)
+  # Studio creates short-lived threads. Release the table's backing sequence
+  # as well as the handle before this thread exits.
+  if localHandles.len == 0: reset(localHandles)
   acquire(gRegistryLock)
   defer: release(gRegistryLock)
-  l.openRefs -= 1
-  if l.openRefs <= 0:
-    gOpenRegistry.del(l.rootDir)
+  dec l.state.handles
+  if l.state.handles == 0:
+    deinitLock(l.state.lock)
+    gOpenRegistry.del(root)
+  l.state = nil
 
-proc reloadFileBudgetLedgerFromDisk*(l: FileBudgetLedger) =
+proc authority(handle: FileBudgetLedger): lent LedgerState =
+  if handle.isNil or handle.state.isNil:
+    raise newFactoryError(fecValidationFailed, "budget ledger is closed", phase = "budget")
+  # Only registry operations change the state's reference count. Operations
+  # borrow it while the opening handle is held, and synchronize on its lock.
+  handle.state
+
+proc reloadFileBudgetLedgerFromDisk*(handle: FileBudgetLedger) =
+  let l {.cursor.} = authority(handle)
   acquire(l.lock)
   defer: release(l.lock)
   loadSnapshotInto(l)
 
-proc defineScope*(l: FileBudgetLedger; scopePath, ceilingMicroUsd: string;
+proc defineScope*(handle: FileBudgetLedger; scopePath, ceilingMicroUsd: string;
                    maxSends: int; onlyIfMissing = false) =
   validateNonNegativeAmount("ceiling_microusd", ceilingMicroUsd)
   validateNonNegativeSends("max_sends", maxSends)
+  let l {.cursor.} = authority(handle)
   acquire(l.lock)
   defer: release(l.lock)
   if onlyIfMissing and scopePath in l.scopes: return
@@ -501,7 +514,8 @@ proc defineScope*(l: FileBudgetLedger; scopePath, ceilingMicroUsd: string;
     raise newFactoryError(fecEffectOutcomeUnknown,
       "define_scope persist failed: " & e.msg, phase = "budget", retryable = true)
 
-proc snapshot*(l: FileBudgetLedger): JsonNode =
+proc snapshot*(handle: FileBudgetLedger): JsonNode =
+  let l {.cursor.} = authority(handle)
   acquire(l.lock)
   defer: release(l.lock)
   var scopes = newJArray()
@@ -535,7 +549,7 @@ proc snapshot*(l: FileBudgetLedger): JsonNode =
     }
   }
 
-method reserve*(l: FileBudgetLedger; scope, attemptId: string; maxSends: int;
+method reserve*(handle: FileBudgetLedger; scope, attemptId: string; maxSends: int;
                 maxMicroUsd: string): JsonNode =
   if attemptId.len == 0:
     raise newFactoryError(fecValidationFailed, "attempt_id required",
@@ -543,6 +557,7 @@ method reserve*(l: FileBudgetLedger; scope, attemptId: string; maxSends: int;
   validateNonNegativeSends("max_sends", maxSends)
   validateNonNegativeAmount("max_microusd", maxMicroUsd)
   let reserveAmt = parseBigIntStr(maxMicroUsd)
+  let l {.cursor.} = authority(handle)
   acquire(l.lock)
   defer: release(l.lock)
   if attemptId in l.reservations:
@@ -593,13 +608,14 @@ method reserve*(l: FileBudgetLedger; scope, attemptId: string; maxSends: int;
     raise
   reservationJson(row, chain)
 
-method settle*(l: FileBudgetLedger; reservationId: string; usage: JsonNode) =
+method settle*(handle: FileBudgetLedger; reservationId: string; usage: JsonNode) =
   let attemptId = attemptIdFromReservation(reservationId)
   var u = usageFromJson(usage)
   if u.inferenceAttemptId.len == 0:
     u.inferenceAttemptId = attemptId
   if u.reservationId.len == 0:
     u.reservationId = reservationId
+  let l {.cursor.} = authority(handle)
   acquire(l.lock)
   defer: release(l.lock)
   if attemptId in l.settles:
@@ -635,7 +651,7 @@ method settle*(l: FileBudgetLedger; reservationId: string; usage: JsonNode) =
   res.sendState = "dispatched"
   l.reservations[attemptId] = res
   let usageNorm = usageToJson(u)
-  l.settles[attemptId] = usageNorm
+  l.settles[attemptId] = $usageNorm
   let journalBefore = l.journalLineCount
   try:
     appendJournal(l, %*{"op": "settle", "attempt_id": attemptId,
@@ -648,8 +664,9 @@ method settle*(l: FileBudgetLedger; reservationId: string; usage: JsonNode) =
     truncateJournalTo(l, journalBefore)
     raise
 
-method markUnknown*(l: FileBudgetLedger; reservationId: string; reason: string) =
+method markUnknown*(handle: FileBudgetLedger; reservationId: string; reason: string) =
   let attemptId = attemptIdFromReservation(reservationId)
+  let l {.cursor.} = authority(handle)
   acquire(l.lock)
   defer: release(l.lock)
   if attemptId notin l.reservations:
@@ -671,8 +688,9 @@ method markUnknown*(l: FileBudgetLedger; reservationId: string; reason: string) 
     truncateJournalTo(l, journalBefore)
     raise
 
-method releaseBeforeSend*(l: FileBudgetLedger; reservationId: string) =
+method releaseBeforeSend*(handle: FileBudgetLedger; reservationId: string) =
   let attemptId = attemptIdFromReservation(reservationId)
+  let l {.cursor.} = authority(handle)
   acquire(l.lock)
   defer: release(l.lock)
   if attemptId notin l.reservations:

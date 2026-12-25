@@ -61,6 +61,7 @@ type
     worktreeIsParent: bool      ## project run owns a separate directory for each write
     artifactDir*: string        ## optional: write plan/mandate/diff here
     commandId*: string          ## idempotency key for write commands
+    expectedEffectId*: string   ## optional recovery fence, checked under the delivery lease
     expectedPlanVersion*: int   ## optimistic concurrency (with expectPlanVersion)
     expectPlanVersion*: bool    ## when true, refuse if current != expected
     maxSteps*: int              ## workflow safety ceiling (0 → 8)
@@ -2737,7 +2738,7 @@ proc projectPause*(store: RunStore; req: ProjectRequest): ProjectReport =
     result.doc = doc
     return
   doc.paused = true
-  doc.pauseRequested = true
+  doc.pauseRequested = false
   doc.lastVerdict = "paused"
   doc.nextAction = "resume"
   let gateStep =
@@ -2778,10 +2779,14 @@ proc projectPause*(store: RunStore; req: ProjectRequest): ProjectReport =
       result.doc = doc
       return
     raise
+  # The journal chooses between request and acknowledgement atomically with
+  # the live leases. Read the committed state, including concurrent progress.
+  let saved = loadProject(store, req.projectId)
+  if saved.ok: doc = saved.doc
   result.doc = doc
   result.ok = true
-  result.verdict = "paused"
-  result.message = "project paused"
+  result.verdict = if doc.pauseRequested: "pause_requested" else: "paused"
+  result.message = if doc.pauseRequested: "pause requested at next boundary" else: "project paused"
   result.report = reportBase("pause", doc)
   result.report["provider_calls_this_command"] = %0
   result.report["api_calls_this_command"] = %0
@@ -4848,6 +4853,12 @@ proc projectStep*(store: RunStore; req: ProjectRequest): ProjectReport =
       result.doc = doc
       result.report = reportBase("step", doc)
       return
+    if doc.paused or doc.pauseRequested:
+      result.doc = doc
+      result.verdict = if doc.pauseRequested: "pause_requested" else: "paused"
+      result.message = "step held by operator pause"
+      result.report = reportBase("step", doc)
+      return
     if doc.revisePlanPending:
       result.ok = false
       result.verdict = "revise_plan_needed"
@@ -6893,6 +6904,20 @@ proc projectResume*(store: RunStore; req: ProjectRequest): ProjectReport =
     result.report["sub"] = %"resume"
     result.doc = doc
     return
+  if doc.pauseRequested:
+    var active = store.peekLease(runActivationKey(doc.projectId)).active or
+      store.peekLease(askActivationKey(doc.projectId)).active or
+      store.peekLease(reviseActivationKey(doc.projectId, doc.currentPlanVersion)).active
+    for step in doc.steps:
+      if store.peekLease(stepActivationKey(doc.projectId, doc.currentPlanVersion, step.id)).active:
+        active = true
+        break
+    if active:
+      result.ok = false
+      result.verdict = "pause_requested"
+      result.message = "wait for the active execution to reach a pause boundary"
+      result.report = reportBase("resume", doc)
+      return
   if doc.revisePlanPending:
     result.verdict = "revise_plan_needed"
     result.message = "resumed; revise pending: " & doc.revisePlanReason
@@ -7316,6 +7341,13 @@ proc projectRun*(store: RunStore; req: ProjectRequest): ProjectReport =
       result.doc = existing.doc
       result.report = reportBase("run", existing.doc)
       return
+    if existing.doc.paused or existing.doc.pauseRequested:
+      result.ok = false
+      result.doc = existing.doc
+      result.verdict = if existing.doc.pauseRequested: "pause_requested" else: "paused"
+      result.message = "explicit resume required after operator pause"
+      result.report = reportBase("run", result.doc)
+      return
     if automaticProviderRecoveryRequired(existing.doc):
       result.ok = false
       result.verdict = "reconciliation_required"
@@ -7370,11 +7402,6 @@ proc projectRun*(store: RunStore; req: ProjectRequest): ProjectReport =
     result.message = "project is aborted: " & result.doc.abortReason
     result.report = reportBase("run", result.doc)
     return
-  if result.doc.paused or result.doc.pauseRequested:
-    result.doc.paused = false
-    result.doc.pauseRequested = false
-    commitProjectDoc(store, result.doc, runKey, runAcq.lease, result.doc.currentPlanVersion)
-
   # A persisted hold is an operator boundary, even across run relaunches.
   if activeCheckRecovery(result.doc).kind != JNull or result.doc.nextAction == "fix_check_config":
     result.ok = false
@@ -7452,7 +7479,7 @@ proc projectRun*(store: RunStore; req: ProjectRequest): ProjectReport =
       result.report["sub"] = %"run"
       result.report["interventions"] = interventions
       return
-    if result.doc.pauseRequested:
+    if result.doc.pauseRequested or result.doc.paused:
       result.doc.paused = true
       result.doc.pauseRequested = false
       result.doc.lastVerdict = "paused"

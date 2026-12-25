@@ -1,4 +1,4 @@
-import std/[os, strutils, random, times, osproc]
+import std/[atomics, os, strutils, random, times, osproc]
 import nimfactory/contracts/[errors, ids]
 import nimfactory/artifacts
 
@@ -7,6 +7,44 @@ proc tempRoot(): string =
   let base = getTempDir() / ("nimfactory-f1-" & $epochTime() & "-" & $rand(1_000_000_000))
   createDir(base)
   base
+
+block concurrentProvenance:
+  const writers = 8
+  type Writer = object
+    root: string
+    index: int
+    ready, created, finished: ptr Atomic[int]
+  proc publish(w: Writer) {.thread.} =
+    let store = newDirectoryArtifactStore(w.root)
+    discard w.ready[].fetchAdd(1)
+    while w.ready[].load() < writers: sleep(1)
+    try:
+      for i in 0..<4:
+        let put = store.put("identical", "text/plain", "writer-" & $w.index)
+        if put.created: discard w.created[].fetchAdd(1)
+        if store.read(put.id) != "identical": return
+      discard w.finished[].fetchAdd(1)
+    except CatchableError as err:
+      stderr.writeLine(err.msg)
+
+  let root = tempRoot()
+  let store = newDirectoryArtifactStore(root)
+  var ready, created, finished: Atomic[int]
+  var threads: array[writers, Thread[Writer]]
+  for i in 0..<writers:
+    createThread(threads[i], publish, Writer(root:root, index:i, ready:addr ready,
+                 created:addr created, finished:addr finished))
+  joinThreads(threads)
+  doAssert finished.load() == writers, "concurrent publication failed"
+  doAssert created.load() == 1, "more than one first publisher"
+  let replay = store.put("identical", "text/plain", "writer-0")
+  doAssert not replay.created
+  let origins = store.describe(replay.id).origin.split('|')
+  doAssert origins.len == writers
+  for i in 0..<writers: doAssert "writer-" & $i in origins
+  for entry in walkDirRec(root / "manifests"): doAssert entry.endsWith(".json")
+  for entry in walkDirRec(root / "staging"): doAssert false, entry
+  removeDir(root)
 
 block putReadDescribe:
   let root = tempRoot()

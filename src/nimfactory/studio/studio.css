@@ -1181,3 +1181,21 @@ h3 {
 .providers-panel th { font-weight:600; color:var(--muted); }
 .provider-models { overflow:auto; }
 .provider-models table { min-width:720px; }
+
+.command-watch, .control-state, .recovery-panel {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--moss);
+  border-radius: 8px;
+  padding: 10px 14px;
+  margin: 0 0 12px;
+  overflow-wrap: anywhere;
+}
+.command-watch { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.command-watch code, .recovery-panel code, .task-usage {
+  font: 12px/1.45 var(--mono);
+  color: var(--muted);
+}
+.task-usage { display: block; margin-top: 5px; }
+.recovery-panel { border-left-color: var(--amber); }
+.recovery-panel p { margin: 8px 0; }

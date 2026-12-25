@@ -1,11 +1,14 @@
 ## Local directory ArtifactStore: content-addressed blobs + atomic manifest publish.
 
-import std/[os, json, strutils, times, random, atomics]
+import std/[os, json, strutils, locks, tempfiles]
 import ../contracts/[ids, ports, errors]
 import ./types
 import ./sha256
 
-var gStageSeq: Atomic[int64]
+# Independent store handles in Studio can target the same directory. Serialize
+# a manifest's entire read/merge/publish, without locking all unrelated blobs.
+var manifestLocks: array[64, Lock]
+for lock in manifestLocks.mitems: initLock(lock)
 
 const
   HashAlg* = "sha256"
@@ -36,9 +39,6 @@ proc hashObjectRelPath*(hash: string): string =
 
 proc manifestPath(root, id: string): string =
   root / "manifests" / (id.replace("/", "_") & ".json")
-
-proc stagingPath(root, hash: string): string =
-  root / "staging" / (hash & ".part")
 
 proc ensureDir*(path: string) =
   let parent = path.parentDir
@@ -83,12 +83,20 @@ proc readDiskManifest(s: DirectoryArtifactStore; id: string): DiskManifest =
 proc originsJoined(origins: seq[string]): string =
   origins.join("|")
 
-proc writeManifestAtomic(root: string; id: string; node: JsonNode) =
-  let finalPath = manifestPath(root, id)
-  ensureDir(finalPath)
-  let tmp = finalPath & ".tmp." & $epochTime() & "-" & $rand(1_000_000)
-  writeFile(tmp, $node)
-  moveFile(tmp, finalPath)
+proc publishBytes(path, stagingDir, data: string) =
+  ensureDir(path)
+  let (file, tmp) = createTempFile("nf-", ".part", stagingDir)
+  try:
+    try:
+      file.write(data)
+      file.flushFile()
+    finally:
+      file.close()
+    moveFile(tmp, path)
+  except CatchableError:
+    try: removeFile(tmp)
+    except OSError: discard
+    raise
 
 proc publishManifest(s: DirectoryArtifactStore; dm: DiskManifest) =
   var prov = newJArray()
@@ -105,29 +113,18 @@ proc publishManifest(s: DirectoryArtifactStore; dm: DiskManifest) =
     "origins": dm.origins,
     "provenance": prov
   }
-  writeManifestAtomic(s.root, $dm.id, node)
+  let path = manifestPath(s.root, $dm.id)
+  publishBytes(path, path.parentDir, $node)
 
 proc writeObjectAtomic(s: DirectoryArtifactStore; hash, data: string): string =
   let rel = hashObjectRelPath(hash)
   let finalAbs = s.objectAbsPath(rel)
   if fileExists(finalAbs):
     return rel
-  let seqId = gStageSeq.fetchAdd(1)
-  let stageAbs = stagingPath(s.root, hash) & "." & $getCurrentProcessId() & "-" & $seqId & "-" & $rand(1_000_000)
-  ensureDir(stageAbs)
-  writeFile(stageAbs, data)
-  ensureDir(finalAbs)
-  if not fileExists(finalAbs):
-    try:
-      moveFile(stageAbs, finalAbs)
-    except OSError, IOError:
-      if not fileExists(finalAbs):
-        try: removeFile(stageAbs)
-        except OSError: discard
-        raise
-  if fileExists(stageAbs):
-    try: removeFile(stageAbs)
-    except OSError: discard
+  try:
+    publishBytes(finalAbs, s.root / "staging", data)
+  except OSError, IOError:
+    if not fileExists(finalAbs): raise
   rel
 
 proc loadObjectBytes(s: DirectoryArtifactStore; rel: string): string =
@@ -144,15 +141,20 @@ proc findManifestByHash(s: DirectoryArtifactStore; hash: string): string =
 method put*(s: DirectoryArtifactStore; data: string; mime, origin: string): PutResult =
   let hash = sha256Hex(data)
   let id = artifactIdForHash(hash)
-  let existingId = findManifestByHash(s, hash)
   let rel = writeObjectAtomic(s, hash, data)
-  var created = existingId.len == 0
+  let bucket = parseHexInt(hash[0..1]) mod manifestLocks.len
+  acquire(manifestLocks[bucket])
+  defer: release(manifestLocks[bucket])
+  let existingId = findManifestByHash(s, hash)
+  let created = existingId.len == 0
   var dm: DiskManifest
   if existingId.len > 0:
     dm = readDiskManifest(s, existingId)
     if origin.len > 0 and origin notin dm.origins:
       dm.origins.add(origin)
       dm.provenance.add(ProvenanceRecord(origin: origin, recordedAt: utcNowIso()))
+    else:
+      return PutResult(id: dm.id, created: false)
   else:
     dm = DiskManifest(
       id: id,

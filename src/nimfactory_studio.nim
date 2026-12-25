@@ -1,12 +1,11 @@
 ## Native loopback companion to nimfactory. Built by the "studio" Nimble task.
-import std/[asynchttpserver, asyncdispatch, httpcore, os, strutils, json, uri]
+import std/[atomics, asynchttpserver, asyncdispatch, httpcore, os, strutils, json, uri]
 import nimfactory/contracts/[ports, errors, validate]
 import nimfactory/application/compose
 import nimfactory/application/project_view
 import nimfactory/application/project_command
 import nimfactory/application/provider_catalog
-import nimfactory/adapters/nimgraph/human_bridge
-import nimfactory/project/[pipeline, store]
+import nimfactory/project/pipeline
 import nimfactory/studio/sources
 
 const
@@ -20,11 +19,23 @@ type
     store, project, trees, cwd, route, artifactDir, objective, refinement: string
     port: int
 
-  WorkerArgs = object
-    envJson: string
-    req: ProjectRequest
+  Lane = enum observation, mutation, control
+  WebReply = object
+    status: HttpCode
+    mime, body, sources: string
+  Worker = object
+    # Exclusive ownership across the thread boundary. No Request, JsonNode,
+    # open store, ledger or mutable project object is shared with the event loop.
+    thread: Thread[ptr Worker]
+    input: string
+    demoDelayMs: int
+    admitted: Atomic[bool]
+    output: WebReply
 
-var workerThreads: seq[ptr Thread[ptr WorkerArgs]]
+# Separate slots keep observation and intervention available during builds.
+const capacity: array[Lane, int] = [8, 8, 4]
+var inUse {.threadvar.}: array[Lane, int]
+var tracked {.threadvar.}: seq[string]
 
 proc options(): Config =
   let args = commandLineParams()
@@ -156,74 +167,218 @@ proc demoWorkerDelayMs(): int =
   try: result = parseInt(raw)
   except CatchableError: result = 0
 
-proc workerThread(args: ptr WorkerArgs) {.thread, gcsafe.} =
-  ## Long commands run off the accept loop so GET /api/snapshot stays live.
-  ## Caller already claimed command_id; we only perform + finish.
-  try:
-    let delayMs = demoWorkerDelayMs()
-    if delayMs > 0:
-      sleep(delayMs)
-    {.cast(gcsafe).}:
-      let env = commandEnvelopeFromJsonStrict(args.envJson)
-      var store: RunStore = nil
-      try:
-        store = openProjectStore(args.req.storePath)
-        let boundReq = withRequestCheckPorts(args.req)
-        let prep = executeCommandWork(store, env, boundReq)
-        if prep.ok and env.kind in [ApproveStepCommand, RejectStepCommand]:
-          syncProjectHumanGateFromReport(prep.report)
-        finishCommandRecord(store, env, prep.report)
-      except CatchableError as err:
-        if not store.isNil:
-          let failReceipt = %*{
-            "schema": CommandSchema,
-            "command": env.kind,
-            "command_id": env.commandId,
-            "project_id": env.projectId,
-            "ok": false,
-            "verdict": "command_failed",
-            "code": (if err of FactoryError: $((ref FactoryError)(err).code) else: "command_failed"),
-            "message": err.msg,
-            "provider_calls": 0,
-            "api_calls": 0,
-            "new_provider_calls": 0,
-            "new_api_calls": 0,
-            "historical_provider_calls": 0,
-            "historical_api_calls": 0,
-            "replayed": false
-          }
-          try: finishCommandRecord(store, env, failReceipt)
-          except CatchableError: discard
-      finally:
-        if not store.isNil:
-          closeProjectStore(store)
-  finally:
-    reset(args[])
-    deallocShared(args)
-
-proc spawnCommand(env: CommandEnvelope; preq: ProjectRequest) =
-  var i = workerThreads.high
-  while i >= 0:
-    if not running(workerThreads[i][]):
-      joinThread(workerThreads[i][])
-      deallocShared(workerThreads[i])
-      workerThreads.delete(i)
-    dec i
-  var safeReq = preq
-  ## Clear non-thread-safe ports; worker reopens via withRequestCheckPorts
-  ## (including the durable project FileBudgetLedger — M11 §4.1).
-  safeReq.checkRunner = nil
-  safeReq.artifactStore = nil
-  safeReq.budgetLedger = nil
-  safeReq.agentBuilder = nil
-  let args = createShared(WorkerArgs)
-  args[] = WorkerArgs(envJson: $commandEnvelopeToJson(env), req: safeReq)
-  let th = createShared(Thread[ptr WorkerArgs])
-  workerThreads.add(th)
-  createThread(th[], workerThread, args)
-
 proc writesEnabled(config: Config): bool =
   config.route in ["api", "local"]
+
+proc readApi(config: Config; endpoint, queryString: string; trackedIds: JsonNode): WebReply =
+  template reply(code: HttpCode; media, content: string) =
+    result.status = code
+    result.mime = media
+    result.body = content
+  case endpoint
+  of "/api/command":
+    var commandId, reqPid: string
+    for key, value in decodeQuery(queryString):
+      case key
+      of "id": commandId = value
+      of "project_id": reqPid = value
+      else: discard
+    if commandId.len == 0:
+      reply(Http400, "application/json",
+        "{\"ok\":false,\"verdict\":\"invalid\",\"message\":\"id required\"}")
+      return
+    let pid = if reqPid.len > 0: reqPid else: config.project
+    let receipt = loadCommandReceipt(config.store, pid, commandId)
+    if receipt.isNil or receipt.kind == JNull:
+      reply(Http404, "application/json",
+        "{\"ok\":false,\"verdict\":\"missing\",\"message\":\"Unknown command_id\"}")
+    else:
+      ## Readonly retransmit view: historical spend only, no new calls.
+      if receipt{"status"}.getStr == "done":
+        annotateSpend(receipt, 0, 0, true)
+      else:
+        # A durable claim can outlive a server. Never infer completion
+        # from process loss, and do not echo the original command payload.
+        for field in ["payload", "refinement"]:
+          if receipt.hasKey(field): receipt.delete(field)
+        receipt["worker_tracked"] = %((%commandId) in trackedIds)
+      reply(Http200, "application/json", $receipt)
+  of "/api/providers":
+    let providerView = readProviderView()
+    reply(Http200, "application/json", $providerView)
+  of "/api/projects":
+    let summary = listProjectSummaries(config.store, config.project)
+    let hasSources = config.trees.len > 0 or config.artifactDir.len > 0
+    result.sources = if hasSources: "1" else: "0"
+    reply(Http200, "application/json", $summary)
+  of "/api/snapshot":
+    var reqPid = ""
+    for key, value in decodeQuery(queryString):
+      if key == "project_id":
+        reqPid = value
+    let pid = if reqPid.len > 0: reqPid else: config.project
+    let objFallback = if pid == config.project: config.objective else: ""
+    var snapshot = readProjectView(config.store, pid,
+      allowBootstrap = (pid == config.project), objective = objFallback)
+    snapshot = attachBudgetProjection(snapshot, config.store, pid)
+    let srcDirs = projectSourceDirs(config, pid)
+    attachPreviewTreeIdentityFromDirs(snapshot, srcDirs)
+    result.sources = if srcDirs.len > 0: "1" else: "0"
+    reply(Http200, "application/json", $snapshot)
+  of "/api/ide/files", "/api/ide/file", "/api/ide/search":
+    var pid, zone, path, hash, query: string
+    for key, value in decodeQuery(queryString):
+      case key
+      of "project_id": pid = value
+      of "zone": zone = value
+      of "path": path = value
+      of "tree": hash = value
+      of "q": query = value
+      else: discard
+    if pid.len == 0 or zone notin ["source", "candidate"]:
+      reply(Http400, "application/json", $(%*{"message":"project_id and valid zone required"}))
+      return
+    let snapshot = readProjectView(config.store, pid)
+    let data =
+      if endpoint == "/api/ide/files": ideFiles(snapshot, zone)
+      elif endpoint == "/api/ide/search": searchIdeFiles(snapshot, zone, query, hash)
+      else: readIdeFile(snapshot, zone, path, hash)
+    if data == nil:
+      reply(Http404, "application/json", $(%*{"message":"File or tree unavailable, stale or outside IDE limits"}))
+    else:
+      reply(Http200, "application/json", $data)
+  of "/api/source":
+    var stepId, treeHash, reqPid: string
+    for key, value in decodeQuery(queryString):
+      case key
+      of "step": stepId = value
+      of "tree": treeHash = value
+      of "project_id": reqPid = value
+      else: discard
+    if stepId.len == 0 or stepId in [".", ".."] or
+       stepId.find({'/', '\\', ':', '\0'}) >= 0 or
+       treeHash.len == 0 or treeHash in [".", ".."] or
+       treeHash.find({'/', '\\', ':', '\0'}) >= 0:
+      reply(Http404, "text/plain", "Accepted source unavailable")
+      return
+    let pid = if reqPid.len > 0: reqPid else: config.project
+    let snapshot = readProjectView(config.store, pid)
+    let srcDirs = projectSourceDirs(config, pid)
+    ## Prefer merged recipe_nodes (execution overlay) then plain steps.
+    var lookup = newJArray()
+    if snapshot{"recipe_nodes"} != nil and snapshot{"recipe_nodes"}.kind == JArray:
+      for n in snapshot["recipe_nodes"]: lookup.add(n)
+    for step in snapshot{"steps"}:
+      lookup.add(step)
+    for step in lookup:
+      if step{"id"}.getStr == stepId and
+         step{"accepted_tree_hash"}.getStr == treeHash:
+        let source = readAcceptedSourceFromDirs(srcDirs, step)
+        if source != nil:
+          reply(Http200, "application/json", $source)
+          return
+    reply(Http404, "text/plain", "Accepted source unavailable")
+  else: reply(Http404, "text/plain", "Not found")
+
+proc intervention(command: string): bool =
+  command in [PauseCommand, AbortCommand, ConfirmResponseCommand, ApproveStepCommand, RejectStepCommand]
+
+proc accepted(env: CommandEnvelope): WebReply =
+  WebReply(status: Http202, mime: "application/json", body: $(%*{
+    "schema": CommandSchema, "status": "active", "accepted": true,
+    "command": env.kind, "project_id": env.projectId, "command_id": env.commandId}))
+
+proc runCommandWorker(w: ptr Worker; config: Config; env: CommandEnvelope): WebReply =
+  result.mime = "application/json"
+  try:
+    let preq = applyEnvelopePayload(env, baseProjectRequestFor(config, env.projectId))
+    if env.kind == AskPlanCommand and preq.objective.len == 0:
+      raise newFactoryError(fecValidationFailed, "objective required for ask_plan", phase = "command")
+    let prep = executeCommand(preq.storePath, env, preq, proc() =
+      w.admitted.store(true, moRelease)
+      if w.demoDelayMs > 0: sleep(w.demoDelayMs))
+    if prep.verdict == "command_active": return accepted(env)
+    result.status =
+      if prep.ok or prep.report{"replayed"}.getBool: Http200
+      elif prep.verdict in ["command_conflict", "stale_plan_version", "stale_delivery_effect",
+                            "already_running", "already_exists", "lease_conflict", "aborted"]: Http409
+      elif prep.verdict == "missing": Http404
+      elif prep.verdict == "invalid": Http400
+      else: Http422
+    result.body = $prep.report
+  except FactoryError as e:
+    result.status =
+      if e.code in {fecPlanVersionConflict, fecLeaseConflict}: Http409
+      elif e.code in {fecValidationFailed, fecInvalidJson, fecSchemaMismatch}: Http400
+      elif e.code == fecMissingRequiredInput: Http404
+      else: Http422
+    result.body = $(%*{"schema": CommandSchema, "command": env.kind,
+      "command_id": env.commandId, "project_id": env.projectId,
+      "ok": false, "verdict": "command_failed", "code": $e.code, "message": e.msg})
+
+proc workerThread(w: ptr Worker) {.thread, gcsafe.} =
+  try:
+    {.cast(gcsafe).}:
+      let data = parseJson(w.input)
+      let config = data["config"].to(Config)
+      if data.hasKey("env"):
+        let env = commandEnvelopeFromJsonStrict($data["env"])
+        w.output = runCommandWorker(w, config, env)
+      else:
+        w.output = readApi(config, data["path"].getStr, data["query"].getStr, data{"tracked"})
+  except ProjectMissing:
+    w.output = WebReply(status: Http404, mime: "text/plain", body: "Project unavailable")
+  except CatchableError:
+    w.output = WebReply(status: Http503, mime: "text/plain", body: "Unable to serve project")
+
+proc disposeWorker(w: ptr Worker; lane: Lane; cid: string) =
+  if cid.len > 0:
+    let index = tracked.find(cid)
+    if index >= 0: tracked.delete(index)
+  dec inUse[lane]
+  reset(w[])
+  deallocShared(w)
+
+proc collect(w: ptr Worker; lane: Lane; cid: string): Future[void] {.async.} =
+  while running(w.thread): await sleepAsync(10)
+  joinThread(w.thread)
+  disposeWorker(w, lane, cid)
+
+proc dispatch(config: Config; env = CommandEnvelope(); path = ""; query = "";
+              respondAsync = false): Future[WebReply] {.async.} =
+  let lane = if path.len > 0: observation
+             elif intervention(env.kind): control
+             else: mutation
+  if inUse[lane] >= capacity[lane]:
+    return WebReply(status: Http503, mime: "application/json",
+      body: $(%*{"ok": false, "verdict": "studio_busy", "message": "Studio occupé",
+                 "command_id": env.commandId, "project_id": env.projectId, "command": env.kind}))
+  let data = %*{"config":config, "path":path, "query":query}
+  if path == "/api/command":
+    # Snapshot on the event loop. The reader never touches the live threadvar.
+    data["tracked"] = %tracked
+  if lane != observation: data["env"] = commandEnvelopeToJson(env)
+  let w = createShared(Worker)
+  if respondAsync and lane == mutation: w.demoDelayMs = demoWorkerDelayMs()
+  w.input = $data
+  try:
+    createThread(w.thread, workerThread, w)
+  except CatchableError:
+    reset(w[])
+    deallocShared(w)
+    raise
+  inc inUse[lane]
+  if lane != observation: tracked.add(env.commandId)
+  # A disconnected client never owns the lifetime of the worker.
+  while running(w.thread) and not (respondAsync and w.admitted.load(moAcquire)):
+    await sleepAsync(10)
+  if respondAsync and w.admitted.load(moAcquire):
+    asyncCheck collect(w, lane, env.commandId)
+    return accepted(env)
+  # Synchronize with the producer before reading its exclusive output.
+  joinThread(w.thread)
+  result = move(w.output)
+  disposeWorker(w, lane, env.commandId)
 
 proc run(config: Config) =
   ## Bootstrap view without opening FileBudgetLedger (GC registry unsafe for async).
@@ -248,110 +403,13 @@ proc run(config: Config) =
         of "/": reply(Http200, "text/html; charset=utf-8", html)
         of "/studio.css": reply(Http200, "text/css; charset=utf-8", css)
         of "/studio.js": reply(Http200, "text/javascript; charset=utf-8", client)
-        of "/api/providers":
-          var providerView: JsonNode
-          {.cast(gcsafe).}:
-            providerView = readProviderView()
-          reply(Http200, "application/json", $providerView)
-        of "/api/projects":
-          var summary: JsonNode
-          {.cast(gcsafe).}:
-            summary = listProjectSummaries(config.store, config.project)
-          let hasSources = config.trees.len > 0 or config.artifactDir.len > 0
-          headers["X-Studio-Sources"] = if hasSources: "1" else: "0"
-          headers["X-Studio-Writes"] = if writesEnabled(config): "1" else: "0"
-          reply(Http200, "application/json", $summary)
-        of "/api/snapshot":
-          var reqPid = ""
-          for key, value in decodeQuery(req.url.query):
-            if key == "project_id":
-              reqPid = value
-          let pid = if reqPid.len > 0: reqPid else: config.project
-          let objFallback = if pid == config.project: config.objective else: ""
-          var snapshot = readProjectView(config.store, pid,
-            allowBootstrap = (pid == config.project), objective = objFallback)
-          ## cast(gcsafe): budget ledger registry uses GC globals (M11 §4.1).
-          {.cast(gcsafe).}:
-            snapshot = attachBudgetProjection(snapshot, config.store, pid)
-          let srcDirs = projectSourceDirs(config, pid)
-          attachPreviewTreeIdentityFromDirs(snapshot, srcDirs)
-          headers["X-Studio-Sources"] = if srcDirs.len > 0: "1" else: "0"
-          headers["X-Studio-Writes"] = if writesEnabled(config): "1" else: "0"
-          reply(Http200, "application/json", $snapshot)
-        of "/api/command":
-          var commandId, reqPid: string
-          for key, value in decodeQuery(req.url.query):
-            case key
-            of "id": commandId = value
-            of "project_id": reqPid = value
-            else: discard
-          if commandId.len == 0:
-            reply(Http400, "application/json",
-              "{\"ok\":false,\"verdict\":\"invalid\",\"message\":\"id required\"}")
-            return
-          let pid = if reqPid.len > 0: reqPid else: config.project
-          let receipt = loadCommandReceipt(config.store, pid, commandId)
-          if receipt.isNil or receipt.kind == JNull:
-            reply(Http404, "application/json",
-              "{\"ok\":false,\"verdict\":\"missing\",\"message\":\"Unknown command_id\"}")
-          else:
-            ## Readonly retransmit view: historical spend only, no new calls.
-            if receipt{"status"}.getStr == "done":
-              annotateSpend(receipt, 0, 0, true)
-            reply(Http200, "application/json", $receipt)
-        of "/api/ide/files", "/api/ide/file", "/api/ide/search":
-          var pid, zone, path, hash, query: string
-          for key, value in decodeQuery(req.url.query):
-            case key
-            of "project_id": pid = value
-            of "zone": zone = value
-            of "path": path = value
-            of "tree": hash = value
-            of "q": query = value
-            else: discard
-          if pid.len == 0 or zone notin ["source", "candidate"]:
-            reply(Http400, "application/json", $(%*{"message":"project_id and valid zone required"}))
-            return
-          let snapshot = readProjectView(config.store, pid)
-          let data =
-            if req.url.path == "/api/ide/files": ideFiles(snapshot, zone)
-            elif req.url.path == "/api/ide/search": searchIdeFiles(snapshot, zone, query, hash)
-            else: readIdeFile(snapshot, zone, path, hash)
-          if data == nil:
-            reply(Http404, "application/json", $(%*{"message":"File or tree unavailable, stale or outside IDE limits"}))
-          else:
-            reply(Http200, "application/json", $data)
-        of "/api/source":
-          var stepId, treeHash, reqPid: string
-          for key, value in decodeQuery(req.url.query):
-            case key
-            of "step": stepId = value
-            of "tree": treeHash = value
-            of "project_id": reqPid = value
-            else: discard
-          if stepId.len == 0 or stepId in [".", ".."] or
-             stepId.find({'/', '\\', ':', '\0'}) >= 0 or
-             treeHash.len == 0 or treeHash in [".", ".."] or
-             treeHash.find({'/', '\\', ':', '\0'}) >= 0:
-            reply(Http404, "text/plain", "Accepted source unavailable")
-            return
-          let pid = if reqPid.len > 0: reqPid else: config.project
-          let snapshot = readProjectView(config.store, pid)
-          let srcDirs = projectSourceDirs(config, pid)
-          ## Prefer merged recipe_nodes (execution overlay) then plain steps.
-          var lookup = newJArray()
-          if snapshot{"recipe_nodes"} != nil and snapshot{"recipe_nodes"}.kind == JArray:
-            for n in snapshot["recipe_nodes"]: lookup.add(n)
-          for step in snapshot{"steps"}:
-            lookup.add(step)
-          for step in lookup:
-            if step{"id"}.getStr == stepId and
-               step{"accepted_tree_hash"}.getStr == treeHash:
-              let source = readAcceptedSourceFromDirs(srcDirs, step)
-              if source != nil:
-                reply(Http200, "application/json", $source)
-                return
-          reply(Http404, "text/plain", "Accepted source unavailable")
+        of "/api/command", "/api/providers", "/api/projects", "/api/snapshot", "/api/ide/files",
+           "/api/ide/file", "/api/ide/search", "/api/source":
+          let response = await dispatch(config, path = req.url.path, query = req.url.query)
+          if response.sources.len > 0:
+            headers["X-Studio-Sources"] = response.sources
+            headers["X-Studio-Writes"] = if writesEnabled(config): "1" else: "0"
+          reply(response.status, response.mime, response.body)
         else: reply(Http404, "text/plain", "Not found")
       of HttpPost:
         if req.url.path != "/api/command":
@@ -389,110 +447,14 @@ proc run(config: Config) =
           reply(Http400, "application/json",
             "{\"ok\":false,\"verdict\":\"invalid\",\"message\":\"expected_plan_version required\"}")
           return
-        var preq = applyEnvelopePayload(env, baseProjectRequestFor(config, env.projectId))
-        if preq.artifactDir.len == 0:
-          preq.artifactDir = projectArtifactDir(config, env.projectId)
-        if command in [StepCommand, RunCommand, PauseAfterStepCommand, ResumeCommand] and
-           preq.worktree.len == 0:
-          preq.worktree = projectWorktreeDir(config, env.projectId)
-        if command == ResumeCommand:
-          if not env.payload.isNil and env.payload.kind == JObject and
-             env.payload.hasKey("execute") and env.payload["execute"].kind == JBool:
-            preq.resumeAndRun = env.payload["execute"].getBool
-          else:
-            preq.resumeAndRun = true
-        if command == AskPlanCommand and preq.objective.len == 0:
-          reply(Http400, "application/json",
-            "{\"ok\":false,\"verdict\":\"invalid\",\"message\":\"objective required for ask_plan\"}")
-          return
-        let longRunning = command in [RunCommand, ResumeCommand, PauseAfterStepCommand]
-        if longRunning:
-          var claimedBody: JsonNode
-          var conflictErr = ""
-          var conflictCode = ""
-          var conflictVerdict = ""
-          var earlyGateReport: ProjectReport
-          var hasEarlyGate = false
-          {.cast(gcsafe).}:
-            let storeHandle = openProjectStore(preq.storePath)
-            defer: closeProjectStore(storeHandle)
-            var claimed: CommandRecord
-            try:
-              claimed = storeHandle.beginCommand(env)
-            except FactoryError as e:
-              conflictErr = e.msg
-              conflictCode = $e.code
-              conflictVerdict = "command_conflict"
-            if conflictErr.len == 0:
-              case claimed.phase
-              of cpDone:
-                let prep = reportFromReceipt(claimed.body)
-                reply(Http200, "application/json", $prep.report)
-                return
-              of cpActive:
-                reply(Http202, "application/json", $claimed.body)
-                return
-              of cpFresh, cpAbsent:
-                let gate = checkExpectedPlanVersionGate(storeHandle, env)
-                if gate.blocked:
-                  finishCommandRecord(storeHandle, env, gate.report.report)
-                  earlyGateReport = gate.report
-                  hasEarlyGate = true
-                else:
-                  claimedBody = claimed.body
-                  spawnCommand(env, preq)
-          if conflictErr.len > 0:
-            reply(Http409, "application/json",
-              $(%*{"schema": CommandSchema, "command": command,
-                   "command_id": env.commandId, "project_id": env.projectId,
-                   "ok": false, "verdict": conflictVerdict,
-                   "code": conflictCode, "message": conflictErr}))
-            return
-          if hasEarlyGate:
-            let code =
-              if earlyGateReport.verdict == "missing": Http404
-              else: Http409
-            reply(code, "application/json", $earlyGateReport.report)
-            return
-          var accepted =
-            if claimedBody.isNil or claimedBody.kind != JObject: newJObject()
-            else: claimedBody.copy()
-          accepted["schema"] = %CommandSchema
-          accepted["status"] = %"active"
-          accepted["command"] = %command
-          accepted["command_id"] = %env.commandId
-          accepted["project_id"] = %env.projectId
-          accepted["accepted"] = %true
-          reply(Http202, "application/json", $accepted)
-          return
-        var prep: ProjectReport
-        try:
-          {.cast(gcsafe).}:
-            prep = executeCommand(preq.storePath, env, preq)
-            # compose.executeCommand already syncs human gates; keep idempotent.
-        except FactoryError as e:
-          let errCode =
-            if e.code in {fecPlanVersionConflict, fecLeaseConflict}: Http409
-            elif e.code in {fecValidationFailed, fecInvalidJson, fecSchemaMismatch}: Http400
-            elif e.code == fecMissingRequiredInput: Http404
-            else: Http422
-          reply(errCode, "application/json",
-            $(%*{"schema": CommandSchema, "command": command,
-                 "command_id": env.commandId, "project_id": env.projectId,
-                 "ok": false, "verdict": "command_failed",
-                 "code": $e.code, "message": e.msg}))
-          return
-        let code =
-          if prep.ok: Http200
-          elif prep.verdict in ["command_conflict", "stale_plan_version", "command_active",
-                                "already_running", "already_exists", "lease_conflict", "aborted"]:
-            Http409
-          elif prep.verdict == "missing":
-            Http404
-          elif prep.verdict == "invalid":
-            Http400
-          else: Http422
-        reply(code, "application/json", $prep.report)
+        # Legacy callers still receive the final HTTP result for ask/revise,
+        # etc. Waiting for it is asynchronous on the server in both modes.
+        var respondAsync = command in [RunCommand, ResumeCommand, PauseAfterStepCommand]
+        for value in seq[string](req.headers.getOrDefault("Prefer")):
+          for preference in value.split(','):
+            if preference.strip().toLowerAscii == "respond-async": respondAsync = true
+        let response = await dispatch(config, env, respondAsync = respondAsync)
+        reply(response.status, response.mime, response.body)
       of HttpOptions:
         headers["Allow"] = "GET, POST, OPTIONS"
         reply(Http204, "text/plain", "")
