@@ -1,7 +1,7 @@
 ## Provider binding for planned API and local micro-patch roles.
 ## P2: delegates live LLM calls through BrokerPort (never imports external SDK).
 
-import std/[os, json, strutils, tables, monotimes, atomics]
+import std/[os, json, strutils, tables, monotimes, atomics, options]
 import nimfactory/contracts/[ports, pricing, output_budget, provider_catalog]
 import nimfactory/contracts/canonical as canonical
 import nimfactory/configuration/providers as configuredProviders
@@ -223,10 +223,14 @@ proc budgetRoleFor*(role: string): string =
   else: "implementer"
 
 proc withEffectiveOutputBudget*(binding: ModelBinding; role = "implementer"): ModelBinding =
-  ## Attach Lot C effective maxTokens when the caller left it unset.
+  ## A presence-aware explicit output request precedes the legacy role default.
+  ## A caller-supplied positive host ceiling remains authoritative. The
+  ## direct/profile admission and SDK adapter still reject excessive values.
   result = binding
   if result.maxTokens <= 0:
-    result.maxTokens = providerMaxOutputTokens(result.provider, budgetRoleFor(role))
+    let declared = binding.generation.maxOutputTokens.get(0)
+    result.maxTokens = if declared > 0: declared
+      else: providerMaxOutputTokens(result.provider, budgetRoleFor(role))
 
 var directAttemptSeq: Atomic[int]
 

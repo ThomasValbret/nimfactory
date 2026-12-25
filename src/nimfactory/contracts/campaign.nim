@@ -19,6 +19,7 @@ type
     id*, provider*, model*, baseUrl*: string
     generation*: ProviderExecutionOptions
     localOnly*: bool
+    boundedGenerationLimits*: bool ## Explicit opt-in; max output and timeout are positive ceilings.
 
   CampaignScenario* = object
     id*, phase*, objective*, seedDir*, coderMode*: string
@@ -93,10 +94,37 @@ proc campaignTargetToJson*(target: CampaignTarget): JsonNode =
   result = %*{"id": target.id, "provider": provider, "model": target.model,
     "base_url": base, "generation": providerExecutionOptionsToJson(target.generation),
     "local_only": target.localOnly}
+  if target.boundedGenerationLimits:
+    result["bounded_generation_limits"] = %true
+    for key in ["max_output_tokens", "timeout_ms"]:
+      let options = result["generation"]
+      if options.hasKey(key) and options[key].getInt <= 0:
+        invalid("bounded generation limits must be positive")
+
+proc campaignGenerationMismatch*(selected, actual: JsonNode; bounded = false): string =
+  ## Exact options by default. Opt-in maxima may shrink, never increase or
+  ## disappear. All other explicitly selected fields retain exact semantics.
+  if selected.isNil or selected.kind != JObject or actual.isNil or actual.kind != JObject:
+    return "generation_options"
+  for key, value in selected:
+    let observed = actual{key}
+    if bounded and key in ["max_output_tokens", "timeout_ms"]:
+      if value.kind != JInt or observed.isNil or observed.kind != JInt or
+          value.getBiggestInt <= 0 or observed.getBiggestInt <= 0 or
+          observed.getBiggestInt > value.getBiggestInt:
+        return key
+    elif observed != value:
+      return key
+
+proc campaignBindingFingerprint*(selection, options: JsonNode; bounded = false): string =
+  let identity = %*{"selection": selection, "options": options}
+  if bounded: identity["bounded_generation_limits"] = %true
+  sha256Hex(canonicalJson(identity))
 
 proc parseTarget(node: JsonNode): CampaignTarget =
   requireObject(node, "target")
-  rejectUnknownKeys(node, ["id", "provider", "model", "base_url", "generation", "local_only"], "target")
+  rejectUnknownKeys(node, ["id", "provider", "model", "base_url", "generation", "local_only",
+    "bounded_generation_limits"], "target")
   result.id = stringField(node, "id", "target")
   result.provider = stringField(node, "provider", "target")
   result.model = stringField(node, "model", "target")
@@ -107,6 +135,8 @@ proc parseTarget(node: JsonNode): CampaignTarget =
     result.generation = providerExecutionOptionsFromJson(node["generation"], "target.generation")
   if node.hasKey("local_only"):
     result.localOnly = requireBoolField(node, "local_only", "target")
+  if node.hasKey("bounded_generation_limits"):
+    result.boundedGenerationLimits = requireBoolField(node, "bounded_generation_limits", "target")
   let canonical = campaignTargetToJson(result)
   result.provider = canonical["provider"].getStr
   result.baseUrl = canonical["base_url"].getStr

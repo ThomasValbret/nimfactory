@@ -305,3 +305,26 @@ suite "Campaign pure contract":
 
 if programResult == 0:
   echo "NF_CAMPAIGN_CONTRACT_OK presets=15"
+
+
+  test "bounded generation policy is explicit and fingerprinted":
+    let original = parseCampaignSpec($sampleWire())
+    let wire = sampleWire()
+    wire["targets"][0]["bounded_generation_limits"] = %true
+    let bounded = parseCampaignSpec($wire)
+    check bounded.targets[0].boundedGenerationLimits
+    check campaignTargetToJson(bounded.targets[0])["bounded_generation_limits"].getBool
+    check campaignTargetFingerprint(bounded.targets[0]) != campaignTargetFingerprint(original.targets[0])
+    let wanted = %*{"max_output_tokens":8192,"timeout_ms":120000,"temperature":0.0}
+    let smaller = %*{"max_output_tokens":4096,"timeout_ms":119999,"temperature":0.0}
+    check campaignGenerationMismatch(wanted, smaller).len > 0
+    check campaignGenerationMismatch(wanted, smaller, true).len == 0
+    for key in ["max_output_tokens","timeout_ms"]:
+      let bad = smaller.copy()
+      bad[key] = %0
+      check campaignGenerationMismatch(wanted, bad, true) == key
+      bad.delete(key)
+      check campaignGenerationMismatch(wanted, bad, true) == key
+    let bad = smaller.copy()
+    bad["temperature"] = %0.1
+    check campaignGenerationMismatch(wanted,bad,true) == "temperature"

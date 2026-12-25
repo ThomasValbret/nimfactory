@@ -2,7 +2,7 @@
 ## This wrapper neither reserves money nor computes tariffs. The injected
 ## ledger and delegated broker retain those authorities. Serial owner only.
 import std/[json, strutils, times]
-import nimfactory/contracts/[ports, canonical, provider_catalog]
+import nimfactory/contracts/[ports, canonical, provider_catalog, campaign]
 import nimfactory/configuration/providers
 import nimfactory/budget/budget
 
@@ -12,6 +12,7 @@ type CampaignBroker* = ref object of BrokerPort
   selected: ModelBinding
   targetFingerprint: string
   strict: bool
+  boundedGenerationLimits: bool
   stopped: bool
   stopReason: string
   observations: JsonNode
@@ -64,7 +65,8 @@ proc receipts*(b: CampaignBroker): JsonNode =
   if b.isNil: newJArray() else: b.observations.copy()
 
 proc newCampaignBroker*(delegate: BrokerPort; ledger: FileBudgetLedger;
-                        binding: ModelBinding; strict = true): CampaignBroker =
+                        binding: ModelBinding; strict = true;
+                        boundedGenerationLimits = false): CampaignBroker =
   if delegate.isNil or ledger.isNil:
     raise newException(ValueError, "campaign requires the product broker and shared ledger")
   let config = resolveProviderConfig(binding)
@@ -72,10 +74,10 @@ proc newCampaignBroker*(delegate: BrokerPort; ledger: FileBudgetLedger;
   if error.len > 0: raise newException(ValueError, "campaign binding: " & error)
   let normalized = ModelBinding(provider: config.provider, model: config.model,
     baseUrl: config.baseUrl, generation: config.generation)
-  let identity = %*{"selection": selection(config),
-    "options": providerExecutionOptionsToJson(config.generation)}
   CampaignBroker(delegate: delegate, ledger: ledger, selected: normalized,
-    targetFingerprint: sha256Hex(canonicalJson(identity)), strict: strict,
+    targetFingerprint: campaignBindingFingerprint(selection(config),
+      providerExecutionOptionsToJson(config.generation), boundedGenerationLimits),
+    strict: strict, boundedGenerationLimits: boundedGenerationLimits,
     observations: newJArray(), pendingQuote: newJNull())
 
 proc admissionError*(b: CampaignBroker; req: BrokerRequest): string =
@@ -92,11 +94,11 @@ proc admissionError*(b: CampaignBroker; req: BrokerRequest): string =
   try:
     requested = providerExecutionOptionsToJson(
       mergeProviderExecutionOptions(config.generation, req.options.generation))
-    # Every explicitly selected option belongs to this campaign target. Roles
-    # may fill unspecified fields, but cannot quietly run another configuration.
-    for key, value in providerExecutionOptionsToJson(b.selected.generation):
-      if not requested.hasKey(key) or requested[key] != value:
-        return "campaign_generation_mismatch:" & key
+    let mismatch = campaignGenerationMismatch(
+      providerExecutionOptionsToJson(b.selected.generation), requested,
+      b.boundedGenerationLimits)
+    if mismatch.len > 0:
+      return "campaign_generation_mismatch:" & mismatch
   except CatchableError:
     return "generation_options_invalid"
   if b.strict:
@@ -178,7 +180,7 @@ proc requestObservation(b: CampaignBroker; req: BrokerRequest): JsonNode =
 
 proc record(b: CampaignBroker; req: BrokerRequest; response: BrokerResponse;
             delegated, beforeSend: bool; outcome: string;
-            reservationQuote: JsonNode; exception = false) =
+            reservationQuote: JsonNode; exception = false; admissionRefusal = "") =
   var row = b.requestObservation(req)
   row["reservation_quote"] = nodeCopy(reservationQuote)
   row["delegate_invoked"] = %delegated
@@ -192,6 +194,9 @@ proc record(b: CampaignBroker; req: BrokerRequest; response: BrokerResponse;
   row["normalization"] = nodeCopy(response.normalizationReceipt)
   row["status"] = %response.status
   row["code"] = %response.code
+  if admissionRefusal.len > 0: row["admission_refusal"] = %admissionRefusal
+  if b.boundedGenerationLimits:
+    row["generation_limit_policy"] = %"positive_host_ceilings"
   let costKnown = knownCost(response)
   row["cost_known"] = %costKnown
   row["cost_microusd"] = %(if costKnown: response.costMicroUsd else: "unknown")
@@ -211,7 +216,8 @@ method invoke*(b: CampaignBroker; req: BrokerRequest): BrokerResponse =
       code: "campaign_admission_denied", message: refusal,
       costKnown: true, costMicroUsd: "0", accountingKind: "reported",
       costNote: "campaign admission refused before broker delegation")
-    b.record(req, result, false, true, "refused_before_send", reservationQuote)
+    b.record(req, result, false, true, "refused_before_send", reservationQuote,
+      admissionRefusal = refusal)
     return
   try:
     result = b.delegate.invoke(req)

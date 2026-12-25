@@ -316,8 +316,8 @@ proc traceEvidence(traceDir: string; invocations: JsonNode; target: CampaignTarg
   let requestedOptions = providerExecutionOptionsToJson(target.generation)
   let requestedSelection = %*{"provider": target.provider,
     "model": target.model, "base_url": target.baseUrl}
-  let expectedBindingFingerprint = sha256Hex(canonicalJson(%*{
-    "selection": requestedSelection, "options": requestedOptions}))
+  let expectedBindingFingerprint = campaignBindingFingerprint(requestedSelection,
+    requestedOptions, target.boundedGenerationLimits)
   try:
     for kind, path in walkDir(traceDir):
       if kind != pcDir or not extractFilename(path).startsWith("broker-"): continue
@@ -358,9 +358,18 @@ proc traceEvidence(traceDir: string; invocations: JsonNode; target: CampaignTarg
           receipt.effective.selection.baseUrl != target.baseUrl:
         fail("effective provider selection differs")
       let actualOptions = providerExecutionOptionsToJson(receipt.requested.options)
+      let mismatch = campaignGenerationMismatch(requestedOptions, actualOptions,
+        target.boundedGenerationLimits)
+      if mismatch.len > 0: fail("requested generation option differs: " & mismatch)
       for key, value in requestedOptions:
-        if actualOptions{key} != value or item{"request", "options", key} != value:
-          fail("requested generation option differs: " & key)
+        if item{"request", "options", key} != actualOptions{key}:
+          fail("broker request and provider receipt differ: " & key)
+      if target.boundedGenerationLimits:
+        let effective = providerExecutionOptionsToJson(receipt.effective.options)
+        for key in ["max_output_tokens", "timeout_ms"]:
+          if requestedOptions.hasKey(key) and
+              effective{key} != actualOptions{key}:
+            fail("effective generation limit differs from admitted request: " & key)
       let completion = attempts[id]
       if completion{"provider_execution"} != item["provider_execution"] or
           completion{"provider_usage"} != item["provider_usage"] or
@@ -682,7 +691,8 @@ proc runCampaign*(manifestPath, rootDir: string; authorizeCandidate = "";
         observeBudget(state, ledger)
         save(session, state)
         let savedEnv = enterEnvironment(target, prepared, caseRoot / "trace")
-        let guard = newCampaignBroker(originalBroker, ledger, targetBinding(target), prepared.spec.mode == "strict")
+        let guard = newCampaignBroker(originalBroker, ledger, targetBinding(target),
+          prepared.spec.mode == "strict", target.boundedGenerationLimits)
         registerDefaultBroker(guard)
         let started = epochTime()
         try:
