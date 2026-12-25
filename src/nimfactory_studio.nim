@@ -28,6 +28,7 @@ type
     # open store, ledger or mutable project object is shared with the event loop.
     thread: Thread[ptr Worker]
     input: string
+    demoDelayMs: int
     admitted: Atomic[bool]
     output: WebReply
 
@@ -169,12 +170,39 @@ proc demoWorkerDelayMs(): int =
 proc writesEnabled(config: Config): bool =
   config.route in ["api", "local"]
 
-proc readApi(config: Config; endpoint, queryString: string): WebReply =
+proc readApi(config: Config; endpoint, queryString: string; trackedIds: JsonNode): WebReply =
   template reply(code: HttpCode; media, content: string) =
     result.status = code
     result.mime = media
     result.body = content
   case endpoint
+  of "/api/command":
+    var commandId, reqPid: string
+    for key, value in decodeQuery(queryString):
+      case key
+      of "id": commandId = value
+      of "project_id": reqPid = value
+      else: discard
+    if commandId.len == 0:
+      reply(Http400, "application/json",
+        "{\"ok\":false,\"verdict\":\"invalid\",\"message\":\"id required\"}")
+      return
+    let pid = if reqPid.len > 0: reqPid else: config.project
+    let receipt = loadCommandReceipt(config.store, pid, commandId)
+    if receipt.isNil or receipt.kind == JNull:
+      reply(Http404, "application/json",
+        "{\"ok\":false,\"verdict\":\"missing\",\"message\":\"Unknown command_id\"}")
+    else:
+      ## Readonly retransmit view: historical spend only, no new calls.
+      if receipt{"status"}.getStr == "done":
+        annotateSpend(receipt, 0, 0, true)
+      else:
+        # A durable claim can outlive a server. Never infer completion
+        # from process loss, and do not echo the original command payload.
+        for field in ["payload", "refinement"]:
+          if receipt.hasKey(field): receipt.delete(field)
+        receipt["worker_tracked"] = %((%commandId) in trackedIds)
+      reply(Http200, "application/json", $receipt)
   of "/api/providers":
     let providerView = readProviderView()
     reply(Http200, "application/json", $providerView)
@@ -268,8 +296,7 @@ proc runCommandWorker(w: ptr Worker; config: Config; env: CommandEnvelope): WebR
       raise newFactoryError(fecValidationFailed, "objective required for ask_plan", phase = "command")
     let prep = executeCommand(preq.storePath, env, preq, proc() =
       w.admitted.store(true, moRelease)
-      let delay = demoWorkerDelayMs()
-      if delay > 0 and not intervention(env.kind): sleep(delay))
+      if w.demoDelayMs > 0: sleep(w.demoDelayMs))
     if prep.verdict == "command_active": return accepted(env)
     result.status =
       if prep.ok or prep.report{"replayed"}.getBool: Http200
@@ -298,7 +325,7 @@ proc workerThread(w: ptr Worker) {.thread, gcsafe.} =
         let env = commandEnvelopeFromJsonStrict($data["env"])
         w.output = runCommandWorker(w, config, env)
       else:
-        w.output = readApi(config, data["path"].getStr, data["query"].getStr)
+        w.output = readApi(config, data["path"].getStr, data["query"].getStr, data{"tracked"})
   except ProjectMissing:
     w.output = WebReply(status: Http404, mime: "text/plain", body: "Project unavailable")
   except CatchableError:
@@ -327,8 +354,12 @@ proc dispatch(config: Config; env = CommandEnvelope(); path = ""; query = "";
       body: $(%*{"ok": false, "verdict": "studio_busy", "message": "Studio occupé",
                  "command_id": env.commandId, "project_id": env.projectId, "command": env.kind}))
   let data = %*{"config":config, "path":path, "query":query}
+  if path == "/api/command":
+    # Snapshot on the event loop. The reader never touches the live threadvar.
+    data["tracked"] = %tracked
   if lane != observation: data["env"] = commandEnvelopeToJson(env)
   let w = createShared(Worker)
+  if respondAsync and lane == mutation: w.demoDelayMs = demoWorkerDelayMs()
   w.input = $data
   try:
     createThread(w.thread, workerThread, w)
@@ -372,40 +403,13 @@ proc run(config: Config) =
         of "/": reply(Http200, "text/html; charset=utf-8", html)
         of "/studio.css": reply(Http200, "text/css; charset=utf-8", css)
         of "/studio.js": reply(Http200, "text/javascript; charset=utf-8", client)
-        of "/api/providers", "/api/projects", "/api/snapshot", "/api/ide/files",
+        of "/api/command", "/api/providers", "/api/projects", "/api/snapshot", "/api/ide/files",
            "/api/ide/file", "/api/ide/search", "/api/source":
           let response = await dispatch(config, path = req.url.path, query = req.url.query)
           if response.sources.len > 0:
             headers["X-Studio-Sources"] = response.sources
             headers["X-Studio-Writes"] = if writesEnabled(config): "1" else: "0"
           reply(response.status, response.mime, response.body)
-        of "/api/command":
-          var commandId, reqPid: string
-          for key, value in decodeQuery(req.url.query):
-            case key
-            of "id": commandId = value
-            of "project_id": reqPid = value
-            else: discard
-          if commandId.len == 0:
-            reply(Http400, "application/json",
-              "{\"ok\":false,\"verdict\":\"invalid\",\"message\":\"id required\"}")
-            return
-          let pid = if reqPid.len > 0: reqPid else: config.project
-          let receipt = loadCommandReceipt(config.store, pid, commandId)
-          if receipt.isNil or receipt.kind == JNull:
-            reply(Http404, "application/json",
-              "{\"ok\":false,\"verdict\":\"missing\",\"message\":\"Unknown command_id\"}")
-          else:
-            ## Readonly retransmit view: historical spend only, no new calls.
-            if receipt{"status"}.getStr == "done":
-              annotateSpend(receipt, 0, 0, true)
-            else:
-              # A durable claim can outlive a server. Never infer completion
-              # from process loss, and do not echo the original command payload.
-              for field in ["payload", "refinement"]:
-                if receipt.hasKey(field): receipt.delete(field)
-              receipt["worker_tracked"] = %(commandId in tracked)
-            reply(Http200, "application/json", $receipt)
         else: reply(Http404, "text/plain", "Not found")
       of HttpPost:
         if req.url.path != "/api/command":
@@ -445,9 +449,10 @@ proc run(config: Config) =
           return
         # Legacy callers still receive the final HTTP result for ask/revise,
         # etc. Waiting for it is asynchronous on the server in both modes.
-        let prefer = req.headers.getOrDefault("Prefer").string.toLowerAscii
-        let respondAsync = command in [RunCommand, ResumeCommand, PauseAfterStepCommand] or
-          "respond-async" in prefer.split(',')
+        var respondAsync = command in [RunCommand, ResumeCommand, PauseAfterStepCommand]
+        for value in seq[string](req.headers.getOrDefault("Prefer")):
+          for preference in value.split(','):
+            if preference.strip().toLowerAscii == "respond-async": respondAsync = true
         let response = await dispatch(config, env, respondAsync = respondAsync)
         reply(response.status, response.mime, response.body)
       of HttpOptions:

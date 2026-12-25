@@ -1,6 +1,7 @@
 ## Studio and CLI share these receipts. Exercise the real SQLite transactions.
 import std/[json, os, tempfiles, unittest, sequtils]
 import nimfactory/application/[compose, project_command, project_view]
+import nimfactory/budget/budget
 import nimfactory/contracts/ports
 import nimfactory/project/[pipeline, store]
 import nimfactory/runtime/journal/[sqlite_ffi, schema]
@@ -26,6 +27,26 @@ suite "Lot 3 — contrôle Studio":
   template insert(doc: JsonNode) =
     db.runPrepared("INSERT INTO nf_runs(run_id,state_json) VALUES(?,?)",
       ["project:" & doc{"project_id"}.getStr, $doc])
+
+  test "Studio releases owned budget handles and leaves injected handles open":
+    let owner = openProjectBudgetLedger(path, "handles")
+    let view = attachBudgetProjection(newJObject(), path, "handles")
+    check view{"budget", "ledger_present"}.getBool
+    var req = defaultProjectRequest()
+    req.storePath = path
+    req.projectId = "handles"
+    let env = CommandEnvelope(schema:CommandEnvelopeSchema, kind:"create_project",
+      commandId:"handles-create", projectId:req.projectId, payload: %*{"objective":"test"})
+    check executeCommand(path, env, req).ok
+    req.budgetLedger = owner
+    check executeCommand(path, env, req).ok
+    let other = openProjectBudgetLedger(path, "handles")
+    check other == owner
+    other.closeFileBudgetLedger()
+    owner.closeFileBudgetLedger()
+    let fresh = openProjectBudgetLedger(path, "handles")
+    check fresh != owner
+    fresh.closeFileBudgetLedger()
 
   test "cost follows task identity, including explicit zero and incomplete data":
     let doc = seed("meter")

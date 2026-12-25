@@ -33,22 +33,24 @@ proc withRequestCheckPorts*(req: ProjectRequest): ProjectRequest =
     result.tooledAgentRun = defaultTooledAgentRunner()
   if result.specialistRun.isNil and not result.agentBuilder.isNil:
     result.specialistRun = defaultSpecialistRunner(result.agentBuilder)
+  if result.artifactStore.isNil:
+    let baseDir =
+      if result.artifactDir.len > 0: result.artifactDir / "check_artifacts"
+      else: getTempDir() / "nimfactory_check_artifacts"
+    result.artifactStore = newDirectoryArtifactStore(baseDir)
+  if result.checkRunner.isNil:
+    result.checkRunner = newCheckRunner(result.artifactStore)
   ## M11 §4.1: CLI + Studio reopen the same durable project ledger when absent.
   if result.budgetLedger.isNil and result.storePath.len > 0 and
      result.projectId.strip().len > 0:
     result.budgetLedger = openProjectBudgetLedger(result.storePath, result.projectId)
-  if not result.checkRunner.isNil and not result.artifactStore.isNil:
-    return
-  let baseDir =
-    if result.artifactDir.len > 0: result.artifactDir / "check_artifacts"
-    else: getTempDir() / "nimfactory_check_artifacts"
-  let artStore =
-    if not result.artifactStore.isNil: result.artifactStore
-    else: newDirectoryArtifactStore(baseDir)
-  if result.artifactStore.isNil:
-    result.artifactStore = artStore
-  if result.checkRunner.isNil:
-    result.checkRunner = newCheckRunner(artStore)
+
+template bindForCall(name, original: untyped) =
+  # A caller-supplied (e.g. campaign) ledger remains owned by the caller.
+  let name = withRequestCheckPorts(original)
+  defer:
+    if original.budgetLedger.isNil and name.budgetLedger of FileBudgetLedger:
+      closeFileBudgetLedger(FileBudgetLedger(name.budgetLedger))
 
 type
   AppContext* = object
@@ -159,6 +161,7 @@ proc attachBudgetProjection*(view: JsonNode; storePath, projectId: string): Json
     return
   try:
     let ledger = openProjectBudgetLedger(storePath, projectId)
+    defer: closeFileBudgetLedger(ledger)
     result["budget"] = budgetProjection(ledger, "default/" & sanitizeProjectId(projectId))
   except CatchableError:
     result["budget"] = %*{
@@ -178,7 +181,7 @@ proc loadCommandReceipt*(storePath, projectId, commandId: string): JsonNode =
 proc projectAsk*(req: ProjectRequest): ProjectReport =
   if req.storePath.len == 0 or req.cwd.len == 0 or req.objective.len == 0:
     return pipeline.projectAsk(nil, req)
-  let boundReq = withRequestCheckPorts(req)
+  bindForCall(boundReq, req)
   let store = openAppStore(boundReq.storePath)
   defer: store.close()
   pipeline.projectAsk(store, boundReq)
@@ -186,7 +189,7 @@ proc projectAsk*(req: ProjectRequest): ProjectReport =
 proc projectRevise*(req: ProjectRequest): ProjectReport =
   if req.storePath.len == 0:
     return pipeline.projectRevise(nil, req)
-  let boundReq = withRequestCheckPorts(req)
+  bindForCall(boundReq, req)
   let store = openAppStore(boundReq.storePath)
   defer: store.close()
   pipeline.projectRevise(store, boundReq)
@@ -194,7 +197,7 @@ proc projectRevise*(req: ProjectRequest): ProjectReport =
 proc projectStep*(req: ProjectRequest): ProjectReport =
   if req.storePath.len == 0:
     return pipeline.projectStep(nil, req)
-  let boundReq = withRequestCheckPorts(req)
+  bindForCall(boundReq, req)
   let store = openAppStore(boundReq.storePath)
   defer: store.close()
   pipeline.projectStep(store, boundReq)
@@ -202,7 +205,7 @@ proc projectStep*(req: ProjectRequest): ProjectReport =
 proc projectStatus*(req: ProjectRequest): ProjectReport =
   if req.storePath.len == 0:
     return pipeline.projectStatus(nil, req)
-  let boundReq = withRequestCheckPorts(req)
+  bindForCall(boundReq, req)
   let store = openAppStore(boundReq.storePath)
   defer: store.close()
   pipeline.projectStatus(store, boundReq)
@@ -210,7 +213,7 @@ proc projectStatus*(req: ProjectRequest): ProjectReport =
 proc projectResume*(req: ProjectRequest): ProjectReport =
   if req.storePath.len == 0:
     return pipeline.projectResume(nil, req)
-  let boundReq = withRequestCheckPorts(req)
+  bindForCall(boundReq, req)
   let store = openAppStore(boundReq.storePath)
   defer: store.close()
   pipeline.projectResume(store, boundReq)
@@ -218,7 +221,7 @@ proc projectResume*(req: ProjectRequest): ProjectReport =
 proc projectRun*(req: ProjectRequest): ProjectReport =
   if req.storePath.len == 0 or (req.cwd.len == 0 and req.objective.len == 0):
     return pipeline.projectRun(nil, req)
-  let boundReq = withRequestCheckPorts(req)
+  bindForCall(boundReq, req)
   let store = openAppStore(boundReq.storePath)
   defer: store.close()
   pipeline.projectRun(store, boundReq)
@@ -226,7 +229,7 @@ proc projectRun*(req: ProjectRequest): ProjectReport =
 proc executeRevisePlan*(req: ProjectRequest): ProjectReport =
   if req.storePath.len == 0:
     return project_command.executeRevisePlan(nil, req)
-  let boundReq = withRequestCheckPorts(req)
+  bindForCall(boundReq, req)
   let store = openAppStore(boundReq.storePath)
   defer: store.close()
   project_command.executeRevisePlan(store, boundReq)
@@ -234,7 +237,7 @@ proc executeRevisePlan*(req: ProjectRequest): ProjectReport =
 proc executeAskPlan*(req: ProjectRequest): ProjectReport =
   if req.storePath.len == 0 or req.projectId.len == 0 or req.objective.len == 0:
     return project_command.executeAskPlan(nil, req)
-  let boundReq = withRequestCheckPorts(req)
+  bindForCall(boundReq, req)
   let store = openAppStore(boundReq.storePath)
   defer: store.close()
   project_command.executeAskPlan(store, boundReq)
@@ -256,7 +259,7 @@ proc executeCommand*(storePath: string; env: CommandEnvelope;
      env.payload.kind == JObject and env.payload{"artifact_dir"}.getStr("").len > 0:
     effBase.artifactDir = env.payload{"artifact_dir"}.getStr("")
   ## Bind durable budget ledger + agent ports for every Studio/CLI command entry.
-  let boundReq = withRequestCheckPorts(effBase)
+  bindForCall(boundReq, effBase)
   let store = openAppStore(storePath)
   defer: store.close()
   result = project_command.executeCommand(store, env, boundReq, onAdmitted)
@@ -271,7 +274,7 @@ proc executeProjectCommand*(command: string; req: ProjectRequest): ProjectReport
   if command notin [RunCommand, PauseAfterStepCommand, ResumeCommand] or
      req.storePath.len == 0:
     return project_command.executeProjectCommand(nil, command, req)
-  let boundReq = withRequestCheckPorts(req)
+  bindForCall(boundReq, req)
   let store = openAppStore(boundReq.storePath)
   defer: store.close()
   project_command.executeProjectCommand(store, command, boundReq)

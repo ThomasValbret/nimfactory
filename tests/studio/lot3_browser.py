@@ -1,4 +1,6 @@
 """Loopback, real SQLite and Chromium. Never submits a provider command."""
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import closing
 import json
 import os
 from pathlib import Path
@@ -17,7 +19,7 @@ def run(base, db):
     def request(path, data=None, prefer=False):
         headers = {"Content-Type": "application/json"}
         if prefer:
-            headers["Prefer"] = "respond-async"
+            headers["Prefer"] = "return=minimal, respond-async"
         with urlopen(Request(base + path, json.dumps(data).encode() if data else None,
                              headers), timeout=10) as response:
             return response.status, json.load(response)
@@ -37,6 +39,17 @@ def run(base, db):
     create = envelope("create_project", "seed")
     create["payload"]["objective"] = "Offline"
     assert request("/api/command", create)[0] == 200
+    # A receipt reader may hit SQLite's busy timeout. Keep the event loop
+    # available even while an exclusive lock holds the reader back.
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        with closing(sqlite3.connect(db)) as con:
+            con.execute("pragma locking_mode=exclusive")
+            con.execute("begin exclusive")
+            waiting = pool.submit(read, "seed")
+            time.sleep(.2)
+            with urlopen(base + "/studio.css", timeout=2) as css:
+                assert css.status == 200 and not waiting.done()
+        assert waiting.result(timeout=5)["status"] == "done"
     with sqlite3.connect(db) as con:
         doc = json.loads(con.execute("select state_json from nf_runs where run_id='project:lot3'").fetchone()[0])
         doc.update(current_plan_version=1, next_action="step", steps=[

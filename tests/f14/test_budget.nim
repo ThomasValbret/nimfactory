@@ -316,6 +316,39 @@ block preparerRelectorCosts:
   doAssert prepSpent == 11500
   l.closeFileBudgetLedger()
 
+block independentWorkerHandles:
+  # A project may remain open on the main thread while a command thread
+  # settles a reservation and exits. Both handles see the same authority.
+  let db = tempDb("thread-open")
+  let main = setupRunLedger(db)
+  var address: pointer
+  proc settleOnWorker(arg: tuple[path: string, address: ptr pointer]) {.thread.} =
+    {.cast(gcsafe).}:
+      let worker = openFileBudgetLedger(arg.path)
+      defer: worker.closeFileBudgetLedger()
+      arg.address[] = cast[pointer](worker)
+      let r = worker.reserve(scopeTask(), "threaded", 1, "1000")
+      worker.settle(r["reservation_id"].getStr,
+                    %*{"accounting_kind":"reported", "cost_microusd":"750"})
+  var thread: Thread[tuple[path: string, address: ptr pointer]]
+  createThread(thread, settleOnWorker, (db, addr address))
+  joinThread(thread)
+  doAssert address != nil and address != cast[pointer](main), "worker shared an ORC handle"
+  proc checkSpent(ledger: FileBudgetLedger) =
+    var found = false
+    for row in ledger.snapshot()["scopes"]:
+      if row["scope"].getStr == scopeTask():
+        found = true
+        doAssert row["spent_microusd"].getStr == "750"
+        doAssert row["reserved_microusd"].getStr == "0"
+    doAssert found
+  checkSpent(main)
+  main.defineScope("after-exit", "10", 1)
+  main.closeFileBudgetLedger()
+  let reopened = openFileBudgetLedger(db)
+  checkSpent(reopened)
+  reopened.closeFileBudgetLedger()
+
 block concurrentNearCeiling:
   let db = tempDb("concurrent")
   let l = setupRunLedger(db)

@@ -42,7 +42,11 @@ proc openProjectBudgetLedger*(
   ## Open (or reopen) the durable project ledger and ensure nested default scope.
   let leaf = "default/" & sanitizeProjectId(projectId)
   result = openFileBudgetLedger(projectBudgetPath(storePath, projectId))
-  defineNestedBudgetScopes(result, leaf, ceilingMicroUsd, maxSends)
+  try:
+    defineNestedBudgetScopes(result, leaf, ceilingMicroUsd, maxSends)
+  except CatchableError:
+    closeFileBudgetLedger(result)
+    raise
 
 proc ensureBudgetLeaf*(
     l: FileBudgetLedger; leafScope: string;
