@@ -6,11 +6,18 @@ import ./[checks, ids, validate, canonical]
 const
   CommandCasePrefix* = "command_case:"
   CommandCaseSchema* = "nimfactory.command-case/0.1"
+  CommandCaseFields* = ["schema", "argv", "exit_code", "timeout_ms",
+    "stdout_exact", "stderr_exact", "stdout_json", "stdout_contains", "stderr_contains",
+    "fixture_paths", "compile_timeout_ms", "fixture_inputs", "stdin_text"]
+  # Only these fixed labels may leave private evidence. An arbitrary key
+  # could contain model text or a secret and is classified as "other".
+  UnknownCaseFieldLabels* = ["kind","type","name","id","description","check_id","mandatory","args","command","cmd","expect","expected","expected_output","expected_stdout","expected_stderr","expected_exit_code","stdin","stdin_json","input","stdout","stderr","timeout","timeout_seconds","cwd","working_dir","env","assertions","exit_code_not","exit_code_nonzero","nonzero_exit","expected_files","output","check_type","test","case","label","title","reason","exit_status"]
 
 type CommandCase* = object
   ok*: bool
   reason*: string
   reasonCode*: string ## Stable host diagnostic; never a model value.
+  reasonField*: string ## Allowlisted label or "other", not arbitrary field text.
   spec*: CheckSpec
   payload*: JsonNode
   requiredFiles*, requiredDirs*, moduleAlternatives*: seq[string]
@@ -41,7 +48,9 @@ stdin_text = chaîne de 8192 octets max ; sérialise les objets/listes JSON dans
 fixture_inputs = objet 1..8 noms simples vers des chaînes, chaque nom utilisé par
 @fixture:nom dans argv ; fixture_paths = tableau de chemins candidats relatifs déjà dans argv.
 timeout_ms (et compile_timeout_ms seulement Nim/Go) = entier 1..60000.
-Aucun autre champ : pas stdin, input, expected, args, command, cmd, expect, kind ou name.
+Seuls les champs de cette liste fermée sont autorisés :
+""" & CommandCaseFields.join(", ") & """
+Le nom du contrôle est la clé du catalogue, pas un champ de son objet.
 Exemples de forme, adapter aux exigences réelles :
 """ & PlannerCaseJsonExample & "\n" & PlannerCaseErrorExample & "\n" &
     PlannerCaseContainsExample & "\n" & PlannerCaseUnittestExample & """
@@ -91,11 +100,10 @@ proc parseCommandCase*(token: string): CommandCase =
       reject("token_invalid", "invalid or oversized command_case token")
     let node = parseJsonStrict(token[CommandCasePrefix.len .. ^1])
     if node.kind != JObject: reject("body_type", "command_case body must be an object")
-    const allowed = ["schema", "argv", "exit_code", "timeout_ms",
-      "stdout_exact", "stderr_exact", "stdout_json", "stdout_contains", "stderr_contains",
-      "fixture_paths", "compile_timeout_ms", "fixture_inputs", "stdin_text"]
     for k in node.keys:
-      if k notin allowed: reject("unknown_field", "unknown command_case field: " & k)
+      if k notin CommandCaseFields:
+        result.reasonField = if k in UnknownCaseFieldLabels: k else: "other"
+        reject("unknown_field", "unknown command_case field: " & k)
     for k in ["schema", "argv", "exit_code", "timeout_ms"]:
       if not node.hasKey(k): reject("missing_field", "missing command_case field: " & k)
     if node{"schema"}.getStr != CommandCaseSchema:

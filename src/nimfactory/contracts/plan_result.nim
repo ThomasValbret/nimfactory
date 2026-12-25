@@ -29,9 +29,13 @@ const
 
 proc compactPlanningEnabled*(): bool = getEnv(CompactPlanningEnv) == "1"
 
-proc wireError(msg: string; caseCode = "") {.noreturn.} =
+proc wireError(msg: string; caseCode = ""; caseField = "") {.noreturn.} =
+  var refs: seq[string]
+  if caseCode.len > 0:
+    refs = @["command_case", caseCode]
+    if caseField.len > 0: refs.add(caseField)
   raise newFactoryError(fecValidationFailed, "plan wire: " & msg, phase = "planning",
-    refs = (if caseCode.len > 0: @["command_case", caseCode] else: @[]))
+    refs = refs)
 
 proc checkArrays(node: JsonNode): seq[JsonNode] =
   collectCheckArray(result, node, "final_criteria")
@@ -57,7 +61,8 @@ proc normalizeCheckObject(item: JsonNode; known: seq[string]): string =
   if not body.hasKey("timeout_ms"): body["timeout_ms"] = %HostCommandTimeoutMs
   result = CommandCasePrefix & canonicalJson(body)
   let parsed = parseCommandCase(result)
-  if not parsed.ok: wireError("invalid command_case object: " & parsed.reason, parsed.reasonCode)
+  if not parsed.ok:
+    wireError("invalid command_case object: " & parsed.reason, parsed.reasonCode, parsed.reasonField)
   for old in known:
     if isCommandCase(old):
       let previous = parseCommandCase(old)
@@ -174,7 +179,8 @@ proc normalizePlanWire*(wire: JsonNode; prior: seq[string] = @[];
           wireError("invalid or nested check definition: " & id)
         if isCommandCase(token):
           let parsed = parseCommandCase(token)
-          if not parsed.ok: wireError("invalid command_case: " & parsed.reason, parsed.reasonCode)
+          if not parsed.ok:
+            wireError("invalid command_case: " & parsed.reason, parsed.reasonCode, parsed.reasonField)
       else: wireError("invalid check definition: " & id)
       for existing in catalogue.values:
         if existing == token: wireError("duplicate check definition: " & id)
@@ -206,6 +212,64 @@ proc normalizePlanWire*(wire: JsonNode; prior: seq[string] = @[];
       if result["final_criteria"] != contract["checks"]:
         wireError("final_criteria must equal objective checks")
     result.delete("schema")
+
+proc probeCatalogueCase(body: JsonNode): CommandCase =
+  let probe = body.copy()
+  if not probe.hasKey("schema"): probe["schema"] = %CommandCaseSchema
+  if not probe.hasKey("timeout_ms"): probe["timeout_ms"] = %HostCommandTimeoutMs
+  parseCommandCase(CommandCasePrefix & canonicalJson(probe))
+
+proc catalogueCaseRepairTargets*(wire: JsonNode): JsonNode =
+  ## Select only object-valued catalogue entries rejected for unknown fields.
+  ## The known-only probe is NEVER a candidate: no check is admitted by
+  ## deleting an unknown field. It only decides if localized repair applies.
+  result = newJObject()
+  if wire.isNil or wire.kind != JObject or wire.hasKey("plan_delta"): return
+  let catalogue = wire{"check_catalog"}
+  if catalogue.isNil or catalogue.kind != JObject or catalogue.len notin 1..128: return
+  for id, item in catalogue:
+    if not validCheckAlias(id): return newJObject()
+    case item.kind
+    of JObject:
+      let parsed = probeCatalogueCase(item)
+      if parsed.ok: continue
+      if parsed.reasonCode != "unknown_field": return newJObject()
+      var known = newJObject()
+      for key, value in item:
+        if key in CommandCaseFields: known[key] = value.copy()
+      let probe = probeCatalogueCase(known)
+      # A missing mandatory field can be supplied explicitly; an existing
+      # admitted field may not be changed by this narrow recovery.
+      if not probe.ok and probe.reasonCode != "missing_field": return newJObject()
+      result[id] = item.copy()
+    of JString:
+      if isCommandCase(item.getStr) and not parseCommandCase(item.getStr).ok:
+        return newJObject()
+    else: return newJObject()
+
+proc applyCatalogueCaseRepair*(wire, response: JsonNode):
+    tuple[ok: bool; node: JsonNode; reason: string] =
+  ## Exact replacement aliases only; no topology, mandate, existing known
+  ## field or unrelated control changes. Subsequent normalizePlanWire and
+  ## objective admission/brief review are still mandatory.
+  let targets = catalogueCaseRepairTargets(wire)
+  if targets.len == 0: return (false, nil, "no_targets")
+  if response.isNil or response.kind != JObject or response.len != 1 or
+      response{"replacements"}.isNil or response["replacements"].kind != JObject:
+    return (false, nil, "patch_shape")
+  let replacements = response["replacements"]
+  if replacements.len != targets.len: return (false, nil, "patch_aliases")
+  for id, original in targets:
+    let replacement = replacements{id}
+    if replacement.isNil: return (false, nil, "patch_aliases")
+    if replacement.kind != JObject: return (false, nil, "patch_shape")
+    for key, value in original:
+      if key in CommandCaseFields and replacement{key} != value:
+        return (false, nil, "patch_changed_known_field")
+  result.node = wire.copy()
+  for id, replacement in replacements:
+    result.node["check_catalog"][id] = replacement.copy()
+  result.ok = true
 
 proc compactPlanForPrompt*(node: JsonNode): JsonNode =
   ## View only: no mutation of the persisted plan or its proof identities.
