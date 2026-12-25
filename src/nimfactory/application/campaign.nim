@@ -228,6 +228,8 @@ proc enterEnvironment(target: CampaignTarget; prepared: PreparedCampaign; trace:
   # Even a missing catalogue is explicit: never use historical fallback prices.
   putEnv("NIMFACTORY_PROVIDER_CATALOG", prepared.root / "inputs/catalogue.json")
   putEnv("NIMFACTORY_COMPACT_PLANNING", "1")
+  # Freeze recovery policy in the manifest, not inherited operator environment.
+  if target.planFormatRepair: putEnv("NIMFACTORY_PLAN_FORMAT_REPAIR", "1")
   putEnv("NF_CHECK_NETWORK", "closed")
   if trace.len > 0: putEnv("NIMFACTORY_PRIVATE_TRACE_DIR", trace)
 
@@ -491,14 +493,28 @@ proc executeScenario(session: CampaignSession; scenario: CampaignScenario;
     writeProjection(root / ("command" & suffix & ".json"), commandEnvelopeToJson(env))
     result = project_command.executeCommand(session.store, env, req)
     if kind != RunCommand: writeProjection(root / ("project" & suffix & ".json"), result.report)
-    var compileRepairs, localRepairs, revisions = 0
-    for action in result.report{"interventions"}.getElems:
+    var compileRepairs, localRepairs, revisions, planFormatRepairs = 0
+    var planRejections = newJArray()
+    let actions = result.report{"interventions"}.getElems
+    for action in actions:
       if action{"compile_repair_attempted"}.getBool: inc compileRepairs
       if action{"local_repair_attempted"}.getBool: inc localRepairs
       if action{"kind"}.getStr == "revise:auto": inc revisions
+      if action{"plan_format_repair_attempted"}.getBool: inc planFormatRepairs
+      let rejection = action{"initial_plan_rejection"}.getStr
+      if rejection.len > 0: planRejections.add(%rejection)
+    # Standalone ask/revise commands don't have run's intervention list.
+    if actions.len == 0:
+      let receipt = result.report{"plan_result_admission"}
+      if (result.recoveryAttempted and result.recoveryReason == "plan_format") or
+          receipt{"format_repair_attempted"}.getBool: inc planFormatRepairs
+      let rejection = if result.initialPlanRejection.len > 0: result.initialPlanRejection
+        else: receipt{"initial_plan_rejection"}.getStr
+      if rejection.len > 0: planRejections.add(%rejection)
     row["commands"].add(%*{"kind": kind, "command_id": commandId, "ok": result.ok,
       "verdict": result.verdict, "plan_version": result.doc.currentPlanVersion,
-      "compile_repairs": compileRepairs, "local_repairs": localRepairs, "auto_revisions": revisions})
+      "compile_repairs": compileRepairs, "local_repairs": localRepairs, "auto_revisions": revisions,
+      "plan_format_repairs": planFormatRepairs, "plan_rejections": planRejections})
   if scenario.amendment.len == 0: return issue(RunCommand)
   result = issue(AskPlanCommand)
   if not result.ok or result.doc.currentPlanVersion <= 0: return
@@ -561,17 +577,19 @@ proc verifyScenario(prepared: PreparedCampaign; scenario: CampaignScenario;
 
 proc caseMetrics(row: JsonNode): JsonNode =
   let trace = row{"trace"}
-  var compileRepairs, localRepairs, revisions = 0
+  var compileRepairs, localRepairs, revisions, planFormatRepairs = 0
   for command in row{"commands"}.getElems:
     compileRepairs += command["compile_repairs"].getInt
     localRepairs += command["local_repairs"].getInt
     revisions += command["auto_revisions"].getInt
+    planFormatRepairs += command{"plan_format_repairs"}.getInt
   result = %*{"elapsed_ms": row["elapsed_ms"], "human_assists": 0,
     "compile_repairs": compileRepairs, "local_repairs": localRepairs, "auto_revisions": revisions,
+    "plan_format_repairs": planFormatRepairs,
     "physical_exchanges": nil, "input_tokens": nil, "output_tokens": nil, "cost_microusd": nil}
   result["broker_attempts"] = %row{"invocations"}.len
   if row{"status"}.getStr == "unknown":
-    for key in ["compile_repairs", "local_repairs", "auto_revisions"]: result[key] = newJNull()
+    for key in ["compile_repairs", "local_repairs", "auto_revisions", "plan_format_repairs"]: result[key] = newJNull()
   elif not trace{"complete"}.getBool and row{"invocations"}.len > 0:
     # Only explicit pre-send refusals establish zero. A missing capture never does.
     var allRefused = true

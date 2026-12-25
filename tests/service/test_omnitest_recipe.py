@@ -78,6 +78,16 @@ class Tests(unittest.TestCase):
         self.assertEqual(rows[1]["code"],"other")
         self.assertNotIn("secret",json.dumps(result))
 
+    def test_plan_rejection_projection_does_not_publish_diagnostics(self):
+        plan={"source_sha":"a"*40,"binary_sha256":"b"*64,"native_fingerprint":"c"*64}
+        report={"status":"completed","ok":False,"cases":[{"phase":"main","status":"failed",
+                  "engine_verdict":"parse_failed","commands":[{"plan_rejections":["check_catalog","secret response"],
+                  "message":"secret response"}],"metrics":{"plan_format_repairs":1}}]}
+        result=recipe.projection(report,plan)
+        self.assertEqual(result["cases"][0]["plan_rejections"],["check_catalog","other"])
+        self.assertEqual(result["cases"][0]["metrics"]["plan_format_repairs"],1)
+        self.assertNotIn("secret",json.dumps(result))
+
     def test_pack_references_no_escape(self):
         with tempfile.TemporaryDirectory() as d:
             root=Path(d)

@@ -303,10 +303,6 @@ suite "Campaign pure contract":
     scenario.delete("amendment")
     check rejects(wire)
 
-if programResult == 0:
-  echo "NF_CAMPAIGN_CONTRACT_OK presets=15"
-
-
   test "bounded generation policy is explicit and fingerprinted":
     let original = parseCampaignSpec($sampleWire())
     let wire = sampleWire()
@@ -328,3 +324,21 @@ if programResult == 0:
     let bad = smaller.copy()
     bad["temperature"] = %0.1
     check campaignGenerationMismatch(wanted,bad,true) == "temperature"
+
+
+  test "plan format recovery is explicit and changes campaign identity":
+    let original = parseCampaignSpec($sampleWire())
+    let wire = sampleWire()
+    wire["targets"][0]["plan_format_repair"] = %false
+    check campaignFingerprint(parseCampaignSpec($wire)) == campaignFingerprint(original)
+    wire["targets"][0]["plan_format_repair"] = %true
+    let repaired = parseCampaignSpec($wire)
+    check repaired.targets[0].planFormatRepair
+    check campaignTargetFingerprint(repaired.targets[0]) != campaignTargetFingerprint(original.targets[0])
+    check campaignFingerprint(repaired) != campaignFingerprint(original)
+    check campaignToJson(parseCampaignSpec($campaignToJson(repaired))) == campaignToJson(repaired)
+    wire["targets"][0]["plan_format_repair"] = %"yes"
+    check rejects(wire)
+
+if programResult == 0:
+  echo "NF_CAMPAIGN_CONTRACT_OK presets=15"

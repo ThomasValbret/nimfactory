@@ -124,6 +124,7 @@ type
     recoveryTriggered*: bool
     recoveryAttempted*: bool
     recoveryReason*: string
+    initialPlanRejection*: string ## Controlled host category, no raw model content.
     repairProvider*: ProviderCallResult
     repairTriggered*: bool
     repairAttempted*: bool
@@ -454,15 +455,38 @@ proc invokeCompileRepair(req: ProjectRequest; systemPrompt, userPrompt: string;
 proc canCompileRepair(req: ProjectRequest): bool =
   req.route == "api"
 
-proc parsePlanPayload(raw: string; profiled = false; brief = ""): tuple[ok: bool; node: JsonNode; err: string] =
+proc planWireFailureCategory(message: string): string =
+  ## Fixed categories of host validation; never emit the model-controlled text.
+  if message.startsWith("plan wire: invalid command_case"):
+    "command_case"
+  elif message.startsWith("plan wire: unknown check reference") or
+       message.startsWith("plan wire: unused check definition") or
+       message.startsWith("plan wire: duplicate check definition") or
+       message.startsWith("plan wire: invalid check alias") or
+       message.startsWith("plan wire: invalid or nested check definition") or
+       message.startsWith("plan wire: invalid check definition") or
+       message.startsWith("plan wire: compact plan requires check_catalog") or
+       message.startsWith("plan wire: check_catalog must contain"):
+    "check_catalog"
+  elif message.startsWith("plan wire: objective goal belongs to the host") or
+       message.startsWith("plan wire: mandate goal belongs to the host"):
+    "brief_binding"
+  else: "wire_contract"
+
+proc parsePlanPayload(raw: string; profiled = false; brief = ""):
+    tuple[ok: bool; node: JsonNode; err, rejection: string] =
+  var node: JsonNode
   try:
-    let node = if profiled: parseProfiledPlanObject(raw)
-               else: parseJsonStrict(extractJsonObject(raw))
+    node = if profiled: parseProfiledPlanObject(raw)
+           else: parseJsonStrict(extractJsonObject(raw))
     if node.kind != JObject:
-      return (false, newJObject(), "plan payload is not an object")
-    (true, normalizePlanWire(node, brief = brief), "")
+      return (false, newJObject(), "plan payload is not an object", "outer_json")
   except CatchableError as e:
-    (false, newJObject(), e.msg)
+    return (false, newJObject(), e.msg, "outer_json")
+  try:
+    (true, normalizePlanWire(node, brief = brief), "", "")
+  except CatchableError as e:
+    (false, newJObject(), e.msg, planWireFailureCategory(e.msg))
 
 proc typedCaseArrayError(node: JsonNode): string =
   if node.isNil or node.kind != JArray: return ""
@@ -664,6 +688,8 @@ proc planResultAdmission(report: ProjectReport; raw, format, stage: string;
     "published_plan_sha256": (if publishedVersion > 0:
       planCanonical.sha256Hex(planCanonical.canonicalJson(planToJson(currentPlan(report.doc)))) else: ""),
     "homologated": false}
+  if report.initialPlanRejection.len > 0:
+    result["initial_plan_rejection"] = %report.initialPlanRejection
   if report.recoveryReason == "brief_gap":
     result["brief_gap_repair_attempted"] = %report.recoveryAttempted
     result["original_response_sha256"] = %planCanonical.sha256Hex(report.provider.rawText)
@@ -3694,6 +3720,8 @@ postconditions/checks = tokens courts
     brief = effectiveObj)
   var validated = if parsed.ok: validatePlanNode(parsed.node, cwd)
                   else: (ok: false, err: parsed.err)
+  result.initialPlanRejection = if not parsed.ok: parsed.rejection
+    elif not validated.ok: "domain_validation" else: ""
   if (not parsed.ok or (not validated.ok and repairablePlanFormatError(validated.err))) and
       formatRepairAllowed(req, result, askRaw) and
       store.heartbeat(askKey, askAcq.lease, askTtlMs):
@@ -4250,6 +4278,8 @@ mandate_sketch, change_notes; steps avec id/title/depends_on/postconditions).
       profiled = consumedPlanProvider(result).directProfileReceipt{"admitted"}.getBool)
     let formatCheck = if parsedRev.ok: validatePlanNode(parsedRev.planNode, doc.cwd)
                       else: (ok: false, err: parsedRev.err)
+    result.initialPlanRejection = if not parsedRev.ok: "revision_wire_or_json"
+      elif not formatCheck.ok: "domain_validation" else: ""
     if not formatCheck.ok and (repairablePlanFormatError(formatCheck.err) or
         formatCheck.err.startsWith("invalid revision JSON:")) and
         formatRepairAllowed(req, result, reviseRaw) and
@@ -7313,6 +7343,8 @@ proc projectRun*(store: RunStore; req: ProjectRequest): ProjectReport =
       "api_calls": prep.apiCallsThisCommand,
       "provider_calls": prep.providerCallsThisCommand,
       "compile_repair_attempted": prep.repairAttempted,
+      "plan_format_repair_attempted": (prep.recoveryAttempted and prep.recoveryReason == "plan_format"),
+      "initial_plan_rejection": prep.initialPlanRejection,
       "local_repair_attempted": prep.report{"local_repair","attempted"}.getBool
     })
     totalProvider += prep.providerCallsThisCommand
