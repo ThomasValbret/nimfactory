@@ -689,9 +689,64 @@ proc testDurableDeliveryEffectBarrier() =
   except CatchableError: refused = true
   check(refused, "different lease cannot complete unknown effect")
   reopened.release(key, fresh.lease, aoReleased)
+  refused = false
+  try: saveProject(reopened, doc)
+  except CatchableError: refused = true
+  check(refused, "generic state replacement cannot erase the journal")
+  let unsafe = projectReconcileDelivery(reopened, req)
+  check(not unsafe.ok and deliveryRecoveryRequired(loadProject(reopened, doc.projectId).doc),
+    "explicit reconciliation refuses a partial effect")
+  # The operator restores the actual preimage, then requests reconciliation.
+  writeFile(cwd / "app.txt", "before")
+  let reconciled = executeCommand(reopened, CommandEnvelope(
+    schema: CommandEnvelopeSchema, commandId: "reconcile-preimage",
+    kind: ReconcileDeliveryCommand, projectId: doc.projectId, payload: newJObject()), req)
+  check(reconciled.ok and reconciled.verdict == "delivery_preimage_reconciled",
+    "explicit reconciliation of observed preimage: " & reconciled.message)
+  let after = loadProject(reopened, doc.projectId).doc
+  check(not deliveryRecoveryRequired(after), "hold released by durable acknowledgement")
+  check(after.deliveryEffect{"phase"}.getStr == "reconciled_preimage", "intent retained")
+  check(after.deliveryEffect{"reconciliation","preimage_matches"}.getBool, "evidence retained")
+  check(readFile(cwd / "app.txt") == "before", "reconciliation itself writes no project file")
+  check(not deliveryProjection(after){"destination_verified"}.getBool, "no invented mission proof")
   echo "NF_LOT2B3_DURABLE_DELIVERY_BARRIER_OK"
 
+proc testLegacyResumeDoesNotRepeatUnknown() =
+  let tmp = createTempDir("nf-lot2b3-legacy-", "")
+  defer: removeDir(tmp)
+  let cwd = tmp / "source"
+  createDir(cwd)
+  var doc = newProjectDoc("lot2b3-legacy", cwd, "make app")
+  doc.currentPlanVersion = 1
+  doc.nextAction = "retry_step"
+  doc.steps = @[ProjectStep(id: "s1", status: ssInterrupted,
+    executionMode: "json_patch", result: %*{"provider_attempt":{"status":"unknown"}})]
+  let st = newSqliteRunStore(tmp / "store.sqlite")
+  defer: st.close()
+  saveProject(st, doc)
+  var req = defaultProjectRequest()
+  req.projectId = doc.projectId
+  req.cwd = cwd
+  req.coderMode = "json_patch"
+  req.resumeAndRun = true
+  let viaCommand = executeCommand(st, CommandEnvelope(
+    schema: CommandEnvelopeSchema, commandId: "legacy-resume", kind: ResumeCommand,
+    projectId: doc.projectId, payload: %*{"execute":true}), req)
+  check(viaCommand.verdict == "interrupted" and viaCommand.providerCallsThisCommand == 0,
+    "public resume must not run a legacy unknown attempt")
+  check(not viaCommand.report{"resume","automatic_relaunch"}.getBool(true), "explicit-only resume")
+  let viaWorker = performProjectCommand(st, ResumeCommand, req)
+  check(viaWorker.verdict == "interrupted" and viaWorker.providerCallsThisCommand == 0,
+    "worker resume must not run a legacy unknown attempt")
+  let viaRun = projectRun(st, req)
+  check(viaRun.verdict == "reconciliation_required" and viaRun.providerCallsThisCommand == 0,
+    "run must not repeat a legacy unknown attempt")
+  check(loadProject(st, doc.projectId).doc.steps[0].result{"provider_attempt","status"}.getStr == "unknown",
+    "unknown effect retained")
+  echo "NF_LOT2B3_LEGACY_RESUME_BARRIER_OK"
+
 when isMainModule:
+  testLegacyResumeDoesNotRepeatUnknown()
   testDurableDeliveryEffectBarrier()
   testAutonomousDeliveryWithoutPreview()
   testMissionProofOnActualDestination()

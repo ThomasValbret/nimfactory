@@ -300,6 +300,7 @@ proc projectCapabilities(doc: JsonNode): JsonNode =
     for action in commands:
       disabled.add(%*{"name": action.getStr, "reason": "réconciliation de livraison requise"})
     commands = newJArray()
+    if not isAborted: commands.add(%"reconcile_delivery")
   result = %*{
     "commands": commands,
     "disabled_commands": disabled,

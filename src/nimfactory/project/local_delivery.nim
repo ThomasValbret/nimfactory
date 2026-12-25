@@ -747,6 +747,8 @@ proc deliverLocalTree*(
     deliveryError("delivery conflict on owner-modified paths: " & conflicts.join(", "))
   let diffs = managedDiffs(state)
   let br = if branchName.len > 0: branchName else: "nf/delivery"
+  # Refuse a known dirty index before opening a journal or changing Git.
+  if isGitRepo(targetRoot): requireCleanIndex(targetRoot)
   beginDeliveryEffect(journal, "deliver", targetRoot, br, state, diffs)
   createDir(targetRoot)
   ensureGitRepo(targetRoot)
@@ -869,7 +871,10 @@ proc deliveryProjection*(doc: ProjectDoc): JsonNode =
     result["destination_verified"] = %false
     result["destination_preview_verified"] = %false
     result["materialized_local"] = %false
-    result["delivery_recovery"] = deliveryRecoveryObservation(doc)
+    # Keep Studio's read model free of Git subprocesses. Explicit status
+    # and reconciliation perform the full observational comparison.
+    result["delivery_recovery"] = %*{"required": true, "effect": doc.deliveryEffect,
+      "automatic_relaunch": false, "preimage_matches": newJNull()}
 
 proc materializeDeliverLocalOnSuccess*(
     doc: var ProjectDoc;

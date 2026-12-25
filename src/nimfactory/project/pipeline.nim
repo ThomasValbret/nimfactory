@@ -3387,6 +3387,14 @@ proc projectAsk*(store: RunStore; req: ProjectRequest): ProjectReport =
       result.providerCallsThisCommand, result.apiCallsThisCommand,
       result.doc.currentPlanVersion, result.doc.acceptedTreeHash, $askOutcome)
 
+  let afterAskLease = loadProject(store, req.projectId)
+  if afterAskLease.ok and deliveryRecoveryRequired(afterAskLease.doc):
+    result.ok = false
+    result.verdict = "delivery_reconciliation_required"
+    result.message = "delivery effect requires reconciliation"
+    result.doc = afterAskLease.doc
+    result.report = reportBase("ask", result.doc)
+    return
   var doc =
     if preExisting.ok and preExisting.doc.currentPlanVersion == 0:
       var d = preExisting.doc
@@ -6784,6 +6792,7 @@ proc projectStatus*(store: RunStore; req: ProjectRequest): ProjectReport =
   if deliveryRecoveryRequired(loaded.doc):
     result.verdict = "delivery_reconciliation_required"
     result.message = "delivery effect needs reconciliation; inspect the durable journal"
+    result.report["delivery_recovery"] = deliveryRecoveryObservation(loaded.doc)
     result.report["current_verdict_valid"] = %false
     return
   result.report["mandates"] = loaded.doc.mandates
@@ -7348,6 +7357,13 @@ proc projectRun*(store: RunStore; req: ProjectRequest): ProjectReport =
     result.message = loaded.err
     return
   result.doc = loaded.doc
+  if deliveryRecoveryRequired(result.doc) or automaticProviderRecoveryRequired(result.doc):
+    result.ok = false
+    result.verdict = if deliveryRecoveryRequired(result.doc): "delivery_reconciliation_required"
+                     else: "reconciliation_required"
+    result.message = "prior effect requires explicit reconciliation or retry"
+    result.report = reportBase("run", result.doc)
+    return
   if result.doc.aborted:
     result.ok = false
     result.verdict = "aborted"
@@ -7541,9 +7557,17 @@ proc projectRun*(store: RunStore; req: ProjectRequest): ProjectReport =
     result.recoveryReason = stepped.recoveryReason
     result.doc = stepped.doc
     if not stepped.ok:
-      if stepped.verdict == "check_recovery_required" or stepped.doc.nextAction == "fix_check_config":
+      if stepped.verdict in ["check_recovery_required", "reconciliation_required",
+                             "delivery_reconciliation_required"] or
+         stepped.doc.nextAction == "fix_check_config" or
+         automaticProviderRecoveryRequired(stepped.doc) or deliveryRecoveryRequired(stepped.doc):
+        # Keep the original refusal/receipt; do not invoke a supervisor that
+        # could seal, revise or rerun an effect whose outcome is unknown.
         result.ok = false
-        result.verdict = stepped.verdict
+        result.verdict = if deliveryRecoveryRequired(stepped.doc): "delivery_reconciliation_required"
+                         elif automaticProviderRecoveryRequired(stepped.doc) and
+                              stepped.verdict != "check_recovery_required": "reconciliation_required"
+                         else: stepped.verdict
         result.message = stepped.message
         result.providerCallsThisCommand = totalProvider
         result.apiCallsThisCommand = totalApi

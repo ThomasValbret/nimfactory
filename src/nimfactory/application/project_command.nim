@@ -29,6 +29,7 @@ const
   AcceptCandidateCommand* = "accept_candidate"
   DeliverLocalCommand* = "deliver_local"
   RollbackLocalCommand* = "rollback_local"
+  ReconcileDeliveryCommand* = "reconcile_delivery"
   CompareTracksCommand* = "compare_tracks"
   PromoteRecipeCommand* = "promote_recipe"
   InvalidateConventionCommand* = "invalidate_convention"
@@ -978,6 +979,14 @@ proc executeCommandWork*(store: RunStore; env: CommandEnvelope;
     result.report = receipt
   of RollbackLocalCommand:
     result = projectRollbackLocal(store, work)
+    result.command = env.kind
+    let receipt = buildGenericReceipt(env.kind, work, result, false)
+    if result.report != nil and result.report.kind == JObject:
+      for k, v in result.report.pairs:
+        if not receipt.hasKey(k): receipt[k] = v
+    result.report = receipt
+  of ReconcileDeliveryCommand:
+    result = projectReconcileDelivery(store, work)
     result.command = env.kind
     let receipt = buildGenericReceipt(env.kind, work, result, false)
     if result.report != nil and result.report.kind == JObject:

@@ -43,6 +43,7 @@ const
     "accept_candidate",
     "deliver_local",
     "rollback_local",
+    "reconcile_delivery",
     "compare_tracks",
     "promote_recipe",
     "invalidate_convention",
