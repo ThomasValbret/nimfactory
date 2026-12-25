@@ -66,3 +66,21 @@ fixture HTTP de boucle locale (clés et tarifs synthétiques). Le reçu exige
 les deux preuves de livraison, exactement quatre envois simulés, puis le
 refus d'une approbation dupliquée sans nouvel envoi. Ce témoin ne mesure
 pas la compétence d'un modèle réel.
+
+## Diagnostic d'un refus avant inférence
+
+La fiche 1 du 25 décembre a préparé un plan, mais le runner s'est arrêté
+avec le code 2 et le diagnostic générique configuration, en 203 ms.
+[Rapport original](https://github.com/ThomasValbret/Omnitest/blob/16e2bc5a5b0d6580644fd187541f1b795171c5fc/runs/run-20261225T161014-1c10f64a375738fb/report.json).
+Ce rapport ne démontre ni une erreur de clé ni une erreur de modèle.
+Les exceptions de prévol sont désormais distinguées : arguments, intégrité
+et approbation, checkout, journal natif, capacité, disponibilité, credentials
+et bail de ressource. Les diagnostics V2 emploient l'allowlist d'Omnitest.
+Au niveau de preuve 2, nimfactory-preflight.json indique le point de refus
+et l'absence de dispatch du run natif. Aucun texte d'exception ni clé.
+Le kit v1 regroupe section absente et clé manquante : le checkpoint
+credential_section_or_key_missing conserve cette incertitude.
+Les refus de permissions conservent le contrôle strict (fichier régulier,
+propriétaire courant, sans droits groupe/autres) ; aucune dérogation root.
+Une exception après dispatch reste d'issue inconnue, sans reprise automatique.
+Le test de prévol injecte les refus et exige l'absence d'appel au run natif.

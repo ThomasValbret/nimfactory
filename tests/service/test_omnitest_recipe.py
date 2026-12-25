@@ -7,7 +7,10 @@ import os
 from pathlib import Path
 import tempfile
 import unittest
-from unittest.mock import patch
+from unittest.mock import patch, Mock
+from contextlib import redirect_stdout, contextmanager
+from types import SimpleNamespace
+import io
 
 ROOT=Path(__file__).resolve().parents[2]
 spec=importlib.util.spec_from_file_location("recipe", ROOT/"scripts/qa/omnitest_campaign.py")
@@ -61,6 +64,68 @@ class Tests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 recipe.inspect(None,Path(d),None,{}, {})
             command.assert_not_called()
+
+    def test_credential_refusals_are_fixed_and_never_leak_values(self):
+        class Refusal(Exception):
+            pass
+        kit=SimpleNamespace(Refusal=Refusal,project_keys=Mock(),public_json=Mock())
+        definition={"key_env":"OLLAMA_API_KEY","key_env_aliases":["OLLAMA_CLOUD_API_KEY"]}
+        for error, code, checkpoint in [
+                (Refusal("credential file permissions or type"), "credential_file_permissions","credential_permissions"),
+                (Refusal("project credential missing"), "credentials","credential_section_or_key_missing"),
+                (Refusal("private-value-must-not-leak"), "credential_configuration","credential_format"),
+                (OSError("private-value-must-not-leak"), "credential_file_unreadable","credential_read")]:
+            kit.project_keys.side_effect=error
+            with self.assertRaises(recipe.PreflightRefusal) as caught:
+                recipe.credential_values(kit,"/private/key","nimfactory",definition)
+            self.assertEqual(caught.exception.code,code)
+            self.assertEqual(caught.exception.checkpoint,checkpoint)
+            out=io.StringIO()
+            with redirect_stdout(out):
+                recipe.emit_preflight_refusal(caught.exception,kit)
+            self.assertNotIn("private-value",out.getvalue())
+            self.assertNotIn("/private/key",out.getvalue())
+            self.assertEqual(out.getvalue().splitlines()[-1],"OMNITEST_DIAGNOSTIC_V1="+code)
+            self.assertEqual(kit.public_json.call_args.args[1]["native_run_dispatched"],False)
+            self.assertEqual(kit.public_json.call_args.args[1]["checkpoint"],checkpoint)
+        kit.project_keys.side_effect=None
+        kit.project_keys.return_value={"OLLAMA_API_KEY":"one","OLLAMA_CLOUD_API_KEY":"two"}
+        with self.assertRaises(recipe.PreflightRefusal) as caught:
+            recipe.credential_values(kit,"/private/key","nimfactory",definition)
+        self.assertEqual(caught.exception.code,"credential_environment_conflict")
+
+    def test_live_preflight_refusals_do_not_dispatch(self):
+        class Refusal(Exception):
+            pass
+        args=SimpleNamespace(authorize_plan="a"*64,budget_usd="1",local_only="no",
+                             provider="ollama-cloud", key_file="/private/key",
+                             inference_pool="pool",inference_wait_seconds=1)
+        plan={"sealed_scopes":[recipe.KIT,"frozen"]}
+        for stage, expected in [("approval","authorization"),("journal","evidence"),
+                                ("capacity","configuration"),("registry","availability"),
+                                ("credentials","credentials"),("lease","inference_pool_unavailable")]:
+            kit=SimpleNamespace(Refusal=Refusal,verify_plan=Mock(return_value=plan),
+                  budget_micros=Mock(return_value=1000000),capacity_fds=Mock(return_value=()),
+                  project_keys=Mock(return_value={"OLLAMA_API_KEY":"synthetic"}))
+            @contextmanager
+            def unavailable(*a):
+                raise Refusal("private-value")
+                yield
+            kit.resource_lease=unavailable
+            if stage=="approval": kit.verify_plan.side_effect=Refusal("bad plan")
+            if stage=="capacity": kit.capacity_fds.side_effect=Refusal("bad capacity")
+            if stage=="credentials": kit.project_keys.side_effect=Refusal("project credential missing")
+            with patch.object(recipe,"options",return_value={}), \
+                 patch.object(recipe,"inspect",return_value={"admitted":True,"status":"prepared"}) as inspect, \
+                 patch.object(recipe,"provider_definition",return_value={"key_env":"OLLAMA_API_KEY"}) as registry, \
+                 patch.object(recipe,"checked_json") as command, \
+                 patch.dict(os.environ,{"OMNITEST_RECIPE_SECRET_SECTION":"nimfactory"}):
+                if stage=="journal": inspect.side_effect=ValueError("private")
+                if stage=="registry": registry.side_effect=ValueError("private")
+                with self.assertRaises(recipe.PreflightRefusal) as caught:
+                    recipe.live(kit,Path("/tmp/fixture"),args,"b"*40,{})
+                self.assertEqual(caught.exception.code,expected,stage)
+                command.assert_not_called()
 
     def test_public_pack_has_same_prequalification_policy(self):
         data=json.loads((ROOT/"tests/fixtures/campaigns/omnitest/scenarios.json").read_text())
