@@ -287,6 +287,8 @@ block b1DiscoverEditTwoFilesUnnamed:
   if report.apply.ok and report.apply.worktree.len > 0:
     doAssert readFile(report.apply.worktree / "one.txt") == "edited-one\n"
     doAssert readFile(report.apply.worktree / "two.txt") == "edited-two\n"
+    doAssert readFile(report.apply.worktree / "local_mod.txt") == "user-local\n"
+    doAssert readFile(report.apply.worktree / "untracked.dat") == "u\n"
   doAssert broker.calls >= 3,
     "expected discovery+edit ReAct rounds; calls=" & $broker.calls &
     " verdict=" & report.verdict & " msg=" & report.message
@@ -864,6 +866,95 @@ block candidateCollisionPreservesWork:
     root / "candidates", "collision")
   doAssert reopened.ok and reopened.path == candidate.path
   doAssert readFile(reopened.path / "one.txt") == "uncommitted work"
+
+# Lot 2a: exercise the exact production base/candidate preparation.
+block dirtyGitSnapshotPreservesOwner:
+  let root = createTempDir("nf-lot2a-snapshot-", "")
+  defer: removeDir(root)
+  let source = root / "source"
+  createDir(source)
+  writeFile(source / "one.txt", "original\n")
+  writeFile(source / "deleted.txt", "remove\n")
+  writeFile(source / "rename.txt", "rename me\n")
+  writeFile(source / "staged.txt", "initial\n")
+  git(source, "init")
+  git(source, "config", "user.email", "test@example.com")
+  git(source, "config", "user.name", "test")
+  git(source, "add", "-A")
+  git(source, "commit", "-m", "initial")
+  writeFile(source / ".gitignore", ".env\none.txt\n")
+  writeFile(source / "one.txt", "owner edited\n")
+  writeFile(source / "staged.txt", "index version\n")
+  git(source, "add", "staged.txt")
+  writeFile(source / "staged.txt", "working version\n")
+  removeFile(source / "deleted.txt")
+  moveFile(source / "rename.txt", source / "renamed file.txt")
+  writeFile(source / "new file.txt", "new\n")
+  writeFile(source / ".env", "ignored fixture\n")
+  let beforeHead = execCmdEx("git rev-parse HEAD", workingDir = source)
+  let beforeStatus = execCmdEx("git --no-optional-locks status --porcelain=v1 -uall",
+                               workingDir = source)
+  let beforeIndex = execCmdEx("git diff --cached --binary", workingDir = source)
+  let beforeWorktrees = execCmdEx("git worktree list --porcelain", workingDir = source)
+  var receipt: JsonNode
+  let base = ensurePrivateGitBase(source, root / "bases", receipt)
+  doAssert base.ok, base.message
+  doAssert base.repoRoot == base.privateBase
+  doAssert receipt{"kind"}.getStr == "git_working_tree"
+  doAssert receipt{"source_head"}.getStr == beforeHead.output.strip()
+  doAssert receipt{"ignored_untracked_excluded"}.getBool
+  doAssert receipt{"tree_hash"}.getStr == tree_id.treeFingerprint(base.privateBase)
+  let candidate = preparePrivateCandidate(base.repoRoot, base.baseCommit,
+                                          root / "candidates", "dirty")
+  doAssert candidate.ok, candidate.message
+  doAssert tree_id.treeFingerprint(candidate.path) == receipt{"tree_hash"}.getStr
+  doAssert readFile(candidate.path / "one.txt") == "owner edited\n"
+  doAssert readFile(candidate.path / "staged.txt") == "working version\n"
+  doAssert readFile(candidate.path / "renamed file.txt") == "rename me\n"
+  doAssert readFile(candidate.path / "new file.txt") == "new\n"
+  doAssert not fileExists(candidate.path / "deleted.txt")
+  doAssert not fileExists(candidate.path / "rename.txt")
+  doAssert not fileExists(candidate.path / ".env")
+  doAssert execCmdEx("git rev-parse HEAD", workingDir = source) == beforeHead
+  doAssert execCmdEx("git --no-optional-locks status --porcelain=v1 -uall",
+                     workingDir = source) == beforeStatus
+  doAssert execCmdEx("git diff --cached --binary", workingDir = source) == beforeIndex
+  doAssert execCmdEx("git worktree list --porcelain", workingDir = source) == beforeWorktrees
+  echo "lot2a_dirty_git_snapshot: ok"
+
+block unbornGitSnapshot:
+  let root = createTempDir("nf-lot2a-unborn-", "")
+  defer: removeDir(root)
+  let source = root / "source"
+  createDir(source)
+  git(source, "init")
+  writeFile(source / "new.txt", "first file\n")
+  var receipt: JsonNode
+  let base = ensurePrivateGitBase(source, root / "bases", receipt)
+  doAssert base.ok, base.message
+  doAssert receipt{"source_head"}.getStr == ""
+  let candidate = preparePrivateCandidate(base.repoRoot, base.baseCommit,
+                                          root / "candidates", "unborn")
+  doAssert candidate.ok, candidate.message
+  doAssert readFile(candidate.path / "new.txt") == "first file\n"
+  doAssert tree_id.treeFingerprint(candidate.path) == receipt{"tree_hash"}.getStr
+  doAssert execCmdEx("git rev-parse --verify HEAD", workingDir = source).exitCode != 0
+  echo "lot2a_unborn_git_snapshot: ok"
+
+when defined(posix):
+  block sourceLinkRefused:
+    let root = createTempDir("nf-lot2a-link-", "")
+    defer: removeDir(root)
+    let source = root / "source"
+    createDir(source)
+    git(source, "init")
+    writeFile(root / "outside.txt", "outside fixture\n")
+    createSymlink(root / "outside.txt", source / "link.txt")
+    var receipt: JsonNode
+    let base = ensurePrivateGitBase(source, root / "bases", receipt)
+    doAssert not base.ok
+    doAssert not fileExists(base.privateBase / "link.txt")
+    echo "lot2a_git_source_link_refused: ok"
 
 block workflowAndAgentCeilingsIndependent:
   var req = defaultProjectRequest()

@@ -154,36 +154,133 @@ proc resolveFullSha(root, rev: string): string =
   if r.exitCode != 0: return ""
   r.output.strip().toLowerAscii()
 
+proc gitListedPaths(root: string; args: seq[string]): seq[string] =
+  ## Git's NUL-delimited paths are not shell words or porcelain display names.
+  let r = gitCapture(root, @["--no-optional-locks"] & args)
+  if r.exitCode != 0:
+    raise newException(IOError, "cannot enumerate source Git paths: " & r.output)
+  let fields = r.output.split('\0')
+  # execCmdEx may append a newline while collecting stdout.
+  if fields[^1] notin ["", "\n", "\r\n"]:
+    raise newException(IOError, "invalid NUL-delimited Git path listing")
+  for i in 0 ..< fields.len - 1:
+    if fields[i].len == 0:
+      raise newException(IOError, "empty Git path in snapshot selection")
+    if fields[i] notin result:
+      result.add(fields[i])
+  result.sort()
+
+proc currentGitFiles(root: string): seq[string] =
+  let deleted = gitListedPaths(root, @["ls-files", "-z", "--deleted"])
+  for rel in gitListedPaths(root, @["ls-files", "-z", "--cached", "--others",
+                                   "--exclude-standard"]):
+    if rel in deleted: continue
+    let parts = rel.split('/')
+    if pathSkipped(rel) or "oracle" in parts or "node_modules" in parts:
+      continue
+    if '\\' in rel or '\n' in rel or '\r' in rel or '\t' in rel:
+      raise newException(IOError, "unsupported Git snapshot path: " & rel)
+    let target = validateCandidateRelPath(root, rel)
+    if not target.ok:
+      raise newException(IOError, target.err)
+    let info = getFileInfo(target.absPath, followSymlink = false)
+    if info.kind != pcFile or info.isSpecial:
+      raise newException(IOError, "Git snapshot requires regular files: " & rel)
+    result.add(rel)
+
+proc sourceStatus(root: string): string =
+  let r = gitCapture(root, ["--no-optional-locks", "status", "--porcelain=v1", "-uall"])
+  if r.exitCode != 0:
+    raise newException(IOError, "cannot inspect source Git state: " & r.output)
+  r.output
+
+proc captureCurrentGitFiles(root, privateBase: string): JsonNode =
+  ## No checkout/reset/stash or writes in the owner's Git repository.
+  let head = resolveFullSha(root, "HEAD")
+  let status = sourceStatus(root)
+  let files = currentGitFiles(root)
+  for rel in files:
+    let source = root / rel
+    let dest = privateBase / rel
+    createDir(parentDir(dest))
+    copyFile(source, dest)
+    setFilePermissions(dest, getFilePermissions(source))
+  # Re-enumerate the source and verify the bytes copied. Any observed drift
+  # must stop before an agent is admitted. This is not a filesystem-wide lock.
+  if currentGitFiles(root) != files or resolveFullSha(root, "HEAD") != head or
+     sourceStatus(root) != status:
+    raise newException(IOError, "source Git workspace changed during snapshot")
+  for rel in files:
+    let source = root / rel
+    let dest = privateBase / rel
+    let target = validateCandidateRelPath(root, rel)
+    if not target.ok:
+      raise newException(IOError, target.err)
+    let info = getFileInfo(source, followSymlink = false)
+    if info.kind != pcFile or info.isSpecial or
+       sha256Hex(readFile(source)) != sha256Hex(readFile(dest)) or
+       getFilePermissions(source) != getFilePermissions(dest):
+      raise newException(IOError, "source file changed during snapshot: " & rel)
+  var excluded = newJArray()
+  for name in SkipTreeNames: excluded.add(%name)
+  for name in ["oracle", "node_modules"]: excluded.add(%name)
+  %*{"kind": "git_working_tree", "source_head": head,
+     "source_git_status": status, "included_files": files,
+     "excluded_segments": excluded, "ignored_untracked_excluded": true,
+     "tree_hash": tree_id.treeFingerprint(privateBase)}
+
 proc ensurePrivateGitBase*(
-    sourceRoot, scratchParent: string
+    sourceRoot, scratchParent: string; sourceSnapshot: var JsonNode
 ): tuple[ok: bool; repoRoot, baseCommit, privateBase, message: string] =
   ## Every fresh attempt owns its base. Never erase a previous base by PID.
-  let src = absolutePath(sourceRoot)
-  createDir(scratchParent)
-  let privateBase = createTempDir("private_base_", "", scratchParent)
-  if isGitRepo(src):
-    let head = resolveFullSha(src, "HEAD")
-    if head.len == 0:
-      return (false, "", "", "", "cannot resolve HEAD in source repository")
-    let checkout = gitCapture(src, ["worktree", "add", "--detach", "--", privateBase, head])
-    if checkout.exitCode != 0:
-      return (false, "", "", privateBase, "cannot capture Git base: " & checkout.output)
-    return (true, src, head, privateBase, "detached base snapshot")
-  if dirExists(src):
-    copyRepoToWorktree(src, privateBase)
-  for args in [@["init"], @["config", "user.email", "nimfactory@local"],
-               @["config", "user.name", "nimfactory"], @["add", "-A"]]:
+  let src = normalizedPath(absolutePath(sourceRoot))
+  let scratch = normalizedPath(absolutePath(scratchParent))
+  sourceSnapshot = nil
+  if not dirExists(src) or symlinkExists(src):
+    return (false, "", "", "", "snapshot requires an existing non-symlink source directory")
+  if scratch == src or scratch.startsWith(src & $DirSep):
+    return (false, "", "", "", "snapshot scratch must be outside source")
+  createDir(scratch)
+  let privateBase = createTempDir("private_base_", "", scratch)
+  let gitSource = isGitRepo(src)
+  try:
+    if gitSource:
+      sourceSnapshot = captureCurrentGitFiles(src, privateBase)
+    else:
+      copyRepoToWorktree(src, privateBase)
+  except CatchableError as e:
+    return (false, "", "", privateBase, "cannot capture source snapshot: " & e.msg)
+  # Commit the private snapshot in its own repository. The original HEAD is
+  # provenance, not the base commit of the captured working-tree bytes.
+  for args in [@["init", "--template="], @["config", "user.email", "nimfactory@local"],
+               @["config", "user.name", "nimfactory"], @["config", "core.autocrlf", "false"],
+               @["config", "commit.gpgsign", "false"]]:
     let r = gitCapture(privateBase, args)
     if r.exitCode != 0:
       return (false, "", "", privateBase, "failed to prepare private base: " & r.output)
-  let commit = gitCapture(privateBase, ["commit", "--allow-empty", "-m", "nf-private-base"])
+  # Git sources already underwent explicit ignored-untracked filtering.
+  # Force-add preserves tracked files that now match a copied ignore rule.
+  let addArgs = if gitSource: @["add", "-f", "-A"] else: @["add", "-A"]
+  let added = gitCapture(privateBase, addArgs)
+  if added.exitCode != 0:
+    return (false, "", "", privateBase, "failed to stage private base: " & added.output)
+  let commit = gitCapture(privateBase,
+    ["commit", "--no-gpg-sign", "--allow-empty", "-m", "nf-private-base"])
   if commit.exitCode != 0:
     return (false, "", "", privateBase,
             "failed to create private base commit: " & commit.output.strip())
   let head = resolveFullSha(privateBase, "HEAD")
   if head.len == 0:
     return (false, "", "", privateBase, "private base HEAD unresolved")
+  if gitSource and tree_id.treeFingerprint(privateBase) != sourceSnapshot{"tree_hash"}.getStr:
+    return (false, "", "", privateBase, "private Git base changed captured bytes")
   (true, privateBase, head, privateBase, "private local base created")
+
+proc ensurePrivateGitBase*(
+    sourceRoot, scratchParent: string
+): tuple[ok: bool; repoRoot, baseCommit, privateBase, message: string] =
+  var sourceSnapshot: JsonNode
+  ensurePrivateGitBase(sourceRoot, scratchParent, sourceSnapshot)
 
 proc stableCandidateName*(projectId, stepId, attemptId: string): string =
   ## Deterministic candidate folder name for resume/reconcile (no PID).
@@ -616,6 +713,7 @@ proc runTooledCoderStep*(
   let prior = req.priorCandidate
   let reopenPath = if prior.isNil: "" else: prior{"candidate_root"}.getStr
   var basePrep: tuple[ok: bool; repoRoot, baseCommit, privateBase, message: string]
+  var sourceSnapshot: JsonNode
   var stable = stableCandidateName(doc.projectId, stepKey, attemptKey)
   if resumeKind.len > 0 and reopenPath.len > 0:
     let baseRoot = prior{"private_base"}.getStr
@@ -644,6 +742,7 @@ proc runTooledCoderStep*(
       result.candidateRoot = reopenPath
       return
     basePrep = (true, repoRoot, commit, baseRoot, "recorded base reopened")
+    sourceSnapshot = prior{"source_snapshot"}
     stable = extractFilename(reopenPath)
   elif resumeKind == "reconcile_attempt" and not prior.isNil and
        prior{"effect_status"}.getStr == "indeterminate" and
@@ -653,7 +752,7 @@ proc runTooledCoderStep*(
     result.effectStatus = "indeterminate"
     return
   else:
-    basePrep = ensurePrivateGitBase(source, scratchParent / "bases")
+    basePrep = ensurePrivateGitBase(source, scratchParent / "bases", sourceSnapshot)
   if not basePrep.ok:
     result.status = "candidate_base_failed"
     result.message = basePrep.message
@@ -672,6 +771,13 @@ proc runTooledCoderStep*(
     result.effectStatus = "indeterminate"
     return
   result.candidateRoot = cand.path
+  if (resumeKind.len == 0 or reopenPath.len == 0) and not sourceSnapshot.isNil and
+     sourceSnapshot{"kind"}.getStr == "git_working_tree" and
+     tree_id.treeFingerprint(cand.path) != sourceSnapshot{"tree_hash"}.getStr:
+    result.status = "candidate_capture_mismatch"
+    result.message = "candidate checkout differs from captured working-tree bytes"
+    result.effectStatus = "absent"
+    return
   ## SDK pin has no durable session restore: even reconcile/resume_kind stays
   ## session_continuity=fresh so an empty newAgent never fakes mission resume.
   let sessionContinuity =
@@ -692,6 +798,8 @@ proc runTooledCoderStep*(
     "resume_kind": resumeKind,
     "session_continuity": sessionContinuity
   }
+  if not sourceSnapshot.isNil:
+    result.candidateIdentity["source_snapshot"] = sourceSnapshot
   result.effectStatus = "indeterminate"
 
   let roleName =
