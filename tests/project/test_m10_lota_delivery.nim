@@ -3,7 +3,9 @@
 ## Coder mode: explicit in receipts (mode=coder on status/delivery evidence).
 
 import std/[os, json, strutils, times, sequtils]
-import nimfactory/contracts/[ports, planning, checks]
+import nimfactory/contracts/[ports, planning, checks, ids]
+import nimfactory/adapters/checks
+import nimfactory/artifacts/store
 import nimfactory/application/[compose, project_command, project_view]
 import nimfactory/project/[pipeline, store, verify, types, delivery, tree_id]
 import ../helpers/mock_openai_server
@@ -331,3 +333,66 @@ block csvAndCoderModeReceipt:
   echo "a1_csv_coder_mode_receipt: ok"
 
 echo "test_m10_lota_delivery: ok"
+
+
+# Lot 2b.1: observe a real successful structural check, then a benign
+# fixture-only content change before returning its receipt to the engine.
+type DriftAfterCheck = ref object of CheckRunnerPort
+  inner: CheckRunnerPort
+  mutate: bool
+  successful: int
+
+method runCheck*(r: DriftAfterCheck; spec: CheckSpec; treeDir: string;
+                 treeId: TreeId): CheckResult =
+  result = r.inner.runCheck(spec, treeDir, treeId)
+  if result.status == csExecuted and result.outcome == coPass:
+    inc r.successful
+    if r.mutate and r.successful == 1:
+      writeFile(treeDir / "drift-marker.txt", "fixture observation\n")
+
+method readObservation*(r: DriftAfterCheck; id: ArtifactRef): string =
+  r.inner.readObservation(id)
+
+block lot2b1FinalProofIdentity:
+  let root = tmpPath("lot2b1_final")
+  let tree = root / "tree"
+  createDir(tree / "src")
+  createDir(tree / "docs")
+  defer: removeDir(root)
+  writeFile(tree / "src" / "program.py", "print('hi')\n")
+  writeFile(tree / "docs" / "guide.md", "guide\n")
+  var doc = mkDoc("src/program.py", "docs/guide.md", @[])
+  doc.cwd = tree
+  doc.acceptedTreeRef = tree
+  doc.acceptedTreeHash = treeFingerprint(tree)
+  let art = newDirectoryArtifactStore(root / "observations")
+  let runner = DriftAfterCheck(inner: newCheckRunner(art))
+  let good = runFinalChecksOnFrozen(doc, tree, runner = runner, artifactStore = art)
+  doAssert good.ok and runner.successful > 0, good.reason
+  doAssert good.evidence{"files_hash_after_checks"}.getStr == doc.acceptedTreeHash
+  runner.mutate = true
+  runner.successful = 0
+  let changed = runFinalChecksOnFrozen(doc, tree, runner = runner, artifactStore = art)
+  doAssert runner.successful > 0
+  doAssert sealBlockedByObligations(changed) and changed.freshness == "stale"
+  doAssert not changed.verify.ok and changed.verify.checkResults.len == 0
+  doAssert changed.verify.details{"invalidated_check_results"}.len > 0
+  doAssert changed.ledger.results.len == 0
+  doAssert changed.evidence{"files_hash_after_checks"}.getStr != doc.acceptedTreeHash
+  doAssert not publishDeliveryVerdict(changed){"current_verdict_valid"}.getBool
+  # The optional liveHash cannot hide the physically changed tree.
+  runner.mutate = false
+  let stale = runFinalChecksOnFrozen(doc, tree, runner = runner, artifactStore = art,
+    proofHash = doc.acceptedTreeHash, liveHash = doc.acceptedTreeHash)
+  doAssert sealBlockedByObligations(stale) and stale.freshness == "stale"
+  doAssert stale.evidence{"files_current_hash"}.getStr == treeFingerprint(tree)
+  doAssert stale.ledger.results.len == 0
+  # The direct recheck route must not refresh an old proof after another change.
+  removeFile(tree / "drift-marker.txt")
+  runner.mutate = true
+  runner.successful = 0
+  let rechecked = recheckDeliveredTree(doc, runner = runner, artifactStore = art)
+  doAssert runner.successful > 0
+  doAssert not rechecked.ok and rechecked.checkResults.len == 0
+  doAssert rechecked.details{"invalidated_check_results"}.len > 0
+  echo "NF_LOT2B1_FINAL_TREE_IDENTITY_OK"

@@ -190,6 +190,23 @@ proc captureDeliveryBase*(doc: var ProjectDoc) =
     removeDir(base)
     raise
 
+proc requireIndependentOracle(oraclePath, root: string) =
+  ## A candidate/destination must not supply its own acceptance oracle.
+  ## Resolve existing paths so an external alias cannot name an internal file.
+  if oraclePath.len == 0 or root.len == 0 or not fileExists(oraclePath) or not dirExists(root):
+    return
+  let oracle = normalizedPath(expandFilename(oraclePath))
+  let base = normalizedPath(expandFilename(root))
+  if oracle == base or oracle.startsWith(base & $DirSep):
+    raise newFactoryError(fecValidationFailed,
+      "preview oracle must be outside candidate and destination", phase = "local_delivery")
+
+proc invalidatePreview(result: var PreviewResult; reason: string) =
+  result.ok = false
+  result.oracleOk = false
+  if result.oracleOutput.len > 0: result.oracleOutput.add(" | ")
+  result.oracleOutput.add(reason)
+
 proc executeDeliveryCheck(
     runner, oraclePath, previewCommand, exampleInput: string
 ): PreviewResult =
@@ -200,6 +217,7 @@ proc executeDeliveryCheck(
   result.budgetMicroUsd = "0"
   let hasCmd = previewCommand.strip().len > 0
   let hasOracle = oraclePath.strip().len > 0
+  let oracleBefore = if hasOracle: fileContentHash(oraclePath) else: ""
   if not hasCmd and not hasOracle:
     result.command = ""
     result.ok = false
@@ -228,9 +246,9 @@ proc executeDeliveryCheck(
     result.ok = true
   ## Independent oracle outside writable candidate (path given by caller).
   if hasOracle:
-    if not fileExists(oraclePath):
+    if oracleBefore.len == 0 or fileContentHash(oraclePath) != oracleBefore:
       result.oracleOk = false
-      result.oracleOutput = "oracle missing: " & oraclePath
+      result.oracleOutput = "oracle missing or changed before execution: " & oraclePath
       result.ok = false
     else:
       let (oOut, oCode) = execCmdEx(
@@ -241,13 +259,26 @@ proc executeDeliveryCheck(
         result.ok = false
   else:
     result.oracleOk = result.ok
+  if result.treeHashAtPreview.len == 0 or treeFingerprint(runner) != result.treeHashAtPreview:
+    invalidatePreview(result, "preview tree changed during verification")
+  if hasOracle and fileContentHash(oraclePath) != oracleBefore:
+    invalidatePreview(result, "oracle changed during verification")
 
 proc runPreviewOracle*(
     candidateRoot, oraclePath, previewCommand, exampleInput: string
 ): PreviewResult =
+  requireIndependentOracle(oraclePath, candidateRoot)
+  let before = treeFingerprint(candidateRoot)
   let runner = createTempDir("nf-preview-", "")
   copyTreeFiltered(candidateRoot, runner)
-  executeDeliveryCheck(runner, oraclePath, previewCommand, exampleInput)
+  let copied = treeFingerprint(runner)
+  if before.len == 0 or copied != before or treeFingerprint(candidateRoot) != before:
+    return PreviewResult(ok: false, oracleOk: false, runnerDir: runner,
+      treeHashAtPreview: copied, exitCode: -1, budgetMicroUsd: "0",
+      oracleOutput: "preview snapshot identity mismatch before execution")
+  result = executeDeliveryCheck(runner, oraclePath, previewCommand, exampleInput)
+  if treeFingerprint(candidateRoot) != before:
+    invalidatePreview(result, "candidate changed while preview was running")
 
 proc previewCandidateTree*(
     state: LocalDeliveryState;
@@ -265,15 +296,22 @@ proc previewCandidateTree*(
       "candidate diverged before preview (hash mismatch)", phase = "local_delivery")
   result = state
   let oracle = if oraclePath.strip().len > 0: absolutePath(oraclePath) else: ""
+  requireIndependentOracle(oracle, state.candidateTreeRef)
+  requireIndependentOracle(oracle, state.baseTreeRef)
   result.userProtections = if state.userProtections.isNil: newJObject() else: state.userProtections.copy()
   result.userProtections["preview_oracle_path"] = %oracle
   result.userProtections["preview_oracle_hash"] = %fileContentHash(oracle)
+  result.userProtections["preview_proof_scope"] = %"preview_command_or_oracle"
   result.preview = runPreviewOracle(
     state.candidateTreeRef, oracle, previewCommand, exampleInput)
   if result.preview.treeHashAtPreview != state.candidateTreeHash:
     ## Runner copy must match candidate identity.
     raise newFactoryError(fecValidationFailed,
       "preview runner tree hash ≠ candidate", phase = "local_delivery")
+  if treeFingerprint(state.candidateTreeRef) != live:
+    invalidatePreview(result.preview, "candidate changed while preview was running")
+  if oracle.len > 0 and fileContentHash(oracle) != result.userProtections{"preview_oracle_hash"}.getStr:
+    invalidatePreview(result.preview, "oracle changed since preview was prepared")
   if result.preview.ok:
     result.seal = ssExecuted
     result.executedAt = utcNow()
@@ -513,6 +551,14 @@ proc deliverLocalTree*(
     deliveryError("candidate and delivery destination must be distinct")
   if treeFingerprint(state.candidateTreeRef) != state.candidateTreeHash:
     deliveryError("candidate modified between accept and deliver — refused")
+  let oracle = state.userProtections{"preview_oracle_path"}.getStr
+  let oracleHash = state.userProtections{"preview_oracle_hash"}.getStr
+  if oracle.len > 0 and (oracleHash.len == 0 or fileContentHash(oracle) != oracleHash):
+    deliveryError("preview oracle missing or changed")
+  if oracle.len == 0 and state.preview.command.strip().len == 0:
+    deliveryError("delivery requires a recorded executable preview or oracle")
+  requireIndependentOracle(oracle, state.candidateTreeRef)
+  requireIndependentOracle(oracle, targetRoot)
   let conflicts = detectDeliveryConflicts(state, targetRoot)
   if conflicts.len > 0:
     deliveryError("delivery conflict on owner-modified paths: " & conflicts.join(", "))
@@ -528,14 +574,10 @@ proc deliverLocalTree*(
   protections["rollback_version"] = %1
   protections["delivery_target"] = %exactRoot(targetRoot)
   protections["managed_delta"] = %diffs.mapIt(diffEntryToJson(it))
-  let oracle = state.userProtections{"preview_oracle_path"}.getStr
-  let oracleHash = state.userProtections{"preview_oracle_hash"}.getStr
-  if oracle.len > 0 and (oracleHash.len == 0 or fileContentHash(oracle) != oracleHash):
-    deliveryError("preview oracle missing or changed")
-  if oracle.len == 0 and state.preview.command.strip().len == 0:
-    deliveryError("delivery requires a recorded executable preview or oracle")
   var destinationProof: JsonNode
   let verifyDestination: proc() {.closure.} = proc() =
+    if oracle.len > 0 and fileContentHash(oracle) != oracleHash:
+      deliveryError("preview oracle changed before destination check")
     let proof = executeDeliveryCheck(targetRoot, oracle, state.preview.command, state.preview.exampleInput)
     if not proof.ok:
       deliveryError("destination verification failed: " & proof.oracleOutput & " " & proof.stdoutText)
@@ -544,6 +586,7 @@ proc deliverLocalTree*(
       deliveryError("destination changed during verification")
     destinationProof = %*{
       "ok": true, "root": exactRoot(targetRoot), "tree_hash": live,
+      "proof_scope": "preview_command_or_oracle",
       "candidate_tree_hash": state.candidateTreeHash,
       "oracle_path": oracle, "oracle_hash": oracleHash,
       "oracle_output": proof.oracleOutput, "stdout": proof.stdoutText,

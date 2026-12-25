@@ -1135,7 +1135,7 @@ proc verifyGenericProgram*(
     elif messages.len > 0: messages.join(" | ")
     else: "no generic controls executed"
 
-proc verifyStepCriteria*(
+proc verifyStepCriteriaUnchecked(
     loaded: LoadedRecipe; worktree, repoRoot: string;
     criteria: seq[string]; finalStep = false;
     runner: CheckRunnerPort = nil;
@@ -1686,6 +1686,41 @@ proc verifyStepCriteria*(
       failMsgs.join(" | ")
     else:
       "no recipe controls executed"
+
+proc verifyStepCriteria*(
+    loaded: LoadedRecipe; worktree, repoRoot: string;
+    criteria: seq[string]; finalStep = false;
+    runner: CheckRunnerPort = nil;
+    artifactStore: ArtifactStore = nil;
+    preferredTarget = ""): ProjectVerifyResult =
+  ## A successful control must remain bound to the exact observed tree.
+  ## Keep invalidated receipts for diagnosis, never as active proof.
+  let before = treeFingerprint(worktree)
+  result = verifyStepCriteriaUnchecked(loaded, worktree, repoRoot, criteria,
+    finalStep = finalStep, runner = runner, artifactStore = artifactStore,
+    preferredTarget = preferredTarget)
+  let after = treeFingerprint(worktree)
+  let expectedId = if before.len > 0: "tree-sha256-" & before else: ""
+  let stable = before.len > 0 and after == before and $result.treeId == expectedId
+  if result.details.isNil or result.details.kind != JObject:
+    result.details = newJObject()
+  result.details["tree_identity"] = %*{
+    "before": before, "after": after, "reported_tree_id": $result.treeId,
+    "valid": stable}
+  if not stable:
+    let previousOk = result.ok
+    let previousMessage = result.message
+    result.details["observed_verify_ok"] = %previousOk
+    result.details["observed_verify_message"] = %previousMessage
+    var raw = newJArray()
+    for cr in result.checkResults:
+      raw.add(checkResultToJson(cr))
+    result.details["invalidated_check_results"] = raw
+    result.checkResults = @[]
+    result.ok = false
+    result.message = "verification tree identity changed or unavailable; proofs invalidated"
+    if previousMessage.len > 0:
+      result.message.add(" | " & previousMessage)
 
 proc verifyForRecipe*(
     loaded: LoadedRecipe; worktree, repoRoot: string;

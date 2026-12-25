@@ -7597,7 +7597,8 @@ proc projectRun*(store: RunStore; req: ProjectRequest): ProjectReport =
           recheckNode["proof_freshness"] = %"stale"
           recheckNode["files_current_hash"] = %freshness.live
           recheckNode["proof_tree_hash"] = %freshness.proof
-          if v.ok:
+          if v.ok and $v.treeId == "tree-sha256-" & freshness.live and
+             treeFingerprint(result.doc.acceptedTreeRef) == freshness.live:
             ## Observed current files still satisfy criteria — refresh proof hash
             ## and seal done transactionally via RunStore.tryMarkDone.
             result.doc.acceptedTreeHash = freshness.live
@@ -7607,8 +7608,11 @@ proc projectRun*(store: RunStore; req: ProjectRequest): ProjectReport =
             result.doc.nextAction = "verify_done"
             result.doc.lastVerdict = "verified"
             commitProjectDoc(store, result.doc, runKey, runAcq.lease, result.doc.currentPlanVersion)
-            let doneRes = store.tryMarkDone(
-              projectRunId(result.doc.projectId), $finalTid, mandatoryIds)
+            let doneRes =
+              if treeIdForDir(result.doc.acceptedTreeRef) != finalTid:
+                DoneResult(ok: false, reason: "tree changed before done seal", finalTree: $finalTid)
+              else:
+                store.tryMarkDone(projectRunId(result.doc.projectId), $finalTid, mandatoryIds)
             if doneRes.ok:
               result.ok = true
               result.verdict = "done"
@@ -7715,6 +7719,9 @@ proc projectRun*(store: RunStore; req: ProjectRequest): ProjectReport =
                 DoneResult(ok: false, reason: result.message, finalTree: $finalTid)
               elif hasRecheck and not recheckForDone.ok:
                 DoneResult(ok: false, reason: recheckForDone.message, finalTree: $finalTid)
+              elif ($finalTid).len == 0 or treeIdForDir(result.doc.acceptedTreeRef) != finalTid or
+                   result.doc.acceptedTreeHash != treeFingerprint(result.doc.acceptedTreeRef):
+                DoneResult(ok: false, reason: "tree changed before done seal", finalTree: $finalTid)
               else:
                 store.tryMarkDone(projectRunId(result.doc.projectId), $finalTid, mandatoryIds)
             if doneRes.ok:
