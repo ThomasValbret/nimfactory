@@ -418,6 +418,23 @@ class CampaignCLI(unittest.TestCase):
                              "base_url": wire.base_url, "generation": {"temperature": 0, "max_retries": 0}}],
                 "scenarios": scenarios,
             })
+            if os.name == "posix":
+                # A literal backslash and a separator name different entries on POSIX.
+                for directory in ("seed", "edits"):
+                    sub = base / directory / "sub"
+                    sub.mkdir()
+                    (sub / "same.txt").write_text("nested")
+                    alias = sub.parent / r"sub\same.txt"
+                    alias.write_text("literal")
+                    probe = subprocess.run([str(self.binary), "campaign", "prepare", "--input", manifest,
+                                            "--out", root], cwd=REPO, env=env, capture_output=True,
+                                           text=True, timeout=90)
+                    self.assertNotEqual(probe.returncode, 0)
+                    self.assertFalse(root.exists(), "ambiguous names must fail before any snapshot write")
+                    self.assertEqual(wire.records, [])
+                    alias.unlink()
+                    (sub / "same.txt").unlink()
+                    sub.rmdir()
             self.cli(env, "prepare", "--input", manifest, "--out", root)
             args = [str(self.binary), "campaign", "run", "--input", str(manifest), "--out", str(root),
                     "--authorize-candidate", self.candidate_sha, "--allow-paid"]

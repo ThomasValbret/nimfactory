@@ -120,6 +120,16 @@ s’arrêtait dans les douze installations de Nim sur une archive illisible.
 Le script CI vérifie désormais le SHA-256 et la révision du compilateur
 officiel 2.4.2 hébergé sur GitHub. Les suites restent inchangées ou étendues.
 
+### Contrôle complémentaire après gel
+
+Sous Linux, un nom contenant une barre oblique inverse pouvait se confondre
+avec un chemin imbriqué au moment de la copie. Le candidat mesuré refusait
+alors le manifeste après avoir créé des fichiers de préparation. La correction
+ultérieure rejette le composant ambigu à l’inventaire, avant la création du
+répertoire de sortie. Le témoin public couvre le dépôt initial et le dossier
+des modifications locales. Cette correction ne fait pas partie du
+binaire mesuré. Les résultats des modèles restent attribués à `61ab89e`.
+
 ## Reproduction du candidat
 
 Dans une copie dédiée du dépôt à la révision du candidat, exécuter les

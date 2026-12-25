@@ -74,7 +74,13 @@ proc seedFiles(root: string): JsonNode =
   var total = 0'i64
   proc visit(dir: string) =
     for kind, path in walkDir(dir):
-      if extractFilename(path) == ".git": continue
+      let name = extractFilename(path)
+      if name == ".git": continue
+      when DirSep == '/':
+        # The portable manifest uses '/' separators and downstream tools
+        # normalize backslashes. Reject an ambiguous component before any
+        # path conversion, file identity read or output materialization.
+        if '\\' in name: fail("campaign input contains a literal backslash")
       case kind
       of pcDir: visit(path)
       of pcFile:
