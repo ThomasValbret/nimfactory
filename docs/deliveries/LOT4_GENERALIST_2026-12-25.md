@@ -1,14 +1,18 @@
-# Lot 4 — Première mesure de qualification généraliste
+# Lot 4 — Banc de qualification généraliste et diagnostics locaux
 
 Le 25 décembre 2026, sur la fusion de [#97](https://github.com/ThomasValbret/nimfactory/pull/97)
 à `4a78426d797f172bfaf45e587a0c0c182abf0a62`.
 
-**Aucune des deux configurations locales n’a franchi la préqualification.
-Les trois missions réservées restent inédites pour les modèles.** Leur taux
-de réussite est indéterminé. Les contrôles hors ligne attestent le fonctionnement
-du banc, y compris ses refus. Ils ne mesurent pas l’autonomie du constructeur.
+**La qualification généraliste reste à faire.** Aucun modèle représentatif du
+constructeur n’a exécuté les trois missions. Elles restent inédites pour les
+modèles et leur taux de réussite est indéterminé.
 
-## Mesures réelles
+Les deux petits modèles locaux ont servi à observer un dépassement de délai
+et le rejet d’un plan. Ils sont exclus de la mesure d’autonomie. Leur échec
+sur le cas public ne permet de classer ni les difficultés des missions, ni
+les priorités du moteur. Les témoins hors ligne vérifient le banc et ses refus.
+
+## Diagnostics locaux hors qualification
 
 | Modèle local Qwen2.5-Coder Instruct Q4_K_M | Tentatives du broker | Entrée | Sortie | Durée du cas | Verdict |
 | --- | ---: | ---: | ---: | ---: | --- |
@@ -152,12 +156,29 @@ sha256sum build/lot4/nimfactory
 python3 -B tests/service/test_campaign_cli.py "$PWD/build/lot4/nimfactory"
 ```
 
-## Décision pour le lot suivant
+## Qualification sur une cible représentative
 
-Traiter d’abord les plans invalides dont la réponse complète est disponible.
-Tester une correction bornée du format et la conservation exacte du brief,
-y compris la casse et les fins de ligne. Refuser toute correction qui relâche
-un contrôle. Réserver les reprises de transport aux cas réconciliés.
-Préparer séparément la prise en charge d’un dépôt modifié avec protection
-de chaque fichier personnel. Ces mesures ne permettent pas encore de
-prioriser une technique particulière de réparation multifichier.
+Retenir un modèle capable de planifier, de produire des changements coordonnés
+et de respecter les contrôles d’exécution dans la fenêtre de contexte prévue.
+Figer son identifiant exact et ses options avec le candidat. Conserver la
+préqualification publique obligatoire pour cette configuration. Une réussite
+sur ce premier cas ouvre les missions sans les valider.
+
+Sur la [révision 1b57792](https://github.com/ThomasValbret/nimfactory/commit/1b577922f84057362cac77738ae46b48fb903fa7),
+la commande de métadonnées `providers refresh --provider ollama-cloud` a
+retourné `transport_error` le 25 décembre. Aucun catalogue enregistré, aucune
+inférence. L’environnement d’essai ne disposait pas de clé pour ce fournisseur.
+La cible distante reste non exécutée. La [préparation sans inférence](../CAMPAIGNS.md#préparer-la-cible-ollama-cloud)
+permet de contrôler la configuration dans un environnement équipé.
+
+## Conséquences pour le lot 5
+
+Conserver la priorité à l’autonomie multifichier et aux environnements réels.
+Le plan mal formé du 1,5B fournit un exemple de rejet attendu. Il ne justifie
+ni un changement de priorité ni un assouplissement des contrôles. Attendre
+les premières erreurs reproductibles sur une cible représentative pour
+choisir les mécanismes de réparation à privilégier.
+
+Le refus d’un dépôt déjà modifié est, lui, reproductible sans dépendre du modèle.
+Tester séparément la protection du travail local avant d’étendre la livraison.
+Tout envoi d’issue inconnue reste en attente de réconciliation.

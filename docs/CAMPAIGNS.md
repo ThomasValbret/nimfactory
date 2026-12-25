@@ -360,6 +360,13 @@ d’attester zéro envoi. Le registre de budget reste l’autorité comptable.
 
 ## Protocole réservé du lot 4
 
+Sélectionner avant la campagne un modèle représentatif de l’usage du
+constructeur, capable de planifier et de modifier plusieurs fichiers dans
+le contexte prévu. Les petits modèles employés pour diagnostiquer le transport
+ou les refus de format sont exclus du bilan d’autonomie. Si la cible prévue
+est indisponible, consigner le blocage et conserver les missions inédites.
+Ne pas substituer automatiquement un autre modèle.
+
 1. Compiler un candidat propre et noter sa révision, son arbre et l’empreinte
    du binaire. Conserver séparément le protocole et les oracles. Le préparateur
    ne lance aucune inférence. Exécuter uniquement dans une machine de test
@@ -379,8 +386,36 @@ d’attester zéro envoi. Le registre de budget reste l’autorité comptable.
    automatique et au plus 48 envois au total. Un échec de préqualification
    bloque les trois missions. Une issue inconnue arrête la campagne entière.
 
-Exemple local avec un serveur llama.cpp sans facturation sur la boucle locale,
-un modèle déjà chargé et un chemin de sortie neuf.
+### Préparer la cible Ollama Cloud
+
+Utiliser des chemins absolus pour le binaire, les instances privées, le
+catalogue et le nouveau dossier de résultats. Renseigner `MODEL` avec
+l’identifiant exact du modèle retenu et `LIMIT` avec le plafond autorisé
+en micro-USD couvrant préqualification, échecs et missions. La première
+commande consulte les métadonnées et sauvegarde le catalogue. La seconde
+prépare le dossier avec le moteur natif. Aucune ne lance d’inférence.
+
+```bash
+(
+  set -eu
+  "$BIN" providers refresh --provider ollama-cloud --catalog "$CATALOG"
+  python3 scripts/prepare_lot4.py --binary "$BIN" --candidate "$SHA" \
+    --instances "$PACK" --out "$WORK" --provider ollama-cloud \
+    --catalog "$CATALOG" --model "$MODEL" --ceiling-microusd "$LIMIT"
+)
+```
+
+En cas d’erreur réseau ou de prix absent, interrompre la préparation.
+Exiger `admitted: true`, zéro inférence et les empreintes attendues avant
+de passer à l’[exécution autorisée](#catalogue-et-autorisation-dune-cible-non-locale).
+Le manifeste préparé est `$WORK/manifest.json`, la racine est `$WORK/run`.
+L’exécution distante exige `--allow-paid` et le SHA autorisé. Aucun tarif
+implicite ni conversion automatique EUR/USD.
+
+### Exemple local
+
+Utiliser un serveur llama.cpp sans facturation sur la boucle locale, un
+modèle déjà chargé et un chemin de sortie neuf.
 
 ```bash
 python3 scripts/prepare_lot4.py --binary "$BIN" --candidate "$SHA" \
@@ -391,13 +426,7 @@ python3 scripts/prepare_lot4.py --binary "$BIN" --candidate "$SHA" \
 ```
 
 Le profil local borne chaque requête à 1 024 tokens de sortie et 120 s.
-Pour préparer une campagne Ollama Cloud, utiliser une nouvelle sortie et
-remplacer les paramètres de cible par `--provider ollama-cloud --model "$MODEL"
---catalog "$CATALOG" --ceiling-microusd "$LIMIT"`. Le plafond doit couvrir la
-préqualification et les échecs dans l’enveloppe autorisée. Aucune conversion
-EUR/USD ou tarification implicite. L’exécution distante exige aussi
-`--allow-paid` et l’autorisation décrite plus haut. Une modification de cible
-ou du candidat constitue une expérience distincte.
+Une modification de cible ou du candidat constitue une expérience distincte.
 
 Le rapport distingue une mission bloquée, une mission commencée en échec et
 une livraison qualifiée. Garder les échanges bruts et les projets en privé.

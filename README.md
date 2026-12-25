@@ -103,8 +103,9 @@ les commandes d'exécution, les preuves et la reprise sans rejeu d'une issue inc
 
 Pour évaluer la destination Git effectivement livrée, utiliser
 `verify_delivery` et le [protocole du lot 4](docs/CAMPAIGNS.md#protocole-réservé-du-lot-4).
-Le [premier relevé de mesures](docs/deliveries/LOT4_GENERALIST_2026-12-25.md)
-distingue les résultats des modèles locaux et les témoins hors ligne.
+Le [rapport du banc](docs/deliveries/LOT4_GENERALIST_2026-12-25.md) décrit les
+contrôles hors ligne et deux diagnostics locaux. La qualification des trois
+missions avec un modèle représentatif reste à faire.
 
 ## Documents
 
