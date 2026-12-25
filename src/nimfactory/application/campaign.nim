@@ -293,8 +293,8 @@ proc prepareCampaign*(manifestPath, rootDir: string): JsonNode =
   result["inference_calls_this_command"] = %0
   save(session, result)
 
-proc unresolved(ledger: FileBudgetLedger): bool =
-  for row in ledger.snapshot(){"reservations"}:
+proc unresolved(snapshot: JsonNode): bool =
+  for row in snapshot{"reservations"}:
     if row{"state"}.getStr in ["reserved", "unknown"]: return true
 
 proc ledgerCheckpoint(root: string): JsonNode =
@@ -523,12 +523,12 @@ proc executeScenario(session: CampaignSession; scenario: CampaignScenario;
     var interventionEvidence = newJArray()
     let actions = result.report{"interventions"}.getElems
     for action in actions:
-      let kind = action{"kind"}.getStr
-      interventionEvidence.add(%*{"kind":(if kind.startsWith("step:"): "step" else: kind),
-        "verdict":action{"verdict"},"ok":action{"ok"}})
+      let actionKind = action{"kind"}.getStr
+      interventionEvidence.add(%*{"kind": (if actionKind.startsWith("step:"): "step" else: actionKind),
+        "verdict": action{"verdict"}, "ok": action{"ok"}})
       if action{"compile_repair_attempted"}.getBool: inc compileRepairs
       if action{"local_repair_attempted"}.getBool: inc localRepairs
-      if action{"kind"}.getStr == "revise:auto": inc revisions
+      if actionKind == "revise:auto": inc revisions
       if action{"plan_format_repair_attempted"}.getBool: inc planFormatRepairs
       let rejection = action{"initial_plan_rejection"}.getStr
       if rejection.len > 0: planRejections.add(%rejection)
@@ -693,7 +693,7 @@ proc runCampaign*(manifestPath, rootDir: string; authorizeCandidate = "";
     if row["scope"].getStr == "default" and
         (row["ceiling_microusd"].getStr != prepared.spec.ceilingMicroUsd or
          row["max_sends"].getInt != prepared.spec.maxSends): fail("campaign budget ceiling differs")
-  if unresolved(ledger):
+  if unresolved(ledger.snapshot()):
     state["status"] = %"unknown"
     state["ok"] = %false
     observeBudget(state, ledger)
@@ -780,26 +780,23 @@ proc runCampaign*(manifestPath, rootDir: string; authorizeCandidate = "";
           stage = "evidence"
           # A verifier is allowed no mutation of the committed evidence inputs.
           materializeInputs(prepared)
-          let indeterminate = guard.halted() or unresolved(ledger)
+          let indeterminate = guard.halted() or unresolved(ledger.snapshot())
           let qualified = verified and row["trace"]["complete"].getBool and not indeterminate
           row["qualified"] = %qualified
           row["status"] = %(if indeterminate: "unknown" elif qualified: "qualified" else: "failed")
           if not qualified and not row.hasKey("reason"):
             row["reason"] = %(if guard.halted(): guard.haltReason() else: "incomplete_exchange_evidence")
-        except FactoryError as e:
+        except CatchableError as e:
           # Preserve typed failure without treating an exhausted budget as
           # proof that every effect of the enclosing engine command is known.
           row["status"] = %"unknown"
           row["qualified"] = %false
           row["reason"] = %e.msg
-          row["case_exception"] = %*{"stage":stage,"code":$e.code,"phase":e.phase}
-          row["invocations"] = guard.receipts()
-          row["trace"] = traceEvidence(caseRoot / "trace", row["invocations"], target)
-        except CatchableError as e:
-          row["status"] = %"unknown"
-          row["qualified"] = %false
-          row["reason"] = %e.msg
-          row["case_exception"] = %*{"stage":stage,"code":"unclassified"}
+          if e of FactoryError:
+            let failure = (ref FactoryError)(e)
+            row["case_exception"] = %*{"stage": stage, "code": $failure.code, "phase": failure.phase}
+          else:
+            row["case_exception"] = %*{"stage": stage, "code": "unclassified"}
           row["invocations"] = guard.receipts()
           row["trace"] = traceEvidence(caseRoot / "trace", row["invocations"], target)
         finally:
@@ -811,7 +808,7 @@ proc runCampaign*(manifestPath, rootDir: string; authorizeCandidate = "";
         observeBudget(state, ledger)
         row["budget_after"] = campaignBudgetScope(state["budget"])
         row["persisted_progress"] = persistedProgress(session, row["project_id"].getStr)
-        row["budget_has_unresolved_reservations"] = %unresolved(ledger)
+        row["budget_has_unresolved_reservations"] = %unresolved(state["budget"])
         for t in state["targets"]:
           if t["id"].getStr == target.id:
             t["prequalification"] = %(if prequalified(state, target): "passed" else: "not_passed")
