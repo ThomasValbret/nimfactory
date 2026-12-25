@@ -627,7 +627,8 @@ proc applyDelta(root, desired, backup, message: string;
     advanceDeliveryEffect(journal, "applying")
     for d in diffs:
       let dest = safeFile(root, d.path)
-      if fileContentHash(dest) != d.beforeHash:
+      if fileContentHash(dest) != d.beforeHash or
+         (not journal.isNil and permissionToken(dest) != modes{d.path,"before"}.getStr):
         deliveryError("delivery conflict during apply: " & d.path)
       applied.add(d)
       if d.afterHash.len == 0:
@@ -635,6 +636,9 @@ proc applyDelta(root, desired, backup, message: string;
       else:
         createDir(parentDir(dest))
         let source = safeFile(desired, d.path)
+        if not journal.isNil and (regularDeliveryHash(source) != d.afterHash or
+           permissionToken(source) != modes{d.path,"after"}.getStr):
+          deliveryError("delivery source changed during apply: " & d.path)
         copyFile(source, dest)
         setFilePermissions(dest, getFilePermissions(source))
       if fileContentHash(dest) != d.afterHash or
@@ -677,8 +681,10 @@ proc applyDelta(root, desired, backup, message: string;
       try:
         let dest = safeFile(root, d.path)
         let live = fileContentHash(dest)
-        if live == d.beforeHash: continue
-        if live != d.afterHash:
+        if live == d.beforeHash and (journal.isNil or
+           permissionToken(dest) == modes{d.path,"before"}.getStr): continue
+        if live != d.afterHash or (not journal.isNil and
+           permissionToken(dest) != modes{d.path,"after"}.getStr):
           uncertain = true
           continue
         if d.beforeHash.len == 0:
@@ -700,6 +706,9 @@ proc applyDelta(root, desired, backup, message: string;
       # No success is inferred from a prefix of restored managed paths.
       # Require the entire observed pre-delta tree, head, branch and index.
       try:
+        for d in diffs:
+          if permissionToken(safeFile(root, d.path)) != modes{d.path,"before"}.getStr:
+            uncertain = true
         if not uncertain and beforeTree.len > 0 and treeFingerprint(root) == beforeTree and
            observeDeliveryGit(root) == gitBeforeDelta and gitBeforeDelta{"index_clean"}.getBool:
           advanceDeliveryEffect(journal, "compensated", %*{
@@ -1086,6 +1095,8 @@ proc recoveryInputs(doc: ProjectDoc): RecoveryInputs =
      result.beforeHash.len == 0 or not result.beforeGit{"git_present"}.getBool or
      not result.beforeGit{"index_clean"}.getBool:
     deliveryError("journal destination or Git baseline missing")
+  if exactRoot(checkedGit(result.root, ["rev-parse", "--show-toplevel"])) != exactRoot(result.root):
+    deliveryError("recovery requires the original repository root")
   let gitDir = checkedGit(result.root, ["rev-parse", "--absolute-git-dir"])
   let backupParent = exactRoot(gitDir / "nimfactory-delivery")
   if result.backup.len == 0 or exactRoot(parentDir(result.backup)) != backupParent or
@@ -1213,6 +1224,8 @@ proc recoverCommittedDelivery*(doc: ProjectDoc): tuple[state: LocalDeliveryState
 proc partialRecoveryObservation(x: RecoveryInputs): JsonNode =
   if x.record{"phase"}.getStr notin ["delta_ready", "applying", "restoring_preimage"]:
     deliveryError("partial restore limited to the pre-staging apply boundary")
+  if treeFingerprint(x.backup) != x.record{"backup_hash"}.getStr:
+    deliveryError("recovery backup changed during restore")
   let git = observeDeliveryGit(x.root)
   if git != x.beforeGit or not git{"index_clean"}.getBool:
     deliveryError("Git branch, HEAD or index changed; refuse restoration")
@@ -1247,11 +1260,14 @@ proc restoreInterruptedDelta*(doc: ProjectDoc;
     # changes outside the delta, no index modification.
     let observed = partialRecoveryObservation(x)
     let dest = safeFile(x.root, d.path)
-    if %d.path notin observed{"restore_paths"}.getElems: continue
+    if not observed{"restore_paths"}.getElems.anyIt(it.getStr == d.path): continue
     if d.beforeHash.len == 0:
       removeFile(dest)
     else:
       let source = safeFile(x.backup, d.path)
+      if regularDeliveryHash(source) != d.beforeHash or
+         permissionToken(source) != x.modes{d.path,"before"}.getStr:
+        deliveryError("recovery preimage changed before copy: " & d.path)
       createDir(parentDir(dest))
       copyFile(source, dest)
       setFilePermissions(dest, getFilePermissions(source))

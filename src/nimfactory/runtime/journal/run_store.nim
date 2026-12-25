@@ -989,8 +989,8 @@ method commitProjectState*(s: SqliteRunStore; runId: string; key: ActivationKey;
         var oldEvidence = oldEffect.copy()
         var newEvidence = nextEffect.copy()
         for field in ["phase", "reconciliation", "restore_intent"]:
-          oldEvidence.delete(field)
-          newEvidence.delete(field)
+          if oldEvidence.hasKey(field): oldEvidence.delete(field)
+          if newEvidence.hasKey(field): newEvidence.delete(field)
         let sameEvidence = oldEvidence == newEvidence and key.stepId == "__run__" and
           oldEffect{"recovery_version"}.getInt == 1
         let priorPhase = oldEffect{"phase"}.getStr
@@ -1028,8 +1028,8 @@ method commitProjectState*(s: SqliteRunStore; runId: string; key: ActivationKey;
           observation{"current_tree_hash"}.getStr == oldEffect{"delta_before_hash"}.getStr and
           observation{"current_git"} == oldEffect{"git_before_delta"} and
           observation{"backup_hash"} == oldEffect{"backup_hash"}
-        if not sameLease and not preimageReconciled and not commitReconciled and
-           not restoreAuthorized and not deltaReconciled:
+        if not sameLease and not (preimageReconciled and oldEvidence == newEvidence) and
+           not commitReconciled and not restoreAuthorized and not deltaReconciled:
           raise newFactoryError(fecLeaseConflict,
             "pending delivery effect belongs to another attempt", phase = "journal")
     let doneReq = extractDoneAttempt(newState)
