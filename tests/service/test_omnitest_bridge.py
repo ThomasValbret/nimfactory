@@ -16,14 +16,22 @@ from test_campaign_cli import REPO, ORACLE, MODEL, WireFixture, priced_catalog
 
 def main(binary):
     binary=Path(binary).resolve(strict=True)
-    with tempfile.TemporaryDirectory(prefix="nf-omnitest-contract-") as directory, WireFixture("ollama-cloud") as wire:
+    with tempfile.TemporaryDirectory(prefix="nf-omnitest-contract-") as directory, WireFixture("ollama-cloud", expected_authorization="Bearer synthetic-fixture-key") as wire:
         base=Path(directory)
         env=dict(os.environ,OMNITEST_HOME=str(base/"state"),
                  NIMFACTORY_ALLOW_NETWORK="0",NIMFACTORY_DISABLE_KEYS_FILE="1",
                  PYTHONDONTWRITEBYTECODE="1")
         key=base/"fixture.yek"
-        key.write_text("[other]\nOLLAMA_API_KEY=wrong-section\n[nimfactory]\nOLLAMA_API_KEY=synthetic-fixture-key\n")
-        key.chmod(0o600)
+        # Historical layout covered by the deployed NimAgent credential tests.
+        # No mode/owner changes required by the reader; use only fake keys.
+        key.write_text("NimAgent\nOLLAMA_API_KEY=wrong-section\n\n"
+                       "## NimFactory :\nollama_key: synthetic-fixture-key\n\n"
+                       "OtherProject=\nOLLAMA_API_KEY=wrong-after\n")
+        key.chmod(0o640)
+        before_key = key.stat()
+        if os.geteuid() == 0:
+            os.chown(key, 65534, 65534)
+            before_key = key.stat()
         def call(*args,code=0,timeout=900):
             p=subprocess.run([str(binary),*map(str,args)],cwd=base,env=env,
                              stdin=subprocess.DEVNULL,text=True,capture_output=True,timeout=timeout)
@@ -32,6 +40,7 @@ def main(binary):
                                    (p.returncode,args[0],p.stdout[-8000:],p.stderr[-8000:]))
             assert "synthetic-fixture-key" not in p.stdout+p.stderr
             assert "wrong-section" not in p.stdout+p.stderr
+            assert "wrong-after" not in p.stdout+p.stderr
             return p.stdout
 
         call("setup","--root",REPO.parent,"--secrets-file",key,"--installation",base/"installation")
@@ -83,6 +92,10 @@ def main(binary):
         assert len(receipt["cases"])==2 and all(c["qualified"] and c["destination_delivered"] for c in receipt["cases"]),receipt
         assert receipt["budget"]["sends_spent"]==4,receipt
         assert len(wire.records)==4 and not wire.errors,wire.errors
+        after_key = key.stat()
+        assert (after_key.st_uid,after_key.st_gid,after_key.st_mode) == (
+            before_key.st_uid,before_key.st_gid,before_key.st_mode)
+        assert "ollama_key: synthetic-fixture-key" in key.read_text()
         assert "synthetic-fixture-key" not in json.dumps(receipt)
         # The exact approval cannot spend twice.
         call(*approve,code=2)

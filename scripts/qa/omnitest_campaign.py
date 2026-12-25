@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Omnitest recipe adapter. No model transport or business ledger lives here."""
 import argparse
-from contextlib import nullcontext
+from contextlib import contextmanager, nullcontext
 import hashlib
 import json
 import os
@@ -14,6 +14,72 @@ import types
 
 REPO = Path(__file__).resolve().parents[2]
 KIT = "omnitest-recipe-kit.py"
+
+class PreflightRefusal(ValueError):
+    """Fixed diagnostic codes only; never expose exception text or secrets."""
+    def __init__(self, code, phase, checkpoint):
+        super().__init__(code)
+        self.code, self.phase, self.checkpoint = code, phase, checkpoint
+
+
+@contextmanager
+def preflight(code, phase, checkpoint):
+    try:
+        yield
+    except PreflightRefusal:
+        raise
+    except Exception:
+        raise PreflightRefusal(code, phase, checkpoint) from None
+
+
+def credential_values(kit, path, section, definition):
+    if not path or not section:
+        raise PreflightRefusal("credential_configuration", "credentials", "missing_binding")
+    names = [definition["key_env"], *definition.get("key_env_aliases", [])]
+    try:
+        keys = kit.project_keys(Path(path), section, names)
+    except OSError:
+        raise PreflightRefusal("credential_file_unreadable", "credentials", "credential_read") from None
+    except kit.Refusal as exc:
+        # Fixed messages from the shared kit, never arbitrary source lines.
+        reason = str(exc)
+        if reason == "credential file permissions or type":
+            code, checkpoint = "credential_file_permissions", "credential_permissions"
+        elif reason == "project credential missing":
+            code, checkpoint = "credentials", "credential_section_or_key_missing"
+        elif reason in ("credential file type", "credential file too large"):
+            code, checkpoint = "credential_file_unreadable", "credential_read"
+        elif reason == "credential section missing":
+            code, checkpoint = "credential_section_missing", "credential_section"
+        elif reason == "credential key missing":
+            code, checkpoint = "credential_key_missing", "credential_key"
+        else:
+            code, checkpoint = "credential_configuration", "credential_format"
+        raise PreflightRefusal(code, "credentials", checkpoint) from None
+    except (ValueError, UnicodeError):
+        raise PreflightRefusal("credential_configuration", "credentials", "credential_format") from None
+    if not keys:
+        raise PreflightRefusal("credential_key_missing", "credentials", "credential_key")
+    if len(set(keys.values())) != 1:
+        raise PreflightRefusal("credential_environment_conflict", "credentials", "credential_aliases")
+    return keys
+
+
+def emit_preflight_refusal(refusal, kit=None):
+    # Only the verified frozen kit may publish a structured proof. Publication
+    # failure must not mask the refusal. No native run has been dispatched.
+    if kit is not None:
+        try:
+            kit.public_json("nimfactory-preflight.json", {
+                "schema": "nimfactory.omnitest-preflight/1",
+                "code": refusal.code, "phase": refusal.phase,
+                "checkpoint": refusal.checkpoint, "native_run_dispatched": False})
+        except Exception:
+            pass
+    print("OMNITEST_DIAGNOSTIC_V2=" + json.dumps({
+        "code": refusal.code, "phase": refusal.phase}))
+    print("OMNITEST_DIAGNOSTIC_V1=" + refusal.code)
+
 
 def bootstrap(output, approval=None):
     """Authenticate the frozen helper before evaluating it on a live run."""
@@ -38,6 +104,10 @@ def bootstrap(output, approval=None):
     exec(compile(raw, KIT, "exec"), module.__dict__)
     if module.VERSION != 1:
         raise ValueError("unsupported recipe kit")
+    if getattr(module, "CREDENTIAL_FORMAT_VERSION", 0) < 2:
+        # A new recipe must not silently reuse the incompatible frozen reader.
+        # Existing old campaigns keep their own kit and approval.
+        raise PreflightRefusal("configuration", "configuration", "recipe_kit_credentials_version")
     return module
 
 def child_environment(network=False):
@@ -249,39 +319,42 @@ def projection(state, plan):
             "invoice_claim":False}
 
 def live(kit, output, args, sha, env):
-    plan = kit.verify_plan(output,args.authorize_plan,sha,options(args),
-                           kit.budget_micros(args.budget_usd) if args.budget_usd else None)
-    if plan["sealed_scopes"] != [KIT,"frozen"]:
-        raise ValueError("missing sealed artifacts")
+    with preflight("authorization", "authorization", "approved_artifacts"):
+        plan = kit.verify_plan(output,args.authorize_plan,sha,options(args),
+                               kit.budget_micros(args.budget_usd) if args.budget_usd else None)
+        if plan["sealed_scopes"] != [KIT,"frozen"]:
+            raise ValueError("missing sealed artifacts")
     binary = output/"frozen"/"nimfactory"
-    state = inspect(kit,output,binary,plan,env)
+    with preflight("evidence", "evidence", "native_journal"):
+        state = inspect(kit,output,binary,plan,env)
     if state.get("admitted") is not True:
-        raise ValueError("not admitted")
+        raise PreflightRefusal("availability_unverified", "availability", "native_admission")
     if state.get("status") == "unknown":
         proof = projection(state,plan)
         kit.public_json("nimfactory-summary.json",proof)
         return 1, "interrupted"
-    fds = kit.capacity_fds(1)
-    definition = provider_definition(kit,output,binary,env,args.provider)
+    with preflight("configuration", "configuration", "capacity_grant"):
+        fds = kit.capacity_fds(1)
+    with preflight("availability", "availability", "provider_registry"):
+        definition = provider_definition(kit,output,binary,env,args.provider)
     command = [binary,"campaign","run","--input",output/"frozen"/"manifest.json",
                "--out",output/"native","--authorize-candidate",sha]
     live_env = child_environment(network=args.local_only=="no")
     if args.local_only == "no":
-        if not args.key_file or not os.environ.get("OMNITEST_RECIPE_SECRET_SECTION"):
-            raise ValueError("missing bound credential section")
-        names = [definition["key_env"], *definition.get("key_env_aliases",[])]
-        keys = kit.project_keys(Path(args.key_file),os.environ["OMNITEST_RECIPE_SECRET_SECTION"],names)
-        if len(set(keys.values())) != 1:
-            raise ValueError("conflicting credential aliases")
-        live_env.update(keys)
+        with preflight("credential_configuration", "credentials", "credential_binding"):
+            live_env.update(credential_values(
+                kit, args.key_file, os.environ.get("OMNITEST_RECIPE_SECRET_SECTION"),
+                definition))
         command.append("--allow-paid")
     lease = kit.resource_lease(args.inference_pool,args.inference_wait_seconds) if args.inference_pool else nullcontext(None)
     # The native controller is serial. Reserve one resource for the whole
     # run, conservatively, and inherit the actual lease/capacity descriptors.
     # After this boundary, failures are never classified as pre-send refusals.
+    dispatched = False
     try:
         with lease as lease_fd:
             inherited = fds + ((lease_fd,) if lease_fd is not None else ())
+            dispatched = True
             code, _ = checked_json(kit,output,"run",command,live_env,inherited,timeout=3300)
         state = inspect(kit,output,binary,plan,env)
         proof = projection(state,plan)
@@ -296,6 +369,8 @@ def live(kit, output, args, sha, env):
             return 0,"execution"
         return 1,"interrupted" if state.get("status") == "unknown" else "execution_unqualified"
     except Exception:
+        if not dispatched:
+            raise PreflightRefusal("inference_pool_unavailable", "inference_resource", "resource_lease") from None
         # Keep all native journal and private logs. No new run or auto retry.
         return 1,"interrupted"
 
@@ -322,24 +397,34 @@ def main():
     parser.add_argument("--inference-pool",default="")
     parser.add_argument("--inference-wait-seconds",type=int,default=60)
     args = parser.parse_args()
+    kit = None
     try:
-        validate_args(args)
-        output = Path(args.output).resolve(strict=True)
-        if output.is_relative_to(REPO):
-            raise ValueError("private output must be outside source checkout")
-        kit = bootstrap(output,args.authorize_plan if args.live else None)
-        sha = kit.git_source(REPO)
+        with preflight("configuration", "configuration", "arguments"):
+            validate_args(args)
+            output = Path(args.output).resolve(strict=True)
+            if output.is_relative_to(REPO):
+                raise ValueError("private output must be outside source checkout")
+        with preflight("plan", "plan", "frozen_kit"):
+            kit = bootstrap(output,args.authorize_plan if args.live else None)
+        with preflight("source", "source", "source_checkout"):
+            sha = kit.git_source(REPO)
         env = child_environment()
         if args.prepare:
-            prepare(kit,output,args,sha,env)
+            with preflight("preparation", "preparation", "native_prepare"):
+                prepare(kit,output,args,sha,env)
             return 0
         code, diagnostic = live(kit,output,args,sha,env)
         if code:
             kit.diagnostic(diagnostic,"execution")
         return code
-    except Exception:
-        print("OMNITEST_DIAGNOSTIC_V1=" + ("preparation" if args.prepare else "configuration"))
+    except PreflightRefusal as exc:
+        emit_preflight_refusal(exc, kit if args.live else None)
         return 2
+    except Exception:
+        # Unexpected exceptions are not a proven pre-send refusal.
+        print("OMNITEST_DIAGNOSTIC_V2=" + json.dumps({"code":"internal","phase":"internal"}))
+        print("OMNITEST_DIAGNOSTIC_V1=internal")
+        return 1
 
 if __name__ == "__main__":
     sys.exit(main())

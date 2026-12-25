@@ -148,9 +148,9 @@ jobs:
           sudo apt-get install -y tmux
           git init "$RUNNER_TEMP/omnitest-bridge"
           git -C "$RUNNER_TEMP/omnitest-bridge" remote add origin https://github.com/ThomasValbret/Omnitest.git
-          git -C "$RUNNER_TEMP/omnitest-bridge" fetch --depth=1 origin b117f920a3d73c6447f6bd89c1b33e9a9f38a167
+          git -C "$RUNNER_TEMP/omnitest-bridge" fetch --depth=1 origin 537368758cb6d25c35f2f9c2d877e43644cf2920
           git -C "$RUNNER_TEMP/omnitest-bridge" checkout --detach FETCH_HEAD
-          test "$(git -C "$RUNNER_TEMP/omnitest-bridge" rev-parse HEAD)" = b117f920a3d73c6447f6bd89c1b33e9a9f38a167
+          test "$(git -C "$RUNNER_TEMP/omnitest-bridge" rev-parse HEAD)" = 537368758cb6d25c35f2f9c2d877e43644cf2920
           (cd "$RUNNER_TEMP/omnitest-bridge" && nim c -d:release --path:src -o:"$RUNNER_TEMP/omnitest-contract" src/omnitest.nim)
           python3 -B tests/service/test_omnitest_bridge.py "$RUNNER_TEMP/omnitest-contract" \
             2>&1 | tee build/campaign-tests/logs/test_omnitest_bridge.log
