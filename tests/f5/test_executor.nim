@@ -318,4 +318,43 @@ block witnessContextSequentialAndConcurrent:
       doAssert r.peakConcurrentInvocations >= 2
     s.close()
 
+block graphUnknownExternalEffectRefusesReplay:
+  let s = newSqliteRunStore(tmpStore("unknown-effect"))
+  let g = loadDiamond()
+  let reg = registry()
+  let runId = "run-unknown-effect"
+  let inputs = parseJson(readFile("tests/fixtures/m1/input.json"))
+  discard beginGraphRun(s, reg, g, runId, inputs, defaultExecConfig())
+  let epoch = s.currentEpoch(runId)
+  discard s.commitTransition(runId, %*{
+    "transition_id": "test-effect-unknown", "epoch": epoch,
+    "activation_id": "split:main", "attempt_id": "att-1",
+    "invocation_validated": false,
+    "activation_state": {"status": "running"},
+    "attempt_state": {"status": "unknown"},
+    "external_effects": [{"effect_id":"test-unknown",
+      "activation_id":"split:main","attempt_id":"att-1","status":"effect_outcome_unknown",
+      "receipt_ref":"art-test-unknown"}]
+  })
+  let before = s.recover(runId)
+  resetInvocationMetrics()
+  for resume in [true, false]:
+    var refused = false
+    try:
+      if resume:
+        discard resumeGraph(s, reg, g, runId, defaultExecConfig())
+      else:
+        discard runGraph(s, reg, g, runId, inputs, defaultExecConfig())
+    except FactoryError as e:
+      refused = "effect_outcome_unknown" in e.msg
+    doAssert refused, "unknown graph effect must not be replayed"
+  doAssert peakConcurrentInvocations() == 0
+  let after = s.recover(runId)
+  doAssert after["external_effects"] == before["external_effects"]
+  doAssert after["activations"] == before["activations"]
+  doAssert after["state"] == before["state"]
+  doAssert after["epoch"] == before["epoch"]
+  s.close()
+  echo "NF_LOT2B3_GRAPH_UNKNOWN_BARRIER_OK"
+
 echo "test_executor: ok"

@@ -897,11 +897,24 @@ proc falseCompletedDiagnostic(ex: LocalExecutor; state: JsonNode): string =
   result = "false completed run: durable phase is completed but graph outputs incomplete (missing: " &
            missing.join(", ") & "); refuse silent success"
 
+proc requireReconciledGraphEffects(store: RunStore; runId: string) =
+  ## The historical graph executor has no external-effect reconciliation
+  ## policy. Refuse rather than re-invoke an activation or seal a run while
+  ## its durable external-effect journal contains an unresolved outcome.
+  if not store.hasRun(runId): return
+  let recovery = store.recover(runId)
+  for effect in recovery{"external_effects"}.getElems:
+    if effect{"status"}.getStr in ["", "unknown", "effect_outcome_unknown"]:
+      raise newFactoryError(fecValidationFailed,
+        "effect_outcome_unknown: graph requires reconciliation before execution: " &
+          effect{"effect_id"}.getStr, phase = "executor")
+
 proc beginGraphRun*(store: RunStore; registry: ExecutableRegistry;
                     graph: GraphSpec; runId: string; inputs: JsonNode;
                     config: ExecConfig): LocalExecutor =
   ## Lease + seed entrypoints + durable ``run:start`` (inputs recoverable).
   ## Call ``continueGraphRun`` to execute, or exit to simulate crash-after-start.
+  requireReconciledGraphEffects(store, runId)
   var cfg = config
   if cfg.mode == emSequential:
     cfg.maxConcurrency = 1
@@ -915,6 +928,7 @@ proc beginGraphRun*(store: RunStore; registry: ExecutableRegistry;
     ex.pipe.spillDir = cfg.spillDir
   createDir(ex.pipe.spillDir)
   ex.epoch = store.claimLease(runId, cfg.ownerToken)
+  requireReconciledGraphEffects(store, runId)
   if cfg.deadlineMs > 0:
     ex.absoluteDeadline = nowMs() + cfg.deadlineMs
   # Seed before the durable start commit so a crash after start still has inputs.
@@ -963,6 +977,7 @@ proc resumeGraph*(store: RunStore; registry: ExecutableRegistry;
     raise newFactoryError(fecMissingRequiredInput,
       "unknown run_id (refuse resume without creating state): " & runId,
       phase = "executor")
+  requireReconciledGraphEffects(store, runId)
   var cfg = config
   if cfg.mode == emSequential:
     cfg.maxConcurrency = 1
@@ -974,6 +989,7 @@ proc resumeGraph*(store: RunStore; registry: ExecutableRegistry;
   if cfg.spillDir.len == 0:
     ex.pipe.spillDir = store.storagePath() & ".spill"
   ex.epoch = store.claimLease(runId, cfg.ownerToken & "-resume")
+  requireReconciledGraphEffects(store, runId)
   if cfg.deadlineMs > 0:
     ex.absoluteDeadline = nowMs() + cfg.deadlineMs
   ex.loadValidatedFromStore()

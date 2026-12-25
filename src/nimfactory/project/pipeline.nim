@@ -7565,14 +7565,15 @@ proc projectRun*(store: RunStore; req: ProjectRequest): ProjectReport =
         # could seal, revise or rerun an effect whose outcome is unknown.
         result.ok = false
         result.verdict = if deliveryRecoveryRequired(stepped.doc): "delivery_reconciliation_required"
-                         elif automaticProviderRecoveryRequired(stepped.doc) and
-                              stepped.verdict != "check_recovery_required": "reconciliation_required"
                          else: stepped.verdict
         result.message = stepped.message
         result.providerCallsThisCommand = totalProvider
         result.apiCallsThisCommand = totalApi
         result.report = if stepped.report.isNil: reportBase("run", stepped.doc) else: stepped.report
         result.report["sub"] = %"run"
+        if automaticProviderRecoveryRequired(stepped.doc):
+          result.report["provider_recovery"] = %*{
+            "required": true, "automatic_relaunch": false, "action": "explicit_step"}
         result.report["interventions"] = interventions
         result.report["provider_calls_this_command"] = %totalProvider
         result.report["api_calls_this_command"] = %totalApi
