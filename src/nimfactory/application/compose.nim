@@ -247,7 +247,8 @@ proc performProjectCommand*(command: string; req: ProjectRequest): ProjectReport
   project_command.performProjectCommand(store, command, req)
 
 proc executeCommand*(storePath: string; env: CommandEnvelope;
-                     baseReq: ProjectRequest = defaultProjectRequest()): ProjectReport =
+                     baseReq: ProjectRequest = defaultProjectRequest();
+                     onAdmitted: proc() = nil): ProjectReport =
   if storePath.len == 0:
     return project_command.executeCommand(nil, env, baseReq)
   var effBase = baseReq
@@ -258,7 +259,7 @@ proc executeCommand*(storePath: string; env: CommandEnvelope;
   let boundReq = withRequestCheckPorts(effBase)
   let store = openAppStore(storePath)
   defer: store.close()
-  result = project_command.executeCommand(store, env, boundReq)
+  result = project_command.executeCommand(store, env, boundReq, onAdmitted)
   if result.ok and env.kind in [ApproveStepCommand, RejectStepCommand]:
     syncProjectHumanGateFromReport(result.report)
 
@@ -278,6 +279,6 @@ proc executeProjectCommand*(command: string; req: ProjectRequest): ProjectReport
 proc listProjectSummaries*(storePath: string; defaultProjectId: string = ""): JsonNode =
   if storePath.len == 0 or not fileExists(storePath):
     return project_view.listProjectSummaries(nil, defaultProjectId)
-  let store = openAppStore(storePath)
+  let store = openAppReadonlyStore(storePath)
   defer: store.close()
   project_view.listProjectSummaries(store, defaultProjectId)

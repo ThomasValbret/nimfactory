@@ -291,6 +291,10 @@ proc projectReconcileDelivery*(store: RunStore; req: ProjectRequest): ProjectRep
       result.message = "no unresolved delivery effect"
       return
     let record = doc.deliveryEffect
+    if req.expectedEffectId.len > 0 and record{"effect_id"}.getStr != req.expectedEffectId:
+      result.verdict = "stale_delivery_effect"
+      result.message = "delivery effect changed since inspection"
+      return
     let observed = deliveryRecoveryObservation(doc)
     result.report["delivery_recovery"] = observed
     if record{"schema"}.getStr != "nimfactory.delivery-effect/0.1" or
@@ -375,6 +379,10 @@ proc projectRestoreDelivery*(store: RunStore; req: ProjectRequest): ProjectRepor
       result.message = "plan changed before recovery"
       return
     let record = doc.deliveryEffect
+    if req.expectedEffectId.len > 0 and record{"effect_id"}.getStr != req.expectedEffectId:
+      result.verdict = "stale_delivery_effect"
+      result.message = "delivery effect changed since inspection"
+      return
     # Capture immutable values, not the var ProjectDoc parameter, in the
     # synchronous authorization/fence callbacks.
     let initial = doc

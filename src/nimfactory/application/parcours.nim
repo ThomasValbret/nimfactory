@@ -26,7 +26,7 @@ proc classifyEventStage*(kind: string; payload: JsonNode = nil): string =
   of "project.revise", "project.reflection_exhausted", "confirm.responded",
      "step.reassigned":
     "revue"
-  of "project.resume", "project.resumed", "project.paused", "project.aborted",
+  of "project.resume", "project.resumed", "project.pause_requested", "project.paused", "project.aborted",
      "lease.acquired", "lease.recovered":
     "reprise"
   of "project.step_running":

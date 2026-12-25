@@ -88,7 +88,8 @@ proc finishCommandRecord*(
   store.finishCommand(env, receipt)
 
 proc executeCommand*(store: RunStore; env: CommandEnvelope;
-                     baseReq: ProjectRequest = defaultProjectRequest()): ProjectReport
+                     baseReq: ProjectRequest = defaultProjectRequest();
+                     onAdmitted: proc() = nil): ProjectReport
 
 proc planDelta*(before, after: seq[ProjectStep]): JsonNode =
   var beforeSet = initTable[string, ProjectStep]()
@@ -638,6 +639,10 @@ proc applyEnvelopePayload*(env: CommandEnvelope; base: ProjectRequest): ProjectR
     result.expectPlanVersion = true
   let p = env.payload
   if not p.isNil and p.kind == JObject:
+    if env.kind in [ReconcileDeliveryCommand, RestoreDeliveryCommand] and p.hasKey("expected_effect_id"):
+      result.expectedEffectId = p{"expected_effect_id"}.getStr
+      if result.expectedEffectId.strip().len == 0:
+        raise newFactoryError(fecValidationFailed, "expected_effect_id must be a nonempty string", phase = "command")
     if p{"cwd"}.getStr("").len > 0: result.cwd = p{"cwd"}.getStr
     if p{"objective"}.getStr("").len > 0: result.objective = p{"objective"}.getStr
     if p{"refinement"}.getStr("").len > 0: result.refinement = p{"refinement"}.getStr
@@ -833,12 +838,15 @@ proc checkExpectedPlanVersionGate*(store: RunStore; env: CommandEnvelope): tuple
       return
 
 proc executeCommandWork*(store: RunStore; env: CommandEnvelope;
-                         baseReq: ProjectRequest = defaultProjectRequest()): ProjectReport =
+                         baseReq: ProjectRequest = defaultProjectRequest();
+                         onAdmitted: proc() = nil): ProjectReport =
   ## Executes a claimed CommandEnvelope and populates result.report (caller owns begin/finishCommand).
   let gate = checkExpectedPlanVersionGate(store, env)
   if gate.blocked:
     return gate.report
   var work = applyEnvelopePayload(env, baseReq)
+  # Transport notification only after a fresh durable claim and validation.
+  if onAdmitted != nil: onAdmitted()
   case env.kind
   of CreateProjectCommand:
     result = createProject(store, work)
@@ -1059,7 +1067,8 @@ proc executeCommandWork*(store: RunStore; env: CommandEnvelope;
     result.report = buildGenericReceipt(env.kind, work, result, false)
 
 proc executeCommand*(store: RunStore; env: CommandEnvelope;
-                     baseReq: ProjectRequest = defaultProjectRequest()): ProjectReport =
+                     baseReq: ProjectRequest = defaultProjectRequest();
+                     onAdmitted: proc() = nil): ProjectReport =
   ## Unified idempotent CommandEnvelope entrypoint covering all project commands.
   if store.isNil or env.commandId.strip().len == 0 or env.projectId.strip().len == 0:
     result.ok = false
@@ -1135,7 +1144,7 @@ proc executeCommand*(store: RunStore; env: CommandEnvelope;
     discard
 
   try:
-    result = executeCommandWork(store, normEnv, baseReq)
+    result = executeCommandWork(store, normEnv, baseReq, onAdmitted)
     store.finishCommand(normEnv, result.report)
   except CatchableError as e:
     let errReceipt = %*{

@@ -54,6 +54,7 @@ TESTS=(
   tests/studio/test_m10_lotd_studio.nim
   tests/service/test_agent_builder_safety.nim
   tests/project/test_objective_pipeline.nim
+  tests/studio/test_lot3_control.nim
 )
 
 # Explicit disjoint partition; default remains the complete local suite.
@@ -67,7 +68,7 @@ for i in "${!TESTS[@]}"; do
   t="${TESTS[$i]}"
   case "$i" in
     0|1|2|3|4|5|6|7|8|9) group=core ;;
-    16|19|23) group=studio ;;
+    16|19|23|26) group=studio ;;
     *) group=engine ;;
   esac
   if [ "$SHARD" != all ] && [ "$SHARD" != "$group" ]; then continue; fi
@@ -85,6 +86,8 @@ for i in "${!TESTS[@]}"; do
     "${PATHS[@]}" "$t" | tee "build/logs/${name}.log"
   if [ "$t" = "tests/studio/test_m10_lota_studio.nim" ] && [ "${NIMFACTORY_REQUIRE_CHROMIUM:-0}" = 1 ]; then
     grep -qx 'NF_R6_STUDIO_CHROMIUM_RUN_OK' "build/logs/${name}.log"
+    "${NIMFACTORY_CHROMIUM_PYTHON:-python3}" tests/studio/lot3_browser.py | tee build/logs/lot3_browser.log
+    grep -qx 'LOT3_BROWSER_OK' build/logs/lot3_browser.log
   fi
   ok=$((ok+1))
 done
@@ -106,7 +109,7 @@ chmod +x scripts/m1_resume3_regression.sh
 ok=$((ok+1))
 
 fi
-expected=29
-case "$SHARD" in core) expected=13 ;; engine) expected=13 ;; studio) expected=3 ;; esac
+expected=30
+case "$SHARD" in core) expected=13 ;; engine) expected=13 ;; studio) expected=4 ;; esac
 [ "$ok" -eq "$expected" ] || { echo "Wave B coverage mismatch: $ok != $expected" >&2; exit 3; }
 echo "WAVE_B_M1_OK count=${ok} sdk=${SDK_SHA} pin_verified=yes shard=${SHARD}"

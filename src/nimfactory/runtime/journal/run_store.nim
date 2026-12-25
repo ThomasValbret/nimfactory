@@ -4,6 +4,7 @@ import std/[json, os, strutils, times, tables]
 import nimfactory/contracts/[ports, errors, checks, ids, events]
 import ./sqlite_ffi
 import ./schema
+import nimfactory/diagnostics/private_scope
 
 export JournalStorageError
 
@@ -786,6 +787,29 @@ method heartbeat*(s: SqliteRunStore; key: ActivationKey; lease: Lease; ttlMs: in
     safeRollback(s.db)
     raise
 
+proc executionActive(s: SqliteRunStore; runId: string): bool =
+  ## Checked inside the transaction that reads or updates the project.
+  queryRow(s.db, "SELECT 1 FROM nf_leases WHERE mission_id=? AND outcome='' " &
+    "AND expires_at>? AND (plan_version>0 OR step_id IN ('__run__','__ask__','__revise__')) LIMIT 1",
+    [runId, $int64(epochTime() * 1000)]).found
+
+proc acknowledgeAtRelease(s: SqliteRunStore; key: ActivationKey; lease: Lease) =
+  # Direct steps and error exits may never return to the run loop. Acknowledge
+  # only when the last live execution leaves, retaining its actual verdict.
+  if not key.missionId.startsWith("project:") or
+     (key.planVersion == 0 and key.stepId notin ["__run__", "__ask__", "__revise__"]): return
+  let row = queryRow(s.db, "SELECT state_json FROM nf_runs WHERE run_id=?", [key.missionId])
+  if not row.found or "pause_requested" notin row.cols[0]: return
+  let state = parseJson(row.cols[0])
+  if not state{"pause_requested"}.getBool or state{"aborted"}.getBool or
+     s.executionActive(key.missionId): return
+  state["paused"] = %true
+  state["pause_requested"] = %false
+  runPrepared(s.db, "UPDATE nf_runs SET state_json=? WHERE run_id=?", [$state, key.missionId])
+  s.appendEventInTxn(key.missionId, %*{"kind":"project.paused", "ts":utcIsoNow(),
+    "project_id":state{"project_id"}, "plan_version":state{"current_plan_version"},
+    "attempt_id":lease.attemptId, "epoch":lease.epoch, "boundary":"lease_release"})
+
 method release*(s: SqliteRunStore; key: ActivationKey; lease: Lease; outcome: AttemptOutcome) =
   let lk = leaseKeyString(key)
   execSql(s.db, "BEGIN IMMEDIATE")
@@ -853,6 +877,8 @@ method release*(s: SqliteRunStore; key: ActivationKey; lease: Lease; outcome: At
       "owner": curOwner,
       "outcome": $outcome
     })
+    if parseBiggestInt(existing.cols[3]) > int64(epochTime() * 1000):
+      s.acknowledgeAtRelease(key, lease)
     execSql(s.db, "COMMIT")
   except CatchableError:
     safeRollback(s.db)
@@ -943,20 +969,13 @@ method commitProjectState*(s: SqliteRunStore; runId: string; key: ActivationKey;
         phase = "journal", refs = @[runId, key.stepId, $lease.epoch])
 
     s.ensureRunInTxn(runId)
-    if expectedPlanVersion >= 0:
-      let stRow = queryRow(s.db, "SELECT state_json FROM nf_runs WHERE run_id = ?", [runId])
-      var curPlanVer = 0
-      if stRow.found and stRow.cols[0].len > 0:
-        try:
-          let curNode = parseJson(stRow.cols[0])
-          if curNode.kind == JObject:
-            curPlanVer = curNode{"current_plan_version"}.getInt(0)
-        except CatchableError:
-          curPlanVer = 0
-      if curPlanVer != expectedPlanVersion:
-        raise newFactoryError(fecPlanVersionConflict,
-          "expected plan version " & $expectedPlanVersion & " got " & $curPlanVer,
-          phase = "journal", refs = @[runId, $expectedPlanVersion, $curPlanVer])
+    let stRow = queryRow(s.db, "SELECT state_json FROM nf_runs WHERE run_id = ?", [runId])
+    let previous = if stRow.found and stRow.cols[0].len > 0: parseJson(stRow.cols[0]) else: newJObject()
+    let curPlanVer = previous{"current_plan_version"}.getInt
+    if expectedPlanVersion >= 0 and curPlanVer != expectedPlanVersion:
+      raise newFactoryError(fecPlanVersionConflict,
+        "expected plan version " & $expectedPlanVersion & " got " & $curPlanVer,
+        phase = "journal", refs = @[runId, $expectedPlanVersion, $curPlanVer])
 
     # A stale ProjectDoc must not erase a pending delivery effect or
     # claim another command's external effects as completed. This check is
@@ -1032,7 +1051,31 @@ method commitProjectState*(s: SqliteRunStore; runId: string; key: ActivationKey;
            not commitReconciled and not restoreAuthorized and not deltaReconciled:
           raise newFactoryError(fecLeaseConflict,
             "pending delivery effect belongs to another attempt", phase = "journal")
-    let doneReq = extractDoneAttempt(newState)
+    # A control and a step own different leases. A pause must never replace a
+    # freshly written step, nor may a stale checkpoint erase a pending request.
+    var state = newState
+    var emitted = eventKind
+    if key.stepId == "__pause__" and eventKind == "project.paused":
+      if previous{"aborted"}.getBool:
+        raise newFactoryError(fecLeaseConflict, "project aborted during pause", phase = "journal")
+      state = previous
+      if s.executionActive(runId):
+        emitted = "project.pause_requested"
+        state["pause_requested"] = %true
+        state["paused"] = %false
+      else:
+        for field in ["paused", "pause_requested", "last_verdict", "next_action",
+                      "pending_human_gates"]:
+          state[field] = newState[field]
+    elif previous{"pause_requested"}.getBool and eventKind notin
+         ["project.paused", "project.paused_after_step", "project.aborted"]:
+      if eventKind == "project.resumed" and s.executionActive(runId):
+        raise newFactoryError(fecLeaseConflict, "pause boundary not reached", phase = "journal")
+      if eventKind != "project.resumed" and not newState{"pause_requested"}.getBool:
+        state = newState.copy()
+        state["pause_requested"] = %true
+        state["paused"] = %false
+    let doneReq = extractDoneAttempt(state)
     if doneReq.isDone:
       let doneRes = s.enforceDoneInTxn(runId, doneReq.finalTree, doneReq.mandatory)
       if not doneRes.ok:
@@ -1041,10 +1084,17 @@ method commitProjectState*(s: SqliteRunStore; runId: string; key: ActivationKey;
           phase = "journal", refs = @[runId, doneReq.finalTree])
 
     runPrepared(s.db, "UPDATE nf_runs SET state_json = ? WHERE run_id = ?",
-      [$newState, runId])
-    if eventKind.len > 0:
+      [$state, runId])
+    if emitted.len > 0:
       var ev = if eventPayload.isNil: newJObject() else: eventPayload.copy()
-      ev["kind"] = %eventKind
+      ev["kind"] = %emitted
+      if emitted == "project.pause_requested":
+        ev["verdict"] = %"pause_requested"
+        ev["pending_human_gate"] = %false
+        ev["step_id"] = %""
+      if ev.hasKey("state_sha256") and state != newState:
+        ev["state_sha256"] = %writeTraceState($state)
+        ev["state_verdict"] = state{"last_verdict"}
       ev["epoch"] = %lease.epoch
       ev["attempt_id"] = %lease.attemptId
       s.appendEventInTxn(runId, ev)
@@ -1360,6 +1410,7 @@ method readProjectSnapshot*(s: SqliteRunStore; projectId: string;
       return ProjectSnapshot(found: false)
     result.found = true
     result.stateJson = row.cols[0]
+    result.executionActive = s.executionActive(id)
     if row.cols[1].len > 0:
       result.eventSeq = parseBiggestInt(row.cols[1])
     let lk = leaseKeyString(projectRunLeaseKey(projectId))

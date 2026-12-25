@@ -9,10 +9,14 @@ import ./composer_draft
 const
   StudioSchema* = "nimfactory.studio/v1"
   CommandSchema* = "nimfactory.command-envelope/0.2"
+  PendingKey = "nf.studio.pending.v1"
   CmdStorageKey = "nf.studio.activeCommand"
   CmdProjectStorageKey = "nf.studio.activeCommandProject"
 
 type
+  Pending = ref object
+    cid, pid, kind, message: string
+    uncertain, polling: bool
   ViewMode = enum workflows = "Workflows", newwf = "Nouveau", plan = "Plan", composer = "Compositeur", ide = "IDE", code = "Code", providers = "Fournisseurs"
   CodeTab = enum diff = "Diff", source = "Source", receipt = "Reçu"
 
@@ -30,8 +34,8 @@ var
   sourceCacheKey = ""
   sourceBody = ""
   sourceState = "idle"
-  activeCommandId = ""
-  activeCommandProjectId = ""
+  pending: seq[Pending] = @[]
+  storageError = ""
   objectiveDraft = ""
   refinementDraft = ""
   framingAnswerDraft = ""
@@ -44,11 +48,12 @@ var
   reassignRoleDraft = "implementer"
   reassignOwnerDraft = "worker-1"
   note = ""
-  busy = false
   offline = false
   showAllEvents = false
   highlight = ""
   refreshGen = 0
+  refreshing = false
+  listing = false
   sourceGen = 0
   skipDraftCapture = false
   draftRevision = -1
@@ -86,6 +91,7 @@ var
 type HttpRead {.importc.} = ref object
   status*: int
   readyState*: int
+  timeout*: int
   responseText*: cstring
   onreadystatechange*: proc()
 
@@ -107,11 +113,19 @@ proc composerDragging(): bool {.importjs: "Boolean(document.querySelector('.comp
 proc wireComposerDrag(done: proc(id: cstring; x,y: int)) {.importjs: """((done)=>{const canvas=document.querySelector(".composer-canvas");if(!canvas)return;for(const grip of canvas.querySelectorAll(".composer-grip")){grip.addEventListener("pointerdown",e=>{if(e.button!==0||grip.disabled)return;const node=grip.closest(".composer-node");const x=node.offsetLeft,y=node.offsetTop,sx=e.clientX,sy=e.clientY;let nx=x,ny=y;canvas.dataset.dragging="1";grip.setPointerCapture(e.pointerId);const move=ev=>{nx=Math.max(0,Math.min(40000,Math.round(x+ev.clientX-sx)));ny=Math.max(0,Math.min(40000,Math.round(y+ev.clientY-sy)));node.style.left=nx+"px";node.style.top=ny+"px";};const stop=ev=>{grip.removeEventListener("pointermove",move);grip.removeEventListener("pointerup",stop);grip.removeEventListener("pointercancel",cancel);delete canvas.dataset.dragging;if(nx!==x||ny!==y)done(node.dataset.node,nx,ny);};const cancel=()=>{nx=x;ny=y;node.style.left=x+"px";node.style.top=y+"px";stop();};grip.addEventListener("pointermove",move);grip.addEventListener("pointerup",stop);grip.addEventListener("pointercancel",cancel);});}})(#)""".}
 proc fieldValue(id: cstring): cstring {.importjs: "(document.getElementById(#)?.value || '')".}
 proc mintCommandId(prefix: cstring): cstring {.importjs: "(# + '-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10))".}
-proc sessionGet(key: cstring): cstring {.importjs: "(window.sessionStorage && window.sessionStorage.getItem(#)) || ''".}
-proc sessionSet(key, value: cstring) {.importjs: "window.sessionStorage && window.sessionStorage.setItem(#,#)".}
-proc sessionDel(key: cstring) {.importjs: "window.sessionStorage && window.sessionStorage.removeItem(#)".}
+proc sessionGet(key: cstring): cstring {.importjs: "((k)=>{try{return sessionStorage.getItem(k)||''}catch(_){return ''}})(#)".}
+proc sessionSet(key, value: cstring): bool {.importjs: "((k,v)=>{try{sessionStorage.setItem(k,v);return sessionStorage.getItem(k)===v}catch(_){return false}})(#,#)".}
+proc sessionDel(key: cstring) {.importjs: "((k)=>{try{sessionStorage.removeItem(k)}catch(_){}})(#)".}
+proc confirmAction(message: cstring): bool {.importjs: "window.confirm(#)".}
 proc bodyOrEmpty(text: cstring): string =
   if text.isNil: "" else: $text
+
+proc receiptBody(text: cstring): JsonNode =
+  # JS JSON.parse throws a native SyntaxError, including for aborted XHR.
+  let raw = bodyOrEmpty(text)
+  if raw.len == 0: return nil
+  try: result = parseJson(raw)
+  except: result = nil
 
 proc safeElems(node: JsonNode): seq[JsonNode] =
   ## Absent / null snapshot fields must not crash the SPA.
@@ -121,20 +135,43 @@ proc isPlainObject(node: JsonNode): bool =
   ## Optional object fields (plan_delta, active_step, …) may be null/absent.
   not node.isNil and node.kind == JObject
 
-proc persistActiveCommand() =
-  if activeCommandId.len > 0:
-    sessionSet(cstring(CmdStorageKey), cstring(activeCommandId))
-    sessionSet(cstring(CmdProjectStorageKey), cstring(activeCommandProjectId))
-  else:
-    sessionDel(cstring(CmdStorageKey))
-    sessionDel(cstring(CmdProjectStorageKey))
+proc isIntervention(kind: string): bool =
+  kind in ["pause", "abort", "confirm_response", "approve_step", "reject_step"]
+
+proc pendingFor(pid: string; intervention: bool): bool =
+  for item in pending:
+    if item.pid == pid and item.kind.isIntervention == intervention: return true
+
+template busy: bool = pendingFor(activeProjectId, false)
+template controlBusy: bool = pendingFor(activeProjectId, true)
+
+proc persistActiveCommand(): bool =
+  # One atomic storage entry across projects. Never store payloads, code or prompts.
+  var items = newJArray()
+  for item in pending:
+    items.add(%*{"command_id":item.cid, "project_id":item.pid, "command":item.kind})
+  result = sessionSet(PendingKey, cstring($items))
+  if result:
+    sessionDel(CmdStorageKey)
+    sessionDel(CmdProjectStorageKey)
 
 proc restoreActiveCommand() =
-  let cid = $sessionGet(cstring(CmdStorageKey))
-  let pid = $sessionGet(cstring(CmdProjectStorageKey))
-  if cid.len > 0:
-    activeCommandId = cid
-    activeCommandProjectId = pid
+  let raw = $sessionGet(PendingKey)
+  if raw.len > 0:
+    try:
+      let items = parseJson(raw)
+      for entry in safeElems(items):
+        let cid = entry{"command_id"}.getStr
+        let pid = entry{"project_id"}.getStr
+        if cid.len > 0 and pid.len > 0:
+          pending.add(Pending(cid:cid, pid:pid, kind:entry{"command"}.getStr))
+    except:
+      storageError = "Suivi de commande illisible. Vérifiez le journal avant de relancer."
+  else:
+    let cid = $sessionGet(CmdStorageKey)
+    let pid = $sessionGet(CmdProjectStorageKey)
+    if cid.len > 0 and pid.len > 0: pending.add(Pending(cid:cid, pid:pid))
+  if pending.len > 0: activeProjectId = pending[^1].pid
 
 proc setConnection(online: bool; text: string) =
   offline = not online
@@ -194,6 +231,7 @@ proc verdictLabel(state: string): string =
   case state
   of "blocked": "bloqué"
   of "interrupted": "interrompu"
+  of "pause_requested": "pause demandée"
   of "paused": "en pause"
   of "aborted": "abandonné"
   of "failed", "verify_failed": "échec vérification"
@@ -364,6 +402,7 @@ proc resetProjectContext(pid: string) =
   # Never capture the old DOM after switching identity. Clear local drafts,
   # receipt and selection before enabling any command on the new project.
   inc refreshGen
+  refreshing = false
   activeProjectId = pid
   model = newJObject()
   lastReceipt = newJObject()
@@ -406,6 +445,32 @@ proc proofList(items: JsonNode; emptyLabel: string): string =
       html(item{"title"}.getStr) & " <code>" & html(item{"file"}.getStr) & "</code></li>")
   rows & "</ul>"
 
+proc commandWatch(): string =
+  if storageError.len > 0:
+    result.add("<p role='alert' class='verdict-alert'>" & html(storageError) & "</p>")
+  for item in pending:
+    if item.pid != currentProjectId(): continue
+    let label = if item.message.len > 0: item.message else: "Vérification du reçu…"
+    result.add("<section class='command-watch' data-pending-command='" & html(item.cid) &
+      "' role='status'><b>" & html(item.kind) & "</b><span>" & html(label) &
+      "</span><code>" & html(item.cid) & "</code>")
+    if item.uncertain:
+      result.add(button("detach_command", "Arrêter le suivi", "ghost",
+        extraAttrs = "data-command-id='" & html(item.cid) & "'"))
+    result.add("</section>")
+
+proc countText(value: JsonNode): string =
+  if value == nil or value.kind != JInt: "inconnu" else: $value.getBiggestInt
+
+proc usageText(usage: JsonNode): string =
+  let cost = usage{"cost_microusd"}.getStr
+  let price = if cost.len == 0 or cost == "unknown": "coût inconnu"
+              else: cost & " µUSD" & (case usage{"accounting_kind"}.getStr
+                of "estimated": " estimés"
+                of "reported": " déclarés"
+                else: "")
+  countText(usage{"total_tokens"}) & " tok · " & price
+
 proc receiptPanel(): string =
   if lastReceipt.isNil or lastReceipt.kind != JObject or lastReceipt.len == 0: return ""
   let ok = lastReceipt{"ok"}.getBool
@@ -420,8 +485,8 @@ proc receiptPanel(): string =
   result.add("</div><p>" & html(lastReceipt{"message"}.getStr) & "</p><div class='receipt-meta'>" &
     detailLine("project_id", lastReceipt{"project_id"}.getStr) &
     detailLine("command_id", lastReceipt{"command_id"}.getStr) &
-    detailLine("appels ce tour", $lastReceipt{"new_provider_calls"}.getInt &
-      " / historique " & $lastReceipt{"historical_provider_calls"}.getInt) &
+    detailLine("appels ce tour", countText(lastReceipt{"new_provider_calls"}) &
+      " / historique " & countText(lastReceipt{"historical_provider_calls"})) &
     detailLine("versions", "v" & $lastReceipt{"from_version"}.getInt & " → v" &
       $lastReceipt{"to_version"}.getInt) &
     "</div>")
@@ -444,13 +509,11 @@ proc costBreakdownPanel(): string =
   var rows = "<div class='role-costs'>"
   for roleName, node in byRole.pairs:
     if node.kind != JObject: continue
-    let microStr = node{"cost_microusd"}.getStr($node{"cost_microusd"}.getBiggestInt(0))
-    let accKind = node{"accounting_kind"}.getStr("reported")
-    let tokStr = $node{"total_tokens"}.getInt & " tok (in=" & $node{"prompt_tokens"}.getInt &
-      ", out=" & $node{"completion_tokens"}.getInt & ", cache=" & $node{"cached_tokens"}.getInt & ")"
     rows.add("<div class='role-cost-row'><strong>" & html(roleName) & "</strong>" &
-      "<span>" & html(tokStr) & "</span>" &
-      "<span>" & html(microStr) & " µUSD (" & html(accKind) & ")</span></div>")
+      "<span>" & html(usageText(node)) & "</span><span>" &
+      html("entrée " & countText(node{"prompt_tokens"}) & " · sortie " &
+        countText(node{"completion_tokens"}) & " · cache " & countText(node{"cached_tokens"})) &
+      "</span></div>")
   rows & "</div>"
 
 proc pendingConfirmationsPanel(): string =
@@ -466,9 +529,9 @@ proc pendingConfirmationsPanel(): string =
       "<span class='kicker'>CONFIRMATION REQUISE</span>" &
       "<p><code>" & html(toolNm) & "</code> sur étape <code>" & html(stId) & "</code> — " & html(rsn) & "</p>" &
       "<div class='actions'>" &
-      button("confirm_approve", "Approuver", "primary", disabled = busy,
+      button("confirm_approve", "Approuver", "primary", disabled = controlBusy,
         extraAttrs = "data-confirm-id='" & html(cid) & "' data-step-id='" & html(stId) & "' data-tool-name='" & html(toolNm) & "'") &
-      button("confirm_deny", "Refuser", "ghost", disabled = busy,
+      button("confirm_deny", "Refuser", "ghost", disabled = controlBusy,
         extraAttrs = "data-confirm-id='" & html(cid) & "' data-step-id='" & html(stId) & "' data-tool-name='" & html(toolNm) & "'") &
       "</div></section>")
 
@@ -490,10 +553,10 @@ proc pendingHumanGatesPanel(): string =
       (if rsn.len > 0: " — " & html(rsn) else: "") & "</p>" &
       "<div class='actions'>" &
       button("human_approve", "Approuver l'étape", "primary",
-        disabled = busy or not canApprove,
+        disabled = controlBusy or not canApprove,
         extraAttrs = "data-step-id='" & html(stId) & "' data-gate-id='" & html(gid) & "'") &
       button("human_reject", "Rejeter l'étape", "ghost",
-        disabled = busy or not canReject,
+        disabled = controlBusy or not canReject,
         extraAttrs = "data-step-id='" & html(stId) & "' data-gate-id='" & html(gid) & "'") &
       "</div></section>")
 
@@ -512,8 +575,6 @@ proc statusStrip(): string =
     if isPlainObject(active):
       active{"id"}.getStr & " — " & active{"title"}.getStr
     else: "aucune"
-  let costMicro = cost{"cost_microusd"}.getStr($cost{"cost_microusd"}.getBiggestInt(0))
-  let accKind = cost{"accounting_kind"}.getStr("reported")
   let budget =
     if model{"budget"}.isNil or model{"budget"}.kind != JObject: newJObject()
     else: model{"budget"}
@@ -534,10 +595,33 @@ proc statusStrip(): string =
   if hasCmd("deliver_local"): result.add(button("deliver_local", "Livrer local", "primary", disabled = busy))
   if hasCmd("rollback_local"): result.add(button("rollback_local", "Rollback local", "ghost", disabled = busy))
   if hasCmd("pause_after_step"): result.add(button("pause_after_step", "Pause après étape", "ghost", disabled = busy))
-  if hasCmd("pause"): result.add(button("pause", "Pause", "ghost", disabled = busy))
+  if hasCmd("pause"):
+    let pauseLabel = if model{"pause_requested"}.getBool: "Confirmer la pause" else: "Pause"
+    result.add(button("pause", pauseLabel, "ghost", disabled = controlBusy))
   if hasCmd("resume"): result.add(button("resume", "Reprendre", "ghost", disabled = busy))
-  if hasCmd("abort"): result.add(button("abort", "Abandonner", "ghost", disabled = busy))
+  if hasCmd("abort"): result.add(button("abort", "Abandonner", "ghost", disabled = controlBusy))
   result.add("</div></div>")
+  if model{"pause_requested"}.getBool:
+    let detail = if model{"capabilities","worker_active"}.getBool:
+        "L’opération en cours doit encore atteindre un point d’arrêt."
+      else: "Aucune exécution active détectée. Confirmez la pause avant de reprendre."
+    result.add("<p class='control-state' role='status'>Pause demandée · " & detail & "</p>")
+  elif model{"paused"}.getBool:
+    result.add("<p class='control-state' role='status'>En pause · le moteur attend une intervention.</p>")
+  let effect = model{"delivery_effect"}
+  if isPlainObject(effect):
+    let eid = effect{"effect_id"}.getStr
+    let lock = busy or eid.len == 0 or model{"run_lease","status"}.getStr == "active"
+    result.add("<section class='recovery-panel'><strong>Livraison à vérifier</strong>" &
+      "<p>" & html(effect{"operation"}.getStr & " · " & effect{"phase"}.getStr) &
+      "</p><code>" & html(eid) & "</code>")
+    if hasCmd("reconcile_delivery"):
+      result.add("<p>Vérifier le commit ou l’état initial sans réécrire les fichiers.</p>" &
+        button("reconcile_delivery", "Réconcilier", "primary", disabled = lock))
+    if hasCmd("restore_delivery"):
+      result.add("<p>Rétablir les fichiers partiellement modifiés depuis la sauvegarde après vérification.</p>" &
+        button("restore_delivery", "Restaurer les fichiers…", "ghost", disabled = lock))
+    result.add("</section>")
   let seal = model{"delivery_seal"}.getStr(model{"local_delivery","seal"}.getStr(""))
   let ws =
     if model{"workspace"}.isNil or model{"workspace"}.kind != JObject: newJObject()
@@ -554,7 +638,7 @@ proc statusStrip(): string =
       model{"coder_mode_intended"}.getStr("-") & " / " &
       model{"coder_mode_actual"}.getStr("-")) &
     detailLine("curseur événements", $model{"cursor"}.getInt) &
-    detailLine("jetons / coût", $cost{"total_tokens"}.getInt & " tok · " & costMicro & " µUSD (" & accKind & ")") &
+    detailLine("jetons / coût", usageText(cost)) &
     detailLine("budget restant",
       if budgetRem.len > 0: budgetRem & " µUSD" &
         (if budgetBlocked: " · BLOQUÉ" else: "") &
@@ -676,7 +760,7 @@ proc composerWorkbench(): string =
   initComposerDraft()
   let draft = currentComposerDraft()
   let malformed = visualDraftError(draft)
-  let locked = busy or activeCommandId.len > 0 or not hasCmd("save_workflow_draft") or
+  let locked = busy or not hasCmd("save_workflow_draft") or
     draftPlanVersion != model{"current_plan_version"}.getInt
   let dirty = composerDirty()
   let stored = model{"workflow_draft"}
@@ -695,7 +779,7 @@ proc composerWorkbench(): string =
     button("save_workflow_draft", "Valider / enregistrer", "primary", disabled = locked or outdated) &
     button("publish_workflow_draft", "Publier", "primary", disabled = not canPublish) & "</div></header>" &
     "<div class='composer-state'><strong>" & html(status) & "</strong><span>" & html(composerNotice) & "</span></div>"
-  if draftPlanVersion != model{"current_plan_version"}.getInt and not outdated and not busy and activeCommandId.len == 0:
+  if draftPlanVersion != model{"current_plan_version"}.getInt and not outdated and not busy:
     result.add("<div class='composer-state'>" & button("composer_rebase", "Rebaser le brouillon sur le plan courant", "ghost", disabled = not hasCmd("save_workflow_draft")) &
       "<span>Nouvelle validation obligatoire avant publication.</span></div>")
   if composerExpert or malformed.len > 0:
@@ -875,7 +959,8 @@ proc graph(): string =
     rows.add("<button type='button' class='" & cls & "' data-action='select' data-step='" & html(id) & "'>" &
       "<span class='row'><b>" & html(id) & "</b><span class='" & stateClass & "'>" & html(verdictLabel(state)) & "</span></span>" &
       "<span class='title'>" & html(title) & "</span>" &
-      "<span class='meta'>" & html((if group.len > 0: group & " · " else: "") & metaExtra) & "</span></button>")
+      "<span class='meta'>" & html((if group.len > 0: group & " · " else: "") & metaExtra) & "</span>" &
+      "<span class='task-usage'>" & html(usageText(step{"usage"})) & "</span></button>")
   let headLabel =
     if safeElems(model{"recipe_nodes"}).len > 0:
       "RECETTE TYPÉE v" & $model{"typed_recipe","version"}.getInt(model{"qualified_execution","recipe_version"}.getInt)
@@ -931,7 +1016,7 @@ proc inspector(step: JsonNode): string =
     detailLine("mode", step{"execution_mode"}.getStr) &
     detailLine("profil agent", (if step{"agent_profile"} == nil: "défaut moteur" else: $step{"agent_profile"})) &
     detailLine("périmètre", step{"target_files"}.getElems.mapIt(it.getStr).join(", ")) &
-    detailLine("coût µUSD", step{"cost_microusd"}.getStr("0")) &
+    detailLine("jetons / coût", usageText(step{"usage"})) &
     detailLine("stop", step{"stop_reason"}.getStr) &
     detailLine("cible", step{"change","target_file"}.getStr) &
     detailLine("arbre prouvé", if tree.len > 0: tree else: "non prouvé") &
@@ -954,7 +1039,7 @@ proc ideWorkbench(step: JsonNode): string =
     (ideFile{"tree_hash"}.getStr != model{"workspace","candidate_hash"}.getStr or
      ideFile{"plan_version"}.getInt != model{"current_plan_version"}.getInt)
   let editable = ideZone == "candidate" and path.len > 0 and not stale and
-    hasCmd("edit_candidate_file") and not busy and activeCommandId.len == 0
+    hasCmd("edit_candidate_file") and not busy
   var files = ""
   var lastDir = "\x00"
   for f in ideFilesModel{"files"}.getElems:
@@ -1247,8 +1332,9 @@ proc render() =
       html(sid) & "'>" & html(sid) & "</button>")
   put("sidebar", side)
 
-  let foot = if model{"paused"}.getBool: "En pause"
-    elif model{"aborted"}.getBool: "Abandonné"
+  let foot = if model{"aborted"}.getBool: "Abandonné"
+    elif model{"pause_requested"}.getBool: "Pause demandée"
+    elif model{"paused"}.getBool: "En pause"
     elif model{"capabilities","worker_active"}.getBool: "Exécution active"
     else: "Consultation en direct (" & pid & ")"
   put("session-foot", html(foot))
@@ -1278,7 +1364,7 @@ proc render() =
         parcoursPanel()
   let graphX = if view == composer: composerScroll(cstring(pid), true) else: 0
   let graphY = if view == composer: composerScroll(cstring(pid), false) else: 0
-  put("app", mainHtml)
+  put("app", commandWatch() & mainHtml)
   if view == ide:
     wireIdeEditor(proc() =
       ideText = $fieldValue("ide-content")
@@ -1288,7 +1374,7 @@ proc render() =
     wireComposerDrag(proc(id: cstring; x,y: int) =
       captureDraft()
       let draft = currentComposerDraft()
-      if not busy and activeCommandId.len == 0 and hasCmd("save_workflow_draft") and
+      if not busy and hasCmd("save_workflow_draft") and
          draftPlanVersion == model{"current_plan_version"}.getInt and
          draftRevision == model{"workflow_draft","draft_revision"}.getInt and
          moveComposerNode(draft, $id, x, y):
@@ -1453,9 +1539,12 @@ proc loadProviders() =
   req.send()
 
 proc fetchProjectsList() =
+  if listing: return
+  listing = true
   let req = newGet()
   proc finish() =
     if req.readyState != 4: return
+    listing = false
     if req.status == 200:
       try:
         projectsModel = parseJson($req.responseText)
@@ -1464,9 +1553,12 @@ proc fetchProjectsList() =
         discard
   req.onreadystatechange = finish
   req.open("GET", cstring("/api/projects"))
+  req.timeout = 60000
   req.send()
 
 proc refresh() =
+  # Coalesce timer ticks instead of discarding every slow snapshot.
+  if refreshing: return
   if activeId() in [cstring("revise-input"), cstring("ask-objective"),
                     cstring("new-proj-id"), cstring("reassign-role"),
                     cstring("reassign-owner"), cstring("framing-answer"),
@@ -1475,6 +1567,7 @@ proc refresh() =
     return
   let pid = activeProjectId
   let url = if pid.len > 0: "/api/snapshot?project_id=" & $uriPart(cstring(pid)) else: "/api/snapshot"
+  refreshing = true
   inc refreshGen
   let gen = refreshGen
   let expectedPid = pid
@@ -1483,10 +1576,14 @@ proc refresh() =
     if req.readyState != 4: return
     ## Drop late responses after a newer refresh or project switch (M11 §5.1.4).
     if gen != refreshGen: return
+    refreshing = false
     if req.status != 200:
       setConnection(false, "Hors ligne")
       return
-    let snap = parseJson($req.responseText)
+    let snap = receiptBody(req.responseText)
+    if not isPlainObject(snap):
+      setConnection(false, "Instantané illisible")
+      return
     let snapPid = snap{"project_id"}.getStr
     if expectedPid.len > 0 and snapPid.len > 0 and snapPid != expectedPid:
       return
@@ -1503,15 +1600,6 @@ proc refresh() =
       if not model.hasKey("events"): model["events"] = newJArray()
       if not model.hasKey("capabilities"):
         model["capabilities"] = %*{"commands": newJArray()}
-      if not model.hasKey("usage_by_role"):
-        model["usage_by_role"] = %*{
-          "_total": {
-            "calls": 0, "prompt_tokens": 0, "completion_tokens": 0,
-            "total_tokens": 0, "cost_microusd": "0", "accounting_kind": "reported"
-          }
-        }
-      if not model.hasKey("cost"):
-        model["cost"] = model{"usage_by_role","_total"}
       if activeProjectId.len == 0:
         activeProjectId = snap{"project_id"}.getStr
       var foundSel = false
@@ -1529,89 +1617,22 @@ proc refresh() =
     if view == ide: loadIdeFiles()
   req.onreadystatechange = finish
   req.open("GET", cstring(url))
+  req.timeout = 60000
   req.send()
   fetchProjectsList()
 
-proc pollCommandReceipt() =
-  if activeCommandId.len == 0: return
-  let cid = activeCommandId
-  let pid = if activeCommandProjectId.len > 0: activeCommandProjectId else: currentProjectId()
-  let req = newGet()
-  proc finish() =
-    if req.readyState != 4: return
-    if activeCommandId != cid or activeCommandProjectId != pid: return
-    if req.status == 404:
-      if ideSaving:
-        ideSaving = false
-        ideState = "Reçu indisponible · brouillon conservé"
-      activeCommandId = ""
-      activeCommandProjectId = ""
-      persistActiveCommand()
-      busy = false
-      return
-    if req.status != 200: return
-    let body = parseJson($req.responseText)
-    if body{"status"}.getStr == "done":
-      lastReceipt = body
-      if ideSaving: finishIdeSave(body)
-      activeCommandId = ""
-      activeCommandProjectId = ""
-      persistActiveCommand()
-      busy = false
-      refresh()
-  req.onreadystatechange = finish
-  req.open("GET", cstring("/api/command?id=" & $uriPart(cstring(cid)) &
-    "&project_id=" & $uriPart(cstring(pid))))
-  req.send()
+proc forgetTracking(item: Pending) =
+  let index = pending.find(item)
+  if index < 0: return
+  pending.delete(index)
+  if not persistActiveCommand():
+    storageError = "Impossible de mettre à jour le suivi de commande dans cet onglet."
 
-proc postCommand(kind: string; extra: JsonNode = nil; targetPid: string = "";
-                 thenAskPlan = false) =
-  if busy: return
-  if activeCommandId.len > 0 and kind notin ["pause", "abort", "confirm_response", "approve_step", "reject_step"]: return
-  captureDraft()
-  let pid = if targetPid.len > 0: targetPid else: currentProjectId()
-  if kind != "create_project" and model{"project_id"}.getStr != pid: return
-  let cid = $mintCommandId(cstring(kind))
-  var env = %*{
-    "schema": CommandSchema,
-    "command_id": cid,
-    "kind": kind,
-    "project_id": pid,
-    "payload": (if extra.isNil: newJObject() else: extra)
-  }
-  if kind in ["revise_plan", "pause_after_step", "run", "resume",
-              "save_workflow_draft", "publish_workflow_draft",
-              "edit_candidate_file"] and
-     model{"current_plan_version"}.getInt >= 0:
-    env["expected_plan_version"] = %model{"current_plan_version"}.getInt
-    if kind in ["save_workflow_draft", "publish_workflow_draft"]:
-      env["expected_plan_version"] = %draftPlanVersion
-    elif kind == "edit_candidate_file":
-      env["expected_plan_version"] = %editPlanVersion
-  elif kind in ["create_project", "ask_plan"]:
-    env["expected_plan_version"] = %0
-  busy = true
-  note = ""
-  render()
-
-  let req = newGet()
-  proc finish() =
-    if req.readyState != 4: return
-    let txt = bodyOrEmpty(req.responseText)
-    var parsed = newJObject()
-    if txt.len > 0:
-      try: parsed = parseJson(txt)
-      except CatchableError: parsed = %*{"message": txt}
-    if req.status == 202:
-      activeCommandId = cid
-      activeCommandProjectId = pid
-      persistActiveCommand()
-      lastReceipt = parsed
-      busy = false
-      render()
-      pollCommandReceipt()
-      return
-    busy = false
+proc finishTracked(item: Pending; parsed: JsonNode) =
+  if item notin pending: return
+  forgetTracking(item)
+  if currentProjectId() == item.pid:
+    let kind = item.kind
     lastReceipt = parsed
     if kind == "edit_candidate_file" and ideSaving: finishIdeSave(parsed)
     if kind == "save_workflow_draft" and parsed{"workflow_draft"} != nil:
@@ -1624,10 +1645,6 @@ proc postCommand(kind: string; extra: JsonNode = nil; targetPid: string = "";
         selectComposerNode(currentComposerDraft(), composerSelected)
         composerNotice = parsed{"message"}.getStr
         skipDraftCapture = true
-    if req.status >= 400:
-      note = parsed{"message"}.getStr("Erreur HTTP " & $req.status)
-      refresh()
-      return
     if kind == "edit_candidate_file" and parsed{"ok"}.getBool:
       editPathDraft = ""
       editContentDraft = ""
@@ -1635,18 +1652,110 @@ proc postCommand(kind: string; extra: JsonNode = nil; targetPid: string = "";
       editBaseHash = ""
       editBaseRef = ""
       skipDraftCapture = true
-    activeProjectId = pid
-    if thenAskPlan:
-      let obj =
-        if extra != nil and extra{"objective"}.getStr.len > 0: extra{"objective"}.getStr
-        elif objectiveDraft.strip().len > 0: objectiveDraft.strip()
-        else: "Nouveau workflow"
-      postCommand("ask_plan", %*{"objective": obj}, targetPid = pid)
-      return
+    # Discard an older snapshot that may still describe the previous state.
+    inc refreshGen
+    refreshing = false
+    render()
     refresh()
+
+proc validFor(item: Pending; body: JsonNode): bool =
+  body{"command_id"}.getStr == item.cid and body{"project_id"}.getStr == item.pid and
+    (item.kind.len == 0 or body{"command"}.getStr == item.kind)
+
+proc uncertainResult(item: Pending) =
+  item.uncertain = true
+  item.message = "Issue inconnue · recherche du reçu sans relance"
+  render()
+
+proc pollOne(item: Pending) =
+  if item.polling or item notin pending: return
+  item.polling = true
+  let req = newGet()
+  proc finish() =
+    if req.readyState != 4 or item notin pending: return
+    item.polling = false
+    var body: JsonNode
+    if req.status == 200:
+      body = receiptBody(req.responseText)
+    if not item.validFor(body):
+      uncertainResult(item)
+    elif body{"status"}.getStr == "done" and body{"ok"} != nil and body["ok"].kind == JBool:
+      finishTracked(item, body)
+    elif body{"status"}.getStr == "active" and body{"worker_tracked"}.getBool:
+      item.uncertain = false
+      item.message = "Exécution en cours"
+      render()
+    else:
+      uncertainResult(item)
+  req.onreadystatechange = finish
+  req.open("GET", cstring("/api/command?id=" & $uriPart(cstring(item.cid)) &
+    "&project_id=" & $uriPart(cstring(item.pid))))
+  req.timeout = 10000
+  req.send()
+
+proc pollCommandReceipt() =
+  for item in pending: pollOne(item)
+
+proc postCommand(kind: string; extra: JsonNode = nil; targetPid: string = "";
+                 thenAskPlan = false) =
+  let pid = if targetPid.len > 0: targetPid else: currentProjectId()
+  if pid.len == 0 or pendingFor(pid, kind.isIntervention): return
+  if kind != "create_project" and model{"project_id"}.getStr != pid: return
+  captureDraft()
+  let cid = $mintCommandId(cstring(kind))
+  var env = %*{
+    "schema": CommandSchema,
+    "command_id": cid,
+    "kind": kind,
+    "project_id": pid,
+    "payload": (if extra.isNil: newJObject() else: extra)
+  }
+  if kind in ["revise_plan", "pause_after_step", "run", "resume",
+              "save_workflow_draft", "publish_workflow_draft",
+              "edit_candidate_file", "restore_delivery", "reconcile_delivery"] and
+     model{"current_plan_version"}.getInt >= 0:
+    env["expected_plan_version"] = %model{"current_plan_version"}.getInt
+    if kind in ["save_workflow_draft", "publish_workflow_draft"]:
+      env["expected_plan_version"] = %draftPlanVersion
+    elif kind == "edit_candidate_file":
+      env["expected_plan_version"] = %editPlanVersion
+  elif kind in ["create_project", "ask_plan"]:
+    env["expected_plan_version"] = %0
+  let item = Pending(pid:pid, cid:cid, kind:kind, message:"Envoi de la commande…")
+  pending.add(item)
+  if not persistActiveCommand():
+    pending.delete(pending.high)
+    storageError = "Commande non envoyée. Le navigateur n’a pas pu mémoriser son identifiant."
+    if ideSaving: ideSaving = false
+    render()
+    return
+  note = ""
+  storageError = ""
+  render()
+  let req = newGet()
+  proc finish() =
+    if req.readyState != 4 or item notin pending: return
+    let parsed = receiptBody(req.responseText)
+    if req.status == 202 and item.validFor(parsed):
+      item.message = "Commande prise en charge"
+      render()
+      pollOne(item)
+    elif (req.status == 200 or req.status in 400..499 or
+          (req.status == 503 and parsed{"verdict"}.getStr == "studio_busy")) and
+         item.validFor(parsed) and parsed{"ok"} != nil and parsed["ok"].kind == JBool:
+      finishTracked(item, parsed)
+    elif req.status in 400..499 and parsed{"verdict"}.getStr in ["invalid", "unsupported_command"] and
+         parsed{"command_id"} == nil:
+      finishTracked(item, parsed)
+    else:
+      # Timeout, disconnect, 5xx or foreign response: GET only, even after 404.
+      uncertainResult(item)
+      pollOne(item)
   req.onreadystatechange = finish
   req.open("POST", cstring("/api/command"))
+  req.timeout = 15000
   req.setRequestHeader("Content-Type", "application/json")
+  req.setRequestHeader("Prefer", "respond-async")
   req.sendBody(cstring($env))
 
 proc handleAction(target: Element) =
@@ -1672,7 +1781,7 @@ proc handleAction(target: Element) =
      "composer_discard_form", "composer_autolayout", "composer_import", "composer_nudge", "composer_rebase":
     captureDraft()
     let draft = currentComposerDraft()
-    let locked = busy or activeCommandId.len > 0 or not hasCmd("save_workflow_draft") or
+    let locked = busy or not hasCmd("save_workflow_draft") or
       draftPlanVersion != model{"current_plan_version"}.getInt or
       draftRevision != model{"workflow_draft","draft_revision"}.getInt
     composerNotice = ""
@@ -1687,7 +1796,7 @@ proc handleAction(target: Element) =
     elif act == "composer_select": selectComposerNode(draft, $target.getAttribute("data-node"))
     elif act == "composer_cancel_link": composerFrom = ""
     elif act == "composer_rebase":
-      if not busy and activeCommandId.len == 0 and hasCmd("save_workflow_draft") and
+      if not busy and hasCmd("save_workflow_draft") and
          draftRevision == model{"workflow_draft","draft_revision"}.getInt and draft != nil and draft.kind == JObject:
         draftPlanVersion = model{"current_plan_version"}.getInt
         draft["base_plan_version"] = %draftPlanVersion
@@ -1790,7 +1899,7 @@ proc handleAction(target: Element) =
     render()
   of "ide_save":
     captureDraft()
-    if busy or activeCommandId.len > 0 or not ideDirty() or not hasCmd("edit_candidate_file") or ideZone != "candidate" or
+    if busy or not ideDirty() or not hasCmd("edit_candidate_file") or ideZone != "candidate" or
        ideFile{"path"}.getStr.len == 0 or ideFile{"tree_hash"}.getStr != model{"workspace","candidate_hash"}.getStr or
        ideFile{"plan_version"}.getInt != model{"current_plan_version"}.getInt: return
     editBaseHash = ideFile{"tree_hash"}.getStr
@@ -1816,12 +1925,27 @@ proc handleAction(target: Element) =
       note = "Enregistrez ou abandonnez le brouillon avant de changer de projet."
       render()
       return
-    if busy or activeCommandId.len > 0: return
     let pid = $target.getAttribute("data-project")
     if pid != currentProjectId():
       resetProjectContext(pid)
       render()
       refresh()
+  of "detach_command":
+    let cid = $target.getAttribute("data-command-id")
+    for item in pending:
+      if item.cid == cid and item.pid == currentProjectId() and item.uncertain:
+        if confirmAction(cstring("Arrêter le suivi de " & cid & " ? La commande peut encore agir. Vérifiez le journal avant toute nouvelle tentative.")):
+          forgetTracking(item)
+          if item.kind == "edit_candidate_file": ideSaving = false
+          render()
+        return
+  of "restore_delivery", "reconcile_delivery":
+    let eid = model{"delivery_effect","effect_id"}.getStr
+    if not hasCmd(act) or eid.len == 0 or busy: return
+    let prompt = if act == "restore_delivery": "Restaurer les fichiers de cette opération depuis la sauvegarde ?"
+                 else: "Réconcilier le journal avec le commit ou l’état initial vérifié ?"
+    if confirmAction(cstring(prompt & "\n" & currentProjectId() & " · " & eid)):
+      postCommand(act, %*{"expected_effect_id":eid})
   of "run": postCommand("run")
   of "pause_after_step": postCommand("pause_after_step", %*{"pause_after_step": true, "max_steps": 1})
   of "pause": postCommand("pause")
@@ -1829,7 +1953,7 @@ proc handleAction(target: Element) =
   of "abort": postCommand("abort", %*{"reason": "Opérateur Studio"})
   of "publish_revision": postCommand("publish_revision")
   of "reload_workflow_draft":
-    if busy or activeCommandId.len > 0: return
+    if busy: return
     resetComposer()
     workflowDraftText = ""
     draftRevision = -1
@@ -1943,7 +2067,7 @@ proc handleAction(target: Element) =
     captureDraft()
     let pid = if newProjIdDraft.strip().len > 0: newProjIdDraft.strip() else: "wf-" & $mintCommandId("p")
     let obj = if objectiveDraft.strip().len > 0: objectiveDraft.strip() else: "Nouveau workflow"
-    if busy or activeCommandId.len > 0: return
+    if busy: return
     if ideDirty() or composerDirty():
       note = "Enregistrez ou abandonnez le brouillon avant de créer un projet."
       render()
@@ -2037,8 +2161,7 @@ window.addEventListener("load", proc(ev: Event) =
         applyTheme(cstring(chosen)))
   restoreActiveCommand()
   refresh()
-  if activeCommandId.len > 0:
-    pollCommandReceipt()
+  pollCommandReceipt()
   discard window.setInterval(proc() =
     refresh()
     pollCommandReceipt()

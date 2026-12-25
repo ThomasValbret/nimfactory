@@ -20,88 +20,97 @@ proc mergeAccountingKind(a, b: string): string =
   if a == "reported" or b == "reported": return "reported"
   "none"
 
+proc unknownUsage(): JsonNode =
+  %*{"calls": newJNull(), "total_tokens": newJNull(),
+     "cost_microusd": "unknown", "accounting_kind": "unknown"}
+
 proc usageTableView(node: JsonNode): JsonNode =
+  ## Null counters and unknown prices must survive both partial and empty history.
   result = newJObject()
-  if node.isNil or node.kind != JObject:
-    result["_total"] = %*{
-      "calls": 0, "prompt_tokens": 0, "completion_tokens": 0,
-      "cached_tokens": 0, "reasoning_tokens": 0, "total_tokens": 0,
-      "estimated_usd": 0.0, "cost_microusd": "0", "accounting_kind": "reported"
-    }
-    return
-  var totalUsd = 0.0
-  var totalCalls = 0
-  var totalPrompt = 0
-  var totalCompletion = 0
-  var totalCached = 0
-  var totalReasoning = 0
+  result["_total"] = unknownUsage()
+  if node.isNil or node.kind != JObject or node.len == 0: return
+  const counters = ["calls", "prompt_tokens", "completion_tokens",
+                    "cached_tokens", "reasoning_tokens", "total_tokens"]
+  var totals: array[counters.len, int64]
+  var missing: array[counters.len, bool]
   var totalMicro = 0'i64
-  var hasUnknownCost = false
   var mergedKind = "none"
-  var roleCount = 0
+  var count = 0
   for role, roll in node.pairs:
-    if role == "_total" or roll.isNil or roll.kind != JObject:
+    # Old receipts may only carry an explicit aggregate. Never count it twice.
+    if role == "_total" and node.len > 1: continue
+    if roll.isNil or roll.kind != JObject:
+      mergedKind = "unknown"
+      for i in 0..<missing.len: missing[i] = true
       continue
-    inc roleCount
+    inc count
     let item = allowedFields(roll, ["prompt_tokens", "completion_tokens",
-      "cached_tokens", "reasoning_tokens", "total_tokens",
-      "calls", "estimated_usd", "cost_microusd", "accounting_kind",
-      "provider", "model"])
-    let pt = roll{"prompt_tokens"}.getInt(0)
-    let ct = roll{"completion_tokens"}.getInt(0)
-    let cached = roll{"cached_tokens"}.getInt(0)
-    let reason = roll{"reasoning_tokens"}.getInt(0)
-    let calls = roll{"calls"}.getInt(0)
-    if not item.hasKey("cached_tokens"): item["cached_tokens"] = %cached
-    if not item.hasKey("reasoning_tokens"): item["reasoning_tokens"] = %reason
-    if not item.hasKey("total_tokens"): item["total_tokens"] = %(pt + ct)
-    var roleMicroStr = roll{"cost_microusd"}.getStr("")
-    var roleKind = roll{"accounting_kind"}.getStr("")
-    if roleMicroStr == "unknown" or roleKind == "unknown":
-      hasUnknownCost = true
-      roleMicroStr = "unknown"
-      roleKind = "unknown"
-    elif roleMicroStr.len > 0:
-      try:
-        totalMicro += parseBiggestInt(roleMicroStr).int64
-      except ValueError:
-        hasUnknownCost = true
-        roleMicroStr = "unknown"
-        roleKind = "unknown"
+      "cached_tokens", "reasoning_tokens", "total_tokens", "calls",
+      "estimated_usd", "cost_microusd", "accounting_kind", "provider", "model"])
+    let pt = roll{"prompt_tokens"}.getBiggestInt(-1)
+    let ct = roll{"completion_tokens"}.getBiggestInt(-1)
+    if not item.hasKey("total_tokens") and pt >= 0 and ct >= 0 and pt <= high(int64) - ct:
+      item["total_tokens"] = %(pt + ct)
+    for i, key in counters:
+      let value = item{key}.getBiggestInt(-1)
+      if value < 0 or value > high(int64) - totals[i]:
+        missing[i] = true
+        item[key] = newJNull()
+      else:
+        totals[i] += value
+    var kind = roll{"accounting_kind"}.getStr
+    var micro = -1'i64
+    if kind != "unknown":
+      if roll.hasKey("cost_microusd"):
+        let raw = roll{"cost_microusd"}.getStr
+        if raw.len > 0 and raw.allCharsInSet(Digits):
+          try: micro = parseBiggestInt(raw)
+          except ValueError: discard
+      elif roll{"estimated_usd"} != nil and roll["estimated_usd"].kind in {JInt, JFloat}:
+        let usd = roll["estimated_usd"].getFloat
+        if usd >= 0 and usd < float(high(int64)) / 1_000_000.0:
+          micro = int64(usd * 1_000_000.0 + 0.5)
+          kind = "estimated"
+    if micro < 0:
+      kind = "unknown"
+    elif kind.len == 0:
+      kind = "estimated"
+    item["cost_microusd"] = %(if micro < 0: "unknown" else: $micro)
+    item["accounting_kind"] = %kind
+    if micro < 0 or micro > high(int64) - totalMicro:
+      mergedKind = "unknown"
     else:
-      let estUsd = roll{"estimated_usd"}.getFloat(0.0)
-      let conv = int64(estUsd * 1_000_000.0 + 0.5)
-      totalMicro += conv
-      roleMicroStr = $conv
-      if roleKind.len == 0:
-        roleKind = if calls > 0: "estimated" else: "reported"
-    if roleKind.len == 0:
-      roleKind = if calls > 0: "estimated" else: "reported"
-    item["cost_microusd"] = %roleMicroStr
-    item["accounting_kind"] = %roleKind
-    mergedKind = mergeAccountingKind(mergedKind, roleKind)
+      totalMicro += micro
+    mergedKind = mergeAccountingKind(mergedKind, kind)
     result[role] = item
-    totalUsd += roll{"estimated_usd"}.getFloat(0.0)
-    totalCalls += calls
-    totalPrompt += pt
-    totalCompletion += ct
-    totalCached += cached
-    totalReasoning += reason
-  if roleCount == 0:
-    mergedKind = "reported"
-  elif mergedKind == "none":
-    mergedKind = "reported"
-  result["_total"] = %*{
-    "calls": totalCalls,
-    "prompt_tokens": totalPrompt,
-    "completion_tokens": totalCompletion,
-    "cached_tokens": totalCached,
-    "reasoning_tokens": totalReasoning,
-    "total_tokens": totalPrompt + totalCompletion,
-    "estimated_usd": (if hasUnknownCost: totalUsd else: float(totalMicro) / 1_000_000.0),
-    "cost_microusd": (if hasUnknownCost: "unknown" else: $totalMicro),
-    "accounting_kind": mergedKind
-  }
+  if count == 0: return
+  let total = unknownUsage()
+  for i, key in counters:
+    total[key] = if missing[i]: newJNull() else: %totals[i]
+  if mergedKind in ["estimated", "reported"]:
+    total["cost_microusd"] = %($totalMicro)
+    total["accounting_kind"] = %mergedKind
+    total["estimated_usd"] = %(float(totalMicro) / 1_000_000.0)
+  result["_total"] = total
+
+proc attachTaskUsage(row, tasks: JsonNode) =
+  let id = row{"id"}.getStr(row{"node_id"}.getStr)
+  if id.len == 0: return
+  row["id"] = %id
+  let measured = tasks{id, "_total"}
+  if measured != nil:
+    row["usage"] = measured
+  else:
+    let usage = unknownUsage()
+    # Typed executions can have a real observation without a per-role table.
+    # An unqualified zero on a pending topology node is a placeholder.
+    let raw = row{"cost_microusd"}.getStr
+    if row{"accounting_kind"}.getStr != "unknown" and raw.len > 0 and raw.allCharsInSet(Digits) and
+       (raw != "0" or row{"accounting_kind"}.getStr in ["reported", "estimated"]):
+      usage["cost_microusd"] = %raw
+      usage["accounting_kind"] = %row{"accounting_kind"}.getStr("observed")
+    row["usage"] = usage
+  row["cost_microusd"] = row["usage"]["cost_microusd"]
 
 proc projectStepView(step: JsonNode): JsonNode =
   result = allowedFields(step, ["id", "title", "status", "depends_on",
@@ -207,13 +216,14 @@ proc projectStepView(step: JsonNode): JsonNode =
               step{"status"}.getStr == "done"
   result["has_proof"] = %proof
 
-proc projectCapabilities(doc: JsonNode): JsonNode =
+proc projectCapabilities(doc: JsonNode; executionActive: bool): JsonNode =
   var commands = newJArray()
   let next = doc{"next_action"}.getStr
   let version = doc{"current_plan_version"}.getInt
   let pendingRevise = doc{"revise_plan_pending"}.getBool
   let exhausted = doc{"recovery_exhausted"}.getBool
-  let isPaused = doc{"paused"}.getBool
+  let pausePending = doc{"pause_requested"}.getBool
+  let isPaused = doc{"paused"}.getBool and not pausePending
   let isAborted = doc{"aborted"}.getBool
   let lastVerdict = doc{"last_verdict"}.getStr
   var running = false
@@ -296,6 +306,18 @@ proc projectCapabilities(doc: JsonNode): JsonNode =
                       "step_approved"] or
       (next in ["step", "revise_or_step"] and next != "done")):
     commands.add(%"resume")
+  if isPaused or pausePending or executionActive:
+    var available = newJArray()
+    for action in commands:
+      # After process loss a pending request can be explicitly confirmed
+      # once the leases expire. Never present an interruption as a live worker.
+      if action.getStr in ["run", "pause_after_step"] or
+         (action.getStr == "pause" and (isPaused or (pausePending and executionActive))) or
+         (action.getStr == "resume" and (pausePending or executionActive)) or
+         (pausePending and action.getStr in ["approve_step", "reject_step"]):
+        disabled.add(%*{"name": action, "reason": "exécution active ou pause en cours"})
+      else: available.add(action)
+    commands = available
   if deliveryEffectPending(doc{"delivery_effect"}):
     for action in commands:
       disabled.add(%*{"name": action.getStr, "reason": "réconciliation de livraison requise"})
@@ -315,7 +337,7 @@ proc projectCapabilities(doc: JsonNode): JsonNode =
     "recovery_exhausted": exhausted,
     "recovery_exhausted_reason": doc{"recovery_exhausted_reason"}.getStr,
     "recovery_exhausted_step_id": doc{"recovery_exhausted_step_id"}.getStr,
-    "worker_active": running
+    "worker_active": executionActive
   }
 
 proc workflowStatus(doc: JsonNode; steps: JsonNode): JsonNode =
@@ -413,7 +435,7 @@ proc workflowStatus(doc: JsonNode; steps: JsonNode): JsonNode =
     }
   }
 
-proc projectView(doc: JsonNode): JsonNode =
+proc projectView(doc: JsonNode; executionActive: bool): JsonNode =
   result = allowedFields(doc, ["project_id", "objective", "refinements",
     "current_plan_version", "last_verdict", "next_action", "blocked_reason",
     "accepted_step_id", "accepted_tree_hash",
@@ -422,6 +444,7 @@ proc projectView(doc: JsonNode): JsonNode =
     "human_gates", "pending_human_gates"])
   if not result.hasKey("paused"): result["paused"] = %false
   if not result.hasKey("pause_requested"): result["pause_requested"] = %false
+  if result{"pause_requested"}.getBool: result["paused"] = %false
   if not result.hasKey("aborted"): result["aborted"] = %false
   if not result.hasKey("abort_reason"): result["abort_reason"] = %""
   if not result.hasKey("confirmations"): result["confirmations"] = newJArray()
@@ -429,15 +452,13 @@ proc projectView(doc: JsonNode): JsonNode =
   if not result.hasKey("human_gates"): result["human_gates"] = newJArray()
   if not result.hasKey("pending_human_gates"): result["pending_human_gates"] = newJArray()
   result["schema"] = %"nimfactory.studio/v1"
-  result["capabilities"] = projectCapabilities(doc)
+  result["capabilities"] = projectCapabilities(doc, executionActive)
   result["usage_by_role"] = usageTableView(doc{"usage_by_role"})
   result["cost"] = result["usage_by_role"]{"_total"}
-  if result["cost"] == nil:
-    result["cost"] = %*{
-      "calls": 0, "prompt_tokens": 0, "completion_tokens": 0,
-      "cached_tokens": 0, "reasoning_tokens": 0, "total_tokens": 0,
-      "estimated_usd": 0.0, "cost_microusd": "0", "accounting_kind": "reported"
-    }
+  if deliveryEffectPending(doc{"delivery_effect"}):
+    result["delivery_effect"] = allowedFields(doc{"delivery_effect"},
+      ["effect_id", "operation", "phase", "plan_version", "applied_count",
+       "command_id", "recovery_version"])
   ## Per-task cost: each task maps roles → rollups (+ `_total` when present).
   result["usage_by_task"] = newJObject()
   let byTask = doc{"usage_by_task"}
@@ -464,7 +485,7 @@ proc projectView(doc: JsonNode): JsonNode =
   let qe = doc{"qualified_execution"}
   if qe != nil and qe.kind == JObject:
     result["qualified_execution"] = qe
-    result["recipe_nodes"] = qe{"observations"}
+    result["recipe_nodes"] = if qe{"observations"} == nil: newJArray() else: qe["observations"].copy()
     if result{"recipe_nodes"} == nil or result{"recipe_nodes"}.kind != JArray:
       result["recipe_nodes"] = newJArray()
     ## Prefer topology-enriched nodes when present under qualified_execution.
@@ -488,7 +509,7 @@ proc projectView(doc: JsonNode): JsonNode =
           "tool_calls": newJArray(),
           "diff": "",
           "evidence": newJArray(),
-          "cost_microusd": "0",
+          "cost_microusd": "unknown",
           "stop_reason": ""
         }
         if tr != nil and tr{"nodes"}.kind == JArray:
@@ -508,7 +529,8 @@ proc projectView(doc: JsonNode): JsonNode =
           item["tool_calls"] = o{"tool_calls"}
           item["diff"] = o{"diff"}
           item["evidence"] = o{"evidence"}
-          item["cost_microusd"] = o{"cost_microusd"}
+          for field in ["cost_microusd", "accounting_kind"]:
+            if o{field} != nil: item[field] = o[field]
           item["stop_reason"] = o{"stop_reason"}
           item["mandate_goal"] = o{"mandate_goal"}
         ## M11 §5.1.1: merge fresher persisted step execution into topology nodes.
@@ -556,6 +578,9 @@ proc projectView(doc: JsonNode): JsonNode =
       result["race_receipt"] = qe{"race_receipt"}
     if qe{"recipe_improvement"} != nil and qe{"recipe_improvement"}.kind == JObject:
       result["recipe_improvement"] = qe{"recipe_improvement"}
+  for key in ["steps", "recipe_nodes"]:
+    for row in result{key}.getElems:
+      if row.kind == JObject: attachTaskUsage(row, result["usage_by_task"])
   ## M11 §5.1.2 / §5.1.4: workspace roots + resumable create→plan intent.
   let cwd = doc{"cwd"}.getStr
   let worktree = doc{"worktree"}.getStr
@@ -702,18 +727,9 @@ proc bootstrapProjectView*(projectId: string; objective = ""): JsonNode =
     "plan_versions": newJArray(),
     "events": newJArray(),
     "cursor": 0,
-    "cost": {
-      "calls": 0, "prompt_tokens": 0, "completion_tokens": 0,
-      "cached_tokens": 0, "reasoning_tokens": 0, "total_tokens": 0,
-      "estimated_usd": 0.0, "cost_microusd": "0", "accounting_kind": "reported"
-    },
-    "usage_by_role": {
-      "_total": {
-        "calls": 0, "prompt_tokens": 0, "completion_tokens": 0,
-        "cached_tokens": 0, "reasoning_tokens": 0, "total_tokens": 0,
-        "estimated_usd": 0.0, "cost_microusd": "0", "accounting_kind": "reported"
-      }
-    },
+    "cost": unknownUsage(),
+    "usage_by_role": {"_total": unknownUsage()},
+    "usage_by_task": newJObject(),
     "capabilities": {
       "commands": ["create_project", "ask_plan"],
       "revise_plan_pending": false,
@@ -760,7 +776,7 @@ proc readProjectView*(store: RunStore; projectId: string; allowBootstrap = false
     raise newException(ProjectMissing, "Unknown project")
   if doc{"kind"}.getStr != "project_mission" or doc{"project_id"}.getStr != projectId:
     raise newException(ValueError, "Invalid project document")
-  result = projectView(doc)
+  result = projectView(doc, snap.executionActive or snap.leaseStatus == "active")
   result["cursor"] = %snap.eventSeq
   ## Surface an active run lease without taking it.
   if snap.hasLease:
@@ -771,8 +787,6 @@ proc readProjectView*(store: RunStore; projectId: string; allowBootstrap = false
       "epoch": snap.leaseEpoch,
       "expires_at": snap.leaseExpiresAt
     }
-    if snap.leaseStatus == "active":
-      result["capabilities"]["worker_active"] = %true
   result["events"] = newJArray()
   for ev in snap.recentEvents:
     var item = newJObject()

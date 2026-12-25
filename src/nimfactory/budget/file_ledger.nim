@@ -52,7 +52,9 @@ type
 var
   gOpenRegistry = initTable[string, OpenRegistryEntry]()
   gRegistryLock: Lock
-  gRegistryInit = false
+
+# Initialized once, before concurrent Studio projections and commands.
+initLock(gRegistryLock)
 
 ## Test-only: next `persistState` raises (F14 A.1 persist-failure probe).
 var budgetLedgerTestPersistFail* = false
@@ -84,11 +86,6 @@ proc physicalLedgerRoot(root: string): string =
   except OSError:
     result = absolutePath(normalizedPath(root))
 
-
-proc ensureRegistryLock() =
-  if not gRegistryInit:
-    initLock(gRegistryLock)
-    gRegistryInit = true
 
 proc countJournalLines(path: string): int =
   if not fileExists(path):
@@ -445,7 +442,6 @@ proc openFileBudgetLedger*(dbPath: string): FileBudgetLedger =
   let root = physicalLedgerRoot(lexical)
   if root != lexical:
     createDir(root)
-  ensureRegistryLock()
   acquire(gRegistryLock)
   defer: release(gRegistryLock)
   if root in gOpenRegistry:
@@ -459,7 +455,6 @@ proc openFileBudgetLedger*(dbPath: string): FileBudgetLedger =
 proc closeFileBudgetLedger*(l: FileBudgetLedger) =
   if l.isNil:
     return
-  ensureRegistryLock()
   acquire(gRegistryLock)
   defer: release(gRegistryLock)
   l.openRefs -= 1
