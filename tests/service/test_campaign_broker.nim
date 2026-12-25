@@ -3,6 +3,7 @@ import nimfactory/application/campaign_broker
 import nimfactory/budget/budget
 import nimfactory/configuration/providers
 import nimfactory/contracts/[ports, provider_catalog, canonical]
+import nimfactory/mission/provider as missionProvider
 
 type SpyBroker = ref object of BrokerPort
   calls, quotes: int
@@ -355,3 +356,58 @@ suite "campaign broker admission and invocation receipts":
         discard broker.quoteCost(quoted, 30, 20)
         check broker.invoke(invoked).code == "campaign_admission_denied"
         check spy.calls == 0
+
+
+  test "card 3 planner output request is quoted at 8192 instead of legacy 4096":
+    hermetic:
+      var selected = binding("ollama-cloud")
+      selected.generation.maxOutputTokens = some(8192)
+      writeFile(pricePath, $catalogue(selected))
+      let spy = SpyBroker(response: observedResponse())
+      let old = newCampaignBroker(spy, ledger, selected)
+      discard old.quoteCost(selected, 128000, 4096)
+      check old.invoke(request(selected)).code == "campaign_admission_denied"
+      check old.receipts()[0]["admission_refusal"].getStr ==
+        "campaign_quote_output_envelope_mismatch"
+      check spy.calls == 0
+      let effective = missionProvider.withEffectiveOutputBudget(selected, "planner")
+      check effective.maxTokens == 8192
+      let fixed = newCampaignBroker(spy, ledger, selected)
+      discard fixed.quoteCost(effective, 128000, effective.maxTokens)
+      check fixed.invoke(request(effective)).ok
+      check spy.calls == 1
+      check fixed.receipts()[0]["reservation_quote"]["output_tokens"].getInt == 8192
+      var explicitCeiling = selected
+      explicitCeiling.maxTokens = 4096
+      check missionProvider.withEffectiveOutputBudget(explicitCeiling, "planner").maxTokens == 4096
+      selected.generation.maxOutputTokens = none(int)
+      check missionProvider.withEffectiveOutputBudget(selected, "planner").maxTokens == 4096
+
+  test "explicit campaign ceilings admit only positive reductions":
+    hermetic:
+      var selected = binding("ollama-cloud")
+      selected.generation.maxOutputTokens = some(8192)
+      selected.generation.timeoutMs = some(120000)
+      selected.generation.temperature = some(0.0)
+      writeFile(pricePath, $catalogue(selected))
+      let spy = SpyBroker(response: observedResponse())
+      var req = request(selected)
+      req.options.generation.maxOutputTokens = some(4096)
+      req.options.generation.timeoutMs = some(119999)
+      let exact = newCampaignBroker(spy, ledger, selected)
+      discard exact.quoteCost(selected, 128000, 8192)
+      check exact.invoke(req).code == "campaign_admission_denied"
+      check spy.calls == 0
+      let bounded = newCampaignBroker(spy, ledger, selected,
+        boundedGenerationLimits = true)
+      discard bounded.quoteCost(selected, 128000, 8192)
+      check bounded.invoke(req).ok
+      check spy.calls == 1
+      for mode in ["output", "timeout", "temperature", "quote"]:
+        var changed = req
+        if mode == "output": changed.options.generation.maxOutputTokens = some(8193)
+        if mode == "timeout": changed.options.generation.timeoutMs = some(120001)
+        if mode == "temperature": changed.options.generation.temperature = some(0.2)
+        discard bounded.quoteCost(selected, 128000, (if mode == "quote": 4095 else: 8192))
+        check bounded.invoke(changed).code == "campaign_admission_denied"
+      check spy.calls == 1

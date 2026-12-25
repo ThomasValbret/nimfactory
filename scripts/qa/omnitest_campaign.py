@@ -206,6 +206,7 @@ def manifest(kit, pack, sha, args, catalog, endpoint):
         oracle["oracle_ref"] = safe_ref(pack, oracle["oracle_ref"])
     target = {"id":"selected", "provider":args.provider, "model":args.model,
               "base_url":endpoint, "local_only":args.local_only == "yes",
+              "bounded_generation_limits":True,
               "generation":{"temperature":0, "max_retries":0,
                             "max_output_tokens":args.max_output_tokens,
                             "context_window":args.context_window,"timeout_ms":args.timeout_ms}}
@@ -261,6 +262,7 @@ def prepare(kit, output, args, sha, env):
     plan = {"source_sha":sha, "settings":options(args), "recipe_kit_sha256":kit.sha_file(output/KIT),
             "sealed_scopes":scopes, "artifacts":kit.inventory(output,scopes),
             "native_fingerprint":report["fingerprint"], "binary_sha256":report["binary_sha256"],
+            "generation_limit_policy":"positive_host_ceilings",
             "jobs":[{"id":i+1, "phase":c["phase"]} for i,c in enumerate(spec["scenarios"])],
             "max_posts":args.max_sends, "provider":args.provider,"model":args.model,
             "endpoint":endpoint}
@@ -300,10 +302,59 @@ def projection(state, plan):
         if isinstance(value,str) and re.fullmatch(r"[0-9]{1,19}",value):
             return value
         return None
+    # Stable codes from the host, never arbitrary messages, roles or paths.
+    engine_codes = {"done","delivered_local","delivery_base_refused","api_unavailable",
+                    "parse_failed","verify_failed","budget_exhausted","delivery_pending",
+                    "blocked","step_failed","provider_unavailable","plan_failed",
+                    "profile_admission_denied","campaign_admission_denied","paused"}
+    broker_codes = {"campaign_admission_denied","provider_unavailable","broker_not_configured",
+                    "budget_exhausted","provider_configuration","unsupported_provider",
+                    "local_only_conflict","structured_output_unsupported","trace_unavailable",
+                    "generation_options_invalid","generation_option_unsupported","profile_admission_denied"}
+    admission_reasons = {"explicit_provider_and_model_required","explicit_endpoint_required",
+                         "campaign_selection_mismatch","attempt_id_required",
+                         "fresh_catalogue_required","invalid_provider_catalogue",
+                         "generation_options_invalid","campaign_quote_required",
+                         "campaign_quote_unknown_or_invalid","campaign_quote_selection_mismatch",
+                         "campaign_quote_output_envelope_mismatch","provider_configuration",
+                         "unsupported_provider","local_only_conflict"}
+    fields = {"temperature","top_p","max_output_tokens","timeout_ms","max_retries",
+              "context_window","force_json","use_max_completion_tokens","reasoning_effort",
+              "tool_reasoning_effort","schema_name","stop","response_schema",
+              "final_normalization_profile","generation_options"}
+    def refusal(invocation):
+        if invocation.get("sent") is not False or invocation.get("outcome") != "refused_before_send":
+            return None
+        code = invocation.get("code")
+        reason = invocation.get("admission_refusal")
+        if not isinstance(reason,str):
+            reason = None
+        elif reason.startswith("price_unknown:"):
+            reason = "price_unknown"
+        elif reason.startswith("campaign_generation_mismatch:"):
+            if reason.split(":",1)[1] not in fields:
+                reason = "campaign_generation_mismatch"
+        elif reason not in admission_reasons:
+            reason = "other"
+        options = invocation.get("request",{}).get("options") or {}
+        quote = invocation.get("reservation_quote") or {}
+        return {"code":code if isinstance(code,str) and code in broker_codes else "other",
+                "admission_reason":reason,
+                "delegate_invoked":invocation.get("delegate_invoked") is True,
+                "requested_output_tokens":count(options.get("max_output_tokens")),
+                "requested_timeout_ms":count(options.get("timeout_ms")),
+                "quoted_output_tokens":count(quote.get("output_tokens")),
+                "quoted_input_tokens":count(quote.get("input_tokens")),
+                "quote_valid":quote.get("valid") if type(quote.get("valid")) is bool else None}
     cases = []
     for i, row in enumerate(state["cases"]):
         m = row.get("metrics",{})
-        cases.append({"job":i+1, "phase":row.get("phase") if row.get("phase") in ("prequal","main") else None,
+        invocations = row.get("invocations") or []
+        refused = [x for x in (refusal(v) for v in invocations) if x is not None]
+        engine = row.get("engine_verdict")
+        cases.append({"job":i+1,
+                      "engine_verdict":engine if isinstance(engine,str) and engine in engine_codes else None,
+                      "presend_refusals":refused, "phase":row.get("phase") if row.get("phase") in ("prequal","main") else None,
                       "status":row.get("status") if row.get("status") in statuses else "unknown",
                       "qualified":row.get("qualified") is True,
                       "destination_delivered":row.get("destination_delivered") is True,

@@ -71,12 +71,13 @@ def main(binary):
             "parameters":{"provider":"ollama-cloud","model":MODEL,
                           "base-url":wire.base_url,"catalog":str(catalog),
                           "pack":str(pack),"max-sends":16,"inference-pool":"inference-fixture",
-                          "max-output-tokens":2048,"context-window":16384}}))
+                          "max-output-tokens":8192,"context-window":32768}}))
         prepared=json.loads(call("prepare","nimfactory","--recipe",config,"--budget-usd","1","--json"))
         output=Path(prepared["output"])
         assert wire.records==[] and wire.errors==[]
         plan=json.loads((output/"plan.json").read_text())
         assert plan["budget_usd_micros"]==1000000
+        assert plan["generation_limit_policy"]=="positive_host_ceilings"
         approve=("run","nimfactory","--approve-plan",prepared["plan_sha256"],"--wait","--no-publish","--json")
         # Alter the approved kit before launch. The controller must refuse.
         kit=output/"omnitest-recipe-kit.py"
@@ -92,6 +93,10 @@ def main(binary):
         assert len(receipt["cases"])==2 and all(c["qualified"] and c["destination_delivered"] for c in receipt["cases"]),receipt
         assert receipt["budget"]["sends_spent"]==4,receipt
         assert len(wire.records)==4 and not wire.errors,wire.errors
+        for exchange in wire.records:
+            assert exchange["body"]["options"]["num_predict"]==8192
+            assert exchange["body"]["options"]["num_ctx"]==32768
+        assert all(not c["presend_refusals"] for c in receipt["cases"]),receipt
         after_key = key.stat()
         assert (after_key.st_uid,after_key.st_gid,after_key.st_mode) == (
             before_key.st_uid,before_key.st_gid,before_key.st_mode)

@@ -58,6 +58,26 @@ class Tests(unittest.TestCase):
         self.assertEqual(result["cases"][0]["metrics"]["output_tokens"],5)
         self.assertIsNone(result["budget"]["spent_microusd"])
 
+    def test_presend_projection_keeps_only_controlled_codes_and_bounds(self):
+        plan={"source_sha":"a"*40,"binary_sha256":"b"*64,"native_fingerprint":"c"*64}
+        state={"status":"completed","ok":False,"cases":[{"phase":"prequal","status":"failed",
+            "engine_verdict":"api_unavailable","invocations":[
+                {"sent":False,"outcome":"refused_before_send","code":"campaign_admission_denied",
+                 "admission_refusal":"campaign_quote_output_envelope_mismatch","delegate_invoked":False,
+                 "request":{"options":{"max_output_tokens":8192,"timeout_ms":120000,
+                                       "private":"secret"}},
+                 "reservation_quote":{"output_tokens":4096,"input_tokens":128000,"valid":True}},
+                {"sent":False,"outcome":"refused_before_send","code":"secret","admission_refusal":"secret"},
+                {"sent":None,"outcome":"unknown","code":"secret"}]}]}
+        result=recipe.projection(state,plan)
+        rows=result["cases"][0]["presend_refusals"]
+        self.assertEqual(len(rows),2)
+        self.assertEqual(rows[0]["admission_reason"],"campaign_quote_output_envelope_mismatch")
+        self.assertEqual(rows[0]["quoted_output_tokens"],4096)
+        self.assertEqual(rows[0]["requested_output_tokens"],8192)
+        self.assertEqual(rows[1]["code"],"other")
+        self.assertNotIn("secret",json.dumps(result))
+
     def test_pack_references_no_escape(self):
         with tempfile.TemporaryDirectory() as d:
             root=Path(d)
