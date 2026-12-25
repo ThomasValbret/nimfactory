@@ -224,12 +224,18 @@ proc projectDeliverLocal*(store: RunStore; req: ProjectRequest): ProjectReport =
       doc: var ProjectDoc; key: ActivationKey; lease: Lease) -> ProjectReport:
     let state = loadDeliveryState(doc)
     let target = if req.cwd.len > 0: req.cwd else: doc.cwd
-    let delivered = deliverLocalTree(state, target, req.deliveryBranch)
+    let delivered = deliverLocalTree(state, target, req.deliveryBranch,
+      missionDoc = doc, runner = req.checkRunner, artifactStore = req.artifactStore)
     storeDeliveryState(doc, delivered)
     doc.nextAction = "status"
-    let verified = deliveryProjection(doc){"destination_verified"}.getBool
-    doc.lastVerdict = if verified: "delivered_local" else: "delivery_pending"
-    if not verified: doc.nextAction = "inspect_candidate"
+    let projection = deliveryProjection(doc)
+    let verified = projection{"destination_verified"}.getBool
+    let previewOnly = finalObligationIds(doc).len == 0 and
+      projection{"delivery_status"}.getStr == "delivered_preview_only"
+    doc.lastVerdict = if verified: "delivered_local"
+                      elif previewOnly: "delivered_preview_only"
+                      else: "delivery_pending"
+    if not verified and not previewOnly: doc.nextAction = "inspect_candidate"
     commitProjectDoc(store, doc, key, lease,
       expectedPlanVersion = (if req.expectPlanVersion: req.expectedPlanVersion else: -1),
       eventKind = "local_delivery.delivered",
@@ -239,9 +245,12 @@ proc projectDeliverLocal*(store: RunStore; req: ProjectRequest): ProjectReport =
         "candidate_tree_hash": delivered.candidateTreeHash,
         "command_id": req.commandId
       })
-    result.ok = verified
-    result.verdict = if verified: "delivered" else: "delivery_stale"
-    result.message = if verified: "local delivery committed " & delivered.deliveredCommit
+    result.ok = verified or previewOnly
+    result.verdict = if verified: "delivered"
+                     elif previewOnly: "delivered_preview_only"
+                     else: "delivery_stale"
+    result.message = if verified: "mission-verified local delivery committed " & delivered.deliveredCommit
+                     elif previewOnly: "local delivery committed after preview only; mission not verified"
                      else: "commit exists but destination proof no longer matches"
     result.doc = doc
     result.command = "deliver_local"

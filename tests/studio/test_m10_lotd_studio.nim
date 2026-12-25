@@ -89,7 +89,12 @@ proc main() =
   check(readFile(cwd / "hello.txt") == "Hello Studio\n", "actual destination")
   let view4 = readProjectView(storePath, "m10d_studio")
   check(view4{"delivery_seal"}.getStr == "delivered", "delivered in studio")
-  check(view4{"destination_verified"}.getBool, "destination proof visible")
+  check(view4{"destination_preview_verified"}.getBool, "actual preview proof visible")
+  check(not view4{"destination_verified"}.getBool, "no mission proof without plan")
+  check(view4{"materialized_local"}.getBool, "actual destination materialized")
+  check(view4{"delivery_status"}.getStr == "delivered_preview_only", "preview-only projection")
+  check(not view4{"current_verdict_valid"}.getBool, "no verified mission verdict")
+  check(delivered.verdict == "delivered_preview_only", "public command distinguishes preview")
   assertDeliveryCaps(view4, @["rollback_local"])
   let rolled = executeCommand(storePath, CommandEnvelope(
     schema: CommandEnvelopeSchema, commandId: "st-rollback",

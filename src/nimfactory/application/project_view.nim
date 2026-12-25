@@ -663,7 +663,7 @@ proc projectView(doc: JsonNode): JsonNode =
     }
   # The same projection as CLI; override legacy seal-only inference.
   for k, v in deliveryProjection(docFromJson(doc)): result[k] = v
-  if result{"delivery_status"}.getStr == "delivery_stale":
+  if result{"delivery_status"}.getStr in ["delivery_stale", "delivered_preview_only"]:
     result["current_verdict_valid"] = %false
   ## Parcours filled after events are attached (see readProjectView).
 

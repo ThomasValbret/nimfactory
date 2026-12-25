@@ -1442,7 +1442,9 @@ proc maybeMaterializeAfterDone*(
     previewCommand = req.previewCommand,
     exampleInput = req.exampleInput,
     deliveryBranch = br,
-    targetRoot = dest)
+    targetRoot = dest,
+    runner = req.checkRunner,
+    artifactStore = req.artifactStore)
   if not mat.ok:
     doc.lastVerdict = "delivery_pending"
     doc.nextAction = "deliver_local"
@@ -6759,10 +6761,13 @@ proc projectStatus*(store: RunStore; req: ProjectRequest): ProjectReport =
     result.report["proof_freshness"] = %"absent"
     result.report["verdict_invalidated"] = %(tipHash.len > 0)
     result.report["current_verdict_valid"] = %false
-  if result.verdict == "delivered_local" and not result.report{"destination_verified"}.getBool:
-    result.verdict = "delivery_stale"
-    result.ok = false
-    result.message = "destination no longer matches verified delivery receipt"
+  if result.verdict in ["delivered_local", "delivered_preview_only"] and
+     not result.report{"destination_verified"}.getBool:
+    let previewOnly = result.report{"delivery_status"}.getStr == "delivered_preview_only"
+    result.verdict = if previewOnly: "delivered_preview_only" else: "delivery_stale"
+    result.ok = previewOnly and loaded.doc.lastVerdict == "delivered_preview_only"
+    result.message = if previewOnly: "destination preview verified; mission not verified"
+                     else: "destination no longer matches verified delivery receipt"
     result.report["current_verdict_valid"] = %false
   if loaded.doc.revisePlanPending:
     result.report["revise_plan"] = %*{
@@ -7812,6 +7817,7 @@ proc projectRun*(store: RunStore; req: ProjectRequest): ProjectReport =
   if result.verdict == "delivery_uncertain":
     result.report["materialized_local"] = %false
     result.report["destination_verified"] = %false
+    result.report["destination_preview_verified"] = %false
     result.report["delivery_status"] = %"delivery_uncertain"
   elif result.report{"materialized_local"}.getBool:
     result.report["delivered_tree"] = result.report["destination_tree"]

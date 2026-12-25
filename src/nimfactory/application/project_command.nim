@@ -2,7 +2,7 @@
 import std/[json, tables, os, sequtils, strutils]
 import nimfactory/contracts/[ports, errors]
 import nimfactory/project/[pipeline, types, store, tree_id, product_commands,
-                           workflow_composer]
+                           workflow_composer, local_delivery]
 
 export ports.CommandPhase, ports.CommandRecord, ports.CommandEnvelope, ports.CommandEnvelopeSchema
 
@@ -200,15 +200,39 @@ proc reportFromReceipt*(receipt: JsonNode): ProjectReport =
     body["proof_matches_files"] = %false
     body["proof_freshness"] = %"absent"
   body["distinguished_from_current_files"] = %true
-  # Keep the original result intact but separately report destination drift.
+  # Historical receipt is immutable. A former preview-only success is not
+  # current mission proof, even if its old destination_verified flag was true.
   if body.hasKey("destination_verified"):
     let dest = body{"destination_tree"}.getStr
     let hash = body{"destination_hash"}.getStr
+    let proof = body{"destination_proof"}
     var current = false
-    if body{"destination_verified"}.getBool and dest.len > 0 and hash.len > 0:
+    if proof{"ok"}.getBool and proof{"root"}.getStr == dest and
+       proof{"tree_hash"}.getStr == hash and dest.len > 0 and hash.len > 0:
       try: current = dirExists(dest) and treeFingerprint(dest) == hash
       except CatchableError: current = false
-    body["current_destination_verified"] = %current
+    body["current_destination_preview_verified"] = %(current and
+      (proof{"proof_scope"}.getStr != "mission_obligations" or
+       proof{"preview_verified"}.getBool))
+    body["current_destination_verified"] = %(current and
+      body{"destination_verified"}.getBool and
+      proof{"candidate_tree_hash"}.getStr == proofHash and hasMissionDestinationProof(proof))
+    body["current_destination_verification_scope"] = %"historical_contract_and_live_tree"
+
+proc reportFromStoredReceipt(store: RunStore; receipt: JsonNode): ProjectReport =
+  result = reportFromReceipt(receipt)
+  if result.report{"current_destination_verified"}.getBool:
+    let loaded = loadProject(store, result.projectId)
+    var current = false
+    if loaded.ok:
+      let projection = deliveryProjection(loaded.doc)
+      current = projection{"destination_verified"}.getBool and
+        projection{"destination_proof", "mission_binding"} ==
+          result.report{"destination_proof", "mission_binding"} and
+        projection{"destination_hash"}.getStr == result.report{"destination_hash"}.getStr and
+        projection{"destination_tree"}.getStr == result.report{"destination_tree"}.getStr
+    result.report["current_destination_verified"] = %current
+    result.report["current_destination_verification_scope"] = %"active_contract_and_live_tree"
 
 proc buildReviseReceipt*(
     req: ProjectRequest; prep: ProjectReport; fromVersion: int;
@@ -280,6 +304,7 @@ proc buildGenericReceipt*(
                 "delivery_policy", "delivery_seal", "local_delivery", "delivery_status",
                 "candidate_only", "materialized_local", "destination_tree",
                 "destination_hash", "destination_verified", "destination_proof",
+                "destination_preview_verified", "destination_proof_scope",
                 "materialization", "delivery_verdict", "max_workflow_steps",
                 "max_agent_iterations", "tooled_candidate", "candidate_history",
                 "tool_invocations", "broker_sends", "accounting_kind", "cost_known",
@@ -320,7 +345,7 @@ proc beginOrReplay(
   case claimed.phase
   of cpDone:
     result.early = true
-    result.report = reportFromReceipt(claimed.body)
+    result.report = reportFromStoredReceipt(store, claimed.body)
   of cpActive:
     result.early = true
     result.report.ok = false
@@ -1069,7 +1094,7 @@ proc executeCommand*(store: RunStore; env: CommandEnvelope;
 
   case claimed.phase
   of cpDone:
-    return reportFromReceipt(claimed.body)
+    return reportFromStoredReceipt(store, claimed.body)
   of cpActive:
     result.ok = false
     result.command = normEnv.kind
