@@ -36,33 +36,42 @@ proc missionDeliveryBinding*(doc: ProjectDoc): JsonNode =
      "obligation_ids": finalObligationIds(doc),
      "recipe_hash": (if doc.cwd.len > 0: fileContentHash(doc.cwd / "recipe.json") else: "")}
 
-proc hasMissionDestinationProof*(proof: JsonNode): bool =
+proc hasMissionTreeProof(proof: JsonNode; treeRole: string): bool =
   ## Legacy preview-only receipts are never promoted to mission proofs.
-  if proof{"proof_scope"}.getStr != "mission_obligations" or
+  if proof.isNil or proof.kind != JObject or
+     proof{"proof_scope"}.getStr != "mission_obligations" or
+     proof{"tree_role"}.getStr != treeRole or
      not proof{"ok"}.getBool or not proof{"mission_verified"}.getBool:
     return false
   let binding = proof{"mission_binding"}
   let verdict = proof{"mission_verdict"}
   let hash = proof{"tree_hash"}.getStr
   let root = proof{"root"}.getStr
-  if binding.isNil or binding{"project_id"}.getStr.len == 0 or
-     binding{"obligation_ids"}.kind != JArray or binding{"obligation_ids"}.len == 0 or
+  let ids = binding{"obligation_ids"}
+  if binding.isNil or binding.kind != JObject or binding{"project_id"}.getStr.len == 0 or
+     ids.isNil or ids.kind != JArray or ids.len == 0 or
+     verdict.isNil or verdict.kind != JObject or
      hash.len == 0 or root.len == 0 or
      not verdict{"ok"}.getBool or verdict{"decision"}.getStr != "seal" or
      verdict{"proof_freshness"}.getStr != "fresh" or
      verdict{"tree_hash"}.getStr != hash or verdict{"tree_ref"}.getStr != root or
      verdict{"plan_version"}.getInt != binding{"plan_version"}.getInt or
      verdict{"obligation_ids"} != binding{"obligation_ids"} or
+     verdict{"evidence", "requirements", "requirements_revision"}.getStr !=
+       binding{"requirements_revision"}.getStr or
      verdict{"evidence", "files_hash_after_checks"}.getStr != hash:
     return false
   try:
     let ledger = verdictLedgerFromJson(proof{"mission_ledger"})
-    result = ledger.planVersion == binding{"plan_version"}.getInt and
+    result = ledger.verdict == vdDone and ledger.planVersion == binding{"plan_version"}.getInt and
       $ledger.finalTree == "tree-sha256-" & hash and
       proof{"mission_ledger", "mandatory_check_ids"} == binding{"obligation_ids"} and
       evaluateDone(ledger).ok
   except CatchableError:
     result = false
+
+proc hasMissionDestinationProof*(proof: JsonNode): bool =
+  hasMissionTreeProof(proof, "destination")
 
 proc collectRelFiles(root: string): seq[string] =
   if root.len == 0 or not dirExists(root): return @[]
@@ -577,6 +586,29 @@ proc applyDelta(root, desired, backup, message: string;
     deliveryError((if uncertain: "delivery recovery uncertain; " else: "delivery refused; ") &
       "backup=" & backup & ": " & e.msg)
 
+proc verifyMissionTree(doc: ProjectDoc; root, expectedHash: string;
+                       binding: JsonNode; treeRole: string;
+                       runner: CheckRunnerPort; artifactStore: ArtifactStore): JsonNode =
+  if binding.isNil or missionDeliveryBinding(doc) != binding:
+    deliveryError("mission recipe or requirements changed during delivery")
+  if expectedHash.len == 0 or treeFingerprint(root) != expectedHash:
+    deliveryError(treeRole & " tree changed before mission verification")
+  let dv = runFinalChecksOnFrozen(doc, exactRoot(root), runner = runner,
+    artifactStore = artifactStore, proofHash = expectedHash)
+  if sealBlockedByObligations(dv):
+    deliveryError(treeRole & " mission verification failed: " & dv.reason)
+  if treeFingerprint(root) != expectedHash or missionDeliveryBinding(doc) != binding:
+    deliveryError(treeRole & " mission identity changed during verification")
+  result = %*{
+    "ok": true, "root": exactRoot(root), "tree_hash": expectedHash,
+    "proof_scope": "mission_obligations", "tree_role": treeRole,
+    "mission_verified": true, "mission_binding": binding,
+    "mission_verdict": publishDeliveryVerdict(dv),
+    "mission_ledger": verdictLedgerToJson(dv.ledger), "verified_at": utcNow()
+  }
+  if not hasMissionTreeProof(result, treeRole):
+    deliveryError(treeRole & " mission proof does not cover its active contract")
+
 proc deliverLocalTree*(
     state: LocalDeliveryState;
     targetRoot: string;
@@ -611,8 +643,16 @@ proc deliverLocalTree*(
   let oracleHash = state.userProtections{"preview_oracle_hash"}.getStr
   if oracle.len > 0 and (oracleHash.len == 0 or fileContentHash(oracle) != oracleHash):
     deliveryError("preview oracle missing or changed")
-  if oracle.len == 0 and state.preview.command.strip().len == 0:
-    deliveryError("delivery requires a recorded executable preview or oracle")
+  let hasPreview = oracle.len > 0 or state.preview.command.strip().len > 0
+  let candidateProof = state.userProtections{"candidate_mission_proof"}
+  if hasPreview:
+    if not state.preview.ok or state.preview.treeHashAtPreview != state.candidateTreeHash:
+      deliveryError("delivery preview proof missing or stale")
+  elif not hasMission or not hasMissionTreeProof(candidateProof, "candidate") or
+       candidateProof{"root"}.getStr != exactRoot(state.candidateTreeRef) or
+       candidateProof{"tree_hash"}.getStr != state.candidateTreeHash or
+       candidateProof{"mission_binding"} != binding:
+    deliveryError("delivery requires a recorded preview or verified candidate mission")
   requireIndependentOracle(oracle, state.candidateTreeRef)
   requireIndependentOracle(oracle, targetRoot)
   let conflicts = detectDeliveryConflicts(state, targetRoot)
@@ -632,50 +672,48 @@ proc deliverLocalTree*(
   protections["managed_delta"] = %diffs.mapIt(diffEntryToJson(it))
   var destinationProof: JsonNode
   let verifyDestination: proc() {.closure.} = proc() =
-    if oracle.len > 0 and fileContentHash(oracle) != oracleHash:
-      deliveryError("preview oracle changed before destination check")
-    let proof = executeDeliveryCheck(targetRoot, oracle, state.preview.command, state.preview.exampleInput)
-    if not proof.ok:
-      deliveryError("destination verification failed: " & proof.oracleOutput & " " & proof.stdoutText)
     let live = treeFingerprint(targetRoot)
-    if live != proof.treeHashAtPreview:
-      deliveryError("destination changed during verification")
     destinationProof = %*{
-      "ok": true, "root": exactRoot(targetRoot), "tree_hash": live,
-      "proof_scope": "preview_command_or_oracle", "preview_verified": true,
-      "mission_verified": false,
-      "candidate_tree_hash": state.candidateTreeHash,
-      "oracle_path": oracle, "oracle_hash": oracleHash,
-      "oracle_output": proof.oracleOutput, "stdout": proof.stdoutText,
-      "exit_code": proof.exitCode, "verified_at": utcNow()
+      "ok": false, "root": exactRoot(targetRoot), "tree_hash": live,
+      "proof_scope": "none", "tree_role": "destination",
+      "preview_verified": false, "mission_verified": false,
+      "candidate_tree_hash": state.candidateTreeHash
     }
+    if hasPreview:
+      if oracle.len > 0 and fileContentHash(oracle) != oracleHash:
+        deliveryError("preview oracle changed before destination check")
+      let proof = executeDeliveryCheck(targetRoot, oracle, state.preview.command, state.preview.exampleInput)
+      if not proof.ok:
+        deliveryError("destination verification failed: " & proof.oracleOutput & " " & proof.stdoutText)
+      if treeFingerprint(targetRoot) != live or live != proof.treeHashAtPreview:
+        deliveryError("destination changed during verification")
+      destinationProof["ok"] = %true
+      destinationProof["proof_scope"] = %"preview_command_or_oracle"
+      destinationProof["preview_verified"] = %true
+      destinationProof["oracle_path"] = %oracle
+      destinationProof["oracle_hash"] = %oracleHash
+      destinationProof["oracle_output"] = %proof.oracleOutput
+      destinationProof["stdout"] = %proof.stdoutText
+      destinationProof["exit_code"] = %proof.exitCode
+      destinationProof["verified_at"] = %utcNow()
     if hasMission:
       # Verify the materialized destination, including owner files preserved
       # by the delta. Never reuse the candidate's ledger or its tree hash.
-      if missionDeliveryBinding(missionDoc) != binding:
-        deliveryError("mission recipe or requirements changed during delivery")
-      let dv = runFinalChecksOnFrozen(missionDoc, exactRoot(targetRoot),
-        runner = runner, artifactStore = artifactStore, proofHash = live)
-      if sealBlockedByObligations(dv):
-        deliveryError("destination mission verification failed: " & dv.reason)
-      if treeFingerprint(targetRoot) != live or
-         treeFingerprint(state.candidateTreeRef) != state.candidateTreeHash or
-         missionDeliveryBinding(missionDoc) != binding:
-        deliveryError("mission identity changed during destination verification")
-      destinationProof["proof_scope"] = %"mission_obligations"
-      destinationProof["mission_verified"] = %true
-      destinationProof["mission_binding"] = binding
-      destinationProof["mission_verdict"] = publishDeliveryVerdict(dv)
-      destinationProof["mission_ledger"] = verdictLedgerToJson(dv.ledger)
-      if not hasMissionDestinationProof(destinationProof):
-        deliveryError("destination mission proof does not cover its active contract")
+      let proof = verifyMissionTree(missionDoc, targetRoot, live, binding,
+        "destination", runner, artifactStore)
+      for k, v in proof: destinationProof[k] = v
+    if treeFingerprint(state.candidateTreeRef) != state.candidateTreeHash or
+       (oracle.len > 0 and fileContentHash(oracle) != oracleHash):
+      deliveryError("candidate or preview oracle changed during delivery")
   let commit = applyDelta(targetRoot, state.candidateTreeRef, backup,
     "nf-local-delivery " & state.candidateId & " " & state.candidateTreeHash, diffs, verifyDestination)
   if destinationProof{"tree_hash"}.getStr != treeFingerprint(targetRoot) or
+     (oracle.len > 0 and fileContentHash(oracle) != oracleHash) or
      (hasMission and missionDeliveryBinding(missionDoc) != binding):
     destinationProof["ok"] = %false
   protections["destination_proof"] = destinationProof
   if not binding.isNil: protections["mission_binding"] = binding
+  if not candidateProof.isNil: protections["candidate_mission_proof"] = candidateProof
   protections["diff_base_ref"] = %state.userProtections{"diff_base_ref"}.getStr
   protections["diff_base_hash"] = %state.userProtections{"diff_base_hash"}.getStr
   protections["preview_oracle_path"] = %oracle
@@ -711,7 +749,9 @@ proc deliveryProjection*(doc: ProjectDoc): JsonNode =
   var missionFresh = false
   if fresh and hasMissionDestinationProof(proof):
     try:
-      missionFresh = proof{"mission_binding"} == missionDeliveryBinding(doc)
+      missionFresh = proof{"mission_binding"} == missionDeliveryBinding(doc) and
+        proof{"candidate_tree_hash"}.getStr == doc.acceptedTreeHash and
+        doc.cwd.len > 0 and exactRoot(doc.cwd) == exactRoot(root)
     except CatchableError:
       missionFresh = false
   let status =
@@ -745,8 +785,8 @@ proc materializeDeliverLocalOnSuccess*(
     runner: CheckRunnerPort = nil;
     artifactStore: ArtifactStore = nil
 ): tuple[ok: bool; state: LocalDeliveryState; message: string; seal: string] =
-  ## After mission closure under deliver_local_on_success: inspect → preview →
-  ## accept → deliver into the mandated destination (cwd by default).
+  ## After mission closure: inspect → optional preview or candidate mission
+  ## verification → accept → verify mission on the materialized destination.
   let cand =
     if doc.acceptedTreeRef.len > 0: doc.acceptedTreeRef
     else: ""
@@ -757,10 +797,6 @@ proc materializeDeliverLocalOnSuccess*(
   if target.len == 0:
     return (false, LocalDeliveryState(schema: LocalDeliverySchema, seal: ssNone),
             "delivery destination (cwd) required", "none")
-  if oraclePath.strip().len == 0 and previewCommand.strip().len == 0:
-    return (false, LocalDeliveryState(schema: LocalDeliverySchema, seal: ssNone),
-            "deliver_local_on_success requires oracle_path or preview_command",
-            "none")
   if finalObligationIds(doc).len == 0:
     return (false, LocalDeliveryState(schema: LocalDeliverySchema, seal: ssNone),
             "deliver_local_on_success requires final mission obligations; preview is insufficient",
@@ -779,13 +815,26 @@ proc materializeDeliverLocalOnSuccess*(
     if doc.acceptedTreeHash.len == 0 or treeFingerprint(cand) != doc.acceptedTreeHash:
       return (false, prior, "accepted candidate proof stale", $prior.seal)
     var state = inspectCandidateTree(doc, cand, target)
-    state = previewCandidateTree(state, oraclePath, previewCommand, exampleInput)
-    if state.seal != ssExecuted:
-      storeDeliveryState(doc, state)
-      return (false, state,
-              "preview failed before materialize: " & state.preview.oracleOutput,
-              $state.seal)
-    state = acceptCandidateTree(state)
+    if oraclePath.strip().len > 0 or previewCommand.strip().len > 0:
+      state = previewCandidateTree(state, oraclePath, previewCommand, exampleInput)
+      if state.seal != ssExecuted:
+        storeDeliveryState(doc, state)
+        return (false, state,
+                "preview failed before materialize: " & state.preview.oracleOutput,
+                $state.seal)
+      state = acceptCandidateTree(state)
+    else:
+      # A planned mission can be accepted by its own executed obligations;
+      # no fabricated preview success or extra user command is required.
+      let binding = state.userProtections{"mission_binding"}
+      let proof = verifyMissionTree(doc, cand, state.candidateTreeHash,
+        binding, "candidate", runner, artifactStore)
+      state.userProtections["candidate_mission_proof"] = proof
+      state.userProtections["acceptance_scope"] = %"mission_obligations"
+      state.seal = ssAccepted
+      state.executedAt = utcNow()
+      state.acceptedAt = state.executedAt
+      state.fingerprint = localDeliveryFingerprint(state)
     storeDeliveryState(doc, state)
     state = deliverLocalTree(state, target, deliveryBranch,
       missionDoc = doc, runner = runner, artifactStore = artifactStore)

@@ -2,7 +2,7 @@
 import std/[json, tables, os, sequtils, strutils]
 import nimfactory/contracts/[ports, errors]
 import nimfactory/project/[pipeline, types, store, tree_id, product_commands,
-                           workflow_composer]
+                           workflow_composer, local_delivery]
 
 export ports.CommandPhase, ports.CommandRecord, ports.CommandEnvelope, ports.CommandEnvelopeSchema
 
@@ -215,8 +215,24 @@ proc reportFromReceipt*(receipt: JsonNode): ProjectReport =
       (proof{"proof_scope"}.getStr != "mission_obligations" or
        proof{"preview_verified"}.getBool))
     body["current_destination_verified"] = %(current and
-      body{"destination_verified"}.getBool and hasMissionDestinationProof(proof))
+      body{"destination_verified"}.getBool and
+      proof{"candidate_tree_hash"}.getStr == proofHash and hasMissionDestinationProof(proof))
     body["current_destination_verification_scope"] = %"historical_contract_and_live_tree"
+
+proc reportFromStoredReceipt(store: RunStore; receipt: JsonNode): ProjectReport =
+  result = reportFromReceipt(receipt)
+  if result.report{"current_destination_verified"}.getBool:
+    let loaded = loadProject(store, result.projectId)
+    var current = false
+    if loaded.ok:
+      let projection = deliveryProjection(loaded.doc)
+      current = projection{"destination_verified"}.getBool and
+        projection{"destination_proof", "mission_binding"} ==
+          result.report{"destination_proof", "mission_binding"} and
+        projection{"destination_hash"}.getStr == result.report{"destination_hash"}.getStr and
+        projection{"destination_tree"}.getStr == result.report{"destination_tree"}.getStr
+    result.report["current_destination_verified"] = %current
+    result.report["current_destination_verification_scope"] = %"active_contract_and_live_tree"
 
 proc buildReviseReceipt*(
     req: ProjectRequest; prep: ProjectReport; fromVersion: int;
@@ -329,7 +345,7 @@ proc beginOrReplay(
   case claimed.phase
   of cpDone:
     result.early = true
-    result.report = reportFromReceipt(claimed.body)
+    result.report = reportFromStoredReceipt(store, claimed.body)
   of cpActive:
     result.early = true
     result.report.ok = false
@@ -1078,7 +1094,7 @@ proc executeCommand*(store: RunStore; env: CommandEnvelope;
 
   case claimed.phase
   of cpDone:
-    return reportFromReceipt(claimed.body)
+    return reportFromStoredReceipt(store, claimed.body)
   of cpActive:
     result.ok = false
     result.command = normEnv.kind

@@ -225,10 +225,11 @@ proc testDeliveryPolicyMaterialize() =
   check(matBlocked.isNil, "blocked skips materialize")
   check(readFile(cwd / "hello.txt") == beforeBlocked, "blocked leaves cwd")
 
-  ## Missing oracle under deliver policy → deferred, no cwd wipe.
+  ## No preview and no final obligations → deferred, no cwd wipe.
   var docNoOracle = doc2
   docNoOracle.lastVerdict = "done"
   docNoOracle.localDelivery = nil
+  docNoOracle.mandatoryCheckIds = @[]
   let cand2 = tmp / "candidate2"
   writeCandidate(cand2, "Hello OTHER\n")
   docNoOracle.acceptedTreeRef = cand2
@@ -237,11 +238,10 @@ proc testDeliveryPolicyMaterialize() =
   reqNo.oraclePath = ""
   reqNo.previewCommand = ""
   let matNo = maybeMaterializeAfterDone(docNoOracle, reqNo)
-  check(matNo != nil and not matNo{"ok"}.getBool, "no oracle deferred")
+  check(matNo != nil and not matNo{"ok"}.getBool, "no obligations deferred")
   check(docNoOracle.lastVerdict == "delivery_pending", "no false done when delivery fails")
-  check("oracle_path" in matNo{"message"}.getStr or
-        "preview_command" in matNo{"message"}.getStr, "deferred motif")
-  check(readFile(cwd / "hello.txt") == beforeBlocked, "cwd unchanged without oracle")
+  check("final mission obligations" in matNo{"message"}.getStr, "deferred motif")
+  check(readFile(cwd / "hello.txt") == beforeBlocked, "cwd unchanged without proof")
 
 # ---------------------------------------------------------------------------
 # Policy parsing + view projection
@@ -576,9 +576,59 @@ proc testPreviewOnlyNeverMissionVerified() =
   check(projection{"materialized_local"}.getBool and projection{"destination_preview_verified"}.getBool, "preview evidence")
   check(not projection{"destination_verified"}.getBool, "preview does not prove mission")
   check(projection{"delivery_status"}.getStr == "delivered_preview_only", "preview scope")
+  let legacy = %*{
+    "ok": true, "verdict": "delivered", "project_id": doc.projectId,
+    "destination_tree": cwd, "destination_hash": treeFingerprint(cwd),
+    "destination_verified": true, "destination_proof": {
+      "ok": true, "root": cwd, "tree_hash": treeFingerprint(cwd),
+      "candidate_tree_hash": doc.acceptedTreeHash
+    }
+  }
+  let replay = reportFromReceipt(legacy)
+  check(replay.report{"destination_verified"}.getBool, "historical field preserved")
+  check(replay.report{"current_destination_preview_verified"}.getBool, "legacy preview still matches")
+  check(not replay.report{"current_destination_verified"}.getBool, "legacy receipt not promoted")
   echo "NF_LOT2B2_PREVIEW_ONLY_NOT_MISSION_OK"
 
+proc testAutonomousDeliveryWithoutPreview() =
+  let tmp = createTempDir("nf-lot2b2-no-preview-", "")
+  defer: removeDir(tmp)
+  let cwd = tmp / "destination"
+  let cand = tmp / "candidate"
+  createDir(cwd)
+  createDir(cand)
+  writeFile(cand / "app.py", "print('wrong')\n")
+  var doc = newProjectDoc("lot2b2-no-preview", cwd, "produce expected")
+  doc.mandatoryCheckIds = @["file_exists:app.py", "stdout_exact:expected"]
+  doc.deliveryPolicy = "deliver_local_on_success"
+  captureDeliveryBase(doc)
+  defer: removeDir(doc.deliveryBaseRef)
+  doc.acceptedTreeRef = cand
+  doc.acceptedTreeHash = treeFingerprint(cand)
+  doc.lastVerdict = "done"
+  var req = defaultProjectRequest()
+  req.cwd = cwd
+  req.deliveryPolicy = doc.deliveryPolicy
+  let bad = maybeMaterializeAfterDone(doc, req)
+  check(not bad{"ok"}.getBool, "candidate mission fails without preview")
+  check("candidate mission verification failed" in bad{"message"}.getStr, "candidate checked")
+  check(not fileExists(cwd / "app.py"), "candidate failure has no delivery effect")
+  writeFile(cand / "app.py", "print('expected')\n")
+  doc.acceptedTreeHash = treeFingerprint(cand)
+  let good = maybeMaterializeAfterDone(doc, req)
+  check(good{"ok"}.getBool, "autonomous delivery: " & good{"message"}.getStr)
+  let projection = deliveryProjection(doc)
+  check(projection{"destination_verified"}.getBool, "mission verified")
+  check(not projection{"destination_preview_verified"}.getBool, "no fabricated preview")
+  check(not projection{"destination_proof"}.hasKey("oracle_output"), "no fabricated oracle")
+  check(doc.localDelivery{"user_protections", "candidate_mission_proof", "tree_role"}.getStr == "candidate",
+    "candidate proof retained separately")
+  check(projection{"destination_proof", "tree_role"}.getStr == "destination", "destination proof")
+  check(readFile(cwd / "app.py") == "print('expected')\n", "delivered content")
+  echo "NF_LOT2B2_AUTONOMOUS_DELIVERY_NO_PREVIEW_OK"
+
 when isMainModule:
+  testAutonomousDeliveryWithoutPreview()
   testMissionProofOnActualDestination()
   testPreviewOnlyNeverMissionVerified()
   testPreviewTreeIdentity()
