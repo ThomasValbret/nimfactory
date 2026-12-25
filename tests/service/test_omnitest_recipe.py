@@ -93,6 +93,21 @@ class Tests(unittest.TestCase):
         self.assertEqual(result["cases"][0]["metrics"]["plan_format_repairs"],1)
         self.assertNotIn("secret",json.dumps(result))
 
+    def test_localized_case_repair_projection_only_fixed_labels(self):
+        plan={"source_sha":"a"*40,"binary_sha256":"b"*64,"native_fingerprint":"c"*64}
+        report={"status":"completed","ok":False,"cases":[{"phase":"main","status":"failed",
+                  "commands":[{"command_case_diagnostics":[{"initial":"unknown_field",
+                      "last_observed":"unknown_field","initial_field":"kind",
+                      "last_observed_field":"private-key-name","localized_repair":{
+                          "status":"reconstructed","target_count":2,
+                          "original_wire_sha256":"private-data","reason":"private-reason"}}]}]}]}
+        result=recipe.projection(report,plan)
+        self.assertEqual(result["cases"][0]["command_case_diagnostics"],[
+            {"initial":"unknown_field","last_observed":"unknown_field",
+             "initial_field":"kind","last_observed_field":"other",
+             "localized_repair":{"status":"reconstructed","reason":None,"target_count":2}}])
+        self.assertNotIn("private",json.dumps(result))
+
     def test_pack_references_no_escape(self):
         with tempfile.TemporaryDirectory() as d:
             root=Path(d)

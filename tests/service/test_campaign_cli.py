@@ -649,6 +649,97 @@ class CampaignCLI(unittest.TestCase):
                 self.assertEqual(ledger["sends_spent"],expected)
                 self.assertEqual(ledger["sends_reserved"],0)
 
+    def test_unknown_case_field_repairs_only_catalogue_entry(self):
+        objective="Créer hello.py qui affiche exactement bonjour suivi de LF."
+        original=json.loads(PLAN)
+        original["objective_contract"]["goal"]=objective
+        original["mandate_sketch"]["goal"]=objective
+        valid={"argv":["python3","hello.py"],"exit_code":0,"stdout_exact":"bonjour\n"}
+        original["check_catalog"]={"extra_case":dict(valid,kind="command_case")}
+        for arr in (original["final_criteria"],original["objective_contract"]["checks"],
+                    original["steps"][0]["postconditions"]):
+            arr.append("@check:extra_case")
+        inventory=json.dumps({"schema":"nimfactory.brief-inventory/0.1","requirements":[
+            {"quote":"Créer hello.py","statement":"Créer le fichier hello.py","kind":"artifact"},
+            {"quote":"affiche exactement bonjour suivi de LF","statement":"Sortie exacte bonjour suivie de LF","kind":"behavior"}]})
+        mapping=json.dumps({"schema":"nimfactory.brief-mapping-wire/0.1","mappings":{
+            "r1":{"status":"covered","check_ids":["c1"],
+                  "rationale":"Le chemin du fichier est contrôlé.","counterexample":"hello.py absent."},
+            "r2":{"status":"covered","check_ids":["c2","c3","c4"],
+                  "rationale":"Exécution et comparaison de la sortie.",
+                  "counterexample":"Le programme imprime au revoir."}}})
+        for mode in ("valid","extra_field","changed_expectation","wrong_alias"):
+            with self.subTest(mode=mode), tempfile.TemporaryDirectory(prefix="nf-local-case-") as home, WireFixture("ollama-cloud") as wire:
+                base=Path(home)
+                root=base/"out"
+                catalog=base/"catalog.json"
+                manifest=base/"manifest.json"
+                replacement=dict(valid)
+                if mode=="extra_field": replacement["type"]="command_case"
+                if mode=="changed_expectation": replacement["stdout_exact"]="wrong\n"
+                patch={"replacements":{"other" if mode=="wrong_alias" else "extra_case":replacement}}
+                wire.responses=(PLAN,STEP,json.dumps(original),json.dumps(patch))+(
+                    (inventory,mapping,STEP) if mode=="valid" else ())
+                write_json(catalog,priced_catalog("ollama-cloud",wire.base_url))
+                cases=[{"id":phase,"phase":phase,"objective":objective,
+                        "coder_mode":"json_patch","max_steps":4,
+                        "oracle":{"schema":"nimfactory.check-spec/0.2","check_id":"hello","kind":"oracle",
+                                  "oracle_ref":str(ORACLE),"mandatory":True,
+                                  "expect":{"exit_code":0,"stdout_contains":["PASS campaign hello oracle"]},
+                                  "timeout_ms":10000}} for phase in ("prequal","main")]
+                write_json(manifest,{"schema":"nimfactory.campaign/0.1","id":"localized-repair",
+                    "candidate_sha":self.candidate_sha,"mode":"strict","catalog_path":str(catalog),
+                    "budget":{"ceiling_microusd":"1000000","max_sends":12},
+                    "targets":[{"id":"ollama","provider":"ollama-cloud","model":MODEL,
+                                "base_url":wire.base_url,"plan_format_repair":True,
+                                "generation":{"temperature":0,"max_retries":0}}],
+                    "scenarios":cases})
+                env=hermetic_environment(home)
+                env[wire.key_env]="synthetic-campaign-key"
+                self.cli(env,"prepare","--input",manifest,"--out",root)
+                command=[str(self.binary),"campaign","run","--input",str(manifest),
+                         "--out",str(root),"--authorize-candidate",self.candidate_sha,"--allow-paid"]
+                proc=subprocess.run(command,cwd=REPO,env=env,capture_output=True,text=True,timeout=90)
+                report=json.loads(proc.stdout)
+                gate,main=report["cases"]
+                self.assertTrue(gate["qualified"],gate)
+                self.assertEqual(main["qualified"],mode=="valid",main)
+                self.assertEqual(main["metrics"]["plan_format_repairs"],1,main)
+                diag=main["commands"][0]["command_case_diagnostics"][0]
+                self.assertEqual(diag["initial"],"unknown_field",main)
+                self.assertEqual(diag["initial_field"],"kind",main)
+                local=diag["localized_repair"]
+                self.assertEqual(local["target_count"],1)
+                if mode in ("valid","extra_field"):
+                    self.assertEqual(local["status"],"reconstructed")
+                    self.assertTrue(local["replacement_response_sha256"])
+                    self.assertTrue(local["reconstructed_wire_sha256"])
+                else:
+                    self.assertEqual(local["status"],"refused")
+                    self.assertEqual(local["reason"],"patch_aliases" if mode=="wrong_alias" else "patch_changed_known_field")
+                if mode=="extra_field":
+                    self.assertEqual(diag["last_observed_field"],"type")
+                if mode=="valid":
+                    self.assertEqual(main["oracle"]["outcome"],"pass")
+                    self.assertEqual(diag["last_observed"],"")
+                else:
+                    self.assertEqual(main["engine_verdict"],"parse_failed")
+                    self.assertEqual(main["oracle_status"],"not_executed")
+                expected=7 if mode=="valid" else 4
+                self.assertEqual(len(wire.records),expected,wire.errors)
+                self.assertEqual(wire.errors,[])
+                self.assertEqual(proc.returncode==0,mode=="valid",main)
+                repair_prompt=json.dumps(wire.records[3]["body"],ensure_ascii=False)
+                self.assertIn("cases_to_repair",repair_prompt)
+                self.assertIn("replacements",repair_prompt)
+                self.assertNotIn("rejected_response",repair_prompt)
+                ledger=next(s for s in report["budget"]["scopes"] if s["scope"]=="default")
+                self.assertEqual(ledger["sends_spent"],expected)
+                self.assertEqual(ledger["sends_reserved"],0)
+                replay=subprocess.run(command,cwd=REPO,env=env,capture_output=True,text=True,timeout=90)
+                self.assertEqual(json.loads(replay.stdout)["cases"],report["cases"])
+                self.assertEqual(len(wire.records),expected)
+
     def test_openai_compatible_campaign_and_replay(self):
         self.run_protocol("openai-compatible")
 

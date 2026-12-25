@@ -365,9 +365,24 @@ def projection(state, plan):
             return value if isinstance(value,str) and value in case_codes else "other"
         for command in row.get("commands") or []:
             for diagnostic in command.get("command_case_diagnostics") or []:
-                command_case_diagnostics.append({
-                    "initial":safe_case_code(diagnostic.get("initial")),
-                    "last_observed":safe_case_code(diagnostic.get("last_observed"))})
+                entry = {"initial":safe_case_code(diagnostic.get("initial")),
+                         "last_observed":safe_case_code(diagnostic.get("last_observed"))}
+                field_labels = ["kind","type","name","id","description","check_id","mandatory","args","command","cmd","expect","expected","expected_output","expected_stdout","expected_stderr","expected_exit_code","stdin","stdin_json","input","stdout","stderr","timeout","timeout_seconds","cwd","working_dir","env","assertions","exit_code_not","exit_code_nonzero","nonzero_exit","expected_files","output","check_type","test","case","label","title","reason","exit_status","other"]
+                for key in ("initial_field","last_observed_field"):
+                    if key in diagnostic:
+                        value = diagnostic[key]
+                        entry[key] = value if isinstance(value,str) and value in field_labels else "other"
+                local = diagnostic.get("localized_repair")
+                if isinstance(local,dict):
+                    status = local.get("status")
+                    reason = local.get("reason")
+                    entry["localized_repair"] = {
+                        "status":status if status in ("requested","provider_not_observed",
+                                                        "refused","reconstructed") else "other",
+                        "reason":reason if reason in ("no_targets","patch_shape","patch_aliases",
+                                                       "patch_changed_known_field","patch_json") else None,
+                        "target_count":count(local.get("target_count"))}
+                command_case_diagnostics.append(entry)
             for code in command.get("plan_rejections") or []:
                 plan_rejections.append(code if isinstance(code,str) and code in allowed_rejections
                                        else "other")

@@ -49,7 +49,8 @@ suite "command-case prompt contract and diagnostics":
         discard normalizePlanWire(wire)
         check false
       except FactoryError as e:
-        check e.refs == @["command_case",code]
+        check e.refs == (if code == "unknown_field": @["command_case",code,"stdin"]
+                         else: @["command_case",code])
 
   test "legacy command token in catalogue retains diagnostic and rejects":
     let body = parseJson(PlannerCaseJsonExample)
@@ -60,3 +61,85 @@ suite "command-case prompt contract and diagnostics":
       check false
     except FactoryError as e:
       check e.refs == @["command_case","contains_type"]
+
+
+  test "unknown field labels are fixed, arbitrary text never leaves diagnostics":
+    for name in ["kind", "expected_stdout", "private-arbitrary-key"]:
+      let body = parseJson(PlannerCaseJsonExample)
+      body[name] = %"private value"
+      let parsed = parseCommandCase(tokenFor(body))
+      check not parsed.ok
+      check parsed.reasonCode == "unknown_field"
+      check parsed.reasonField == (if name == "private-arbitrary-key": "other" else: name)
+      let wire = %*{"check_catalog":{"c1":body},"final_criteria":["@check:c1"]}
+      try:
+        discard normalizePlanWire(wire)
+        check false
+      except FactoryError as e:
+        check e.refs == @["command_case","unknown_field",parsed.reasonField]
+
+  test "localized repair preserves every known field and unrelated plan member":
+    let originalCase = parseJson(PlannerCaseJsonExample)
+    let invalid = originalCase.copy()
+    invalid["kind"] = %"command_case"
+    let invalid2 = parseJson(PlannerCaseErrorExample)
+    invalid2["name"] = %"invalid input"
+    let original = %*{"summary":"original","check_catalog":{
+        "c1":"file_exists:convert.py","c2":invalid,"c3":invalid2},
+      "steps":[{"id":"s1","postconditions":["@check:c1","@check:c2","@check:c3"]}],
+      "final_criteria":["@check:c1","@check:c2","@check:c3"]}
+    let before = original.copy()
+    let targets = catalogueCaseRepairTargets(original)
+    check targets.len == 2
+    check targets.hasKey("c2") and targets.hasKey("c3")
+    let replacement2 = parseJson(PlannerCaseErrorExample)
+    let response = %*{"replacements":{"c2":originalCase,"c3":replacement2}}
+    let repaired = applyCatalogueCaseRepair(original,response)
+    check repaired.ok
+    check original == before
+    check repaired.node["steps"] == before["steps"]
+    check repaired.node["final_criteria"] == before["final_criteria"]
+    check repaired.node["summary"] == before["summary"]
+    check repaired.node["check_catalog"]["c1"] == before["check_catalog"]["c1"]
+    let normalized = normalizePlanWire(repaired.node)
+    check normalized["final_criteria"].len == 3
+    check parseCommandCase(normalized["final_criteria"][1].getStr).payload["stdout_json"] ==
+      originalCase["stdout_json"]
+    let changed = response.copy()
+    changed["replacements"]["c2"]["stdout_json"] = %*{"converted":2}
+    check applyCatalogueCaseRepair(original,changed).reason == "patch_changed_known_field"
+    changed["replacements"]["c2"].delete("stdout_json")
+    check applyCatalogueCaseRepair(original,changed).reason == "patch_changed_known_field"
+    let missing = response.copy()
+    missing["replacements"].delete("c3")
+    check applyCatalogueCaseRepair(original,missing).reason == "patch_aliases"
+    let extra = response.copy()
+    extra["replacements"]["c1"] = %*{"argv":["python3","other.py"],"exit_code":0}
+    check applyCatalogueCaseRepair(original,extra).reason == "patch_aliases"
+    let full = response.copy()
+    full["steps"] = newJArray()
+    check applyCatalogueCaseRepair(original,full).reason == "patch_shape"
+    let repeated = response.copy()
+    repeated["replacements"]["c2"]["type"] = %"command_case"
+    let second = applyCatalogueCaseRepair(original,repeated)
+    check second.ok
+    try:
+      discard normalizePlanWire(second.node)
+      check false
+    except FactoryError as e:
+      check e.refs == @["command_case","unknown_field","type"]
+    let otherInvalid = original.copy()
+    otherInvalid["check_catalog"]["c4"] = %*{"argv":["python3","convert.py"],"exit_code":"bad"}
+    check catalogueCaseRepairTargets(otherInvalid).len == 0
+
+  test "localized repair may explicitly supply missing fields but never infer them":
+    let original = %*{"check_catalog":{"test":{"argv":["python3","app.py"],
+        "expected_exit_code":2,"stdout_exact":""}},
+        "final_criteria":["@check:test"]}
+    check catalogueCaseRepairTargets(original).len == 1
+    let reply = %*{"replacements":{"test":{"argv":["python3","app.py"],
+        "exit_code":2,"stdout_exact":""}}}
+    let merged = applyCatalogueCaseRepair(original,reply)
+    check merged.ok
+    let checked = parseCommandCase(normalizePlanWire(merged.node)["final_criteria"][0].getStr)
+    check checked.ok and checked.spec.expect.exitCode == 2
