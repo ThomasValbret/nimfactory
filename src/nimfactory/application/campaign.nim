@@ -4,7 +4,7 @@ import std/[os, strutils, json, algorithm, tables, times, options]
 import nimfactory/contracts/[campaign, ports, checks, ids, canonical,
   provider_execution, provider_catalog, validate]
 import nimfactory/application/[compose, project_command, campaign_state, campaign_broker]
-import nimfactory/application/campaign_build_identity
+import nimfactory/application/[campaign_build_identity, campaign_delivery]
 export campaign_build_identity
 import nimfactory/mission/provider
 import nimfactory/project/[pipeline, tree_id]
@@ -74,7 +74,13 @@ proc seedFiles(root: string): JsonNode =
   var total = 0'i64
   proc visit(dir: string) =
     for kind, path in walkDir(dir):
-      if extractFilename(path) == ".git": continue
+      let name = extractFilename(path)
+      if name == ".git": continue
+      when DirSep == '/':
+        # The portable manifest uses '/' separators and downstream tools
+        # normalize backslashes. Reject an ambiguous component before any
+        # path conversion, file identity read or output materialization.
+        if '\\' in name: fail("campaign input contains a literal backslash")
       case kind
       of pcDir: visit(path)
       of pcFile:
@@ -120,8 +126,19 @@ proc prepareInputs(manifestPath, rootDir: string): PreparedCampaign =
       else: newJNull()
     if oracle.kind == JObject and isPathInsideOrEqual(oracle["path"].getStr, result.root):
       fail("oracle source must be outside the campaign output")
+    if scenario.verifyDelivery and seed.len > 0 and isPathInsideOrEqual(oracle["path"].getStr, seed):
+      fail("delivery oracle must be outside the seed")
     result.inputs["scenarios"][scenario.id] = %*{"seed_root": seed,
       "seed_files": seedFiles(seed), "seed_exclusions": [".git"], "oracle": oracle}
+    if scenario.localEditsDir.len > 0:
+      let edits = inputPath(result.manifestDir, scenario.localEditsDir)
+      if isPathInsideOrEqual(result.root, edits) or isPathInsideOrEqual(edits, result.root):
+        fail("campaign output and local edits must be disjoint")
+      if isPathInsideOrEqual(oracle["path"].getStr, edits):
+        fail("delivery oracle must be outside local edits")
+      let files = seedFiles(edits)
+      if files.len == 0: fail("campaign local_edits_dir is empty")
+      result.inputs["scenarios"][scenario.id]["local_edits"] = %*{"root": edits, "files": files}
   result.identity = %*{"campaign_id": result.spec.id,
     "fingerprint": campaignFingerprint(result.spec),
     "candidate_sha": CampaignSourceSha, "source_tree": CampaignSourceTree,
@@ -166,6 +183,13 @@ proc materializeInputs(prepared: PreparedCampaign) =
       copyExact(info["seed_root"].getStr / item["path"].getStr, seed / item["path"].getStr,
         item["sha256"].getStr, item["executable"].getBool)
     if seedFiles(seed) != info["seed_files"]: fail("campaign seed snapshot differs")
+    if info.hasKey("local_edits"):
+      let edits = prepared.root / "inputs" / ("edits-" & scenario.id)
+      for item in info["local_edits"]["files"]:
+        let rel = item["path"].getStr
+        copyExact(info["local_edits"]["root"].getStr / rel, edits / rel,
+          item["sha256"].getStr, item["executable"].getBool)
+      if seedFiles(edits) != info["local_edits"]["files"]: fail("local edit snapshot differs")
     if info["oracle"].kind == JObject:
       copyExact(info["oracle"]["path"].getStr, $frozenOracle(prepared, scenario).oracleRef,
         info["oracle"]["sha256"].getStr, true)
@@ -175,6 +199,19 @@ proc managedEnv(key: string): bool =
   (key.startsWith("NIMFACTORY_") and key notin
     ["NIMFACTORY_ALLOW_NETWORK", "NIMFACTORY_DISABLE_KEYS_FILE", "NIMFACTORY_KEYS_FILE"]) or
     key.startsWith("NF_")
+
+proc isolateGit(): SavedEnvironment =
+  # Never inherit an operator's Git worktree, index, signing or hook configuration.
+  for key, value in envPairs():
+    if key.startsWith("GIT_"): result.add((key, value))
+  for item in result: delEnv(item.key)
+  putEnv("GIT_CONFIG_NOSYSTEM", "1")
+  putEnv("GIT_CONFIG_GLOBAL", "/dev/null")
+  putEnv("GIT_TERMINAL_PROMPT", "0")
+
+proc restoreGit(saved: SavedEnvironment) =
+  for key in ["GIT_CONFIG_NOSYSTEM", "GIT_CONFIG_GLOBAL", "GIT_TERMINAL_PROMPT"]: delEnv(key)
+  for item in saved: putEnv(item.key, item.value)
 
 proc enterEnvironment(target: CampaignTarget; prepared: PreparedCampaign; trace: string): SavedEnvironment =
   var keys: seq[string]
@@ -221,7 +258,7 @@ proc initialState(prepared: PreparedCampaign): JsonNode =
       let key = sha256Hex(target.id & "/" & scenario.id)[0..23]
       result["cases"].add(%*{"id": key, "target_id": target.id, "scenario_id": scenario.id,
         "phase": scenario.phase, "configuration_fingerprint": campaignTargetFingerprint(target),
-        "coder_mode": scenario.coderMode,
+        "verify_delivery": scenario.verifyDelivery, "coder_mode": scenario.coderMode,
         "project_id": "campaign-" & key, "command_id": "campaign-" & key & "-run",
         "status": "not_run", "qualified": false})
 
@@ -273,8 +310,8 @@ proc observeBudget(state: JsonNode; ledger: FileBudgetLedger) =
   state["budget_checkpoint"] = ledgerCheckpoint(state["root"].getStr)
 
 proc traceEvidence(traceDir: string; invocations: JsonNode; target: CampaignTarget): JsonNode =
-  result = %*{"complete": false, "issues": [], "physical_exchanges": 0,
-    "input_tokens": 0, "output_tokens": 0, "explicit_zero_usage_preserved": true}
+  result = %*{"complete": false, "issues": [], "physical_exchanges": nil,
+    "input_tokens": nil, "output_tokens": nil, "explicit_zero_usage_preserved": true}
   var attempts = initTable[string, JsonNode]()
   let requestedOptions = providerExecutionOptionsToJson(target.generation)
   let requestedSelection = %*{"provider": target.provider,
@@ -339,6 +376,9 @@ proc traceEvidence(traceDir: string; invocations: JsonNode; target: CampaignTarg
         if usage{"counters", key}.isNil or usage["counters"][key].kind != JInt or
             usage["counters"][key].getBiggestInt < 0: fail("invalid usage counter")
       if not item{"cost_known"}.getBool: fail("invocation cost is unknown")
+      if usage["counters"]["input_tokens"].getBiggestInt > int64.high - input or
+          usage["counters"]["output_tokens"].getBiggestInt > int64.high - output:
+        fail("usage totals exceed the report integer range")
       input += usage["counters"]["input_tokens"].getBiggestInt
       output += usage["counters"]["output_tokens"].getBiggestInt
       inc observed
@@ -354,6 +394,12 @@ proc traceEvidence(traceDir: string; invocations: JsonNode; target: CampaignTarg
 proc proofFiles(root: string): JsonNode =
   result = seedFiles(root)
 
+proc destinationUnchanged(row: JsonNode): bool =
+  if not row{"verify_delivery"}.getBool: return true
+  let root = row["case_root"].getStr / "cwd"
+  requireNoSymlinkPath(root)
+  row["destination_files"] == proofFiles(root) and row["destination"] == gitEvidence(root)
+
 proc recheckQualifiedEvidence(state: JsonNode): bool =
   ## Later cases must not invalidate earlier evidence before the final verdict.
   ## Once invalidated, a campaign remains blocked and never replays those cases.
@@ -362,7 +408,8 @@ proc recheckQualifiedEvidence(state: JsonNode): bool =
     if row["status"].getStr != "qualified": continue
     var unchanged = false
     try:
-      unchanged = treeFingerprint(row["accepted_tree"].getStr) == row["tree_hash"].getStr and
+      unchanged = destinationUnchanged(row) and
+        treeFingerprint(row["accepted_tree"].getStr) == row["tree_hash"].getStr and
         proofFiles(row["accepted_tree"].getStr) == row["tree_files"] and
         proofFiles(row["case_root"].getStr / "trace") == row["trace_files"] and
         proofFiles(row["case_root"].getStr / "oracle-observations") == row["oracle_files"]
@@ -382,15 +429,157 @@ proc recheckQualifiedEvidence(state: JsonNode): bool =
             not row["qualified"].getBool:
           target["prequalification"] = %"not_passed"
 
-proc prequalified(state: JsonNode; target: CampaignTarget; coderMode = ""): bool =
+proc prequalified(state: JsonNode; target: CampaignTarget; coderMode = ""; delivery = false): bool =
   var count = 0
   for row in state["cases"]:
     if row["target_id"].getStr == target.id and row["phase"].getStr == "prequal":
-      if coderMode.len > 0 and row["coder_mode"].getStr != coderMode: continue
+      if coderMode.len > 0 and (row["coder_mode"].getStr != coderMode or
+          row{"verify_delivery"}.getBool != delivery): continue
       inc count
       if not row{"qualified"}.getBool or
           row["configuration_fingerprint"].getStr != campaignTargetFingerprint(target): return false
   count > 0
+
+proc prepareDestination(prepared: PreparedCampaign; scenario: CampaignScenario;
+                        row: JsonNode; root: string) =
+  let info = prepared.inputs["scenarios"][scenario.id]
+  if seedFiles(root) != info["seed_files"]: fail("destination seed mismatch")
+  commitCampaignSeed(root)
+  row["protected_files"] = newJArray()
+  if info.hasKey("local_edits"):
+    let source = prepared.root / "inputs" / ("edits-" & scenario.id)
+    for item in info["local_edits"]["files"]:
+      let rel = item["path"].getStr
+      let path = root / rel
+      requireNoSymlinkPath(path)
+      # Only replace the freshly copied baseline inside our private sandbox.
+      if fileExists(path): removeFile(path)
+      copyExact(source / rel, path, item["sha256"].getStr, item["executable"].getBool)
+      row["protected_files"].add(item)
+  row["initial_git"] = gitEvidence(root)
+  row["initial_files"] = seedFiles(root)
+
+proc executeScenario(session: CampaignSession; scenario: CampaignScenario;
+                     req: ProjectRequest; row: JsonNode): ProjectReport =
+  let root = row["case_root"].getStr
+  row["commands"] = newJArray()
+  proc issue(kind: string; version = -1): ProjectReport =
+    let commandId = if kind == RunCommand: req.commandId else: req.commandId & "-" & kind
+    let payload = %*{"cwd": req.cwd, "artifact_dir": req.artifactDir,
+      "worktree": req.worktree, "route": "api", "coder_mode": scenario.coderMode,
+      "max_steps": (if kind == ResumeCommand: scenario.maxSteps - 1 else: scenario.maxSteps),
+      "max_agent_iterations": scenario.maxAgentIterations,
+      "delivery_policy": (if scenario.verifyDelivery: "deliver_local_on_success" else: "build_and_verify")}
+    case kind
+    of RunCommand, AskPlanCommand: payload["objective"] = %scenario.objective
+    of RevisePlanCommand: payload["refinement"] = %scenario.amendment
+    of ResumeCommand: payload["execute"] = %true
+    else: discard
+    let env = CommandEnvelope(schema: CommandEnvelopeSchema, kind: kind, commandId: commandId,
+      projectId: req.projectId, payload: payload, hasExpectedPlanVersion: version >= 0,
+      expectedPlanVersion: max(version, 0))
+    let suffix = if kind == RunCommand: "" else: "-" & kind
+    writeProjection(root / ("command" & suffix & ".json"), commandEnvelopeToJson(env))
+    result = project_command.executeCommand(session.store, env, req)
+    if kind != RunCommand: writeProjection(root / ("project" & suffix & ".json"), result.report)
+    var compileRepairs, localRepairs, revisions = 0
+    for action in result.report{"interventions"}.getElems:
+      if action{"compile_repair_attempted"}.getBool: inc compileRepairs
+      if action{"local_repair_attempted"}.getBool: inc localRepairs
+      if action{"kind"}.getStr == "revise:auto": inc revisions
+    row["commands"].add(%*{"kind": kind, "command_id": commandId, "ok": result.ok,
+      "verdict": result.verdict, "plan_version": result.doc.currentPlanVersion,
+      "compile_repairs": compileRepairs, "local_repairs": localRepairs, "auto_revisions": revisions})
+  if scenario.amendment.len == 0: return issue(RunCommand)
+  result = issue(AskPlanCommand)
+  if not result.ok or result.doc.currentPlanVersion <= 0: return
+  let initial = result.doc.currentPlanVersion
+  result = issue(RevisePlanCommand, initial)
+  if not result.ok or result.doc.currentPlanVersion <= initial: return
+  result = issue(PauseAfterStepCommand, result.doc.currentPlanVersion)
+  if not result.ok or result.verdict != "paused_after_step" or not result.doc.paused or
+      result.report{"paused_after_step"}.getStr.len == 0: return
+  result = issue(ResumeCommand, result.doc.currentPlanVersion)
+
+proc verifyScenario(prepared: PreparedCampaign; scenario: CampaignScenario;
+                    row: JsonNode; outcome: ProjectReport): bool =
+  let tree = outcome.doc.acceptedTreeRef
+  let root = row["case_root"].getStr
+  row["oracle_status"] = %"not_executed"
+  row["destination_delivered"] = %false
+  row["verification_scope"] = %"none"
+  if not outcome.ok or outcome.verdict notin ["done", "delivered_local"] or
+      (scenario.amendment.len > 0 and (row["commands"].len != 4 or outcome.doc.paused)):
+    row["reason"] = %("engine:" & outcome.verdict)
+    if scenario.verifyDelivery:
+      let cwd = root / "cwd"
+      requireNoSymlinkPath(cwd)
+      row["observed_git"] = gitEvidence(cwd)
+      row["owner_work_preserved"] = %(row["observed_git"] == row["initial_git"] and
+        proofFiles(cwd) == row["initial_files"])
+    return false
+  if tree.len == 0 or treeFingerprint(tree) != outcome.doc.acceptedTreeHash:
+    row["reason"] = %"invalid_candidate_evidence"
+    return false
+  row["tree_files"] = proofFiles(tree)
+  var subject = tree
+  if scenario.verifyDelivery:
+    subject = root / "cwd"
+    requireNoSymlinkPath(subject)
+    if not attestDestination(row, proofFiles(subject), outcome):
+      row["reason"] = %"delivery_or_owner_state_unverified"
+      return false
+    row["destination_delivered"] = %true
+    row["owner_work_preserved"] = %true
+  row["verification_scope"] = %(if scenario.verifyDelivery: "delivered_destination"
+                                else: "accepted_immutable_tree")
+  # Freeze/check the oracle *again* after builder execution, before launching it.
+  materializeInputs(prepared)
+  let runner = newCheckRunner(newDirectoryArtifactStore(root / "oracle-observations"))
+  let checked = runner.runCheck(frozenOracle(prepared, scenario), subject, treeIdForDir(subject))
+  row["oracle"] = checkResultToJson(checked)
+  row["oracle_status"] = %($checked.status)
+  row["oracle_files"] = proofFiles(root / "oracle-observations")
+  if not destinationUnchanged(row) or treeFingerprint(tree) != outcome.doc.acceptedTreeHash or
+      row["tree_files"] != proofFiles(tree):
+    row["reason"] = %"verification_evidence_changed"
+    row["destination_delivered"] = %false
+    if scenario.verifyDelivery: row["owner_work_preserved"] = newJNull()
+  elif checked.status != csExecuted or checked.outcome != coPass:
+    row["reason"] = %"independent_oracle_failed"
+  else:
+    return true
+
+proc caseMetrics(row: JsonNode): JsonNode =
+  let trace = row{"trace"}
+  var compileRepairs, localRepairs, revisions = 0
+  for command in row{"commands"}.getElems:
+    compileRepairs += command["compile_repairs"].getInt
+    localRepairs += command["local_repairs"].getInt
+    revisions += command["auto_revisions"].getInt
+  result = %*{"elapsed_ms": row["elapsed_ms"], "human_assists": 0,
+    "compile_repairs": compileRepairs, "local_repairs": localRepairs, "auto_revisions": revisions,
+    "physical_exchanges": nil, "input_tokens": nil, "output_tokens": nil, "cost_microusd": nil}
+  result["broker_attempts"] = %row{"invocations"}.len
+  if row{"status"}.getStr == "unknown":
+    for key in ["compile_repairs", "local_repairs", "auto_revisions"]: result[key] = newJNull()
+  elif not trace{"complete"}.getBool and row{"invocations"}.len > 0:
+    # Only explicit pre-send refusals establish zero. A missing capture never does.
+    var allRefused = true
+    for invocation in row["invocations"]:
+      if invocation{"sent"} != %false or invocation{"outcome"}.getStr != "refused_before_send":
+        allRefused = false
+    if allRefused:
+      for key in ["physical_exchanges", "input_tokens", "output_tokens"]: result[key] = %0
+      result["cost_microusd"] = %"0"
+  if trace{"complete"}.getBool:
+    for key in ["physical_exchanges", "input_tokens", "output_tokens"]: result[key] = trace[key]
+    var cost = 0'i64
+    for invocation in row["invocations"]:
+      let amount = parseBiggestInt(invocation["cost_microusd"].getStr)
+      if amount > int64.high - cost: return
+      cost += amount
+    result["cost_microusd"] = %($cost)
 
 proc runCampaign*(manifestPath, rootDir: string; authorizeCandidate = "";
                   allowPaid = false): JsonNode =
@@ -447,6 +636,8 @@ proc runCampaign*(manifestPath, rootDir: string; authorizeCandidate = "";
     observeBudget(state, ledger)
     save(session, state)
     return state
+  let gitEnv = isolateGit()
+  defer: restoreGit(gitEnv)
   if not recheckQualifiedEvidence(state):
     save(session, state)
     return state
@@ -470,7 +661,7 @@ proc runCampaign*(manifestPath, rootDir: string; authorizeCandidate = "";
         let row = state["cases"][index]
         if row["status"].getStr != "not_run": continue
         if phase == "main" and (not prequalified(state, target) or
-            not prequalified(state, target, scenario.coderMode)):
+            not prequalified(state, target, scenario.coderMode, scenario.verifyDelivery)):
           row["status"] = %"blocked"
           row["reason"] = %"configuration_prequalification_not_passed"
           save(session, state)
@@ -505,56 +696,38 @@ proc runCampaign*(manifestPath, rootDir: string; authorizeCandidate = "";
           req.budgetLedger = ledger
           req.agentBuilder = newDefaultAgentBuilder(guard, req.cwd)
           req = withRequestCheckPorts(req)
-          let envelope = CommandEnvelope(schema: CommandEnvelopeSchema, kind: "run",
-            commandId: req.commandId, projectId: req.projectId,
-            payload: %*{"objective": scenario.objective, "cwd": req.cwd,
-              "artifact_dir": req.artifactDir, "worktree": req.worktree, "route": "api",
-              "coder_mode": scenario.coderMode, "max_steps": scenario.maxSteps,
-              "max_agent_iterations": scenario.maxAgentIterations,
-              "delivery_policy": "build_and_verify"})
-          writeProjection(caseRoot / "command.json", commandEnvelopeToJson(envelope))
-          let outcome = project_command.executeCommand(session.store, envelope, req)
+          if scenario.verifyDelivery:
+            prepareDestination(prepared, scenario, row, req.cwd)
+          let outcome = executeScenario(session, scenario, req, row)
           writeProjection(caseRoot / "project.json", outcome.report)
           row["engine_ok"] = %outcome.ok
           row["engine_verdict"] = %outcome.verdict
           row["invocations"] = guard.receipts()
-          row["trace"] = traceEvidence(caseRoot / "trace", guard.receipts(), target)
+          row["trace"] = traceEvidence(caseRoot / "trace", row["invocations"], target)
           row["trace_files"] = proofFiles(caseRoot / "trace")
           row["accepted_tree"] = %outcome.doc.acceptedTreeRef
           row["tree_hash"] = %outcome.doc.acceptedTreeHash
-          row["oracle_status"] = %"not_executed"
-          var verified = false
-          let tree = outcome.doc.acceptedTreeRef
-          if outcome.ok and outcome.verdict in ["done", "delivered_local"] and tree.len > 0 and
-              treeFingerprint(tree) == outcome.doc.acceptedTreeHash:
-            let before = proofFiles(tree)
-            let oracle = frozenOracle(prepared, scenario)
-            let runner = newCheckRunner(newDirectoryArtifactStore(caseRoot / "oracle-observations"))
-            let checked = runner.runCheck(oracle, tree, treeIdForDir(tree))
-            row["oracle"] = checkResultToJson(checked)
-            row["oracle_status"] = %($checked.status)
-            verified = checked.status == csExecuted and checked.outcome == coPass and
-              treeFingerprint(tree) == outcome.doc.acceptedTreeHash and before == proofFiles(tree)
-            row["tree_files"] = before
-            row["oracle_files"] = proofFiles(caseRoot / "oracle-observations")
+          let verified = verifyScenario(prepared, scenario, row, outcome)
           # A verifier is allowed no mutation of the committed evidence inputs.
           materializeInputs(prepared)
           let indeterminate = guard.halted() or unresolved(ledger)
           let qualified = verified and row["trace"]["complete"].getBool and not indeterminate
           row["qualified"] = %qualified
           row["status"] = %(if indeterminate: "unknown" elif qualified: "qualified" else: "failed")
-          row["verification_scope"] = %"accepted_immutable_tree"
-          row["destination_delivered"] = %(outcome.verdict == "delivered_local")
+          if not qualified and not row.hasKey("reason"):
+            row["reason"] = %(if guard.halted(): guard.haltReason() else: "incomplete_exchange_evidence")
         except CatchableError as e:
           row["status"] = %"unknown"
           row["qualified"] = %false
           row["reason"] = %e.msg
           row["invocations"] = guard.receipts()
+          row["trace"] = traceEvidence(caseRoot / "trace", row["invocations"], target)
         finally:
           leaveEnvironment(savedEnv)
           registerDefaultBroker(originalBroker)
         row["elapsed_ms"] = %int64((epochTime() - started) * 1000)
         row["finished_at"] = %nowUtc()
+        row["metrics"] = caseMetrics(row)
         observeBudget(state, ledger)
         for t in state["targets"]:
           if t["id"].getStr == target.id:

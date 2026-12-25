@@ -277,5 +277,31 @@ suite "Campaign pure contract":
     spec.scenarios[0].oracle.mandatory = false
     expect CatchableError: discard campaignFingerprint(spec)
 
+  test "delivery, protected edits and amendment are bound before inference":
+    let wire = sampleWire()
+    let original = campaignFingerprint(parseCampaignSpec($wire))
+    let scenario = wire["scenarios"][1]
+    scenario["verify_delivery"] = %false
+    check campaignFingerprint(parseCampaignSpec($wire)) == original
+    scenario["verify_delivery"] = %1
+    check rejects(wire)
+    scenario["verify_delivery"] = %true
+    check rejects(wire) # Same delivery policy required during prequalification.
+    wire["scenarios"][0]["verify_delivery"] = %true
+    let delivery = campaignFingerprint(parseCampaignSpec($wire))
+    check delivery != original
+    scenario["local_edits_dir"] = %"owner"
+    scenario["amendment"] = %"Preserve the output and add a documented entry point."
+    let spec = parseCampaignSpec($wire)
+    check campaignFingerprint(spec) != delivery
+    check campaignToJson(parseCampaignSpec($campaignToJson(spec))) == campaignToJson(spec)
+    scenario["amendment"] = %" "
+    check rejects(wire)
+    scenario["amendment"] = %"Refine the objective"
+    scenario["verify_delivery"] = %false
+    check rejects(wire)
+    scenario.delete("amendment")
+    check rejects(wire)
+
 if programResult == 0:
   echo "NF_CAMPAIGN_CONTRACT_OK presets=15"

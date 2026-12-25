@@ -4979,7 +4979,23 @@ proc projectStep*(store: RunStore; req: ProjectRequest): ProjectReport =
     if effectiveDeliveryPolicy(doc) == dpDeliverLocalOnSuccess and
        doc.deliveryBaseRef.len == 0 and doc.acceptedTreeRef.len == 0 and
        doc.tooledCandidate.isNil and doc.steps.allIt(it.status == ssPending):
-      captureDeliveryBase(doc)
+      try:
+        captureDeliveryBase(doc)
+      except FactoryError as e:
+        if e.code != fecValidationFailed: raise
+        # A refused preimage is a known stop before editing. Keep the clean
+        # workspace requirement and never ask the supervisor to waive it.
+        result.ok = false
+        result.verdict = "delivery_base_refused"
+        result.message = e.msg
+        doc.lastVerdict = result.verdict
+        doc.blockedReason = result.message
+        doc.nextAction = "inspect_workspace"
+        commitProjectDoc(store, doc, stepKey, acq.lease, doc.currentPlanVersion)
+        leaseOutcome = aoFailed
+        result.doc = doc
+        result.report = reportBase("step", doc)
+        return
     let held = step.result{"check_recovery"}
     if held != nil and held{"active"}.getBool:
       # Explicit step only. A run must not spend or auto-revise this hold.
@@ -7295,7 +7311,9 @@ proc projectRun*(store: RunStore; req: ProjectRequest): ProjectReport =
       "verdict": prep.verdict,
       "message": prep.message,
       "api_calls": prep.apiCallsThisCommand,
-      "provider_calls": prep.providerCallsThisCommand
+      "provider_calls": prep.providerCallsThisCommand,
+      "compile_repair_attempted": prep.repairAttempted,
+      "local_repair_attempted": prep.report{"local_repair","attempted"}.getBool
     })
     totalProvider += prep.providerCallsThisCommand
     totalApi += prep.apiCallsThisCommand
@@ -7585,7 +7603,7 @@ proc projectRun*(store: RunStore; req: ProjectRequest): ProjectReport =
     result.doc = stepped.doc
     if not stepped.ok:
       if stepped.verdict in ["check_recovery_required", "reconciliation_required",
-                             "delivery_reconciliation_required"] or
+                             "delivery_reconciliation_required", "delivery_base_refused"] or
          stepped.doc.nextAction == "fix_check_config" or
          automaticProviderRecoveryRequired(stepped.doc) or deliveryRecoveryRequired(stepped.doc):
         # Keep the original refusal/receipt; do not invoke a supervisor that

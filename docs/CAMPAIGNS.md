@@ -324,3 +324,111 @@ Sources du comportement : [contrat de campagne](../src/nimfactory/contracts/camp
 [contrôleur](../src/nimfactory/application/campaign.nim),
 [état persistant](../src/nimfactory/application/campaign_state.nim),
 [adaptateur de verrou](../src/nimfactory/adapters/campaign_lock.nim).
+
+## Mesurer une livraison réelle
+
+L’extension facultative du contrat `nimfactory.campaign/0.1` conserve
+l’empreinte des manifestes existants lorsque les trois champs sont absents.
+Le consommateur Nim et le préparateur Python ont des témoins hors ligne dans
+`tests/f0/test_campaign.nim`, `tests/service/test_lot4_protocol.py` et
+`tests/service/test_campaign_cli.py`.
+
+| Champ du scénario | Effet mesuré |
+| --- | --- |
+| `verify_delivery: true` | Dépôt Git privé initialisé dans `cases/<id>/cwd`, commande de production `deliver_local_on_success`, preuve de mission et oracle externe obligatoire sur cette destination. La préqualification doit avoir le même mode de code et la même politique de livraison. |
+| `local_edits_dir` | Fichiers privés recopiés **après** le commit de départ. Le contenu, les modes et l’état Git permettent de distinguer modification suivie et fichier non suivi. Les originaux restent en lecture seule. |
+| `amendment` | Première demande de plan sans amendement, puis `revise_plan` à la version observée, `pause_after_step` après un succès et `resume` avec exécution. Le budget d’étapes restant diminue d’une unité. Le scénario exige un changement de version et la pause effective. |
+
+Les deux derniers champs exigent la livraison. Le contrôleur vérifie la racine
+exacte, la preuve des obligations actives, le parent du commit, la branche,
+l’index et le travail non validé. Il conserve les empreintes des fichiers, le
+delta géré, le commit et les résultats des contrôles. Il répète les observations
+après l’oracle puis à la clôture et à la reprise des cas qualifiés. Un oracle
+qui écrit dans la destination invalide le résultat. Un refus de base avant
+édition est un échec mesuré, même lorsque tous les fichiers ont été préservés.
+La règle de production exige encore un dépôt initial propre.
+
+Les métriques dénombrent les tentatives du broker, les échanges physiques
+rapprochés, les tokens d’entrée et de sortie, les micro-USD imputés, la durée
+et les tentatives de réparation locale ou de compilation signalées par les
+étapes. Les révisions automatiques sont séparées des commandes prescrites.
+`human_assists` compte les aides reçues par le contrôleur pendant une exécution
+sans opérateur (zéro par construction). Les opérations prévues figurent dans
+`commands`. Une intervention extérieure invalide le protocole. Les valeurs
+indéterminées restent `null`. Un refus explicite avant émission permet
+d’attester zéro envoi. Le registre de budget reste l’autorité comptable.
+
+## Protocole réservé du lot 4
+
+Sélectionner avant la campagne un modèle représentatif de l’usage du
+constructeur, capable de planifier et de modifier plusieurs fichiers dans
+le contexte prévu. Les petits modèles employés pour diagnostiquer le transport
+ou les refus de format sont exclus du bilan d’autonomie. Si la cible prévue
+est indisponible, consigner le blocage et conserver les missions inédites.
+Ne pas substituer automatiquement un autre modèle.
+
+1. Compiler un candidat propre et noter sa révision, son arbre et l’empreinte
+   du binaire. Conserver séparément le protocole et les oracles. Le préparateur
+   ne lance aucune inférence. Exécuter uniquement dans une machine de test
+   isolée sans secrets accessibles au code généré. Un répertoire privé ne
+   constitue pas à lui seul un bac à sable.
+2. Préparer hors du dépôt trois briefs `A.txt`, `B.txt`, `C.txt`, leurs
+   oracles Python autonomes `A.py`, `B.py`, `C.py`, le dépôt initial
+   `B.seed/`, les modifications `B.local/` et `C.amendment.txt`.
+   Chaque oracle reçoit `NF_CANDIDATE_TREE`, doit terminer avec le code 0
+   et imprimer `PASS independent A` (ou B ou C) après ses assertions.
+   Garder le dossier privé. Ne jamais placer ces fichiers dans le candidat.
+3. Utiliser une cible exacte, une préqualification publique et trois missions
+   principales dans l’ordre A, B, C. Le brief public demande explicitement
+   l’exécution du programme, la sortie exacte et le code retour 0. Le contrôle
+   indépendant de cette porte reste `hello_oracle.py`. Le profil utilise `json_patch`,
+   8 étapes, 8 itérations agent, température 0, aucune nouvelle tentative
+   automatique et au plus 48 envois au total. Un échec de préqualification
+   bloque les trois missions. Une issue inconnue arrête la campagne entière.
+
+### Préparer la cible Ollama Cloud
+
+Utiliser des chemins absolus pour le binaire, les instances privées, le
+catalogue et le nouveau dossier de résultats. Renseigner `MODEL` avec
+l’identifiant exact du modèle retenu et `LIMIT` avec le plafond autorisé
+en micro-USD couvrant préqualification, échecs et missions. La première
+commande consulte les métadonnées et sauvegarde le catalogue. La seconde
+prépare le dossier avec le moteur natif. Aucune ne lance d’inférence.
+
+```bash
+(
+  set -eu
+  "$BIN" providers refresh --provider ollama-cloud --catalog "$CATALOG"
+  python3 scripts/prepare_lot4.py --binary "$BIN" --candidate "$SHA" \
+    --instances "$PACK" --out "$WORK" --provider ollama-cloud \
+    --catalog "$CATALOG" --model "$MODEL" --ceiling-microusd "$LIMIT"
+)
+```
+
+En cas d’erreur réseau ou de prix absent, interrompre la préparation.
+Exiger `admitted: true`, zéro inférence et les empreintes attendues avant
+de passer à l’[exécution autorisée](#catalogue-et-autorisation-dune-cible-non-locale).
+Le manifeste préparé est `$WORK/manifest.json`, la racine est `$WORK/run`.
+L’exécution distante exige `--allow-paid` et le SHA autorisé. Aucun tarif
+implicite ni conversion automatique EUR/USD.
+
+### Exemple local
+
+Utiliser un serveur llama.cpp sans facturation sur la boucle locale, un
+modèle déjà chargé et un chemin de sortie neuf.
+
+```bash
+python3 scripts/prepare_lot4.py --binary "$BIN" --candidate "$SHA" \
+  --instances "$PACK" --out "$WORK" --provider llamacpp --port 8080 --model "$MODEL"
+"$BIN" campaign run --input "$WORK/manifest.json" --out "$WORK/run" \
+  --authorize-candidate "$SHA"
+"$BIN" campaign inspect --out "$WORK/run"
+```
+
+Le profil local borne chaque requête à 1 024 tokens de sortie et 120 s.
+Une modification de cible ou du candidat constitue une expérience distincte.
+
+Le rapport distingue une mission bloquée, une mission commencée en échec et
+une livraison qualifiée. Garder les échanges bruts et les projets en privé.
+Publier seulement les mesures expurgées et les premières causes d’échec.
+Après correction du moteur, réserver de nouvelles instances avant de le qualifier.

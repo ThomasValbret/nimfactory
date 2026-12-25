@@ -589,6 +589,9 @@ print('CWD_AND_ENV_ISOLATED')
     doAssert py.len > 0
     let customRunner = runner.withEnv([
       ("NF_RECIPE_TEST_VAR", "hello_env"),
+      ("OLLAMA_API_KEY", "synthetic-only"),
+      ("LLAMACPP_API_KEY", "synthetic-only"),
+      ("NIMFACTORY_KEYS_FILE", "/nonexistent/synthetic-only"),
       ("PYTHONPATH", treeDir),
       ("NF_CANDIDATE_TREE", "/tmp/spoofed")
     ], oracleBaseDir = tmp)
@@ -596,7 +599,7 @@ print('CWD_AND_ENV_ISOLATED')
       schema: CheckSpecSchema,
       checkId: checkId("cmd-extra-env"),
       kind: ckCommand,
-      cmd: @[py, "-c", "import os; print(os.environ['NF_RECIPE_TEST_VAR'] + '|' + os.environ['NF_CANDIDATE_TREE'])"],
+      cmd: @[py, "-c", "import os; assert not {'OLLAMA_API_KEY','LLAMACPP_API_KEY','NIMFACTORY_KEYS_FILE'}.intersection(os.environ); print(os.environ['NF_RECIPE_TEST_VAR'] + '|' + os.environ['NF_CANDIDATE_TREE'])"],
       expect: Expectation(hasExitCode: true, exitCode: 0, stdoutContains: @["hello_env|" & absolutePath(treeDir)]),
       mandatory: true,
       timeoutMs: 5_000
@@ -609,6 +612,7 @@ print('CWD_AND_ENV_ISOLATED')
     let envOracle = outsideOracleDir / "check_extra_env.py"
     writeFile(envOracle, """import os
 assert os.environ.get('NF_RECIPE_TEST_VAR') == 'hello_env'
+assert not {'OLLAMA_API_KEY','LLAMACPP_API_KEY','NIMFACTORY_KEYS_FILE'}.intersection(os.environ)
 assert 'PYTHONPATH' not in os.environ
 assert os.path.realpath(os.environ['NF_CANDIDATE_TREE']) != '/tmp/spoofed'
 print('ORACLE_EXTRA_ENV_OK')

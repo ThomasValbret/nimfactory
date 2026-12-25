@@ -10,6 +10,8 @@ unset NIMFACTORY_E2E_REAL_API || true
 mkdir -p build/campaign-tests/logs build/nimcache-campaigns
 python3 tests/service/test_campaign_build_identity.py \
   2>&1 | tee build/campaign-tests/logs/test_campaign_build_identity.log
+python3 -B tests/service/test_lot4_protocol.py \
+  2>&1 | tee build/campaign-tests/logs/test_lot4_protocol.log
 tests=(
   tests/f0/test_campaign.nim
   tests/budget/test_campaign_budget.nim
@@ -32,4 +34,4 @@ nim c --parallelBuild:2 --hints:off --warnings:off \
   2>&1 | tee build/campaign-tests/logs/cli-build.log
 python3 tests/service/test_campaign_cli.py "$ROOT/build/campaign-tests/nimfactory" \
   2>&1 | tee build/campaign-tests/logs/test_campaign_cli.log
-echo "NF_CAMPAIGN_TESTS_OK nim_suites=${#tests[@]} protocol_witnesses=5 inference_spend=0"
+echo "NF_CAMPAIGN_TESTS_OK nim_suites=${#tests[@]} protocol_witnesses=5 delivery_witnesses=5 inference_spend=0"

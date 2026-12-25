@@ -1,0 +1,255 @@
+{
+  "schema": "nimfactory.lot4-observation/1",
+  "date": "2026-12-25",
+  "candidate": {
+    "schema": "nimfactory.campaign-binary/0.1",
+    "ok": true,
+    "candidate_sha": "61ab89e66652b68dd0b0b21c95cce4f44f179a66",
+    "source_tree": "4b8a3f73413c367d5400fbae1511377602e4e9d5",
+    "build_clean": true,
+    "inference_calls": 0,
+    "binary_sha256": "bac25c248a23d4e9f4c44f19381dc5e463796a8c1b322acced5bfc45aaff980a"
+  },
+  "base": "4a78426d797f172bfaf45e587a0c0c182abf0a62",
+  "nim": "2.4.2",
+  "nim_build": "b27dcb4f70883978e984e427cc24b64eeb7c875f",
+  "nimagent": "7c8ce9233034fec7aa9743d30cd2a341a764c23a",
+  "nimgraph": "ea802b771f04369fd9227ddc15984e25f15f5a81",
+  "private_pack_sha256": "cb0e537095e2d6c51ce902a8a198145f61c47fda0643ac06bc6911138cbfb9b9",
+  "protocol_sha256": "7c3e5a512337e92cb67b8d85fb7b7a3f88cb078a908fd3cfc024bd56c5e7b0de",
+  "gate_sha256": "0e81de8521644ffe4dad08a45ded524e78a1ccc5bd78d1ad51a02a4c6f326825",
+  "private_oracles_sha256": {
+    "A.py": "a5f2d92b053201dd8a5a168a275c6893a5ad8a9fb99799d16059fe5f6e439bc9",
+    "B.py": "1d754b9e0fd7614880afda0d9066435183285424e6e072e7d6ccff9f0f2d5520",
+    "C.py": "44c99d336a659ae921f26ce78027b86425c4cdaf01b0df5a255c65fcfafd8971"
+  },
+  "oracle_controls": {
+    "A": {
+      "positive_accepted": 1,
+      "mutations_rejected": 2
+    },
+    "B": {
+      "positive_accepted": 1,
+      "mutations_rejected": 2
+    },
+    "C": {
+      "positive_accepted": 1,
+      "mutations_rejected": 2
+    }
+  },
+  "local_checks_sha256": {
+    "candidate-integration.log": "5e5d3f418d3c93ec01b91ccf32722421bfad96ff5c6086ae18798afbeae4e7ce",
+    "lot4-check-runner.log": "c569a06e4cb210fd03fc66774d704a13ea62693e22dc4abfc494e13e46b4e5fb"
+  },
+  "cloud_sends": 0,
+  "cloud_spend_eur": "0",
+  "invoice_claim": false,
+  "measurements": [
+    {
+      "model": "qwen2.5-coder-3b-instruct-q4_k_m",
+      "weights_sha256": "724fb256bec1ff062b2f65e4569e871ad2e95ab2a3989723d1769c54294730b7",
+      "model_revision": "f74adce6aa16316c625447af059dbebe4983757c",
+      "runtime": "llama-cpp-python 0.3.38",
+      "n_threads": 5,
+      "n_threads_batch": 6,
+      "context": 16384,
+      "seed": 41,
+      "n_batch": 512,
+      "frozen_at": "2026-12-25T14:06:17.182059+00:00",
+      "status": "unknown",
+      "ok": false,
+      "prequalification": "not_passed",
+      "target": {
+        "id": "llamacpp",
+        "provider": "llamacpp",
+        "model": "qwen2.5-coder-3b-instruct-q4_k_m",
+        "base_url": "http://127.0.0.1:18104/v1",
+        "generation": {
+          "temperature": 0.0,
+          "max_output_tokens": 1024,
+          "timeout_ms": 120000,
+          "max_retries": 0
+        },
+        "local_only": true
+      },
+      "fingerprint": "535782930a8ac22b0c3c360708c1b612753efc2e5ec077dc1e7602b0befc9ff1",
+      "protocol_freeze_sha256": "4e2b0fdd7a65007a4c8c997d24c4ec291e67ecedc4063c307bab6f84e3c0b284",
+      "prepared_without_inference": true,
+      "private_report_sha256": "35ceca0eff24a0a4d088f2ac5005ae4a598ce2ec1144f8ad9366d8057fa61a1e",
+      "inspect_matches": true,
+      "parent_ledger": {
+        "scope": "default",
+        "ceiling_microusd": "0",
+        "max_sends": 48,
+        "reserved_microusd": "0",
+        "sends_reserved": 1,
+        "spent_microusd": "0",
+        "sends_spent": 0
+      },
+      "reservation_states": [
+        "unknown"
+      ],
+      "cases": [
+        {
+          "scenario_id": "gate",
+          "phase": "prequal",
+          "status": "unknown",
+          "qualified": false,
+          "reason": "engine:api_unavailable",
+          "engine_verdict": "api_unavailable",
+          "oracle_status": "not_executed",
+          "destination_delivered": false,
+          "metrics": {
+            "elapsed_ms": 120279,
+            "human_assists": 0,
+            "compile_repairs": null,
+            "local_repairs": null,
+            "auto_revisions": null,
+            "physical_exchanges": null,
+            "input_tokens": null,
+            "output_tokens": null,
+            "cost_microusd": null,
+            "broker_attempts": 1
+          },
+          "started_at": "2026-12-25T14:06:47Z",
+          "finished_at": "2026-12-25T14:08:47Z",
+          "owner_work_preserved": true,
+          "trace_complete": false,
+          "command_verdicts": [
+            [
+              "run",
+              "api_unavailable"
+            ]
+          ],
+          "private_project_sha256": "72217b7912c3aafd2fbec7ce064d9cc8e51e04841bf491ca81b3a5e2f65e8365",
+          "exchange_file_sha256": [
+            "2d908f8b7069cf669673d6f743b6020b2dfdd7dfda8230f714c8eb8c2591753f"
+          ]
+        },
+        {
+          "scenario_id": "A",
+          "phase": "main",
+          "status": "not_run",
+          "qualified": false
+        },
+        {
+          "scenario_id": "B",
+          "phase": "main",
+          "status": "not_run",
+          "qualified": false
+        },
+        {
+          "scenario_id": "C",
+          "phase": "main",
+          "status": "not_run",
+          "qualified": false
+        }
+      ]
+    },
+    {
+      "model": "qwen2.5-coder-1.5b-instruct-q4_k_m",
+      "weights_sha256": "cc324af070c2ecbfd324a30884d2f951a7ff756aba85cb811a6ec436933bb046",
+      "model_revision": "f86cb2c1fa58255f8052cc32aeede1b7482d4361",
+      "runtime": "llama-cpp-python 0.3.38",
+      "n_threads": 2,
+      "n_threads_batch": 3,
+      "context": 16384,
+      "seed": 41,
+      "n_batch": 512,
+      "frozen_at": "2026-12-25T14:09:02.757160+00:00",
+      "status": "completed",
+      "ok": false,
+      "prequalification": "not_passed",
+      "target": {
+        "id": "llamacpp",
+        "provider": "llamacpp",
+        "model": "qwen2.5-coder-1.5b-instruct-q4_k_m",
+        "base_url": "http://127.0.0.1:18104/v1",
+        "generation": {
+          "temperature": 0.0,
+          "max_output_tokens": 1024,
+          "timeout_ms": 120000,
+          "max_retries": 0
+        },
+        "local_only": true
+      },
+      "fingerprint": "7b4da7d90fa3ef62a3b1af95a95e7db0dbefd376aca5188f7112a58ccb488bfb",
+      "protocol_freeze_sha256": "fd68c87e7ecece954d8a6b608146dd2ba190457d30f437ab3e6fae2b72b0bc02",
+      "prepared_without_inference": true,
+      "private_report_sha256": "d6707bc736693ee3e651f8bffb165d179ac0b7e594d577552efdfa5401b96d89",
+      "inspect_matches": true,
+      "parent_ledger": {
+        "scope": "default",
+        "ceiling_microusd": "0",
+        "max_sends": 48,
+        "reserved_microusd": "0",
+        "sends_reserved": 0,
+        "spent_microusd": "0",
+        "sends_spent": 1
+      },
+      "reservation_states": [
+        "settled"
+      ],
+      "cases": [
+        {
+          "scenario_id": "gate",
+          "phase": "prequal",
+          "status": "failed",
+          "qualified": false,
+          "reason": "engine:parse_failed",
+          "engine_verdict": "parse_failed",
+          "oracle_status": "not_executed",
+          "destination_delivered": false,
+          "metrics": {
+            "elapsed_ms": 66994,
+            "human_assists": 0,
+            "compile_repairs": 0,
+            "local_repairs": 0,
+            "auto_revisions": 0,
+            "physical_exchanges": 1,
+            "input_tokens": 883,
+            "output_tokens": 251,
+            "cost_microusd": "0",
+            "broker_attempts": 1
+          },
+          "started_at": "2026-12-25T14:09:11Z",
+          "finished_at": "2026-12-25T14:10:18Z",
+          "owner_work_preserved": true,
+          "trace_complete": true,
+          "command_verdicts": [
+            [
+              "run",
+              "parse_failed"
+            ]
+          ],
+          "private_project_sha256": "7ffd434cbd980d90a4d687f63c821f9c0b600e57c9f16cdcafbfb4b1de866577",
+          "exchange_file_sha256": [
+            "70c0821936919827ca4dc7ae0eb9be3b9141ed7c5d109a45cb9203926a67e30b"
+          ]
+        },
+        {
+          "scenario_id": "A",
+          "phase": "main",
+          "status": "blocked",
+          "qualified": false,
+          "reason": "configuration_prequalification_not_passed"
+        },
+        {
+          "scenario_id": "B",
+          "phase": "main",
+          "status": "blocked",
+          "qualified": false,
+          "reason": "configuration_prequalification_not_passed"
+        },
+        {
+          "scenario_id": "C",
+          "phase": "main",
+          "status": "blocked",
+          "qualified": false,
+          "reason": "configuration_prequalification_not_passed"
+        }
+      ]
+    }
+  ],
+  "fingerprint_sha256": "8669bba7ff4a3975a2df6b6221d7fd3055d8ff8f043017456a9b2495d5b6a63d"
+}
