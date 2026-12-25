@@ -61,7 +61,7 @@ proc withLease*(store: RunStore; projectId, sub: string;
   # saves/publication/edits and racing automatic delivery.
   let key = if sub in ["save_workflow_draft", "publish_workflow_draft", "edit_candidate_file",
                        "inspect_candidate", "preview_candidate", "accept_candidate", "deliver_local", "rollback_local",
-                       "reconcile_delivery"]:
+                       "reconcile_delivery", "restore_delivery"]:
               runActivationKey(projectId)
             else: controlActivationKey(projectId, sub)
   let acq = store.acquire(key, ttlMs, makeLeaseOwner(sub))
@@ -84,7 +84,7 @@ proc withLease*(store: RunStore; projectId, sub: string;
       result.message = fresh.err
       return
     doc = fresh.doc
-    if deliveryRecoveryRequired(doc) and sub != "reconcile_delivery":
+    if deliveryRecoveryRequired(doc) and sub notin ["reconcile_delivery", "restore_delivery"]:
       result.verdict = "delivery_reconciliation_required"
       result.message = "delivery effect requires reconciliation; inspect journal before another mutation"
       result.doc = doc
@@ -280,8 +280,8 @@ proc projectDeliverLocal*(store: RunStore; req: ProjectRequest): ProjectReport =
     result.report["user_protections"] = delivered.userProtections
 
 proc projectReconcileDelivery*(store: RunStore; req: ProjectRequest): ProjectReport =
-  ## Explicit operator decision, limited to a physically restored preimage.
-  ## No file or Git mutation, no provider retry, no fabricated delivery proof.
+  ## Explicit operator decision: acknowledge a restored preimage or adopt
+  ## an exactly attributable commit. No file/Git mutation or provider retry.
   withLease(store, req.projectId, "reconcile_delivery") do (
       doc: var ProjectDoc; key: ActivationKey; lease: Lease) -> ProjectReport:
     result.doc = doc
@@ -296,14 +296,50 @@ proc projectReconcileDelivery*(store: RunStore; req: ProjectRequest): ProjectRep
     if record{"schema"}.getStr != "nimfactory.delivery-effect/0.1" or
        record{"project_id"}.getStr != doc.projectId or
        record{"plan_version"}.getInt(-1) != doc.currentPlanVersion or
-       not observed{"preimage_matches"}.getBool or
        (record{"backup_ref"}.getStr.len > 0 and not observed{"backup_matches"}.getBool):
       result.verdict = "delivery_reconciliation_required"
-      result.message = "preimage, Git state or backup differs; no automatic recovery or replay"
+      result.message = "journal identity or backup differs; no recovery"
       return
     if req.expectPlanVersion and req.expectedPlanVersion != doc.currentPlanVersion:
       result.verdict = "stale_plan_version"
       result.message = "plan changed before reconciliation"
+      return
+    if not observed{"preimage_matches"}.getBool:
+      if record{"phase"}.getStr notin ["commit_ready", "git_committed"]:
+        result.verdict = "delivery_reconciliation_required"
+        result.message = "preimage differs; inspect or explicitly restore a supported partial delta"
+        return
+      let recovered = recoverCommittedDelivery(doc)
+      var next = record.copy()
+      next["phase"] = %"reconciled_commit"
+      next["reconciliation"] = recovered.observation
+      next["reconciliation"]["command_id"] = %req.commandId
+      storeDeliveryState(doc, recovered.state)
+      doc.deliveryEffect = next
+      doc.blockedReason = ""
+      if record{"operation"}.getStr == "rollback":
+        doc.acceptedTreeRef = ""
+        doc.acceptedTreeHash = ""
+        doc.acceptedStepId = ""
+        doc.lastVerdict = "rolled_back"
+        doc.nextAction = "inspect_candidate"
+      else:
+        let projection = deliveryProjection(doc)
+        if projection{"destination_verified"}.getBool:
+          doc.lastVerdict = "delivered_local"
+        elif projection{"delivery_status"}.getStr == "delivered_preview_only":
+          doc.lastVerdict = "delivered_preview_only"
+        else:
+          raise newFactoryError(fecValidationFailed, "recovered delivery proof stale", phase = "local_delivery")
+        doc.nextAction = "status"
+      commitProjectDoc(store, doc, key, lease, doc.currentPlanVersion,
+        "local_delivery.reconciled_commit", next["reconciliation"])
+      result.ok = true
+      result.verdict = "delivery_commit_reconciled"
+      result.message = "existing commit reconciled without replay"
+      result.doc = doc
+      result.report = dReport("reconcile_delivery", doc)
+      result.report["reconciliation"] = next["reconciliation"]
       return
     # Retain the full original intent; record the explicit acknowledgement.
     var next = record.copy()
@@ -324,6 +360,63 @@ proc projectReconcileDelivery*(store: RunStore; req: ProjectRequest): ProjectRep
     result.doc = doc
     result.report = dReport("reconcile_delivery", doc)
     result.report["reconciliation"] = next["reconciliation"]
+
+proc projectRestoreDelivery*(store: RunStore; req: ProjectRequest): ProjectReport =
+  withLease(store, req.projectId, "restore_delivery") do (
+      doc: var ProjectDoc; key: ActivationKey; lease: Lease) -> ProjectReport:
+    result.doc = doc
+    result.report = dReport("restore_delivery", doc)
+    if not deliveryRecoveryRequired(doc):
+      result.verdict = "nothing_to_reconcile"
+      result.message = "no unresolved delivery effect"
+      return
+    if req.expectPlanVersion and req.expectedPlanVersion != doc.currentPlanVersion:
+      result.verdict = "stale_plan_version"
+      result.message = "plan changed before recovery"
+      return
+    let record = doc.deliveryEffect
+    # Capture immutable values, not the var ProjectDoc parameter, in the
+    # synchronous authorization/fence callbacks.
+    let initial = doc
+    let fence = proc() =
+      if not store.heartbeat(key, lease, defaultStepLeaseTtlMs()):
+        raise newFactoryError(fecLeaseConflict, "recovery lease lost", phase = "local_delivery")
+    let authorize = proc(observation: JsonNode) =
+      fence()
+      var staged = initial
+      staged.deliveryEffect = record.copy()
+      staged.deliveryEffect["phase"] = %"restoring_preimage"
+      staged.deliveryEffect["restore_intent"] = %*{
+        "lease_owner": lease.owner, "lease_attempt_id": lease.attemptId,
+        "lease_epoch": lease.epoch, "command_id": req.commandId, "observation": observation}
+      commitProjectDoc(store, staged, key, lease, staged.currentPlanVersion,
+        "local_delivery.restore_intent", observation)
+    let observed = restoreInterruptedDelta(initial, authorize, fence)
+    let fresh = loadProject(store, initial.projectId)
+    if not fresh.ok or fresh.doc.deliveryEffect{"effect_id"}.getStr != record{"effect_id"}.getStr:
+      raise newFactoryError(fecLeaseConflict, "recovery journal changed", phase = "local_delivery")
+    doc = fresh.doc
+    doc.deliveryEffect = fresh.doc.deliveryEffect.copy()
+    doc.deliveryEffect["phase"] = %"reconciled_delta"
+    doc.deliveryEffect["reconciliation"] = observed
+    var prior = localDeliveryFromJson(record{"delivery_state_before"})
+    if record{"operation"}.getStr == "deliver":
+      prior.seal = ssInspected
+      prior.preview = default(PreviewResult)
+      prior.executedAt = ""
+      prior.acceptedAt = ""
+    storeDeliveryState(doc, prior)
+    doc.lastVerdict = "delivery_pending"
+    doc.nextAction = "inspect_candidate"
+    doc.blockedReason = "managed pre-delta content restored; branch retained; inspect before next effect"
+    commitProjectDoc(store, doc, key, lease, doc.currentPlanVersion,
+      "local_delivery.reconciled_delta", observed)
+    result.ok = true
+    result.verdict = "delivery_delta_restored"
+    result.message = doc.blockedReason
+    result.doc = doc
+    result.report = dReport("restore_delivery", doc)
+    result.report["reconciliation"] = observed
 
 proc projectRollbackLocal*(store: RunStore; req: ProjectRequest): ProjectReport =
   withLease(store, req.projectId, "rollback_local") do (
