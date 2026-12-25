@@ -80,11 +80,12 @@ def response_body(protocol, content, input_tokens, output_tokens):
 
 
 class WireFixture:
-    """FIFO responses, with every unexpected route or fifth send recorded."""
+    """FIFO responses, with every unexpected route or excess send recorded."""
 
     def __init__(self, provider, usage=(100, 50)):
         self.protocol, self.suffix, self.route, self.key_env = DIALECTS[provider]
         self.usage = usage
+        self.responses = (PLAN, STEP, PLAN, STEP)
         self.records = []
         self.errors = []
         self.lock = threading.Lock()
@@ -126,14 +127,14 @@ class WireFixture:
                     error = ""
                     if urlsplit(self.path).path != fixture.route:
                         error = "unexpected inference route: " + self.path
-                    elif index >= 4:
-                        error = "unexpected extra model send after four FIFO responses"
+                    elif index >= len(fixture.responses):
+                        error = "unexpected extra model send after FIFO responses"
                     if error:
                         fixture.errors.append(error)
                 if error:
                     self.reply(500, {"error": error})
                 else:
-                    content = (PLAN, STEP, PLAN, STEP)[index]
+                    content = fixture.responses[index]
                     self.reply(200, response_body(fixture.protocol, content, *fixture.usage))
 
             def do_GET(self):
@@ -357,6 +358,123 @@ class CampaignCLI(unittest.TestCase):
             self.assertEqual(inspected["identity"]["binary_sha256"], replay["binary_sha256"])
             self.assertEqual(inspected["state"], replay)
             self.assertEqual(len(fixture.records), 4, "resume or inspect made a new inference send")
+
+    def test_delivery_amendment_dirty_worktree_oracle_and_stale_replay(self):
+        provider = "openai-compatible"
+        with tempfile.TemporaryDirectory(prefix="nf-delivery-") as home, WireFixture(provider) as wire:
+            base = Path(home)
+            env = hermetic_environment(home)
+            env[wire.key_env] = "synthetic-loopback"
+            env["GIT_DIR"] = str(base / "forbidden.git")
+            env["GIT_INDEX_FILE"] = str(base / "forbidden-index")
+            wire.responses = (PLAN, STEP, PLAN, PLAN, PLAN, STEP, PLAN, STEP, PLAN, STEP)
+            root, manifest = base / "out", base / "manifest.json"
+            for directory in ("seed", "edits"):
+                (base / directory).mkdir()
+            (base / "seed/note.txt").write_text("original")
+            (base / "edits/note.txt").write_text("unsaved")
+            (base / "edits/draft.txt").write_text("private")
+            (base / "delivery.py").write_text(
+                "import os, pathlib, subprocess\n"
+                "p = pathlib.Path(os.environ['NF_CANDIDATE_TREE'])\n"
+                "assert (p / '.git').is_dir() and p.name == 'cwd'\n"
+                "assert (p / 'note.txt').read_text() == 'original'\n"
+                "assert not (p / 'draft.txt').exists()\n"
+                "assert subprocess.check_output(['git', 'show', 'HEAD:note.txt'], cwd=p) == b'original'\n"
+                "assert subprocess.check_output(['git', 'show', 'HEAD:hello.py'], cwd=p)\n"
+                "print('PASS delivered')\n")
+            write_json(base / "catalog.json", priced_catalog(provider, wire.base_url))
+            scenarios = [{
+                "id": name, "phase": "prequal" if name == "gate" else "main",
+                "objective": "Créer hello.py qui affiche exactement bonjour suivi de LF.",
+                "coder_mode": "json_patch", "verify_delivery": True, "max_steps": 4,
+                "oracle": {"schema": "nimfactory.check-spec/0.2", "check_id": "delivery",
+                           "kind": "oracle", "oracle_ref": str(ORACLE), "mandatory": True,
+                           "expect": {"exit_code": 0, "stdout_contains": ["PASS campaign hello oracle"]},
+                           "timeout_ms": 10000},
+            } for name in ("gate", "dirty", "change", "reject", "mutate")]
+            scenarios[1].update(seed_dir="seed", local_edits_dir="edits")
+            change = scenarios[2]
+            change.update(seed_dir="seed",
+                          amendment="Conserver les fichiers existants. Maintenir bonjour suivi de LF.")
+            change["oracle"].update(oracle_ref="delivery.py",
+                                    expect={"exit_code": 0, "stdout_contains": ["PASS delivered"]})
+            scenarios[3]["oracle"]["expect"]["stdout_contains"] = ["NEVER printed"]
+            (base / "mutate.py").write_text(
+                "import os, pathlib\n"
+                "p = pathlib.Path(os.environ['NF_CANDIDATE_TREE'])\n"
+                "(p / 'hello.py').write_text('tampered')\n"
+                "print('PASS campaign hello oracle')\n")
+            scenarios[4]["oracle"]["oracle_ref"] = "mutate.py"
+            write_json(manifest, {
+                "schema": "nimfactory.campaign/0.1", "id": "delivery", "mode": "strict",
+                "candidate_sha": self.candidate_sha, "catalog_path": "catalog.json",
+                "budget": {"ceiling_microusd": "1000000", "max_sends": 16},
+                "targets": [{"id": provider, "provider": provider, "model": MODEL,
+                             "base_url": wire.base_url, "generation": {"temperature": 0, "max_retries": 0}}],
+                "scenarios": scenarios,
+            })
+            self.cli(env, "prepare", "--input", manifest, "--out", root)
+            args = [str(self.binary), "campaign", "run", "--input", str(manifest), "--out", str(root),
+                    "--authorize-candidate", self.candidate_sha, "--allow-paid"]
+
+            def run():
+                proc = subprocess.run(args, cwd=REPO, env=env, capture_output=True, text=True, timeout=90)
+                self.assertNotEqual(proc.returncode, 0, "an oracle must reject the last case")
+                return json.loads(proc.stdout)
+
+            report = run()
+            gate, dirty, changed, rejected, mutated = report["cases"]
+            self.assertFalse((base / "forbidden.git").exists())
+            self.assertFalse((base / "forbidden-index").exists())
+            self.assertFalse(mutated["qualified"])
+            self.assertEqual(mutated["reason"], "verification_evidence_changed")
+            self.assertEqual(dirty.get("engine_verdict"), "delivery_base_refused", dirty.get("reason"))
+            self.assertFalse(dirty["qualified"])
+            self.assertEqual(dirty["metrics"]["physical_exchanges"], 1)
+            self.assertTrue(dirty["owner_work_preserved"])
+            self.assertEqual(dirty["oracle_status"], "not_executed")
+            dirty_root = Path(dirty["case_root"]) / "cwd"
+            self.assertEqual((dirty_root / "note.txt").read_text(), "unsaved")
+            self.assertEqual((dirty_root / "draft.txt").read_text(), "private")
+            self.assertFalse((dirty_root / "hello.py").exists())
+            self.assertTrue(gate["qualified"], {k: v for k, v in gate.items() if k != "invocations"})
+            self.assertTrue(changed["qualified"], {k: v for k, v in changed.items() if k != "invocations"})
+            self.assertEqual(changed["verification_scope"], "delivered_destination")
+            self.assertEqual([x["kind"] for x in changed["commands"]],
+                             ["ask_plan", "revise_plan", "pause_after_step", "resume"])
+            self.assertEqual(changed["commands"][2]["verdict"], "paused_after_step")
+            self.assertGreater(changed["commands"][1]["plan_version"], changed["commands"][0]["plan_version"])
+            self.assertEqual(changed["metrics"]["human_assists"], 0)
+            self.assertEqual(changed["metrics"]["physical_exchanges"], 3)
+            self.assertEqual(changed["metrics"]["input_tokens"], 300)
+            self.assertTrue(changed["destination"]["head"])
+            self.assertEqual(changed["metrics"]["cost_microusd"],
+                             str(sum(int(i["cost_microusd"]) for i in changed["invocations"])))
+            self.assertTrue(changed["managed_diff"])
+            self.assertNotEqual(changed["accepted_tree"], str(Path(changed["case_root"]) / "cwd"))
+            self.assertTrue(rejected["destination_delivered"])
+            self.assertFalse(rejected["qualified"])
+            self.assertEqual(rejected["reason"], "independent_oracle_failed")
+            self.assertEqual(rejected["metrics"]["physical_exchanges"], 2)
+            self.assertEqual(len(wire.records), 10)
+            self.assertEqual(wire.errors, [])
+            self.assertEqual(run()["cases"], report["cases"])
+            (base / "edits/note.txt").write_text("different")
+            other = subprocess.run(args, cwd=REPO, env=env, capture_output=True, text=True, timeout=90)
+            self.assertNotEqual(other.returncode, 0)
+            self.assertNotIn("cases", json.loads(other.stdout), "changed owner inputs cannot resume")
+            (base / "edits/note.txt").write_text("unsaved")
+            destination = Path(changed["case_root"]) / "cwd"
+            (destination / "draft.txt").write_text("mutated")
+            (root / "summary.json").write_text("{}")
+            stale = run()
+            self.assertEqual(stale["status"], "blocked")
+            self.assertFalse(stale["cases"][2]["qualified"])
+            self.assertEqual(stale["cases"][2]["reason"], "completed_campaign_evidence_changed_no_replay")
+            self.assertEqual(len(wire.records), 10)
+            self.assertEqual((base / "seed/note.txt").read_text(), "original")
+            self.assertEqual((base / "edits/draft.txt").read_text(), "private")
 
     def test_openai_compatible_campaign_and_replay(self):
         self.run_protocol("openai-compatible")

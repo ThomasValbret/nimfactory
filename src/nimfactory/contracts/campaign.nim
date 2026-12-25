@@ -24,6 +24,8 @@ type
     id*, phase*, objective*, seedDir*, coderMode*: string
     maxSteps*, maxAgentIterations*: int
     oracle*: CheckSpec
+    verifyDelivery*: bool
+    localEditsDir*, amendment*: string
 
   CampaignSpec* = object
     id*, candidateSha*, catalogPath*, mode*: string
@@ -145,15 +147,33 @@ proc scenarioToJson(scenario: CampaignScenario): JsonNode =
   if scenario.maxAgentIterations notin 1..CampaignMaxAgentIterations:
     invalid("scenario.max_agent_iterations outside 1..16")
   validateOracle(scenario.oracle)
-  %*{"id": scenario.id, "phase": scenario.phase, "objective": scenario.objective,
+  boundedText(scenario.localEditsDir, "scenario.local_edits_dir", 4096, allowEmpty = true)
+  if scenario.amendment.len > 0:
+    boundedText(scenario.amendment, "scenario.amendment", 65536, multiline = true)
+  if not scenario.verifyDelivery and (scenario.localEditsDir.len > 0 or scenario.amendment.len > 0):
+    invalid("local_edits_dir and amendment require verify_delivery")
+  if scenario.verifyDelivery and scenario.oracle.kind != ckOracle:
+    invalid("delivery requires an independent external oracle")
+  if scenario.amendment.len > 0 and scenario.maxSteps < 2:
+    invalid("amendment requires at least two workflow steps")
+  result = %*{"id": scenario.id, "phase": scenario.phase, "objective": scenario.objective,
     "seed_dir": scenario.seedDir, "coder_mode": scenario.coderMode,
     "max_steps": scenario.maxSteps, "max_agent_iterations": scenario.maxAgentIterations,
     "oracle": checkSpecToJson(scenario.oracle)}
+  # Preserve identities of campaigns created before the delivery extension.
+  if scenario.verifyDelivery: result["verify_delivery"] = %true
+  if scenario.localEditsDir.len > 0: result["local_edits_dir"] = %scenario.localEditsDir
+  if scenario.amendment.len > 0: result["amendment"] = %scenario.amendment
 
 proc parseScenario(node: JsonNode): CampaignScenario =
   requireObject(node, "scenario")
   rejectUnknownKeys(node, ["id", "phase", "objective", "seed_dir", "coder_mode",
-    "max_steps", "max_agent_iterations", "oracle"], "scenario")
+    "max_steps", "max_agent_iterations", "oracle", "verify_delivery",
+    "local_edits_dir", "amendment"], "scenario")
+  if node.hasKey("verify_delivery"):
+    result.verifyDelivery = requireBoolField(node, "verify_delivery", "scenario")
+  result.localEditsDir = stringField(node, "local_edits_dir", "scenario", optional = true)
+  result.amendment = stringField(node, "amendment", "scenario", optional = true)
   result.id = stringField(node, "id", "scenario")
   result.phase = stringField(node, "phase", "scenario")
   result.objective = stringField(node, "objective", "scenario")
@@ -191,7 +211,7 @@ proc campaignToJson*(spec: CampaignSpec): JsonNode =
   var scenarios = newJArray()
   var scenarioIds = initHashSet[string]()
   var hasPrequal = false
-  var qualifiedModes = initHashSet[string]()
+  var qualifiedModes = initHashSet[(string, bool)]()
   for scenario in spec.scenarios:
     if scenario.id in scenarioIds: invalid("duplicate scenario.id")
     scenarioIds.incl(scenario.id)
@@ -200,11 +220,11 @@ proc campaignToJson*(spec: CampaignSpec): JsonNode =
       invalid("strict scenarios require an external oracle")
     if scenario.phase == "prequal":
       hasPrequal = true
-      qualifiedModes.incl(scenario.coderMode)
+      qualifiedModes.incl((scenario.coderMode, scenario.verifyDelivery))
   if not hasPrequal: invalid("campaign requires at least one prequal scenario before main")
   for scenario in spec.scenarios:
-    if scenario.phase == "main" and scenario.coderMode notin qualifiedModes:
-      invalid("main requires a prequal scenario with the same coder_mode")
+    if scenario.phase == "main" and (scenario.coderMode, scenario.verifyDelivery) notin qualifiedModes:
+      invalid("main requires a prequal scenario with the same coder_mode and delivery policy")
   %*{"schema": CampaignSchema, "id": spec.id, "candidate_sha": spec.candidateSha,
     "mode": spec.mode, "catalog_path": spec.catalogPath,
     "budget": {"ceiling_microusd": spec.ceilingMicroUsd, "max_sends": spec.maxSends},
