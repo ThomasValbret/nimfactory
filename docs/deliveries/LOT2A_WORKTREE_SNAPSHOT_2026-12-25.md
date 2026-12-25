@@ -1,0 +1,13 @@
+# Lot 2a — capture fidèle du dossier Git par le codeur natif
+
+Base : 0be0bfc1f6ca3ae1fea8c2a169220e863465a58a (fusion #91). Le codeur natif utilisait auparavant un worktree de HEAD, ce qui ignorait les modifications, créations et suppressions présentes dans le dossier utilisateur. Le présent lot prépare une base Git privée depuis les fichiers suivis présents et les nouveaux fichiers non ignorés ; il ne modifie pas le dépôt utilisateur. Le commit privé sert de base de diff ; le HEAD d'origine est conservé séparément dans `source_snapshot`, avec le statut Git observé, les chemins inclus, les exclusions et l'empreinte de contenu. La comparaison de la sélection, du HEAD, du statut et des octets avant admission refuse les dérives observées. La copie du candidat frais doit correspondre à l'empreinte de la base capturée. Aucun appel fournisseur n'est nécessaire pour cette préparation.
+
+## Politique et limites
+
+- Les exclusions existantes de copie (SkipTreeNames, oracle, node_modules) restent explicites. Les fichiers non suivis ignorés sont exclus, y compris les secrets éventuellement ignorés. Les fichiers suivis sont conservés même s'ils correspondent désormais à une règle ignore. Les liens et entrées spéciales sélectionnés sont refusés ; aucun lien n'est déréférencé volontairement.
+- Capture de contenu, pas snapshot atomique du système de fichiers : le contrôle de stabilité ne remplace pas l'isolation contre une modification hostile simultanée. Une conversion Git qui modifie les octets au checkout entraîne un refus avant effet modèle. Les permissions exactes hors bit exécutable et les métadonnées Git historiques ne sont pas assimilées à une preuve d'identité de contenu.
+- Le chemin hors Git et les anciennes voies de livraison et de reprise sont inchangés. Le lot 2b devra unifier toutes les politiques de copie/empreinte, la vérification et la livraison et traiter les issues inconnues restantes. La livraison automatique conserve actuellement ses préconditions de propreté.
+
+## Qualification demandée
+
+Les trois nouveaux témoins et l'assertion du parcours natif existant dans `tests/project/test_m10_lotb_tooled_coder.nim` doivent passer : modifications suivies, distinction index/travail, suppressions, renommages, nouveau fichier avec espace, ignoré exclu, dépôt sans commit, lien refusé et invariance de HEAD/index/status/liste des worktrees utilisateur. La suite existante est déjà exécutée par la CI ; aucune assertion précédente retirée. Le compilateur Nim n'est pas disponible dans cette session : aucune compilation locale ni réussite de ces témoins n'est revendiquée. Le résultat doit être établi par la CI du candidat. Aucun appel fournisseur payant.
