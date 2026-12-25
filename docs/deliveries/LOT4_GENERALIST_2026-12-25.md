@@ -120,6 +120,12 @@ s’arrêtait dans les douze installations de Nim sur une archive illisible.
 Le script CI vérifie désormais le SHA-256 et la révision du compilateur
 officiel 2.4.2 hébergé sur GitHub. Les suites restent inchangées ou étendues.
 
+Trois tâches de la [CI suivante](https://github.com/ThomasValbret/nimfactory/actions/runs/51798285068)
+ont échoué en téléchargeant l’index public de Nimble. Le SDK épinglé a pour
+seule dépendance Nim. Son installation et la suite F0 utilisent désormais le
+compilateur déjà vérifié en mode hors ligne. Avec un cache vide, Nimble 0.26.2
+demande encore de télécharger l’index. L’option `-n` décline cette invite.
+
 ### Contrôle complémentaire après gel
 
 Sous Linux, un nom contenant une barre oblique inverse pouvait se confondre

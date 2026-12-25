@@ -81,7 +81,9 @@ jobs:
       - name: Install pinned NimAgent into Nimble path
         run: |
           set -euo pipefail
-          (cd vendor/NimAgentLibrary && nimble install -y)
+          # Nimble 0.26.2 still prompts for the public index on an empty cache
+          # with --offline. Decline explicitly: this pinned SDK only requires Nim.
+          (cd vendor/NimAgentLibrary && nimble --offline --useSystemNim -n install)
           # nimgraph is resolved via config.nims --path:vendor/nimgraph/src
 
       - name: F0 contracts
@@ -90,7 +92,7 @@ jobs:
           NIMFACTORY_DISABLE_KEYS_FILE: "1"
         run: |
           source scripts/env_toolchains.sh || true
-          nimble testf0
+          nimble --offline --useSystemNim -n testf0
 
       - name: Wave A unit suite
         if: matrix.suite == 'foundation'
