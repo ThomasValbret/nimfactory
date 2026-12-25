@@ -2,7 +2,7 @@
 ## Pure project domain: no adapters / nimagent / sqlite / HTTP.
 ## Adapter binding of work* tools is injected via TooledAgentRunner.
 
-import std/[os, osproc, strutils, sequtils, json, times, algorithm, tempfiles]
+import std/[os, osproc, strutils, sequtils, json, times, algorithm, tempfiles, streams, sets]
 import nimfactory/contracts/[ports, ids, context, planning, agent_capabilities]
 import nimfactory/agents/profile_catalog
 import nimfactory/mission/[apply, provider]
@@ -156,22 +156,27 @@ proc resolveFullSha(root, rev: string): string =
 
 proc gitListedPaths(root: string; args: seq[string]): seq[string] =
   ## Git's NUL-delimited paths are not shell words or porcelain display names.
-  let r = gitCapture(root, @["--no-optional-locks"] & args)
-  if r.exitCode != 0:
-    raise newException(IOError, "cannot enumerate source Git paths: " & r.output)
-  let fields = r.output.split('\0')
-  # execCmdEx may append a newline while collecting stdout.
-  if fields[^1] notin ["", "\n", "\r\n"]:
+  let process = startProcess("git", workingDir = root,
+    args = @["--no-optional-locks"] & args,
+    options = {poUsePath, poStdErrToStdOut})
+  defer: process.close()
+  let raw = process.outputStream.readAll()
+  if process.waitForExit() != 0:
+    raise newException(IOError, "cannot enumerate source Git paths: " & raw)
+  let fields = raw.split('\0')
+  if fields[^1].len != 0:
     raise newException(IOError, "invalid NUL-delimited Git path listing")
+  var seen = initHashSet[string]()
   for i in 0 ..< fields.len - 1:
     if fields[i].len == 0:
       raise newException(IOError, "empty Git path in snapshot selection")
-    if fields[i] notin result:
+    if fields[i] notin seen:
+      seen.incl(fields[i])
       result.add(fields[i])
   result.sort()
 
 proc currentGitFiles(root: string): seq[string] =
-  let deleted = gitListedPaths(root, @["ls-files", "-z", "--deleted"])
+  let deleted = toHashSet(gitListedPaths(root, @["ls-files", "-z", "--deleted"]))
   for rel in gitListedPaths(root, @["ls-files", "-z", "--cached", "--others",
                                    "--exclude-standard"]):
     if rel in deleted: continue
@@ -200,8 +205,14 @@ proc captureCurrentGitFiles(root, privateBase: string): JsonNode =
   let status = sourceStatus(root)
   let files = currentGitFiles(root)
   for rel in files:
-    let source = root / rel
+    let target = validateCandidateRelPath(root, rel)
+    if not target.ok:
+      raise newException(IOError, target.err)
+    let source = target.absPath
     let dest = privateBase / rel
+    let info = getFileInfo(source, followSymlink = false)
+    if info.kind != pcFile or info.isSpecial:
+      raise newException(IOError, "Git snapshot requires regular files: " & rel)
     createDir(parentDir(dest))
     copyFile(source, dest)
     setFilePermissions(dest, getFilePermissions(source))
