@@ -9,3 +9,9 @@ Le scénario conserve la panne drop_connection, l'absence de faux done et la pr�
 ## Qualification
 
 Pas de compilateur Nim local dans cette session ; le scénario corrigé doit être exécuté par la CI du nouveau candidat. Les résultats du run rouge ne sont pas assimilés à une validation du correctif. Aucun appel de modèle externe, aucun changement de pin.
+
+## Second passage — correction du champ de comptage public
+
+Run [51742862132](https://github.com/ThomasValbret/nimfactory/actions/runs/51742862132), HEAD `397dbbdd98d7ba6157d6aa5ca15f2383a8be1e8d` : 11/12 jobs de contrôle réussis ; seul offline-e2e-3 échoue (job 159958077720). Le scénario corrigé obtient 41 assertions réussies et deux échecs : « resume spent a provider call » et « blocked run spent a provider call ». Les contrôles indépendants de callCount HTTP, le refus automatique, le retry explicite, done, le contenu final et la conservation du coût inconnu réussissent. Les deux assertions lisaient provider_calls_this_command avec défaut -1 alors que le reçu public garantit new_provider_calls et new_api_calls via annotateSpend (project_command.nim). buildGenericReceipt ne propage l'ancien champ interne que s'il existe. Le test doit utiliser le contrat public, pas un champ facultatif.
+
+Correction : contrôler new_provider_calls et new_api_calls à zéro pour resume et run refusé ; exiger aussi un nouvel appel déclaré pour le retry explicite et zéro pour le rejeu historique. Conserver intégralement les compteurs HTTP indépendants et les autres assertions. Aucun changement du moteur ni du seuil CI. Résultat du candidat corrigé à établir par la CI ; compilation locale indisponible.

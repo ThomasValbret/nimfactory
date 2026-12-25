@@ -159,7 +159,10 @@ proc runCase(ctx: CaseContext): TestOutcome =
       t.check(rj{"resume","provider_attempt_unknown"}.getBool, "resume lost unknown provider outcome")
       t.check(rj{"resume","action"}.getStr == "retry_step", "resume must request an explicit retry")
       t.check(not rj{"resume","automatic_relaunch"}.getBool(true), "automatic relaunch must be explicitly forbidden")
-      t.check(jsonInt(rj, "provider_calls_this_command", -1) == 0, "resume spent a provider call")
+      # Public command envelopes use new_provider_calls/new_api_calls.
+      # provider_calls_this_command is an optional engine-report field.
+      t.check(jsonInt(rj, "new_provider_calls", -1) == 0, "resume new_provider_calls must be zero: " & $rj{"new_provider_calls"})
+      t.check(jsonInt(rj, "new_api_calls", -1) == 0, "resume new_api_calls must be zero")
 
     let blockedRun = driver.run(
       [
@@ -175,7 +178,8 @@ proc runCase(ctx: CaseContext): TestOutcome =
     if blockedRun.lastJson.isSome:
       let rj = blockedRun.lastJson.get()
       t.check(jsonStr(rj, "verdict") == "reconciliation_required", "run did not expose the reconciliation gate")
-      t.check(jsonInt(rj, "provider_calls_this_command", -1) == 0, "blocked run spent a provider call")
+      t.check(jsonInt(rj, "new_provider_calls", -1) == 0, "blocked run new_provider_calls must be zero: " & $rj{"new_provider_calls"})
+      t.check(jsonInt(rj, "new_api_calls", -1) == 0, "blocked run new_api_calls must be zero")
     t.check(mockSrv.callCount() == countBeforeResume, "run repeated an unknown provider send")
 
     # A distinct operator command explicitly authorizes retrying the step.
@@ -194,6 +198,7 @@ proc runCase(ctx: CaseContext): TestOutcome =
     if retried.lastJson.isSome:
       let rj = retried.lastJson.get()
       t.check(jsonBool(rj, "ok") and jsonStr(rj, "verdict") == "pass", "explicit retry did not verify step: " & $rj)
+      t.check(jsonInt(rj, "new_provider_calls", -1) == 1, "explicit retry must report one new provider call")
     t.check(mockSrv.callCount() == countBeforeResume + 1, "explicit retry must send exactly one new provider request")
 
     # The completed step now permits closure. Keep the historical requirement
@@ -235,6 +240,7 @@ proc runCase(ctx: CaseContext): TestOutcome =
     if historical.lastJson.isSome:
       let hj = historical.lastJson.get()
       t.check(jsonBool(hj, "replayed") and not jsonBool(hj, "ok"), "historical failed command was replaced by success")
+      t.check(jsonInt(hj, "new_provider_calls", -1) == 0, "historical replay must report zero new calls")
       t.check(hasExplicitUnknownAccounting(hj), "historical failed command lost unknown outcome")
     t.check(mockSrv.callCount() == countAfterRetry, "historical command replay sent a provider request")
   finally:
