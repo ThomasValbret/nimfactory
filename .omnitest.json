@@ -1,0 +1,64 @@
+{
+  "schema_version": 1,
+  "name": "nimfactory",
+  "environment": {
+    "values": {
+      "NIMFACTORY_ALLOW_NETWORK": "0",
+      "NIMFACTORY_DISABLE_KEYS_FILE": "1",
+      "PYTHONDONTWRITEBYTECODE": "1"
+    }
+  },
+  "workspace": {
+    "ignore_paths": [
+      "build",
+      "vendor",
+      "__pycache__"
+    ]
+  },
+  "prepare": [
+    {
+      "id": "vendor-pins",
+      "argv": [
+        "bash",
+        "scripts/fetch_sdk.sh"
+      ],
+      "timeout_seconds": 300
+    }
+  ],
+  "tests": [
+    {
+      "id": "wave-a",
+      "argv": [
+        "bash",
+        "scripts/test_wave_a.sh"
+      ],
+      "timeout_seconds": 1200
+    },
+    {
+      "id": "native-campaigns",
+      "argv": [
+        "bash",
+        "scripts/test_campaigns.sh"
+      ],
+      "timeout_seconds": 1800
+    },
+    {
+      "id": "omnitest-adapter",
+      "argv": [
+        "python3",
+        "-B",
+        "tests/service/test_omnitest_recipe.py"
+      ],
+      "timeout_seconds": 120
+    }
+  ],
+  "toolchains": {
+    "nim": "2.4"
+  },
+  "publication": {
+    "enabled": true
+  },
+  "cleanup": {
+    "paths": []
+  }
+}

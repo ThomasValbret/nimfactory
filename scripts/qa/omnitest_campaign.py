@@ -1,0 +1,345 @@
+#!/usr/bin/env python3
+"""Omnitest recipe adapter. No model transport or business ledger lives here."""
+import argparse
+from contextlib import nullcontext
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import stat
+import subprocess
+import sys
+import types
+
+REPO = Path(__file__).resolve().parents[2]
+KIT = "omnitest-recipe-kit.py"
+
+def bootstrap(output, approval=None):
+    """Authenticate the frozen helper before evaluating it on a live run."""
+    def read(name):
+        fd = os.open(output / name, os.O_RDONLY | os.O_NONBLOCK | os.O_NOFOLLOW)
+        with os.fdopen(fd, "rb") as f:
+            info = os.fstat(f.fileno())
+            if not stat.S_ISREG(info.st_mode) or info.st_size > 8 * 1024 * 1024:
+                raise ValueError("invalid bootstrap file")
+            data = f.read(8 * 1024 * 1024 + 1)
+            if len(data) > 8 * 1024 * 1024:
+                raise ValueError("oversized bootstrap file")
+            return data
+    raw = read(KIT)
+    if approval is not None:
+        plan = json.loads(read("plan.json"))
+        canonical = json.dumps(plan, sort_keys=True, separators=(",", ":"), allow_nan=False).encode()
+        if (hashlib.sha256(canonical).hexdigest() != approval or
+                hashlib.sha256(raw).hexdigest() != plan.get("recipe_kit_sha256")):
+            raise ValueError("unapproved plan or kit")
+    module = types.ModuleType("omnitest_recipe_kit")
+    exec(compile(raw, KIT, "exec"), module.__dict__)
+    if module.VERSION != 1:
+        raise ValueError("unsupported recipe kit")
+    return module
+
+def child_environment(network=False):
+    # Do not forward inherited provider credentials, overrides, or tokens.
+    env = {k: os.environ[k] for k in ("PATH", "HOME", "USER", "LOGNAME", "LANG",
+                                    "LC_ALL", "TMPDIR") if k in os.environ}
+    env.update(PYTHONDONTWRITEBYTECODE="1", GIT_TERMINAL_PROMPT="0",
+               NIMFACTORY_DISABLE_KEYS_FILE="1",
+               NIMFACTORY_ALLOW_NETWORK="1" if network else "0")
+    return env
+
+def checked_json(kit, output, label, command, env, fds=(), timeout=120):
+    # Native stdout/stderr can contain private paths and evidence. Never echo.
+    logs = output / "private"
+    logs.mkdir(mode=0o700, exist_ok=True)
+    import tempfile
+    fd, filename = tempfile.mkstemp(prefix=label+"-", suffix=".json", dir=logs)
+    with os.fdopen(fd, "wb") as out:
+        fd2, errname = tempfile.mkstemp(prefix=label+"-", suffix=".stderr", dir=logs)
+        with os.fdopen(fd2, "wb") as err:
+            proc = subprocess.run([str(x) for x in command], cwd=REPO, env=env,
+                                  stdout=out, stderr=err, pass_fds=fds, timeout=timeout)
+    return proc.returncode, kit.read_json(Path(filename))
+
+def build(kit, output, env):
+    frozen = output / "frozen"
+    frozen.mkdir(mode=0o700)
+    binary = frozen / "nimfactory"
+    log = output / "private"
+    log.mkdir(mode=0o700, exist_ok=True)
+    with (log / "build.log").open("xb") as out:
+        subprocess.run(["bash", "scripts/fetch_sdk.sh"], cwd=REPO, env=env,
+                       stdout=out, stderr=subprocess.STDOUT, check=True, timeout=300)
+        subprocess.run(["nim", "c", "-d:release", "-d:ssl", "--hints:off", "--warnings:off",
+                        "--parallelBuild:2", "--nimcache:build/omnitest-cache",
+                        "-o:"+str(binary), "src/nimfactory_cli.nim"],
+                       cwd=REPO, env=env, stdout=out, stderr=subprocess.STDOUT,
+                       check=True, timeout=450)
+    binary.chmod(0o700)
+    return binary
+
+def options(args):
+    return {"provider": args.provider, "model": args.model, "base_url": args.base_url,
+            "pack": args.pack, "catalog": args.catalog, "metadata_refresh": args.metadata_refresh,
+            "max_sends": args.max_sends, "max_output_tokens": args.max_output_tokens,
+            "context_window": args.context_window, "timeout_ms": args.timeout_ms,
+            "inference_pool": args.inference_pool,
+            "inference_wait_seconds": args.inference_wait_seconds, "local_only": args.local_only}
+
+def validate_args(args):
+    if (not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,63}", args.provider)
+            or not args.model or any(c.isspace() or ord(c) < 32 for c in args.model)
+            or len(args.model) > 512 or not 1 <= args.max_sends <= 1000000
+            or not 1 <= args.max_output_tokens <= 32768
+            or not args.max_output_tokens < args.context_window <= 1048576
+            or not 1000 <= args.timeout_ms <= 120000
+            or not 0 <= args.inference_wait_seconds <= 300):
+        raise ValueError("invalid recipe parameters")
+    if args.local_only == "yes":
+        if args.budget_usd or args.catalog or args.metadata_refresh == "yes":
+            raise ValueError("local-only has no monetary budget or remote catalogue")
+    else:
+        if not args.budget_usd:
+            raise ValueError("paid target requires budget")
+        if bool(args.catalog) == (args.metadata_refresh == "yes"):
+            raise ValueError("choose imported catalogue or anonymous refresh")
+    if args.prepare and (args.authorize_plan or args.key_file):
+        raise ValueError("preparation never accepts a key or approval")
+    if args.live and not args.authorize_plan:
+        raise ValueError("missing plan approval")
+
+def safe_ref(pack, value, directory=False):
+    p = Path(value)
+    if not value or p.is_absolute() or ".." in p.parts or "\\" in value:
+        raise ValueError("invalid pack reference")
+    path = (pack / p).resolve(strict=True)
+    if not path.is_relative_to(pack) or (not path.is_dir() if directory else not path.is_file()):
+        raise ValueError("pack reference outside scope or wrong type")
+    return str(path)
+
+def manifest(kit, pack, sha, args, catalog, endpoint):
+    pack = pack.resolve(strict=True)
+    template = kit.read_json(pack / "scenarios.json")
+    if set(template) != {"scenarios"} or not isinstance(template["scenarios"], list):
+        raise ValueError("invalid pack schema")
+    scenarios = template["scenarios"]
+    if not scenarios or not any(c.get("phase") == "main" for c in scenarios):
+        raise ValueError("missing main scenarios")
+    for case in scenarios:
+        for field in ("seed_dir", "local_edits_dir"):
+            if case.get(field):
+                case[field] = safe_ref(pack, case[field], True)
+        oracle = case["oracle"]
+        if oracle.get("kind") != "oracle":
+            raise ValueError("external oracle required")
+        oracle["oracle_ref"] = safe_ref(pack, oracle["oracle_ref"])
+    target = {"id":"selected", "provider":args.provider, "model":args.model,
+              "base_url":endpoint, "local_only":args.local_only == "yes",
+              "generation":{"temperature":0, "max_retries":0,
+                            "max_output_tokens":args.max_output_tokens,
+                            "context_window":args.context_window,"timeout_ms":args.timeout_ms}}
+    return {"schema":"nimfactory.campaign/0.1", "id":"omnitest", "candidate_sha":sha,
+            "mode":"strict", "catalog_path":str(catalog) if catalog else "",
+            "budget":{"ceiling_microusd":str(kit.budget_micros(args.budget_usd)
+                                          if args.budget_usd else 0),
+                      "max_sends":args.max_sends},
+            "targets":[target], "scenarios":scenarios}
+
+def provider_definition(kit, output, binary, env, provider):
+    code, report = checked_json(kit, output, "providers", [binary,"providers","list"], env)
+    if code or report.get("inference_calls") != 0:
+        raise ValueError("provider registry unavailable")
+    return next(d for d in report["providers"] if d["id"] == provider)
+
+def prepare(kit, output, args, sha, env):
+    binary = build(kit, output, env)
+    code, version = checked_json(kit, output, "version", [binary,"campaign","version"], env)
+    if (code or version.get("candidate_sha") != sha or version.get("build_clean") is not True
+            or version.get("inference_calls") != 0 or kit.git_source(REPO) != sha):
+        raise ValueError("binary source mismatch")
+    definition = provider_definition(kit, output, binary, env, args.provider)
+    endpoint = args.base_url or definition["base_url"]
+    if not endpoint:
+        raise ValueError("explicit endpoint required")
+    frozen = output / "frozen"
+    catalog = None
+    if args.local_only == "no":
+        catalog = frozen / "catalog.json"
+        if args.catalog:
+            kit.write_json(catalog, kit.read_json(Path(args.catalog)))
+        else:
+            # Explicit, anonymous metadata only. No auth, no inference, no fallback.
+            if (definition["models_auth_required"] or endpoint != definition["base_url"]
+                    or definition["pricing_method"] not in ("official_html","api_json")):
+                raise ValueError("anonymous price discovery unavailable; import exact catalogue")
+            code, result = checked_json(kit, output, "metadata",
+                 [binary,"providers","refresh","--provider",args.provider,"--base-url",endpoint,
+                  "--catalog",catalog], child_environment(network=True))
+            if code or result.get("inference_calls") != 0 or not catalog.is_file():
+                raise ValueError("catalogue unavailable")
+    kit.copy_tree(Path(args.pack), frozen/"pack")
+    spec = manifest(kit, frozen/"pack", sha, args, catalog, endpoint)
+    spec_path = frozen/"manifest.json"
+    kit.write_json(spec_path, spec)
+    code, report = checked_json(kit, output, "prepare",
+        [binary,"campaign","prepare","--input",spec_path,"--out",output/"native"], env)
+    if (code or report.get("admitted") is not True or report.get("inference_calls_this_command") != 0
+            or report.get("candidate_sha") != sha or report.get("binary_sha256") != kit.sha_file(binary)):
+        raise ValueError("native preparation not admitted")
+    scopes = [KIT, "frozen"]
+    plan = {"source_sha":sha, "settings":options(args), "recipe_kit_sha256":kit.sha_file(output/KIT),
+            "sealed_scopes":scopes, "artifacts":kit.inventory(output,scopes),
+            "native_fingerprint":report["fingerprint"], "binary_sha256":report["binary_sha256"],
+            "jobs":[{"id":i+1, "phase":c["phase"]} for i,c in enumerate(spec["scenarios"])],
+            "max_posts":args.max_sends, "provider":args.provider,"model":args.model,
+            "endpoint":endpoint}
+    if args.budget_usd:
+        plan["budget_usd_micros"] = kit.budget_micros(args.budget_usd)
+    kit.write_json(output/"plan.json", plan)
+
+def inspect(kit, output, binary, plan, env):
+    # Never allow the native run command to recreate a missing journal.
+    statefile = output/"native"/"state.sqlite"
+    if not statefile.is_file() or statefile.is_symlink():
+        raise ValueError("missing native journal")
+    code, envelope = checked_json(kit, output, "inspect",
+        [binary,"campaign","inspect","--out",output/"native"], env)
+    identity = envelope["identity"]
+    state = envelope["state"]
+    for field, expected in (("candidate_sha",plan["source_sha"]),
+                            ("fingerprint",plan["native_fingerprint"]),
+                            ("binary_sha256",plan["binary_sha256"])):
+        if identity.get(field) != expected or state.get(field) != expected:
+            raise ValueError("native identity mismatch")
+    if code or len(state["cases"]) != len(plan["jobs"]):
+        raise ValueError("native state mismatch")
+    return state
+
+def projection(state, plan):
+    # Typed allowlist: never publish free text, scenario identifiers, paths,
+    # credentials, prompts, diffs, raw invocation/trace or oracle output.
+    statuses = {"not_run","blocked","started","running","prepared","completed",
+                "qualified","failed","unknown"}
+    metrics = ("elapsed_ms","human_assists","compile_repairs","local_repairs",
+               "auto_revisions","physical_exchanges","input_tokens","output_tokens",
+               "cost_microusd","broker_attempts")
+    def count(value):
+        if type(value) is int and value >= 0:
+            return value
+        if isinstance(value,str) and re.fullmatch(r"[0-9]{1,19}",value):
+            return value
+        return None
+    cases = []
+    for i, row in enumerate(state["cases"]):
+        m = row.get("metrics",{})
+        cases.append({"job":i+1, "phase":row.get("phase") if row.get("phase") in ("prequal","main") else None,
+                      "status":row.get("status") if row.get("status") in statuses else "unknown",
+                      "qualified":row.get("qualified") is True,
+                      "destination_delivered":row.get("destination_delivered") is True,
+                      "owner_work_preserved":row.get("owner_work_preserved") if type(row.get("owner_work_preserved")) is bool else None,
+                      "metrics":{k:count(m.get(k)) for k in metrics}})
+    scope = next((x for x in state.get("budget",{}).get("scopes",[]) if x.get("scope")=="default"),{})
+    return {"schema":"nimfactory.omnitest-proof/1", "source_sha":plan["source_sha"],
+            "binary_sha256":plan["binary_sha256"],"native_fingerprint":plan["native_fingerprint"],
+            "status":state.get("status") if state.get("status") in statuses else "unknown",
+            "ok":state.get("ok") is True, "cases":cases,
+            "budget":{k:count(scope.get(k)) for k in ("ceiling_microusd","max_sends",
+                       "reserved_microusd","sends_reserved","spent_microusd","sends_spent")},
+            "invoice_claim":False}
+
+def live(kit, output, args, sha, env):
+    plan = kit.verify_plan(output,args.authorize_plan,sha,options(args),
+                           kit.budget_micros(args.budget_usd) if args.budget_usd else None)
+    if plan["sealed_scopes"] != [KIT,"frozen"]:
+        raise ValueError("missing sealed artifacts")
+    binary = output/"frozen"/"nimfactory"
+    state = inspect(kit,output,binary,plan,env)
+    if state.get("admitted") is not True:
+        raise ValueError("not admitted")
+    if state.get("status") == "unknown":
+        proof = projection(state,plan)
+        kit.public_json("nimfactory-summary.json",proof)
+        return 1, "interrupted"
+    fds = kit.capacity_fds(1)
+    definition = provider_definition(kit,output,binary,env,args.provider)
+    command = [binary,"campaign","run","--input",output/"frozen"/"manifest.json",
+               "--out",output/"native","--authorize-candidate",sha]
+    live_env = child_environment(network=args.local_only=="no")
+    if args.local_only == "no":
+        if not args.key_file or not os.environ.get("OMNITEST_RECIPE_SECRET_SECTION"):
+            raise ValueError("missing bound credential section")
+        names = [definition["key_env"], *definition.get("key_env_aliases",[])]
+        keys = kit.project_keys(Path(args.key_file),os.environ["OMNITEST_RECIPE_SECRET_SECTION"],names)
+        if len(set(keys.values())) != 1:
+            raise ValueError("conflicting credential aliases")
+        live_env.update(keys)
+        command.append("--allow-paid")
+    lease = kit.resource_lease(args.inference_pool,args.inference_wait_seconds) if args.inference_pool else nullcontext(None)
+    # The native controller is serial. Reserve one resource for the whole
+    # run, conservatively, and inherit the actual lease/capacity descriptors.
+    # After this boundary, failures are never classified as pre-send refusals.
+    try:
+        with lease as lease_fd:
+            inherited = fds + ((lease_fd,) if lease_fd is not None else ())
+            code, _ = checked_json(kit,output,"run",command,live_env,inherited,timeout=3300)
+        state = inspect(kit,output,binary,plan,env)
+        proof = projection(state,plan)
+        kit.write_json(output/"result.json",proof)
+        kit.public_json("nimfactory-summary.json",proof)
+        spec = kit.read_json(output/"frozen"/"manifest.json")
+        by_id = {c["id"]:c for c in spec["scenarios"]}
+        qualified = all(c.get("qualified") is True and
+                        (not by_id[c["scenario_id"]].get("verify_delivery") or
+                         c.get("destination_delivered") is True) for c in state["cases"])
+        if code == 0 and state.get("status") == "completed" and state.get("ok") is True and qualified:
+            return 0,"execution"
+        return 1,"interrupted" if state.get("status") == "unknown" else "execution_unqualified"
+    except Exception:
+        # Keep all native journal and private logs. No new run or auto retry.
+        return 1,"interrupted"
+
+def main():
+    parser = argparse.ArgumentParser()
+    phase = parser.add_mutually_exclusive_group(required=True)
+    phase.add_argument("--prepare",action="store_true")
+    phase.add_argument("--live",action="store_true")
+    parser.add_argument("--output",required=True)
+    parser.add_argument("--authorize-plan")
+    parser.add_argument("--key-file")
+    parser.add_argument("--budget-usd")
+    parser.add_argument("--provider",required=True)
+    parser.add_argument("--model",required=True)
+    parser.add_argument("--base-url",default="")
+    parser.add_argument("--pack",default="tests/fixtures/campaigns/omnitest")
+    parser.add_argument("--catalog",default="")
+    parser.add_argument("--metadata-refresh",choices=("yes","no"),default="no")
+    parser.add_argument("--local-only",choices=("yes","no"),default="no")
+    parser.add_argument("--max-sends",type=int,default=24)
+    parser.add_argument("--max-output-tokens",type=int,default=8192)
+    parser.add_argument("--context-window",type=int,default=32768)
+    parser.add_argument("--timeout-ms",type=int,default=120000)
+    parser.add_argument("--inference-pool",default="")
+    parser.add_argument("--inference-wait-seconds",type=int,default=60)
+    args = parser.parse_args()
+    try:
+        validate_args(args)
+        output = Path(args.output).resolve(strict=True)
+        if output.is_relative_to(REPO):
+            raise ValueError("private output must be outside source checkout")
+        kit = bootstrap(output,args.authorize_plan if args.live else None)
+        sha = kit.git_source(REPO)
+        env = child_environment()
+        if args.prepare:
+            prepare(kit,output,args,sha,env)
+            return 0
+        code, diagnostic = live(kit,output,args,sha,env)
+        if code:
+            kit.diagnostic(diagnostic,"execution")
+        return code
+    except Exception:
+        print("OMNITEST_DIAGNOSTIC_V1=" + ("preparation" if args.prepare else "configuration"))
+        return 2
+
+if __name__ == "__main__":
+    sys.exit(main())
