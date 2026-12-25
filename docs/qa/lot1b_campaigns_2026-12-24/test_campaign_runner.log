@@ -1,0 +1,14 @@
+
+[Suite] provider independent campaign runner
+  [OK] preparation has no send; prequalification and main use the engine and replay sends nothing
+  [OK] one target prequalification cannot unlock a failed target of the same provider
+  [OK] all scenarios consume one shared send ceiling
+  [OK] an interrupted started case becomes unknown without another provider call
+  [OK] strict missing prices refuse before the first send
+  [OK] missing credentials remain a refusal before sending and cannot qualify a target
+  [OK] an independent failed oracle prevents qualification and the main phase
+  [OK] a main oracle mutating an earlier qualified tree invalidates the final campaign without replay
+  [OK] changing a completed physical trace blocks resume and preserves settled costs without sends
+  [OK] changing a prepared configuration refuses resume without sends
+  [OK] execution requires authorization bound to the exact candidate
+  [OK] a FIFO seed is refused without blocking on its content

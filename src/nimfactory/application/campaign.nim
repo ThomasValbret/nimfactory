@@ -1,0 +1,578 @@
+## Serial campaign controller. The project command service, RunStore, broker,
+## ledger and CheckRunner remain the product's only execution authorities.
+import std/[os, strutils, json, algorithm, tables, times, options]
+import nimfactory/contracts/[campaign, ports, checks, ids, canonical,
+  provider_execution, provider_catalog, validate]
+import nimfactory/application/[compose, project_command, campaign_state, campaign_broker]
+import nimfactory/application/campaign_build_identity
+export campaign_build_identity
+import nimfactory/mission/provider
+import nimfactory/project/[pipeline, tree_id]
+import nimfactory/budget/budget
+import nimfactory/artifacts/store
+import nimfactory/adapters/checks
+
+const
+  CampaignReportSchema* = "nimfactory.campaign-report/0.1"
+
+type
+  PreparedCampaign = object
+    spec: CampaignSpec
+    root, manifestDir: string
+    identity, inputs: JsonNode
+  SavedEnvironment = seq[tuple[key, value: string]]
+
+proc nowUtc(): string = getTime().utc.format("yyyy-MM-dd'T'HH:mm:ss'Z'")
+proc fail(message: string) {.noreturn.} = raise newException(ValueError, message)
+
+proc requireNoSymlinkPath(path: string) =
+  ## Check existing ancestors before any mkdir/write, not after copying files.
+  ## The session root is already physical; descendant paths may not redirect it.
+  var current = absolutePath(normalizedPath(path))
+  while current.len > 0:
+    if symlinkExists(current): fail("campaign output path contains a symlink: " & current)
+    let parent = parentDir(current)
+    if parent == current: break
+    current = parent
+
+proc privateDir(path: string) =
+  requireNoSymlinkPath(path)
+  createDir(path)
+  setFilePermissions(path, {fpUserRead, fpUserWrite, fpUserExec})
+
+proc writeProjection(path: string; node: JsonNode) =
+  requireNoSymlinkPath(path)
+  requireNoSymlinkPath(path & ".tmp")
+  let temporary = path & ".tmp"
+  writeFile(temporary, $node & "\n")
+  setFilePermissions(temporary, {fpUserRead, fpUserWrite})
+  moveFile(temporary, path)
+
+proc inputPath(base, raw: string): string =
+  if raw.len == 0: return ""
+  canonicalPath(if raw.isAbsolute: raw else: base / raw)
+
+proc requireRegularFile(path: string) =
+  if symlinkExists(path) or not fileExists(path):
+    fail("campaign input must be a regular file: " & path)
+  let info = getFileInfo(path, followSymlink = false)
+  if info.kind != pcFile or info.isSpecial:
+    fail("campaign input must be a regular file: " & path)
+
+proc fileIdentity(path: string): JsonNode =
+  requireRegularFile(path)
+  if getFileSize(path) > 16_000_000: fail("campaign input exceeds 16 MB: " & path)
+  %*{"path": path, "sha256": sha256Hex(readFile(path)), "bytes": getFileSize(path)}
+
+proc seedFiles(root: string): JsonNode =
+  ## Preserve every regular working file, including dotfiles. Git metadata is
+  ## deliberately excluded; a linked worktree must never address its old repo.
+  result = newJArray()
+  if root.len == 0: return
+  if not dirExists(root): fail("campaign seed directory is missing")
+  var paths: seq[string]
+  var total = 0'i64
+  proc visit(dir: string) =
+    for kind, path in walkDir(dir):
+      if extractFilename(path) == ".git": continue
+      case kind
+      of pcDir: visit(path)
+      of pcFile:
+        requireRegularFile(path)
+        paths.add(relativePath(path, root).replace('\\', '/'))
+        total += getFileSize(path)
+        if paths.len > 100000 or total > 268435456:
+          fail("campaign seed exceeds the 100000-file / 256-MB bound")
+      else: fail("campaign seed contains a symlink or special entry")
+  visit(root)
+  paths.sort()
+  for rel in paths:
+    let path = root / rel
+    requireRegularFile(path)
+    result.add(%*{"path": rel, "sha256": sha256Hex(readFile(path)),
+      "bytes": getFileSize(path), "executable": fpUserExec in getFilePermissions(path)})
+
+proc prepareInputs(manifestPath, rootDir: string): PreparedCampaign =
+  let source = canonicalPath(manifestPath)
+  requireRegularFile(source)
+  if getFileSize(source) > CampaignMaxManifestBytes:
+    fail("campaign manifest missing or exceeds 4 MB")
+  result.spec = parseCampaignSpec(readFile(source))
+  if result.spec.candidateSha != CampaignSourceSha:
+    fail("candidate_sha does not match this compiled executable")
+  result.root = canonicalPath(rootDir)
+  if rootDir.len == 0: fail("campaign requires an output root")
+  result.manifestDir = parentDir(source)
+  result.inputs = %*{"catalogue": newJNull(), "scenarios": {}}
+  if result.spec.catalogPath.len > 0:
+    let path = inputPath(result.manifestDir, result.spec.catalogPath)
+    if isPathInsideOrEqual(path, result.root):
+      fail("catalogue source must be outside the campaign output")
+    let identity = fileIdentity(path)
+    validateProviderCatalog(parseJsonStrict(readFile(path)))
+    result.inputs["catalogue"] = identity
+  for scenario in result.spec.scenarios:
+    let seed = inputPath(result.manifestDir, scenario.seedDir)
+    if seed.len > 0 and (isPathInsideOrEqual(result.root, seed) or isPathInsideOrEqual(seed, result.root)):
+      fail("campaign output and seed must be disjoint")
+    let oracle = if scenario.oracle.kind == ckOracle:
+        fileIdentity(inputPath(result.manifestDir, $scenario.oracle.oracleRef))
+      else: newJNull()
+    if oracle.kind == JObject and isPathInsideOrEqual(oracle["path"].getStr, result.root):
+      fail("oracle source must be outside the campaign output")
+    result.inputs["scenarios"][scenario.id] = %*{"seed_root": seed,
+      "seed_files": seedFiles(seed), "seed_exclusions": [".git"], "oracle": oracle}
+  result.identity = %*{"campaign_id": result.spec.id,
+    "fingerprint": campaignFingerprint(result.spec),
+    "candidate_sha": CampaignSourceSha, "source_tree": CampaignSourceTree,
+    "build_clean": CampaignBuildClean, "binary_sha256": sha256Hex(readFile(getAppFilename())),
+    "manifest": campaignToJson(result.spec), "inputs": result.inputs}
+
+proc copyExact(source, destination, expected: string; executable = false) =
+  requireNoSymlinkPath(destination)
+  requireRegularFile(source)
+  let content = readFile(source)
+  if sha256Hex(content) != expected: fail("campaign input changed while copying")
+  privateDir(parentDir(destination))
+  if symlinkExists(destination): fail("campaign snapshot must not be a symlink")
+  if fileExists(destination):
+    requireRegularFile(destination)
+    if sha256Hex(readFile(destination)) != expected: fail("campaign snapshot changed")
+    return
+  writeFile(destination, content)
+  setFilePermissions(destination, if executable: {fpUserRead, fpUserWrite, fpUserExec}
+                                else: {fpUserRead, fpUserWrite})
+
+proc frozenOracle(prepared: PreparedCampaign; scenario: CampaignScenario): CheckSpec =
+  result = scenario.oracle
+  if result.kind != ckOracle: return
+  let info = prepared.inputs["scenarios"][scenario.id]["oracle"]
+  let original = info["path"].getStr
+  let destination = prepared.root / "inputs" / ("oracle-" & scenario.id & splitFile(original).ext)
+  result.oracleRef = artifactRef(destination)
+  for arg in result.cmd.mitems:
+    if arg == $scenario.oracle.oracleRef or arg == original: arg = destination
+
+proc materializeInputs(prepared: PreparedCampaign) =
+  privateDir(prepared.root / "inputs")
+  let cat = prepared.inputs["catalogue"]
+  if cat.kind == JObject:
+    copyExact(cat["path"].getStr, prepared.root / "inputs/catalogue.json", cat["sha256"].getStr)
+  for scenario in prepared.spec.scenarios:
+    let info = prepared.inputs["scenarios"][scenario.id]
+    let seed = prepared.root / "inputs" / ("seed-" & scenario.id)
+    privateDir(seed)
+    for item in info["seed_files"]:
+      copyExact(info["seed_root"].getStr / item["path"].getStr, seed / item["path"].getStr,
+        item["sha256"].getStr, item["executable"].getBool)
+    if seedFiles(seed) != info["seed_files"]: fail("campaign seed snapshot differs")
+    if info["oracle"].kind == JObject:
+      copyExact(info["oracle"]["path"].getStr, $frozenOracle(prepared, scenario).oracleRef,
+        info["oracle"]["sha256"].getStr, true)
+  writeProjection(prepared.root / "manifest.json", campaignToJson(prepared.spec))
+
+proc managedEnv(key: string): bool =
+  (key.startsWith("NIMFACTORY_") and key notin
+    ["NIMFACTORY_ALLOW_NETWORK", "NIMFACTORY_DISABLE_KEYS_FILE", "NIMFACTORY_KEYS_FILE"]) or
+    key.startsWith("NF_")
+
+proc enterEnvironment(target: CampaignTarget; prepared: PreparedCampaign; trace: string): SavedEnvironment =
+  var keys: seq[string]
+  for key, value in envPairs():
+    if managedEnv(key):
+      result.add((key, value))
+      keys.add(key)
+  for key in keys: delEnv(key)
+  putEnv("NIMFACTORY_PROVIDER", target.provider)
+  putEnv("NIMFACTORY_MODEL", target.model)
+  putEnv("NIMFACTORY_BASE_URL", target.baseUrl)
+  putEnv("NIMFACTORY_GENERATION_OPTIONS", $providerExecutionOptionsToJson(target.generation))
+  putEnv("NIMFACTORY_LOCAL_ONLY", if target.localOnly: "1" else: "0")
+  # Even a missing catalogue is explicit: never use historical fallback prices.
+  putEnv("NIMFACTORY_PROVIDER_CATALOG", prepared.root / "inputs/catalogue.json")
+  putEnv("NIMFACTORY_COMPACT_PLANNING", "1")
+  putEnv("NF_CHECK_NETWORK", "closed")
+  if trace.len > 0: putEnv("NIMFACTORY_PRIVATE_TRACE_DIR", trace)
+
+proc leaveEnvironment(saved: SavedEnvironment) =
+  var keys: seq[string]
+  for key, _ in envPairs():
+    if managedEnv(key): keys.add(key)
+  for key in keys: delEnv(key)
+  for item in saved: putEnv(item.key, item.value)
+
+proc targetBinding(target: CampaignTarget): ModelBinding =
+  ModelBinding(provider: target.provider, model: target.model, baseUrl: target.baseUrl,
+    generation: target.generation)
+
+proc initialState(prepared: PreparedCampaign): JsonNode =
+  result = %*{"schema": CampaignReportSchema, "campaign_id": prepared.spec.id,
+    "fingerprint": prepared.identity["fingerprint"], "candidate_sha": CampaignSourceSha,
+    "source_tree": CampaignSourceTree, "binary_sha256": prepared.identity["binary_sha256"],
+    "mode": prepared.spec.mode, "status": "prepared", "ok": true,
+    "root": prepared.root, "created_at": nowUtc(), "cases": [], "targets": [],
+    "budget_authority": "BudgetLedger", "invoice_claim": false,
+    "execution": "serial", "resume_unknown_policy": "stop_without_replay"}
+  for target in prepared.spec.targets:
+    result["targets"].add(%*{"id": target.id,
+      "configuration_fingerprint": campaignTargetFingerprint(target),
+      "selection": campaignTargetToJson(target), "prequalification": "not_run"})
+    for scenario in prepared.spec.scenarios:
+      let key = sha256Hex(target.id & "/" & scenario.id)[0..23]
+      result["cases"].add(%*{"id": key, "target_id": target.id, "scenario_id": scenario.id,
+        "phase": scenario.phase, "configuration_fingerprint": campaignTargetFingerprint(target),
+        "coder_mode": scenario.coderMode,
+        "project_id": "campaign-" & key, "command_id": "campaign-" & key & "-run",
+        "status": "not_run", "qualified": false})
+
+proc save(session: CampaignSession; state: JsonNode) =
+  state["updated_at"] = %nowUtc()
+  saveCampaignState(session, state)
+  # Convenience projection only; resume always reads RunStore instead.
+  writeProjection(session.root / "summary.json", state)
+
+proc admission(prepared: PreparedCampaign): JsonNode =
+  result = newJArray()
+  for target in prepared.spec.targets:
+    let saved = enterEnvironment(target, prepared, "")
+    try:
+      let error = campaignBindingAdmissionError(targetBinding(target), prepared.spec.mode == "strict")
+      if error.len > 0: result.add(%*{"target_id": target.id, "reason": error})
+    finally: leaveEnvironment(saved)
+
+proc prepareCampaign*(manifestPath, rootDir: string): JsonNode =
+  let prepared = prepareInputs(manifestPath, rootDir)
+  let session = openCampaignSession(prepared.root, prepared.identity, initialState(prepared))
+  defer: closeCampaignSession(session)
+  materializeInputs(prepared)
+  result = session.state.copy()
+  result["admission_blockers"] = admission(prepared)
+  result["admitted"] = %(result["admission_blockers"].len == 0)
+  if result["status"].getStr == "prepared":
+    result["ok"] = result["admitted"]
+  result["inference_calls_this_command"] = %0
+  save(session, result)
+
+proc unresolved(ledger: FileBudgetLedger): bool =
+  for row in ledger.snapshot(){"reservations"}:
+    if row{"state"}.getStr in ["reserved", "unknown"]: return true
+
+proc ledgerCheckpoint(root: string): JsonNode =
+  ## Integrity evidence of the existing authority, not a second accounting store.
+  let directory = root / "budget.ledger"
+  requireNoSymlinkPath(directory)
+  result = newJObject()
+  for name in ["state.json", "journal.ndjson"]:
+    let path = directory / name
+    requireNoSymlinkPath(path)
+    requireRegularFile(path)
+    result[name] = %*{"bytes": getFileSize(path), "sha256": sha256Hex(readFile(path))}
+
+proc observeBudget(state: JsonNode; ledger: FileBudgetLedger) =
+  state["budget"] = ledger.snapshot()
+  state["budget_checkpoint"] = ledgerCheckpoint(state["root"].getStr)
+
+proc traceEvidence(traceDir: string; invocations: JsonNode; target: CampaignTarget): JsonNode =
+  result = %*{"complete": false, "issues": [], "physical_exchanges": 0,
+    "input_tokens": 0, "output_tokens": 0, "explicit_zero_usage_preserved": true}
+  var attempts = initTable[string, JsonNode]()
+  let requestedOptions = providerExecutionOptionsToJson(target.generation)
+  let requestedSelection = %*{"provider": target.provider,
+    "model": target.model, "base_url": target.baseUrl}
+  let expectedBindingFingerprint = sha256Hex(canonicalJson(%*{
+    "selection": requestedSelection, "options": requestedOptions}))
+  try:
+    for kind, path in walkDir(traceDir):
+      if kind != pcDir or not extractFilename(path).startsWith("broker-"): continue
+      let intent = parseJsonStrict(readFile(path / "intent.json"))
+      let completion = parseJsonStrict(readFile(path / "completion.json"))
+      let id = intent{"factory_attempt_id"}.getStr
+      if id.len == 0 or id in attempts: fail("duplicate or missing trace attempt")
+      if completion{"captured_exchanges"}.getInt != 1 or
+          completion{"capture_status"}.getStr != "captured" or
+          completion{"capture_errors"}.getInt != 0: fail("incomplete broker capture")
+      if completion{"intent_sha256"}.getStr != sha256Hex(readFile(path / "intent.json")) or
+          completion{"exchanges_sha256"}.getStr != sha256Hex(readFile(path / "exchanges.jsonl")):
+        fail("broker capture fingerprint mismatch")
+      var captures: seq[JsonNode]
+      for line in lines(path / "exchanges.jsonl"):
+        if line.strip.len > 0: captures.add(parseJsonStrict(line))
+      if captures.len != 1: fail("physical exchange count differs")
+      if captures[0]{"runId"}.getStr != id or captures[0]{"outcome"}.getStr != "sent" or
+          captures[0]{"httpCode"}.getInt notin 200..299 or
+          captures[0]{"requestBody"}.getStr.len == 0 or captures[0]{"responseBody"}.getStr.len == 0:
+        fail("physical exchange incomplete or outcome unknown")
+      attempts[id] = completion
+    if invocations.len == 0: fail("no invocation observed")
+    var observed = 0
+    var input, output = 0'i64
+    for item in invocations:
+      if not item{"delegate_invoked"}.getBool: fail("invocation refused before send")
+      let id = item{"attempt_id"}.getStr
+      if id notin attempts: fail("missing physical exchange")
+      if item{"target_binding_fingerprint"}.getStr != expectedBindingFingerprint:
+        fail("invocation configuration fingerprint differs")
+      let receipt = providerExecutionReceiptFromJson(item["provider_execution"])
+      if not receipt.admitted or receipt.requested.selection.provider != target.provider or
+          receipt.requested.selection.model != target.model or
+          receipt.requested.selection.baseUrl != target.baseUrl or
+          receipt.effective.selection.provider != target.provider or
+          receipt.effective.selection.model != target.model or
+          receipt.effective.selection.baseUrl != target.baseUrl:
+        fail("effective provider selection differs")
+      let actualOptions = providerExecutionOptionsToJson(receipt.requested.options)
+      for key, value in requestedOptions:
+        if actualOptions{key} != value or item{"request", "options", key} != value:
+          fail("requested generation option differs: " & key)
+      let completion = attempts[id]
+      if completion{"provider_execution"} != item["provider_execution"] or
+          completion{"provider_usage"} != item["provider_usage"] or
+          completion{"normalization"} != item["normalization"] or
+          completion{"cost_known"} != item["cost_known"] or
+          completion{"cost_microusd"} != item["cost_microusd"] or
+          completion{"accounting_kind"} != item["accounting_kind"]:
+        fail("broker receipts differ from physical capture completion")
+      let usage = item["provider_usage"]
+      if not usage{"reported"}.getBool or not usage{"complete_for_token_quote"}.getBool:
+        fail("usage counters absent or incomplete")
+      for key in ["input_tokens", "output_tokens"]:
+        if usage{"counters", key}.isNil or usage["counters"][key].kind != JInt or
+            usage["counters"][key].getBiggestInt < 0: fail("invalid usage counter")
+      if not item{"cost_known"}.getBool: fail("invocation cost is unknown")
+      input += usage["counters"]["input_tokens"].getBiggestInt
+      output += usage["counters"]["output_tokens"].getBiggestInt
+      inc observed
+      attempts.del(id)
+    if attempts.len != 0: fail("unattributed physical exchanges")
+    result["physical_exchanges"] = %observed
+    result["input_tokens"] = %input
+    result["output_tokens"] = %output
+    result["complete"] = %true
+  except CatchableError as e:
+    result["issues"].add(%e.msg)
+
+proc proofFiles(root: string): JsonNode =
+  result = seedFiles(root)
+
+proc recheckQualifiedEvidence(state: JsonNode): bool =
+  ## Later cases must not invalidate earlier evidence before the final verdict.
+  ## Once invalidated, a campaign remains blocked and never replays those cases.
+  result = not state{"evidence_invalid"}.getBool
+  for row in state["cases"]:
+    if row["status"].getStr != "qualified": continue
+    var unchanged = false
+    try:
+      unchanged = treeFingerprint(row["accepted_tree"].getStr) == row["tree_hash"].getStr and
+        proofFiles(row["accepted_tree"].getStr) == row["tree_files"] and
+        proofFiles(row["case_root"].getStr / "trace") == row["trace_files"] and
+        proofFiles(row["case_root"].getStr / "oracle-observations") == row["oracle_files"]
+    except CatchableError: discard
+    if not unchanged:
+      row["status"] = %"failed"
+      row["qualified"] = %false
+      row["reason"] = %"completed_campaign_evidence_changed_no_replay"
+      result = false
+  if not result:
+    state["evidence_invalid"] = %true
+    state["status"] = %"blocked"
+    state["ok"] = %false
+    for target in state["targets"]:
+      for row in state["cases"]:
+        if row["target_id"] == target["id"] and row["phase"].getStr == "prequal" and
+            not row["qualified"].getBool:
+          target["prequalification"] = %"not_passed"
+
+proc prequalified(state: JsonNode; target: CampaignTarget; coderMode = ""): bool =
+  var count = 0
+  for row in state["cases"]:
+    if row["target_id"].getStr == target.id and row["phase"].getStr == "prequal":
+      if coderMode.len > 0 and row["coder_mode"].getStr != coderMode: continue
+      inc count
+      if not row{"qualified"}.getBool or
+          row["configuration_fingerprint"].getStr != campaignTargetFingerprint(target): return false
+  count > 0
+
+proc runCampaign*(manifestPath, rootDir: string; authorizeCandidate = "";
+                  allowPaid = false): JsonNode =
+  let prepared = prepareInputs(manifestPath, rootDir)
+  if authorizeCandidate != CampaignSourceSha: fail("run requires explicit authorization for this candidate SHA")
+  if not CampaignBuildClean: fail("campaign binary was compiled from a dirty source tree")
+  for target in prepared.spec.targets:
+    if not target.localOnly and not allowPaid:
+      fail("nonlocal campaign target requires explicit --allow-paid authorization")
+  let session = openCampaignSession(prepared.root, prepared.identity, initialState(prepared))
+  defer: closeCampaignSession(session)
+  materializeInputs(prepared)
+  var state = session.state.copy()
+  # This counter describes prepare only. Invocation and physical exchange
+  # counts in an execution report come from that execution's receipts.
+  if state.hasKey("inference_calls_this_command"):
+    state.delete("inference_calls_this_command")
+  let blockers = admission(prepared)
+  state["admission_blockers"] = blockers
+  var interrupted = false
+  for row in state["cases"]:
+    if row["status"].getStr in ["started", "unknown"]:
+      row["status"] = %"unknown"
+      row["qualified"] = %false
+      row["reason"] = %"interrupted_or_unknown_attempt_no_automatic_replay"
+      interrupted = true
+  if interrupted:
+    state["status"] = %"unknown"
+    state["ok"] = %false
+    state["budget_observation"] = %"last_persisted_checkpoint_not_a_final_invoice"
+    save(session, state)
+    return state
+  if state.hasKey("budget_checkpoint"):
+    try:
+      if ledgerCheckpoint(session.root) != state["budget_checkpoint"]:
+        fail("campaign ledger changed since the persisted checkpoint")
+    except CatchableError as e:
+      state["status"] = %"blocked"
+      state["ok"] = %false
+      state["budget_integrity_error"] = %e.msg
+      save(session, state)
+      return state
+  requireNoSymlinkPath(session.root / "budget.ledger")
+  let ledger = openFileBudgetLedger(session.root / "budget")
+  defer: closeFileBudgetLedger(ledger)
+  ledger.defineScope("default", prepared.spec.ceilingMicroUsd, prepared.spec.maxSends, onlyIfMissing = true)
+  for row in ledger.snapshot()["scopes"]:
+    if row["scope"].getStr == "default" and
+        (row["ceiling_microusd"].getStr != prepared.spec.ceilingMicroUsd or
+         row["max_sends"].getInt != prepared.spec.maxSends): fail("campaign budget ceiling differs")
+  if unresolved(ledger):
+    state["status"] = %"unknown"
+    state["ok"] = %false
+    observeBudget(state, ledger)
+    save(session, state)
+    return state
+  if not recheckQualifiedEvidence(state):
+    save(session, state)
+    return state
+  if blockers.len > 0:
+    state["status"] = %"blocked"
+    state["ok"] = %false
+    observeBudget(state, ledger)
+    save(session, state)
+    return state
+  let originalBroker = getDefaultBroker()
+  if originalBroker.isNil: fail("campaign requires the composed product broker")
+  defer: registerDefaultBroker(originalBroker)
+  for phase in ["prequal", "main"]:
+    for target in prepared.spec.targets:
+      for scenario in prepared.spec.scenarios:
+        if scenario.phase != phase: continue
+        var index = -1
+        for i, row in state["cases"].getElems:
+          if row["target_id"].getStr == target.id and row["scenario_id"].getStr == scenario.id: index = i
+        if index < 0: fail("campaign case identity missing")
+        let row = state["cases"][index]
+        if row["status"].getStr != "not_run": continue
+        if phase == "main" and (not prequalified(state, target) or
+            not prequalified(state, target, scenario.coderMode)):
+          row["status"] = %"blocked"
+          row["reason"] = %"configuration_prequalification_not_passed"
+          save(session, state)
+          continue
+        materializeInputs(prepared)
+        let caseRoot = session.root / "cases" / row["id"].getStr
+        if dirExists(caseRoot): fail("unstarted case directory already exists; inspect before retry")
+        for sub in ["cwd", "artifacts", "worktrees", "trace"]: privateDir(caseRoot / sub)
+        let seed = session.root / "inputs" / ("seed-" & scenario.id)
+        for file in prepared.inputs["scenarios"][scenario.id]["seed_files"]:
+          copyExact(seed / file["path"].getStr, caseRoot / "cwd" / file["path"].getStr,
+            file["sha256"].getStr, file["executable"].getBool)
+        row["case_root"] = %caseRoot
+        row["status"] = %"started"
+        row["started_at"] = %nowUtc()
+        state["status"] = %"running"
+        state["ok"] = %false
+        observeBudget(state, ledger)
+        save(session, state)
+        let savedEnv = enterEnvironment(target, prepared, caseRoot / "trace")
+        let guard = newCampaignBroker(originalBroker, ledger, targetBinding(target), prepared.spec.mode == "strict")
+        registerDefaultBroker(guard)
+        let started = epochTime()
+        try:
+          var req = defaultProjectRequest()
+          req.storePath = session.root / "state.sqlite"
+          req.projectId = row["project_id"].getStr
+          req.commandId = row["command_id"].getStr
+          req.cwd = caseRoot / "cwd"
+          req.artifactDir = caseRoot / "artifacts"
+          req.worktree = caseRoot / "worktrees"
+          req.budgetLedger = ledger
+          req.agentBuilder = newDefaultAgentBuilder(guard, req.cwd)
+          req = withRequestCheckPorts(req)
+          let envelope = CommandEnvelope(schema: CommandEnvelopeSchema, kind: "run",
+            commandId: req.commandId, projectId: req.projectId,
+            payload: %*{"objective": scenario.objective, "cwd": req.cwd,
+              "artifact_dir": req.artifactDir, "worktree": req.worktree, "route": "api",
+              "coder_mode": scenario.coderMode, "max_steps": scenario.maxSteps,
+              "max_agent_iterations": scenario.maxAgentIterations,
+              "delivery_policy": "build_and_verify"})
+          writeProjection(caseRoot / "command.json", commandEnvelopeToJson(envelope))
+          let outcome = project_command.executeCommand(session.store, envelope, req)
+          writeProjection(caseRoot / "project.json", outcome.report)
+          row["engine_ok"] = %outcome.ok
+          row["engine_verdict"] = %outcome.verdict
+          row["invocations"] = guard.receipts()
+          row["trace"] = traceEvidence(caseRoot / "trace", guard.receipts(), target)
+          row["trace_files"] = proofFiles(caseRoot / "trace")
+          row["accepted_tree"] = %outcome.doc.acceptedTreeRef
+          row["tree_hash"] = %outcome.doc.acceptedTreeHash
+          row["oracle_status"] = %"not_executed"
+          var verified = false
+          let tree = outcome.doc.acceptedTreeRef
+          if outcome.ok and outcome.verdict in ["done", "delivered_local"] and tree.len > 0 and
+              treeFingerprint(tree) == outcome.doc.acceptedTreeHash:
+            let before = proofFiles(tree)
+            let oracle = frozenOracle(prepared, scenario)
+            let runner = newCheckRunner(newDirectoryArtifactStore(caseRoot / "oracle-observations"))
+            let checked = runner.runCheck(oracle, tree, treeIdForDir(tree))
+            row["oracle"] = checkResultToJson(checked)
+            row["oracle_status"] = %($checked.status)
+            verified = checked.status == csExecuted and checked.outcome == coPass and
+              treeFingerprint(tree) == outcome.doc.acceptedTreeHash and before == proofFiles(tree)
+            row["tree_files"] = before
+            row["oracle_files"] = proofFiles(caseRoot / "oracle-observations")
+          # A verifier is allowed no mutation of the committed evidence inputs.
+          materializeInputs(prepared)
+          let indeterminate = guard.halted() or unresolved(ledger)
+          let qualified = verified and row["trace"]["complete"].getBool and not indeterminate
+          row["qualified"] = %qualified
+          row["status"] = %(if indeterminate: "unknown" elif qualified: "qualified" else: "failed")
+          row["verification_scope"] = %"accepted_immutable_tree"
+          row["destination_delivered"] = %(outcome.verdict == "delivered_local")
+        except CatchableError as e:
+          row["status"] = %"unknown"
+          row["qualified"] = %false
+          row["reason"] = %e.msg
+          row["invocations"] = guard.receipts()
+        finally:
+          leaveEnvironment(savedEnv)
+          registerDefaultBroker(originalBroker)
+        row["elapsed_ms"] = %int64((epochTime() - started) * 1000)
+        row["finished_at"] = %nowUtc()
+        observeBudget(state, ledger)
+        for t in state["targets"]:
+          if t["id"].getStr == target.id:
+            t["prequalification"] = %(if prequalified(state, target): "passed" else: "not_passed")
+        save(session, state)
+        if row["status"].getStr == "unknown":
+          state["status"] = %"unknown"
+          state["ok"] = %false
+          save(session, state)
+          return state
+  if not recheckQualifiedEvidence(state):
+    save(session, state)
+    return state
+  var allPassed = state["cases"].len > 0
+  for row in state["cases"]:
+    if not row["qualified"].getBool: allPassed = false
+  state["ok"] = %allPassed
+  state["status"] = %"completed"
+  observeBudget(state, ledger)
+  save(session, state)
+  state

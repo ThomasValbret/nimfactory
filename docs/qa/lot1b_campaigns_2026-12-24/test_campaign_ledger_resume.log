@@ -1,0 +1,4 @@
+
+[Suite] campaign ledger continuity across commands
+  [OK] deleting an exhausted ledger refuses resume without recreating it or sending
+  [OK] restoring both old ledger files refuses resume without sending or overwriting them

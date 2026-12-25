@@ -1,0 +1,10 @@
+test_anthropic_campaign_and_replay (__main__.CampaignCLI.test_anthropic_campaign_and_replay) ... ok
+test_gemini_campaign_and_replay (__main__.CampaignCLI.test_gemini_campaign_and_replay) ... ok
+test_ollama_cloud_campaign_and_replay (__main__.CampaignCLI.test_ollama_cloud_campaign_and_replay) ... ok
+test_openai_compatible_campaign_and_replay (__main__.CampaignCLI.test_openai_compatible_campaign_and_replay) ... ok
+test_reported_zero_usage_is_known_and_preserved (__main__.CampaignCLI.test_reported_zero_usage_is_known_and_preserved) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 52.350s
+
+OK

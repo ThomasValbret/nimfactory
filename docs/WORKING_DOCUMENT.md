@@ -15,6 +15,23 @@ ni une facture ni la preuve d'un plafond dur. Le mécanisme et ses limites sont
 décrits dans [PROVIDERS.md](PROVIDERS.md). Ce complément n'ajoute aucune
 dépendance et ne modifie aucun pin amont.
 
+### Complément du 24 décembre 2026 — campagnes natives, lot 1b
+
+Le contrat pur `nimfactory.campaign/0.1` sélectionne des cibles dans le registre
+commun des fournisseurs et décrit des missions avec oracle externe. Le
+contrôleur Nim passe par les commandes du moteur, son `BrokerPort`, un seul
+`BudgetLedger` partagé et le `RunStore` existant. La préqualification concerne
+la configuration exacte et le mode d'agent exercé ; elle ne vaut pas
+homologation générale d'un fournisseur. L'état interrompu ou d'issue inconnue
+reste bloquant sans réémission automatique. L'identité compilée, les entrées
+figées et les preuves finales sont vérifiées avant qualification.
+
+Le lot qualifie l'arbre candidat accepté ; il ne revendique pas la livraison
+vers une destination ni l'autonomie généraliste à partir des seuls témoins
+hors ligne. Les campagnes restent sérialisées sous verrou POSIX. Aucun pin ni
+aucune dépendance ne change. Le guide actif est [CAMPAIGNS.md](CAMPAIGNS.md) ;
+le runner Python M12 conserve uniquement son rôle historique de régression.
+
 ## 1. Objet et destination
 
 NimFactory est un produit unique à deux surfaces, posé sur un même moteur :

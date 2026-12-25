@@ -1,0 +1,326 @@
+# Campagnes natives de qualification
+
+Une campagne exécute le produit cartésien de **cibles** et de **scénarios** sur le
+moteur du builder. Une cible fixe le fournisseur, le modèle, l'endpoint et les
+options de génération. Un scénario fixe la mission, son arbre initial, ses
+bornes et son oracle. Le contrôleur Nim conserve l'identité des entrées, les
+observations du fournisseur et les preuves de vérification.
+
+Les quinze presets du [registre des fournisseurs](PROVIDERS.md) sont
+sélectionnables. Cette possibilité de configuration ne constitue pas une
+homologation de tous leurs modèles. Une qualification concerne la configuration
+et les missions effectivement exécutées.
+
+Dans cette page, `nimfactory` désigne `build/nimfactory_cli` ou son nom
+d'installation. Les commandes présentées sont des exemples à exécuter par
+l'opérateur après configuration ; aucun appel externe n'est exécuté pour
+produire cette documentation.
+
+## Identifier, préparer, exécuter, inspecter
+
+| Commande | Effet et résultat |
+| --- | --- |
+| `campaign version` | Retourne `candidate_sha`, `source_tree`, `build_clean` et `inference_calls: 0`, sous le schéma `nimfactory.campaign-binary/0.1`. |
+| `campaign prepare --input MANIFEST --out ROOT` | Valide le manifeste, vérifie les entrées, persiste l'identité et fige leurs copies. Retourne les blocages d'admission sans inférence ni récupération de métadonnées. |
+| `campaign run --input MANIFEST --out ROOT --authorize-candidate SHA` | Exécute ou reprend la campagne locale autorisée. Ajoute `--allow-paid` si au moins une cible a `local_only: false`. |
+| `campaign inspect --out ROOT` | Lit l'état persistant sans lancer ni reprendre de cas. Retourne une enveloppe `nimfactory.campaign-state/0.1` contenant `identity`, `revision`, `root` et `state`. |
+
+Le SHA du manifeste et celui de `--authorize-candidate` doivent correspondre au
+SHA compilé affiché par `campaign version`. Le binaire doit avoir été compilé
+depuis des sources propres ; le contrôleur enregistre aussi l'empreinte SHA-256
+du binaire effectivement utilisé. Une reprise avec un autre binaire, un autre
+manifeste, une autre racine ou des entrées modifiées est refusée.
+
+`prepare` écrit un état local mais n'appelle aucun modèle. Son succès établit
+l'admission de la configuration ; la préqualification reste à exécuter.
+`inspect` retourne un code de succès lorsque la lecture réussit, même si la
+campagne est bloquée : consulter **`state.ok`**, **`state.status`** et les cas.
+Les commandes `prepare` et `run` retournent directement la projection de rapport
+`nimfactory.campaign-report/0.1`.
+
+## Manifeste strict complet
+
+Cet exemple démarre dans un dossier vide et utilise un modèle réellement local
+servi par LM Studio. Remplacer le SHA nul par celui de `campaign version` et
+`IDENTIFIANT_LOCAL_EXACT` par l'identifiant exact du modèle installé. Aucun modèle
+n'est sélectionné automatiquement.
+
+Enregistrer le manifeste sous `campaign-inputs/campagne.json`. Copier l'oracle
+fourni par le dépôt hors de la future racine de campagne :
+
+```bash
+mkdir -p campaign-inputs/oracles
+cp tests/fixtures/campaigns/hello_oracle.py campaign-inputs/oracles/hello_oracle.py
+nimfactory campaign version
+```
+
+```json
+{
+  "schema": "nimfactory.campaign/0.1",
+  "id": "hello-local",
+  "candidate_sha": "0000000000000000000000000000000000000000",
+  "mode": "strict",
+  "catalog_path": "",
+  "budget": {
+    "ceiling_microusd": "0",
+    "max_sends": 16
+  },
+  "targets": [
+    {
+      "id": "lmstudio-local",
+      "provider": "lmstudio",
+      "model": "IDENTIFIANT_LOCAL_EXACT",
+      "base_url": "http://127.0.0.1:1234/v1",
+      "generation": {
+        "temperature": 0,
+        "max_retries": 0
+      },
+      "local_only": true
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "hello-prequal",
+      "phase": "prequal",
+      "objective": "Créer hello.py qui affiche exactement bonjour suivi de LF.",
+      "seed_dir": "",
+      "coder_mode": "json_patch",
+      "max_steps": 4,
+      "max_agent_iterations": 4,
+      "oracle": {
+        "schema": "nimfactory.check-spec/0.2",
+        "check_id": "hello-independent",
+        "kind": "oracle",
+        "oracle_ref": "oracles/hello_oracle.py",
+        "expect": {
+          "exit_code": 0,
+          "stdout_contains": ["PASS campaign hello oracle"]
+        },
+        "mandatory": true,
+        "timeout_ms": 10000
+      }
+    },
+    {
+      "id": "hello-main",
+      "phase": "main",
+      "objective": "Créer hello.py qui affiche exactement bonjour suivi de LF.",
+      "seed_dir": "",
+      "coder_mode": "json_patch",
+      "max_steps": 4,
+      "max_agent_iterations": 4,
+      "oracle": {
+        "schema": "nimfactory.check-spec/0.2",
+        "check_id": "hello-independent",
+        "kind": "oracle",
+        "oracle_ref": "oracles/hello_oracle.py",
+        "expect": {
+          "exit_code": 0,
+          "stdout_contains": ["PASS campaign hello oracle"]
+        },
+        "mandatory": true,
+        "timeout_ms": 10000
+      }
+    }
+  ]
+}
+```
+
+Les deux missions identiques constituent un témoin minimal du parcours. Pour une
+campagne utile au produit, choisir des missions principales distinctes et des
+oracles correspondant à leurs objectifs, notamment sur dépôt inconnu et dans
+les langages à qualifier.
+
+Après remplacement des deux valeurs de configuration, la préparation est :
+
+```bash
+nimfactory campaign prepare --input campaign-inputs/campagne.json --out ./campagne-resultats
+```
+
+L'exécution locale utilise le même SHA exact :
+
+```bash
+nimfactory campaign run --input campaign-inputs/campagne.json --out ./campagne-resultats \
+  --authorize-candidate SHA_EXACT_AFFICHE_PAR_VERSION
+nimfactory campaign inspect --out ./campagne-resultats
+```
+
+### Champs et invariants
+
+`mode` vaut `strict` par défaut. Les champs inconnus, identifiants dupliqués,
+montants non entiers et fournisseurs inconnus sont refusés. Les identifiants de
+campagne, de cible et de scénario comportent 1 à 64 caractères : caractère
+alphanumérique initial, puis caractères alphanumériques, `_`, `-` ou `.`.
+
+`coder_mode` vaut `tooled` par défaut ; `json_patch` est choisi explicitement dans
+l'exemple. `max_steps` est borné entre 1 et 1000, `max_agent_iterations` entre
+1 et 16. Au moins un scénario `prequal` est requis. Chaque mode de code utilisé
+par un scénario `main` doit avoir une préqualification du même `coder_mode`.
+Toutes les préqualifications d'une cible doivent réussir avant ses cas `main`.
+
+`generation` reprend les options du [contrat d'exécution fournisseur](PROVIDER_EXECUTION.md).
+L'absence d'une option diffère d'une valeur explicite : température zéro, booléen
+`false`, effacement d'un effort de raisonnement ou d'un schéma conservent leur
+sens et contribuent à l'empreinte de configuration. Le contrôleur impose la cible
+du manifeste aux rôles de chaque cas et écarte les anciennes surcharges
+`NIMFACTORY_ROLE_*` de l'environnement pendant son exécution.
+
+`seed_dir: ""` signifie dossier initial vide. Un autre chemin est résolu
+relativement au manifeste. Son contenu régulier est copié, fichiers cachés
+compris, à l'exception de `.git`. Liens symboliques et fichiers spéciaux sont
+refusés. Le seed et la racine `--out` doivent être disjoints. Les autres chemins
+d'entrée, dont le catalogue et l'oracle, sont également relatifs au manifeste.
+
+## Oracle extérieur et arbre vérifié
+
+En mode strict, `oracle.kind` doit valoir `oracle`, avec `mandatory: true`, une
+expectation concrète et un délai positif borné. **Aucune commande personnalisée
+`cmd` n'est autorisée pour cet oracle.** `oracle_ref` désigne un fichier régulier situé hors de la racine
+de campagne. Le contrôleur fige une copie sous `inputs/`, hors des arbres que
+les agents peuvent modifier.
+
+L'oracle reçoit le chemin de l'arbre à contrôler dans `NF_CANDIDATE_TREE` et son
+identité dans `NF_TREE_ID`. Le témoin fourni exécute `hello.py`, exige une sortie
+exacte `bonjour\n`, un code de sortie zéro et un stderr vide. Son succès est
+observable par le `CheckRunner` ; une réponse du modèle ne remplace pas cette
+exécution.
+
+La qualification exige un succès du moteur sur un arbre accepté, l'exécution
+réussie de l'oracle sur cet arbre, des traces fournisseur complètes et aucune
+issue indéterminée. Le contenu de l'arbre doit rester identique avant et après
+l'oracle. La portée enregistrée est `accepted_immutable_tree` : **ce lot qualifie
+l'arbre candidat accepté, sans livraison dans une destination finale**. La
+validation d'un déploiement ou d'une publication demande une preuve distincte.
+Avant le verdict global et à la reprise, les arbres, traces et observations de
+tous les cas qualifiés sont recontrôlés. Une preuve modifiée retire la
+qualification concernée et bloque durablement cette campagne, sans nouvel envoi.
+
+Le mode `exploratory` doit être demandé explicitement. Il permet notamment un
+contrôle `command` et n'exige pas l'admission tarifaire stricte. Il ne transforme
+ni un coût absent ni une tentative d'issue inconnue en résultat vérifié.
+
+## Catalogue et autorisation d'une cible non locale
+
+Pour une cible avec `local_only: false`, le mode strict exige `catalog_path`.
+Le fichier doit suivre `nimfactory.provider-catalog/0.1` et fournir un prix connu,
+observé et non expiré pour **le fournisseur, le modèle exact et l'endpoint exact**.
+Le catalogue des modèles et les tarifs ont chacun leurs dates, leurs sources et
+leur expiration. Le format, les méthodes de récupération et les imports vérifiés
+sont décrits dans [PROVIDERS.md](PROVIDERS.md).
+
+Préparer le catalogue avant la campagne, puis le conserver hors de `--out`.
+Le contrôleur utilise sa copie figée et en vérifie la fraîcheur à l'admission et
+avant les appels. Il ne recherche aucun modèle ni prix de remplacement pendant
+la campagne. L'expiration d'un tarif peut bloquer la suite ; modifier le catalogue
+d'une campagne déjà préparée change son identité et interdit une reprise
+transparente.
+
+Une variante non locale du manifeste doit donc fixer `catalog_path`, remplacer
+la cible par la configuration réellement choisie, mettre `local_only: false` et
+utiliser un plafond correspondant à l'enveloppe autorisée. La commande exige
+alors aussi `--allow-paid` :
+
+```bash
+nimfactory campaign run --input campagne-autorisee.json --out ./campagne-autorisee-resultats \
+  --authorize-candidate SHA_EXACT_AUTORISE --allow-paid
+```
+
+Ce drapeau exprime une autorisation technique ; il ne crée pas une enveloppe
+financière. Toute campagne payante exige l'autorisation explicite du propriétaire
+sur le montant, l'objectif et le SHA du candidat. Les clés restent dans les
+variables du fournisseur ou dans le mécanisme de clés existant ; elles
+n'appartiennent ni au manifeste, ni au catalogue, ni aux reçus.
+
+`local_only: true` est réservé aux presets locaux `ollama`, `lmstudio` et
+`llamacpp`, avec endpoint de boucle locale et modèle non Cloud. Un endpoint
+OpenAI-compatible sur `127.0.0.1` ne suffit pas à autoriser cette attestation.
+Une attestation locale porte sur l'absence de charge fournisseur ; elle ne
+mesure pas le coût de la machine ou de l'électricité.
+
+## Budget, reçus et lecture des résultats
+
+`budget.ceiling_microusd` est une chaîne d'entier en micro-USD ;
+`budget.max_sends` est le plafond du nombre d'envois. Le plafond de campagne
+couvre ensemble préqualifications et cas principaux. Le `BudgetLedger` partagé
+du moteur réserve avant les envois et règle les usages connus. Le contrôleur
+n'ajoute ni compteur monétaire concurrent ni calculateur de prix Python.
+En mode strict, chaque envoi exige aussi un devis utilisable du broker pour
+l'enveloppe de tokens prévue. Un prix frais dont les conditions ne couvrent pas
+cette enveloppe ne suffit pas à autoriser l'envoi.
+Un coût calculé à partir d'un catalogue reste une estimation, pas une facture
+fournisseur ; le rapport conserve `invoice_claim: false`.
+
+Le rapport rassemble les cibles, les cas et leurs preuves :
+
+- `targets[].configuration_fingerprint` et `prequalification` identifient la
+  configuration éprouvée. Un changement de modèle, d'endpoint ou d'options
+  invalide sa réutilisation.
+- `cases[].engine_verdict`, `oracle`, `trace`, `tree_hash` et les empreintes des
+  fichiers rendent le résultat contrôlable. `invocations` conserve les reçus
+  `provider_execution`, `provider_usage`, les adaptations et les coûts.
+- `budget` projette l'état du ledger unique. Les compteurs explicitement à zéro
+  sont conservés comme tels ; un compteur absent reste absent.
+
+Le rapport conserve aussi les empreintes des fichiers du ledger à chaque état
+persisté. Une reprise sans ce ledger, ou avec un ancien checkpoint restauré,
+est bloquée avant de pouvoir recréer une enveloppe. Si un cas était en cours,
+son issue demeure `unknown` ; le dernier checkpoint observé ne prétend pas
+constituer sa facture finale.
+
+`status: "completed"` signifie que le contrôleur a parcouru les cas prévus.
+Pour constater une réussite, exiger **`ok: true` et tous les cas `qualified: true`**.
+Un cas principal peut rester `blocked` après une préqualification ratée ; un cas
+exécuté peut être `failed` malgré une réponse HTTP réussie.
+
+L'identité persistante réunit le SHA et l'arbre source, l'empreinte du binaire,
+le manifeste canonique, le catalogue, les seeds et les oracles. Le `RunStore`
+sous `ROOT/state.sqlite` conserve cette identité et les états. `ROOT/summary.json`
+est une projection pratique ; sa modification ne réécrit pas l'autorité de
+reprise. Les artefacts de chaque cas, les échanges et les observations d'oracle
+sont conservés sous `ROOT/cases/`.
+
+## Reprise et limites du lot
+
+Répéter exactement `campaign run` sur la même racine reprend l'état persistant.
+Un cas qualifié n'est pas rejoué ; ses arbres et ses fichiers de preuve sont
+recontrôlés avant de continuer. Une modification des preuves est refusée.
+
+Un cas commencé dont la fin n'est pas attestée, une réservation non résolue ou
+un effet fournisseur d'issue inconnue conduit à `unknown`. La campagne s'arrête,
+conserve les coûts et les reçus disponibles et **ne relance pas automatiquement
+la tentative**. La reprise expose cette issue à la politique du consommateur,
+conformément à J03. Ce lot ne propose aucune commande pour convertir cet état en
+succès ou autoriser une nouvelle tentative à la place du consommateur.
+
+L'exécution est séquentielle. Un verrou POSIX `flock` exclut un second contrôleur
+sur la même racine ; les plateformes sans ce mécanisme sont refusées. Il n'y a
+pas de parallélisme distribué ni de contrôleur de campagne Studio dans ce lot.
+Les oracles et le moteur partagés constituent la frontière de vérification ;
+ce contrôleur ne constitue pas un nouvel environnement isolé pour code hostile.
+
+## Témoins hors ligne et outil historique
+
+La suite CLI est dans
+[`tests/service/test_campaign_cli.py`](../tests/service/test_campaign_cli.py).
+Elle demande un binaire compilé depuis des sources propres :
+
+```bash
+python3 tests/service/test_campaign_cli.py ./build/nimfactory_cli
+```
+
+Elle utilise uniquement un serveur HTTP de boucle locale, des clés factices,
+des réponses synthétiques et des tarifs synthétiques propres à cet endpoint.
+Elle couvre les quatre protocoles OpenAI-compatible, Anthropic, Gemini et
+Ollama Cloud, la qualification préqual/main, l'usage explicitement zéro et la
+reprise sans nouvel envoi. **Zéro appel fournisseur payant** : ces tarifs et ces
+réponses ne doivent pas être réutilisés comme preuves d'une campagne réelle.
+Le témoin hello valide le chemin technique ; l'autonomie généraliste exige des
+campagnes supplémentaires sur des missions inconnues.
+
+[`scripts/m12_campaign.py`](../scripts/m12_campaign.py) reste un corpus historique
+Ollama local + OpenAI. Les nouveaux fournisseurs passent par la CLI native ; le
+script historique n'est pas étendu.
+
+Sources du comportement : [contrat de campagne](../src/nimfactory/contracts/campaign.nim),
+[contrôleur](../src/nimfactory/application/campaign.nim),
+[état persistant](../src/nimfactory/application/campaign_state.nim),
+[adaptateur de verrou](../src/nimfactory/adapters/campaign_lock.nim).

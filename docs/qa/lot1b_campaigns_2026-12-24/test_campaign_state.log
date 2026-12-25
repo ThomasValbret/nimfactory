@@ -1,0 +1,11 @@
+
+[Suite] campaign state and process exclusion
+  [OK] state, root and exact identity survive reopening without reclassification
+  [OK] identity drift cannot reset an existing campaign and failed open releases lock
+  [OK] copied database is rejected at a different physical root
+  [OK] invalid state and an uninitialized journal cannot be silently reset
+  [OK] inspection reads the full durable envelope while the controller owns the campaign
+  [OK] inspection never creates a campaign, journal or controller lock
+  [OK] inspection rejects relocated roots and malformed durable envelopes
+  [OK] another process and symlink alias are excluded; kill releases lock without replay
+  [OK] a symlink lock file is refused before opening the journal

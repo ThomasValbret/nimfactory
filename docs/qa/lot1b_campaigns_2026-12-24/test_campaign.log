@@ -1,0 +1,23 @@
+
+[Suite] Campaign pure contract
+  [OK] strict defaults and complete roundtrip
+  [OK] all 15 provider presets are selectable with exact models
+  [OK] aliases and API-root spelling produce the same canonical identity
+  [OK] provider model endpoint and generation changes invalidate target identity
+  [OK] zero false empty effort and explicit schema clear survive the campaign codec
+  [OK] schema and option values are copied independently
+  [OK] candidate source and oracle changes invalidate the campaign identity
+  [OK] closed fields at every campaign boundary
+  [OK] duplicate JSON keys unsupported schema and top-level arrays are refused
+  [OK] safe bounded ids and exact source SHA are required
+  [OK] duplicate and empty target or scenario collections are refused
+  [OK] unknown provider missing model and ambiguous endpoint are refused
+  [OK] strict price input and explicit exploratory mode are distinct
+  [OK] local-only admission requires a local preset endpoint and non-cloud model
+  [OK] money is a bounded canonical integer string and sends are positive integers
+  [OK] main requires prequalification and the phase is closed
+  [OK] scenario execution bounds and modes are explicit
+  [OK] main requires prequalification of the same agent mode
+  [OK] oracle is mandatory executable bounded and has a concrete expectation
+  [OK] programmatic construction is revalidated before serialization
+NF_CAMPAIGN_CONTRACT_OK presets=15
