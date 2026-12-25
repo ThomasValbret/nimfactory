@@ -12,14 +12,24 @@ Le 25 décembre 2026, sur la fusion de [#96](https://github.com/ThomasValbret/ni
 
 ## Qualification locale
 
-Le code testé est [5ddd9910](https://github.com/ThomasValbret/nimfactory/commit/5ddd9910b938bb8a4b124c1296b50b409f7b0e86), arbre Git `47a28a767ea86b0a1b6a0d2d56c5397091bcceab`. Compilation Linux x86-64, Nim 2.4.2, threads et ORC, version de production. Les révisions de `SOURCE_REVISION` sont inchangées.
+Le code testé est [ab1522d4](https://github.com/ThomasValbret/nimfactory/commit/ab1522d4fb1502e1a933fefc8e4747d2313ec7fc), arbre Git `2bca8f5f623ea9d79a9d40bc01139d9ece88fbe3`. Compilation Linux x86-64, Nim 2.4.2, threads et ORC, version de production. Les révisions de `SOURCE_REVISION` sont inchangées.
 
 | Artefact local | SHA-256 |
 | --- | --- |
-| `build/nimfactory-studio` | `1329a606530c5e187e6849d37f51f959d8275b594d5f7f1459231bc171a18ca9` |
+| `build/nimfactory-studio` | `3cb5babf014290f312f7ee044460b1b69754f4609edfbb6e65c7782fb111dee7` |
 | `build/studio/client.js` | `6ad7d40571809c6b312168c0c016d010c2b12a6a7fa80a596cc8a8e68a2ca933` |
 
 Les quatre contre-épreuves initiales ont échoué sur la base. Les cinq cas SQLite du lot passent sur le candidat. Le parcours HTTP réel vérifie l’accès à l’instantané pendant une opération longue, la déduplication et la pause entre deux contrôles Python déterministes. La première étape conserve son arbre accepté, la seconde reste en attente puis se termine après reprise, avec zéro appel fournisseur. Chromium 140 a confirmé la perte du POST après acceptation, le rechargement, les consultations 404 et étrangères, une intervention concurrente, l’annulation de la restauration et le refus d’un effet remplacé. Les contre-épreuves T1, T2 et T3 sont restées bloquées.
+
+Chromium a aussi vérifié deux défaillances du suivi. Un refus de stockage de l’identifiant empêche tout envoi. Une commande active inscrite dans le journal sans thread associé reste d’issue inconnue. Annuler puis confirmer l’arrêt du suivi laisse l’enregistrement serveur intact, sans nouvel envoi. Pour ce dernier cas le test insère un enregistrement orphelin dans SQLite.
+
+### Publications concurrentes
+
+Le test de charge a révélé une collision de fichiers temporaires entre deux écritures de manifeste. Le nouveau témoin F1 a également détecté plusieurs premiers créateurs pour le même contenu sur la version initiale. La publication utilise désormais des fichiers temporaires créés de façon exclusive. Un verrou par groupe d’empreintes protège la lecture, la fusion des origines et le remplacement atomique du manifeste dans un même processus. Cela ne coordonne pas deux serveurs indépendants sur un dossier partagé.
+
+Six passages complets de F1 ont réussi. Sur chacun, huit threads écrivent quatre fois le même contenu via des instances distinctes. Un seul dépôt crée le manifeste, les huit origines sont lisibles et aucun fichier temporaire ne subsiste.
+
+Le test complémentaire `tests/studio/test_studio_command.nim` a terminé ses seize projets concurrents et ses vingt écritures partagées. Sur cette machine, son client historique expire parfois après cinq secondes à la première étape synchrone. Deux compilations à froid avec GCC ont pris 3,28 et 3,61 secondes dans l’arbre de travail et l’arbre vérifié. Un chronométrage séparé de la boucle HTTP a atteint la fin du parcours, y compris le second projet. Le cache GCC réduit la durée sans garantir ce délai. Le test et ses seuils sont inchangés. Le parcours asynchrone du lot est contrôlé séparément en CI.
 
 ## Reproduction hors ligne après installation des outils et des révisions épinglées
 
@@ -28,6 +38,7 @@ export NIMFACTORY_DISABLE_KEYS_FILE=1
 unset NIMFACTORY_E2E_REAL_API
 nim e scripts/build_studio.nims
 sha256sum build/nimfactory-studio build/studio/client.js
+nim c -r --hints:off --warnings:off -o:build/lot3art tests/f1/test_artifacts.nim
 nim c -r --hints:off --warnings:off -o:build/lot3 tests/studio/test_lot3_control.nim
 python3 tests/studio/lot3_browser.py
 nim c -r --hints:off --warnings:off -o:build/witnesses tests/project/test_witnesses_t1_t2_t3.nim
