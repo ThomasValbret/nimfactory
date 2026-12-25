@@ -126,6 +126,11 @@ proc runCase(ctx: CaseContext): TestOutcome =
       t.check(jsonStr(j, "delivered_tree") == synthRepo, "delivered_tree differs from cwd")
       t.check(jsonStr(j, "destination_hash").len == 64, "destination hash missing")
       t.check(j{"destination_proof","ok"}.getBool, "destination oracle receipt missing")
+      t.check(j{"destination_proof_scope"}.getStr == "mission_obligations", "mission scope missing")
+      t.check(j{"destination_proof","mission_verdict","tree_ref"}.getStr == synthRepo, "mission not checked on destination")
+      t.check(j{"destination_proof","mission_ledger","final_tree"}.getStr ==
+        "tree-sha256-" & jsonStr(j, "destination_hash"), "mission ledger tree mismatch")
+      t.check(j{"destination_proof","mission_ledger","mandatory_check_ids"}.len > 0, "missing final obligations")
       t.check(j{"max_workflow_steps"}.getInt == 1 and j{"max_agent_iterations"}.getInt == 6, "public execution limits missing")
     t.check(fileExists(synthRepo / "synth.py"), "synth.py absent from cwd")
     if fileExists(synthRepo / "synth.py"):

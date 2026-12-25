@@ -200,15 +200,23 @@ proc reportFromReceipt*(receipt: JsonNode): ProjectReport =
     body["proof_matches_files"] = %false
     body["proof_freshness"] = %"absent"
   body["distinguished_from_current_files"] = %true
-  # Keep the original result intact but separately report destination drift.
+  # Historical receipt is immutable. A former preview-only success is not
+  # current mission proof, even if its old destination_verified flag was true.
   if body.hasKey("destination_verified"):
     let dest = body{"destination_tree"}.getStr
     let hash = body{"destination_hash"}.getStr
+    let proof = body{"destination_proof"}
     var current = false
-    if body{"destination_verified"}.getBool and dest.len > 0 and hash.len > 0:
+    if proof{"ok"}.getBool and proof{"root"}.getStr == dest and
+       proof{"tree_hash"}.getStr == hash and dest.len > 0 and hash.len > 0:
       try: current = dirExists(dest) and treeFingerprint(dest) == hash
       except CatchableError: current = false
-    body["current_destination_verified"] = %current
+    body["current_destination_preview_verified"] = %(current and
+      (proof{"proof_scope"}.getStr != "mission_obligations" or
+       proof{"preview_verified"}.getBool))
+    body["current_destination_verified"] = %(current and
+      body{"destination_verified"}.getBool and hasMissionDestinationProof(proof))
+    body["current_destination_verification_scope"] = %"historical_contract_and_live_tree"
 
 proc buildReviseReceipt*(
     req: ProjectRequest; prep: ProjectReport; fromVersion: int;
@@ -280,6 +288,7 @@ proc buildGenericReceipt*(
                 "delivery_policy", "delivery_seal", "local_delivery", "delivery_status",
                 "candidate_only", "materialized_local", "destination_tree",
                 "destination_hash", "destination_verified", "destination_proof",
+                "destination_preview_verified", "destination_proof_scope",
                 "materialization", "delivery_verdict", "max_workflow_steps",
                 "max_agent_iterations", "tooled_candidate", "candidate_history",
                 "tool_invocations", "broker_sends", "accounting_kind", "cost_known",

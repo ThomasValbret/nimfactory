@@ -188,6 +188,8 @@ proc testDeliveryPolicyMaterialize() =
   var loaded2 = loadProject(st, "e2dl")
   check(loaded2.ok, "load dl")
   var doc2 = loaded2.doc
+  # A simulated closed mission must have explicit acceptance obligations.
+  doc2.mandatoryCheckIds = @["file_exists:hello.txt", "file_exists:src/app.py", "stdout_exact:Hello"]
   doc2.acceptedTreeRef = cand
   doc2.acceptedTreeHash = treeFingerprint(cand)
   doc2.lastVerdict = "done"
@@ -203,6 +205,8 @@ proc testDeliveryPolicyMaterialize() =
   check(doc2.lastVerdict == "delivered_local", "verdict delivered_local")
   check(loadDeliveryState(doc2).seal == ssDelivered, "seal delivered")
   check(deliveryProjection(doc2){"destination_verified"}.getBool, "destination verified in receipt")
+  check(deliveryProjection(doc2){"destination_proof_scope"}.getStr == "mission_obligations", "mission scope")
+  check(deliveryProjection(doc2){"destination_proof", "mission_ledger", "mandatory_check_ids"}.len == 3, "all mandatory checks")
   let replayMat = maybeMaterializeAfterDone(doc2, req2)
   check(replayMat{"ok"}.getBool and replayMat{"delivered_commit"} == mat{"delivered_commit"}, "delivery replay is idempotent")
 
@@ -383,6 +387,7 @@ proc testDestinationFailureAndBaseConflict() =
   writeFile(cwd / "app.txt", "original")
   writeFile(cand / "app.txt", "changed")
   var doc = newProjectDoc("p03", cwd, "change app")
+  doc.mandatoryCheckIds = @["file_exists:app.txt"]
   doc.deliveryPolicy = "deliver_local_on_success"
   captureDeliveryBase(doc)
   defer: removeDir(doc.deliveryBaseRef)
@@ -420,7 +425,8 @@ proc testDestinationFailureAndBaseConflict() =
   let receipt = buildGenericReceipt(RunCommand, req, prep, false)
   for k in ["delivery_status", "candidate_only", "materialized_local",
             "destination_tree", "destination_hash", "destination_verified",
-            "destination_proof", "delivered_tree_kind", "materialization",
+            "destination_proof", "destination_preview_verified", "destination_proof_scope",
+            "delivered_tree_kind", "materialization",
             "max_workflow_steps", "max_agent_iterations"]:
     check(receipt.hasKey(k) and receipt[k] == prep.report[k], "public receipt preserves " & k)
   let replay = reportFromReceipt(receipt)
@@ -478,7 +484,103 @@ proc testPreviewTreeIdentity() =
   check(refused, "destination-supplied oracle refused")
   echo "NF_LOT2B1_PREVIEW_TREE_IDENTITY_OK"
 
+proc testMissionProofOnActualDestination() =
+  let tmp = createTempDir("nf-lot2b2-destination-", "")
+  defer: removeDir(tmp)
+  let cwd = tmp / "destination"
+  let cand = tmp / "candidate"
+  createDir(cwd)
+  createDir(cand)
+  writeFile(cwd / "app.py", "print('old')\n")
+  writeFile(cand / "app.py", "from pathlib import Path\nprint('wrong' if Path('owner-mode.txt').exists() else 'expected')\n")
+  check(gitCapture(cwd, ["init"]).exitCode == 0, "init")
+  check(gitCapture(cwd, ["config", "user.email", "test@example.com"]).exitCode == 0, "email")
+  check(gitCapture(cwd, ["config", "user.name", "test"]).exitCode == 0, "name")
+  check(gitCapture(cwd, ["add", "app.py"]).exitCode == 0, "stage")
+  check(gitCapture(cwd, ["commit", "-m", "base"]).exitCode == 0, "base commit")
+  let initialHead = gitCapture(cwd, ["rev-parse", "HEAD"]).output.strip()
+  var doc = newProjectDoc("lot2b2-destination", cwd, "produce expected output")
+  doc.currentPlanVersion = 1
+  doc.mandatoryCheckIds = @["file_exists:app.py", "stdout_exact:expected"]
+  doc.deliveryPolicy = "deliver_local_on_success"
+  captureDeliveryBase(doc)
+  defer: removeDir(doc.deliveryBaseRef)
+  doc.acceptedTreeRef = cand
+  doc.acceptedTreeHash = treeFingerprint(cand)
+  doc.lastVerdict = "done"
+  # Candidate meets its checks; a new owner file affects the actual
+  # destination without belonging to the candidate's managed delta.
+  writeFile(cwd / "owner-mode.txt", "owner work\n")
+  let oracle = tmp / "preview.py"
+  writeFile(oracle, "print('PASS')\n")
+  var req = defaultProjectRequest()
+  req.cwd = cwd
+  req.deliveryPolicy = doc.deliveryPolicy
+  req.oraclePath = oracle
+  let failed = maybeMaterializeAfterDone(doc, req)
+  check(failed != nil and not failed{"ok"}.getBool, "preview PASS cannot bypass mission")
+  check("destination mission verification failed" in failed{"message"}.getStr, "actual final check ran")
+  check(doc.lastVerdict == "delivery_pending", "no false delivery")
+  check(readFile(cwd / "app.py") == "print('old')\n", "managed delta compensated")
+  check(readFile(cwd / "owner-mode.txt") == "owner work\n", "owner file preserved")
+  check(gitCapture(cwd, ["rev-parse", "HEAD"]).output.strip() == initialHead, "no commit on failure")
+  check(not deliveryProjection(doc){"destination_verified"}.getBool, "no positive proof")
+  # Explicitly resolve the owner-side test precondition and retry.
+  removeFile(cwd / "owner-mode.txt")
+  let delivered = maybeMaterializeAfterDone(doc, req)
+  check(delivered{"ok"}.getBool, "mission delivery: " & delivered{"message"}.getStr)
+  let projection = deliveryProjection(doc)
+  let proof = projection{"destination_proof"}
+  check(projection{"destination_verified"}.getBool, "mission verified")
+  check(hasMissionDestinationProof(proof), "ledger independently validated")
+  check(proof{"mission_verdict", "tree_ref"}.getStr == cwd, "real destination executed")
+  check(proof{"mission_ledger", "final_tree"}.getStr == "tree-sha256-" & treeFingerprint(cwd), "exact destination hash")
+  check(proof{"mission_binding", "plan_version"}.getInt == 1, "plan bound")
+  # The same bytes must not carry a positive verdict into a new plan.
+  var amended = doc
+  inc amended.currentPlanVersion
+  amended.mandatoryCheckIds.add("stdout_exact:changed")
+  check(not deliveryProjection(amended){"destination_verified"}.getBool, "new plan invalidates proof")
+  check(deliveryProjection(amended){"delivery_status"}.getStr == "delivery_stale", "stale policy")
+  # A new command with old receipt must not replay an old successful delivery.
+  let replay = maybeMaterializeAfterDone(amended, req)
+  check(not replay{"ok"}.getBool, "old delivered seal not accepted for new obligations")
+  echo "NF_LOT2B2_ACTUAL_DESTINATION_MISSION_OK"
+
+proc testPreviewOnlyNeverMissionVerified() =
+  let tmp = createTempDir("nf-lot2b2-preview-only-", "")
+  defer: removeDir(tmp)
+  let cwd = tmp / "destination"
+  let cand = tmp / "candidate"
+  createDir(cwd)
+  writeCandidate(cand)
+  var doc = newProjectDoc("lot2b2-preview", cwd, "manual preview")
+  doc.acceptedTreeRef = cand
+  doc.acceptedTreeHash = treeFingerprint(cand)
+  doc.lastVerdict = "done"
+  doc.deliveryPolicy = "deliver_local_on_success"
+  captureDeliveryBase(doc)
+  defer: removeDir(doc.deliveryBaseRef)
+  var req = defaultProjectRequest()
+  req.cwd = cwd
+  req.previewCommand = "python3 -c 'print(1)'"
+  req.deliveryPolicy = doc.deliveryPolicy
+  let refused = maybeMaterializeAfterDone(doc, req)
+  check(not refused{"ok"}.getBool and not fileExists(cwd / "hello.txt"), "automatic requires obligations")
+  let inspected = inspectCandidateTree(doc, cand, cwd)
+  let accepted = acceptCandidateTree(previewCandidateTree(inspected, previewCommand = req.previewCommand))
+  let delivered = deliverLocalTree(accepted, cwd, missionDoc = doc)
+  storeDeliveryState(doc, delivered)
+  let projection = deliveryProjection(doc)
+  check(fileExists(cwd / "hello.txt"), "manual preview delivery materialized")
+  check(projection{"materialized_local"}.getBool and projection{"destination_preview_verified"}.getBool, "preview evidence")
+  check(not projection{"destination_verified"}.getBool, "preview does not prove mission")
+  check(projection{"delivery_status"}.getStr == "delivered_preview_only", "preview scope")
+  echo "NF_LOT2B2_PREVIEW_ONLY_NOT_MISSION_OK"
+
 when isMainModule:
+  testMissionProofOnActualDestination()
+  testPreviewOnlyNeverMissionVerified()
   testPreviewTreeIdentity()
   testDestinationFailureAndBaseConflict()
   testBranchCollisionAndCommitFailure()
