@@ -2,6 +2,7 @@
 ## Offline only.
 
 import std/[os, json, strutils, tempfiles, osproc, times]
+when defined(posix): import std/posix
 import nimfactory/contracts/[ports, local_delivery]
 import nimfactory/application/[compose, project_command, project_view]
 import nimfactory/project/[pipeline, types, local_delivery, product_commands, store,
@@ -745,7 +746,182 @@ proc testLegacyResumeDoesNotRepeatUnknown() =
     "unknown effect retained")
   echo "NF_LOT2B3_LEGACY_RESUME_BARRIER_OK"
 
+when defined(posix):
+  proc crashDeliveryChild() =
+    # Test-only failure injection around the production journal callback.
+    # SIGKILL prevents the usual exception compensation and final receipt.
+    let db = paramStr(2)
+    let pid = paramStr(3)
+    let operation = paramStr(4)
+    let cut = paramStr(5)
+    let st = newSqliteRunStore(db)
+    let loaded = loadProject(st, pid)
+    check(loaded.ok, "child project loaded")
+    let doc = loaded.doc
+    let key = runActivationKey(pid)
+    let acq = st.acquire(key, 5_000, "crash-child")
+    check(acq.kind == aqAcquired, "child lease acquired")
+    let journal = newDeliveryEffectJournal(st, pid, doc.currentPlanVersion,
+      key, acq.lease, "real-crash-" & operation & "-" & cut)
+    let persist = journal.persist
+    journal.persist = proc(record: JsonNode) =
+      check(st.heartbeat(key, acq.lease, 5_000), "child lease renewed")
+      # Before the git_committed checkpoint, Git has actually returned a
+      # successful commit. Its durable predecessor is commit_ready.
+      if cut == "after_commit" and record{"phase"}.getStr == "git_committed":
+        discard posix.kill(posix.getpid(), SIGKILL)
+        quit(97)
+      persist(record)
+      if cut == "first_write" and record{"phase"}.getStr == "applying" and
+         record{"applied_count"}.getInt == 1:
+        discard posix.kill(posix.getpid(), SIGKILL)
+        quit(98)
+    if operation == "deliver":
+      discard deliverLocalTree(loadDeliveryState(doc), doc.cwd,
+        missionDoc = doc, journal = journal)
+    else:
+      discard rollbackLocalDelivery(loadDeliveryState(doc), doc.cwd, journal = journal)
+    quit(99) # failure injection not reached
+
+  proc crashRecoveryFixture(operation, cut: string) =
+    let tmp = createTempDir("nf-lot2b3b-crash-", "")
+    defer: removeDir(tmp)
+    let cwd = tmp / "destination"
+    let cand = tmp / "candidate"
+    let db = tmp / "store.sqlite"
+    let pid = "real-crash"
+    createDir(cwd)
+    createDir(cand)
+    writeFile(cwd / "a.txt", "old a")
+    writeFile(cwd / "b.txt", "old b")
+    writeFile(cand / "a.txt", "new a")
+    writeFile(cand / "b.txt", "new b")
+    check(gitCapture(cwd, ["init"]).exitCode == 0, "init")
+    check(gitCapture(cwd, ["config", "user.email", "test@example.com"]).exitCode == 0, "email")
+    check(gitCapture(cwd, ["config", "user.name", "test"]).exitCode == 0, "name")
+    check(gitCapture(cwd, ["add", "-A"]).exitCode == 0, "stage baseline")
+    check(gitCapture(cwd, ["commit", "-m", "baseline"]).exitCode == 0, "baseline commit")
+    var doc = newProjectDoc(pid, cwd, "two files")
+    doc.mandatoryCheckIds = @["file_exists:a.txt", "file_exists:b.txt"]
+    doc.acceptedTreeRef = cand
+    doc.acceptedTreeHash = treeFingerprint(cand)
+    let accepted = acceptCandidateTree(previewCandidateTree(
+      inspectCandidateTree(doc, cand, cwd), previewCommand = "python3 -c 'print(1)'"))
+    storeDeliveryState(doc, accepted)
+    # A user file outside the delta is included in the observed destination
+    # fingerprint, but neither staged nor overwritten.
+    writeFile(cwd / "owner.txt", "owner work")
+    var req = defaultProjectRequest()
+    req.storePath = db
+    req.projectId = pid
+    req.cwd = cwd
+    block prepare:
+      let st = newSqliteRunStore(db)
+      saveProject(st, doc)
+      if operation == "rollback":
+        let delivered = projectDeliverLocal(st, req)
+        check(delivered.ok, "initial delivery: " & delivered.message)
+        doc = delivered.doc
+        check(deliveryProjection(doc){"destination_verified"}.getBool, "initial mission proof")
+      st.close()
+    let beforeHead = gitCapture(cwd, ["rev-parse", "HEAD"]).output.strip()
+    let beforeTree = treeFingerprint(cwd)
+    let child = startProcess(getAppFilename(),
+      args = @["--nf-delivery-crash-child", db, pid, operation, cut],
+      options = {poParentStreams})
+    let code = child.waitForExit()
+    child.close()
+    # Nim osproc on POSIX reports 128+signal for a killed child.
+    check(code == 128 + int(SIGKILL) or code == -int(SIGKILL),
+      "actual SIGKILL expected, observed " & $code)
+    let st = newSqliteRunStore(db)
+    defer: st.close()
+    let interrupted = loadProject(st, pid).doc
+    let record = interrupted.deliveryEffect
+    check(deliveryRecoveryRequired(interrupted), "crash left durable hold")
+    let lease = st.peekLease(runActivationKey(pid))
+    if lease.active:
+      let remaining = lease.lease.expiresAt - int64(epochTime() * 1000)
+      sleep(max(0, int(remaining)) + 150)
+    check(not st.peekLease(runActivationKey(pid)).active, "expired child lease")
+    let blocked = projectRun(st, req)
+    check(blocked.verdict == "delivery_reconciliation_required" and
+      blocked.providerCallsThisCommand == 0, "run must not repeat interrupted effect")
+    let headAfterCrash = gitCapture(cwd, ["rev-parse", "HEAD"]).output.strip()
+    if cut == "after_commit":
+      check(record{"phase"}.getStr == "commit_ready", "lost post-commit checkpoint")
+      check(record{"observed_commit"}.getStr.len == 0, "no fictional recorded commit")
+      check(headAfterCrash != beforeHead, "Git actually committed")
+      check(record{"expected_commit_tree"}.getStr.len > 0, "expected Git tree persisted")
+      # Drift outside delta prevents adoption; no repair by rerunning the
+      # preview or the commit.
+      writeFile(cwd / "owner.txt", "owner edited")
+      let drift = projectReconcileDelivery(st, req)
+      check(not drift.ok and deliveryRecoveryRequired(loadProject(st, pid).doc),
+        "drift refuses commit adoption")
+      check(readFile(cwd / "owner.txt") == "owner edited", "owner edit preserved")
+      writeFile(cwd / "owner.txt", "owner work")
+      let recovered = executeCommand(st, CommandEnvelope(
+        schema: CommandEnvelopeSchema, kind: ReconcileDeliveryCommand,
+        commandId: "adopt-existing-commit", projectId: pid, payload: newJObject()), req)
+      check(recovered.ok and recovered.verdict == "delivery_commit_reconciled",
+        "commit reconciliation: " & recovered.message)
+      let after = loadProject(st, pid).doc
+      check(after.deliveryEffect{"phase"}.getStr == "reconciled_commit", "terminal receipt")
+      check(after.deliveryEffect{"reconciliation","commit"}.getStr == headAfterCrash, "actual commit recorded")
+      check(not deliveryRecoveryRequired(after), "hold resolved")
+      check(gitCapture(cwd, ["rev-parse", "HEAD"]).output.strip() == headAfterCrash, "no second commit")
+      if operation == "deliver":
+        check(loadDeliveryState(after).deliveredCommit == headAfterCrash, "delivery receipt restored")
+        check(deliveryProjection(after){"destination_verified"}.getBool, "mission proof retained")
+        check(readFile(cwd / "a.txt") == "new a" and readFile(cwd / "b.txt") == "new b", "delivered files")
+        let rolled = projectRollbackLocal(st, req)
+        check(rolled.ok, "recovered receipt retains usable rollback: " & rolled.message)
+        check(readFile(cwd / "a.txt") == "old a", "rollback works after adoption")
+      else:
+        check(after.lastVerdict == "rolled_back" and after.acceptedTreeRef.len == 0, "rollback receipt restored")
+        check(not deliveryProjection(after){"destination_verified"}.getBool, "rollback not mission verified")
+        check(readFile(cwd / "a.txt") == "old a" and readFile(cwd / "b.txt") == "old b", "rolled back files")
+    else:
+      check(record{"phase"}.getStr == "applying" and record{"applied_count"}.getInt == 1, "partial checkpoint")
+      check(headAfterCrash == beforeHead, "no commit before crash")
+      let partialA = readFile(cwd / "a.txt")
+      let partialB = readFile(cwd / "b.txt")
+      if operation == "deliver":
+        check(partialA == "new a" and partialB == "old b", "real partial delivery")
+      else:
+        check(partialA == "old a" and partialB == "new b", "real partial rollback")
+      let notCommit = projectReconcileDelivery(st, req)
+      check(not notCommit.ok, "inspection alone cannot adopt partial delta")
+      writeFile(cwd / "owner.txt", "owner edited")
+      let outside = projectRestoreDelivery(st, req)
+      check(not outside.ok and readFile(cwd / "a.txt") == partialA, "outside-delta change refuses before writes")
+      writeFile(cwd / "owner.txt", "owner work")
+      writeFile(cwd / "a.txt", "third state")
+      let third = projectRestoreDelivery(st, req)
+      check(not third.ok and readFile(cwd / "a.txt") == "third state", "unknown managed state preserved")
+      writeFile(cwd / "a.txt", partialA)
+      let restored = executeCommand(st, CommandEnvelope(
+        schema: CommandEnvelopeSchema, kind: RestoreDeliveryCommand,
+        commandId: "restore-partial-delta", projectId: pid, payload: newJObject()), req)
+      check(restored.ok and restored.verdict == "delivery_delta_restored", "partial restore: " & restored.message)
+      let after = loadProject(st, pid).doc
+      check(after.deliveryEffect{"phase"}.getStr == "reconciled_delta", "restoration recorded")
+      check(not deliveryRecoveryRequired(after), "hold resolved")
+      check(treeFingerprint(cwd) == beforeTree, "exact observed preimage restored")
+      check(gitCapture(cwd, ["rev-parse", "HEAD"]).output.strip() == beforeHead, "no commit or reset")
+      check(gitCapture(cwd, ["diff", "--cached", "--quiet", "--"]).exitCode == 0, "index clean")
+    check(readFile(cwd / "owner.txt") == "owner work", "owner file preserved")
+    echo "NF_LOT2B3B_SIGKILL_" & operation & "_" & cut & "_OK"
+
 when isMainModule:
+  when defined(posix):
+    if paramCount() == 5 and paramStr(1) == "--nf-delivery-crash-child":
+      crashDeliveryChild()
+      quit(99)
+    for operation in ["deliver", "rollback"]:
+      for cut in ["first_write", "after_commit"]:
+        crashRecoveryFixture(operation, cut)
   testLegacyResumeDoesNotRepeatUnknown()
   testDurableDeliveryEffectBarrier()
   testAutonomousDeliveryWithoutPreview()
