@@ -82,7 +82,8 @@ def response_body(protocol, content, input_tokens, output_tokens):
 class WireFixture:
     """FIFO responses, with every unexpected route or excess send recorded."""
 
-    def __init__(self, provider, usage=(100, 50)):
+    def __init__(self, provider, usage=(100, 50), expected_authorization=None):
+        self.expected_authorization = expected_authorization
         self.protocol, self.suffix, self.route, self.key_env = DIALECTS[provider]
         self.usage = usage
         self.responses = (PLAN, STEP, PLAN, STEP)
@@ -107,6 +108,12 @@ class WireFixture:
                 self.wfile.write(payload)
 
             def do_POST(self):
+                if (fixture.expected_authorization is not None and
+                        self.headers.get_all("Authorization") != [fixture.expected_authorization]):
+                    with fixture.lock:
+                        fixture.errors.append("wrong project credential on the wire")
+                    self.reply(401, {"error": "wrong fixture credential"})
+                    return
                 length = int(self.headers.get("Content-Length", "0"))
                 if not 0 < length <= 2_000_000:
                     with fixture.lock:

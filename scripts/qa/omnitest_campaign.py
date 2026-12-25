@@ -41,13 +41,18 @@ def credential_values(kit, path, section, definition):
     except OSError:
         raise PreflightRefusal("credential_file_unreadable", "credentials", "credential_read") from None
     except kit.Refusal as exc:
-        # Fixed messages of the version-1 shared kit, not arbitrary source lines.
-        # Missing section and missing key share one refusal in that kit.
+        # Fixed messages from the shared kit, never arbitrary source lines.
         reason = str(exc)
         if reason == "credential file permissions or type":
             code, checkpoint = "credential_file_permissions", "credential_permissions"
         elif reason == "project credential missing":
             code, checkpoint = "credentials", "credential_section_or_key_missing"
+        elif reason in ("credential file type", "credential file too large"):
+            code, checkpoint = "credential_file_unreadable", "credential_read"
+        elif reason == "credential section missing":
+            code, checkpoint = "credential_section_missing", "credential_section"
+        elif reason == "credential key missing":
+            code, checkpoint = "credential_key_missing", "credential_key"
         else:
             code, checkpoint = "credential_configuration", "credential_format"
         raise PreflightRefusal(code, "credentials", checkpoint) from None
@@ -99,6 +104,10 @@ def bootstrap(output, approval=None):
     exec(compile(raw, KIT, "exec"), module.__dict__)
     if module.VERSION != 1:
         raise ValueError("unsupported recipe kit")
+    if getattr(module, "CREDENTIAL_FORMAT_VERSION", 0) < 2:
+        # A new recipe must not silently reuse the incompatible frozen reader.
+        # Existing old campaigns keep their own kit and approval.
+        raise PreflightRefusal("configuration", "configuration", "recipe_kit_credentials_version")
     return module
 
 def child_environment(network=False):

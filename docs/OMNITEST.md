@@ -78,9 +78,20 @@ et approbation, checkout, journal natif, capacité, disponibilité, credentials
 et bail de ressource. Les diagnostics V2 emploient l'allowlist d'Omnitest.
 Au niveau de preuve 2, nimfactory-preflight.json indique le point de refus
 et l'absence de dispatch du run natif. Aucun texte d'exception ni clé.
-Le kit v1 regroupe section absente et clé manquante : le checkpoint
-credential_section_or_key_missing conserve cette incertitude.
-Les refus de permissions conservent le contrôle strict (fichier régulier,
-propriétaire courant, sans droits groupe/autres) ; aucune dérogation root.
+Le premier kit v1 regroupait section absente et clé manquante. Les nouveaux
+plans exigent CREDENTIAL_FORMAT_VERSION=2 (Omnitest #14), compatible avec le
+lecteur historique de NimAgentLibrary. Rubriques nues, INI et Markdown,
+alias ollama_key, séparateurs =, : et espace ; accès selon les permissions
+du système, fichier régulier borné sans symlink, aucun chmod/chown.
+Section locale exacte uniquement : aucune clé d'un autre projet, aucun
+repli global. Le diagnostic distingue section et clé absentes. Une mise à
+jour d'Omnitest est nécessaire avant une nouvelle préparation.
+Le témoin inter-dépôts vérifie maintenant le véritable en-tête Authorization
+sur Ollama simulé, avec clés factices dans des sections adjacentes et mode
+0640. Il vérifie aussi que les métadonnées du fichier restent inchangées.
 Une exception après dispatch reste d'issue inconnue, sans reprise automatique.
 Le test de prévol injecte les refus et exige l'absence d'appel au run natif.
+
+### Comparaison avec les campagnes NimAgentLibrary
+
+Source : [fiche 533](https://github.com/ThomasValbret/NimAgentLibrary/blob/omnicards/omnicard-533.json), [lecteur](https://github.com/ThomasValbret/NimAgentLibrary/blob/3c35a28df3a1b148248ee6a2c1bb48f1ba24b94d/scripts/qa/campaign_credentials.py), [gateway](https://github.com/ThomasValbret/NimAgentLibrary/blob/3c35a28df3a1b148248ee6a2c1bb48f1ba24b94d/scripts/qa/campaign_gateway.py). Les deux contrôleurs prennent le chemin de clés transmis par Omnitest. NimAgent choisit sa rubrique exacte, lit un fichier régulier selon les droits de l'OS et acquiert le bail inference-ollama à chaque envoi. NimFactory utilisait à tort un nouveau lecteur INI strict et un contrôle propriétaire/mode. La correction est mutualisée dans Omnitest ; aucune modification de NimAgentLibrary. Les campagnes NimFactory de qualification restent exclusivement Ollama Cloud (demande de Quentin), gpt-oss:120b, 3 USD proposés, sans petit modèle de remplacement. Le registre natif et la réservation de campagne entière sont conservés dans ce correctif ; déplacer le bail au niveau du broker physique nécessite un chantier distinct. Les autres fournisseurs du produit restent disponibles hors de cette carte. Aucun accès aux clés réelles ni envoi Cloud.

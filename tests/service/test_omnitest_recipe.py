@@ -21,7 +21,7 @@ class Tests(unittest.TestCase):
     def test_bootstrap_refuses_tamper_before_execution(self):
         with tempfile.TemporaryDirectory() as d:
             root=Path(d)
-            raw=b"VERSION = 1\n"
+            raw=b"VERSION = 1\nCREDENTIAL_FORMAT_VERSION = 2\n"
             (root/recipe.KIT).write_bytes(raw)
             plan={"recipe_kit_sha256":hashlib.sha256(raw).hexdigest()}
             (root/"plan.json").write_text(json.dumps(plan))
@@ -30,6 +30,14 @@ class Tests(unittest.TestCase):
             (root/recipe.KIT).write_bytes(b"raise AssertionError('must never execute')")
             with self.assertRaises(ValueError):
                 recipe.bootstrap(root,sha)
+
+    def test_legacy_kit_refused_before_preparation(self):
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d)
+            (root/recipe.KIT).write_bytes(b"VERSION = 1\n")
+            with self.assertRaises(recipe.PreflightRefusal) as caught:
+                recipe.bootstrap(root)
+            self.assertEqual(caught.exception.checkpoint,"recipe_kit_credentials_version")
 
     def test_environment_no_credentials_or_role_override(self):
         with patch.dict(os.environ, {"OLLAMA_API_KEY":"fake","NIMFACTORY_ROLE_CODER_MODEL":"bad",
@@ -73,6 +81,9 @@ class Tests(unittest.TestCase):
         for error, code, checkpoint in [
                 (Refusal("credential file permissions or type"), "credential_file_permissions","credential_permissions"),
                 (Refusal("project credential missing"), "credentials","credential_section_or_key_missing"),
+                (Refusal("credential section missing"), "credential_section_missing","credential_section"),
+                (Refusal("credential key missing"), "credential_key_missing","credential_key"),
+                (Refusal("credential file type"), "credential_file_unreadable","credential_read"),
                 (Refusal("private-value-must-not-leak"), "credential_configuration","credential_format"),
                 (OSError("private-value-must-not-leak"), "credential_file_unreadable","credential_read")]:
             kit.project_keys.side_effect=error
