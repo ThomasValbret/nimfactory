@@ -167,6 +167,48 @@ def run(base, db):
         assert cid not in page.evaluate("JSON.stringify(sessionStorage)")
         assert [x["kind"] for x in posts] == ["inspect_candidate", "pause"]
         assert all(r["project_id"] == ["lot3"] for r in reads)
+        # Refuse the dispatch if the tab cannot keep its recovery key.
+        blocked = browser.new_page()
+        blocked.set_default_timeout(12000)
+        blocked.add_init_script("""{
+            const write = Storage.prototype.setItem;
+            Storage.prototype.setItem = function(key, value) {
+                if (key === 'nf.studio.pending.v1') throw new DOMException('quota', 'QuotaExceededError');
+                return write.call(this, key, value);
+            };
+        }""")
+        denied_posts = []
+        blocked.on("pageerror", lambda e: failures.append(str(e)))
+        blocked.on("request", lambda r: denied_posts.append(r.url) if r.method == "POST" else None)
+        blocked.goto(base)
+        blocked.locator("[data-action=inspect_candidate]").first.click()
+        expect(blocked.get_by_role("alert").filter(has_text="Commande non envoyée")).to_be_visible()
+        expect(blocked.locator("[data-pending-command]")).to_have_count(0)
+        assert not denied_posts, denied_posts
+        blocked.close()
+        # A previous server may have died after admission. The durable entry
+        # is still active, but there is no corresponding worker in this process.
+        orphan = dict(project_id="lot3", command_id="orphan", command="inspect_candidate")
+        with sqlite3.connect(db) as con:
+            con.execute("insert into nf_transitions(run_id,transition_id,transition_json) values(?,?,?)",
+                        ("project:lot3", "project.cmd:orphan",
+                         json.dumps(dict(orphan, status="active", payload={"text":"private"}, refinement="private"))))
+        lost = read("orphan")
+        assert lost["status"] == "active" and not lost["worker_tracked"]
+        assert "payload" not in lost and "refinement" not in lost
+        page.evaluate("row => sessionStorage.setItem('nf.studio.pending.v1', JSON.stringify([row]))", orphan)
+        page.reload()
+        orphan_panel = page.locator("[data-pending-command=orphan]")
+        expect(orphan_panel).to_contain_text("Issue inconnue")
+        detach = orphan_panel.locator("[data-action=detach_command]")
+        page.once("dialog", lambda d: d.dismiss())
+        detach.click()
+        expect(orphan_panel).to_be_visible()
+        page.once("dialog", lambda d: d.accept())
+        detach.click()
+        expect(orphan_panel).to_have_count(0)
+        assert "orphan" not in page.evaluate("JSON.stringify(sessionStorage)")
+        assert len(posts) == 2 and read("orphan")["status"] == "active"
         # A partial effect is never restored automatically. Cancel, then confirm
         # on a stale view and ensure the new journal is protected by identity.
         with sqlite3.connect(db) as con:
