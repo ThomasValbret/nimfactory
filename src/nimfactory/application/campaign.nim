@@ -2,12 +2,13 @@
 ## ledger and CheckRunner remain the product's only execution authorities.
 import std/[os, strutils, json, algorithm, tables, times, options]
 import nimfactory/contracts/[campaign, ports, checks, ids, canonical,
-  provider_execution, provider_catalog, validate]
+  provider_execution, provider_catalog, validate, errors]
 import nimfactory/application/[compose, project_command, campaign_state, campaign_broker]
 import nimfactory/application/[campaign_build_identity, campaign_delivery]
 export campaign_build_identity
 import nimfactory/mission/provider
 import nimfactory/project/[pipeline, tree_id]
+import nimfactory/project/store as projectStore
 import nimfactory/budget/budget
 import nimfactory/artifacts/store
 import nimfactory/adapters/checks
@@ -311,6 +312,29 @@ proc observeBudget(state: JsonNode; ledger: FileBudgetLedger) =
   state["budget"] = ledger.snapshot()
   state["budget_checkpoint"] = ledgerCheckpoint(state["root"].getStr)
 
+proc campaignBudgetScope(snapshot: JsonNode): JsonNode =
+  for scope in snapshot{"scopes"}.getElems:
+    if scope{"scope"}.getStr == "default":
+      return scope.copy()
+  newJNull()
+
+proc persistedProgress(session: CampaignSession; projectId: string): JsonNode =
+  ## Observe the actual journal, never infer completed tasks from model output.
+  ## Absence or an unreadable journal is not a zero-step success.
+  try:
+    let loaded = projectStore.loadProject(session.store, projectId)
+    if not loaded.ok: return newJNull()
+    let counts = %*{"pending":0,"running":0,"interrupted":0,"done":0,"blocked":0}
+    for step in loaded.doc.steps:
+      let key = $step.status
+      if not counts.hasKey(key): return newJNull()
+      counts[key] = %(counts[key].getInt + 1)
+    return %*{"plan_version":loaded.doc.currentPlanVersion,
+      "step_counts":counts,"last_verdict":loaded.doc.lastVerdict,
+      "next_action":loaded.doc.nextAction}
+  except CatchableError:
+    return newJNull()
+
 proc traceEvidence(traceDir: string; invocations: JsonNode; target: CampaignTarget): JsonNode =
   result = %*{"complete": false, "issues": [], "physical_exchanges": nil,
     "input_tokens": nil, "output_tokens": nil, "explicit_zero_usage_preserved": true}
@@ -496,8 +520,12 @@ proc executeScenario(session: CampaignSession; scenario: CampaignScenario;
     var compileRepairs, localRepairs, revisions, planFormatRepairs = 0
     var planRejections = newJArray()
     var caseDiagnostics = newJArray()
+    var interventionEvidence = newJArray()
     let actions = result.report{"interventions"}.getElems
     for action in actions:
+      let kind = action{"kind"}.getStr
+      interventionEvidence.add(%*{"kind":(if kind.startsWith("step:"): "step" else: kind),
+        "verdict":action{"verdict"},"ok":action{"ok"}})
       if action{"compile_repair_attempted"}.getBool: inc compileRepairs
       if action{"local_repair_attempted"}.getBool: inc localRepairs
       if action{"kind"}.getStr == "revise:auto": inc revisions
@@ -522,7 +550,7 @@ proc executeScenario(session: CampaignSession; scenario: CampaignScenario;
       "verdict": result.verdict, "plan_version": result.doc.currentPlanVersion,
       "compile_repairs": compileRepairs, "local_repairs": localRepairs, "auto_revisions": revisions,
       "plan_format_repairs": planFormatRepairs, "plan_rejections": planRejections,
-      "command_case_diagnostics": caseDiagnostics})
+      "command_case_diagnostics": caseDiagnostics, "interventions":interventionEvidence})
   if scenario.amendment.len == 0: return issue(RunCommand)
   result = issue(AskPlanCommand)
   if not result.ok or result.doc.currentPlanVersion <= 0: return
@@ -715,12 +743,14 @@ proc runCampaign*(manifestPath, rootDir: string; authorizeCandidate = "";
         state["status"] = %"running"
         state["ok"] = %false
         observeBudget(state, ledger)
+        row["budget_before"] = campaignBudgetScope(state["budget"])
         save(session, state)
         let savedEnv = enterEnvironment(target, prepared, caseRoot / "trace")
         let guard = newCampaignBroker(originalBroker, ledger, targetBinding(target),
           prepared.spec.mode == "strict", target.boundedGenerationLimits)
         registerDefaultBroker(guard)
         let started = epochTime()
+        var stage = "setup"
         try:
           var req = defaultProjectRequest()
           req.storePath = session.root / "state.sqlite"
@@ -734,16 +764,20 @@ proc runCampaign*(manifestPath, rootDir: string; authorizeCandidate = "";
           req = withRequestCheckPorts(req)
           if scenario.verifyDelivery:
             prepareDestination(prepared, scenario, row, req.cwd)
+          stage = "engine"
           let outcome = executeScenario(session, scenario, req, row)
-          writeProjection(caseRoot / "project.json", outcome.report)
           row["engine_ok"] = %outcome.ok
           row["engine_verdict"] = %outcome.verdict
+          stage = "receipt"
+          writeProjection(caseRoot / "project.json", outcome.report)
           row["invocations"] = guard.receipts()
           row["trace"] = traceEvidence(caseRoot / "trace", row["invocations"], target)
           row["trace_files"] = proofFiles(caseRoot / "trace")
           row["accepted_tree"] = %outcome.doc.acceptedTreeRef
           row["tree_hash"] = %outcome.doc.acceptedTreeHash
+          stage = "verification"
           let verified = verifyScenario(prepared, scenario, row, outcome)
+          stage = "evidence"
           # A verifier is allowed no mutation of the committed evidence inputs.
           materializeInputs(prepared)
           let indeterminate = guard.halted() or unresolved(ledger)
@@ -752,10 +786,20 @@ proc runCampaign*(manifestPath, rootDir: string; authorizeCandidate = "";
           row["status"] = %(if indeterminate: "unknown" elif qualified: "qualified" else: "failed")
           if not qualified and not row.hasKey("reason"):
             row["reason"] = %(if guard.halted(): guard.haltReason() else: "incomplete_exchange_evidence")
+        except FactoryError as e:
+          # Preserve typed failure without treating an exhausted budget as
+          # proof that every effect of the enclosing engine command is known.
+          row["status"] = %"unknown"
+          row["qualified"] = %false
+          row["reason"] = %e.msg
+          row["case_exception"] = %*{"stage":stage,"code":$e.code,"phase":e.phase}
+          row["invocations"] = guard.receipts()
+          row["trace"] = traceEvidence(caseRoot / "trace", row["invocations"], target)
         except CatchableError as e:
           row["status"] = %"unknown"
           row["qualified"] = %false
           row["reason"] = %e.msg
+          row["case_exception"] = %*{"stage":stage,"code":"unclassified"}
           row["invocations"] = guard.receipts()
           row["trace"] = traceEvidence(caseRoot / "trace", row["invocations"], target)
         finally:
@@ -765,6 +809,9 @@ proc runCampaign*(manifestPath, rootDir: string; authorizeCandidate = "";
         row["finished_at"] = %nowUtc()
         row["metrics"] = caseMetrics(row)
         observeBudget(state, ledger)
+        row["budget_after"] = campaignBudgetScope(state["budget"])
+        row["persisted_progress"] = persistedProgress(session, row["project_id"].getStr)
+        row["budget_has_unresolved_reservations"] = %unresolved(ledger)
         for t in state["targets"]:
           if t["id"].getStr == target.id:
             t["prequalification"] = %(if prequalified(state, target): "passed" else: "not_passed")

@@ -108,6 +108,30 @@ class Tests(unittest.TestCase):
              "localized_repair":{"status":"reconstructed","reason":None,"target_count":2}}])
         self.assertNotIn("private",json.dumps(result))
 
+    def test_terminal_evidence_distinguishes_budget_exception_and_missing_verdict(self):
+        plan={"source_sha":"a"*40,"binary_sha256":"b"*64,"native_fingerprint":"c"*64}
+        report={"status":"unknown","ok":False,"cases":[{"phase":"main","status":"unknown",
+            "reason":"private-exception-text","case_exception":{"stage":"engine","code":"budget_exhausted",
+                "phase":"budget","message":"private-exception-text"},
+            "budget_before":{"sends_spent":2},"budget_after":{"sends_spent":3,"max_sends":3},
+            "budget_has_unresolved_reservations":False,"trace":{"complete":True},
+            "persisted_progress":{"plan_version":1,"last_verdict":"step_ceiling","next_action":"inspect_failure",
+                "step_counts":{"pending":1,"running":0,"done":2,"blocked":0,"interrupted":0}},
+            "commands":[{"kind":"run","verdict":"step_ceiling","ok":False,"plan_version":1,
+                         "interventions":[{"kind":"step","verdict":"verify_failed","ok":False,
+                                            "message":"private-exception-text"}]}]}]}
+        row=recipe.projection(report,plan)["cases"][0]
+        self.assertIsNone(row["engine_verdict"])
+        self.assertEqual(row["case_exception"],{"stage":"engine","code":"budget_exhausted","phase":"budget"})
+        self.assertEqual(row["budget_after"]["sends_spent"],3)
+        self.assertIs(row["budget_has_unresolved_reservations"],False)
+        self.assertIs(row["trace_complete"],True)
+        self.assertEqual(row["persisted_progress"]["step_counts"]["done"],2)
+        self.assertEqual(row["commands"][0]["verdict"],"step_ceiling")
+        self.assertNotIn("private",json.dumps(row))
+        report["cases"][0]["engine_verdict"]="private-verdict"
+        self.assertEqual(recipe.projection(report,plan)["cases"][0]["engine_verdict"],"other")
+
     def test_pack_references_no_escape(self):
         with tempfile.TemporaryDirectory() as d:
             root=Path(d)

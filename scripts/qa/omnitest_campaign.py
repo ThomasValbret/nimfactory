@@ -308,7 +308,19 @@ def projection(state, plan):
     engine_codes = {"done","delivered_local","delivery_base_refused","api_unavailable",
                     "parse_failed","verify_failed","budget_exhausted","delivery_pending",
                     "blocked","step_failed","provider_unavailable","plan_failed",
-                    "profile_admission_denied","campaign_admission_denied","paused"}
+                    "profile_admission_denied","campaign_admission_denied","paused",
+                    "aborted","active","already_exists","already_running","blocked_framing",
+                    "candidate_review_required","check_recovery_required","context_failed","created",
+                    "delivery_reconciliation_required","delivery_uncertain","illegal_graph","interrupted",
+                    "invalid","invalid_recipe","lease_conflict","missing","missing_step","no_pending_gate",
+                    "nothing_pending","objective_amendment_conflict","objective_amendment_refused",
+                    "objective_met","pass","pause_requested","paused_after_step","plan_ready","plan_revised",
+                    "plan_sized","plan_v","plan_v1","prep_done","prep_failed","project_created",
+                    "proof_stale","reconciliation_required","recovery_exhausted","reflection_exhausted",
+                    "resumed","revise_equivalent","revise_plan_needed","revision_published",
+                    "stale_plan_version","step_approved","step_ceiling","step_pass","step_reassigned",
+                    "step_rejected","verified","verify_done","command_active","command_conflict",
+                    "tooled_failed","compile_failed","apply_failed","output_truncated"}
     broker_codes = {"campaign_admission_denied","provider_unavailable","broker_not_configured",
                     "budget_exhausted","provider_configuration","unsupported_provider",
                     "local_only_conflict","structured_output_unsupported","trace_unavailable",
@@ -348,6 +360,54 @@ def projection(state, plan):
                 "quoted_output_tokens":count(quote.get("output_tokens")),
                 "quoted_input_tokens":count(quote.get("input_tokens")),
                 "quote_valid":quote.get("valid") if type(quote.get("valid")) is bool else None}
+    def controlled(value, allowed):
+        if value is None or value == "":
+            return None
+        return value if isinstance(value,str) and value in allowed else "other"
+
+    def budget_evidence(scope):
+        if not isinstance(scope,dict):
+            return None
+        return {k:count(scope.get(k)) for k in ("ceiling_microusd","max_sends",
+                       "reserved_microusd","sends_reserved","spent_microusd","sends_spent")}
+
+    def progress_evidence(progress):
+        if not isinstance(progress,dict):
+            return None
+        steps = progress.get("step_counts") or {}
+        return {"plan_version":count(progress.get("plan_version")),
+                "step_counts":{k:count(steps.get(k)) for k in
+                               ("pending","running","interrupted","done","blocked")},
+                "last_verdict":controlled(progress.get("last_verdict"),engine_codes),
+                "next_action":controlled(progress.get("next_action"),
+                   {"aborted","blocked","clarify_framing","done","fix_check_config",
+                    "inspect_failure","inspect_workspace","publish_revision","reconcile_candidate",
+                    "reconcile_delivery","resume","retry_step","revise","revise_or_step","step","verify_done"})}
+
+    def exception_evidence(error):
+        if not isinstance(error,dict):
+            return None
+        return {"stage":controlled(error.get("stage"),{"setup","engine","receipt","verification","evidence"}),
+                "code":controlled(error.get("code"),
+                    {"schema_mismatch","missing_required_input","stale_snapshot","unsupported_capability",
+                     "budget_exhausted","dependency_cycle","effect_outcome_unknown","validation_failed",
+                     "unknown_required_feature","duplicate_key","non_finite_number","invalid_json",
+                     "check_failed","lease_conflict","plan_version_conflict","oracle_boundary_violation",
+                     "safety_gate_denied","unclassified"}),
+                "phase":controlled(error.get("phase"),
+                    {"budget","planning","checks","agent","delivery","execution","journal","runtime","store","project"})}
+
+    def failure_reason(row):
+        reason = row.get("reason")
+        if isinstance(reason,str) and reason.startswith("engine:"):
+            return "engine"
+        return controlled(reason,{"configuration_prequalification_not_passed",
+            "invalid_candidate_evidence","delivery_or_owner_state_unverified",
+            "verification_evidence_changed","independent_oracle_failed","incomplete_exchange_evidence",
+            "completed_campaign_evidence_changed_no_replay","interrupted_or_unknown_attempt_no_automatic_replay",
+            "provider_outcome_unknown","provider_cost_unknown","provider_usage_incomplete",
+            "delegate_exception_outcome_unknown","ledger_unknown_reservation"})
+
     cases = []
     for i, row in enumerate(state["cases"]):
         m = row.get("metrics",{})
@@ -358,12 +418,23 @@ def projection(state, plan):
                               "brief_binding","domain_validation","revision_wire_or_json"}
         plan_rejections = []
         command_case_diagnostics = []
+        commands = []
         case_codes = ["token_invalid","body_type","unknown_field","missing_field","schema","argv_shape","argv_literal","exit_code","timeout_ms","exact_output_type","output_conflict","contains_type","contains_item","python_module","unittest_target","python_entry","node_entry","compiled_entry","compile_timeout_ms","executable","compile_timeout_kind","fixture_paths_type","fixture_path","stdin_text","fixture_inputs_type","fixture_name","fixture_value_type","fixture_size","fixture_unused","fixture_placeholder","case_json_or_validation"]
         def safe_case_code(value):
             if value is None or value == "":
                 return None
             return value if isinstance(value,str) and value in case_codes else "other"
         for command in row.get("commands") or []:
+            commands.append({
+                "kind":controlled(command.get("kind"),{"run","ask_plan","revise_plan","pause_after_step","resume"}),
+                "verdict":controlled(command.get("verdict"),engine_codes),
+                "plan_version":count(command.get("plan_version")),
+                "ok":command.get("ok") if type(command.get("ok")) is bool else None,
+                "interventions":[{
+                    "kind":controlled(action.get("kind"),{"ask","revise","revise:auto","step"}),
+                    "verdict":controlled(action.get("verdict"),engine_codes),
+                    "ok":action.get("ok") if type(action.get("ok")) is bool else None}
+                    for action in command.get("interventions") or []]})
             for diagnostic in command.get("command_case_diagnostics") or []:
                 entry = {"initial":safe_case_code(diagnostic.get("initial")),
                          "last_observed":safe_case_code(diagnostic.get("last_observed"))}
@@ -388,7 +459,17 @@ def projection(state, plan):
                                        else "other")
         cases.append({"job":i+1,"plan_rejections":plan_rejections,
                       "command_case_diagnostics":command_case_diagnostics,
-                      "engine_verdict":engine if isinstance(engine,str) and engine in engine_codes else None,
+                      "engine_verdict":controlled(engine,engine_codes),
+                      "failure_reason":failure_reason(row),
+                      "case_exception":exception_evidence(row.get("case_exception")),
+                      "budget_before":budget_evidence(row.get("budget_before")),
+                      "budget_after":budget_evidence(row.get("budget_after")),
+                      "budget_has_unresolved_reservations":row.get("budget_has_unresolved_reservations")
+                        if type(row.get("budget_has_unresolved_reservations")) is bool else None,
+                      "trace_complete":row.get("trace",{}).get("complete")
+                        if type(row.get("trace",{}).get("complete")) is bool else None,
+                      "persisted_progress":progress_evidence(row.get("persisted_progress")),
+                      "commands":commands,
                       "presend_refusals":refused, "phase":row.get("phase") if row.get("phase") in ("prequal","main") else None,
                       "status":row.get("status") if row.get("status") in statuses else "unknown",
                       "qualified":row.get("qualified") is True,
