@@ -1,7 +1,7 @@
 ## D1 — inspect / preview / accept / deliver / rollback for a candidate tree.
 ## Domain-pure: std + contracts + tree_id / delivery / types. No SDK imports.
 
-import std/[os, osproc, strutils, sequtils, tables, times, json, algorithm, tempfiles]
+import std/[os, osproc, strutils, sequtils, tables, times, json, algorithm, tempfiles, streams]
 import ../contracts/[local_delivery, errors, ids, ports, checks]
 import ../artifacts/sha256
 import ./[types, tree_id, delivery]
@@ -504,6 +504,7 @@ proc backupDelta(root: string; diffs: seq[DiffEntry]): string =
       let dest = result / d.path
       createDir(parentDir(dest))
       copyFile(src, dest)
+      setFilePermissions(dest, getFilePermissions(src))
 
 proc observeDeliveryGit(root: string): JsonNode =
   ## Distinguish an unborn repository from no repository; never initialize
@@ -517,6 +518,18 @@ proc observeDeliveryGit(root: string): JsonNode =
     let staged = gitCapture(root, ["--no-optional-locks", "diff", "--cached", "--quiet", "--"])
     result["index_clean"] = %(staged.exitCode == 0)
 
+proc regularDeliveryHash(path: string): string =
+  if symlinkExists(path) or dirExists(path):
+    deliveryError("nonregular recovery file: " & path)
+  if not fileExists(path): return ""
+  let info = getFileInfo(path, followSymlink = false)
+  if info.kind != pcFile or info.isSpecial:
+    deliveryError("nonregular recovery file: " & path)
+  fileContentHash(path)
+
+proc permissionToken(path: string): string =
+  if fileExists(path): $getFilePermissions(path) else: ""
+
 proc beginDeliveryEffect*(journal: DeliveryEffectJournal; operation, root, branch: string;
                           state: LocalDeliveryState; diffs: seq[DiffEntry]) =
   if journal.isNil: return
@@ -527,6 +540,7 @@ proc beginDeliveryEffect*(journal: DeliveryEffectJournal; operation, root, branc
     deliveryError("delivery recovery requires an existing destination")
   checkpointDeliveryEffect(journal, %*{
     "phase": "intent", "operation": operation, "target_root": exactRoot(root),
+    "recovery_version": 1,
     "destination_before_hash": before, "git_before": observeDeliveryGit(root),
     "requested_branch": branch, "candidate_tree_ref": state.candidateTreeRef,
     "candidate_tree_hash": state.candidateTreeHash,
@@ -589,9 +603,23 @@ proc applyDelta(root, desired, backup, message: string;
       deliveryError("refusing deletion of an untracked path: " & d.path)
   let beforeTree = if journal.isNil: "" else: treeFingerprint(root)
   let gitBeforeDelta = if journal.isNil: newJNull() else: observeDeliveryGit(root)
+  var modes = newJObject()
+  if not journal.isNil:
+    for d in diffs:
+      let dest = safeFile(root, d.path)
+      let saved = safeFile(backup, d.path)
+      let source = safeFile(desired, d.path)
+      if regularDeliveryHash(dest) != d.beforeHash or
+         regularDeliveryHash(saved) != d.beforeHash or
+         regularDeliveryHash(source) != d.afterHash:
+        deliveryError("nonregular or changed recovery input: " & d.path)
+      if permissionToken(dest) != permissionToken(saved):
+        deliveryError("backup mode differs from preimage: " & d.path)
+      modes[d.path] = %*{"before": permissionToken(saved), "after": permissionToken(source)}
   advanceDeliveryEffect(journal, "delta_ready", %*{
     "backup_ref": backup, "backup_hash": treeFingerprint(backup),
-    "delta_before_hash": beforeTree, "git_before_delta": gitBeforeDelta})
+    "delta_before_hash": beforeTree, "git_before_delta": gitBeforeDelta,
+    "managed_modes": modes, "applied_count": 0})
   var paths: seq[string] = @[]
   var applied: seq[DiffEntry] = @[]
   var stagingStarted = false
@@ -606,10 +634,14 @@ proc applyDelta(root, desired, backup, message: string;
         removeFile(dest)
       else:
         createDir(parentDir(dest))
-        copyFile(safeFile(desired, d.path), dest)
-      if fileContentHash(dest) != d.afterHash:
+        let source = safeFile(desired, d.path)
+        copyFile(source, dest)
+        setFilePermissions(dest, getFilePermissions(source))
+      if fileContentHash(dest) != d.afterHash or
+         (not journal.isNil and permissionToken(dest) != modes{d.path,"after"}.getStr):
         deliveryError("delivery postimage mismatch: " & d.path)
       paths.add(d.path)
+      advanceDeliveryEffect(journal, "applying", %*{"applied_count": applied.len})
     if verifyDestination != nil:
       advanceDeliveryEffect(journal, "verifying")
       verifyDestination()
@@ -624,9 +656,14 @@ proc applyDelta(root, desired, backup, message: string;
       stagingStarted = true
       discard checkedGit(root, @["--literal-pathspecs", "add", "-A", "--"] & paths)
     ## --only scopes the commit even if another actor stages unrelated work.
-    var args = @["--literal-pathspecs", "commit", "--only", "--allow-empty", "-m", message]
+    let commitMessage = if journal.isNil: message
+      else: message & "\n\nNF-Delivery-Effect: " & sha256Hex(journal.effectId)
+    var args = @["--literal-pathspecs", "commit", "--only", "--allow-empty", "-m", commitMessage]
     if paths.len > 0: args.add(@["--"] & paths)
-    advanceDeliveryEffect(journal, "commit_ready", %*{"destination_after_hash": treeFingerprint(root)})
+    let expectedTree = if journal.isNil: "" else: checkedGit(root, ["write-tree"])
+    advanceDeliveryEffect(journal, "commit_ready", %*{
+      "destination_after_hash": treeFingerprint(root),
+      "expected_commit_tree": expectedTree, "commit_message": commitMessage})
     discard checkedGit(root, args)
     result = checkedGit(root, ["rev-parse", "HEAD"])
     advanceDeliveryEffect(journal, "git_committed", %*{"observed_commit": result})
@@ -648,7 +685,9 @@ proc applyDelta(root, desired, backup, message: string;
           if fileExists(dest): removeFile(dest)
         else:
           createDir(parentDir(dest))
-          copyFile(safeFile(backup, d.path), dest)
+          let source = safeFile(backup, d.path)
+          copyFile(source, dest)
+          setFilePermissions(dest, getFilePermissions(source))
       except CatchableError:
         uncertain = true
     if stagingStarted:
@@ -694,6 +733,41 @@ proc verifyMissionTree(doc: ProjectDoc; root, expectedHash: string;
   }
   if not hasMissionTreeProof(result, treeRole):
     deliveryError(treeRole & " mission proof does not cover its active contract")
+
+proc deliveredReceipt(state: LocalDeliveryState; root, branch, commit, backup, backupHash: string;
+                      protections, proof: JsonNode): LocalDeliveryState =
+  var info = protections.copy()
+  info["destination_proof"] = proof
+  let binding = state.userProtections{"mission_binding"}
+  let candidateProof = state.userProtections{"candidate_mission_proof"}
+  if not binding.isNil: info["mission_binding"] = binding
+  if not candidateProof.isNil: info["candidate_mission_proof"] = candidateProof
+  for name in ["diff_base_ref", "diff_base_hash", "preview_oracle_path", "preview_oracle_hash"]:
+    info[name] = %state.userProtections{name}.getStr
+  result = state
+  result.seal = ssDelivered
+  result.deliveredAt = utcNow()
+  result.deliveredCommit = commit
+  result.deliveredBranch = branch
+  result.userProtections = info
+  result.priorDeliveryRef = backup
+  result.priorDeliveryHash = backupHash
+  result.fingerprint = localDeliveryFingerprint(result)
+  validateLocalDelivery(result)
+
+proc rolledBackReceipt(state: LocalDeliveryState; root: string): LocalDeliveryState =
+  result = state
+  result.seal = ssInspected
+  result.preview = default(PreviewResult)
+  result.executedAt = ""
+  result.acceptedAt = ""
+  result.deliveredCommit = ""
+  result.deliveredAt = ""
+  result.priorDeliveryRef = ""
+  result.priorDeliveryHash = ""
+  result.userProtections = captureUserProtections(root)
+  result.fingerprint = localDeliveryFingerprint(result)
+  validateLocalDelivery(result)
 
 proc deliverLocalTree*(
     state: LocalDeliveryState;
@@ -760,6 +834,7 @@ proc deliverLocalTree*(
   protections["rollback_version"] = %1
   protections["delivery_target"] = %exactRoot(targetRoot)
   protections["managed_delta"] = %diffs.mapIt(diffEntryToJson(it))
+  advanceDeliveryEffect(journal, "intent", %*{"prepared_protections": protections})
   var destinationProof: JsonNode
   let verifyDestination: proc() {.closure.} = proc() =
     let live = treeFingerprint(targetRoot)
@@ -803,25 +878,8 @@ proc deliverLocalTree*(
      (oracle.len > 0 and fileContentHash(oracle) != oracleHash) or
      (hasMission and missionDeliveryBinding(missionDoc) != binding):
     destinationProof["ok"] = %false
-  protections["destination_proof"] = destinationProof
-  if not binding.isNil: protections["mission_binding"] = binding
-  if not candidateProof.isNil: protections["candidate_mission_proof"] = candidateProof
-  protections["diff_base_ref"] = %state.userProtections{"diff_base_ref"}.getStr
-  protections["diff_base_hash"] = %state.userProtections{"diff_base_hash"}.getStr
-  protections["preview_oracle_path"] = %oracle
-  protections["preview_oracle_hash"] = %oracleHash
-  result = state
-  result.seal = ssDelivered
-  result.deliveredAt = utcNow()
-  result.deliveredCommit = commit
-  result.deliveredBranch = br
-  result.userProtections = protections
-  ## This is a preimage of the managed delta, not the mutable cwd or a proof
-  ## of an entire project. Older receipts lacking this version cannot roll back.
-  result.priorDeliveryRef = backup
-  result.priorDeliveryHash = backupHash
-  result.fingerprint = localDeliveryFingerprint(result)
-  validateLocalDelivery(result)
+  result = deliveredReceipt(state, targetRoot, br, commit, backup, backupHash,
+    protections, destinationProof)
 
 proc deliveryProjection*(doc: ProjectDoc): JsonNode =
   ## One projection for CLI, Studio and public command reports. An accepted
@@ -998,17 +1056,210 @@ proc rollbackLocalDelivery*(
   let backup = backupDelta(targetRoot, inverse)
   discard applyDelta(targetRoot, state.priorDeliveryRef, backup,
     "nf-local-rollback " & state.deliveredCommit, inverse, journal = journal)
-  result = state
-  ## The original candidate remains available for a new inspection; the
-  ## restored destination is not asserted to be a verified candidate.
-  result.seal = ssInspected
-  result.preview = default(PreviewResult)
-  result.executedAt = ""
-  result.acceptedAt = ""
-  result.deliveredCommit = ""
-  result.deliveredAt = ""
-  result.priorDeliveryRef = ""
-  result.priorDeliveryHash = ""
-  result.userProtections = captureUserProtections(targetRoot)
-  result.fingerprint = localDeliveryFingerprint(result)
-  validateLocalDelivery(result)
+  result = rolledBackReceipt(state, targetRoot)
+
+
+
+# Recovery never replays an oracle, provider call, Git commit or checkout.
+type RecoveryInputs = object
+  record: JsonNode
+  state: LocalDeliveryState
+  root, backup, beforeHash: string
+  beforeGit: JsonNode
+  diffs: seq[DiffEntry]
+  modes: JsonNode
+
+proc recoveryInputs(doc: ProjectDoc): RecoveryInputs =
+  let rec = doc.deliveryEffect
+  if not deliveryRecoveryRequired(doc) or rec{"schema"}.getStr != "nimfactory.delivery-effect/0.1" or
+     rec{"recovery_version"}.getInt != 1 or rec{"project_id"}.getStr != doc.projectId or
+     rec{"plan_version"}.getInt(-1) != doc.currentPlanVersion or
+     rec{"operation"}.getStr notin ["deliver", "rollback"]:
+    deliveryError("journal lacks supported recovery identity")
+  result.record = rec
+  result.root = rec{"target_root"}.getStr
+  result.backup = rec{"backup_ref"}.getStr
+  result.beforeHash = rec{"delta_before_hash"}.getStr
+  result.beforeGit = rec{"git_before_delta"}
+  if result.root.len == 0 or doc.cwd.len == 0 or exactRoot(doc.cwd) != exactRoot(result.root) or
+     not dirExists(result.root) or symlinkExists(result.root) or
+     result.beforeHash.len == 0 or not result.beforeGit{"git_present"}.getBool or
+     not result.beforeGit{"index_clean"}.getBool:
+    deliveryError("journal destination or Git baseline missing")
+  let gitDir = checkedGit(result.root, ["rev-parse", "--absolute-git-dir"])
+  let backupParent = exactRoot(gitDir / "nimfactory-delivery")
+  if result.backup.len == 0 or exactRoot(parentDir(result.backup)) != backupParent or
+     symlinkExists(backupParent) or symlinkExists(result.backup) or
+     not dirExists(result.backup) or rec{"backup_hash"}.getStr.len == 0 or
+     treeFingerprint(result.backup) != rec{"backup_hash"}.getStr:
+    deliveryError("recorded recovery backup missing, aliased or changed")
+  result.state = localDeliveryFromJson(rec{"delivery_state_before"})
+  validateLocalDelivery(result.state)
+  if result.state.fingerprint.len == 0 or
+     localDeliveryFingerprint(result.state) != result.state.fingerprint or
+     result.state.candidateTreeHash != rec{"candidate_tree_hash"}.getStr or
+     result.state.candidateTreeRef != rec{"candidate_tree_ref"}.getStr:
+    deliveryError("recorded delivery state identity changed")
+  let delta = rec{"managed_delta"}
+  result.modes = rec{"managed_modes"}
+  if delta.isNil or delta.kind != JArray or result.modes.isNil or result.modes.kind != JObject:
+    deliveryError("recovery delta or mode evidence missing")
+  for item in delta:
+    let d = diffEntryFromJson(item)
+    if result.diffs.anyIt(it.path == d.path) or d.change notin ["create","modify","delete"]:
+      deliveryError("invalid recovery delta")
+    let saved = safeFile(result.backup, d.path)
+    let mode = result.modes{d.path}
+    if mode.isNil or regularDeliveryHash(saved) != d.beforeHash or
+       permissionToken(saved) != mode{"before"}.getStr:
+      deliveryError("recovery backup preimage changed: " & d.path)
+    result.diffs.add(d)
+  if rec{"operation"}.getStr == "deliver":
+    if result.state.seal != ssAccepted or
+       %managedDiffs(result.state).mapIt(diffEntryToJson(it)) != delta:
+      deliveryError("recorded delivery delta does not match inspected candidate")
+  else:
+    if result.state.seal != ssDelivered or result.state.deliveredCommit != result.beforeGit{"head"}.getStr:
+      deliveryError("rollback baseline differs from prior delivery")
+    var expected = newJArray()
+    for item in result.state.userProtections{"managed_delta"}.getElems:
+      let d = diffEntryFromJson(item)
+      var inv = d
+      inv.beforeHash = d.afterHash
+      inv.afterHash = d.beforeHash
+      inv.change = if inv.afterHash.len == 0: "delete"
+                   elif inv.beforeHash.len == 0: "create" else: "modify"
+      expected.add(diffEntryToJson(inv))
+    if expected != delta: deliveryError("rollback inverse delta mismatch")
+
+proc rawGit(root: string; args: seq[string]): tuple[ok: bool; output: string] =
+  let child = startProcess("git", workingDir = root, args = args,
+    options = {poUsePath, poStdErrToStdOut})
+  defer: child.close()
+  result.output = child.outputStream.readAll()
+  result.ok = child.waitForExit() == 0
+
+proc recoverCommittedDelivery*(doc: ProjectDoc): tuple[state: LocalDeliveryState; observation: JsonNode] =
+  let x = recoveryInputs(doc)
+  let rec = x.record
+  if rec{"phase"}.getStr notin ["commit_ready", "git_committed"]:
+    deliveryError("no recorded commit boundary")
+  let git = observeDeliveryGit(x.root)
+  let head = git{"head"}.getStr
+  let parent = x.beforeGit{"head"}.getStr
+  if head.len == 0 or head == parent or not git{"index_clean"}.getBool or
+     git{"branch"}.getStr != rec{"requested_branch"}.getStr or
+     git{"branch"}.getStr != x.beforeGit{"branch"}.getStr or
+     (rec{"observed_commit"}.getStr.len > 0 and rec{"observed_commit"}.getStr != head):
+    deliveryError("commit or Git state not attributable to recorded effect")
+  let lineage = checkedGit(x.root, ["rev-list", "--parents", "-n", "1", head])
+  let expectedLineage = if parent.len > 0: head & " " & parent else: head
+  let committedTree = checkedGit(x.root, ["rev-parse", head & "^{tree}"])
+  let message = checkedGit(x.root, ["show", "-s", "--format=%B", head])
+  let live = treeFingerprint(x.root)
+  if lineage != expectedLineage or rec{"expected_commit_tree"}.getStr.len == 0 or
+     committedTree != rec{"expected_commit_tree"}.getStr or
+     message != rec{"commit_message"}.getStr or
+     not message.endsWith("NF-Delivery-Effect: " & sha256Hex(rec{"effect_id"}.getStr)) or
+     live.len == 0 or live != rec{"destination_after_hash"}.getStr:
+    deliveryError("commit ancestry, tree, nonce or destination differs")
+  let changed = rawGit(x.root, @["diff-tree", "--root", "--no-commit-id",
+    "--name-only", "--no-renames", "-r", "-z", head])
+  if not changed.ok: deliveryError("cannot inspect committed delta")
+  for path in changed.output.split('\0'):
+    if path.len > 0 and not x.diffs.anyIt(it.path == path):
+      deliveryError("commit contains path outside recorded delta: " & path)
+  for d in x.diffs:
+    let dest = safeFile(x.root, d.path)
+    if regularDeliveryHash(dest) != d.afterHash or
+       permissionToken(dest) != x.modes{d.path,"after"}.getStr:
+      deliveryError("committed postimage changed: " & d.path)
+    let blob = rawGit(x.root, @["cat-file", "blob", head & ":" & d.path])
+    if d.afterHash.len == 0:
+      if blob.ok: deliveryError("committed deletion missing: " & d.path)
+    elif not blob.ok or sha256Hex(blob.output) != d.afterHash:
+      deliveryError("committed bytes differ from recorded postimage: " & d.path)
+  if rec{"operation"}.getStr == "deliver":
+    let proof = rec{"destination_proof"}
+    let protections = rec{"prepared_protections"}
+    let oracle = x.state.userProtections{"preview_oracle_path"}.getStr
+    if proof.isNil or not proof{"ok"}.getBool or proof{"root"}.getStr != exactRoot(x.root) or
+       proof{"tree_hash"}.getStr != live or
+       proof{"candidate_tree_hash"}.getStr != x.state.candidateTreeHash or
+       doc.acceptedTreeHash != x.state.candidateTreeHash or
+       treeFingerprint(x.state.candidateTreeRef) != x.state.candidateTreeHash or
+       (oracle.len > 0 and fileContentHash(oracle) != x.state.userProtections{"preview_oracle_hash"}.getStr) or
+       protections.isNil or protections{"rollback_version"}.getInt != 1 or
+       protections{"delivery_target"}.getStr != exactRoot(x.root) or
+       protections{"managed_delta"} != rec{"managed_delta"}:
+      deliveryError("destination proof, candidate or rollback metadata missing or stale")
+    if finalObligationIds(doc).len > 0:
+      if not hasMissionDestinationProof(proof) or proof{"mission_binding"} != missionDeliveryBinding(doc):
+        deliveryError("active mission proof no longer matches")
+    elif doc.currentPlanVersion > 0 or proof{"proof_scope"}.getStr != "preview_command_or_oracle" or
+         not proof{"preview_verified"}.getBool:
+      deliveryError("no valid manual preview receipt")
+    result.state = deliveredReceipt(x.state, x.root, git{"branch"}.getStr, head,
+      x.backup, rec{"backup_hash"}.getStr, protections, proof)
+  else:
+    result.state = rolledBackReceipt(x.state, x.root)
+  if observeDeliveryGit(x.root) != git or treeFingerprint(x.root) != live:
+    deliveryError("destination changed during commit reconciliation")
+  result.observation = %*{"commit": head, "parent": parent,
+    "commit_tree": committedTree, "commit_message": message,
+    "current_tree_hash": live, "current_git": git, "backup_hash": rec{"backup_hash"},
+    "operation": rec{"operation"}, "receipt_fingerprint": result.state.fingerprint}
+
+proc partialRecoveryObservation(x: RecoveryInputs): JsonNode =
+  if x.record{"phase"}.getStr notin ["delta_ready", "applying", "restoring_preimage"]:
+    deliveryError("partial restore limited to the pre-staging apply boundary")
+  let git = observeDeliveryGit(x.root)
+  if git != x.beforeGit or not git{"index_clean"}.getBool:
+    deliveryError("Git branch, HEAD or index changed; refuse restoration")
+  var overlay = initTable[string, string]()
+  var paths = newJArray()
+  for d in x.diffs:
+    let dest = safeFile(x.root, d.path)
+    let hash = regularDeliveryHash(dest)
+    let mode = permissionToken(dest)
+    let before = hash == d.beforeHash and mode == x.modes{d.path,"before"}.getStr
+    let after = hash == d.afterHash and mode == x.modes{d.path,"after"}.getStr
+    if not before and not after:
+      deliveryError("unrecognized owner/partial file state: " & d.path)
+    overlay[d.path] = if d.beforeHash.len == 0: "" else: safeFile(x.backup, d.path)
+    if not before: paths.add(%d.path)
+  let projected = treeFingerprintOverlay(x.root, overlay)
+  if projected != x.beforeHash:
+    deliveryError("outside-delta content changed; refusing partial restore")
+  %*{"virtual_preimage_hash": projected, "current_tree_hash": treeFingerprint(x.root),
+     "current_git": git, "backup_hash": x.record{"backup_hash"}, "restore_paths": paths}
+
+proc restoreInterruptedDelta*(doc: ProjectDoc;
+    authorize: proc(observation: JsonNode) {.closure.};
+    fence: proc() {.closure.}): JsonNode =
+  let x = recoveryInputs(doc)
+  let before = partialRecoveryObservation(x)
+  if authorize.isNil or fence.isNil: deliveryError("restore requires a durable recovery lease")
+  authorize(before)
+  for d in x.diffs:
+    fence()
+    # Full preflight is repeated before each write. No third state, no owner
+    # changes outside the delta, no index modification.
+    let observed = partialRecoveryObservation(x)
+    let dest = safeFile(x.root, d.path)
+    if %d.path notin observed{"restore_paths"}.getElems: continue
+    if d.beforeHash.len == 0:
+      removeFile(dest)
+    else:
+      let source = safeFile(x.backup, d.path)
+      createDir(parentDir(dest))
+      copyFile(source, dest)
+      setFilePermissions(dest, getFilePermissions(source))
+    if regularDeliveryHash(dest) != d.beforeHash or
+       permissionToken(dest) != x.modes{d.path,"before"}.getStr:
+      deliveryError("restore postimage mismatch: " & d.path)
+  fence()
+  result = partialRecoveryObservation(x)
+  if result{"restore_paths"}.len != 0 or result{"current_tree_hash"}.getStr != x.beforeHash:
+    deliveryError("restored tree does not match recorded preimage")
+  result["preimage_matches"] = %true

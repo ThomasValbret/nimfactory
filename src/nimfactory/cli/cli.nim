@@ -116,7 +116,7 @@ Commands:
   inspect --store PATH --run-id ID
   events --store PATH --run-id ID [--after-seq N] [--limit N]
   mission-fix --repo PATH --oracle PATH --route api|local [options]
-  project create|ask|revise|step|status|resume|run|pause|abort|reassign|reassign-step|confirm|approve-step|reject-step|attach-recipe|clarify|publish-revision|inspect-candidate|preview-candidate|accept-candidate|deliver-local|rollback-local|reconcile-delivery|compare-tracks|promote-recipe|invalidate-convention|snapshot --store PATH [options]
+  project create|ask|revise|step|status|resume|run|pause|abort|reassign|reassign-step|confirm|approve-step|reject-step|attach-recipe|clarify|publish-revision|inspect-candidate|preview-candidate|accept-candidate|deliver-local|rollback-local|reconcile-delivery|restore-delivery|compare-tracks|promote-recipe|invalidate-convention|snapshot --store PATH [options]
 
 Options:
   --mode sequential|concurrent
@@ -426,7 +426,8 @@ proc projectVerdictExit(verdict: string; ok: bool): int =
      "recovery_exhausted", "reflection_exhausted", "verify_failed",
      "proof_stale", "step_ceiling", "revise_equivalent", "plan_failed",
      "parse_failed", "nothing_pending", "aborted", "model_cannot_fix",
-     "multi_proposal_refused", "delivery_pending", "delivery_stale", "delivery_uncertain":
+     "multi_proposal_refused", "delivery_pending", "delivery_stale", "delivery_uncertain",
+     "delivery_reconciliation_required", "reconciliation_required":
     ExitBlocked
   else:
     ExitFailed
@@ -461,6 +462,7 @@ proc subToCommandKind(sub: string; pauseAfterStep: bool): string =
   of "deliver-local", "deliver_local": DeliverLocalCommand
   of "rollback-local", "rollback_local": RollbackLocalCommand
   of "reconcile-delivery", "reconcile_delivery": ReconcileDeliveryCommand
+  of "restore-delivery", "restore_delivery": RestoreDeliveryCommand
   of "compare-tracks", "compare_tracks": CompareTracksCommand
   of "promote-recipe", "promote_recipe": PromoteRecipeCommand
   of "invalidate-convention", "invalidate_convention": InvalidateConventionCommand
@@ -665,7 +667,7 @@ proc runCli*(args: seq[string]): int =
     of "project":
       let hasEnvelope = o.envelopePath.len > 0 or o.envelopeJson.len > 0
       if o.sub.len == 0 and not hasEnvelope:
-        writeHuman("project requires subcommand: create|ask|revise|step|status|resume|run|pause|abort|reassign|reassign-step|confirm|approve-step|reject-step|attach-recipe|clarify|publish-revision|inspect-candidate|preview-candidate|accept-candidate|deliver-local|rollback-local|reconcile-delivery|compare-tracks|promote-recipe|invalidate-convention|snapshot")
+        writeHuman("project requires subcommand: create|ask|revise|step|status|resume|run|pause|abort|reassign|reassign-step|confirm|approve-step|reject-step|attach-recipe|clarify|publish-revision|inspect-candidate|preview-candidate|accept-candidate|deliver-local|rollback-local|reconcile-delivery|restore-delivery|compare-tracks|promote-recipe|invalidate-convention|snapshot")
         return ExitInvalid
       if o.sub == "snapshot":
         if o.store.len == 0 or o.projectId.len == 0:

@@ -135,7 +135,8 @@ proc deliveryEffectPending*(record: JsonNode): bool =
   if record.kind != JObject: return true
   record{"schema"}.getStr != "nimfactory.delivery-effect/0.1" or
     record{"effect_id"}.getStr.len == 0 or
-    record{"phase"}.getStr notin ["completed", "compensated", "reconciled_preimage"]
+    record{"phase"}.getStr notin ["completed", "compensated", "reconciled_preimage",
+      "reconciled_commit", "reconciled_delta"]
 
 proc deliveryRecoveryRequired*(doc: ProjectDoc): bool =
   deliveryEffectPending(doc.deliveryEffect)

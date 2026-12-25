@@ -227,7 +227,8 @@ proc pendingDeliveryEffectInTxn(s: SqliteRunStore; runId: string): JsonNode =
        (effect.kind != JObject or
         effect{"schema"}.getStr != "nimfactory.delivery-effect/0.1" or
         effect{"effect_id"}.getStr.len == 0 or
-        effect{"phase"}.getStr notin ["completed", "compensated", "reconciled_preimage"]):
+        effect{"phase"}.getStr notin ["completed", "compensated", "reconciled_preimage",
+          "reconciled_commit", "reconciled_delta"]):
       return effect
   nil
 
@@ -983,7 +984,52 @@ method commitProjectState*(s: SqliteRunStore; runId: string; key: ActivationKey;
           observation{"current_tree_hash"}.getStr == oldEffect{"destination_before_hash"}.getStr and
           observation{"current_git"} == oldEffect{"git_before"} and
           observation{"current_git","index_clean"}.getBool
-        if not sameLease and not preimageReconciled:
+        # Recovery events preserve original evidence and use the fresh run
+        # lease only for the narrowly admitted observation/restore transition.
+        var oldEvidence = oldEffect.copy()
+        var newEvidence = nextEffect.copy()
+        for field in ["phase", "reconciliation", "restore_intent"]:
+          oldEvidence.delete(field)
+          newEvidence.delete(field)
+        let sameEvidence = oldEvidence == newEvidence and key.stepId == "__run__" and
+          oldEffect{"recovery_version"}.getInt == 1
+        let priorPhase = oldEffect{"phase"}.getStr
+        let nextPhase = nextEffect{"phase"}.getStr
+        let commitReconciled = sameEvidence and eventKind == "local_delivery.reconciled_commit" and
+          priorPhase in ["commit_ready", "git_committed"] and nextPhase == "reconciled_commit" and
+          observation{"commit"}.getStr.len > 0 and
+          observation{"current_git","head"}.getStr == observation{"commit"}.getStr and
+          observation{"current_git","index_clean"}.getBool and
+          observation{"current_git","branch"}.getStr == oldEffect{"requested_branch"}.getStr and
+          observation{"parent"}.getStr == oldEffect{"git_before_delta","head"}.getStr and
+          observation{"commit_tree"}.getStr == oldEffect{"expected_commit_tree"}.getStr and
+          observation{"commit_message"}.getStr == oldEffect{"commit_message"}.getStr and
+          observation{"current_tree_hash"}.getStr == oldEffect{"destination_after_hash"}.getStr and
+          observation{"backup_hash"} == oldEffect{"backup_hash"} and
+          observation{"receipt_fingerprint"}.getStr.len > 0 and
+          observation{"receipt_fingerprint"} == newState{"local_delivery","fingerprint"}
+        let restore = nextEffect{"restore_intent"}
+        let restoreAuthorized = sameEvidence and eventKind == "local_delivery.restore_intent" and
+          priorPhase in ["delta_ready", "applying", "restoring_preimage"] and
+          nextPhase == "restoring_preimage" and
+          restore{"lease_owner"}.getStr == lease.owner and
+          restore{"lease_attempt_id"}.getStr == lease.attemptId and
+          restore{"lease_epoch"}.getInt == lease.epoch and
+          restore{"observation","virtual_preimage_hash"}.getStr == oldEffect{"delta_before_hash"}.getStr and
+          restore{"observation","current_git"} == oldEffect{"git_before_delta"} and
+          restore{"observation","backup_hash"} == oldEffect{"backup_hash"}
+        let deltaReconciled = sameEvidence and eventKind == "local_delivery.reconciled_delta" and
+          priorPhase == "restoring_preimage" and nextPhase == "reconciled_delta" and
+          oldEffect{"restore_intent"} == restore and
+          restore{"lease_owner"}.getStr == lease.owner and
+          restore{"lease_attempt_id"}.getStr == lease.attemptId and
+          restore{"lease_epoch"}.getInt == lease.epoch and
+          observation{"preimage_matches"}.getBool and
+          observation{"current_tree_hash"}.getStr == oldEffect{"delta_before_hash"}.getStr and
+          observation{"current_git"} == oldEffect{"git_before_delta"} and
+          observation{"backup_hash"} == oldEffect{"backup_hash"}
+        if not sameLease and not preimageReconciled and not commitReconciled and
+           not restoreAuthorized and not deltaReconciled:
           raise newFactoryError(fecLeaseConflict,
             "pending delivery effect belongs to another attempt", phase = "journal")
     let doneReq = extractDoneAttempt(newState)

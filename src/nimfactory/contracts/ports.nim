@@ -44,6 +44,7 @@ const
     "deliver_local",
     "rollback_local",
     "reconcile_delivery",
+    "restore_delivery",
     "compare_tracks",
     "promote_recipe",
     "invalidate_convention",

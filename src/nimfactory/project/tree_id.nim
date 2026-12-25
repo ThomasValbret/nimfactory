@@ -2,7 +2,7 @@
 ## Must match snapshotAcceptedTree hashing (pipeline) so preview can
 ## recompute and compare without trusting a launcher TREE_SHA string.
 
-import std/[os, strutils, algorithm, json]
+import std/[os, strutils, algorithm, json, tables]
 import ../artifacts/sha256
 import ../contracts/ids
 
@@ -40,6 +40,28 @@ proc treeFingerprint*(root: string): string =
     manifest.add('\t')
     manifest.add(sha256Hex(data))
     manifest.add('\n')
+  sha256Hex(manifest)
+
+proc treeFingerprintOverlay*(root: string; overlay: Table[string, string]): string =
+  ## Compute the existing manifest identity with a virtual file replacement.
+  ## Empty replacement paths mean absence. Callers must validate the overlay
+  ## and source paths before invoking this read-only helper.
+  if root.len == 0 or not dirExists(root): return ""
+  var entries = initTable[string, string]()
+  for item in collectTreeFiles(root):
+    entries[item.rel] = item.absPath
+  for rel, source in overlay:
+    if source.len == 0:
+      entries.del(rel)
+    else:
+      entries[rel] = source
+  var paths: seq[string] = @[]
+  for rel in entries.keys: paths.add(rel)
+  paths.sort(system.cmp)
+  var manifest = "nimfactory.tree-manifest/0.2\n"
+  for rel in paths:
+    let data = readFile(entries[rel])
+    manifest.add(rel & "\t" & $data.len & "\t" & sha256Hex(data) & "\n")
   sha256Hex(manifest)
 
 proc treeIdForDir*(root: string): TreeId =
