@@ -20,6 +20,7 @@ type
     generation*: ProviderExecutionOptions
     localOnly*: bool
     boundedGenerationLimits*: bool ## Explicit opt-in; max output and timeout are positive ceilings.
+    planFormatRepair*: bool ## Explicit opt-in to the existing one-plan recovery policy.
 
   CampaignScenario* = object
     id*, phase*, objective*, seedDir*, coderMode*: string
@@ -94,6 +95,7 @@ proc campaignTargetToJson*(target: CampaignTarget): JsonNode =
   result = %*{"id": target.id, "provider": provider, "model": target.model,
     "base_url": base, "generation": providerExecutionOptionsToJson(target.generation),
     "local_only": target.localOnly}
+  if target.planFormatRepair: result["plan_format_repair"] = %true
   if target.boundedGenerationLimits:
     result["bounded_generation_limits"] = %true
     for key in ["max_output_tokens", "timeout_ms"]:
@@ -124,7 +126,7 @@ proc campaignBindingFingerprint*(selection, options: JsonNode; bounded = false):
 proc parseTarget(node: JsonNode): CampaignTarget =
   requireObject(node, "target")
   rejectUnknownKeys(node, ["id", "provider", "model", "base_url", "generation", "local_only",
-    "bounded_generation_limits"], "target")
+    "bounded_generation_limits", "plan_format_repair"], "target")
   result.id = stringField(node, "id", "target")
   result.provider = stringField(node, "provider", "target")
   result.model = stringField(node, "model", "target")
@@ -137,6 +139,8 @@ proc parseTarget(node: JsonNode): CampaignTarget =
     result.localOnly = requireBoolField(node, "local_only", "target")
   if node.hasKey("bounded_generation_limits"):
     result.boundedGenerationLimits = requireBoolField(node, "bounded_generation_limits", "target")
+  if node.hasKey("plan_format_repair"):
+    result.planFormatRepair = requireBoolField(node, "plan_format_repair", "target")
   let canonical = campaignTargetToJson(result)
   result.provider = canonical["provider"].getStr
   result.baseUrl = canonical["base_url"].getStr

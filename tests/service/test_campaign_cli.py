@@ -504,6 +504,67 @@ class CampaignCLI(unittest.TestCase):
             self.assertEqual((base / "seed/note.txt").read_text(), "original")
             self.assertEqual((base / "edits/draft.txt").read_text(), "private")
 
+    def test_plan_repair_policy_is_frozen_bounded_and_billed(self):
+        # A JSON object accepted by the transport but rejected by the compact
+        # wire compiler. Both replies fail before any candidate is editable.
+        bad = json.dumps({"schema":"nimfactory.plan-wire/0.1","steps":[]})
+        for enable in (False, True):
+            with self.subTest(enable=enable), tempfile.TemporaryDirectory(prefix="nf-plan-repair-") as home, WireFixture("ollama-cloud") as wire:
+                base=Path(home)
+                root=base/"out"
+                catalog=base/"catalog.json"
+                manifest=base/"manifest.json"
+                wire.responses=(bad,bad)
+                write_json(catalog,priced_catalog("ollama-cloud",wire.base_url))
+                cases=[{"id":phase,"phase":phase,"objective":"Créer hello.py qui affiche exactement bonjour suivi de LF.",
+                        "coder_mode":"json_patch","max_steps":4,
+                        "oracle":{"schema":"nimfactory.check-spec/0.2","check_id":"hello","kind":"oracle",
+                                  "oracle_ref":str(ORACLE),"mandatory":True,
+                                  "expect":{"exit_code":0,"stdout_contains":["PASS campaign hello oracle"]},
+                                  "timeout_ms":10000}} for phase in ("prequal","main")]
+                write_json(manifest,{"schema":"nimfactory.campaign/0.1","id":"plan-repair",
+                    "candidate_sha":self.candidate_sha,"mode":"strict","catalog_path":str(catalog),
+                    "budget":{"ceiling_microusd":"1000000","max_sends":8},
+                    "targets":[{"id":"ollama","provider":"ollama-cloud","model":MODEL,
+                                "base_url":wire.base_url,"plan_format_repair":enable,
+                                "generation":{"temperature":0,"max_retries":0}}],
+                    "scenarios":cases})
+                env=hermetic_environment(home)
+                env[wire.key_env]="synthetic-campaign-key"
+                # Inherited flags cannot change the approved manifest's policy.
+                env["NIMFACTORY_PLAN_FORMAT_REPAIR"]="0" if enable else "1"
+                self.cli(env,"prepare","--input",manifest,"--out",root)
+                self.assertEqual(wire.records,[])
+                command=[str(self.binary),"campaign","run","--input",str(manifest),
+                         "--out",str(root),"--authorize-candidate",self.candidate_sha,"--allow-paid"]
+                proc=subprocess.run(command,cwd=REPO,env=env,capture_output=True,text=True,timeout=90)
+                self.assertNotEqual(proc.returncode,0,proc.stdout)
+                report=json.loads(proc.stdout)
+                expected=2 if enable else 1
+                gate,main=report["cases"]
+                self.assertEqual(gate["engine_verdict"],"parse_failed",gate)
+                self.assertEqual(gate["metrics"]["plan_format_repairs"],int(enable),gate)
+                self.assertEqual(gate["commands"][0]["plan_rejections"],["check_catalog"],gate)
+                self.assertEqual(gate["metrics"]["physical_exchanges"],expected,gate)
+                self.assertFalse(gate["destination_delivered"])
+                self.assertEqual(main["status"],"blocked")
+                self.assertEqual(len(wire.records),expected)
+                self.assertEqual(wire.errors,[])
+                self.assertEqual(len(gate["invocations"]),expected)
+                ledger=next(s for s in report["budget"]["scopes"] if s["scope"]=="default")
+                self.assertEqual(ledger["sends_spent"],expected)
+                self.assertEqual(ledger["sends_reserved"],0)
+                self.assertEqual(ledger["spent_microusd"],
+                                 str(sum(int(i["cost_microusd"]) for i in gate["invocations"])))
+                if enable:
+                    repair_prompt=json.dumps(wire.records[1]["body"],ensure_ascii=False)
+                    self.assertIn("Corrige uniquement le format",repair_prompt)
+                    self.assertIn("check_catalog",repair_prompt)
+                replay=subprocess.run(command,cwd=REPO,env=env,capture_output=True,text=True,timeout=90)
+                self.assertNotEqual(replay.returncode,0)
+                self.assertEqual(json.loads(replay.stdout)["cases"],report["cases"])
+                self.assertEqual(len(wire.records),expected)
+
     def test_openai_compatible_campaign_and_replay(self):
         self.run_protocol("openai-compatible")
 

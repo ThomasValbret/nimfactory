@@ -155,7 +155,8 @@ def options(args):
             "max_sends": args.max_sends, "max_output_tokens": args.max_output_tokens,
             "context_window": args.context_window, "timeout_ms": args.timeout_ms,
             "inference_pool": args.inference_pool,
-            "inference_wait_seconds": args.inference_wait_seconds, "local_only": args.local_only}
+            "inference_wait_seconds": args.inference_wait_seconds, "local_only": args.local_only,
+            "plan_format_repair": args.plan_format_repair}
 
 def validate_args(args):
     if (not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,63}", args.provider)
@@ -207,6 +208,7 @@ def manifest(kit, pack, sha, args, catalog, endpoint):
     target = {"id":"selected", "provider":args.provider, "model":args.model,
               "base_url":endpoint, "local_only":args.local_only == "yes",
               "bounded_generation_limits":True,
+              "plan_format_repair":args.plan_format_repair=="yes",
               "generation":{"temperature":0, "max_retries":0,
                             "max_output_tokens":args.max_output_tokens,
                             "context_window":args.context_window,"timeout_ms":args.timeout_ms}}
@@ -295,7 +297,7 @@ def projection(state, plan):
                 "qualified","failed","unknown"}
     metrics = ("elapsed_ms","human_assists","compile_repairs","local_repairs",
                "auto_revisions","physical_exchanges","input_tokens","output_tokens",
-               "cost_microusd","broker_attempts")
+               "cost_microusd","broker_attempts","plan_format_repairs")
     def count(value):
         if type(value) is int and value >= 0:
             return value
@@ -352,7 +354,14 @@ def projection(state, plan):
         invocations = row.get("invocations") or []
         refused = [x for x in (refusal(v) for v in invocations) if x is not None]
         engine = row.get("engine_verdict")
-        cases.append({"job":i+1,
+        allowed_rejections = {"outer_json","wire_contract","check_catalog","command_case",
+                              "brief_binding","domain_validation","revision_wire_or_json"}
+        plan_rejections = []
+        for command in row.get("commands") or []:
+            for code in command.get("plan_rejections") or []:
+                plan_rejections.append(code if isinstance(code,str) and code in allowed_rejections
+                                       else "other")
+        cases.append({"job":i+1,"plan_rejections":plan_rejections,
                       "engine_verdict":engine if isinstance(engine,str) and engine in engine_codes else None,
                       "presend_refusals":refused, "phase":row.get("phase") if row.get("phase") in ("prequal","main") else None,
                       "status":row.get("status") if row.get("status") in statuses else "unknown",
@@ -441,6 +450,7 @@ def main():
     parser.add_argument("--catalog",default="")
     parser.add_argument("--metadata-refresh",choices=("yes","no"),default="no")
     parser.add_argument("--local-only",choices=("yes","no"),default="no")
+    parser.add_argument("--plan-format-repair",choices=("yes","no"),default="no")
     parser.add_argument("--max-sends",type=int,default=24)
     parser.add_argument("--max-output-tokens",type=int,default=8192)
     parser.add_argument("--context-window",type=int,default=32768)
