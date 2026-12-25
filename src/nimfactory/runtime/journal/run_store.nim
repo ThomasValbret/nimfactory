@@ -941,6 +941,27 @@ method commitProjectState*(s: SqliteRunStore; runId: string; key: ActivationKey;
           "expected plan version " & $expectedPlanVersion & " got " & $curPlanVer,
           phase = "journal", refs = @[runId, $expectedPlanVersion, $curPlanVer])
 
+    # A stale ProjectDoc must not erase a pending delivery effect or
+    # claim another command's external effects as completed. This check is
+    # inside the same transaction as the state replacement.
+    let oldRow = queryRow(s.db, "SELECT state_json FROM nf_runs WHERE run_id = ?", [runId])
+    if oldRow.found and oldRow.cols[0].len > 0:
+      let oldState = parseJson(oldRow.cols[0])
+      let oldEffect = oldState{"delivery_effect"}
+      if not oldEffect.isNil and oldEffect.kind != JNull and
+         oldEffect{"phase"}.getStr notin ["completed", "compensated", "reconciled_preimage"]:
+        let nextEffect = newState{"delivery_effect"}
+        if nextEffect.isNil or nextEffect{"effect_id"}.getStr.len == 0 or
+           nextEffect{"effect_id"}.getStr != oldEffect{"effect_id"}.getStr:
+          raise newFactoryError(fecValidationFailed,
+            "pending delivery effect cannot be discarded by state replacement", phase = "journal")
+        if nextEffect != oldEffect and
+           (oldEffect{"lease_owner"}.getStr != lease.owner or
+            oldEffect{"lease_attempt_id"}.getStr != lease.attemptId or
+            oldEffect{"lease_epoch"}.getInt != lease.epoch or
+            oldEffect{"lease_step_id"}.getStr != key.stepId):
+          raise newFactoryError(fecLeaseConflict,
+            "pending delivery effect belongs to another attempt", phase = "journal")
     let doneReq = extractDoneAttempt(newState)
     if doneReq.isDone:
       let doneRes = s.enforceDoneInTxn(runId, doneReq.finalTree, doneReq.mandatory)

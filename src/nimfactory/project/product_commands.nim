@@ -83,6 +83,12 @@ proc withLease*(store: RunStore; projectId, sub: string;
       result.message = fresh.err
       return
     doc = fresh.doc
+    if deliveryRecoveryRequired(doc):
+      result.verdict = "delivery_reconciliation_required"
+      result.message = "delivery effect requires reconciliation; inspect journal before another mutation"
+      result.doc = doc
+      result.report = dReport(sub, doc)
+      return
     if doc.aborted:
       result.verdict = "aborted"
       result.doc = doc
@@ -105,6 +111,11 @@ proc withLease*(store: RunStore; projectId, sub: string;
     result.projectId = projectId
     result.verdict = if e.code == fecPlanVersionConflict: "stale_plan_version" else: "refused"
     result.message = e.msg
+    let latest = loadProject(store, projectId)
+    if latest.ok and deliveryRecoveryRequired(latest.doc):
+      doc = latest.doc
+      result.verdict = "delivery_reconciliation_required"
+      outcome = aoUnknown
     result.doc = doc
     result.report = dReport(sub, doc)
     result.report["error"] = %e.msg
@@ -224,9 +235,13 @@ proc projectDeliverLocal*(store: RunStore; req: ProjectRequest): ProjectReport =
       doc: var ProjectDoc; key: ActivationKey; lease: Lease) -> ProjectReport:
     let state = loadDeliveryState(doc)
     let target = if req.cwd.len > 0: req.cwd else: doc.cwd
+    let journal = newDeliveryEffectJournal(store, doc.projectId, doc.currentPlanVersion,
+      key, lease, req.commandId)
     let delivered = deliverLocalTree(state, target, req.deliveryBranch,
-      missionDoc = doc, runner = req.checkRunner, artifactStore = req.artifactStore)
+      missionDoc = doc, runner = req.checkRunner, artifactStore = req.artifactStore,
+      journal = journal)
     storeDeliveryState(doc, delivered)
+    finishDeliveryEffect(doc, journal, completed = true)
     doc.nextAction = "status"
     let projection = deliveryProjection(doc)
     let verified = projection{"destination_verified"}.getBool
@@ -282,8 +297,11 @@ proc projectRollbackLocal*(store: RunStore; req: ProjectRequest): ProjectReport 
       result.report["seal"] = %($state.seal)
       result.report["remit"] = %true
       return result
-    let rolled = rollbackLocalDelivery(state, target, req.forceRollback)
+    let journal = newDeliveryEffectJournal(store, doc.projectId, doc.currentPlanVersion,
+      key, lease, req.commandId)
+    let rolled = rollbackLocalDelivery(state, target, req.forceRollback, journal = journal)
     storeDeliveryState(doc, rolled)
+    finishDeliveryEffect(doc, journal, completed = true)
     doc.acceptedTreeRef = ""
     doc.acceptedTreeHash = ""
     doc.acceptedStepId = ""

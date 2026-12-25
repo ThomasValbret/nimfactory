@@ -117,11 +117,47 @@ type
     tooledCandidate*: JsonNode       ## M10 Lot B: durable candidate identity for resume/reconcile
     candidateHistory*: JsonNode      ## durable observations, independent of plan and accepted tip
     localDelivery*: JsonNode         ## M10 Lot D: inspect/preview/accept/deliver seal
+    deliveryEffect*: JsonNode        ## durable pre-effect journal, independent of the seal
     catalogMemory*: JsonNode         ## M10 Lot D: facts / conventions / promotions
     deliveryPolicy*: string          ## M11 §2.3: build_and_verify | deliver_local_on_success
     deliveryBaseRef*: string         ## initial pre-effect snapshot for cumulative delivery
     deliveryBaseHash*: string
     workflowDraft*: JsonNode         ## M11 §6.1: composer draft (nodes/edges/validation)
+
+type DeliveryEffectJournal* = ref object
+  effectId*: string
+  record*: JsonNode
+  persist*: proc(record: JsonNode) {.closure.}
+
+proc deliveryEffectPending*(record: JsonNode): bool =
+  ## Unknown or malformed non-empty journals fail closed.
+  if record.isNil or record.kind == JNull: return false
+  if record.kind != JObject: return true
+  record{"schema"}.getStr != "nimfactory.delivery-effect/0.1" or
+    record{"effect_id"}.getStr.len == 0 or
+    record{"phase"}.getStr notin ["completed", "compensated", "reconciled_preimage"]
+
+proc deliveryRecoveryRequired*(doc: ProjectDoc): bool =
+  deliveryEffectPending(doc.deliveryEffect)
+
+proc checkpointDeliveryEffect*(journal: DeliveryEffectJournal; record: JsonNode) =
+  if journal.isNil: return
+  var next = record.copy()
+  next["schema"] = %"nimfactory.delivery-effect/0.1"
+  next["effect_id"] = %journal.effectId
+  if journal.persist.isNil:
+    raise newException(IOError, "delivery journal has no durable writer")
+  journal.persist(next)
+  journal.record = next
+
+proc finishDeliveryEffect*(doc: var ProjectDoc; journal: DeliveryEffectJournal;
+                           completed: bool) =
+  ## Completion is saved together with the final project receipt by the caller.
+  ## Never independently clear the durable hold before that transaction.
+  if journal.isNil or journal.record.isNil: return
+  doc.deliveryEffect = journal.record.copy()
+  if completed:
+    doc.deliveryEffect["phase"] = %"completed"
 
 proc rememberCandidate*(doc: var ProjectDoc; observation: JsonNode) =
   if observation.isNil or observation.kind != JObject: return
@@ -545,6 +581,8 @@ proc docToJson*(d: ProjectDoc): JsonNode =
     result["candidate_history"] = d.candidateHistory
   if not d.localDelivery.isNil and d.localDelivery.kind == JObject:
     result["local_delivery"] = d.localDelivery
+  if not d.deliveryEffect.isNil and d.deliveryEffect.kind != JNull:
+    result["delivery_effect"] = d.deliveryEffect
   if not d.catalogMemory.isNil and d.catalogMemory.kind == JObject:
     result["catalog_memory"] = d.catalogMemory
   if not d.workflowDraft.isNil and d.workflowDraft.kind == JObject:
@@ -676,6 +714,9 @@ proc docFromJson*(j: JsonNode): ProjectDoc =
   let ld = j{"local_delivery"}
   if ld != nil and ld.kind == JObject:
     result.localDelivery = ld
+  let de = j{"delivery_effect"}
+  if not de.isNil and de.kind != JNull:
+    result.deliveryEffect = de
   let cm = j{"catalog_memory"}
   if cm != nil and cm.kind == JObject:
     result.catalogMemory = cm

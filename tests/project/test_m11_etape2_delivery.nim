@@ -627,7 +627,72 @@ proc testAutonomousDeliveryWithoutPreview() =
   check(readFile(cwd / "app.py") == "print('expected')\n", "delivered content")
   echo "NF_LOT2B2_AUTONOMOUS_DELIVERY_NO_PREVIEW_OK"
 
+proc testDurableDeliveryEffectBarrier() =
+  let tmp = createTempDir("nf-lot2b3-intent-", "")
+  defer: removeDir(tmp)
+  let cwd = tmp / "destination"
+  let cand = tmp / "candidate"
+  let db = tmp / "store.sqlite"
+  createDir(cwd)
+  createDir(cand)
+  writeFile(cwd / "app.txt", "before")
+  writeFile(cand / "app.txt", "after")
+  var doc = newProjectDoc("lot2b3-intent", cwd, "manual delivery")
+  doc.acceptedTreeRef = cand
+  doc.acceptedTreeHash = treeFingerprint(cand)
+  let accepted = acceptCandidateTree(previewCandidateTree(
+    inspectCandidateTree(doc, cand, cwd), previewCommand = "python3 -c 'print(1)'"))
+  storeDeliveryState(doc, accepted)
+  let st = newSqliteRunStore(db)
+  saveProject(st, doc)
+  let key = runActivationKey(doc.projectId)
+  let acq = st.acquire(key, 30_000, "delivery-test")
+  let journal = newDeliveryEffectJournal(st, doc.projectId, doc.currentPlanVersion,
+    key, acq.lease, "delivery-before-crash")
+  # Simulate the durable pre-effect boundary and a partial external write
+  # followed by process loss, not a returned success or a second invocation.
+  beginDeliveryEffect(journal, "deliver", cwd, "nf/delivery", accepted, accepted.diffs)
+  check(loadProject(st, doc.projectId).doc.deliveryEffect{"phase"}.getStr == "intent",
+    "journal committed before first write")
+  writeFile(cwd / "app.txt", "partial effect")
+  st.release(key, acq.lease, aoUnknown)
+  st.close()
+  let reopened = newSqliteRunStore(db)
+  defer: reopened.close()
+  var req = defaultProjectRequest()
+  req.projectId = doc.projectId
+  req.cwd = cwd
+  let loaded = loadProject(reopened, doc.projectId).doc
+  check(deliveryRecoveryRequired(loaded), "durable hold on reopen")
+  let observation = deliveryRecoveryObservation(loaded)
+  check(not observation{"preimage_matches"}.getBool, "partial effect observed")
+  let resumed = projectResume(reopened, req)
+  check(resumed.verdict == "delivery_reconciliation_required", "resume refuses replay")
+  let run = projectRun(reopened, req)
+  check(run.verdict == "delivery_reconciliation_required" and run.providerCallsThisCommand == 0,
+    "run refuses replay")
+  let repeated = projectDeliverLocal(reopened, req)
+  check(not repeated.ok and repeated.verdict == "delivery_reconciliation_required", "deliver refuses replay")
+  check(readFile(cwd / "app.txt") == "partial effect", "no second write")
+  # A stale project snapshot may not erase the durable intent even with
+  # a fresh lease. Nor may another lease claim that the effect completed.
+  let fresh = reopened.acquire(key, 30_000, "other")
+  var refused = false
+  try: commitProjectDoc(reopened, doc, key, fresh.lease, doc.currentPlanVersion)
+  except CatchableError: refused = true
+  check(refused, "stale state cannot erase pending effect")
+  var fake = loaded
+  fake.deliveryEffect = loaded.deliveryEffect.copy()
+  fake.deliveryEffect["phase"] = %"completed"
+  refused = false
+  try: commitProjectDoc(reopened, fake, key, fresh.lease, doc.currentPlanVersion)
+  except CatchableError: refused = true
+  check(refused, "different lease cannot complete unknown effect")
+  reopened.release(key, fresh.lease, aoReleased)
+  echo "NF_LOT2B3_DURABLE_DELIVERY_BARRIER_OK"
+
 when isMainModule:
+  testDurableDeliveryEffectBarrier()
   testAutonomousDeliveryWithoutPreview()
   testMissionProofOnActualDestination()
   testPreviewOnlyNeverMissionVerified()

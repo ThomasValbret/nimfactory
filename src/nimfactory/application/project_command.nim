@@ -304,7 +304,7 @@ proc buildGenericReceipt*(
                 "delivery_policy", "delivery_seal", "local_delivery", "delivery_status",
                 "candidate_only", "materialized_local", "destination_tree",
                 "destination_hash", "destination_verified", "destination_proof",
-                "destination_preview_verified", "destination_proof_scope",
+                "destination_preview_verified", "destination_proof_scope", "delivery_recovery", "provider_recovery",
                 "materialization", "delivery_verdict", "max_workflow_steps",
                 "max_agent_iterations", "tooled_candidate", "candidate_history",
                 "tool_invocations", "broker_sends", "accounting_kind", "cost_known",
@@ -493,6 +493,19 @@ proc executeAskPlan*(store: RunStore; req: ProjectRequest): ProjectReport =
   if work.commandId.len > 0:
     finishCommandRecord(store, work.projectId, work.commandId, receipt)
 
+proc resumeMayContinue(report: ProjectReport): bool =
+  if not report.ok or report.doc.aborted or report.doc.paused or
+     deliveryRecoveryRequired(report.doc) or automaticProviderRecoveryRequired(report.doc):
+    return false
+  let resume = report.report{"resume"}
+  let action = resume{"action"}.getStr
+  if resume{"provider_attempt_unknown"}.getBool or
+     (not resume{"automatic_relaunch"}.isNil and not resume{"automatic_relaunch"}.getBool) or
+     action in ["retry_step", "reconcile_candidate", "wait"]:
+    return false
+  report.verdict in ["ok", "ready", "resumed", ""] and
+    (report.doc.nextAction in ["step", "revise_or_step", "verify_done"] or action == "run_step")
+
 proc performProjectCommand*(store: RunStore; command: string; req: ProjectRequest): ProjectReport =
   ## Engine work only — caller owns claim/finish for command_id.
   var work = req
@@ -505,18 +518,15 @@ proc performProjectCommand*(store: RunStore; command: string; req: ProjectReques
     result.command = command
   of ResumeCommand:
     result = projectResume(store, work)
-    if result.doc.nextAction in ["step", "revise_or_step", "retry_step"] or
-       result.verdict in ["ok", "ready", "interrupted", ""]:
-      ## Continue the walk after resume when the engine points back to step work.
-      if result.doc.nextAction in ["step", "revise_or_step", "retry_step"]:
-        var cont = work
-        cont.pauseAfterStep = work.pauseAfterStep
-        let continued = projectRun(store, cont)
-        let priorProvider = result.providerCallsThisCommand
-        let priorApi = result.apiCallsThisCommand
-        result = continued
-        result.providerCallsThisCommand = priorProvider + continued.providerCallsThisCommand
-        result.apiCallsThisCommand = priorApi + continued.apiCallsThisCommand
+    if work.resumeAndRun and resumeMayContinue(result):
+      var cont = work
+      cont.pauseAfterStep = work.pauseAfterStep
+      let continued = projectRun(store, cont)
+      let priorProvider = result.providerCallsThisCommand
+      let priorApi = result.apiCallsThisCommand
+      result = continued
+      result.providerCallsThisCommand = priorProvider + continued.providerCallsThisCommand
+      result.apiCallsThisCommand = priorApi + continued.apiCallsThisCommand
     result.command = command
   of RunCommand, PauseAfterStepCommand:
     result = projectRun(store, work)
@@ -879,13 +889,7 @@ proc executeCommandWork*(store: RunStore; env: CommandEnvelope;
     result.report = buildGenericReceipt(env.kind, work, result, false)
   of ResumeCommand:
     result = projectResume(store, work)
-    let resAction =
-      if result.report != nil: result.report{"resume"}{"action"}.getStr("")
-      else: ""
-    if work.resumeAndRun and result.ok and not result.doc.aborted and not result.doc.paused and
-       (result.doc.nextAction in ["step", "revise_or_step", "retry_step", "verify_done"] or
-        resAction in ["run_step", "retry_step"]) and
-       result.verdict in ["ok", "ready", "interrupted", "resumed", ""]:
+    if work.resumeAndRun and resumeMayContinue(result):
       var cont = work
       cont.pauseAfterStep = work.pauseAfterStep
       let continued = projectRun(store, cont)

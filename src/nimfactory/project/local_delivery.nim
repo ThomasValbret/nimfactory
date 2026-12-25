@@ -505,9 +505,73 @@ proc backupDelta(root: string; diffs: seq[DiffEntry]): string =
       createDir(parentDir(dest))
       copyFile(src, dest)
 
+proc observeDeliveryGit(root: string): JsonNode =
+  ## Distinguish an unborn repository from no repository; never initialize
+  ## during inspection. Read status without Git's optional index writes.
+  let present = dirExists(root) and isGitRepo(root)
+  result = %*{"git_present": present, "head": "", "branch": "", "index_clean": true}
+  if present:
+    result["head"] = %currentHead(root)
+    let br = gitCapture(root, ["symbolic-ref", "--short", "HEAD"])
+    result["branch"] = %(if br.exitCode == 0: br.output.strip() else: "")
+    let staged = gitCapture(root, ["--no-optional-locks", "diff", "--cached", "--quiet", "--"])
+    result["index_clean"] = %(staged.exitCode == 0)
+
+proc beginDeliveryEffect*(journal: DeliveryEffectJournal; operation, root, branch: string;
+                          state: LocalDeliveryState; diffs: seq[DiffEntry]) =
+  if journal.isNil: return
+  if not journal.record.isNil:
+    deliveryError("delivery journal already used; no duplicate effect")
+  let before = treeFingerprint(root)
+  if before.len == 0:
+    deliveryError("delivery recovery requires an existing destination")
+  checkpointDeliveryEffect(journal, %*{
+    "phase": "intent", "operation": operation, "target_root": exactRoot(root),
+    "destination_before_hash": before, "git_before": observeDeliveryGit(root),
+    "requested_branch": branch, "candidate_tree_ref": state.candidateTreeRef,
+    "candidate_tree_hash": state.candidateTreeHash,
+    "delivery_state_before": localDeliveryToJson(state),
+    "managed_delta": diffs.mapIt(diffEntryToJson(it)), "prepared_at": utcNow()
+  })
+
+proc advanceDeliveryEffect(journal: DeliveryEffectJournal; phase: string;
+                           detail: JsonNode = nil) =
+  if journal.isNil: return
+  if journal.record.isNil: deliveryError("delivery journal intent missing")
+  let next = journal.record.copy()
+  next["phase"] = %phase
+  if not detail.isNil:
+    for k, v in detail: next[k] = v
+  checkpointDeliveryEffect(journal, next)
+
+proc deliveryRecoveryObservation*(doc: ProjectDoc): JsonNode =
+  ## This is inspection, not authorization to retry or rollback.
+  if not deliveryRecoveryRequired(doc): return newJNull()
+  let record = doc.deliveryEffect
+  result = %*{"required": true, "effect": record,
+    "automatic_relaunch": false, "preimage_matches": false}
+  let root = record{"target_root"}.getStr
+  if root.len == 0 or not dirExists(root): return
+  try:
+    let live = treeFingerprint(root)
+    let git = observeDeliveryGit(root)
+    result["current_tree_hash"] = %live
+    result["current_git"] = git
+    let baseline = record{"git_before"}
+    let matched = live.len > 0 and live == record{"destination_before_hash"}.getStr and
+      baseline == git and git{"index_clean"}.getBool
+    result["preimage_matches"] = %matched
+    let backup = record{"backup_ref"}.getStr
+    if backup.len > 0:
+      result["backup_matches"] = %(dirExists(backup) and
+        treeFingerprint(backup) == record{"backup_hash"}.getStr)
+  except CatchableError as e:
+    result["inspection_error"] = %e.msg
+
 proc applyDelta(root, desired, backup, message: string;
                 diffs: seq[DiffEntry];
-                verifyDestination: proc() {.closure.} = nil): string =
+                verifyDestination: proc() {.closure.} = nil;
+                journal: DeliveryEffectJournal = nil): string =
   ## Check all preimages and sources before first write. Never stage unrelated
   ## files. The backup survives failures for explicit recovery.
   requireCleanIndex(root)
@@ -523,10 +587,16 @@ proc applyDelta(root, desired, backup, message: string;
     if d.afterHash.len == 0 and
        gitCapture(root, ["--literal-pathspecs", "ls-files", "--error-unmatch", "--", d.path]).exitCode != 0:
       deliveryError("refusing deletion of an untracked path: " & d.path)
+  let beforeTree = if journal.isNil: "" else: treeFingerprint(root)
+  let gitBeforeDelta = if journal.isNil: newJNull() else: observeDeliveryGit(root)
+  advanceDeliveryEffect(journal, "delta_ready", %*{
+    "backup_ref": backup, "backup_hash": treeFingerprint(backup),
+    "delta_before_hash": beforeTree, "git_before_delta": gitBeforeDelta})
   var paths: seq[string] = @[]
   var applied: seq[DiffEntry] = @[]
   var stagingStarted = false
   try:
+    advanceDeliveryEffect(journal, "applying")
     for d in diffs:
       let dest = safeFile(root, d.path)
       if fileContentHash(dest) != d.beforeHash:
@@ -541,6 +611,7 @@ proc applyDelta(root, desired, backup, message: string;
         deliveryError("delivery postimage mismatch: " & d.path)
       paths.add(d.path)
     if verifyDestination != nil:
+      advanceDeliveryEffect(journal, "verifying")
       verifyDestination()
       for d in diffs:
         if fileContentHash(safeFile(root, d.path)) != d.afterHash:
@@ -548,14 +619,17 @@ proc applyDelta(root, desired, backup, message: string;
     if currentHead(root) != head:
       deliveryError("HEAD changed during delivery")
     requireCleanIndex(root)
+    advanceDeliveryEffect(journal, "staging")
     if paths.len > 0:
       stagingStarted = true
       discard checkedGit(root, @["--literal-pathspecs", "add", "-A", "--"] & paths)
     ## --only scopes the commit even if another actor stages unrelated work.
     var args = @["--literal-pathspecs", "commit", "--only", "--allow-empty", "-m", message]
     if paths.len > 0: args.add(@["--"] & paths)
+    advanceDeliveryEffect(journal, "commit_ready", %*{"destination_after_hash": treeFingerprint(root)})
     discard checkedGit(root, args)
     result = checkedGit(root, ["rev-parse", "HEAD"])
+    advanceDeliveryEffect(journal, "git_committed", %*{"observed_commit": result})
   except CatchableError as e:
     ## Do not reset a branch or overwrite a concurrent external edit. For
     ## recoverable failures undo only our own effects; retain backup otherwise.
@@ -583,6 +657,18 @@ proc applyDelta(root, desired, backup, message: string;
       else:
         gitCapture(root, @["--literal-pathspecs", "rm", "--cached", "-f", "--ignore-unmatch", "--"] & paths)
       if reset.exitCode != 0: uncertain = true
+    if not journal.isNil:
+      # No success is inferred from a prefix of restored managed paths.
+      # Require the entire observed pre-delta tree, head, branch and index.
+      try:
+        if not uncertain and beforeTree.len > 0 and treeFingerprint(root) == beforeTree and
+           observeDeliveryGit(root) == gitBeforeDelta and gitBeforeDelta{"index_clean"}.getBool:
+          advanceDeliveryEffect(journal, "compensated", %*{
+            "failure": e.msg, "compensated_tree_hash": beforeTree})
+        else:
+          uncertain = true
+      except CatchableError:
+        uncertain = true
     deliveryError((if uncertain: "delivery recovery uncertain; " else: "delivery refused; ") &
       "backup=" & backup & ": " & e.msg)
 
@@ -615,7 +701,8 @@ proc deliverLocalTree*(
     branchName = "nf/delivery";
     missionDoc: ProjectDoc = ProjectDoc();
     runner: CheckRunnerPort = nil;
-    artifactStore: ArtifactStore = nil
+    artifactStore: ArtifactStore = nil;
+    journal: DeliveryEffectJournal = nil
 ): LocalDeliveryState =
   if state.seal != ssAccepted:
     deliveryError("deliver requires accepted seal")
@@ -659,10 +746,11 @@ proc deliverLocalTree*(
   if conflicts.len > 0:
     deliveryError("delivery conflict on owner-modified paths: " & conflicts.join(", "))
   let diffs = managedDiffs(state)
+  let br = if branchName.len > 0: branchName else: "nf/delivery"
+  beginDeliveryEffect(journal, "deliver", targetRoot, br, state, diffs)
   createDir(targetRoot)
   ensureGitRepo(targetRoot)
   requireCleanIndex(targetRoot)
-  let br = if branchName.len > 0: branchName else: "nf/delivery"
   selectDeliveryBranch(targetRoot, br)
   let backup = backupDelta(targetRoot, diffs)
   let backupHash = treeFingerprint(backup)
@@ -705,8 +793,10 @@ proc deliverLocalTree*(
     if treeFingerprint(state.candidateTreeRef) != state.candidateTreeHash or
        (oracle.len > 0 and fileContentHash(oracle) != oracleHash):
       deliveryError("candidate or preview oracle changed during delivery")
+    advanceDeliveryEffect(journal, "verified", %*{"destination_proof": destinationProof})
   let commit = applyDelta(targetRoot, state.candidateTreeRef, backup,
-    "nf-local-delivery " & state.candidateId & " " & state.candidateTreeHash, diffs, verifyDestination)
+    "nf-local-delivery " & state.candidateId & " " & state.candidateTreeHash,
+    diffs, verifyDestination, journal = journal)
   if destinationProof{"tree_hash"}.getStr != treeFingerprint(targetRoot) or
      (oracle.len > 0 and fileContentHash(oracle) != oracleHash) or
      (hasMission and missionDeliveryBinding(missionDoc) != binding):
@@ -774,6 +864,12 @@ proc deliveryProjection*(doc: ProjectDoc): JsonNode =
   }
   if sealed and proof != nil:
     result["destination_proof"] = proof
+  if deliveryRecoveryRequired(doc):
+    result["delivery_status"] = %"delivery_reconciliation_required"
+    result["destination_verified"] = %false
+    result["destination_preview_verified"] = %false
+    result["materialized_local"] = %false
+    result["delivery_recovery"] = deliveryRecoveryObservation(doc)
 
 proc materializeDeliverLocalOnSuccess*(
     doc: var ProjectDoc;
@@ -783,10 +879,13 @@ proc materializeDeliverLocalOnSuccess*(
     deliveryBranch = "nf/delivery";
     targetRoot = "";
     runner: CheckRunnerPort = nil;
-    artifactStore: ArtifactStore = nil
+    artifactStore: ArtifactStore = nil;
+    journal: DeliveryEffectJournal = nil
 ): tuple[ok: bool; state: LocalDeliveryState; message: string; seal: string] =
   ## After mission closure: inspect → optional preview or candidate mission
   ## verification → accept → verify mission on the materialized destination.
+  if deliveryRecoveryRequired(doc):
+    return (false, loadDeliveryState(doc), "delivery reconciliation required; no automatic replay", "unknown")
   let cand =
     if doc.acceptedTreeRef.len > 0: doc.acceptedTreeRef
     else: ""
@@ -837,7 +936,7 @@ proc materializeDeliverLocalOnSuccess*(
       state.fingerprint = localDeliveryFingerprint(state)
     storeDeliveryState(doc, state)
     state = deliverLocalTree(state, target, deliveryBranch,
-      missionDoc = doc, runner = runner, artifactStore = artifactStore)
+      missionDoc = doc, runner = runner, artifactStore = artifactStore, journal = journal)
     storeDeliveryState(doc, state)
     if not deliveryProjection(doc){"destination_verified"}.getBool:
       return (false, state, "destination or mission proof changed after verification; inspect explicitly", $state.seal)
@@ -859,7 +958,8 @@ proc branchAdvancedPastDelivery*(
 proc rollbackLocalDelivery*(
     state: LocalDeliveryState;
     targetRoot: string;
-    force = false
+    force = false;
+    journal: DeliveryEffectJournal = nil
 ): LocalDeliveryState =
   if state.seal != ssDelivered:
     deliveryError("rollback requires delivered seal")
@@ -889,9 +989,10 @@ proc rollbackLocalDelivery*(
     if fileContentHash(safeFile(targetRoot, rev.path)) != rev.beforeHash:
       deliveryError("rollback conflict on owner-modified path: " & rev.path)
     inverse.add(rev)
+  beginDeliveryEffect(journal, "rollback", targetRoot, state.deliveredBranch, state, inverse)
   let backup = backupDelta(targetRoot, inverse)
   discard applyDelta(targetRoot, state.priorDeliveryRef, backup,
-    "nf-local-rollback " & state.deliveredCommit, inverse)
+    "nf-local-rollback " & state.deliveredCommit, inverse, journal = journal)
   result = state
   ## The original candidate remains available for a new inspection; the
   ## restored destination is not asserted to be a verified candidate.

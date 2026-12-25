@@ -296,6 +296,10 @@ proc projectCapabilities(doc: JsonNode): JsonNode =
                       "step_approved"] or
       (next in ["step", "revise_or_step"] and next != "done")):
     commands.add(%"resume")
+  if deliveryEffectPending(doc{"delivery_effect"}):
+    for action in commands:
+      disabled.add(%*{"name": action.getStr, "reason": "réconciliation de livraison requise"})
+    commands = newJArray()
   result = %*{
     "commands": commands,
     "disabled_commands": disabled,
@@ -663,7 +667,7 @@ proc projectView(doc: JsonNode): JsonNode =
     }
   # The same projection as CLI; override legacy seal-only inference.
   for k, v in deliveryProjection(docFromJson(doc)): result[k] = v
-  if result{"delivery_status"}.getStr in ["delivery_stale", "delivered_preview_only"]:
+  if result{"delivery_status"}.getStr in ["delivery_stale", "delivered_preview_only", "delivery_reconciliation_required"]:
     result["current_verdict_valid"] = %false
   ## Parcours filled after events are attached (see readProjectView).
 

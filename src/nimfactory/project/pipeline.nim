@@ -1423,7 +1423,8 @@ proc applyDeliveryPolicyToDoc*(doc: var ProjectDoc; reqPolicy: string) =
     doc.deliveryPolicy = "build_and_verify"
 
 proc maybeMaterializeAfterDone*(
-    doc: var ProjectDoc; req: ProjectRequest
+    doc: var ProjectDoc; req: ProjectRequest;
+    journal: DeliveryEffectJournal = nil
 ): JsonNode =
   ## Under deliver_local_on_success, materialize accepted candidate into cwd.
   ## build_and_verify leaves candidate + proof only (M11 §2.3).
@@ -1444,10 +1445,12 @@ proc maybeMaterializeAfterDone*(
     deliveryBranch = br,
     targetRoot = dest,
     runner = req.checkRunner,
-    artifactStore = req.artifactStore)
+    artifactStore = req.artifactStore,
+    journal = journal)
+  finishDeliveryEffect(doc, journal, mat.ok)
   if not mat.ok:
-    doc.lastVerdict = "delivery_pending"
-    doc.nextAction = "deliver_local"
+    doc.lastVerdict = if deliveryRecoveryRequired(doc): "delivery_reconciliation_required" else: "delivery_pending"
+    doc.nextAction = if deliveryRecoveryRequired(doc): "reconcile_delivery" else: "deliver_local"
     doc.blockedReason = mat.message
   else:
     doc.blockedReason = ""
@@ -1458,7 +1461,8 @@ proc maybeMaterializeAfterDone*(
     "policy": $pol,
     "destination": dest,
     "delivered_commit": mat.state.deliveredCommit,
-    "candidate_tree_hash": mat.state.candidateTreeHash
+    "candidate_tree_hash": mat.state.candidateTreeHash,
+    "reconciliation_required": deliveryRecoveryRequired(doc)
   }
 
 proc finishStepRefuse*(
@@ -2203,6 +2207,16 @@ proc providerAttemptUnknown(step: ProjectStep): bool =
   let pa = step.result{"provider_attempt"}
   if pa.isNil or pa.kind != JObject: return false
   pa{"status"}.getStr == "unknown"
+
+proc automaticProviderRecoveryRequired*(doc: ProjectDoc): bool =
+  ## Explicit step retry is an operator decision. A run/revise/resume
+  ## must not choose to repeat an unknown send, even on the legacy route.
+  for step in doc.steps:
+    if step.status == ssRunning or
+       (step.status != ssDone and (providerAttemptUnknown(step) or
+        step.result{"local_repair","outcome"}.getStr == "inference_started")):
+      return true
+  false
 
 proc mergeExternalControlState(dst: var ProjectDoc; latest: ProjectDoc) =
   dst.paused = latest.paused
@@ -3297,6 +3311,14 @@ proc projectAsk*(store: RunStore; req: ProjectRequest): ProjectReport =
     result.message = "ask requires --store"
     return
   let preExisting = loadProject(store, req.projectId)
+  if preExisting.ok:
+    if deliveryRecoveryRequired(preExisting.doc):
+      result.ok = false
+      result.verdict = "delivery_reconciliation_required"
+      result.message = "delivery effect requires reconciliation; no automatic replay"
+      result.doc = preExisting.doc
+      result.report = reportBase("ask", preExisting.doc)
+      return
   if preExisting.ok and preExisting.doc.aborted:
     result.ok = false
     result.verdict = "aborted"
@@ -3955,6 +3977,19 @@ proc projectRevise*(store: RunStore; req: ProjectRequest): ProjectReport =
     result.message = loaded.err
     return
   var doc = loaded.doc
+  if deliveryRecoveryRequired(doc):
+    result.ok = false
+    result.verdict = "delivery_reconciliation_required"
+    result.message = "delivery effect requires reconciliation; no automatic replay"
+    result.doc = doc
+    result.report = reportBase("revise", doc)
+    return
+  if req.runOwnerToken.len > 0 and automaticProviderRecoveryRequired(doc):
+    result.verdict = "reconciliation_required"
+    result.message = "prior provider effect requires explicit retry before automatic revision"
+    result.doc = doc
+    result.report = reportBase("revise", doc)
+    return
   if doc.aborted:
     result.ok = false
     result.verdict = "aborted"
@@ -4026,6 +4061,13 @@ proc projectRevise*(store: RunStore; req: ProjectRequest): ProjectReport =
       result.message = reloaded.err
       return
     doc = reloaded.doc
+    if deliveryRecoveryRequired(doc):
+      result.ok = false
+      result.verdict = "delivery_reconciliation_required"
+      result.message = "delivery effect requires reconciliation; no automatic replay"
+      result.doc = doc
+      result.report = reportBase("revise", doc)
+      return
     if req.expectPlanVersion and doc.currentPlanVersion != req.expectedPlanVersion:
       result.ok = false
       result.verdict = "stale_plan_version"
@@ -4640,6 +4682,13 @@ proc projectStep*(store: RunStore; req: ProjectRequest): ProjectReport =
     result.message = loaded.err
     return
   var doc = loaded.doc
+  if deliveryRecoveryRequired(doc):
+    result.ok = false
+    result.verdict = "delivery_reconciliation_required"
+    result.message = "delivery effect requires reconciliation; no automatic replay"
+    result.doc = doc
+    result.report = reportBase("step", doc)
+    return
   if doc.lastVerdict == "candidate_edited" or (doc.localDelivery{"seal"}.getStr in ["inspected", "executed"] and doc.acceptedTreeRef.len == 0):
     result.verdict = "candidate_review_required"
     result.message = "inspect, preview and accept the edited candidate before continuing"
@@ -4775,6 +4824,13 @@ proc projectStep*(store: RunStore; req: ProjectRequest): ProjectReport =
       result.message = reloaded.err
       return
     doc = reloaded.doc
+    if deliveryRecoveryRequired(doc):
+      result.ok = false
+      result.verdict = "delivery_reconciliation_required"
+      result.message = "delivery effect requires reconciliation; no automatic replay"
+      result.doc = doc
+      result.report = reportBase("step", doc)
+      return
     if doc.aborted:
       result.ok = false
       result.verdict = "aborted"
@@ -4859,16 +4915,19 @@ proc projectStep*(store: RunStore; req: ProjectRequest): ProjectReport =
     # attempt. An explicit step may only reopen a candidate with matching identity.
     let nativePrior = req.replayFirstPath.len == 0 and
       stepWantsTooledCoder(step, doc.mandates{step.mandateKey}, req.coderMode)
-    if req.runOwnerToken.len > 0 and nativePrior and
-        (nativeRecoveryBlocksAutomaticRetry(step) or
-         step.status == ssRunning or providerAttemptUnknown(step)):
+    if req.runOwnerToken.len > 0 and
+        (step.status == ssRunning or providerAttemptUnknown(step) or
+         (nativePrior and nativeRecoveryBlocksAutomaticRetry(step))):
       result.ok = false
       result.verdict = "reconciliation_required"
-      result.message = "native attempt needs explicit inspection or retry; automatic relaunch refused"
+      result.message = "prior attempt needs explicit inspection or retry; automatic relaunch refused"
       result.doc = doc
       result.report = reportBase("step", doc)
-      result.report["native_recovery"] = %*{"action": "reconcile",
-        "automatic_relaunch": false, "reason": "prior_native_attempt"}
+      result.report["provider_recovery"] = %*{"action": "explicit_step",
+        "automatic_relaunch": false, "provider_attempt_unknown": providerAttemptUnknown(step)}
+      if nativePrior:
+        result.report["native_recovery"] = %*{"action": "reconcile",
+          "automatic_relaunch": false, "reason": "prior_native_attempt"}
       result.report["provider_calls_this_command"] = %0
       result.report["api_calls_this_command"] = %0
       return
@@ -5385,7 +5444,9 @@ proc projectStep*(store: RunStore; req: ProjectRequest): ProjectReport =
         applyDeliveryPolicyToDoc(doc, req.deliveryPolicy)
         var matNode: JsonNode = nil
         if sealed and req.runOwnerToken.len == 0:
-          matNode = maybeMaterializeAfterDone(doc, req)
+          let journal = newDeliveryEffectJournal(store, doc.projectId, doc.currentPlanVersion,
+            stepKey, acq.lease, req.commandId)
+          matNode = maybeMaterializeAfterDone(doc, req, journal)
         commitProjectDoc(store, doc, stepKey, acq.lease, doc.currentPlanVersion,
           eventKind = "typed_recipe.decision", eventPayload = %*{
             "step_id": step.id,
@@ -5404,7 +5465,7 @@ proc projectStep*(store: RunStore; req: ProjectRequest): ProjectReport =
           result.verdict = "delivered_local"
           result.message = "deterministic decision seal; " & matNode{"message"}.getStr
         elif sealed:
-          result.verdict = if result.ok: "done" else: "delivery_pending"
+          result.verdict = if result.ok: "done" else: doc.lastVerdict
           result.message = "deterministic decision seal"
           if not result.ok:
             result.message = result.message & "; delivery pending: " & matNode{"message"}.getStr
@@ -6720,6 +6781,11 @@ proc projectStatus*(store: RunStore; req: ProjectRequest): ProjectReport =
     result.verdict = loaded.doc.lastVerdict
     result.message = "status ok"
   result.report = reportBase("status", loaded.doc)
+  if deliveryRecoveryRequired(loaded.doc):
+    result.verdict = "delivery_reconciliation_required"
+    result.message = "delivery effect needs reconciliation; inspect the durable journal"
+    result.report["current_verdict_valid"] = %false
+    return
   result.report["mandates"] = loaded.doc.mandates
   let tip = loaded.doc.acceptedTreeRef
   let tipHash = loaded.doc.acceptedTreeHash
@@ -6803,6 +6869,13 @@ proc projectResume*(store: RunStore; req: ProjectRequest): ProjectReport =
     return
 
   var doc = result.doc
+  if deliveryRecoveryRequired(doc):
+    result.ok = false
+    result.verdict = "delivery_reconciliation_required"
+    result.message = "delivery effect requires reconciliation; no automatic replay"
+    result.doc = doc
+    result.report = reportBase("resume", doc)
+    return
   if doc.aborted:
     result.ok = false
     result.verdict = "aborted"
@@ -6993,6 +7066,7 @@ proc projectResume*(store: RunStore; req: ProjectRequest): ProjectReport =
       "interrupted_step": interruptedId,
       "step_state": "interrupted",
       "provider_attempt_unknown": interruptedUnknown,
+      "automatic_relaunch": false,
       "action": resumeAction,
       "action_note":
         if resumeAction == "reconcile_candidate":
@@ -7108,6 +7182,14 @@ proc projectRun*(store: RunStore; req: ProjectRequest): ProjectReport =
     result.message = "run requires --store"
     return
   let preCheckRun = loadProject(store, req.projectId)
+  if preCheckRun.ok:
+    if deliveryRecoveryRequired(preCheckRun.doc):
+      result.ok = false
+      result.verdict = "delivery_reconciliation_required"
+      result.message = "delivery effect requires reconciliation; no automatic replay"
+      result.doc = preCheckRun.doc
+      result.report = reportBase("run", preCheckRun.doc)
+      return
   if preCheckRun.ok and (preCheckRun.doc.lastVerdict == "candidate_edited" or
      (preCheckRun.doc.localDelivery{"seal"}.getStr in ["inspected", "executed"] and preCheckRun.doc.acceptedTreeRef.len == 0)):
     result.verdict = "candidate_review_required"
@@ -7217,6 +7299,22 @@ proc projectRun*(store: RunStore; req: ProjectRequest): ProjectReport =
             return
 
   let existing = loadProject(store, req.projectId)
+  if existing.ok:
+    if deliveryRecoveryRequired(existing.doc):
+      result.ok = false
+      result.verdict = "delivery_reconciliation_required"
+      result.message = "delivery effect requires reconciliation; no automatic replay"
+      result.doc = existing.doc
+      result.report = reportBase("run", existing.doc)
+      return
+    if automaticProviderRecoveryRequired(existing.doc):
+      result.ok = false
+      result.verdict = "reconciliation_required"
+      result.message = "prior provider outcome unknown; use explicit project resume/step to inspect or retry"
+      result.doc = existing.doc
+      result.report = reportBase("run", result.doc)
+      result.report["provider_recovery"] = %*{"automatic_relaunch": false, "action": "explicit_step"}
+      return
   if not existing.ok or existing.doc.currentPlanVersion == 0:
     let askObj =
       if req.objective.len > 0: req.objective
@@ -7313,6 +7411,21 @@ proc projectRun*(store: RunStore; req: ProjectRequest): ProjectReport =
       result.message = loaded.err
       break
     result.doc = loaded.doc
+    if deliveryRecoveryRequired(loaded.doc):
+      result.ok = false
+      result.verdict = "delivery_reconciliation_required"
+      result.message = "delivery effect requires reconciliation; no automatic replay"
+      result.doc = loaded.doc
+      result.report = reportBase("run", loaded.doc)
+      return
+    if automaticProviderRecoveryRequired(result.doc):
+      result.ok = false
+      result.verdict = "reconciliation_required"
+      result.message = "prior provider outcome unknown; automatic relaunch refused"
+      result.providerCallsThisCommand = totalProvider
+      result.apiCallsThisCommand = totalApi
+      result.report = reportBase("run", result.doc)
+      return
     if result.doc.aborted:
       result.ok = false
       result.verdict = "aborted"
@@ -7762,7 +7875,9 @@ proc projectRun*(store: RunStore; req: ProjectRequest): ProjectReport =
   var matNode: JsonNode = nil
   if result.verdict == "done" and result.ok:
     applyDeliveryPolicyToDoc(result.doc, req.deliveryPolicy)
-    matNode = maybeMaterializeAfterDone(result.doc, req)
+    let journal = newDeliveryEffectJournal(store, result.doc.projectId,
+      result.doc.currentPlanVersion, runKey, runAcq.lease, req.commandId)
+    matNode = maybeMaterializeAfterDone(result.doc, req, journal)
     if matNode != nil:
       try:
         commitProjectDoc(store, result.doc, runKey, runAcq.lease,
@@ -7781,7 +7896,7 @@ proc projectRun*(store: RunStore; req: ProjectRequest): ProjectReport =
           result.message = result.message & "; " & matNode{"message"}.getStr
         else:
           result.ok = false
-          result.verdict = "delivery_pending"
+          result.verdict = result.doc.lastVerdict
           result.message = result.message & "; delivery pending: " & matNode{"message"}.getStr
           runOutcome = aoFailed
   result.report = reportBase("run", result.doc)
