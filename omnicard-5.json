@@ -1,0 +1,30 @@
+{
+  "number": 5,
+  "version": "3dc32de4ed4053b1440685a8d00dd721d1e74725",
+  "recipe": {
+    "runner": "scripts/qa/omnitest_campaign.py",
+    "recipe_kit": true,
+    "budget_required": true,
+    "resumable": true,
+    "providers": [
+      "ollama"
+    ],
+    "key_file": true,
+    "required_model_parallelism": 1,
+    "independent": true,
+    "parameters": {
+      "provider": "ollama-cloud",
+      "model": "gpt-oss:120b",
+      "pack": "tests/fixtures/campaigns/omnitest",
+      "metadata-refresh": "yes",
+      "max-sends": 24,
+      "max-output-tokens": 8192,
+      "context-window": 32768,
+      "timeout-ms": 120000,
+      "inference-pool": "inference-ollama",
+      "inference-wait-seconds": 60,
+      "plan-format-repair": "yes"
+    }
+  },
+  "budget_usd": 3
+}
