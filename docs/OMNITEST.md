@@ -56,3 +56,13 @@ Un contrôle sans mesure conserve null, jamais un zéro supposé.
 Les journaux locaux restent privés. Une copie isolée ne constitue pas un
 sandbox de sécurité pour du code hostile ; exécuter sur un hôte de test
 dédié. Aucun appel réel dans la CI.
+
+## Vérification inter-dépôts
+
+Le job offline-campaigns de CI compile Omnitest à une révision exacte,
+puis utilise la CLI réelle pour préparer, refuser une empreinte modifiée,
+approuver et lancer deux cas avec le moteur natif. Le fournisseur est une
+fixture HTTP de boucle locale (clés et tarifs synthétiques). Le reçu exige
+les deux preuves de livraison, exactement quatre envois simulés, puis le
+refus d'une approbation dupliquée sans nouvel envoi. Ce témoin ne mesure
+pas la compétence d'un modèle réel.
