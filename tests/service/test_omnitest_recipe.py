@@ -82,9 +82,14 @@ class Tests(unittest.TestCase):
         plan={"source_sha":"a"*40,"binary_sha256":"b"*64,"native_fingerprint":"c"*64}
         report={"status":"completed","ok":False,"cases":[{"phase":"main","status":"failed",
                   "engine_verdict":"parse_failed","commands":[{"plan_rejections":["check_catalog","secret response"],
-                  "message":"secret response"}],"metrics":{"plan_format_repairs":1}}]}
+                  "message":"secret response","command_case_diagnostics":[
+                  {"initial":"contains_type","last_observed":"secret raw"},
+                  {"initial":"stdin_text","last_observed":""}]}],"metrics":{"plan_format_repairs":1}}]}
         result=recipe.projection(report,plan)
         self.assertEqual(result["cases"][0]["plan_rejections"],["check_catalog","other"])
+        self.assertEqual(result["cases"][0]["command_case_diagnostics"],
+                         [{"initial":"contains_type","last_observed":"other"},
+                          {"initial":"stdin_text","last_observed":None}])
         self.assertEqual(result["cases"][0]["metrics"]["plan_format_repairs"],1)
         self.assertNotIn("secret",json.dumps(result))
 
