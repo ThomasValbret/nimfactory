@@ -5783,6 +5783,7 @@ proc projectStep*(store: RunStore; req: ProjectRequest): ProjectReport =
         doc.rememberCandidate(doc.tooledCandidate)
         doc.tooledCandidate = %*{
           "project_id": doc.projectId,
+          "plan_version": stepKey.planVersion,
           "pre_effect_only": true,
           "step_id": step.id,
           "attempt_id": acq.lease.attemptId,

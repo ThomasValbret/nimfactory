@@ -259,6 +259,22 @@ class Tests(unittest.TestCase):
         report["cases"][0]["engine_verdict"]="private-verdict"
         self.assertEqual(recipe.projection(report,plan)["cases"][0]["engine_verdict"],"other")
 
+    def test_native_recovery_exposes_only_fixed_codes_and_observed_sends(self):
+        plan={"source_sha":"a"*40,"binary_sha256":"b"*64,"native_fingerprint":"c"*64}
+        recovery={"code":"candidate_prepare_failed","action":"reconcile","reason":"unresolved_effect",
+                  "effect_status":"indeterminate","broker_sends":0}
+        cases=[{"commands":[{"kind":"run","verdict":"apply_failed","native_recovery":item}]}
+               for item in [dict(recovery,message="private",candidate_root="private",stop_reason="private"),
+                            dict(code="private",action=["private"],reason=17,effect_status="private",
+                                 broker_sends=False),"private"]]
+        rows=recipe.projection({"cases":cases},plan)["cases"]
+        self.assertEqual(rows[0]["commands"][0]["native_recovery"],recovery)
+        self.assertEqual(rows[1]["commands"][0]["native_recovery"],
+                         {"code":"other","action":"other","reason":"other","effect_status":"other",
+                          "broker_sends":None})
+        self.assertIsNone(rows[2]["commands"][0].get("native_recovery"))
+        self.assertNotIn("private",json.dumps(rows))
+
     def test_pack_references_no_escape(self):
         with tempfile.TemporaryDirectory() as d:
             root=Path(d)

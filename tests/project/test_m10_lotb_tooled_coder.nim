@@ -697,6 +697,7 @@ block b3CandidateDurableAcrossReconcile:
     let durable = loadProject(store, "p-resume")
     doAssert durable.ok
     let ident = durable.doc.tooledCandidate
+    doAssert ident{"plan_version"}.getInt == durable.doc.currentPlanVersion
     doAssert ident{"candidate_root"}.getStr.len > 0
     doAssert dirExists(ident{"candidate_root"}.getStr)
     doAssert dirExists(ident{"private_base"}.getStr)
@@ -763,10 +764,35 @@ block b3CandidateDurableAcrossReconcile:
     # Freeze step state for domain reopen.
     var step = loaded.doc.steps[^1]
     let mandate = loaded.doc.mandates{"mandate_v1"}
+    # A recorded candidate cannot be rebound to a different plan, even when
+    # the project, step, workspace and source still match.
+    let before = broker.calls
+    var changedPlan = loaded.doc
+    inc changedPlan.currentPlanVersion
+    let stale = runTooledCoderStep(
+      tooledReq, changedPlan, step, mandate, repo, resumeKind = "reconcile_attempt")
+    doAssert stale.status == "candidate_identity_conflict"
+    doAssert broker.calls == before
     let out2 = runTooledCoderStep(
       tooledReq, loaded.doc, step, mandate, repo, resumeKind = "reconcile_attempt")
+    doAssert out2.candidateIdentity{"candidate_root"}.getStr == candRoot
+    doAssert out2.candidateIdentity{"plan_version"}.getInt == loaded.doc.currentPlanVersion
     doAssert out2.candidateRoot == candRoot or dirExists(out2.candidateRoot)
     doAssert out2.resumeKind == "reconcile_attempt"
+    # Legacy receipts carry the exact path but no plan_version.
+    var legacy = tooledReq
+    legacy.priorCandidate = prior.copy()
+    legacy.priorCandidate.delete("plan_version")
+    let legacyName = stableCandidateName("p-resume", "step-1", prior{"attempt_id"}.getStr)
+    let historical = preparePrivateCandidate(prior{"repo_root"}.getStr,
+      prior{"base_commit"}.getStr, req.worktree / "candidates", legacyName)
+    doAssert historical.ok and historical.path != candRoot
+    legacy.priorCandidate["candidate_root"] = %historical.path
+    legacy.priorCandidate["candidate_tree_hash"] = %tree_id.treeFingerprint(historical.path)
+    let old = runTooledCoderStep(
+      legacy, loaded.doc, step, mandate, repo, resumeKind = "reconcile_attempt")
+    doAssert old.candidateRoot == historical.path
+    doAssert old.candidateIdentity{"plan_version"}.getInt == loaded.doc.currentPlanVersion
   echo "b3_candidate_durable: ok effect=" & effect
 
 block b3LeaseConflictTwoWorkersAndAbort:

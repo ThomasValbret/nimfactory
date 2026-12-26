@@ -257,6 +257,12 @@ Le rapport rassemble les cibles, les cas et leurs preuves :
 - `cases[].engine_verdict`, `oracle`, `trace`, `tree_hash` et les empreintes des
   fichiers rendent le résultat contrôlable. `invocations` conserve les reçus
   `provider_execution`, `provider_usage`, les adaptations et les coûts.
+- Quand la commande se termine avec une directive de reprise du codeur,
+  `cases[].commands[].native_recovery` en conserve le code, l'action, le motif,
+  l'état des effets et les envois de la tentative concernée. Un
+  `broker_sends` à zéro peut donc coexister avec des appels dans les étapes
+  antérieures. L'absence de ce reçu laisse cette information inconnue.
+  La synthèse Omnitest filtre les codes et omet les messages et chemins privés.
 - `budget` projette l'état du ledger unique. Les compteurs explicitement à zéro
   sont conservés comme tels ; un compteur absent reste absent.
 
@@ -279,6 +285,14 @@ reprise. Les artefacts de chaque cas, les échanges et les observations d'oracle
 sont conservés sous `ROOT/cases/`.
 
 ## Reprise et limites du lot
+
+Une révision peut conserver l'identifiant d'une étape et déclencher une
+nouvelle première tentative. Son candidat privé appartient à la nouvelle
+version du plan. Le candidat rejeté reste disponible pour inspection.
+La reprise explicite d'une tentative utilise le chemin enregistré et contrôle
+sa base et son empreinte. Une version enregistrée incompatible bloque la
+reprise avant l'appel à l'agent. Les anciens reçus sans version restent
+lisibles avec leurs contrôles d'identité d'origine.
 
 Répéter exactement `campaign run` sur la même racine reprend l'état persistant.
 Un cas qualifié n'est pas rejoué ; ses arbres et ses fichiers de preuve sont

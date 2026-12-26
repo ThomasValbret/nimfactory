@@ -546,11 +546,19 @@ proc executeScenario(session: CampaignSession; scenario: CampaignScenario;
       let diagnostic = receipt{"command_case_diagnostic"}
       if diagnostic{"initial"}.getStr.len > 0 or diagnostic{"last_observed"}.getStr.len > 0:
         caseDiagnostics.add(diagnostic.copy())
-    row["commands"].add(%*{"kind": kind, "command_id": commandId, "ok": result.ok,
+    let command = %*{"kind": kind, "command_id": commandId, "ok": result.ok,
       "verdict": result.verdict, "plan_version": result.doc.currentPlanVersion,
       "compile_repairs": compileRepairs, "local_repairs": localRepairs, "auto_revisions": revisions,
       "plan_format_repairs": planFormatRepairs, "plan_rejections": planRejections,
-      "command_case_diagnostics": caseDiagnostics, "interventions":interventionEvidence})
+      "command_case_diagnostics": caseDiagnostics, "interventions":interventionEvidence}
+    # Keep the terminal step's own receipt. A campaign-wide send total does
+    # not indicate whether this particular candidate reached the agent.
+    let recovery = result.report{"apply", "native_recovery"}
+    if recovery{"schema"}.getStr == "nimfactory.native-recovery/0.1":
+      command["native_recovery"] = %*{"code": recovery{"code"}, "action": recovery{"action"},
+        "reason": recovery{"reason"}, "effect_status": recovery{"effect_status"},
+        "broker_sends": recovery{"broker_sends"}}
+    row["commands"].add(command)
   if scenario.amendment.len == 0: return issue(RunCommand)
   result = issue(AskPlanCommand)
   if not result.ok or result.doc.currentPlanVersion <= 0: return
