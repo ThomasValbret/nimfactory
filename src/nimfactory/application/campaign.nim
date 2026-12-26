@@ -524,8 +524,11 @@ proc executeScenario(session: CampaignSession; scenario: CampaignScenario;
     let actions = result.report{"interventions"}.getElems
     for action in actions:
       let actionKind = action{"kind"}.getStr
-      interventionEvidence.add(%*{"kind": (if actionKind.startsWith("step:"): "step" else: actionKind),
-        "verdict": action{"verdict"}, "ok": action{"ok"}})
+      var evidence = %*{"kind": (if actionKind.startsWith("step:"): "step" else: actionKind),
+        "verdict": action{"verdict"}, "ok": action{"ok"}}
+      if action{"diagnostic"}.len > 0:
+        evidence["diagnostic"] = action["diagnostic"]
+      interventionEvidence.add(evidence)
       if action{"compile_repair_attempted"}.getBool: inc compileRepairs
       if action{"local_repair_attempted"}.getBool: inc localRepairs
       if actionKind == "revise:auto": inc revisions
@@ -551,6 +554,9 @@ proc executeScenario(session: CampaignSession; scenario: CampaignScenario;
       "compile_repairs": compileRepairs, "local_repairs": localRepairs, "auto_revisions": revisions,
       "plan_format_repairs": planFormatRepairs, "plan_rejections": planRejections,
       "command_case_diagnostics": caseDiagnostics, "interventions":interventionEvidence}
+    if actions.len == 0:
+      let diagnostic = interventionDiagnostic(result)
+      if diagnostic.len > 0: command["diagnostic"] = diagnostic
     # Keep the terminal step's own receipt. A campaign-wide send total does
     # not indicate whether this particular candidate reached the agent.
     let recovery = result.report{"apply", "native_recovery"}

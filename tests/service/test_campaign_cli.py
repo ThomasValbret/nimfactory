@@ -337,6 +337,7 @@ class CampaignCLI(unittest.TestCase):
             step["title"] = "Produire aussi extra.txt et corriger la sortie de hello.py"
             step["postconditions"].append("file_created:hello.py")
             plan["summary"] = "Reprendre le script incomplet en conservant la base"
+            plan["change_notes"] = "Reprendre précisément le fichier omis (revision-marker)"
 
             def create(path, content):
                 return {"name": "workCreate", "arguments": {"path": path, "content": content}}
@@ -380,9 +381,102 @@ class CampaignCLI(unittest.TestCase):
             rejected = [p for p in candidates.glob("*/hello.py") if p.read_text() == "print('incorrect')\n"]
             self.assertEqual(len(rejected), 1)
             self.assertFalse((rejected[0].parent / "extra.txt").exists())
+            def recovery(index):
+                body = wire.records[index]["body"]["messages"]
+                prompt = "\n".join(str(m.get("content")) for m in body)
+                return prompt.split("## Échec éventuel / reprise\n", 1)[1]
+            self.assertIn("failed_check", recovery(6))
+            self.assertIn("file_exists:extra.txt", recovery(6))
+            self.assertIn("revision-marker", recovery(6))
+            self.assertNotIn("print('incorrect')", recovery(6))
+            self.assertNotIn("revision-marker", recovery(9))
+            self.assertNotIn("failed_check", recovery(9))
+            self.assertEqual(case["metrics"]["local_repairs"], 0)
             self.assertEqual(self.cli(env, *args)["cases"], report["cases"])
             self.assertEqual(len(wire.records), len(wire.responses))
             self.assertEqual(wire.errors, [])
+
+    def test_tooled_behavior_repair_and_revision_diagnostics(self):
+        # A failed command directly names the only writable file. A rejected
+        # repair may trigger revision, never a second repair of that candidate.
+        provider = "ollama-cloud"
+        plan = json.loads(PLAN)
+        token = "command_case:" + json.dumps({"schema":"nimfactory.command-case/0.1",
+            "argv":["python3","hello.py"],"exit_code":0,"stdout_exact":"bonjour\n",
+            "timeout_ms":9000},separators=(",",":"))
+        checks = ["file_exists:hello.py", token]
+        plan["steps"][0].update(target_files=["hello.py"], postconditions=checks)
+        plan["final_criteria"] = plan["objective_contract"]["checks"] = checks
+        bad = {"name":"workCreate","arguments":{"path":"hello.py","content":"print('incorrect')\n"}}
+        repair = {"target_file":"hello.py","decision":"correct output",
+                  "patched_content":"print('bonjour')\n"}
+        malformed = json.dumps({"schema":"nimfactory.plan-wire/0.1","steps":[]})
+        duplicate = dict(plan, steps=plan["steps"] * 2)
+        for mode, proposal, revision, outcome, final in [
+                ("pass", repair, None, "verified", None),
+                ("outside", dict(repair,target_file="other.py"), {}, "proposal_refused", "empty_steps"),
+                ("wrong", dict(repair,patched_content="print('encore')\n"), duplicate,
+                 "verification_failed", "invalid_step_id")]:
+            with self.subTest(mode=mode), tempfile.TemporaryDirectory() as home, WireFixture(provider) as wire:
+                base = Path(home)
+                root, manifest = base/"out", base/"manifest.json"
+                env = hermetic_environment(base)
+                env[wire.key_env] = "synthetic-campaign-key"
+                write_json(base/"catalog.json", priced_catalog(provider,wire.base_url))
+                wire.responses = [json.dumps(plan),bad,"candidat prêt",json.dumps(proposal)]
+                if revision is not None:
+                    wire.responses.extend([malformed,json.dumps(revision)])
+                write_json(manifest, {
+                    "schema":"nimfactory.campaign/0.1","id":"behavior","mode":"strict",
+                    "candidate_sha":self.candidate_sha,"catalog_path":"catalog.json",
+                    "budget":{"ceiling_microusd":"1000000","max_sends":8},
+                    "targets":[{"id":"fixture","provider":provider,"model":MODEL,
+                        "base_url":wire.base_url,"plan_format_repair":True,
+                        "generation":{"temperature":0,"max_retries":0}}],
+                    "scenarios":[{"id":"gate","phase":"prequal","coder_mode":"tooled",
+                        "objective":plan["summary"],"verify_delivery":True,"max_steps":6,
+                        "oracle":{"schema":"nimfactory.check-spec/0.2","check_id":"delivery",
+                            "kind":"oracle","oracle_ref":str(ORACLE),"mandatory":True,
+                            "expect":{"exit_code":0,"stdout_contains":["PASS campaign hello oracle"]},
+                            "timeout_ms":10000}}]})
+                self.cli(env,"prepare","--input",manifest,"--out",root)
+                command = [str(self.binary),"campaign","run","--input",str(manifest),
+                           "--out",str(root),"--authorize-candidate",self.candidate_sha,"--allow-paid"]
+                def run():
+                    proc = subprocess.run(command,cwd=REPO,env=env,capture_output=True,text=True,timeout=90)
+                    return proc.returncode, json.loads(proc.stdout)
+                rc, report = run()
+                case = report["cases"][0]
+                self.assertEqual(case["metrics"]["local_repairs"],1)
+                self.assertEqual(case["metrics"]["compile_repairs"],0)
+                self.assertEqual(case["metrics"]["physical_exchanges"],len(wire.responses))
+                self.assertEqual(case["metrics"]["auto_revisions"],int(final is not None))
+                self.assertEqual(case["persisted_progress"]["plan_version"],1)
+                actions = case["commands"][0]["interventions"]
+                self.assertEqual(actions[1]["diagnostic"]["local_repair"],outcome)
+                self.assertEqual(actions[1]["diagnostic"]["code"],"behavior_mismatch")
+                self.assertEqual(case["qualified"],final is None)
+                self.assertEqual(case["destination_delivered"],final is None)
+                self.assertEqual(rc == 0,final is None)
+                workspace = Path(case["case_root"])
+                rejected = list((workspace/"worktrees"/"candidates").glob("*/hello.py"))
+                self.assertEqual([p.read_text() for p in rejected],["print('incorrect')\n"])
+                self.assertFalse(any(workspace.rglob("other.py")))
+                if final is None:
+                    self.assertEqual(case["oracle"]["outcome"],"pass")
+                    self.assertEqual((workspace/"cwd"/"hello.py").read_text(),"print('bonjour')\n")
+                else:
+                    self.assertFalse((workspace/"cwd"/"hello.py").exists())
+                    self.assertEqual(actions[-1]["kind"],"revise:auto")
+                    self.assertEqual(actions[-1]["diagnostic"],{
+                        "stage":"plan_validation","code":final,
+                        "initial_plan_rejection":"revision_wire_or_json","initial_plan_detail":"check_catalog",
+                        "plan_format_repair_attempted":True})
+                self.assertEqual(run()[1]["cases"],report["cases"])
+                self.assertEqual(len(wire.records),len(wire.responses))
+                self.assertEqual(wire.errors,[])
+                self.assertEqual(case["budget_after"]["sends_spent"],len(wire.responses))
+                self.assertEqual(case["budget_after"]["sends_reserved"],0)
 
     def run_protocol(self, provider, usage=(100, 50)):
         with tempfile.TemporaryDirectory(prefix="nf-campaign-cli-") as temporary, WireFixture(provider, usage) as fixture:
@@ -705,6 +799,12 @@ class CampaignCLI(unittest.TestCase):
                 self.assertEqual(main["commands"][0]["plan_rejections"],["check_catalog"],main)
                 self.assertEqual(main["metrics"]["plan_format_repairs"],1,main)
                 self.assertEqual(main["qualified"],covered,main)
+                diag = main["commands"][0]["interventions"][0]["diagnostic"]
+                self.assertEqual(diag["initial_plan_rejection"],"check_catalog")
+                self.assertIs(diag["plan_format_repair_attempted"], True)
+                if not covered:
+                    self.assertEqual(diag["stage"],"brief_review")
+                    self.assertEqual(diag["code"],"brief_rejected")
                 expected=7 if covered else 6
                 self.assertEqual(proc.returncode==0,covered,report)
                 self.assertEqual(len(wire.records),expected,wire.errors)

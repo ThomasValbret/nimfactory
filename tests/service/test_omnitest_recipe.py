@@ -18,6 +18,64 @@ recipe=importlib.util.module_from_spec(spec)
 spec.loader.exec_module(recipe)
 
 class Tests(unittest.TestCase):
+    def test_paired_comparison_shares_one_budget_and_seals_every_job(self):
+        args=SimpleNamespace(provider="ollama-cloud", model="model-a", compare_model="model-b",
+            local_only="no", plan_format_repair="yes", max_output_tokens=8192,
+            context_window=32768, timeout_ms=120000, budget_usd="5", max_sends=192,
+            inference_wait_seconds=60, catalog="", metadata_refresh="yes", prepare=True,
+            live=False, authorize_plan=None, key_file=None, base_url="", inference_pool="",
+            pack="tests/fixtures/campaigns/omnitest")
+        kit=SimpleNamespace(read_json=lambda path:json.loads(path.read_text()),
+                            budget_micros=lambda b:int(b)*1_000_000)
+        recipe.validate_args(args)
+        spec=recipe.manifest(kit, ROOT/args.pack, "a"*40, args, "catalog.json", "https://example.invalid")
+        self.assertEqual(recipe.options(args)["compare_model"],"model-b")
+        self.assertEqual([t["model"] for t in spec["targets"]],["model-a","model-b","model-b","model-a"])
+        self.assertEqual(len(set(t["id"] for t in spec["targets"])),4)
+        self.assertEqual(spec["budget"],{"ceiling_microusd":"5000000","max_sends":192})
+        jobs=recipe.campaign_jobs(spec)
+        self.assertEqual(len(jobs),12)
+        self.assertEqual([j["phase"] for j in jobs],["prequal","main","main"]*4)
+        self.assertEqual([j["arm"] for j in jobs],["A"]*3+["B"]*6+["A"]*3)
+        self.assertEqual([j["repeat"] for j in jobs],[1]*6+[2]*6)
+        rows=[{"target_id":t["id"],"scenario_id":s["id"],"phase":s["phase"]}
+              for t in spec["targets"] for s in spec["scenarios"]]
+        plan={"source_sha":"a"*40,"binary_sha256":"b"*64,"native_fingerprint":"c"*64,"jobs":jobs}
+        proof=recipe.projection({"cases":rows},plan)
+        self.assertEqual([(r["arm"],r["repeat"]) for r in proof["cases"]],
+                         [(j["arm"],j["repeat"]) for j in jobs])
+        self.assertNotIn("model-b",json.dumps(proof))
+        rows[0],rows[-1]=rows[-1],rows[0]
+        with self.assertRaises(ValueError):
+            recipe.projection({"cases":rows},plan)
+        for bad in ["model-a","m\nodel","x"*513]:
+            args.compare_model=bad
+            with self.assertRaises(ValueError):
+                recipe.validate_args(args)
+        args.compare_model=""
+        self.assertNotIn("compare_model",recipe.options(args))
+        legacy=recipe.manifest(kit,ROOT/args.pack,"a"*40,args,"catalog.json","https://example.invalid")
+        self.assertEqual(len(legacy["targets"]),1)
+        self.assertEqual(recipe.campaign_jobs(legacy),[{"id":i+1,"phase":s["phase"]}
+                                                      for i,s in enumerate(legacy["scenarios"])])
+
+    def test_repair_diagnostics_are_scoped_and_closed(self):
+        valid={"stage":"plan_validation","code":"invalid_step_id","initial_plan_detail":"check_catalog",
+               "initial_plan_rejection":"revision_wire_or_json","plan_format_repair_attempted":True}
+        items=[dict(valid,payload="private"),{"stage":"verification","code":"behavior_mismatch",
+               "local_repair":"verified","stdout":"private"},
+               {"stage":"private","code":["private"],"initial_plan_rejection":"private",
+                "local_repair":"private","plan_format_repair_attempted":"private"}]
+        plan={"source_sha":"a"*40,"binary_sha256":"b"*64,"native_fingerprint":"c"*64}
+        cmd={"kind":"run","interventions":[{"diagnostic":item} for item in items]}
+        cases=recipe.projection({"cases":[{"commands":[cmd]}]},plan)["cases"]
+        diags=[i["diagnostic"] for i in cases[0]["commands"][0]["interventions"]]
+        self.assertEqual(diags[0],valid)
+        self.assertEqual(diags[1],{"stage":"verification","code":"behavior_mismatch","local_repair":"verified"})
+        self.assertEqual(diags[2],{"stage":"other","code":"other","initial_plan_rejection":"other",
+                         "local_repair":"other","plan_format_repair_attempted":None})
+        self.assertNotIn("private",json.dumps(cases))
+
     def test_bootstrap_refuses_tamper_before_execution(self):
         with tempfile.TemporaryDirectory() as d:
             root=Path(d)
@@ -112,7 +170,8 @@ class Tests(unittest.TestCase):
                      patch.object(recipe.subprocess,"run",side_effect=process), \
                      patch.object(recipe,"checked_json",side_effect=native), \
                      patch.object(recipe,"provider_definition",return_value=provider), \
-                     patch.object(recipe,"manifest",return_value={"scenarios":[{"phase":"main"}]}), \
+                     patch.object(recipe,"manifest",return_value={"targets":[{"id":"selected"}],
+                                      "scenarios":[{"phase":"main"}]}), \
                      patch.object(recipe,"live") as live, redirect_stdout(out):
                     rc=recipe.main()
                 live.assert_not_called()

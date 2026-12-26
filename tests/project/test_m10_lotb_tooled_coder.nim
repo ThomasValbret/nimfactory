@@ -10,6 +10,7 @@ import nimfactory/adapters/checks
 import nimfactory/artifacts/store
 import nimfactory/budget/[file_ledger, budget]
 import nimfactory/project/[pipeline, types, store, coder_step, tree_id, catalog_memory, step_sizing]
+import nimfactory/project/reflection
 import nimfactory/runtime/journal/run_store
 
 type
@@ -1229,6 +1230,36 @@ block profileAdmissionRefusesWrongNativeComposition:
   doAssert receipt{"physical_broker_invokes"}.getInt == 1
   doAssert receipt{"profile_fingerprint"}.getStr.len == 64
   echo "native_profile_admission: ok"
+
+block scopedRevisionFeedback:
+  let token = "file_exists:result.txt"
+  let old = ProjectStep(id:"step", targetFiles: @["result.txt","notes.txt"],
+    criteria: @[token], status:ssPending, result: %*{
+      "readable_diff":"PRIVATE_REJECTED_BODY", "accepted_tree_ref":"PRIVATE_TREE",
+      "verify":{"ok":false,"check_results":[{"check_id":token,"status":"executed",
+        "outcome":"fail","exit_code":1,"diagnostic":"missing output"}],
+        "controls":[{"name":token,"observed_stdout":"observed value"}]}})
+  var next = old
+  next.result = newJObject()
+  next.targetFiles = @["notes.txt","result.txt"]
+  let feedback = revisionFeedback(old,next,3,"essai " & repeat("é", 4000))
+  doAssert feedback.len <= 2000 and "failed_check" in feedback and "observed value" in feedback
+  doAssert "PRIVATE" notin feedback and "essai" in feedback
+  doAssert next.result.len == 0 and next.status == ssPending
+  for reason in ["target", "missing_scope", "retired_check", "role", "id", "done", "profile", "group"]:
+    var changed = next
+    case reason
+    of "target": changed.targetFiles = @["other.txt"]
+    of "missing_scope": changed.targetFiles = @[]
+    of "retired_check": changed.criteria = @["file_exists:other.txt"]
+    of "role": changed.assignedRole = "reviewer"
+    of "id": changed.id = "different"
+    of "done": changed.status = ssDone
+    of "profile": changed.agentProfile = %*{"allow_shell":false}
+    of "group": changed.groupPath = @["other"]
+    else: discard
+    doAssert revisionFeedback(old,changed,3,"private").len == 0, reason
+  echo "NF_SCOPED_REVISION_FEEDBACK_OK"
 
 block hostCompositionR4b:
   var step = ProjectStep(id: "small", assignedRole: "coder", targetFiles: @["a.py"])
