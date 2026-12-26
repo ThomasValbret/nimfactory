@@ -47,6 +47,93 @@ class Tests(unittest.TestCase):
             self.assertNotIn("NIMFACTORY_ROLE_CODER_MODEL",recipe.child_environment())
             self.assertEqual(recipe.child_environment()["NIMFACTORY_ALLOW_NETWORK"],"0")
 
+    def test_prepare_reports_the_failed_stage_without_exposing_private_details(self):
+        sha="a"*40
+        # A partial catalogue is still usable when the exact selected model
+        # was admitted by the native controller. Diagnostics never grant it.
+        for failure,code,checkpoint in [
+                ("vendor","source","vendor_checkout"),
+                ("compile","preparation","nim_compile"),
+                ("timeout","preparation","nim_compile_timeout"),
+                ("identity","source","binary_identity"),
+                ("transport","availability_unverified","models_transport"),
+                ("http","availability_http_error","models_http"),
+                ("html","availability_metadata_invalid","pricing_format"),
+                ("price_http","availability_http_error","pricing_http"),
+                ("price_transport","availability_unverified","pricing_transport"),
+                ("missing","availability_model_not_found","model_not_observed"),
+                ("price","accounting","target_price"),
+                ("wrong_binary","evidence","native_identity"),
+                ("admission","preparation","native_admission"),
+                ("seal","plan","seal_plan"),
+                ("success",None,None)]:
+            with self.subTest(failure=failure), tempfile.TemporaryDirectory() as d:
+                root=Path(d)
+                kit=Mock()
+                kit.git_source.return_value=sha
+                kit.sha_file.return_value="b"*64
+                kit.budget_micros.return_value=5_000_000
+                if failure=="seal": kit.inventory.side_effect=ValueError("private-text")
+                def process(cmd,**kwargs):
+                    if cmd[0]=="bash" and failure=="vendor": raise OSError("private-text")
+                    if cmd[0]=="nim":
+                        if failure=="compile": raise OSError("private-text")
+                        if failure=="timeout": raise recipe.subprocess.TimeoutExpired("private-text",450)
+                        (root/"frozen/nimfactory").touch()
+                def native(kit,output,label,cmd,env):
+                    if label=="version":
+                        return 0,{"candidate_sha":sha,"build_clean":failure!="identity","inference_calls":0}
+                    if label=="metadata":
+                        if failure in ("transport","http"):
+                            status="transport_error" if failure=="transport" else "http_error"
+                            return 2,{"discovery":[{"models_status":status}],"inference_calls":0}
+                        (root/"frozen/catalog.json").touch()
+                        source={"html":"format_changed","price_http":"http_503",
+                                "price_transport":"transport_error"}.get(failure,"parsed")
+                        return 0,{"discovery":[{"models_status":"complete","pricing_status":"partial",
+                                  "source_document_status":source}],"inference_calls":0}
+                    self.assertEqual(label,"prepare")
+                    reason={"missing":"price_unknown:model_not_observed",
+                            "price":"price_unknown:required_rate_missing",
+                            "html":"price_unknown:official_price_page_not_observed"}.get(failure,"private-text")
+                    if failure in ("price_http","price_transport"):
+                        reason="price_unknown:official_price_page_not_observed"
+                    admitted=failure in ("success","seal","wrong_binary")
+                    return (0 if admitted else 2),{"admitted":admitted,
+                           "admission_blockers":[] if admitted else [{"reason":reason}],
+                           "candidate_sha":sha,"binary_sha256":("c" if failure=="wrong_binary" else "b")*64,
+                           "inference_calls_this_command":0,"fingerprint":"c"*64}
+                argv=["recipe","--prepare","--output",d,"--provider","ollama-cloud",
+                      "--model","fixture","--metadata-refresh","yes","--budget-usd","5","--max-sends","48"]
+                provider={"base_url":"https://example.invalid","pricing_method":"official_html",
+                          "models_auth_required":False}
+                out=io.StringIO()
+                with patch.object(recipe.sys,"argv",argv), patch.object(recipe,"bootstrap",return_value=kit), \
+                     patch.object(recipe.subprocess,"run",side_effect=process), \
+                     patch.object(recipe,"checked_json",side_effect=native), \
+                     patch.object(recipe,"provider_definition",return_value=provider), \
+                     patch.object(recipe,"manifest",return_value={"scenarios":[{"phase":"main"}]}), \
+                     patch.object(recipe,"live") as live, redirect_stdout(out):
+                    rc=recipe.main()
+                live.assert_not_called()
+                kit.project_keys.assert_not_called()
+                kit.public_json.assert_not_called()
+                plans=[c for c in kit.write_json.call_args_list if c.args[0]==root/"plan.json"]
+                if failure=="success":
+                    self.assertEqual(rc,0)
+                    kit.budget_micros.assert_called_once_with("5")
+                    self.assertEqual(plans[0].args[1]["budget_usd_micros"],5_000_000)
+                    self.assertEqual(plans[0].args[1]["max_posts"],48)
+                    continue
+                self.assertEqual(rc,2)
+                self.assertEqual(plans,[])
+                self.assertNotIn("private-text",out.getvalue())
+                self.assertNotIn(d,out.getvalue())
+                v2,v1=out.getvalue().splitlines()
+                self.assertEqual(v1,"OMNITEST_DIAGNOSTIC_V1="+code)
+                self.assertEqual(json.loads(v2.removeprefix("OMNITEST_DIAGNOSTIC_V2=")),
+                                 {"code":code,"phase":"preparation","checkpoint":checkpoint})
+
     def test_projection_only_typed_evidence(self):
         plan={"source_sha":"a"*40,"binary_sha256":"b"*64,"native_fingerprint":"c"*64}
         report={"status":"unknown","ok":False,"cases":[{"scenario_id":"secret","phase":"main",

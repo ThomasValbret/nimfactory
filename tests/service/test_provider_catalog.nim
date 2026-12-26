@@ -39,6 +39,36 @@ suite "Provider catalogue discovery without inference":
                     htmlFixture.replace("$1.25", "$1e2")]:
       expect ValueError: discard parseOllamaPrices(changed, Observed, Expires)
 
+  test "a missing Ollama rate on another row cannot erase an exact tariff":
+    # A standalone en dash is also used for unavailable cells in the pricing table.
+    for dash in ["\u2013", "&ndash;", "&#8211;"]:
+      let html = htmlFixture.replace("<td>-</td>", "<td>" & dash & "</td>")
+      let fetch: CatalogHttpGet = proc(url: string; headers: seq[(string,string)];
+                                      timeoutMs: int): CatalogHttpResponse =
+        if url.endsWith("/api/tags"):
+          return CatalogHttpResponse(status: 200, body: $(%*{"models": [
+            {"name": "audit-model:large"}, {"name": "audit-unknown-output"},
+            {"name": "audit-no-cache"}]}))
+        CatalogHttpResponse(status: 200, body: html)
+      let catalog = discoverProviderModels("ollama-cloud", observedAt=Observed,
+        expiresAt=Expires, fetch=fetch)
+      let info = catalog["discovery"][0]
+      check info{"source_document_status"}.getStr == "parsed"
+      check info["price_count"].getInt == 2
+      check info["pricing_status"].getStr == "partial"
+      let target = catalog["models"][0]["pricing"]
+      check target{"input"}.getStr == "1250000"
+      check target{"cached_input"}.getStr == "500000"
+      check target{"output"}.getStr == "2500000"
+      check catalog["models"][1]["pricing"]{"reason"}.getStr == "required_rate_missing"
+      check not catalog["models"][2]["pricing"].hasKey("cached_input")
+      check not quoteCatalogCost(catalog, "ollama-cloud", "audit-unknown-output",
+        100, 25, Observed)["known"].getBool
+    for bad in ["", "\u20130.12", "$\u20130.12", "N/A", "0.12", "minus"]:
+      expect ValueError:
+        discard parseOllamaPrices(htmlFixture.replace("<td>-</td>", "<td>" & bad & "</td>"),
+          Observed, Expires)
+
   test "Ollama Cloud refresh consults official price page without forwarding authorization":
     var urls: seq[string] = @[]
     var modelAuthorization = ""

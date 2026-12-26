@@ -69,6 +69,25 @@ pas la compétence d'un modèle réel.
 
 ## Diagnostic d'un refus avant inférence
 
+Lors d'un refus de préparation, le code 2 ne consomme aucun envoi de modèle.
+La dernière ligne du journal privé de préparation porte le code Omnitest V1.
+La ligne précédente, `OMNITEST_DIAGNOSTIC_V2`, précise aussi le champ
+`checkpoint`. Pour l'examiner, lire uniquement les deux dernières lignes
+du fichier `*-preparation.log` indiqué par Omnitest.
+
+| Point de contrôle | Vérification |
+| --- | --- |
+| `vendor_checkout`, `nim_compile`, `nim_compile_timeout` | Contrôler les révisions et le journal privé de compilation. |
+| `binary_identity`, `native_identity` | Vérifier le SHA, la propreté du checkout et l'empreinte du binaire. |
+| `models_transport`, `models_http`, `pricing_transport`, `pricing_http` | Examiner l'accès au catalogue ou à la page de prix. |
+| `pricing_format` | Vérifier le format de la source officielle. Voir le [rejeu de la fiche 8](qa/OMNITEST_FICHE_8.md). |
+| `model_not_observed`, `target_price` | Vérifier le modèle exact, l'endpoint, la présence du tarif et sa fraîcheur. |
+| `scenario_pack`, `native_admission`, `seal_plan` | Examiner le paquet de missions, les motifs d'admission ou le scellement. |
+
+La préparation n'exige aucune clé. Un refus ne justifie ni le passage en mode
+non strict ni la substitution d'un tarif ou d'un modèle. Un nouveau plan
+requiert sa propre approbation. Conserver les anciens diagnostics privés.
+
 La fiche 1 du 25 décembre a préparé un plan, mais le runner s'est arrêté
 avec le code 2 et le diagnostic générique configuration, en 203 ms.
 [Rapport original](https://github.com/ThomasValbret/Omnitest/blob/16e2bc5a5b0d6580644fd187541f1b795171c5fc/runs/run-20261225T161014-1c10f64a375738fb/report.json).

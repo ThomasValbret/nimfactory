@@ -28,6 +28,10 @@ def preflight(code, phase, checkpoint):
         yield
     except PreflightRefusal:
         raise
+    except subprocess.TimeoutExpired:
+        if phase == "preparation":
+            checkpoint += "_timeout"
+        raise PreflightRefusal(code, phase, checkpoint) from None
     except Exception:
         raise PreflightRefusal(code, phase, checkpoint) from None
 
@@ -76,8 +80,12 @@ def emit_preflight_refusal(refusal, kit=None):
                 "checkpoint": refusal.checkpoint, "native_run_dispatched": False})
         except Exception:
             pass
-    print("OMNITEST_DIAGNOSTIC_V2=" + json.dumps({
-        "code": refusal.code, "phase": refusal.phase}))
+    diagnostic = {"code": refusal.code, "phase": refusal.phase}
+    if refusal.phase == "preparation":
+        # Omnitest keeps this line in the private preparation log. Its public
+        # projection only accepts the standard code and phase vocabulary.
+        diagnostic["checkpoint"] = refusal.checkpoint
+    print("OMNITEST_DIAGNOSTIC_V2=" + json.dumps(diagnostic))
     print("OMNITEST_DIAGNOSTIC_V1=" + refusal.code)
 
 
@@ -139,13 +147,15 @@ def build(kit, output, env):
     log = output / "private"
     log.mkdir(mode=0o700, exist_ok=True)
     with (log / "build.log").open("xb") as out:
-        subprocess.run(["bash", "scripts/fetch_sdk.sh"], cwd=REPO, env=env,
-                       stdout=out, stderr=subprocess.STDOUT, check=True, timeout=300)
-        subprocess.run(["nim", "c", "-d:release", "-d:ssl", "--hints:off", "--warnings:off",
-                        "--parallelBuild:2", "--nimcache:build/omnitest-cache",
-                        "-o:"+str(binary), "src/nimfactory_cli.nim"],
-                       cwd=REPO, env=env, stdout=out, stderr=subprocess.STDOUT,
-                       check=True, timeout=450)
+        with preflight("source", "preparation", "vendor_checkout"):
+            subprocess.run(["bash", "scripts/fetch_sdk.sh"], cwd=REPO, env=env,
+                           stdout=out, stderr=subprocess.STDOUT, check=True, timeout=300)
+        with preflight("preparation", "preparation", "nim_compile"):
+            subprocess.run(["nim", "c", "-d:release", "-d:ssl", "--hints:off", "--warnings:off",
+                            "--parallelBuild:2", "--nimcache:build/omnitest-cache",
+                            "-o:"+str(binary), "src/nimfactory_cli.nim"],
+                           cwd=REPO, env=env, stdout=out, stderr=subprocess.STDOUT,
+                           check=True, timeout=450)
     binary.chmod(0o700)
     return binary
 
@@ -225,52 +235,92 @@ def provider_definition(kit, output, binary, env, provider):
         raise ValueError("provider registry unavailable")
     return next(d for d in report["providers"] if d["id"] == provider)
 
+def metadata_failure(discovery, *, pricing=False):
+    # Classify only an existing refusal. The native controller remains the
+    # authority for admission, including partial but usable price tables.
+    if pricing:
+        status = discovery.get("source_document_status")
+        if status == "format_changed":
+            return PreflightRefusal("availability_metadata_invalid", "preparation", "pricing_format")
+        if status == "transport_error":
+            return PreflightRefusal("availability_unverified", "preparation", "pricing_transport")
+        if isinstance(status,str) and re.fullmatch(r"http_[0-9]{3}",status):
+            return PreflightRefusal("availability_http_error", "preparation", "pricing_http")
+        return PreflightRefusal("accounting", "preparation", "target_price")
+    status = discovery.get("models_status")
+    if status == "http_error":
+        return PreflightRefusal("availability_http_error", "preparation", "models_http")
+    if status == "transport_error":
+        return PreflightRefusal("availability_unverified", "preparation", "models_transport")
+    return PreflightRefusal("availability_metadata_invalid", "preparation", "metadata_refresh")
+
+
 def prepare(kit, output, args, sha, env):
-    binary = build(kit, output, env)
-    code, version = checked_json(kit, output, "version", [binary,"campaign","version"], env)
-    if (code or version.get("candidate_sha") != sha or version.get("build_clean") is not True
-            or version.get("inference_calls") != 0 or kit.git_source(REPO) != sha):
-        raise ValueError("binary source mismatch")
-    definition = provider_definition(kit, output, binary, env, args.provider)
-    endpoint = args.base_url or definition["base_url"]
-    if not endpoint:
-        raise ValueError("explicit endpoint required")
+    with preflight("preparation", "preparation", "build_setup"):
+        binary = build(kit, output, env)
+    with preflight("source", "preparation", "binary_identity"):
+        code, version = checked_json(kit, output, "version", [binary,"campaign","version"], env)
+        if (code or version.get("candidate_sha") != sha or version.get("build_clean") is not True
+                or version.get("inference_calls") != 0 or kit.git_source(REPO) != sha):
+            raise ValueError("binary source mismatch")
+    with preflight("configuration", "preparation", "provider_registry"):
+        definition = provider_definition(kit, output, binary, env, args.provider)
+        endpoint = args.base_url or definition["base_url"]
+        if not endpoint:
+            raise ValueError("explicit endpoint required")
     frozen = output / "frozen"
     catalog = None
+    discovery = {}
     if args.local_only == "no":
         catalog = frozen / "catalog.json"
         if args.catalog:
-            kit.write_json(catalog, kit.read_json(Path(args.catalog)))
+            with preflight("configuration", "preparation", "catalog_import"):
+                kit.write_json(catalog, kit.read_json(Path(args.catalog)))
         else:
             # Explicit, anonymous metadata only. No auth, no inference, no fallback.
             if (definition["models_auth_required"] or endpoint != definition["base_url"]
                     or definition["pricing_method"] not in ("official_html","api_json")):
-                raise ValueError("anonymous price discovery unavailable; import exact catalogue")
-            code, result = checked_json(kit, output, "metadata",
-                 [binary,"providers","refresh","--provider",args.provider,"--base-url",endpoint,
-                  "--catalog",catalog], child_environment(network=True))
-            if code or result.get("inference_calls") != 0 or not catalog.is_file():
-                raise ValueError("catalogue unavailable")
-    kit.copy_tree(Path(args.pack), frozen/"pack")
-    spec = manifest(kit, frozen/"pack", sha, args, catalog, endpoint)
-    spec_path = frozen/"manifest.json"
-    kit.write_json(spec_path, spec)
-    code, report = checked_json(kit, output, "prepare",
-        [binary,"campaign","prepare","--input",spec_path,"--out",output/"native"], env)
-    if (code or report.get("admitted") is not True or report.get("inference_calls_this_command") != 0
-            or report.get("candidate_sha") != sha or report.get("binary_sha256") != kit.sha_file(binary)):
-        raise ValueError("native preparation not admitted")
-    scopes = [KIT, "frozen"]
-    plan = {"source_sha":sha, "settings":options(args), "recipe_kit_sha256":kit.sha_file(output/KIT),
-            "sealed_scopes":scopes, "artifacts":kit.inventory(output,scopes),
-            "native_fingerprint":report["fingerprint"], "binary_sha256":report["binary_sha256"],
-            "generation_limit_policy":"positive_host_ceilings",
-            "jobs":[{"id":i+1, "phase":c["phase"]} for i,c in enumerate(spec["scenarios"])],
-            "max_posts":args.max_sends, "provider":args.provider,"model":args.model,
-            "endpoint":endpoint}
-    if args.budget_usd:
-        plan["budget_usd_micros"] = kit.budget_micros(args.budget_usd)
-    kit.write_json(output/"plan.json", plan)
+                raise PreflightRefusal("configuration", "preparation", "anonymous_discovery")
+            with preflight("availability_metadata_invalid", "preparation", "metadata_refresh"):
+                code, result = checked_json(kit, output, "metadata",
+                    [binary,"providers","refresh","--provider",args.provider,"--base-url",endpoint,
+                     "--catalog",catalog], child_environment(network=True))
+                rows = result.get("discovery")
+                if isinstance(rows,list) and len(rows)==1 and isinstance(rows[0],dict):
+                    discovery = rows[0]
+                if code or result.get("inference_calls") != 0 or not catalog.is_file():
+                    raise metadata_failure(discovery)
+    with preflight("plan", "preparation", "scenario_pack"):
+        kit.copy_tree(Path(args.pack), frozen/"pack")
+        spec = manifest(kit, frozen/"pack", sha, args, catalog, endpoint)
+        spec_path = frozen/"manifest.json"
+        kit.write_json(spec_path, spec)
+    with preflight("preparation", "preparation", "native_admission"):
+        code, report = checked_json(kit, output, "prepare",
+            [binary,"campaign","prepare","--input",spec_path,"--out",output/"native"], env)
+        if (report.get("inference_calls_this_command") != 0 or report.get("candidate_sha") != sha
+                or report.get("binary_sha256") != kit.sha_file(binary)):
+            raise PreflightRefusal("evidence", "preparation", "native_identity")
+        if code or report.get("admitted") is not True:
+            for blocker in report.get("admission_blockers",[]):
+                reason = blocker.get("reason")
+                if reason == "price_unknown:model_not_observed":
+                    raise PreflightRefusal("availability_model_not_found", "preparation", "model_not_observed")
+                if isinstance(reason,str) and reason.startswith("price_unknown:"):
+                    raise metadata_failure(discovery, pricing=True)
+            raise PreflightRefusal("preparation", "preparation", "native_admission")
+    with preflight("plan", "preparation", "seal_plan"):
+        scopes = [KIT, "frozen"]
+        plan = {"source_sha":sha, "settings":options(args), "recipe_kit_sha256":kit.sha_file(output/KIT),
+                "sealed_scopes":scopes, "artifacts":kit.inventory(output,scopes),
+                "native_fingerprint":report["fingerprint"], "binary_sha256":report["binary_sha256"],
+                "generation_limit_policy":"positive_host_ceilings",
+                "jobs":[{"id":i+1, "phase":c["phase"]} for i,c in enumerate(spec["scenarios"])],
+                "max_posts":args.max_sends, "provider":args.provider,"model":args.model,
+                "endpoint":endpoint}
+        if args.budget_usd:
+            plan["budget_usd_micros"] = kit.budget_micros(args.budget_usd)
+        kit.write_json(output/"plan.json", plan)
 
 def inspect(kit, output, binary, plan, env):
     # Never allow the native run command to recreate a missing journal.
