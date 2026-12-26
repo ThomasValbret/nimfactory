@@ -44,9 +44,11 @@ L'hôte fixe goal, schema du contrat, toolchain si omis, timeout_ms=5000 par dé
 Identifiants de recette uniquement existants.
 Pour chaque obligation, choisis un contrôle concret qui échouerait sur un mauvais candidat.
 Contrôles hôte Python (analyse AST sans exécuter le candidat) :
-python_stdlib_imports:app.py (imports absolus stdlib uniquement),
+python_project_imports:app.py (sans dépendance externe, bibliothèque standard et modules Python du projet, contrôle transitif),
+python_stdlib_imports:app.py (uniquement si même les imports locaux sont interdits),
 python_no_network_imports:app.py (imports réseau connus interdits, pas preuve d'effets runtime),
 python_defines:app.py::sum_values (fonction top-level).
+N'impose pas de nom de fonction ou de restriction d'import absents du brief.
 Déclare ces contrôles sur chaque source pertinente ; pas de script d'oracle écrit par le codeur
 pour ces règles. Utilise des cas discriminants, pas file_exists pour un comportement.
 Les chemins sont relatifs canoniques sans .., ni barre finale. Ne réduis pas les exclusions.
@@ -65,6 +67,8 @@ Ne produis ni code ni verdict de test. JSON court, aucune prose extérieure.
     "Préserve les contrôles, fichiers et exclusions actifs, sauf amendement opérateur explicite. " &
     "Conserve les identifiants et résultats valides. Justifie change_notes et invalidates par les preuves. " &
     "Un contrôle mal configuré demande une réparation de configuration, pas une réécriture arbitraire.\n" &
+    "À contrôles inchangés, décris dans task_goal de l'étape en échec une autre méthode " &
+    "précise, liée au diagnostic. Renommer une étape ou changer le résumé ne suffit pas.\n" &
     CompactPlanRules & "\nRéémets le plan complet compact, avec toutes les définitions de contrôle utilisées."
   PlanSystemPrompt* = """
 Tu proposes un plan pour une mission logicielle NimFactory. Tu ne modifies aucun fichier.

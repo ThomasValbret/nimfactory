@@ -927,9 +927,82 @@ proc evaluateExpectation*(kind: CheckKind; expect: Expectation; treeDir: string;
       result.add("unsupported custom_rule: " & rule)
 
 const PythonHostAstProbe = """
-import ast, json, sys
-kind, path, symbol = sys.argv[1:]
+import ast, json, sys, os, stat
+kind, path, symbol, root = sys.argv[1:]
+def project_imports():
+    # Resolve Python source inside the candidate without importing it. Keep
+    # this distinct from the existing absolute-stdlib-only rule.
+    stdlib = getattr(sys, 'stdlib_module_names', None)
+    if stdlib is None:
+        raise ValueError('stdlib inventory unavailable')
+    pending = [os.path.relpath(path,root)]
+    seen = set()
+    def exists(rel):
+        cursor = root
+        for part in rel.split(os.sep):
+            if part in ('', '.', '..', '.git', '.nimfactory'):
+                raise ValueError('invalid project path')
+            cursor = os.path.join(cursor,part)
+            if os.path.islink(cursor):
+                raise ValueError('symlink in project import')
+        return os.path.isfile(cursor)
+    def local(parts, optional=False):
+        if not parts or len(parts)>32 or not all(p.isidentifier() for p in parts):
+            raise ValueError('invalid module')
+        for i in range(len(parts)):
+            name = os.path.join(*parts[:i+1])
+            init = os.path.join(name,'__init__.py')
+            if exists(init):
+                pending.append(init)
+            elif i+1 == len(parts) and exists(name+'.py'):
+                pending.append(name+'.py')
+            elif i == 0 and parts[0] in stdlib and not exists(name+'.py'):
+                return
+            elif optional:
+                return
+            else:
+                raise ValueError('unresolved project import')
+    total = 0
+    while pending:
+        rel = pending.pop()
+        if rel in seen:
+            continue
+        seen.add(rel)
+        if len(seen)>128 or not exists(rel):
+            raise ValueError('module count or path')
+        file = os.path.join(root,rel)
+        if not stat.S_ISREG(os.lstat(file).st_mode):
+            raise ValueError('invalid source')
+        with open(file,'rb') as f:
+            data=f.read(262145)
+        total+=len(data)
+        if len(data)>262144 or total>2097152:
+            raise ValueError('project source limit')
+        for node in ast.walk(ast.parse(data,filename='<candidate>')):
+            if isinstance(node,ast.Call) and isinstance(node.func,ast.Name) and node.func.id in ('__import__','eval','exec'):
+                raise ValueError('dynamic code')
+            if not isinstance(node,(ast.Import,ast.ImportFrom)):
+                continue
+            if isinstance(node,ast.Import):
+                names=[x.name.split('.') for x in node.names]
+            else:
+                parent = rel.split(os.sep)[:-1]
+                if node.level>len(parent):
+                    raise ValueError('relative import outside package')
+                base=parent[:len(parent)-node.level+1] if node.level else []
+                parts=base+(node.module.split('.') if node.module else [])
+                names=[parts]
+                for alias in node.names:
+                    if alias.name!='*':
+                        local(parts+[alias.name],optional=True)
+            for parts in names:
+                if parts[0]=='importlib':
+                    raise ValueError('dynamic import facility')
+                local(parts)
+    return {'ok':True,'modules':len(seen),'scope':'static project imports'}
 def inspect():
+    if kind == 'python_project_imports':
+        return project_imports()
     with open(path, 'rb') as f:
         source = f.read(262145)
     if len(source) > 262144:
@@ -990,7 +1063,7 @@ proc evaluateHostConstraint(rule, treeDir: string): tuple[ok: bool; detail: Json
   let scratch = createTempDir("nf-host-ast-", "")
   defer: removeDir(scratch)
   let ran = runProcessCaptured(@[python, "-I", "-S", "-B", "-c", PythonHostAstProbe,
-    parsed.kind, chk.absPath, parsed.symbol], scratch, 5000,
+    parsed.kind, chk.absPath, parsed.symbol, absolutePath(treeDir)], scratch, 5000,
     stripDangerEnv = true, sanitizeTreeDir = treeDir, closeNetwork = true)
   var detail = %*{"rule":rule,"path":parsed.path,"scope":"host_static_ast"}
   try:

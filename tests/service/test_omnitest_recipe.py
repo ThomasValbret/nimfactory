@@ -18,6 +18,29 @@ recipe=importlib.util.module_from_spec(spec)
 spec.loader.exec_module(recipe)
 
 class Tests(unittest.TestCase):
+    def test_two_tracks_keep_separate_gates_in_one_sealed_ledger(self):
+        args=SimpleNamespace(provider="ollama-cloud",model="model-a",compare_model="model-b",
+            local_only="no",plan_format_repair="yes",max_output_tokens=8192,context_window=32768,
+            timeout_ms=120000,budget_usd="5",max_sends=384,comparison_rounds=4, recovery_pack="recovery")
+        kit=SimpleNamespace(read_json=lambda path:json.loads(path.read_text()),
+                            budget_micros=lambda b:int(b)*1_000_000)
+        pack=ROOT/"tests/fixtures/campaigns/omnitest"
+        spec=recipe.manifest(kit,pack,"a"*40,args,"catalog.json","https://example.invalid",
+                             recovery_pack=pack.parent/"omnitest-recovery")
+        jobs=recipe.campaign_jobs(spec)
+        self.assertEqual(len(jobs),48)
+        self.assertEqual([t['id'] for t in spec['targets']],['a1','b1','b2','a2','b3','a3','a4','b4'])
+        self.assertEqual(spec['budget'],{'ceiling_microusd':'5000000','max_sends':384})
+        self.assertEqual([j['track'] for j in jobs[:6]],['end_to_end']*3+['recovery']*3)
+        rows=[{k:j[k] for k in ('target_id','scenario_id','phase','track')} for j in jobs]
+        plan={"source_sha":"a"*40,"binary_sha256":"b"*64,"native_fingerprint":"c"*64,"jobs":jobs}
+        proof=recipe.projection({"cases":rows},plan)
+        self.assertEqual([row["track"] for row in proof["cases"]],[j["track"] for j in jobs])
+        self.assertNotIn("initial_content",json.dumps(proof))
+        rows[3]["track"]="end_to_end"
+        with self.assertRaises(ValueError):
+            recipe.projection({"cases":rows},plan)
+
     def test_paired_comparison_shares_one_budget_and_seals_every_job(self):
         args=SimpleNamespace(provider="ollama-cloud", model="model-a", compare_model="model-b",
             local_only="no", plan_format_repair="yes", max_output_tokens=8192,
@@ -65,7 +88,11 @@ class Tests(unittest.TestCase):
         items=[dict(valid,payload="private"),{"stage":"verification","code":"behavior_mismatch",
                "local_repair":"verified","stdout":"private"},
                {"stage":"private","code":["private"],"initial_plan_rejection":"private",
-                "local_repair":"private","plan_format_repair_attempted":"private"}]
+                "local_repair":"private","plan_format_repair_attempted":"private",
+                "check_family":"private","feedback_attached":"private","failed_checks":"private",
+                "local_repair_skip":"private","progress_reason":"private","objective_detail":"private"},
+               {"stage":"verification","code":"structural_mismatch","check_family":"python_defines",
+                "failed_checks":1,"local_repair_skip":"not_localized_behavior"}]
         plan={"source_sha":"a"*40,"binary_sha256":"b"*64,"native_fingerprint":"c"*64}
         cmd={"kind":"run","interventions":[{"diagnostic":item} for item in items]}
         cases=recipe.projection({"cases":[{"commands":[cmd]}]},plan)["cases"]
@@ -73,7 +100,10 @@ class Tests(unittest.TestCase):
         self.assertEqual(diags[0],valid)
         self.assertEqual(diags[1],{"stage":"verification","code":"behavior_mismatch","local_repair":"verified"})
         self.assertEqual(diags[2],{"stage":"other","code":"other","initial_plan_rejection":"other",
-                         "local_repair":"other","plan_format_repair_attempted":None})
+                         "local_repair":"other","plan_format_repair_attempted":None,
+                         "check_family":"other","feedback_attached":None,"failed_checks":None,
+                         "local_repair_skip":"other","progress_reason":"other","objective_detail":"other"})
+        self.assertEqual(diags[3],items[3])
         self.assertNotIn("private",json.dumps(cases))
 
     def test_bootstrap_refuses_tamper_before_execution(self):

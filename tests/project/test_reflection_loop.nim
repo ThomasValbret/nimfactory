@@ -12,6 +12,47 @@ proc tmpPath(tag: string): string =
   getTempDir() / ("nf_refl_" & tag & "_" & $getCurrentProcessId() & "_" &
                   $epochTime().int)
 
+block revisionStrategyIndependentOfTransport:
+  let base = ProjectStep(id: "fix", title: "Calculate", taskGoal: "Calculate the average",
+    criteria: @["a", "b"], targetFiles: @["main.py"], status: ssPending)
+  let extra = ProjectStep(id: "next", title: "Publish", dependsOn: @["fix"], criteria: @["c"])
+  var d = ProjectDoc(revisePlanPending: true, revisePlanStepId: "fix",
+    revisePlanReason: "verification failed")
+  for hybrid in [false, true]:
+    proc judge(next, tail: ProjectStep): ReflectionGuardOutcome =
+      checkEquivalenceAndBounds(d, hybrid, @[base, extra], @[next, tail],
+        %*{"summary":"original"}, %*{"change_notes":"different!"})
+    var changed = base
+    changed.taskGoal = "Sort values and average the two middle elements"
+    doAssert judge(changed, extra).allowed, "the attempted strategy may change with fixed checks"
+    d.identicalReviseCount = 1
+    doAssert not judge(changed, extra).allowed, "bounded retry"
+    d.identicalReviseCount = 0
+    var cosmetic = base
+    cosmetic.title = "Renamed"
+    cosmetic.criteria = @["b","a"]
+    cosmetic.taskGoal = "  CALCULATE the   average! "
+    doAssert not judge(cosmetic, extra).allowed
+    cosmetic.id = "renamed"
+    var moved = extra
+    moved.dependsOn = @["renamed"]
+    doAssert not judge(cosmetic, moved).allowed, "renamed nodes cannot establish progress"
+    moved.criteria.add("unrelated")
+    doAssert not judge(cosmetic, moved).allowed, "renamed node and unrelated changes"
+    moved = extra
+    moved.criteria.add("unrelated")
+    doAssert not judge(base, moved).allowed, "unrelated changes cannot justify a retry"
+    doAssert not checkEquivalenceAndBounds(d, hybrid, @[base,extra], @[extra,base], nil,nil).allowed
+    var tested = base
+    tested.result = %*{"verify":{"check_results":[{"check_id":"b","status":"executed","outcome":"fail"}]}}
+    changed.criteria = @["a"]
+    let dropped = checkEquivalenceAndBounds(d, hybrid, @[tested,extra], @[changed,extra], nil,nil)
+    doAssert not dropped.allowed and dropped.detail == "failed_check_removed"
+    moved = extra
+    moved.criteria.add("b")
+    doAssert checkEquivalenceAndBounds(d, hybrid, @[tested,extra], @[changed,moved], nil,nil).allowed
+  echo "NF_REVISION_STRATEGY_OK"
+
 # 1. Fixed-point selective proof retention across reverse-ordered [C, B, A] chain.
 block fixedPointProofRetention:
   let oldSteps = @[

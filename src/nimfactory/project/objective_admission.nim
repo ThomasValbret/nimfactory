@@ -77,18 +77,19 @@ proc admitObjectivePlan*(raw: JsonNode; contract: ObjectiveContract;
   result.receipt = %*{"schema": "nimfactory.objective-admission/0.1",
     "admitted": false, "scope": "declared_checks_only",
     "semantic_coverage": "not_established", "requirements": rows}
-  template reject(reason: string) =
+  template reject(detail, reason: string) =
+    result.receipt["detail"] = %detail
     result.err = reason
     result.receipt["reason"] = %reason
     return
-  if loaded.error.len > 0: reject("invalid host recipe: " & loaded.error)
+  if loaded.error.len > 0: reject("invalid_recipe", "invalid host recipe: " & loaded.error)
   var seen: seq[string]
   for token in contract.checks:
-    if token in seen: reject("duplicate objective check: " & token)
+    if token in seen: reject("duplicate_check", "duplicate objective check: " & token)
     seen.add(token)
   for token in obligations:
     let err = criterionAdmissionError(token, loaded, obligations)
-    if err.len > 0: reject("objective check " & token & ": " & err)
+    if err.len > 0: reject("invalid_objective_check", "objective check " & token & ": " & err)
     var stepIds: seq[string]
     for step in steps:
       if token in step.criteria: stepIds.add(step.id)
@@ -97,14 +98,14 @@ proc admitObjectivePlan*(raw: JsonNode; contract: ObjectiveContract;
       "potentially_behavioral": potentiallyBehavioral(token, loaded)})
   let finalCriteria = raw{"final_criteria"}
   if finalCriteria != nil:
-    if finalCriteria.kind != JArray: reject("final_criteria must be an array")
+    if finalCriteria.kind != JArray: reject("invalid_final_criteria", "final_criteria must be an array")
     for item in finalCriteria:
-      if item.kind != JString: reject("final_criteria must contain check strings")
+      if item.kind != JString: reject("invalid_final_criteria", "final_criteria must contain check strings")
       let token = item.getStr
       let err = criterionAdmissionError(token, loaded, obligations)
-      if err.len > 0: reject("final_criteria " & token & ": " & err)
+      if err.len > 0: reject("invalid_final_criteria", "final_criteria " & token & ": " & err)
       if not allowFinalReplacement and token notin obligations:
-        reject("final criterion not present in the active objective: " & token)
+        reject("final_not_in_objective", "final criterion not present in the active objective: " & token)
   # Inspect both raw fields, before their coercion can erase unknown tokens.
   for step in raw{"steps"}.getElems:
     for field in ["criteria", "postconditions"]:
@@ -112,10 +113,10 @@ proc admitObjectivePlan*(raw: JsonNode; contract: ObjectiveContract;
       for item in step{field}.getElems:
         if item.kind == JString: universe.add(item.getStr)
       for item in step{field}.getElems:
-        if item.kind != JString: reject("step criterion must be a string")
+        if item.kind != JString: reject("invalid_step_check", "step criterion must be a string")
         let err = criterionAdmissionError(item.getStr, loaded, universe)
         if err.len > 0:
-          reject("step " & step{"id"}.getStr & ": " & item.getStr & ": " & err)
+          reject("invalid_step_check", "step " & step{"id"}.getStr & ": " & item.getStr & ": " & err)
   let doc = ProjectDoc(objective: brief, objectiveContract: contract, steps: steps,
     planVersions: @[PlanVersion(version: 1, raw: %*{"objective_contract": objectiveContractToJson(contract)})])
   if codeObjective(doc):
@@ -123,6 +124,6 @@ proc admitObjectivePlan*(raw: JsonNode; contract: ObjectiveContract;
     for token in contract.checks:
       if potentiallyBehavioral(token, loaded): behavioral = true
     if not behavioral:
-      reject("behavioral_check_required: explicit code objective needs a concrete behavioral check")
+      reject("missing_behavior", "behavioral_check_required: explicit code objective needs a concrete behavioral check")
   result.ok = true
   result.receipt["admitted"] = %true

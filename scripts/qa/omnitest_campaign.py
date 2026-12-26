@@ -170,10 +170,17 @@ def options(args):
     # Keep the exact settings of already sealed, single-model plans.
     if getattr(args, "compare_model", ""):
         settings.update(compare_model=args.compare_model, models=[args.model, args.compare_model])
+    if getattr(args, "recovery_pack", ""):
+        settings["recovery_pack"] = args.recovery_pack
+    if getattr(args, "comparison_rounds", 2) != 2:
+        settings["comparison_rounds"] = args.comparison_rounds
     return settings
 
 def validate_args(args):
     comparison = getattr(args, "compare_model", "")
+    rounds = getattr(args, "comparison_rounds", 2)
+    if rounds not in (2, 4) or (not comparison and (rounds != 2 or getattr(args, "recovery_pack", ""))):
+        raise ValueError("two tracks or extra rounds require comparison models")
     if comparison and (comparison == args.model or len(comparison) > 512 or
                        any(c.isspace() or ord(c) < 32 for c in comparison)):
         raise ValueError("invalid comparison model")
@@ -207,7 +214,7 @@ def safe_ref(pack, value, directory=False):
         raise ValueError("pack reference outside scope or wrong type")
     return str(path)
 
-def manifest(kit, pack, sha, args, catalog, endpoint):
+def load_pack(kit, pack, recovery=False):
     pack = pack.resolve(strict=True)
     template = kit.read_json(pack / "scenarios.json")
     if set(template) != {"scenarios"} or not isinstance(template["scenarios"], list):
@@ -216,6 +223,8 @@ def manifest(kit, pack, sha, args, catalog, endpoint):
     if not scenarios or not any(c.get("phase") == "main" for c in scenarios):
         raise ValueError("missing main scenarios")
     for case in scenarios:
+        if ("recovery" in case) != recovery:
+            raise ValueError("wrong scenario track")
         for field in ("seed_dir", "local_edits_dir"):
             if case.get(field):
                 case[field] = safe_ref(pack, case[field], True)
@@ -223,6 +232,14 @@ def manifest(kit, pack, sha, args, catalog, endpoint):
         if oracle.get("kind") != "oracle":
             raise ValueError("external oracle required")
         oracle["oracle_ref"] = safe_ref(pack, oracle["oracle_ref"])
+    return scenarios
+
+def manifest(kit, pack, sha, args, catalog, endpoint, recovery_pack=None):
+    if bool(getattr(args,"recovery_pack","")) != bool(recovery_pack):
+        raise ValueError("missing or unexpected recovery pack")
+    scenarios = load_pack(kit, pack)
+    if recovery_pack:
+        scenarios += load_pack(kit, recovery_pack, recovery=True)
     target = {"id":"selected", "provider":args.provider, "model":args.model,
               "base_url":endpoint, "local_only":args.local_only == "yes",
               "bounded_generation_limits":True,
@@ -232,11 +249,11 @@ def manifest(kit, pack, sha, args, catalog, endpoint):
                             "context_window":args.context_window,"timeout_ms":args.timeout_ms}}
     targets = [target]
     if getattr(args, "compare_model", ""):
-        # Two paired repetitions in opposite order. Each target has its own
-        # gate, projects and journal entries, with a single native ledger.
-        targets = [dict(target, id=key, model=model) for key, model in (
-            ("a1", args.model), ("b1", args.compare_model),
-            ("b2", args.compare_model), ("a2", args.model))]
+        order = ["a1","b1","b2","a2"]
+        if getattr(args,"comparison_rounds",2) == 4:
+            order += ["b3","a3","a4","b4"]
+        targets = [dict(target, id=key, model=args.model if key[0]=="a" else args.compare_model)
+                   for key in order]
     return {"schema":"nimfactory.campaign/0.1", "id":"omnitest", "candidate_sha":sha,
             "mode":"strict", "catalog_path":str(catalog) if catalog else "",
             "budget":{"ceiling_microusd":str(kit.budget_micros(args.budget_usd)
@@ -247,6 +264,7 @@ def manifest(kit, pack, sha, args, catalog, endpoint):
 def campaign_jobs(spec):
     # Native state is stored in target-major order (execution is phase-major).
     jobs = []
+    paired_tracks = any("recovery" in s for s in spec["scenarios"])
     for target in spec["targets"]:
         for scenario in spec["scenarios"]:
             job = {"id":len(jobs)+1, "phase":scenario["phase"]}
@@ -254,6 +272,10 @@ def campaign_jobs(spec):
                 key = target["id"]
                 job.update(target_id=key, scenario_id=scenario["id"], arm=key[0].upper(),
                            repeat=int(key[1]))
+            if paired_tracks:
+                job["track"] = "recovery" if "recovery" in scenario else "end_to_end"
+                if "recovery" in scenario:
+                    job["challenge"] = scenario["recovery"]["kind"]
             jobs.append(job)
     return jobs
 
@@ -320,7 +342,11 @@ def prepare(kit, output, args, sha, env):
                     raise metadata_failure(discovery)
     with preflight("plan", "preparation", "scenario_pack"):
         kit.copy_tree(Path(args.pack), frozen/"pack")
-        spec = manifest(kit, frozen/"pack", sha, args, catalog, endpoint)
+        recovery = None
+        if getattr(args, "recovery_pack", ""):
+            recovery = frozen/"recovery-pack"
+            kit.copy_tree(Path(args.recovery_pack), recovery)
+        spec = manifest(kit, frozen/"pack", sha, args, catalog, endpoint, recovery_pack=recovery)
         spec_path = frozen/"manifest.json"
         kit.write_json(spec_path, spec)
     with preflight("preparation", "preparation", "native_admission"):
@@ -393,7 +419,7 @@ def projection(state, plan):
             return value
         return None
     # Stable codes from the host, never arbitrary messages, roles or paths.
-    engine_codes = {"done","delivered_local","delivery_base_refused","api_unavailable",
+    engine_codes = {"challenge_not_observed","done","delivered_local","delivery_base_refused","api_unavailable",
                     "parse_failed","verify_failed","budget_exhausted","delivery_pending",
                     "blocked","step_failed","provider_unavailable","plan_failed",
                     "profile_admission_denied","campaign_admission_denied","paused",
@@ -489,7 +515,7 @@ def projection(state, plan):
         reason = row.get("reason")
         if isinstance(reason,str) and reason.startswith("engine:"):
             return "engine"
-        return controlled(reason,{"configuration_prequalification_not_passed",
+        return controlled(reason,{"configuration_prequalification_not_passed","recovery_not_exercised",
             "invalid_candidate_evidence","delivery_or_owner_state_unverified",
             "verification_evidence_changed","independent_oracle_failed","incomplete_exchange_evidence",
             "completed_campaign_evidence_changed_no_replay","interrupted_or_unknown_attempt_no_automatic_replay",
@@ -509,15 +535,32 @@ def projection(state, plan):
                     "check_failed","parse_rejected","brief_rejected","objective_rejected",
                     "empty_steps","missing_mandate","invalid_step_id","unknown_dependency",
                     "dependency_cycle","invalid_objective","domain_validation","revise_equivalent",
-                    "reflection_exhausted","published","invalid_revision"} | allowed_rejections,
+                    "reflection_exhausted","published","invalid_revision","duplicate_target",
+                    "duplicate_dependency","unsafe_target","invalid_execution_mode","missing_instruction",
+                    "invalid_step_shape","invalid_target","invalid_dependency","invalid_group",
+                    "invalid_criteria","invalid_question","invalid_profile","invalid_verifier",
+                    "structural_mismatch","no_code_change"} | allowed_rejections,
+            "check_family":{"python_defines","python_stdlib_imports","python_project_imports",
+                            "python_no_network_imports","non_comment_diff","file","command_case",
+                            "command","oracle","other"},
+            "progress_reason":{"unchanged_strategy","retry_limit","local_strategy_repeated",
+                               "failed_check_removed"},
+            "objective_detail":{"invalid_recipe","duplicate_check","invalid_objective_check",
+                                "invalid_final_criteria","final_not_in_objective","invalid_step_check",
+                                "missing_behavior"},
+            "local_repair_skip":{"repair_already_attempted","unconfirmed_candidate","replay",
+                                 "implicit_objective","repair_unavailable","tree_changed","check_hold",
+                                 "not_single_file","not_localized_behavior","no_executed_failure",
+                                 "context_unavailable"},
             "brief_failure":{"inventory","shape","coverage_gap"},
             "local_repair":{"verified","proposal_refused","verification_failed","proof_identity_refused",
                             "revision_requested","provider_failed","inference_started"},
             "initial_plan_rejection":allowed_rejections}
         vocab["initial_plan_detail"] = vocab["code"]
         safe = {k:controlled(diag[k], allowed) for k, allowed in vocab.items() if k in diag}
-        if "plan_format_repair_attempted" in diag:
-            safe["plan_format_repair_attempted"] = flag(diag["plan_format_repair_attempted"])
+        for key in ("plan_format_repair_attempted","feedback_attached"):
+            if key in diag: safe[key] = flag(diag[key])
+        if "failed_checks" in diag: safe["failed_checks"] = count(diag["failed_checks"])
         return {"diagnostic":safe} if safe else {}
 
     cases = []
@@ -607,11 +650,21 @@ def projection(state, plan):
         if paired:
             job = jobs[i]
             if (job["arm"] not in ("A", "B") or type(job["repeat"]) is not int or
-                    job["repeat"] not in (1, 2) or
+                    job["repeat"] not in (1, 2, 3, 4) or
                     job["target_id"] != job["arm"].lower() + str(job["repeat"]) or
                     any(job[k] != row.get(k) for k in ("target_id", "scenario_id", "phase"))):
                 raise ValueError("comparison job identity mismatch")
             cases[-1].update(arm=job["arm"], repeat=job["repeat"])
+            if "track" in job:
+                track = job["track"]
+                if track not in ("end_to_end","recovery") or row.get("track") != track:
+                    raise ValueError("comparison track mismatch")
+                cases[-1]["track"] = track
+                if track == "recovery":
+                    if job.get("challenge") not in ("local","revision"):
+                        raise ValueError("unrecognized recovery challenge")
+                    cases[-1].update(challenge=job["challenge"],
+                        observed_challenge=controlled(row.get("observed_challenge"),{"local","revision"}))
     scopes = records(as_object(state.get("budget")).get("scopes"))
     scope = next((x for x in scopes if x.get("scope")=="default"),{})
     return {"schema":"nimfactory.omnitest-proof/1", "source_sha":plan["source_sha"],
@@ -690,6 +743,8 @@ def main():
     parser.add_argument("--model",required=True)
     parser.add_argument("--compare-model",default="",
                         help="Second model on the same endpoint, two repetitions in ABBA order")
+    parser.add_argument("--comparison-rounds",type=int,choices=(2,4),default=2)
+    parser.add_argument("--recovery-pack",default="",help="Independent gated pack of supplied failures")
     parser.add_argument("--base-url",default="")
     parser.add_argument("--pack",default="tests/fixtures/campaigns/omnitest")
     parser.add_argument("--catalog",default="")

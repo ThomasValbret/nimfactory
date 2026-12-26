@@ -3,6 +3,7 @@
 ## model qualification, authorize payment, or replace the engine's ledger.
 import std/[json, strutils, sets, uri]
 import ./[canonical, validate, checks, ids, provider_catalog, provider_execution]
+import ./repair_input
 
 const
   CampaignSchema* = "nimfactory.campaign/0.1"
@@ -28,6 +29,7 @@ type
     oracle*: CheckSpec
     verifyDelivery*: bool
     localEditsDir*, amendment*: string
+    recovery*: RepairInput
 
   CampaignSpec* = object
     id*, candidateSha*, catalogPath*, mode*: string
@@ -198,12 +200,18 @@ proc scenarioToJson(scenario: CampaignScenario): JsonNode =
   if scenario.verifyDelivery: result["verify_delivery"] = %true
   if scenario.localEditsDir.len > 0: result["local_edits_dir"] = %scenario.localEditsDir
   if scenario.amendment.len > 0: result["amendment"] = %scenario.amendment
+  if scenario.recovery.supplied:
+    if not scenario.verifyDelivery or scenario.amendment.len > 0 or scenario.localEditsDir.len > 0:
+      invalid("recovery requires independent delivery without edits or amendments")
+    result["recovery"] = scenario.recovery.repairInputToJson()
 
 proc parseScenario(node: JsonNode): CampaignScenario =
   requireObject(node, "scenario")
   rejectUnknownKeys(node, ["id", "phase", "objective", "seed_dir", "coder_mode",
     "max_steps", "max_agent_iterations", "oracle", "verify_delivery",
-    "local_edits_dir", "amendment"], "scenario")
+    "local_edits_dir", "amendment", "recovery"], "scenario")
+  if node.hasKey("recovery"):
+    result.recovery = parseRepairInput(node["recovery"])
   if node.hasKey("verify_delivery"):
     result.verifyDelivery = requireBoolField(node, "verify_delivery", "scenario")
   result.localEditsDir = stringField(node, "local_edits_dir", "scenario", optional = true)
@@ -245,7 +253,7 @@ proc campaignToJson*(spec: CampaignSpec): JsonNode =
   var scenarios = newJArray()
   var scenarioIds = initHashSet[string]()
   var hasPrequal = false
-  var qualifiedModes = initHashSet[(string, bool)]()
+  var qualifiedModes = initHashSet[(string, bool, bool)]()
   for scenario in spec.scenarios:
     if scenario.id in scenarioIds: invalid("duplicate scenario.id")
     scenarioIds.incl(scenario.id)
@@ -254,11 +262,12 @@ proc campaignToJson*(spec: CampaignSpec): JsonNode =
       invalid("strict scenarios require an external oracle")
     if scenario.phase == "prequal":
       hasPrequal = true
-      qualifiedModes.incl((scenario.coderMode, scenario.verifyDelivery))
+      qualifiedModes.incl((scenario.coderMode, scenario.verifyDelivery, scenario.recovery.supplied))
   if not hasPrequal: invalid("campaign requires at least one prequal scenario before main")
   for scenario in spec.scenarios:
-    if scenario.phase == "main" and (scenario.coderMode, scenario.verifyDelivery) notin qualifiedModes:
-      invalid("main requires a prequal scenario with the same coder_mode and delivery policy")
+    if scenario.phase == "main" and
+        (scenario.coderMode, scenario.verifyDelivery, scenario.recovery.supplied) notin qualifiedModes:
+      invalid("main requires a prequal with the same track, coder_mode and delivery policy")
   %*{"schema": CampaignSchema, "id": spec.id, "candidate_sha": spec.candidateSha,
     "mode": spec.mode, "catalog_path": spec.catalogPath,
     "budget": {"ceiling_microusd": spec.ceilingMicroUsd, "max_sends": spec.maxSends},

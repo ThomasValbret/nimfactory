@@ -809,11 +809,16 @@ block objectiveAdmissionR3:
     req.projectId = "r3-admission"
     req.route = "api"
     req.objective = "Créer hello.py qui affiche exactement bonjour"
-    for reason in ["phantom_check", "not present in the active objective",
-                   "behavioral_check_required", "invalid explicit objective_contract"]:
+    for (reason, detail) in [("phantom_check","invalid_step_check"),
+        ("not present in the active objective","final_not_in_objective"),
+        ("behavioral_check_required","missing_behavior"),
+        ("invalid explicit objective_contract","")]:
       let denied = projectAsk(req)
       doAssert not denied.ok and denied.verdict == "plan_failed", denied.message
       doAssert reason in denied.message, denied.message
+      let diag = interventionDiagnostic(denied)
+      doAssert diag{"objective_detail"}.getStr == detail, $diag
+      doAssert "phantom_check" notin $diag
       doAssert not fileExists(dir / "art" / "plan_v1.json")
     let accepted = projectAsk(req)
     doAssert accepted.ok, accepted.message
@@ -832,6 +837,15 @@ block objectiveAdmissionR3:
     doAssert rejected.doc.currentPlanVersion == 1
     doAssert not fileExists(dir / "art" / "plan_v2.json")
     doAssert srv.requestCount() == 6
+  for (field, value, code) in [("execution_mode", %"wrong", "invalid_execution_mode"),
+      ("target_files", %*["x.py","x.py"], "duplicate_target"),
+      ("target_files", %*["../x.py"], "unsafe_target")]:
+    let node = valid.copy()
+    node["steps"][0][field] = value
+    let checked = validatePlanNode(node)
+    doAssert not checked.ok
+    let diag = interventionDiagnostic(ProjectReport(verdict:"plan_failed", message:checked.err))
+    doAssert diag{"code"}.getStr == code, $diag
   echo "NF_R3_OBJECTIVE_ADMISSION_OK"
 
 block independentBriefCoverage:
@@ -1477,6 +1491,29 @@ block hostPythonConstraintChecks:
   doAssert criterionAdmissionError("python_defines:app.py::bad symbol",loaded,checks).len > 0
   let missing = verifyStepCriteria(loaded,dir,dir,@["python_stdlib_imports:missing.py"])
   doAssert not missing.ok
+  writeFile(dir / "app.py", "from calc import total\n")
+  writeFile(dir / "calc.py", "import statistics\ndef total(xs): return sum(xs)\n")
+  let projectImports = @["python_project_imports:app.py"]
+  doAssert criterionAdmissionError(projectImports[0], loaded, projectImports).len == 0
+  doAssert verifyStepCriteria(loaded,dir,dir,projectImports).ok
+  doAssert not verifyStepCriteria(loaded,dir,dir,@[checks[0]]).ok
+  writeFile(dir / "calc.py", "import requests\n")
+  doAssert not verifyStepCriteria(loaded,dir,dir,projectImports).ok
+  writeFile(dir / "calc.py", "import app\n")
+  doAssert verifyStepCriteria(loaded,dir,dir,projectImports).ok
+  removeFile(dir / "calc.py")
+  doAssert not verifyStepCriteria(loaded,dir,dir,projectImports).ok
+  createDir(dir / "pkg")
+  writeFile(dir / "app.py", "from pkg import calc\n")
+  writeFile(dir / "pkg" / "__init__.py", "")
+  writeFile(dir / "pkg" / "calc.py", "from .helper import total\n")
+  writeFile(dir / "pkg" / "helper.py", "def total(xs): return sum(xs)\n")
+  doAssert verifyStepCriteria(loaded,dir,dir,projectImports).ok
+  writeFile(dir / "pkg" / "helper.py", "import requests\n")
+  doAssert not verifyStepCriteria(loaded,dir,dir,projectImports).ok
+  writeFile(dir / "pkg" / "helper.py", "__import__('requests')\n")
+  doAssert not verifyStepCriteria(loaded,dir,dir,projectImports).ok
+  doAssert not fileExists(dir / "executed.txt")
   echo "NF_R6_9_HOST_AST_CHECKS_OK"
 
 block compactStrictPlanningRecovery:

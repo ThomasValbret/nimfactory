@@ -4,6 +4,7 @@ import std/[os, json, tables, sequtils, strutils, times, algorithm, tempfiles]
 import nimfactory/mission/[provider, apply, context]
 import nimfactory/contracts/[ports, checks, ids, errors, events, planning, validate, plan_result, command_cases, host_constraints]
 import nimfactory/contracts/canonical as planCanonical
+import nimfactory/contracts/repair_input
 import nimfactory/budget/budget
 import nimfactory/diagnostics/private_scope
 import nimfactory/agents/[direct_profile, profile_catalog]
@@ -55,6 +56,7 @@ type
     objective*: string
     refinement*: string
     route*: string              ## api | local
+    repairInput*: RepairInput   ## Trusted host request only, never populated by the model.
     replayFirstPath*: string    ## historical first raw; no new ask/revise/step bill
     historicalProvenance*: string ## note / path preserved in report
     worktree*: string
@@ -134,6 +136,7 @@ type
     repairTriggered*: bool
     repairAttempted*: bool
     repairReason*: string
+    observedChallenge*: string
     noopAccepted*: bool ## identical apply skipped because postconditions already true
     providerCallsThisCommand*: int
     apiCallsThisCommand*: int
@@ -496,6 +499,19 @@ proc validationRejectionCode(message: string): string =
   elif message.startsWith("unknown dependency:"): "unknown_dependency"
   elif message == "cyclic plan dependencies": "dependency_cycle"
   elif message.startsWith("invalid explicit objective_contract:"): "invalid_objective"
+  elif message.startsWith("duplicate target_files item:"): "duplicate_target"
+  elif message.startsWith("duplicate depends_on item:"): "duplicate_dependency"
+  elif message.startsWith("unsafe target path:"): "unsafe_target"
+  elif message.startsWith("unknown execution mode:"): "invalid_execution_mode"
+  elif message.startsWith("plan step requires"): "missing_instruction"
+  elif message.startsWith("plan step "): "invalid_step_shape"
+  elif message.startsWith("target_files ") or message.startsWith("invalid target_files "): "invalid_target"
+  elif message.startsWith("depends_on ") or message.startsWith("invalid depends_on "): "invalid_dependency"
+  elif message.startsWith("group_path ") or message.startsWith("invalid group_path "): "invalid_group"
+  elif message.startsWith("criteria ") or message.startsWith("postconditions "): "invalid_criteria"
+  elif message.startsWith("optional") or message.startsWith("invalid or duplicate optional"): "invalid_question"
+  elif ": agent_profile" in message or ": unknown agent_profile" in message: "invalid_profile"
+  elif "deterministic" in message: "invalid_verifier"
   else: "domain_validation"
 
 proc parsePlanPayload(raw: string; profiled = false; brief = ""):
@@ -668,7 +684,9 @@ proc repairablePlanFormatError(message: string): bool =
   let m = message.toLowerAscii
   "invalid command_case" in m or "must be array" in m or
     "must contain non-empty strings" in m or "must be an array" in m or
-    "verifier requires deterministic_verify" in m
+    "verifier requires deterministic_verify" in m or
+    validationRejectionCode(message) in ["duplicate_target", "duplicate_dependency",
+      "invalid_execution_mode", "missing_instruction"]
 
 proc formatRepairAllowed(req: ProjectRequest; report: ProjectReport; raw: string): bool =
   getEnv("NIMFACTORY_PLAN_FORMAT_REPAIR") == "1" and canProjectRecovery(req) and
@@ -3746,14 +3764,21 @@ proc projectAsk*(store: RunStore; req: ProjectRequest): ProjectReport =
       result.doc = doc
       return
 
-  result.provider = invokeProjectModel(req, ctx.systemPrompt, ctx.userPrompt,
-                                       role = "planner")
-  recordUsage(doc, "planner", result.provider, taskId = "ask_plan")
-  inc result.providerCallsThisCommand
-  if req.route == "api" or result.provider.route == "api":
-    inc result.apiCallsThisCommand
-  var askRaw = result.provider.rawText
-  if not result.provider.ok:
+  var askRaw: string
+  if req.repairInput.supplied:
+    # A sealed, single-file mandate. Apply the same parser, domain, objective
+    # and publication checks as for an inferred plan. No inference receipt.
+    askRaw = $req.repairInput.repairPlan(effectiveObj)
+    result.provider.route = "supplied_plan"
+  else:
+    result.provider = invokeProjectModel(req, ctx.systemPrompt, ctx.userPrompt,
+                                         role = "planner")
+    recordUsage(doc, "planner", result.provider, taskId = "ask_plan")
+    inc result.providerCallsThisCommand
+    if req.route == "api" or result.provider.route == "api":
+      inc result.apiCallsThisCommand
+    askRaw = result.provider.rawText
+  if not req.repairInput.supplied and not result.provider.ok:
     var truncRecovered = false
     if isProviderOutputTruncated(result.provider) and result.provider.available and
        canProjectRecovery(req) and store.heartbeat(askKey, askAcq.lease, askTtlMs):
@@ -4500,13 +4525,15 @@ mandate_sketch, change_notes; steps avec id/title/depends_on/postconditions).
         return
 
     var guard = checkEquivalenceAndBounds(
-      doc, parsedRev.isRevisionSchema, doc.steps, plan.steps, prior.raw, planNode)
-    if guard.allowed and req.refinement.len == 0 and not amendment.active:
+      doc, parsedRev.isRevisionSchema, doc.steps, plan.steps, prior.raw, planNode,
+      protectFailedChecks = not amendment.active)
+    if guard.verdict != "reflection_exhausted" and req.refinement.len == 0 and not amendment.active:
       let gap = localRepairRevisionGap(doc, plan.steps)
       if gap.len > 0:
         guard.allowed = false
         guard.verdict = "revise_equivalent"
         guard.reason = gap
+        guard.detail = "local_strategy_repeated"
     if not guard.allowed:
       if guard.verdict == "reflection_exhausted":
         doc.lastVerdict = "reflection_exhausted"
@@ -4537,6 +4564,7 @@ mandate_sketch, change_notes; steps avec id/title/depends_on/postconditions).
       result.report["plan_result_admission"] = planResultAdmission(result, reviseRaw, revisionFormat, "progress_rejected", planNode)
       if result.recoveryAttempted: result.report["recovery_provider"] = providerToJson(result.recoveryProvider)
       result.report["equivalent_fingerprint"] = %guard.structFp
+      result.report["progress_reason"] = %guard.detail
       result.report["reflection_exhausted"] = %(guard.verdict == "reflection_exhausted")
       result.report["reflection_attempts"] = %doc.reflectionAttempts
       result.report["provider_calls_this_command"] = %result.providerCallsThisCommand
@@ -4650,6 +4678,7 @@ mandate_sketch, change_notes; steps avec id/title/depends_on/postconditions).
     if revBound.changed:
       for sp in revBound.splits:
         emitProjectEvent(store, doc.projectId, StepSizingBoundEvent, splitPayload(sp))
+    var feedbackAttached = false
     if failedStep.id.len > 0:
       for next in doc.steps.mitems:
         if next.id != failedStep.id: continue
@@ -4657,6 +4686,7 @@ mandate_sketch, change_notes; steps avec id/title/depends_on/postconditions).
           mandate{"change_notes"}.getStr)
         if feedback.len > 0:
           next.result = %*{"revision_feedback":feedback}
+          feedbackAttached = true
     # Accepted revision clears implementer + exhausted-recovery blocks.
     doc.revisePlanPending = false
     doc.revisePlanReason = ""
@@ -4727,6 +4757,8 @@ mandate_sketch, change_notes; steps avec id/title/depends_on/postconditions).
       elif retainPriorObjective: "prior_explicit_obligations_retained"
       elif resolvedRev.usedFallback: "legacy_synthesized" else: "host_brief_anchored")
     if amendment.active: result.report["objective_amendment"] = amendment.receipt
+    if failedStep.id.len > 0:
+      result.report["feedback_attached"] = %feedbackAttached
     result.report["proof_kept"] = keptProof
     result.report["proof_dropped"] = droppedProof
     result.report["provider_calls_this_command"] = %result.providerCallsThisCommand
@@ -5745,11 +5777,14 @@ proc projectStep*(store: RunStore; req: ProjectRequest): ProjectReport =
     let implementerRole =
       if step.assignedRole.strip().len > 0: step.assignedRole.strip()
       else: "implementer"
-    let useTooledCoder =
-      not historicalFirst and stepWantsTooledCoder(step, mandate, req.coderMode)
+    let suppliedFirst = req.repairInput.supplied and doc.currentPlanVersion == 1
+    let useTooledCoder = not historicalFirst and not suppliedFirst and
+      stepWantsTooledCoder(step, mandate, req.coderMode)
     var tooledApplied = false
     var tooledOutcome = CoderStepOutcome()
-    if historicalFirst:
+    if suppliedFirst:
+      result.provider.route = "supplied_candidate"
+    elif historicalFirst:
       let rawReplay =
         if fileExists(req.replayFirstPath): readFile(req.replayFirstPath) else: ""
       result.provider = ProviderCallResult(
@@ -5944,7 +5979,7 @@ proc projectStep*(store: RunStore; req: ProjectRequest): ProjectReport =
     var usedRecovery = false
     var recoveryRound = 0  # at most one
     var readable = ""
-    var providerFailed = not result.provider.ok
+    var providerFailed = not suppliedFirst and not result.provider.ok
     if tooledApplied:
       # Failures are handled in applyGate's tooled branch (not JSON truncation recovery).
       providerFailed = false
@@ -5952,7 +5987,7 @@ proc projectStep*(store: RunStore; req: ProjectRequest): ProjectReport =
         readable = tooledOutcome.readableDiff
       rawText = result.provider.rawText
 
-    if not historicalFirst:
+    if not historicalFirst and not suppliedFirst:
       if tooledApplied:
         recordAgentUsage(doc, "implementer", step.id, tooledOutcome.agent, result.provider)
       else:
@@ -6094,6 +6129,21 @@ proc projectStep*(store: RunStore; req: ProjectRequest): ProjectReport =
       (revHit, revDec, c.hit, c.decision)
 
     block applyGate:
+      if suppliedFirst:
+        # The supplied proposal has no proof. Materialize it through the
+        # normal isolated apply path, with no tool, planner or model charge.
+        let target = req.repairInput.targetFile
+        if historicalFirst or step.id != "repair" or step.targetFiles != @[target] or
+           doc.steps.len != 1 or doc.acceptedTreeRef.len > 0:
+          refuseNow("invalid", "invalid", "supplied proposal outside its initial mandate", newJObject())
+          return
+        decision = FixDecision(targetFile:target, decision:"supplied proposal",
+          mode:"patched_content", parseOk:true, patchedContent:req.repairInput.initialContent)
+        result.apply = applyDecision(sourceRoot,req.worktree,decision,req.worktreeIsParent,stepExclusions)
+        if not result.apply.ok:
+          refuseNow(result.apply.refuseCode, "apply_failed", result.apply.message, applyToJson(result.apply))
+          return
+        break applyGate
       if tooledApplied:
         ## Tools already mutated the private candidate; skip JSON-patch applyGate.
         ## Keep the ChangeSet path as the Qual A comparator when coderMode != tooled.
@@ -6436,6 +6486,31 @@ proc projectStep*(store: RunStore; req: ProjectRequest): ProjectReport =
       enforceNonCommentDiff(result.verify, sourceRoot, result.apply.worktree,
         result.apply.changedFiles, result.apply.targetFile, req.artifactStore)
 
+    if suppliedFirst:
+      # Prove the intended initial fault, on the very tree entering recovery.
+      # A green fixture or missing executor cannot earn a recovery success.
+      var behavioral, structural, invalidProof = false
+      for cr in result.verify.checkResults:
+        if cr.status != csExecuted or cr.treeRef != result.verify.treeId or
+            ($cr.observation).len == 0: invalidProof = true
+        elif cr.outcome != coPass:
+          if isHostConstraint($cr.checkId) and cr.kind == ckStructural:
+            structural = true
+          elif cr.kind == ckCommand and cr.diagnostic.startsWith("behavior:") and
+               parseCommandCase($cr.checkId).behavioral:
+            behavioral = true
+          else: invalidProof = true
+      let actual = if structural: "revision" elif behavioral: "local" else: ""
+      if invalidProof or result.verify.ok or actual != req.repairInput.challenge or
+          treeFingerprint(result.apply.worktree) != recoveryCandidateHash or
+          ($result.verify.treeId) != "tree-sha256-" & recoveryCandidateHash:
+        refuseNow("challenge_not_observed", "challenge_not_observed",
+          "supplied proposal did not produce the required failure", applyToJson(result.apply))
+        return
+      result.observedChallenge = actual
+      emitProjectEvent(store,doc.projectId,"project.supplied_failure",%*{
+        "kind":actual,"candidate_hash":recoveryCandidateHash,"verify":verifyToJson(result.verify)})
+
     var usedCompileRepair = false
     var compileRepairRound = 0
 
@@ -6549,11 +6624,20 @@ proc projectStep*(store: RunStore; req: ProjectRequest): ProjectReport =
       (tooledOutcome.status == "completed" and tooledOutcome.effectStatus == "confirmed" and
        tooledOutcome.agent.costKnown and tooledOutcome.scopeViolations.len == 0 and
        tooledOutcome.candidateIdentity{"candidate_tree_hash"}.getStr == recoveryCandidateHash)
-    if not result.verify.ok and not result.repairAttempted and confirmedCandidate and
-       not historicalFirst and hasExplicitObjectivePlan(doc) and canCompileRepair(req) and
-       treeFingerprint(result.apply.worktree) == recoveryCandidateHash and
-       treeFingerprint(sourceRoot) == recoverySourceHash and
-       not checkRecoveryDirective(result.verify){"hold"}.getBool:
+    let localSkip =
+      if result.verify.ok: ""
+      elif result.repairAttempted: "repair_already_attempted"
+      elif not confirmedCandidate: "unconfirmed_candidate"
+      elif historicalFirst: "replay"
+      elif not hasExplicitObjectivePlan(doc): "implicit_objective"
+      elif not canCompileRepair(req): "repair_unavailable"
+      elif treeFingerprint(result.apply.worktree) != recoveryCandidateHash or
+           treeFingerprint(sourceRoot) != recoverySourceHash: "tree_changed"
+      elif checkRecoveryDirective(result.verify){"hold"}.getBool: "check_hold"
+      else: ""
+    if localSkip.len > 0:
+      localRepair = %*{"eligible":false, "attempted":false, "skip":localSkip}
+    elif not result.verify.ok:
       localRepair = localRepairDecision(step, result.verify, result.apply.targetFile, result.apply.changedFiles)
       if localRepair{"eligible"}.getBool:
         let repairCtx = buildLocalBehaviorRepairContext(result.apply.worktree, step,
@@ -6832,12 +6916,12 @@ proc projectStep*(store: RunStore; req: ProjectRequest): ProjectReport =
         if svVerify.kind == skNeedsReflection:
           emitSupervisorReflection(store, doc, svVerify, step.id)
         # Motivated revise: compile still broken after repair, OR test check failed with diagnostics.
-        if localRepair{"attempted"}.getBool or tooledApplied or
+        if localRepair{"attempted"}.getBool or tooledApplied or suppliedFirst or
            (vclassAfter.isBuildFailure and (result.repairAttempted or not canCompileRepair(req))) or
            vclassAfter.isTestFailure:
           doc.revisePlanPending = true
           doc.revisePlanReason =
-            if tooledApplied or vclassAfter.isTestFailure:
+            if tooledApplied or suppliedFirst or vclassAfter.isTestFailure:
               "verification failed on step " & step.id & ": " & result.verify.message
             else:
               "compile failed on step " & step.id & ": " & loc.message &
@@ -6899,6 +6983,7 @@ proc projectStep*(store: RunStore; req: ProjectRequest): ProjectReport =
     result.report["via_recovery"] = %usedRecovery
     result.report["via_compile_repair"] = %usedCompileRepair
     result.report["local_repair"] = localRepair
+    if suppliedFirst: result.report["input_origin"] = %"supplied_candidate"
     result.report["recovery_triggered"] = %result.recoveryTriggered
     result.report["recovery_attempted"] = %result.recoveryAttempted
     result.report["recovery_reason"] = %result.recoveryReason
@@ -7402,20 +7487,48 @@ proc interventionDiagnostic*(r: ProjectReport): JsonNode =
   template reason(stageName, codeName: string) =
     result["stage"] = %stageName
     result["code"] = %codeName
+  if r.report{"feedback_attached"} != nil:
+    result["feedback_attached"] = r.report["feedback_attached"]
   let local = r.report{"local_repair"}
   if local{"attempted"}.getBool:
     reason("verification", "behavior_mismatch")
+    result["check_family"] = %"command_case"
+    result["failed_checks"] = %local{"failed_checks"}.len
     result["local_repair"] = local["outcome"]
   elif r.verdict in ["verify_failed", "check_recovery_required"]:
     var code = "check_failed"
+    var family = "other"
+    var total = 0
     for cr in r.verify.checkResults:
       if cr.status == csExecuted and cr.outcome == coPass: continue
-      if cr.diagnostic.startsWith("behavior:"): code = "behavior_mismatch"
-      elif cr.status != csExecuted: code = "check_not_executed"
-      elif ($cr.checkId).startsWith("file_exists:") or ($cr.checkId).startsWith("file_created:"): code = "missing_file"
-      elif cr.exitCode != 0: code = "unexpected_exit"
-      break
+      inc total
+      if total > 1: continue
+      let token = $cr.checkId
+      family = if isHostConstraint(token): parseHostConstraint(token).kind
+               elif token == "non_comment_diff": "non_comment_diff"
+               elif token.startsWith("file_exists:") or token.startsWith("file_created:"): "file"
+               elif isCommandCase(token): "command_case"
+               elif cr.kind == ckCommand: "command"
+               elif cr.kind == ckOracle: "oracle"
+               else: "other"
+      if cr.status != csExecuted: code = "check_not_executed"
+      elif family == "non_comment_diff": code = "no_code_change"
+      elif family == "file": code = "missing_file"
+      elif cr.kind == ckStructural: code = "structural_mismatch"
+      elif cr.diagnostic.startsWith("behavior:"): code = "behavior_mismatch"
+      elif cr.kind == ckCommand and cr.exitCode != 0: code = "unexpected_exit"
     reason("verification", code)
+    result["failed_checks"] = %total
+    result["check_family"] = %family
+    if local{"skip"}.getStr.len > 0:
+      result["local_repair_skip"] = local["skip"]
+    elif not local.isNil and local.kind == JObject:
+      let skip = case local{"reason"}.getStr
+        of "requires explicit single-file change": "not_single_file"
+        of "failure not localized to an executed behavioral case": "not_localized_behavior"
+        of "no executed failed case": "no_executed_failure"
+        else: "context_unavailable"
+      result["local_repair_skip"] = %skip
   elif r.verdict == "parse_failed":
     reason("plan_parse", parseRejectionCode(r.message))
   elif r.verdict == "plan_failed":
@@ -7428,10 +7541,15 @@ proc interventionDiagnostic*(r: ProjectReport): JsonNode =
         result["brief_failure"] = %"inventory"
     elif r.report{"objective_admission"} != nil:
       reason("objective_admission", "objective_rejected")
+      let detail = r.report{"objective_admission","detail"}.getStr
+      if detail.len > 0: result["objective_detail"] = %detail
     else:
       reason("plan_validation", validationRejectionCode(r.message))
   elif r.verdict in ["revise_equivalent","reflection_exhausted"]:
     reason("progress", r.verdict)
+    let detail = r.report{"progress_reason"}.getStr
+    if detail.len > 0: result["progress_reason"] = %detail
+    elif r.verdict == "reflection_exhausted": result["progress_reason"] = %"retry_limit"
   elif r.ok and initial.len > 0:
     reason("publication", "published")
 
@@ -7536,6 +7654,8 @@ proc projectRun*(store: RunStore; req: ProjectRequest): ProjectReport =
       "command_case_diagnostic": commandCaseDiagnostic(prep),
       "local_repair_attempted": prep.report{"local_repair","attempted"}.getBool
     })
+    if prep.observedChallenge.len > 0:
+      interventions[interventions.len-1]["observed_challenge"] = %prep.observedChallenge
     totalProvider += prep.providerCallsThisCommand
     totalApi += prep.apiCallsThisCommand
     for u in prep.untested: result.untested.add(u)
@@ -7813,6 +7933,7 @@ proc projectRun*(store: RunStore; req: ProjectRequest): ProjectReport =
     var stepReq = reqMut
     stepReq.worktreeIsParent = true
     let stepped = projectStep(store, stepReq)
+    reqMut.repairInput = RepairInput()
     recordIntervention("step:" & actionable.step.id, stepped)
     result.apply = stepped.apply
     result.verify = stepped.verify
@@ -7823,7 +7944,7 @@ proc projectRun*(store: RunStore; req: ProjectRequest): ProjectReport =
     result.recoveryReason = stepped.recoveryReason
     result.doc = stepped.doc
     if not stepped.ok:
-      if stepped.verdict in ["check_recovery_required", "reconciliation_required",
+      if stepped.verdict in ["challenge_not_observed", "check_recovery_required", "reconciliation_required",
                              "delivery_reconciliation_required", "delivery_base_refused"] or
          stepped.doc.nextAction == "fix_check_config" or
          automaticProviderRecoveryRequired(stepped.doc) or deliveryRecoveryRequired(stepped.doc):

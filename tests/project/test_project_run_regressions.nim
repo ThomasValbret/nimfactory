@@ -845,6 +845,8 @@ block blockedPlanCannotFinishOnRetry:
   let srv = startMockOpenAiServer()
   defer: srv.stop()
   srv.enqueue(ruleMatch(@[], $plan))
+  plan["steps"][0]["depends_on"] = newJArray()
+  srv.enqueue(ruleMatch(@[], $plan))
   withMockOpenAiEnv(srv):
     var req = defaultProjectRequest()
     req.storePath = tmpPath("blocked") & ".sqlite"
@@ -853,7 +855,17 @@ block blockedPlanCannotFinishOnRetry:
     req.objective = "Exporter les tâches"
     req.artifactDir = art
     req.route = "api"
+    let refused = projectAsk(req)
+    doAssert not refused.ok and refused.message.startsWith("unknown dependency:"), refused.message
+    # Admission now rejects malformed DAGs. Exercise retry on a persisted
+    # legacy DAG independently, without weakening the admission assertion.
+    req.storePath = tmpPath("legacy_blocked") & ".sqlite"
     doAssert projectAsk(req).ok
+    let store = openProjectStore(req.storePath)
+    var doc = loadProject(store, req.projectId).doc
+    doc.steps[0].dependsOn = @["missing"]
+    saveProject(store, doc)
+    closeProjectStore(store)
     doAssert projectRun(req).verdict == "blocked"
     for r in [projectRun(req), projectResume(req), projectStep(req)]:
       doAssert not r.ok and r.verdict == "blocked", r.verdict
@@ -1162,12 +1174,23 @@ block retryWithSameWorktreeRoot:
     req.route = "api"
     req.artifactDir = dir / "artifacts"
     req.worktree = dir / "worktrees"
-    let first = projectRun(req)
-    doAssert first.verdict == "verify_failed", first.verdict
+    # Stop at the failed step to inspect its rejected tree. A complete run
+    # now continues automatically into the reviser.
+    doAssert projectAsk(req).ok
+    let parent = req.worktree
+    createDir(parent)
+    req.worktree = parent / "rejected"
+    let first = projectStep(req)
+    req.worktree = parent
+    doAssert first.verdict == "verify_failed", first.verdict & " " & first.message
     let prior = first.apply.worktree
     doAssert readFile(prior / "hello.py") == rejectedProgram
 
     srv.clearQueue()
+    if first.doc.revisePlanPending:
+      let revision = parseFile(helloInj / "plan_v1.json")
+      revision["steps"][0]["task_goal"] = %"Remplacer la sortie en erreur par un affichage sur stdout"
+      srv.enqueue(ruleMatch(["Tu révises la version active du plan"], $revision))
     srv.enqueue(ruleMatch(["Créer hello.py"], goodStep))
     let retry = projectRun(req)
     doAssert retry.verdict == "done", retry.message

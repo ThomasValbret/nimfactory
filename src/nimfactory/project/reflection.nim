@@ -6,6 +6,7 @@
 import std/[json, strutils, sequtils, algorithm, tables]
 import ../contracts/[ids, planning, checks, validate, plan_result, errors, command_cases]
 import ../artifacts/sha256
+from ../contracts/canonical import canonicalJson
 import ../mission/apply
 import ./[types, verify]
 
@@ -24,7 +25,7 @@ type
   ReflectionGuardOutcome* = object
     allowed*: bool
     verdict*: string
-    reason*: string
+    reason*, detail*: string
     structFp*: string
     semanticFp*: string
     nextIdenticalCount*: int
@@ -234,49 +235,69 @@ proc parseRevisionInput*(rawText: string; doc: ProjectDoc; profiled = false): Pa
     progressClaim: claim
   )
 
+proc instructionKey(value: string): string =
+  ## A conservative lexical heuristic. A changed instruction permits a
+  ## bounded attempt, never proof retention or acceptance of its result.
+  var space = false
+  for c in value.toLowerAscii:
+    if c.isAlphaNumeric or ord(c) >= 128:
+      if space and result.len > 0: result.add(' ')
+      result.add(c)
+      space = false
+    else: space = true
+
+proc strategyKey(step: ProjectStep): string =
+  # Legacy steps have only a title as their executable instruction.
+  let intent = if step.taskGoal.strip.len > 0: step.taskGoal
+               elif step.targetFiles.len == 0: step.title
+               else: ""
+  sha256Hex(canonicalJson(%*{"goal":instructionKey(intent),
+    "files":step.targetFiles.sorted(), "mode":step.executionMode,
+    "role":step.assignedRole,"profile":(if step.agentProfile.isNil: newJNull() else: step.agentProfile)}))
+
+type ProgressKeys = object
+  graph, strategy: Table[string,string]
+  shape, actions: string
+
+proc progressKeys(steps: seq[ProjectStep]): ProgressKeys =
+  ## Hash the validated DAG from leaves upwards. Aliases, JSON key order,
+  ## step order, ids, notes and cosmetic labels cannot create progress.
+  var byId = initTable[string,int]()
+  var dependents = initTable[string,seq[int]]()
+  var remaining = newSeq[int](steps.len)
+  var ready: seq[int]
+  for i,s in steps:
+    byId[s.id] = i
+    remaining[i] = s.dependsOn.len
+    if remaining[i] == 0: ready.add(i)
+    for dep in s.dependsOn: dependents.mgetOrPut(dep, @[]).add(i)
+  var shapes, actions: seq[string]
+  while ready.len > 0:
+    let i = ready.pop()
+    let s = steps[i]
+    var deps, parentActions: seq[string]
+    for dep in s.dependsOn:
+      deps.add(result.graph[dep])
+      parentActions.add(result.strategy[dep])
+    let shape = sha256Hex($(%*[s.criteria.sorted().deduplicate(), deps.sorted()]))
+    let action = sha256Hex($(%*[shape, strategyKey(s), parentActions.sorted()]))
+    shapes.add(shape)
+    actions.add(action)
+    result.graph[s.id] = shape
+    result.strategy[s.id] = action
+    for child in dependents.getOrDefault(s.id):
+      dec remaining[child]
+      if remaining[child] == 0: ready.add(child)
+  if byId.len != steps.len or shapes.len != steps.len: return ProgressKeys()
+  result.shape = sha256Hex(shapes.sorted().join())
+  result.actions = sha256Hex(actions.sorted().join())
+
 proc computePlanProgressFingerprints*(
     steps: seq[ProjectStep]; rawNode: JsonNode): tuple[
     structFp, stepSemanticFp, fullSemanticFp: string] =
-  result.structFp = planStepsFingerprintReflect(steps)
-  var rawPosts = initTable[string, seq[string]]()
-  if not rawNode.isNil and rawNode.kind == JObject:
-    let arr = rawNode{"steps"}
-    if not arr.isNil and arr.kind == JArray:
-      for item in arr:
-        if item.kind == JObject:
-          let sid = item{"id"}.getStr("")
-          var posts: seq[string] = @[]
-          let pn = item{"postconditions"}
-          if not pn.isNil and pn.kind == JArray:
-            for p in pn:
-              posts.add(p.getStr(""))
-          rawPosts[sid] = posts
-  var stepParts: seq[string] = @[result.structFp]
-  for s in steps:
-    let posts = if s.id in rawPosts: rawPosts[s.id] else: s.criteria
-    stepParts.add(s.id & "::" & s.title.strip() & "::" & posts.join("|"))
-    if s.taskGoal.len > 0 or s.targetFiles.len > 0 or s.executionMode.len > 0 or s.groupPath.len > 0 or s.agentProfile != nil:
-      stepParts.add($(%*[s.taskGoal, s.targetFiles, s.executionMode, s.groupPath, s.assignedRole,
-        (if s.agentProfile.isNil: newJNull() else: s.agentProfile)]))
-  if not rawNode.isNil and rawNode.kind == JObject:
-    let ms = rawNode{"mandate_sketch"}
-    if not ms.isNil and ms.kind == JObject:
-      stepParts.add("goal=" & ms{"goal"}.getStr("").strip())
-      let fl = ms{"files_likely"}
-      if not fl.isNil and fl.kind == JArray:
-        var files: seq[string] = @[]
-        for f in fl: files.add(f.getStr("").strip())
-        files.sort()
-        stepParts.add("files=" & files.join(","))
-  result.stepSemanticFp = sha256Hex(stepParts.join("\n"))
-
-  var fullParts = stepParts
-  if not rawNode.isNil and rawNode.kind == JObject:
-    fullParts.add("summary=" & rawNode{"summary"}.getStr("").strip())
-    fullParts.add("hypothesis=" & rawNode{"hypothesis"}.getStr("").strip())
-    fullParts.add("change_notes=" & rawNode{"change_notes"}.getStr("").strip())
-    fullParts.add("progress_claim=" & rawNode{"progress_claim"}.getStr("").strip())
-  result.fullSemanticFp = sha256Hex(fullParts.join("\n"))
+  let keys = progressKeys(steps)
+  (keys.shape, keys.actions, sha256Hex(keys.actions &
+    (if rawNode.isNil: "" else: canonicalJson(rawNode))))
 
 proc checkReflectionExhausted*(doc: ProjectDoc): ReflectionGuardOutcome =
   let policy = ensureReflectionPolicy(doc.reflectionPolicy)
@@ -301,13 +322,7 @@ proc checkReflectionExhausted*(doc: ProjectDoc): ReflectionGuardOutcome =
 proc localRepairStrategy*(step: ProjectStep): string =
   ## Ignore cosmetic labels and id renames; compare execution-relevant
   ## strategy, target scope and checks. This is not semantic equivalence.
-  var files = step.targetFiles
-  var checks = step.criteria
-  files.sort()
-  checks.sort()
-  sha256Hex($(%*{"files": files,"checks": checks,"mode": step.executionMode,
-    "role":step.assignedRole,"goal":step.taskGoal.strip(),
-    "profile":(if step.agentProfile.isNil: newJNull() else: step.agentProfile)}))
+  sha256Hex($(%*[strategyKey(step), step.criteria.sorted().deduplicate()]))
 
 proc localRepairDecision*(step: ProjectStep; v: ProjectVerifyResult;
                           target: string; changed: seq[string]): JsonNode =
@@ -355,13 +370,15 @@ proc checkEquivalenceAndBounds*(
     doc: ProjectDoc;
     isRevisionSchema: bool;
     oldSteps, nextSteps: seq[ProjectStep];
-    priorRaw, nextRaw: JsonNode): ReflectionGuardOutcome =
-  let priorFps = computePlanProgressFingerprints(oldSteps, priorRaw)
-  let nextFps = computePlanProgressFingerprints(nextSteps, nextRaw)
+    priorRaw, nextRaw: JsonNode;
+    protectFailedChecks = true): ReflectionGuardOutcome =
+  # Compare admitted actions, independently of the transport schema.
+  let prior = progressKeys(oldSteps)
+  let proposed = progressKeys(nextSteps)
   let policy = ensureReflectionPolicy(doc.reflectionPolicy)
-
-  result.structFp = nextFps.structFp
-  result.semanticFp = nextFps.stepSemanticFp
+  result.structFp = proposed.shape
+  result.semanticFp = proposed.actions
+  result.nextIdenticalCount = doc.identicalReviseCount
 
   if (doc.revisePlanPending or doc.recoveryExhausted) and
      doc.reflectionAttempts >= policy.maxAttempts:
@@ -369,42 +386,48 @@ proc checkEquivalenceAndBounds*(
     result.verdict =
       if policy.onExhausted == reaBlock: "reflection_exhausted"
       else: "revise_plan_needed"
+    result.detail = "retry_limit"
     result.reason = "reflection attempts exhausted (" & $doc.reflectionAttempts &
       "/" & $policy.maxAttempts & ")"
     result.nextIdenticalCount = doc.identicalReviseCount
     return
 
-  if priorFps.structFp.len > 0 and priorFps.structFp == nextFps.structFp:
-    if doc.revisePlanPending or doc.recoveryExhausted:
-      if (not isRevisionSchema) or
-         (nextFps.stepSemanticFp == priorFps.stepSemanticFp) or
-         (doc.identicalReviseCount >= policy.maxIdenticalRevises):
-        result.allowed = false
-        result.verdict = "revise_equivalent"
-        result.reason = "revision equivalent; motif preserved: " & doc.revisePlanReason
-        result.nextIdenticalCount = doc.identicalReviseCount
-        return
-      result.allowed = true
-      result.verdict = "ok"
-      result.nextIdenticalCount = doc.identicalReviseCount + 1
-      return
-
-    # revisePlanPending == false: block repeated equivalent revisions under ReflectionPolicy,
-    # while allowing a single semantic-changing revise (e.g. industrial_multi_wf).
-    if doc.identicalReviseCount >= policy.maxIdenticalRevises:
-      result.allowed = false
-      result.verdict = "revise_equivalent"
-      result.reason = "repeated structurally equivalent revision blocked by ReflectionPolicy"
-      result.nextIdenticalCount = doc.identicalReviseCount
-      return
-    result.allowed = true
-    result.verdict = "ok"
-    result.nextIdenticalCount = doc.identicalReviseCount + 1
+  let automatic = doc.revisePlanPending or doc.recoveryExhausted
+  let failed = if doc.revisePlanStepId.len > 0: doc.revisePlanStepId
+               else: doc.recoveryExhaustedStepId
+  let sameGraph = prior.shape == proposed.shape
+  # A failed check can move to a successor after a split. Dropping it
+  # altogether is not evidence that the revised step can satisfy it.
+  if protectFailedChecks and automatic and failed.len > 0:
+    for step in oldSteps:
+      if step.id != failed: continue
+      for cr in step.result{"verify","check_results"}.getElems:
+        if cr{"status"}.getStr != "executed" or cr{"outcome"}.getStr != "fail": continue
+        let token = cr{"check_id"}.getStr
+        if token.len > 0 and token in step.criteria and not nextSteps.anyIt(token in it.criteria):
+          result.verdict = "revise_equivalent"
+          result.detail = "failed_check_removed"
+          result.reason = "revision removes a failed control from every step"
+          return
+  var sameBranch = false
+  if failed in prior.strategy:
+    for id, action in proposed.strategy:
+      if (id == failed or failed notin proposed.strategy) and action == prior.strategy[failed]:
+        sameBranch = true
+        break
+  let unchanged = prior.actions == proposed.actions or sameBranch
+  if prior.shape.len == 0 or proposed.shape.len == 0 or
+     (automatic and unchanged) or
+     (sameGraph and doc.identicalReviseCount >= policy.maxIdenticalRevises):
+    result.verdict = "revise_equivalent"
+    result.detail = if automatic and unchanged: "unchanged_strategy" else: "retry_limit"
+    result.reason = if automatic and unchanged:
+        "revision equivalent; motif preserved: " & doc.revisePlanReason
+      else: "repeated structurally equivalent revision blocked by ReflectionPolicy"
     return
-
   result.allowed = true
   result.verdict = "ok"
-  result.nextIdenticalCount = 0
+  result.nextIdenticalCount = if sameGraph: doc.identicalReviseCount + 1 else: 0
 
 proc applySelectiveProofRetention*(
     oldSteps: seq[ProjectStep];
@@ -438,14 +461,14 @@ proc applySelectiveProofRetention*(
           "reason": "invalidated_by_revision",
           "criteria": nextSteps[i].criteria
         }
-      elif old.taskGoal != nextSteps[i].taskGoal or old.targetFiles != nextSteps[i].targetFiles or
+      elif old.taskGoal != nextSteps[i].taskGoal or old.targetFiles.sorted() != nextSteps[i].targetFiles.sorted() or
            old.executionMode != nextSteps[i].executionMode or
            old.agentProfile != nextSteps[i].agentProfile or
            (old.assignedRole != nextSteps[i].assignedRole and
              (old.targetFiles.len > 0 or nextSteps[i].targetFiles.len > 0)):
         droppedMap[sid] = %*{"id": sid, "reason": "task_mandate_changed",
           "criteria": nextSteps[i].criteria}
-      elif old.dependsOn != nextSteps[i].dependsOn:
+      elif old.dependsOn.sorted() != nextSteps[i].dependsOn.sorted():
         droppedMap[sid] = %*{
           "id": sid,
           "reason": "dependencies_changed",

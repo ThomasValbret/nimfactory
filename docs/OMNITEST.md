@@ -16,6 +16,13 @@ les contrôles de l'adaptateur ; pas d'inférence. Les tests de CI restent en pl
 
 ## Campagne réelle
 
+La [fiche 11](qa/OMNITEST_FICHE_10.md) compare deux modèles sur un parcours
+de bout en bout et un parcours de reprise. Les 48 cas prévus partagent un
+plafond de 5 USD. Avant validation, vérifier le SHA de la carte, les deux
+tarifs et les deux corpus scellés.
+
+### Configuration historique de la première carte
+
 La carte omnicards/omnicard-1.json sélectionne un modèle représentatif
 (gpt-oss:120b, Ollama Cloud), une préqualification et deux missions publiques
 distinctes : programme multifichier et modification d'un dépôt propre.
