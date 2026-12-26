@@ -928,7 +928,9 @@ proc runTooledCoderStep*(
   # Prior step object survives the journal's running-state replacement.
   var failedDoc = doc
   failedDoc.steps = @[step]
-  let failure = buildFailureReceiptSummary(failedDoc, maxBytes = 2000)
+  let currentFailure = buildFailureReceiptSummary(failedDoc, maxBytes = 2000)
+  let failure = if currentFailure.len > 0: currentFailure
+                else: step.result{"revision_feedback"}.getStr
   let proofs = dependencyBriefing(doc, step)
   let checks = coderCheckBriefing(cand.path, step)
   let prompt = buildTooledSeedPrompt(

@@ -263,6 +263,15 @@ Le rapport rassemble les cibles, les cas et leurs preuves :
   `broker_sends` à zéro peut donc coexister avec des appels dans les étapes
   antérieures. L'absence de ce reçu laisse cette information inconnue.
   La synthèse Omnitest filtre les codes et omet les messages et chemins privés.
+- Dans chaque intervention, le bloc facultatif `diagnostic` rattache le rejet
+  initial et le résultat de la reprise au même appel de planification ou à
+  la même étape. `initial_plan_rejection` conserve la famille du premier refus.
+  `initial_plan_detail` précise ce refus quand le moteur le sait.
+  `stage` et `code` indiquent le contrôle concerné. Sur une étape corrigée,
+  `local_repair` donne l'issue de la correction. Seul le verdict de l'étape
+  fait foi. Les compteurs de réparation locale et de compilation sont distincts.
+  Les commandes autonomes sans intervention portent leur diagnostic au niveau
+  de la commande. Les codes inconnus sont filtrés dans la projection publique.
 - `budget` projette l'état du ledger unique. Les compteurs explicitement à zéro
   sont conservés comme tels ; un compteur absent reste absent.
 
@@ -338,6 +347,27 @@ Sources du comportement : [contrat de campagne](../src/nimfactory/contracts/camp
 [contrôleur](../src/nimfactory/application/campaign.nim),
 [état persistant](../src/nimfactory/application/campaign_state.nim),
 [adaptateur de verrou](../src/nimfactory/adapters/campaign_lock.nim).
+
+## Comparer deux modèles avec Omnitest
+
+Dans la recette `scripts/qa/omnitest_campaign.py`, ajouter `compare-model` à
+`model` pour comparer deux modèles du même fournisseur. Les deux modèles doivent
+être admis avant tout envoi. Le plan scellé identifie A, le modèle principal,
+et B, le modèle de comparaison, dans `settings.models`. L'absence de cette option
+conserve la préparation à cible unique.
+
+Le moteur exécute les préqualifications dans l'ordre A1, B1, B2, A2. Il suit
+le même ordre pour les missions principales. Chaque passage dispose de projets
+distincts et dépend de sa propre préqualification. Les plafonds de dépense et
+d'envois s'appliquent à l'ensemble des passages. Un envoi d'issue inconnue
+arrête toute la campagne. Une répétition bloquée reste visible dans le bilan.
+
+La synthèse publique conserve l'ordre du journal par cible. Les champs
+`arm` et `repeat` identifient le modèle et la répétition après vérification de
+la correspondance entre le plan et le journal. Regrouper les cas par mission
+et distinguer les livraisons qualifiées, les échecs et les cas non exécutés.
+Le [protocole de la fiche 10](qa/OMNITEST_FICHE_9.md) précise les limites de
+cette comparaison.
 
 ## Mesurer une livraison réelle
 

@@ -160,15 +160,23 @@ def build(kit, output, env):
     return binary
 
 def options(args):
-    return {"provider": args.provider, "model": args.model, "base_url": args.base_url,
+    settings = {"provider": args.provider, "model": args.model, "base_url": args.base_url,
             "pack": args.pack, "catalog": args.catalog, "metadata_refresh": args.metadata_refresh,
             "max_sends": args.max_sends, "max_output_tokens": args.max_output_tokens,
             "context_window": args.context_window, "timeout_ms": args.timeout_ms,
             "inference_pool": args.inference_pool,
             "inference_wait_seconds": args.inference_wait_seconds, "local_only": args.local_only,
             "plan_format_repair": args.plan_format_repair}
+    # Keep the exact settings of already sealed, single-model plans.
+    if getattr(args, "compare_model", ""):
+        settings.update(compare_model=args.compare_model, models=[args.model, args.compare_model])
+    return settings
 
 def validate_args(args):
+    comparison = getattr(args, "compare_model", "")
+    if comparison and (comparison == args.model or len(comparison) > 512 or
+                       any(c.isspace() or ord(c) < 32 for c in comparison)):
+        raise ValueError("invalid comparison model")
     if (not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,63}", args.provider)
             or not args.model or any(c.isspace() or ord(c) < 32 for c in args.model)
             or len(args.model) > 512 or not 1 <= args.max_sends <= 1000000
@@ -222,12 +230,32 @@ def manifest(kit, pack, sha, args, catalog, endpoint):
               "generation":{"temperature":0, "max_retries":0,
                             "max_output_tokens":args.max_output_tokens,
                             "context_window":args.context_window,"timeout_ms":args.timeout_ms}}
+    targets = [target]
+    if getattr(args, "compare_model", ""):
+        # Two paired repetitions in opposite order. Each target has its own
+        # gate, projects and journal entries, with a single native ledger.
+        targets = [dict(target, id=key, model=model) for key, model in (
+            ("a1", args.model), ("b1", args.compare_model),
+            ("b2", args.compare_model), ("a2", args.model))]
     return {"schema":"nimfactory.campaign/0.1", "id":"omnitest", "candidate_sha":sha,
             "mode":"strict", "catalog_path":str(catalog) if catalog else "",
             "budget":{"ceiling_microusd":str(kit.budget_micros(args.budget_usd)
                                           if args.budget_usd else 0),
                       "max_sends":args.max_sends},
-            "targets":[target], "scenarios":scenarios}
+            "targets":targets, "scenarios":scenarios}
+
+def campaign_jobs(spec):
+    # Native state is stored in target-major order (execution is phase-major).
+    jobs = []
+    for target in spec["targets"]:
+        for scenario in spec["scenarios"]:
+            job = {"id":len(jobs)+1, "phase":scenario["phase"]}
+            if len(spec["targets"]) > 1:
+                key = target["id"]
+                job.update(target_id=key, scenario_id=scenario["id"], arm=key[0].upper(),
+                           repeat=int(key[1]))
+            jobs.append(job)
+    return jobs
 
 def provider_definition(kit, output, binary, env, provider):
     code, report = checked_json(kit, output, "providers", [binary,"providers","list"], env)
@@ -315,7 +343,7 @@ def prepare(kit, output, args, sha, env):
                 "sealed_scopes":scopes, "artifacts":kit.inventory(output,scopes),
                 "native_fingerprint":report["fingerprint"], "binary_sha256":report["binary_sha256"],
                 "generation_limit_policy":"positive_host_ceilings",
-                "jobs":[{"id":i+1, "phase":c["phase"]} for i,c in enumerate(spec["scenarios"])],
+                "jobs":campaign_jobs(spec),
                 "max_posts":args.max_sends, "provider":args.provider,"model":args.model,
                 "endpoint":endpoint}
         if args.budget_usd:
@@ -468,15 +496,41 @@ def projection(state, plan):
             "provider_outcome_unknown","provider_cost_unknown","provider_usage_incomplete",
             "delegate_exception_outcome_unknown","ledger_unknown_reservation"})
 
+    allowed_rejections = {"outer_json","wire_contract","check_catalog","command_case",
+                          "brief_binding","domain_validation","revision_wire_or_json"}
+    def diagnostic_fields(item):
+        diag = as_object(item.get("diagnostic"))
+        if not diag:
+            return {}
+        vocab = {
+            "stage":{"verification","plan_parse","plan_validation","brief_review",
+                     "objective_admission","progress","publication"},
+            "code":{"behavior_mismatch","check_not_executed","missing_file","unexpected_exit",
+                    "check_failed","parse_rejected","brief_rejected","objective_rejected",
+                    "empty_steps","missing_mandate","invalid_step_id","unknown_dependency",
+                    "dependency_cycle","invalid_objective","domain_validation","revise_equivalent",
+                    "reflection_exhausted","published","invalid_revision"} | allowed_rejections,
+            "brief_failure":{"inventory","shape","coverage_gap"},
+            "local_repair":{"verified","proposal_refused","verification_failed","proof_identity_refused",
+                            "revision_requested","provider_failed","inference_started"},
+            "initial_plan_rejection":allowed_rejections}
+        vocab["initial_plan_detail"] = vocab["code"]
+        safe = {k:controlled(diag[k], allowed) for k, allowed in vocab.items() if k in diag}
+        if "plan_format_repair_attempted" in diag:
+            safe["plan_format_repair_attempted"] = flag(diag["plan_format_repair_attempted"])
+        return {"diagnostic":safe} if safe else {}
+
     cases = []
+    jobs = plan.get("jobs", [])
+    paired = any("arm" in j for j in jobs)
+    if paired and len(jobs) != len(state["cases"]):
+        raise ValueError("comparison job count mismatch")
     for i, row in enumerate(state["cases"]):
         m = as_object(row.get("metrics"))
         trace = as_object(row.get("trace"))
         invocations = records(row.get("invocations"))
         refused = [x for x in (refusal(v) for v in invocations) if x is not None]
         engine = row.get("engine_verdict")
-        allowed_rejections = {"outer_json","wire_contract","check_catalog","command_case",
-                              "brief_binding","domain_validation","revision_wire_or_json"}
         plan_rejections = []
         command_case_diagnostics = []
         commands = []
@@ -491,10 +545,11 @@ def projection(state, plan):
                 "verdict":controlled(command.get("verdict"),engine_codes),
                 "plan_version":count(command.get("plan_version")),
                 "ok":flag(command.get("ok")),
+                **diagnostic_fields(command),
                 "interventions":[{
                     "kind":controlled(action.get("kind"),{"ask","revise","revise:auto","step"}),
                     "verdict":controlled(action.get("verdict"),engine_codes),
-                    "ok":flag(action.get("ok"))}
+                    "ok":flag(action.get("ok")), **diagnostic_fields(action)}
                     for action in records(command.get("interventions"))]})
             recovery = command.get("native_recovery")
             if isinstance(recovery,dict):
@@ -549,6 +604,14 @@ def projection(state, plan):
                       "destination_delivered":row.get("destination_delivered") is True,
                       "owner_work_preserved":flag(row.get("owner_work_preserved")),
                       "metrics":{k:count(m.get(k)) for k in metrics}})
+        if paired:
+            job = jobs[i]
+            if (job["arm"] not in ("A", "B") or type(job["repeat"]) is not int or
+                    job["repeat"] not in (1, 2) or
+                    job["target_id"] != job["arm"].lower() + str(job["repeat"]) or
+                    any(job[k] != row.get(k) for k in ("target_id", "scenario_id", "phase"))):
+                raise ValueError("comparison job identity mismatch")
+            cases[-1].update(arm=job["arm"], repeat=job["repeat"])
     scopes = records(as_object(state.get("budget")).get("scopes"))
     scope = next((x for x in scopes if x.get("scope")=="default"),{})
     return {"schema":"nimfactory.omnitest-proof/1", "source_sha":plan["source_sha"],
@@ -625,6 +688,8 @@ def main():
     parser.add_argument("--budget-usd")
     parser.add_argument("--provider",required=True)
     parser.add_argument("--model",required=True)
+    parser.add_argument("--compare-model",default="",
+                        help="Second model on the same endpoint, two repetitions in ABBA order")
     parser.add_argument("--base-url",default="")
     parser.add_argument("--pack",default="tests/fixtures/campaigns/omnitest")
     parser.add_argument("--catalog",default="")

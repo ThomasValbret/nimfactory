@@ -107,5 +107,33 @@ def main(binary):
         assert len(wire.records)==4
         print("OMNITEST_NIMFACTORY_BRIDGE_OK cases=2 synthetic_sends=4 tamper_refused=true duplicate_refused=true paid_sends=0")
 
+        # Seal an actual two-model comparison. The native controller runs
+        # prequal for every target first, then main, with one shared ledger.
+        other=MODEL+"-second"
+        paired=json.loads(config.read_text())
+        paired["parameters"]["compare-model"]=other
+        comparison=base/"comparison.json"
+        comparison.write_text(json.dumps(paired))
+        prices=priced_catalog("ollama-cloud",wire.base_url)
+        prices["models"].append(dict(prices["models"][0],id=other))
+        catalog.write_text(json.dumps(prices))
+        wire.responses=wire.responses*5
+        prepared=json.loads(call("prepare","nimfactory","--recipe",comparison,"--budget-usd","1","--json"))
+        output=Path(prepared["output"])
+        plan=json.loads((output/"plan.json").read_text())
+        assert len(wire.records)==4 and len(plan["jobs"])==8
+        assert plan["settings"]["models"]==[MODEL,other]
+        assert plan["budget_usd_micros"]==1000000 and plan["max_posts"]==16
+        call("run","nimfactory","--approve-plan",prepared["plan_sha256"],"--wait","--no-publish","--json")
+        proof=json.loads((output/"result.json").read_text())
+        assert proof["ok"] and all(c["qualified"] and c["destination_delivered"] for c in proof["cases"])
+        assert [(c["arm"],c["repeat"]) for c in proof["cases"]]==[
+            ("A",1),("A",1),("B",1),("B",1),("B",2),("B",2),("A",2),("A",2)]
+        assert [x["body"]["model"] for x in wire.records[4:]]==[MODEL]*2+[other]*4+[MODEL]*4+[other]*4+[MODEL]*2
+        assert not wire.errors and proof["budget"]["sends_spent"]==16
+        assert proof["budget"]["sends_reserved"]==0 and proof["budget"]["ceiling_microusd"]=="1000000"
+        assert other not in json.dumps(proof)
+        print("OMNITEST_PAIRED_BRIDGE_OK cases=8 synthetic_sends=16 paid_sends=0")
+
 if __name__=="__main__":
     main(sys.argv[1])

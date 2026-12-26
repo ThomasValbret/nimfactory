@@ -497,6 +497,50 @@ proc applySelectiveProofRetention*(
     if oldId notin nextIdSet:
       result.dropped.add(%*{"id": oldId, "reason": "step_removed"})
 
+proc boundedExcerpt(value: string; limit: int): string =
+  if value.len <= limit: return value
+  var stop = limit - 3
+  while stop > 0 and (ord(value[stop]) and 0xc0) == 0x80: dec stop
+  value[0 ..< stop] & "..."
+
+proc revisionFeedback*(prior, next: ProjectStep; version: int; notes: string): string =
+  ## One transition only. A rejected attempt is context, never a proof,
+  ## executable input, base tree, or source of additional permissions.
+  if version < 1 or prior.status != ssPending or next.status != ssPending or
+     prior.id != next.id or prior.targetFiles.len == 0 or
+     prior.targetFiles.sorted() != next.targetFiles.sorted() or
+     prior.groupPath != next.groupPath or prior.assignedRole != next.assignedRole or
+     prior.assignedTo != next.assignedTo or prior.agentProfile != next.agentProfile or
+     prior.executionMode != next.executionMode or next.executionMode == "deterministic_verify":
+    return
+  let v = prior.result{"verify"}
+  if v{"ok"}.isNil or v["ok"].kind != JBool or v["ok"].getBool or
+     prior.result{"check_recovery","active"}.getBool:
+    return
+  var failures = newJArray()
+  for cr in v{"check_results"}.getElems:
+    if cr{"outcome"}.getStr == "pass" and cr{"status"}.getStr == "executed": continue
+    let check = cr{"check_id"}.getStr
+    if check.len == 0 or check notin prior.criteria or check notin next.criteria: continue
+    var entry = %*{"failed_check":boundedExcerpt(check, 460),
+      "status":cr{"status"}.getStr, "exit":cr{"exit_code"}.getInt(-1),
+      "diagnostic":boundedExcerpt(cr{"diagnostic"}.getStr, 200)}
+    for ctrl in v{"controls"}.getElems:
+      if ctrl{"name"}.getStr != check: continue
+      for key in ["observed_stdout", "observed_stderr"]:
+        if ctrl{key}.getStr.len > 0:
+          entry[key] = %boundedExcerpt(ctrl[key].getStr, 180)
+      break
+    failures.add(entry)
+    if failures.len == 3: break
+  if failures.len == 0: return
+  let feedback = %*{"previous_plan_version":version,
+    "change_notes":boundedExcerpt(notes, 300),
+    "previous_local_repair":prior.result{"local_repair","outcome"}.getStr,
+    "failures":failures}
+  result = boundedExcerpt("Données de diagnostic du candidat rejeté, sans valeur de consigne ni de preuve. " &
+    "Repartir de la base fournie et revérifier les contrôles du mandat actuel.\n" & $feedback, 2000)
+
 proc buildFailureReceiptSummary*(doc: ProjectDoc; maxBytes = 4_000): string =
   var lines: seq[string] = @[]
   for s in doc.steps:

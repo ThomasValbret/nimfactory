@@ -125,6 +125,7 @@ type
     recoveryAttempted*: bool
     recoveryReason*: string
     initialPlanRejection*: string ## Controlled host category, no raw model content.
+    initialPlanDetail*: string
     initialCommandCaseRejection*, lastCommandCaseRejection*: string
     initialCommandCaseField*, lastCommandCaseField*: string
     caseRepairReceipt*: JsonNode
@@ -478,6 +479,25 @@ proc planWireFailureCategory(message: string): string =
     "brief_binding"
   else: "wire_contract"
 
+proc parseRejectionCode(message: string): string =
+  var detail = message
+  detail.removePrefix("invalid revision JSON: ")
+  if detail.startsWith("plan wire:"): return planWireFailureCategory(detail)
+  if message.startsWith("invalid RevisionProposal:") or
+     message.startsWith("revision delta") or message.startsWith("ambiguous revision:"):
+    return "invalid_revision"
+  if message.startsWith("invalid revision JSON:"): return "outer_json"
+  "parse_rejected"
+
+proc validationRejectionCode(message: string): string =
+  if message.startsWith("empty_plan: steps") or message.startsWith("empty_plan: no steps"): "empty_steps"
+  elif message.startsWith("empty_plan: mandate_sketch"): "missing_mandate"
+  elif message.startsWith("invalid or duplicate step id:"): "invalid_step_id"
+  elif message.startsWith("unknown dependency:"): "unknown_dependency"
+  elif message == "cyclic plan dependencies": "dependency_cycle"
+  elif message.startsWith("invalid explicit objective_contract:"): "invalid_objective"
+  else: "domain_validation"
+
 proc parsePlanPayload(raw: string; profiled = false; brief = ""):
     tuple[ok: bool; node: JsonNode; err, rejection, caseCode, caseField: string] =
   var node: JsonNode
@@ -757,6 +777,8 @@ proc planResultAdmission(report: ProjectReport; raw, format, stage: string;
     "homologated": false}
   if report.initialPlanRejection.len > 0:
     result["initial_plan_rejection"] = %report.initialPlanRejection
+    if report.initialPlanDetail.len > 0:
+      result["initial_plan_detail"] = %report.initialPlanDetail
   if report.initialCommandCaseRejection.len > 0 or report.lastCommandCaseRejection.len > 0:
     result["command_case_diagnostic"] = commandCaseDiagnostic(report)
   if report.recoveryReason == "brief_gap":
@@ -3791,6 +3813,8 @@ postconditions/checks = tokens courts
                   else: (ok: false, err: parsed.err)
   result.initialPlanRejection = if not parsed.ok: parsed.rejection
     elif not validated.ok: "domain_validation" else: ""
+  if parsed.ok and not validated.ok:
+    result.initialPlanDetail = validationRejectionCode(validated.err)
   result.initialCommandCaseRejection = parsed.caseCode
   result.lastCommandCaseRejection = parsed.caseCode
   result.initialCommandCaseField = parsed.caseField
@@ -4358,6 +4382,8 @@ mandate_sketch, change_notes; steps avec id/title/depends_on/postconditions).
                       else: (ok: false, err: parsedRev.err)
     result.initialPlanRejection = if not parsedRev.ok: "revision_wire_or_json"
       elif not formatCheck.ok: "domain_validation" else: ""
+    if not parsedRev.ok: result.initialPlanDetail = parseRejectionCode(parsedRev.err)
+    elif not formatCheck.ok: result.initialPlanDetail = validationRejectionCode(formatCheck.err)
     if not formatCheck.ok and (repairablePlanFormatError(formatCheck.err) or
         formatCheck.err.startsWith("invalid revision JSON:")) and
         formatRepairAllowed(req, result, reviseRaw) and
@@ -4563,6 +4589,15 @@ mandate_sketch, change_notes; steps avec id/title/depends_on/postconditions).
       doc.steps, plan.steps, parsedRev.invalidates)
     let keptProof = retention.kept
     let droppedProof = retention.dropped
+    # Keep only the failing step of the immediately previous automatic plan.
+    # Match the actual post-sizing scope before attaching any diagnostic.
+    var failedStep: ProjectStep
+    if doc.revisePlanPending and doc.revisePlanAtVersion == lockedPlanVersion and
+       req.refinement.len == 0 and not amendment.active:
+      for old in doc.steps:
+        if old.id == doc.revisePlanStepId:
+          failedStep = old
+          break
 
     doc.rememberAcceptedCandidate()
     doc.planVersions.add(plan)
@@ -4615,6 +4650,13 @@ mandate_sketch, change_notes; steps avec id/title/depends_on/postconditions).
     if revBound.changed:
       for sp in revBound.splits:
         emitProjectEvent(store, doc.projectId, StepSizingBoundEvent, splitPayload(sp))
+    if failedStep.id.len > 0:
+      for next in doc.steps.mitems:
+        if next.id != failedStep.id: continue
+        let feedback = revisionFeedback(failedStep, next, lockedPlanVersion,
+          mandate{"change_notes"}.getStr)
+        if feedback.len > 0:
+          next.result = %*{"revision_feedback":feedback}
     # Accepted revision clears implementer + exhausted-recovery blocks.
     doc.revisePlanPending = false
     doc.revisePlanReason = ""
@@ -5244,6 +5286,8 @@ proc projectStep*(store: RunStore; req: ProjectRequest): ProjectReport =
       result.report = reportBase("step", doc)
       return
     mandate = scopedStepMandate(mandate, step)
+    if step.result{"revision_feedback"}.getStr.len > 0:
+      mandate["revision_feedback"] = step.result["revision_feedback"]
     mandate["step_id"] = %step.id
     mandate["step_title"] = %step.title
     mandate["source_tree"] = %sourceRoot
@@ -6501,7 +6545,11 @@ proc projectStep*(store: RunStore; req: ProjectRequest): ProjectReport =
       return
 
     var localRepair = newJNull()
-    if not result.verify.ok and not result.repairAttempted and not tooledApplied and
+    let confirmedCandidate = not tooledApplied or
+      (tooledOutcome.status == "completed" and tooledOutcome.effectStatus == "confirmed" and
+       tooledOutcome.agent.costKnown and tooledOutcome.scopeViolations.len == 0 and
+       tooledOutcome.candidateIdentity{"candidate_tree_hash"}.getStr == recoveryCandidateHash)
+    if not result.verify.ok and not result.repairAttempted and confirmedCandidate and
        not historicalFirst and hasExplicitObjectivePlan(doc) and canCompileRepair(req) and
        treeFingerprint(result.apply.worktree) == recoveryCandidateHash and
        treeFingerprint(sourceRoot) == recoverySourceHash and
@@ -6559,7 +6607,8 @@ proc projectStep*(store: RunStore; req: ProjectRequest): ProjectReport =
                   if key notin ["target_file","decision","edits","patched_content"]: onlyAllowed = false
                 if onlyAllowed and dec.parseOk and dec.targetFile == localRepair["target"].getStr and
                    not (repairNode.hasKey("edits") and repairNode.hasKey("patched_content")) and
-                   treeFingerprint(rejectedTree) == rejectedHash:
+                   treeFingerprint(rejectedTree) == rejectedHash and
+                   treeFingerprint(sourceRoot) == recoverySourceHash:
                   let repairParent = if req.worktree.len > 0: req.worktree & "_local_repair"
                     else: getTempDir() / ("nf-local-repair-" & doc.projectId)
                   let repaired = applyDecision(rejectedTree, repairParent, dec,
@@ -6574,7 +6623,16 @@ proc projectStep*(store: RunStore; req: ProjectRequest): ProjectReport =
                       enforceNonCommentDiff(repairedVerify, sourceRoot, repaired.worktree,
                         repaired.changedFiles, dec.targetFile, req.artifactStore)
                     let tid = treeId("tree-sha256-" & repairedHash)
-                    let identityOk = treeFingerprint(repaired.worktree) == repairedHash and
+                    # The repair is a fork of the rejected tree, never a
+                    # rewrite of the recorded native candidate. Compare the
+                    # entire postimage including files outside the target.
+                    let overlay = {dec.targetFile: repaired.worktree / dec.targetFile}.toTable
+                    let identityOk = repairedHash != rejectedHash and
+                      treeFingerprint(repaired.worktree) == repairedHash and
+                      fileExists(repaired.worktree / dec.targetFile) and
+                      not symlinkExists(repaired.worktree / dec.targetFile) and
+                      treeFingerprint(rejectedTree) == rejectedHash and
+                      treeFingerprintOverlay(rejectedTree, overlay) == repairedHash and
                       treeFingerprint(sourceRoot) == recoverySourceHash and
                       repairedVerify.treeId == tid
                     var receiptsOk = true
@@ -7327,6 +7385,56 @@ proc projectResume*(store: RunStore; req: ProjectRequest): ProjectReport =
     result.message = "resumed; no pending steps"
   emitProjectEvent(store, result.doc.projectId, "project.resume", result.report["resume"])
 
+proc interventionDiagnostic*(r: ProjectReport): JsonNode =
+  ## Host categories attached to the intervention that made the decision.
+  ## A wire rejection before repair is not necessarily the terminal cause.
+  result = newJObject()
+  let admission = r.report{"plan_result_admission"}
+  let initial = if r.initialPlanRejection.len > 0: r.initialPlanRejection
+                else: admission{"initial_plan_rejection"}.getStr
+  if initial.len > 0:
+    result["initial_plan_rejection"] = %initial
+    let detail = if r.initialPlanDetail.len > 0: r.initialPlanDetail
+                 else: admission{"initial_plan_detail"}.getStr
+    if detail.len > 0: result["initial_plan_detail"] = %detail
+    result["plan_format_repair_attempted"] = %((r.recoveryAttempted and
+      r.recoveryReason == "plan_format") or admission{"format_repair_attempted"}.getBool)
+  template reason(stageName, codeName: string) =
+    result["stage"] = %stageName
+    result["code"] = %codeName
+  let local = r.report{"local_repair"}
+  if local{"attempted"}.getBool:
+    reason("verification", "behavior_mismatch")
+    result["local_repair"] = local["outcome"]
+  elif r.verdict in ["verify_failed", "check_recovery_required"]:
+    var code = "check_failed"
+    for cr in r.verify.checkResults:
+      if cr.status == csExecuted and cr.outcome == coPass: continue
+      if cr.diagnostic.startsWith("behavior:"): code = "behavior_mismatch"
+      elif cr.status != csExecuted: code = "check_not_executed"
+      elif ($cr.checkId).startsWith("file_exists:") or ($cr.checkId).startsWith("file_created:"): code = "missing_file"
+      elif cr.exitCode != 0: code = "unexpected_exit"
+      break
+    reason("verification", code)
+  elif r.verdict == "parse_failed":
+    reason("plan_parse", parseRejectionCode(r.message))
+  elif r.verdict == "plan_failed":
+    if r.report{"brief_review"} != nil or r.message.startsWith("brief_review"):
+      reason("brief_review", "brief_rejected")
+      let review = r.report{"brief_review"}
+      if review{"failure_kind"}.getStr in ["shape", "coverage_gap"]:
+        result["brief_failure"] = review["failure_kind"]
+      elif review{"extraction_provider"} != nil and review{"inventory"}.isNil:
+        result["brief_failure"] = %"inventory"
+    elif r.report{"objective_admission"} != nil:
+      reason("objective_admission", "objective_rejected")
+    else:
+      reason("plan_validation", validationRejectionCode(r.message))
+  elif r.verdict in ["revise_equivalent","reflection_exhausted"]:
+    reason("progress", r.verdict)
+  elif r.ok and initial.len > 0:
+    reason("publication", "published")
+
 proc projectRun*(store: RunStore; req: ProjectRequest): ProjectReport =
   ## Pilot walk through ask → (revise) → step* until binary accepted or explainable block.
   ## Reuses project services + journal lease (M1 transition serialization).
@@ -7421,9 +7529,10 @@ proc projectRun*(store: RunStore; req: ProjectRequest): ProjectReport =
       "message": prep.message,
       "api_calls": prep.apiCallsThisCommand,
       "provider_calls": prep.providerCallsThisCommand,
-      "compile_repair_attempted": prep.repairAttempted,
+      "compile_repair_attempted": prep.repairAttempted and prep.repairReason == "compile_failed",
       "plan_format_repair_attempted": (prep.recoveryAttempted and prep.recoveryReason == "plan_format"),
       "initial_plan_rejection": prep.initialPlanRejection,
+      "diagnostic": interventionDiagnostic(prep),
       "command_case_diagnostic": commandCaseDiagnostic(prep),
       "local_repair_attempted": prep.report{"local_repair","attempted"}.getBool
     })
