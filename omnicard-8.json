@@ -1,6 +1,6 @@
 {
   "number": 8,
-  "version": "254e52793e276db8d18e2e90d633a293bbe86ccc",
+  "version": "a6e93fc7ad1658a391b36fbfb3077f0ffeae2558",
   "recipe": {
     "runner": "scripts/qa/omnitest_campaign.py",
     "recipe_kit": true,
@@ -26,5 +26,5 @@
       "plan-format-repair": "yes"
     }
   },
-  "budget_usd": 3
+  "budget_usd": 5
 }
