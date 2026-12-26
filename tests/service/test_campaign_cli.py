@@ -740,6 +740,57 @@ class CampaignCLI(unittest.TestCase):
                 self.assertEqual(json.loads(replay.stdout)["cases"],report["cases"])
                 self.assertEqual(len(wire.records),expected)
 
+    def test_budget_limit_mid_campaign_keeps_typed_failure_and_no_replay(self):
+        # The gate succeeds in two sends. Main planning spends the last send.
+        # Its next admission must fail in the real ledger before HTTP.
+        with tempfile.TemporaryDirectory(prefix="nf-cap-") as home, WireFixture("ollama-cloud") as wire:
+            base=Path(home)
+            root=base/"out"
+            catalog=base/"catalog.json"
+            manifest=base/"manifest.json"
+            wire.responses=(PLAN,STEP,PLAN)
+            write_json(catalog,priced_catalog("ollama-cloud",wire.base_url))
+            scenarios=[{"id":phase,"phase":phase,"objective":"Créer hello.py qui affiche exactement bonjour suivi de LF.",
+                        "coder_mode":"json_patch","max_steps":4,
+                        "oracle":{"schema":"nimfactory.check-spec/0.2","check_id":"hello","kind":"oracle",
+                                  "oracle_ref":str(ORACLE),"mandatory":True,
+                                  "expect":{"exit_code":0,"stdout_contains":["PASS campaign hello oracle"]},
+                                  "timeout_ms":10000}} for phase in ("prequal","main")]
+            write_json(manifest,{"schema":"nimfactory.campaign/0.1","id":"cap",
+                "candidate_sha":self.candidate_sha,"mode":"strict","catalog_path":str(catalog),
+                "budget":{"ceiling_microusd":"1000000","max_sends":3},
+                "targets":[{"id":"ollama","provider":"ollama-cloud","model":MODEL,
+                            "base_url":wire.base_url,"generation":{"temperature":0,"max_retries":0}}],
+                "scenarios":scenarios})
+            env=hermetic_environment(home)
+            env[wire.key_env]="synthetic-campaign-key"
+            self.cli(env,"prepare","--input",manifest,"--out",root)
+            command=[str(self.binary),"campaign","run","--input",str(manifest),
+                     "--out",str(root),"--authorize-candidate",self.candidate_sha,"--allow-paid"]
+            result=subprocess.run(command,cwd=REPO,env=env,capture_output=True,text=True,timeout=90)
+            self.assertNotEqual(result.returncode,0,result.stdout)
+            report=json.loads(result.stdout)
+            gate,main=report["cases"]
+            self.assertTrue(gate["qualified"],gate)
+            self.assertFalse(main["qualified"],main)
+            self.assertEqual(main["case_exception"],{"stage":"engine","code":"budget_exhausted","phase":"budget"},main)
+            self.assertEqual(main["status"],"unknown",main)
+            self.assertTrue(main["trace"]["complete"],main)
+            self.assertIs(main["budget_has_unresolved_reservations"],False)
+            self.assertEqual(main["budget_before"]["sends_spent"],2)
+            self.assertEqual(main["budget_after"]["sends_spent"],3)
+            self.assertEqual(main["budget_after"]["sends_reserved"],0)
+            self.assertEqual(main["metrics"]["physical_exchanges"],1)
+            self.assertGreaterEqual(main["persisted_progress"]["plan_version"],1)
+            self.assertEqual(len(wire.records),3)
+            self.assertEqual(wire.errors,[])
+            replay=subprocess.run(command,cwd=REPO,env=env,capture_output=True,text=True,timeout=90)
+            self.assertNotEqual(replay.returncode,0)
+            replayed=json.loads(replay.stdout)
+            self.assertEqual(replayed["cases"][1]["case_exception"],main["case_exception"])
+            self.assertEqual(replayed["budget"],report["budget"])
+            self.assertEqual(len(wire.records),3)
+
     def test_openai_compatible_campaign_and_replay(self):
         self.run_protocol("openai-compatible")
 

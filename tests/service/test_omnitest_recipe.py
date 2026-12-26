@@ -54,9 +54,49 @@ class Tests(unittest.TestCase):
                  "metrics":{"input_tokens":None,"output_tokens":5,"cost_microusd":"secret"}}]}
         result=recipe.projection(report,plan)
         self.assertNotIn("secret",json.dumps(result))
+        self.assertIsNone(result["cases"][0]["trace_complete"])
         self.assertIsNone(result["cases"][0]["metrics"]["input_tokens"])
         self.assertEqual(result["cases"][0]["metrics"]["output_tokens"],5)
         self.assertIsNone(result["budget"]["spent_microusd"])
+
+    def test_trace_complete_requires_an_explicit_boolean(self):
+        plan={"source_sha":"a"*40,"binary_sha256":"b"*64,"native_fingerprint":"c"*64}
+        for trace,expected in [(None,None),([],None),("private",None),({},None),
+                               ({"complete":"private"},None),({"complete":1},None),
+                               ({"complete":False},False),({"complete":True},True)]:
+            with self.subTest(trace=trace):
+                row=recipe.projection({"cases":[{"trace":trace}]},plan)["cases"][0]
+                self.assertIs(row["trace_complete"],expected)
+                self.assertNotIn("private",json.dumps(row))
+
+    def test_malformed_optional_evidence_preserves_valid_siblings(self):
+        plan={"source_sha":"a"*40,"binary_sha256":"b"*64,"native_fingerprint":"c"*64}
+        case={"status":"unknown","persisted_progress":{"plan_version":2,"step_counts":"private"},
+              "case_exception":{"stage":"engine","code":"budget_exhausted","phase":"budget"},
+              "budget_after":{"sends_spent":3,"sends_reserved":False},
+              "budget_has_unresolved_reservations":0,"metrics":"private",
+              "commands":[None,"private",{"kind":"run","verdict":"step_ceiling",
+                  "interventions":[42,{"kind":"step","ok":0,"verdict":"private"}],
+                  "command_case_diagnostics":"private","plan_rejections":12}],
+              "invocations":[None,{"sent":False,"outcome":"refused_before_send",
+                                   "request":"private","reservation_quote":["private"]}]}
+        row=recipe.projection({"cases":[case]},plan)["cases"][0]
+        self.assertEqual(row["status"],"unknown")
+        self.assertIs(row["qualified"],False)
+        self.assertEqual(row["case_exception"]["code"],"budget_exhausted")
+        self.assertEqual(row["budget_after"]["sends_spent"],3)
+        self.assertIsNone(row["budget_after"]["sends_reserved"])
+        self.assertIsNone(row["budget_has_unresolved_reservations"])
+        self.assertEqual(row["persisted_progress"]["plan_version"],2)
+        self.assertIsNone(row["persisted_progress"]["step_counts"]["done"])
+        self.assertEqual(len(row["commands"]),1)
+        self.assertEqual(row["commands"][0]["verdict"],"step_ceiling")
+        self.assertEqual(row["commands"][0]["interventions"],
+                         [{"kind":"step","ok":None,"verdict":"other"}])
+        self.assertEqual(row["command_case_diagnostics"],[])
+        self.assertEqual(row["plan_rejections"],[])
+        self.assertIsNone(row["presend_refusals"][0]["quote_valid"])
+        self.assertNotIn("private",json.dumps(row))
 
     def test_presend_projection_keeps_only_controlled_codes_and_bounds(self):
         plan={"source_sha":"a"*40,"binary_sha256":"b"*64,"native_fingerprint":"c"*64}
@@ -107,6 +147,30 @@ class Tests(unittest.TestCase):
              "initial_field":"kind","last_observed_field":"other",
              "localized_repair":{"status":"reconstructed","reason":None,"target_count":2}}])
         self.assertNotIn("private",json.dumps(result))
+
+    def test_terminal_evidence_distinguishes_budget_exception_and_missing_verdict(self):
+        plan={"source_sha":"a"*40,"binary_sha256":"b"*64,"native_fingerprint":"c"*64}
+        report={"status":"unknown","ok":False,"cases":[{"phase":"main","status":"unknown",
+            "reason":"private-exception-text","case_exception":{"stage":"engine","code":"budget_exhausted",
+                "phase":"budget","message":"private-exception-text"},
+            "budget_before":{"sends_spent":2},"budget_after":{"sends_spent":3,"max_sends":3},
+            "budget_has_unresolved_reservations":False,"trace":{"complete":True},
+            "persisted_progress":{"plan_version":1,"last_verdict":"step_ceiling","next_action":"inspect_failure",
+                "step_counts":{"pending":1,"running":0,"done":2,"blocked":0,"interrupted":0}},
+            "commands":[{"kind":"run","verdict":"step_ceiling","ok":False,"plan_version":1,
+                         "interventions":[{"kind":"step","verdict":"verify_failed","ok":False,
+                                            "message":"private-exception-text"}]}]}]}
+        row=recipe.projection(report,plan)["cases"][0]
+        self.assertIsNone(row["engine_verdict"])
+        self.assertEqual(row["case_exception"],{"stage":"engine","code":"budget_exhausted","phase":"budget"})
+        self.assertEqual(row["budget_after"]["sends_spent"],3)
+        self.assertIs(row["budget_has_unresolved_reservations"],False)
+        self.assertIs(row["trace_complete"],True)
+        self.assertEqual(row["persisted_progress"]["step_counts"]["done"],2)
+        self.assertEqual(row["commands"][0]["verdict"],"step_ceiling")
+        self.assertNotIn("private",json.dumps(row))
+        report["cases"][0]["engine_verdict"]="private-verdict"
+        self.assertEqual(recipe.projection(report,plan)["cases"][0]["engine_verdict"],"other")
 
     def test_pack_references_no_escape(self):
         with tempfile.TemporaryDirectory() as d:
