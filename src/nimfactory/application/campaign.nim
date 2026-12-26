@@ -2,7 +2,7 @@
 ## ledger and CheckRunner remain the product's only execution authorities.
 import std/[os, strutils, json, algorithm, tables, times, options]
 import nimfactory/contracts/[campaign, ports, checks, ids, canonical,
-  provider_execution, provider_catalog, validate, errors]
+  provider_execution, provider_catalog, validate, errors, repair_input]
 import nimfactory/application/[compose, project_command, campaign_state, campaign_broker]
 import nimfactory/application/[campaign_build_identity, campaign_delivery]
 export campaign_build_identity
@@ -261,6 +261,7 @@ proc initialState(prepared: PreparedCampaign): JsonNode =
       let key = sha256Hex(target.id & "/" & scenario.id)[0..23]
       result["cases"].add(%*{"id": key, "target_id": target.id, "scenario_id": scenario.id,
         "phase": scenario.phase, "configuration_fingerprint": campaignTargetFingerprint(target),
+        "track": (if scenario.recovery.supplied: "recovery" else: "end_to_end"),
         "verify_delivery": scenario.verifyDelivery, "coder_mode": scenario.coderMode,
         "project_id": "campaign-" & key, "command_id": "campaign-" & key & "-run",
         "status": "not_run", "qualified": false})
@@ -464,10 +465,12 @@ proc recheckQualifiedEvidence(state: JsonNode): bool =
             not row["qualified"].getBool:
           target["prequalification"] = %"not_passed"
 
-proc prequalified(state: JsonNode; target: CampaignTarget; coderMode = ""; delivery = false): bool =
+proc prequalified(state: JsonNode; target: CampaignTarget; coderMode = ""; delivery = false;
+                  track = ""): bool =
   var count = 0
   for row in state["cases"]:
     if row["target_id"].getStr == target.id and row["phase"].getStr == "prequal":
+      if track.len > 0 and row{"track"}.getStr("end_to_end") != track: continue
       if coderMode.len > 0 and (row["coder_mode"].getStr != coderMode or
           row{"verify_delivery"}.getBool != delivery): continue
       inc count
@@ -528,6 +531,9 @@ proc executeScenario(session: CampaignSession; scenario: CampaignScenario;
         "verdict": action{"verdict"}, "ok": action{"ok"}}
       if action{"diagnostic"}.len > 0:
         evidence["diagnostic"] = action["diagnostic"]
+      if action{"observed_challenge"}.getStr in ["local","revision"]:
+        evidence["observed_challenge"] = action["observed_challenge"]
+        row["observed_challenge"] = action["observed_challenge"]
       interventionEvidence.add(evidence)
       if action{"compile_repair_attempted"}.getBool: inc compileRepairs
       if action{"local_repair_attempted"}.getBool: inc localRepairs
@@ -583,6 +589,15 @@ proc verifyScenario(prepared: PreparedCampaign; scenario: CampaignScenario;
   row["oracle_status"] = %"not_executed"
   row["destination_delivered"] = %false
   row["verification_scope"] = %"none"
+  if scenario.recovery.supplied and outcome.ok:
+    let command = row["commands"][0]
+    let requested = scenario.recovery.challenge
+    let attempts = if requested == "local": command{"local_repairs"}.getInt
+                   else: command{"auto_revisions"}.getInt
+    if row{"observed_challenge"}.getStr != requested or attempts < 1 or
+        row{"trace","physical_exchanges"}.getInt < 1:
+      row["reason"] = %"recovery_not_exercised"
+      return false
   if not outcome.ok or outcome.verdict notin ["done", "delivered_local"] or
       (scenario.amendment.len > 0 and (row["commands"].len != 4 or outcome.doc.paused)):
     row["reason"] = %("engine:" & outcome.verdict)
@@ -737,8 +752,9 @@ proc runCampaign*(manifestPath, rootDir: string; authorizeCandidate = "";
         if index < 0: fail("campaign case identity missing")
         let row = state["cases"][index]
         if row["status"].getStr != "not_run": continue
-        if phase == "main" and (not prequalified(state, target) or
-            not prequalified(state, target, scenario.coderMode, scenario.verifyDelivery)):
+        let track = if scenario.recovery.supplied: "recovery" else: "end_to_end"
+        if phase == "main" and (not prequalified(state, target, track=track) or
+            not prequalified(state, target, scenario.coderMode, scenario.verifyDelivery, track)):
           row["status"] = %"blocked"
           row["reason"] = %"configuration_prequalification_not_passed"
           save(session, state)
@@ -770,6 +786,7 @@ proc runCampaign*(manifestPath, rootDir: string; authorizeCandidate = "";
           req.storePath = session.root / "state.sqlite"
           req.projectId = row["project_id"].getStr
           req.commandId = row["command_id"].getStr
+          req.repairInput = scenario.recovery
           req.cwd = caseRoot / "cwd"
           req.artifactDir = caseRoot / "artifacts"
           req.worktree = caseRoot / "worktrees"

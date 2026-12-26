@@ -7,7 +7,7 @@ type HostConstraint* = object
   kind*, path*, symbol*, reason*: string
 
 const HostConstraintPrefixes* = ["python_stdlib_imports:", "python_no_network_imports:",
-  "python_defines:"]
+  "python_project_imports:", "python_defines:"]
 
 proc isHostConstraint*(token: string): bool =
   for prefix in HostConstraintPrefixes:

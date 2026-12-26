@@ -22,6 +22,25 @@ proc rejects(node: JsonNode): bool =
   except CatchableError: return true
 
 suite "Campaign pure contract":
+  test "recovery requires its own gate and freezes the faulty proposal":
+    let node = sampleWire()
+    let recovery = %*{"kind":"local","target_file":"app.py","initial_content":"print(0)",
+      "checks":[{"argv":["python3","app.py"],"exit_code":0,"stdout_exact":"1\n"}]}
+    for row in node["scenarios"].elems: row["verify_delivery"] = %true
+    node["scenarios"][1]["recovery"] = recovery
+    check rejects(node)
+    node["scenarios"][0]["recovery"] = recovery.copy()
+    let spec = parseCampaignSpec($node)
+    check campaignToJson(parseCampaignSpec($campaignToJson(spec))) == campaignToJson(spec)
+    node["scenarios"][1]["recovery"]["initial_content"] = %"print(2)"
+    check campaignFingerprint(spec) != campaignFingerprint(parseCampaignSpec($node))
+    for key in ["target_file","kind","unknown"]:
+      let invalid = node.copy()
+      invalid["scenarios"][0]["recovery"][key] = %"../unsafe.py"
+      check rejects(invalid)
+    node["scenarios"][0]["recovery"]["checks"][0].delete("stdout_exact")
+    check rejects(node)
+
   test "strict defaults and complete roundtrip":
     let spec = parseCampaignSpec($sampleWire())
     check spec.mode == "strict"

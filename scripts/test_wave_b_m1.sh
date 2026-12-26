@@ -55,6 +55,7 @@ TESTS=(
   tests/service/test_agent_builder_safety.nim
   tests/project/test_objective_pipeline.nim
   tests/studio/test_lot3_control.nim
+  tests/project/test_reflection_loop.nim
 )
 
 # Explicit disjoint partition; default remains the complete local suite.
@@ -67,7 +68,7 @@ ok=0
 for i in "${!TESTS[@]}"; do
   t="${TESTS[$i]}"
   case "$i" in
-    0|1|2|3|4|5|6|7|8|9) group=core ;;
+    0|1|2|3|4|5|6|7|8|9|27) group=core ;;
     16|19|23|26) group=studio ;;
     *) group=engine ;;
   esac
@@ -109,7 +110,7 @@ chmod +x scripts/m1_resume3_regression.sh
 ok=$((ok+1))
 
 fi
-expected=30
-case "$SHARD" in core) expected=13 ;; engine) expected=13 ;; studio) expected=4 ;; esac
+expected=31
+case "$SHARD" in core) expected=14 ;; engine) expected=13 ;; studio) expected=4 ;; esac
 [ "$ok" -eq "$expected" ] || { echo "Wave B coverage mismatch: $ok != $expected" >&2; exit 3; }
 echo "WAVE_B_M1_OK count=${ok} sdk=${SDK_SHA} pin_verified=yes shard=${SHARD}"

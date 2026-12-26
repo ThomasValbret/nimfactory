@@ -192,6 +192,39 @@ def priced_catalog(provider, base_url):
     }
 
 
+def recovery_fixture():
+    packs = REPO / "tests/fixtures/campaigns"
+    def scenarios(folder):
+        path = packs / folder
+        items = json.loads((path/"scenarios.json").read_text())["scenarios"]
+        for item in items:
+            oracle = item["oracle"]
+            oracle["oracle_ref"] = str(path/oracle["oracle_ref"])
+        return items
+    recovery = scenarios("omnitest-recovery")
+    gate, median, agg = [item["recovery"] for item in recovery]
+    def repair(item, code):
+        return json.dumps({"target_file":item["target_file"], "decision":"correct output",
+                           "patched_content":code})
+    fix_gate = repair(gate, "import sys\nprint(2 * int(sys.argv[1]))\n")
+    fix_median = repair(median, median["initial_content"].replace(
+        "import sys", "import sys\nfrom statistics import median as middle").replace(
+        "values[len(values)//2]", "middle(values)"))
+    checks = {"file":"file_exists:totals.py"}
+    checks.update({f"c{i}":test for i,test in enumerate(agg["checks"])})
+    refs = ["@check:" + key for key in checks]
+    revision = {"schema":"nimfactory.plan-wire/0.1","summary":recovery[-1]["objective"],
+        "change_notes":"Renommer la fonction publique et adapter son appel.",
+        "check_catalog":checks,
+        "objective_contract":{"checks":refs,"expected_files":["totals.py"],"excluded_paths":[]},
+        "steps":[{"id":"repair","title":"Corriger totals.py","target_files":["totals.py"],
+                  "task_goal":"Exposer aggregate et l'appeler depuis la CLI au lieu de summarize.",
+                  "depends_on":[],"postconditions":refs}]}
+    create = {"name":"workCreate","arguments":{"path":"totals.py",
+              "content":agg["initial_content"].replace("summarize", "aggregate")}}
+    return scenarios("omnitest")[:2] + recovery, [fix_gate,fix_median,json.dumps(revision),create,"livré"]
+
+
 class CampaignCLI(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -395,6 +428,77 @@ class CampaignCLI(unittest.TestCase):
             self.assertEqual(self.cli(env, *args)["cases"], report["cases"])
             self.assertEqual(len(wire.records), len(wire.responses))
             self.assertEqual(wire.errors, [])
+
+    def test_independent_recovery(self):
+        provider = "ollama-cloud"
+        with tempfile.TemporaryDirectory() as home, WireFixture(provider) as wire:
+            base = Path(home)
+            env = hermetic_environment(home)
+            env[wire.key_env] = "synthetic-campaign-key"
+            root, manifest = base/"out", base/"manifest.json"
+            write_json(base/"catalog.json", priced_catalog(provider,wire.base_url))
+            scenarios, responses = recovery_fixture()
+            wire.responses = ["{}"] + responses
+            write_json(manifest, {
+                "schema":"nimfactory.campaign/0.1","id":"tracks","mode":"strict",
+                "candidate_sha":self.candidate_sha,"catalog_path":"catalog.json",
+                "budget":{"ceiling_microusd":"1000000","max_sends":10},
+                "targets":[{"id":"fixture","provider":provider,"model":MODEL,
+                    "base_url":wire.base_url,"generation":{"temperature":0,"max_retries":0}}],
+                "scenarios":scenarios})
+            self.cli(env,"prepare","--input",manifest,"--out",root)
+            self.assertEqual(wire.records,[])
+            command = [str(self.binary),"campaign","run","--input",str(manifest),
+                       "--out",str(root),"--authorize-candidate",self.candidate_sha,"--allow-paid"]
+            def run():
+                proc = subprocess.run(command,cwd=REPO,env=env,capture_output=True,text=True,timeout=140)
+                self.assertNotEqual(proc.returncode,0)
+                return json.loads(proc.stdout)
+            report = run()
+            cases = {row["scenario_id"]:row for row in report["cases"]}
+            self.assertFalse(cases["gate"]["qualified"])
+            self.assertEqual(cases["aggregate"]["status"],"blocked")
+            for name in ("recovery-double","recovery-median","recovery-aggregation"):
+                case = cases[name]
+                revision = name == "recovery-aggregation"
+                self.assertTrue(case["qualified"], (name,case.get("reason")))
+                self.assertEqual(case["track"],"recovery")
+                self.assertEqual(case["observed_challenge"],"revision" if revision else "local")
+                self.assertEqual(case["metrics"]["local_repairs"],int(not revision))
+                self.assertEqual(case["metrics"]["auto_revisions"],int(revision))
+                self.assertEqual(case["metrics"]["physical_exchanges"],3 if revision else 1)
+                self.assertTrue(case["destination_delivered"] and case["trace"]["complete"])
+                self.assertEqual(case["oracle"]["outcome"],"pass")
+            diag = cases["recovery-aggregation"]["commands"][0]["interventions"]
+            self.assertEqual(diag[1]["diagnostic"]["code"], "structural_mismatch")
+            self.assertEqual(diag[1]["diagnostic"]["check_family"], "python_defines")
+            self.assertEqual(diag[1]["diagnostic"]["local_repair_skip"], "not_localized_behavior")
+            self.assertTrue(diag[2]["diagnostic"]["feedback_attached"])
+            self.assertIn("failed_check",json.dumps(wire.records[4]["body"]))
+            self.assertEqual(run()["cases"],report["cases"])
+            self.assertEqual(len(wire.records),len(wire.responses))
+            self.assertEqual(wire.errors,[])
+
+            # A green proposal must not earn recovery credit or cost a send.
+            # The other track's main still runs after its own successful gate.
+            spec = json.loads(manifest.read_text())
+            spec["scenarios"][2]["recovery"]["initial_content"] = json.loads(responses[0])["patched_content"]
+            spec["scenarios"][1] = dict(spec["scenarios"][0], id="hello-main", phase="main")
+            root = base/"counterexample"
+            command[command.index("--out")+1] = str(root)
+            write_json(manifest,spec)
+            wire.records.clear()
+            wire.responses = [PLAN,{"name":"workCreate","arguments":{
+                "path":"hello.py","content":"print('bonjour')\n"}},"livré"] * 2
+            self.cli(env,"prepare","--input",manifest,"--out",root)
+            cases = {row["scenario_id"]:row for row in run()["cases"]}
+            self.assertTrue(cases["gate"]["qualified"] and cases["hello-main"]["qualified"])
+            self.assertEqual(cases["recovery-double"]["engine_verdict"],"challenge_not_observed")
+            self.assertFalse(cases["recovery-double"]["qualified"])
+            for name in ("recovery-median","recovery-aggregation"):
+                self.assertEqual(cases[name]["status"],"blocked")
+            self.assertEqual(len(wire.records),6)
+            self.assertEqual(wire.errors,[])
 
     def test_tooled_behavior_repair_and_revision_diagnostics(self):
         # A failed command directly names the only writable file. A rejected
