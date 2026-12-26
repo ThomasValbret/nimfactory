@@ -487,7 +487,8 @@ proc parseRejectionCode(message: string): string =
   detail.removePrefix("invalid revision JSON: ")
   if detail.startsWith("plan wire:"): return planWireFailureCategory(detail)
   if message.startsWith("invalid RevisionProposal:") or
-     message.startsWith("revision delta") or message.startsWith("ambiguous revision:"):
+     message.startsWith("revision delta") or message.startsWith("ambiguous revision:") or
+     message.startsWith("invalid proof invalidation:") or message.startsWith("invalid strategy revision:"):
     return "invalid_revision"
   if message.startsWith("invalid revision JSON:"): return "outer_json"
   "parse_rejected"
@@ -4328,6 +4329,19 @@ proc projectRevise*(store: RunStore; req: ProjectRequest): ProjectReport =
         $objectiveContractToJson(doc.objectiveContract) &
         "\nContrôles retirés par amendement opérateur (ne pas réintroduire): " &
         $ %retiredObjectiveChecks(doc))
+    let strategyTarget = if compactPlanningEnabled() and req.refinement.len == 0 and
+                            not amendment.active: strategyRevisionTarget(doc) else: ""
+    if strategyTarget.len > 0:
+      ctx.systemPrompt.add("\nAlternative pour la seule étape en échec : si le mandat, " &
+        "les contrôles et les dépendances restent valides, préfère un objet JSON " &
+        "au schéma " & StrategyRevisionSchema &
+        " avec exactement schema, plan_version (entier), step_id, task_goal et change_notes. " &
+        "task_goal décrit une méthode concrètement différente, change_notes la motive. " &
+        "L’hôte conserve le plan actif, ses contrôles et permissions. " &
+        "Si la topologie, les contrôles ou le périmètre doivent changer, utilise le plan complet compact.")
+      ctx.userPrompt.add("\n\nRévision de stratégie autorisée par l'hôte (identités exactes):\n" &
+        $(%*{"schema":StrategyRevisionSchema,"plan_version":doc.currentPlanVersion,
+             "step_id":strategyTarget}))
     if not store.heartbeat(reviseKey, revAcq.lease, revTtlMs):
       revHeld = false
       result.ok = false
@@ -4402,21 +4416,27 @@ mandate_sketch, change_notes; steps avec id/title/depends_on/postconditions).
         return
 
     var parsedRev = parseRevisionInput(reviseRaw, doc,
-      profiled = consumedPlanProvider(result).directProfileReceipt{"admitted"}.getBool)
+      profiled = consumedPlanProvider(result).directProfileReceipt{"admitted"}.getBool,
+      allowStrategy = strategyTarget.len > 0)
     let formatCheck = if parsedRev.ok: validatePlanNode(parsedRev.planNode, doc.cwd)
                       else: (ok: false, err: parsedRev.err)
     result.initialPlanRejection = if not parsedRev.ok: "revision_wire_or_json"
       elif not formatCheck.ok: "domain_validation" else: ""
     if not parsedRev.ok: result.initialPlanDetail = parseRejectionCode(parsedRev.err)
     elif not formatCheck.ok: result.initialPlanDetail = validationRejectionCode(formatCheck.err)
-    if not formatCheck.ok and (repairablePlanFormatError(formatCheck.err) or
-        formatCheck.err.startsWith("invalid revision JSON:")) and
+    # As for initial planning, a known, completed and admitted response
+    # rejected by the wire/domain parser may receive one format correction.
+    # This never retries unknown outcomes and does not waive later admission.
+    if not formatCheck.ok and (not parsedRev.ok or
+        repairablePlanFormatError(formatCheck.err)) and
         formatRepairAllowed(req, result, reviseRaw) and
         store.heartbeat(reviseKey, revAcq.lease, revTtlMs):
       if repairPlanFormat(req, doc, result, ctx, "reviser", "revise", reviseRaw, formatCheck.err):
         reviseRaw = result.recoveryProvider.rawText
-        parsedRev = parseRevisionInput(reviseRaw, doc, profiled = true)
-    let revisionFormat = if parsedRev.isCanonical: "canonical_delta"
+        parsedRev = parseRevisionInput(reviseRaw, doc, profiled = true,
+          allowStrategy = strategyTarget.len > 0)
+    let revisionFormat = if parsedRev.isStrategyRevision: "strategy_delta"
+                         elif parsedRev.isCanonical: "canonical_delta"
                          elif parsedRev.isRevisionSchema: "hybrid_full_plan"
                          else: "legacy_full_plan"
     if not parsedRev.ok:
