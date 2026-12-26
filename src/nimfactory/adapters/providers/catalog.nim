@@ -168,6 +168,12 @@ proc parseProviderModels*(provider: string; payload: JsonNode;
 proc normalizedText(node: XmlNode): string =
   node.innerText.splitWhitespace().join(" ")
 
+proc ollamaRateCell(node: XmlNode): string =
+  # Missing cells use either a hyphen or an en dash (also HTML-encoded).
+  # Only a whole-cell marker is missing. Never rewrite a signed amount.
+  let value = normalizedText(node)
+  if value == "\u2013": "-" else: value
+
 proc parseOllamaPrices*(html, observedAt, expiresAt: string): JsonNode =
   ## The official /pricing table observed on 2026-12-23. No name/tag inference.
   ## Any header/unit/row/amount drift refuses the page rather than inventing rates.
@@ -206,9 +212,9 @@ proc parseOllamaPrices*(html, observedAt, expiresAt: string): JsonNode =
     if id.len == 0: malformed("empty pricing model label")
     if id.endsWith(" (Off-Peak)"): continue
     if result.hasKey(id): malformed("ambiguous model pricing")
-    let input = normalizedText(cells[1])
-    let cached = normalizedText(cells[2])
-    let output = normalizedText(cells[3])
+    let input = ollamaRateCell(cells[1])
+    let cached = ollamaRateCell(cells[2])
+    let output = ollamaRateCell(cells[3])
     for value in [input, cached, output]:
       if value != "-" and (not value.startsWith("$") or value.len < 2):
         malformed("pricing currency or amount changed")
