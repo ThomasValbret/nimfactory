@@ -500,6 +500,84 @@ class CampaignCLI(unittest.TestCase):
             self.assertEqual(len(wire.records),6)
             self.assertEqual(wire.errors,[])
 
+    def test_strategy_revision_is_scoped_and_format_repair_bounded(self):
+        # The independent recovery fixture fails on python_defines with
+        # valid behavioral controls. The host already has the full plan.
+        # No model should need to regenerate its controls or write scope.
+        scenarios, responses = recovery_fixture()
+        cases = scenarios[2:]
+        strategy = {"schema": "nimfactory.strategy-revision/0.1",
+                    "plan_version": 1, "step_id": "repair",
+                    "task_goal": "Exposer aggregate au niveau module et appeler aggregate depuis la CLI.",
+                    "change_notes": "Réparer le symbole public manquant sans modifier les contrôles."}
+        # Also test the unchanged-strategy guard and one bounded reemission
+        # after a known malformed revision. Neither can publish a candidate.
+        for mode in ("valid", "stale", "scope", "wrong_step", "unchanged", "repair_invalidates"):
+            with self.subTest(mode=mode), tempfile.TemporaryDirectory() as home, WireFixture("ollama-cloud") as wire:
+                base = Path(home)
+                env = hermetic_environment(home)
+                env[wire.key_env] = "synthetic-campaign-key"
+                root, manifest = base/"out", base/"manifest.json"
+                write_json(base/"catalog.json", priced_catalog("ollama-cloud",wire.base_url))
+                proposed = dict(strategy)
+                if mode == "stale": proposed["plan_version"] = 0
+                if mode == "scope": proposed["target_files"] = ["outside.py"]
+                if mode == "wrong_step": proposed["step_id"] = "not-the-failed-step"
+                if mode == "unchanged": proposed["task_goal"] = cases[-1]["objective"]
+                if mode == "repair_invalidates":
+                    proposed = json.loads(responses[2])
+                    proposed["invalidates"] = "not-an-array"
+                wire.responses = responses[:2] + [json.dumps(proposed)]
+                if mode == "valid":
+                    wire.responses += responses[3:]
+                elif mode == "repair_invalidates":
+                    wire.responses += [json.dumps(dict(proposed, invalidates=["not-a-step"]))]
+                write_json(manifest, {
+                    "schema":"nimfactory.campaign/0.1","id":"strategy-revisions","mode":"strict",
+                    "candidate_sha":self.candidate_sha,"catalog_path":"catalog.json",
+                    "budget":{"ceiling_microusd":"1000000","max_sends":10},
+                    "targets":[{"id":"fixture","provider":"ollama-cloud","model":MODEL,
+                        "base_url":wire.base_url,"plan_format_repair":mode == "repair_invalidates",
+                        "generation":{"temperature":0,"max_retries":0}}],
+                    "scenarios":cases})
+                self.cli(env,"prepare","--input",manifest,"--out",root)
+                self.assertEqual(wire.records,[])
+                command = [str(self.binary),"campaign","run","--input",str(manifest),
+                           "--out",str(root),"--authorize-candidate",self.candidate_sha,"--allow-paid"]
+                proc = subprocess.run(command,cwd=REPO,env=env,capture_output=True,text=True,timeout=140)
+                report = json.loads(proc.stdout)
+                rows = {row["scenario_id"]:row for row in report["cases"]}
+                self.assertTrue(rows["recovery-double"]["qualified"])
+                self.assertTrue(rows["recovery-median"]["qualified"])
+                revision = rows["recovery-aggregation"]
+                self.assertEqual(revision["qualified"],mode == "valid", revision)
+                self.assertIn("nimfactory.strategy-revision/0.1",
+                              json.dumps(wire.records[2]["body"]))
+                if mode == "valid":
+                    self.assertTrue(revision["destination_delivered"] and revision["trace"]["complete"])
+                    self.assertEqual(revision["oracle"]["outcome"],"pass")
+                    self.assertEqual(revision["metrics"]["auto_revisions"],1)
+                    self.assertIn("failed_check",json.dumps(wire.records[3]["body"]))
+                    diag = revision["commands"][0]["interventions"]
+                    self.assertTrue(any(x.get("diagnostic",{}).get("revision_format") == "strategy_delta"
+                                        for x in diag), diag)
+                else:
+                    self.assertFalse(revision["destination_delivered"])
+                    expected_sends = 2 if mode == "repair_invalidates" else 1
+                    self.assertEqual(revision["metrics"]["physical_exchanges"],expected_sends)
+                    if mode == "repair_invalidates":
+                        self.assertIn("Corrige uniquement le format",
+                                      json.dumps(wire.records[3]["body"],ensure_ascii=False))
+                        self.assertEqual(revision["metrics"]["plan_format_repairs"],1)
+                    if mode == "unchanged":
+                        self.assertTrue(any(x.get("diagnostic",{}).get("progress_reason") == "unchanged_strategy"
+                                            for x in revision["commands"][0]["interventions"]))
+                self.assertEqual(len(wire.records),len(wire.responses))
+                self.assertEqual(wire.errors,[])
+                replay = subprocess.run(command,cwd=REPO,env=env,capture_output=True,text=True,timeout=140)
+                self.assertEqual(json.loads(replay.stdout)["cases"],report["cases"])
+                self.assertEqual(len(wire.records),len(wire.responses))
+
     def test_tooled_behavior_repair_and_revision_diagnostics(self):
         # A failed command directly names the only writable file. A rejected
         # repair may trigger revision, never a second repair of that candidate.

@@ -543,6 +543,8 @@ def projection(state, plan):
             "check_family":{"python_defines","python_stdlib_imports","python_project_imports",
                             "python_no_network_imports","non_comment_diff","file","command_case",
                             "command","oracle","other"},
+            "revision_format":{"strategy_delta","canonical_delta","hybrid_full_plan",
+                               "legacy_full_plan","revision_unparsed"},
             "progress_reason":{"unchanged_strategy","retry_limit","local_strategy_repeated",
                                "failed_check_removed"},
             "objective_detail":{"invalid_recipe","duplicate_check","invalid_objective_check",
