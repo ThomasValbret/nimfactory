@@ -328,3 +328,38 @@ block canonicalDeltaExhaustionAndTopoDag:
   echo "reflection_canonical_and_topo: ok"
 
 echo "test_reflection_loop: ok"
+
+
+block scopedStrategyRevisionWire:
+  let s = ProjectStep(id:"fix", title:"Fix", taskGoal:"Return sum",
+    status:ssPending, targetFiles: @["app.py"], criteria: @["file_exists:app.py"],
+    executionMode:"json_patch", assignedRole:"coder")
+  let done = ProjectStep(id:"base", title:"Base", status:ssDone, targetFiles: @["base.py"],
+    criteria: @["file_exists:base.py"], result: %*{"proof":"private"})
+  let objective = ObjectiveContract(schema:ObjectiveContractSchema,goal:"Fix app",
+    checks: @["file_exists:app.py"], expectedFiles: @["app.py"], toolchain:"python")
+  let raw = %*{"summary":"Keep", "mandate_sketch":{"goal":"Fix app","constraints":[],"exclusions":[],"files_likely":["app.py"]},
+    "objective_contract":objectiveContractToJson(objective),"final_criteria":["file_exists:app.py"],
+    "steps":[{"id":"base","title":"Base","depends_on":[],"postconditions":["file_exists:base.py"]},
+      {"id":"fix","title":"Fix","depends_on":[],"postconditions":["file_exists:app.py"]}]}
+  let doc = ProjectDoc(currentPlanVersion:1, objective:"Fix app", objectiveContract:objective,
+    steps: @[done,s], planVersions: @[PlanVersion(version:1,raw:raw,steps: @[done,s])],
+    revisePlanPending:true,revisePlanStepId:"fix",revisePlanAtVersion:1)
+  let proposal = %*{"schema":"nimfactory.strategy-revision/0.1","plan_version":1,
+    "step_id":"fix","task_goal":"Sort values before selecting the middle","change_notes":"wrong strategy"}
+  let accepted = parseRevisionInput($proposal,doc,profiled=true,allowStrategyPatch=true)
+  doAssert accepted.ok and accepted.isStrategyPatch, accepted.err
+  doAssert accepted.planNode["objective_contract"] == raw["objective_contract"]
+  doAssert accepted.planNode["mandate_sketch"] == raw["mandate_sketch"]
+  doAssert accepted.planNode["steps"][0]["postconditions"] == %*["file_exists:base.py"]
+  doAssert not accepted.planNode["steps"][0].hasKey("result")
+  doAssert accepted.planNode["steps"][1]["target_files"] == %*["app.py"]
+  doAssert accepted.planNode["steps"][1]["task_goal"] == proposal["task_goal"]
+  doAssert validatePlanNode(accepted.planNode).ok
+  doAssert not parseRevisionInput($proposal,doc,profiled=true).ok
+  for key, value in [("plan_version", %2),("step_id", %"base"),
+      ("postconditions", %*[]),("task_goal", %"")]:
+    let bad = proposal.copy()
+    bad[key] = value
+    doAssert not parseRevisionInput($bad,doc,profiled=true,allowStrategyPatch=true).ok
+  echo "NF_SCOPED_STRATEGY_REVISION_OK"

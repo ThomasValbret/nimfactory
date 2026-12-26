@@ -143,3 +143,49 @@ suite "command-case prompt contract and diagnostics":
     check merged.ok
     let checked = parseCommandCase(normalizePlanWire(merged.node)["final_criteria"][0].getStr)
     check checked.ok and checked.spec.expect.exitCode == 2
+
+
+  test "typed Python check constructors compile through the ordinary codec":
+    let cli = %*{"schema":PythonCliCheckSchema,"entry":"convert.py","args":["2"],
+      "exit_code":0,"stdout_json":{"converted":4}}
+    let tests = %*{"schema":PythonUnittestCheckSchema,"files":["tests/test_tool.py"],"exit_code":0}
+    let deps = %*{"schema":PythonDependencyCheckSchema,"path":"convert.py",
+      "scope":"no_third_party","quote":"no external dependencies"}
+    let wire = %*{"check_catalog":{"cli":cli,"test":tests,"deps":deps},
+      "final_criteria":["@check:cli","@check:test","@check:deps"]}
+    let normalized = normalizePlanWire(wire, brief="no external dependencies")
+    let c = parseCommandCase(normalized["final_criteria"][0].getStr)
+    check c.ok
+    check c.payload["argv"] == %*["python3","convert.py","2"]
+    check c.payload["stdout_json"] == cli["stdout_json"]
+    let t = parseCommandCase(normalized["final_criteria"][1].getStr)
+    check t.ok
+    check t.payload["argv"] == %*["python3","-m","unittest","tests/test_tool.py"]
+    check normalized["final_criteria"][2].getStr == "python_project_imports:convert.py"
+    for mutation in ["mixed","flag","wrong_type","quote","scope"]:
+      var bad = wire.copy()
+      case mutation
+      of "mixed": bad["check_catalog"]["cli"]["argv"] = %*["python3","other.py"]
+      of "flag": bad["check_catalog"]["cli"]["entry"] = %"-c"
+      of "wrong_type": bad["check_catalog"]["cli"]["args"] = %*[2]
+      of "quote": bad["check_catalog"]["deps"]["quote"] = %"fabricated requirement"
+      of "scope": bad["check_catalog"]["deps"]["scope"] = %"anything"
+      else: discard
+      expect CatchableError:
+        discard normalizePlanWire(bad, brief="no external dependencies")
+
+  test "strict-only imports cannot be introduced as an ungrounded compact literal":
+    let raw = %*{"schema":CompactPlanWireSchema,"summary":"mission",
+      "check_catalog":{"i":"python_stdlib_imports:app.py"},
+      "objective_contract":{"checks":["@check:i"],"expected_files":["app.py"],"excluded_paths":[]},
+      "steps":[{"id":"s","title":"app","depends_on":[],"target_files":["app.py"],
+        "postconditions":["@check:i"]}]}
+    expect FactoryError:
+      discard normalizePlanWire(raw, brief="No external dependencies")
+    check normalizePlanWire(raw, @["python_stdlib_imports:app.py"], "existing brief")["final_criteria"] ==
+      %*["python_stdlib_imports:app.py"]
+    let explicit = raw.copy()
+    explicit["check_catalog"]["i"] = %*{"schema":PythonDependencyCheckSchema,
+      "path":"app.py","scope":"stdlib_only","quote":"No local imports"}
+    check normalizePlanWire(explicit, brief="No local imports")["final_criteria"] ==
+      %*["python_stdlib_imports:app.py"]

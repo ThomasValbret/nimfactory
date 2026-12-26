@@ -16,6 +16,7 @@ type
     err*: string
     isCanonical*: bool
     isRevisionSchema*: bool
+    isStrategyPatch*: bool
     proposal*: RevisionProposal
     planNode*: JsonNode
     invalidates*: seq[string]
@@ -165,7 +166,62 @@ proc applyPlanDeltaToJson(prop: RevisionProposal; doc: ProjectDoc): JsonNode =
     "progress_claim": prop.progressClaim
   }
 
-proc parseRevisionInput*(rawText: string; doc: ProjectDoc; profiled = false): ParsedRevisionInput =
+proc strategyRevisionTarget*(doc: ProjectDoc): string =
+  ## Only a known failed, pending step of the active version. A fresh
+  ## operator amendment or a changed authority needs the full workflow.
+  if not doc.revisePlanPending or doc.currentPlanVersion <= 0 or
+      doc.revisePlanAtVersion != doc.currentPlanVersion or
+      doc.objectiveContract.checks.len == 0:
+    return ""
+  for step in doc.steps:
+    if step.id == doc.revisePlanStepId and step.status == ssPending and
+        step.targetFiles.len > 0 and step.executionMode != "deterministic_verify":
+      return step.id
+
+proc parseStrategyRevision(node: JsonNode; doc: ProjectDoc; allowed: bool): ParsedRevisionInput =
+  let target = strategyRevisionTarget(doc)
+  if not allowed or target.len == 0:
+    return ParsedRevisionInput(err:"strategy revision: not authorized")
+  try:
+    rejectUnknownKeys(node, ["schema","plan_version","step_id","task_goal","change_notes"],
+      "strategy revision")
+    requireField(node, "plan_version", {JInt}, "strategy revision")
+    for key in ["step_id","task_goal","change_notes"]:
+      requireField(node, key, {JString}, "strategy revision")
+    if node["plan_version"].getBiggestInt != int64(doc.currentPlanVersion):
+      return ParsedRevisionInput(err:"strategy revision: stale version")
+    if node["step_id"].getStr != target:
+      return ParsedRevisionInput(err:"strategy revision: wrong step")
+    let goal = node["task_goal"].getStr
+    let notes = node["change_notes"].getStr
+    if goal.strip.len == 0 or goal.len > 4096 or notes.strip.len == 0 or notes.len > 1024:
+      return ParsedRevisionInput(err:"strategy revision: malformed instruction")
+    let prior = currentPlan(doc)
+    if prior.raw.isNil or prior.raw.kind != JObject or prior.raw{"mandate_sketch"}.kind != JObject:
+      return ParsedRevisionInput(err:"strategy revision: missing admitted plan")
+    var plan = prior.raw.copy()
+    # Do not carry historical transport markers into a new full plan.
+    for key in ["schema","schema_version","plan_delta","revision_id","invalidates",
+                "check_catalog","host_brief_review"]:
+      if plan.hasKey(key): plan.delete(key)
+    plan["objective_contract"] = objectiveContractToJson(doc.objectiveContract)
+    if not plan.hasKey("final_criteria"):
+      plan["final_criteria"] = %doc.objectiveContract.checks
+    plan["steps"] = newJArray()
+    for step in doc.steps:
+      var row = existingStepToPlanJson(step, prior.raw)
+      row["postconditions"] = %step.criteria
+      if step.id == target: row["task_goal"] = %goal
+      plan["steps"].add(row)
+    plan["change_notes"] = %notes
+    plan["invalidates"] = newJArray()
+    return ParsedRevisionInput(ok:true, isStrategyPatch:true, planNode:plan,
+      motivation:notes, progressClaim:goal)
+  except CatchableError:
+    return ParsedRevisionInput(err:"strategy revision: malformed object")
+
+proc parseRevisionInput*(rawText: string; doc: ProjectDoc; profiled = false;
+                         allowStrategyPatch = false): ParsedRevisionInput =
   ## Normalizes all 3 revision formats:
   ## 1. Canonical `nimfactory.revision-proposal/0.2` (`plan_delta` + `revision_id`)
   ## 2. Hybrid `"schema": "nimfactory.revision-proposal/0.2"` + `"steps"`
@@ -174,6 +230,8 @@ proc parseRevisionInput*(rawText: string; doc: ProjectDoc; profiled = false): Pa
   try:
     node = if profiled: parseProfiledPlanObject(rawText)
            else: parseJsonStrict(extractJsonObject(rawText))
+    if node{"schema"}.getStr == StrategyRevisionSchema:
+      return parseStrategyRevision(node, doc, allowStrategyPatch)
     var known = doc.objectiveContract.checks
     for step in doc.steps: known.add(step.criteria)
     node = normalizePlanWire(node, known, doc.objective)

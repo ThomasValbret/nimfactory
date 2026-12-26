@@ -434,7 +434,7 @@ def projection(state, plan):
                     "resumed","revise_equivalent","revise_plan_needed","revision_published",
                     "stale_plan_version","step_approved","step_ceiling","step_pass","step_reassigned",
                     "step_rejected","verified","verify_done","command_active","command_conflict",
-                    "tooled_failed","compile_failed","apply_failed","output_truncated"}
+                    "tooled_failed","compile_failed","apply_failed","output_truncated","model_failed"}
     broker_codes = {"campaign_admission_denied","provider_unavailable","broker_not_configured",
                     "budget_exhausted","provider_configuration","unsupported_provider",
                     "local_only_conflict","structured_output_unsupported","trace_unavailable",
@@ -530,7 +530,16 @@ def projection(state, plan):
             return {}
         vocab = {
             "stage":{"verification","plan_parse","plan_validation","brief_review",
-                     "objective_admission","progress","publication"},
+                     "objective_admission","progress","publication","provider","application"},
+            "revision_format":{"strategy_patch"},
+            "revision_format_repair_skip":{"not_repairable","disabled","provider_unconfirmed",
+                "profile_unadmitted","response_size","unavailable","lease_unavailable"},
+            "apply_refusal":{"unsafe_target","excluded_path","stale_base","target_missing","target_exists",
+                "anchor_ambiguous","anchor_missing","identical","missing_patch","worktree_refused",
+                "copy_failed","parse_error","scope_violation","candidate_prepare_failed",
+                "candidate_capture_mismatch","candidate_persist_failed","candidate_identity_conflict",
+                "candidate_identity_unknown","candidate_reconciliation_required","tool_bind_failed",
+                "iteration_ceiling","tooled_failed"},
             "code":{"behavior_mismatch","check_not_executed","missing_file","unexpected_exit",
                     "check_failed","parse_rejected","brief_rejected","objective_rejected",
                     "empty_steps","missing_mandate","invalid_step_id","unknown_dependency",
@@ -539,7 +548,8 @@ def projection(state, plan):
                     "duplicate_dependency","unsafe_target","invalid_execution_mode","missing_instruction",
                     "invalid_step_shape","invalid_target","invalid_dependency","invalid_group",
                     "invalid_criteria","invalid_question","invalid_profile","invalid_verifier",
-                    "structural_mismatch","no_code_change"} | allowed_rejections,
+                    "structural_mismatch","no_code_change","model_failed","api_unavailable",
+                    "apply_failed"} | allowed_rejections,
             "check_family":{"python_defines","python_stdlib_imports","python_project_imports",
                             "python_no_network_imports","non_comment_diff","file","command_case",
                             "command","oracle","other"},

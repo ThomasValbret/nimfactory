@@ -487,6 +487,7 @@ proc parseRejectionCode(message: string): string =
   detail.removePrefix("invalid revision JSON: ")
   if detail.startsWith("plan wire:"): return planWireFailureCategory(detail)
   if message.startsWith("invalid RevisionProposal:") or
+     message.startsWith("strategy revision:") or
      message.startsWith("revision delta") or message.startsWith("ambiguous revision:"):
     return "invalid_revision"
   if message.startsWith("invalid revision JSON:"): return "outer_json"
@@ -706,7 +707,7 @@ proc repairPlanFormat(req: ProjectRequest; doc: var ProjectDoc; report: var Proj
   if role == "planner" and report.lastCommandCaseRejection == "unknown_field":
     try:
       originalWire = parseProfiledPlanObject(raw)
-      targets = catalogueCaseRepairTargets(originalWire)
+      targets = catalogueCaseRepairTargets(originalWire, doc.objective)
     except CatchableError: discard
   let localized = not targets.isNil and targets.len > 0
   if localized:
@@ -746,7 +747,7 @@ proc repairPlanFormat(req: ProjectRequest; doc: var ProjectDoc; report: var Proj
     %planCanonical.sha256Hex(report.recoveryProvider.rawText)
   try:
     let patch = parseProfiledPlanObject(report.recoveryProvider.rawText)
-    let merged = applyCatalogueCaseRepair(originalWire, patch)
+    let merged = applyCatalogueCaseRepair(originalWire, patch, doc.objective)
     if not merged.ok:
       report.caseRepairReceipt["status"] = %"refused"
       report.caseRepairReceipt["reason"] = %merged.reason
@@ -4338,6 +4339,20 @@ proc projectRevise*(store: RunStore; req: ProjectRequest): ProjectReport =
     if compactPlanningEnabled() and hasBriefReview(doc):
       ctx.userPrompt.add("\n\nInventaire indépendant du brief (données hôte):\n" &
         $compactInventoryView(prior.raw{BriefReviewKey, "inventory"}))
+    let strategyTarget = if compactPlanningEnabled() and req.refinement.len == 0 and
+        not amendment.active and hasExplicitObjectivePlan(doc): strategyRevisionTarget(doc)
+      else: ""
+    let allowStrategyPatch = strategyTarget.len > 0
+    if allowStrategyPatch:
+      ctx.systemPrompt.add("\nPour changer seulement la méthode de l'étape en échec, " &
+        "préfère la révision différentielle nimfactory.strategy-revision/0.1. " &
+        "Elle ne change ni les contrôles ni les autres étapes. Le bloc hôte indique " &
+        "la version et l'identifiant exacts. Si le graphe ou le périmètre doit changer, " &
+        "utilise le plan complet prévu ci-dessus.")
+      ctx.userPrompt.add("\n\nRévision différentielle autorisée (forme; remplacer les deux textes):\n" &
+        $(%*{"schema":StrategyRevisionSchema,"plan_version":lockedPlanVersion,
+          "step_id":strategyTarget,"task_goal":"nouvelle méthode concrète",
+          "change_notes":"raison liée au diagnostic"}))
     result.provider = invokeProjectModel(req, ctx.systemPrompt, ctx.userPrompt,
                                          role = "reviser")
     recordUsage(doc, "reviser", result.provider, taskId = "revise")
@@ -4402,21 +4417,29 @@ mandate_sketch, change_notes; steps avec id/title/depends_on/postconditions).
         return
 
     var parsedRev = parseRevisionInput(reviseRaw, doc,
-      profiled = consumedPlanProvider(result).directProfileReceipt{"admitted"}.getBool)
+      profiled = consumedPlanProvider(result).directProfileReceipt{"admitted"}.getBool,
+      allowStrategyPatch = allowStrategyPatch)
     let formatCheck = if parsedRev.ok: validatePlanNode(parsedRev.planNode, doc.cwd)
                       else: (ok: false, err: parsedRev.err)
     result.initialPlanRejection = if not parsedRev.ok: "revision_wire_or_json"
       elif not formatCheck.ok: "domain_validation" else: ""
     if not parsedRev.ok: result.initialPlanDetail = parseRejectionCode(parsedRev.err)
     elif not formatCheck.ok: result.initialPlanDetail = validationRejectionCode(formatCheck.err)
-    if not formatCheck.ok and (repairablePlanFormatError(formatCheck.err) or
-        formatCheck.err.startsWith("invalid revision JSON:")) and
-        formatRepairAllowed(req, result, reviseRaw) and
+    let repairableRevision = repairablePlanFormatError(formatCheck.err) or
+      formatCheck.err.startsWith("invalid revision JSON:") or
+      formatCheck.err.startsWith("strategy revision: malformed") or
+      formatCheck.err == "revision delta missing revision_id" or
+      formatCheck.err == "revision payload must be a JSON object" or
+      formatCheck.err == "ambiguous revision: both plan_delta and steps"
+    let formatAllowed = formatRepairAllowed(req, result, reviseRaw)
+    if not formatCheck.ok and repairableRevision and formatAllowed and
         store.heartbeat(reviseKey, revAcq.lease, revTtlMs):
       if repairPlanFormat(req, doc, result, ctx, "reviser", "revise", reviseRaw, formatCheck.err):
         reviseRaw = result.recoveryProvider.rawText
-        parsedRev = parseRevisionInput(reviseRaw, doc, profiled = true)
-    let revisionFormat = if parsedRev.isCanonical: "canonical_delta"
+        parsedRev = parseRevisionInput(reviseRaw, doc, profiled = true,
+          allowStrategyPatch = allowStrategyPatch)
+    let revisionFormat = if parsedRev.isStrategyPatch: "strategy_patch"
+                         elif parsedRev.isCanonical: "canonical_delta"
                          elif parsedRev.isRevisionSchema: "hybrid_full_plan"
                          else: "legacy_full_plan"
     if not parsedRev.ok:
@@ -4429,6 +4452,15 @@ mandate_sketch, change_notes; steps avec id/title/depends_on/postconditions).
       result.report = reportBase("revise", doc)
       result.report["provider"] = providerToJson(result.provider)
       result.report["plan_result_admission"] = planResultAdmission(result, reviseRaw, "revision_unparsed", "parse_rejected")
+      if not result.recoveryAttempted:
+        result.report["revision_format_repair_skip"] = %(if not repairableRevision: "not_repairable"
+          elif getEnv("NIMFACTORY_PLAN_FORMAT_REPAIR") != "1": "disabled"
+          elif not result.provider.ok or not result.provider.costKnown or not result.provider.usageReported:
+            "provider_unconfirmed"
+          elif not result.provider.directProfileReceipt{"admitted"}.getBool: "profile_unadmitted"
+          elif reviseRaw.len notin 1..16384: "response_size"
+          elif not formatAllowed: "unavailable"
+          else: "lease_unavailable")
       if result.recoveryAttempted: result.report["recovery_provider"] = providerToJson(result.recoveryProvider)
       return
 
@@ -7489,6 +7521,10 @@ proc interventionDiagnostic*(r: ProjectReport): JsonNode =
     result["code"] = %codeName
   if r.report{"feedback_attached"} != nil:
     result["feedback_attached"] = r.report["feedback_attached"]
+  if r.report{"revision_format_repair_skip"} != nil:
+    result["revision_format_repair_skip"] = r.report["revision_format_repair_skip"]
+  if admission{"wire_format"}.getStr == "strategy_patch":
+    result["revision_format"] = %"strategy_patch"
   let local = r.report{"local_repair"}
   if local{"attempted"}.getBool:
     reason("verification", "behavior_mismatch")
@@ -7529,6 +7565,12 @@ proc interventionDiagnostic*(r: ProjectReport): JsonNode =
         of "no executed failed case": "no_executed_failure"
         else: "context_unavailable"
       result["local_repair_skip"] = %skip
+  elif r.verdict in ["model_failed","api_unavailable"]:
+    reason("provider", r.verdict)
+  elif r.verdict == "apply_failed":
+    reason("application", "apply_failed")
+    let refusal = r.report{"apply","refuse_code"}.getStr(r.apply.refuseCode)
+    if refusal.len > 0: result["apply_refusal"] = %refusal
   elif r.verdict == "parse_failed":
     reason("plan_parse", parseRejectionCode(r.message))
   elif r.verdict == "plan_failed":

@@ -1,7 +1,7 @@
 ## Strict outer JSON for profiled plan/revision responses. Reuse the existing
 ## RevisionProposal codec and domain DAG validator; this is not a second plan.
 import std/[json, strutils, os, tables]
-import ./[validate, errors, command_cases, canonical, planning]
+import ./[validate, errors, command_cases, canonical, planning, host_constraints]
 
 proc parseProfiledPlanObject*(raw: string): JsonNode =
   ## A single JSON object, optionally wrapped in a single JSON code fence.
@@ -26,6 +26,13 @@ const
   CompactPlanningEnv* = "NIMFACTORY_COMPACT_PLANNING"
   PlanCheckRefPrefix* = "@check:"
   HostCommandTimeoutMs* = 5000
+  StrategyRevisionSchema* = "nimfactory.strategy-revision/0.1"
+  PythonCliCheckSchema* = "nimfactory.python-cli-check/0.1"
+  PythonUnittestCheckSchema* = "nimfactory.python-unittest-check/0.1"
+  PythonDependencyCheckSchema* = "nimfactory.python-dependency-check/0.1"
+
+const ConstructedCheckSchemas = [PythonCliCheckSchema, PythonUnittestCheckSchema,
+  PythonDependencyCheckSchema]
 
 proc compactPlanningEnabled*(): bool = getEnv(CompactPlanningEnv) == "1"
 
@@ -68,6 +75,57 @@ proc normalizeCheckObject(item: JsonNode; known: seq[string]): string =
       let previous = parseCommandCase(old)
       if previous.ok and canonicalJson(previous.payload) == canonicalJson(parsed.payload):
         return old
+
+proc compileCheckObject(item: JsonNode; known: seq[string]; brief: string): string =
+  ## Mechanical construction only. No expected output, exit code or test
+  ## argument is guessed. All executable cases pass the existing codec.
+  let schema = item{"schema"}.getStr
+  if schema == PythonDependencyCheckSchema:
+    rejectUnknownKeys(item, ["schema", "path", "scope", "quote"], "dependency check")
+    for key in ["path", "scope", "quote"]:
+      requireField(item, key, {JString}, "dependency check")
+    let quote = item["quote"].getStr
+    if quote.strip.len == 0 or quote.len > 2048 or quote notin brief:
+      wireError("dependency check requires an exact brief quote")
+    let scope = item["scope"].getStr
+    let prefix = case scope
+      of "no_third_party": "python_project_imports:"
+      of "stdlib_only": "python_stdlib_imports:"
+      else: ""
+    if prefix.len == 0: wireError("invalid dependency check scope")
+    result = prefix & item["path"].getStr
+    if not parseHostConstraint(result).ok: wireError("invalid dependency check path")
+    return
+  if schema notin [PythonCliCheckSchema, PythonUnittestCheckSchema]:
+    return normalizeCheckObject(item, known)
+  let body = item.copy()
+  var argv = %*["python3"]
+  if schema == PythonCliCheckSchema:
+    requireField(body, "entry", {JString}, "python cli check")
+    requireField(body, "args", {JArray}, "python cli check")
+    let entry = body["entry"].getStr
+    if not entry.endsWith(".py") or entry.startsWith("-"):
+      wireError("invalid command_case python cli entry", "python_entry")
+    argv.add(%entry)
+    for arg in body["args"]: argv.add(arg.copy())
+    body.delete("entry")
+    body.delete("args")
+  else:
+    requireField(body, "files", {JArray}, "python unittest check")
+    if body["files"].len == 0:
+      wireError("invalid command_case empty unittest files", "unittest_target")
+    argv.add(%"-m")
+    argv.add(%"unittest")
+    for item in body["files"]:
+      if item.kind != JString or not item.getStr.endsWith(".py") or item.getStr.startsWith("-"):
+        wireError("invalid command_case unittest file", "unittest_target")
+      argv.add(item.copy())
+    body.delete("files")
+  if body.hasKey("argv"):
+    wireError("invalid command_case mixed constructor and argv", "argv_shape")
+  body["schema"] = %CommandCaseSchema
+  body["argv"] = argv
+  normalizeCheckObject(body, known)
 
 proc inferredWireToolchain(contract: JsonNode): string =
   var languages: seq[string]
@@ -160,7 +218,7 @@ proc normalizePlanWire*(wire: JsonNode; prior: seq[string] = @[];
     for item in a:
       if item.kind == JString and isCommandCase(item.getStr): known.add(item.getStr)
   var catalogue = initTable[string, string]()
-  var used: seq[string]
+  var used, explicitStrict: seq[string]
   if result.hasKey("check_catalog"):
     let source = result["check_catalog"]
     if source.kind != JObject or source.len notin 1..128:
@@ -172,7 +230,11 @@ proc normalizePlanWire*(wire: JsonNode; prior: seq[string] = @[];
     for id, item in source.pairs:
       var token = ""
       case item.kind
-      of JObject: token = normalizeCheckObject(item, known)
+      of JObject:
+        token = compileCheckObject(item, known, brief)
+        if item{"schema"}.getStr == PythonDependencyCheckSchema and
+            token.startsWith("python_stdlib_imports:"):
+          explicitStrict.add(token)
       of JString:
         token = item.getStr
         if token.len == 0 or token != token.strip or token.startsWith(PlanCheckRefPrefix):
@@ -191,7 +253,11 @@ proc normalizePlanWire*(wire: JsonNode; prior: seq[string] = @[];
     for i in 0 ..< a.len:
       let item = a[i]
       if item.kind == JObject:
-        a.elems[i] = %normalizeCheckObject(item, known)
+        let token = compileCheckObject(item, known, brief)
+        if item{"schema"}.getStr == PythonDependencyCheckSchema and
+            token.startsWith("python_stdlib_imports:"):
+          explicitStrict.add(token)
+        a.elems[i] = %token
       elif item.kind == JString and item.getStr.startsWith(PlanCheckRefPrefix):
         let id = item.getStr[PlanCheckRefPrefix.len .. ^1]
         if id notin catalogue: wireError("unknown check reference: " & id)
@@ -202,6 +268,15 @@ proc normalizePlanWire*(wire: JsonNode; prior: seq[string] = @[];
       if id notin used: wireError("unused check definition: " & id)
     result.delete("check_catalog")
   if compact:
+    # Newly generated strict-only imports need an explicit scope selection,
+    # grounded in the brief, or an exact operator-specified check token.
+    # An already admitted check is never silently weakened on revision.
+    for a in arrays:
+      for item in a:
+        let token = item.getStr
+        if token.startsWith("python_stdlib_imports:") and token notin prior and
+            token notin explicitStrict and token notin brief:
+          wireError("strict Python imports require an explicit dependency scope and brief quote")
     let contract = result["objective_contract"]
     if not contract.hasKey("toolchain"):
       contract["toolchain"] = %inferredWireToolchain(contract)
@@ -219,7 +294,7 @@ proc probeCatalogueCase(body: JsonNode): CommandCase =
   if not probe.hasKey("timeout_ms"): probe["timeout_ms"] = %HostCommandTimeoutMs
   parseCommandCase(CommandCasePrefix & canonicalJson(probe))
 
-proc catalogueCaseRepairTargets*(wire: JsonNode): JsonNode =
+proc catalogueCaseRepairTargets*(wire: JsonNode; brief = ""): JsonNode =
   ## Select only object-valued catalogue entries rejected for unknown fields.
   ## The known-only probe is NEVER a candidate: no check is admitted by
   ## deleting an unknown field. It only decides if localized repair applies.
@@ -231,6 +306,10 @@ proc catalogueCaseRepairTargets*(wire: JsonNode): JsonNode =
     if not validCheckAlias(id): return newJObject()
     case item.kind
     of JObject:
+      if item{"schema"}.getStr in ConstructedCheckSchemas:
+        try: discard compileCheckObject(item, @[], brief)
+        except CatchableError: return newJObject()
+        continue
       let parsed = probeCatalogueCase(item)
       if parsed.ok: continue
       if parsed.reasonCode != "unknown_field": return newJObject()
@@ -247,12 +326,12 @@ proc catalogueCaseRepairTargets*(wire: JsonNode): JsonNode =
         return newJObject()
     else: return newJObject()
 
-proc applyCatalogueCaseRepair*(wire, response: JsonNode):
+proc applyCatalogueCaseRepair*(wire, response: JsonNode; brief = ""):
     tuple[ok: bool; node: JsonNode; reason: string] =
   ## Exact replacement aliases only; no topology, mandate, existing known
   ## field or unrelated control changes. Subsequent normalizePlanWire and
   ## objective admission/brief review are still mandatory.
-  let targets = catalogueCaseRepairTargets(wire)
+  let targets = catalogueCaseRepairTargets(wire, brief)
   if targets.len == 0: return (false, nil, "no_targets")
   if response.isNil or response.kind != JObject or response.len != 1 or
       response{"replacements"}.isNil or response["replacements"].kind != JObject:

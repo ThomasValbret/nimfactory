@@ -44,8 +44,17 @@ L'hôte fixe goal, schema du contrat, toolchain si omis, timeout_ms=5000 par dé
 Identifiants de recette uniquement existants.
 Pour chaque obligation, choisis un contrôle concret qui échouerait sur un mauvais candidat.
 Contrôles hôte Python (analyse AST sans exécuter le candidat) :
-python_project_imports:app.py (sans dépendance externe, bibliothèque standard et modules Python du projet, contrôle transitif),
-python_stdlib_imports:app.py (uniquement si même les imports locaux sont interdits),
+python_project_imports:app.py (sans dépendance externe, bibliothèque standard et modules Python du projet, contrôle transitif).
+Un import d'un autre fichier du projet n'est PAS une dépendance tierce. N'utilise jamais
+la règle stdlib_only pour une simple interdiction de dépendances externes.
+Si le brief impose une politique d'import, tu peux déclarer cet objet dans check_catalog :
+{"schema":"nimfactory.python-dependency-check/0.1","path":"app.py","scope":"no_third_party","quote":"fragment EXACT du brief"}
+scope=stdlib_only uniquement si le brief interdit explicitement aussi les modules locaux.
+L'hôte compile cette politique en contrôle statique. Ne crée aucune restriction non demandée.
+Pour réduire les erreurs d'argv, préfère les constructeurs suivants dans check_catalog :
+{"schema":"nimfactory.python-cli-check/0.1","entry":"app.py","args":["2"],"exit_code":0,"stdout_exact":"4\n"}
+{"schema":"nimfactory.python-unittest-check/0.1","files":["tests/test_app.py"],"exit_code":0}
+L'hôte construit argv, sans modifier aucune attente. Les objets command_case historiques restent valides.
 python_no_network_imports:app.py (imports réseau connus interdits, pas preuve d'effets runtime),
 python_defines:app.py::sum_values (fonction top-level).
 N'impose pas de nom de fonction ou de restriction d'import absents du brief.
