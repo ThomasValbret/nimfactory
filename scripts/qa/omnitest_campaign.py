@@ -496,6 +496,20 @@ def projection(state, plan):
                     "verdict":controlled(action.get("verdict"),engine_codes),
                     "ok":flag(action.get("ok"))}
                     for action in records(command.get("interventions"))]})
+            recovery = command.get("native_recovery")
+            if isinstance(recovery,dict):
+                commands[-1]["native_recovery"] = {
+                    "code":controlled(recovery.get("code"),broker_codes | {
+                        "candidate_prepare_failed","candidate_base_failed","candidate_capture_mismatch",
+                        "candidate_persist_failed","candidate_identity_conflict","candidate_identity_unknown",
+                        "candidate_reconciliation_required","tool_bind_failed","scope_violation",
+                        "lease_conflict","stale_plan_version","effect_guard_unavailable","profile_timeout"}),
+                    "action":controlled(recovery.get("action"),{"reconcile","pause","revise"}),
+                    "reason":controlled(recovery.get("reason"),{"unresolved_effect","unresolved_effect_or_cost",
+                        "authority_or_safety_refusal","provider_or_budget_unavailable",
+                        "iteration_ceiling_without_proof","change_strategy"}),
+                    "effect_status":controlled(recovery.get("effect_status"),{"absent","confirmed","indeterminate"}),
+                    "broker_sends":count(recovery.get("broker_sends"))}
             for diagnostic in records(command.get("command_case_diagnostics")):
                 entry = {"initial":safe_case_code(diagnostic.get("initial")),
                          "last_observed":safe_case_code(diagnostic.get("last_observed"))}

@@ -293,8 +293,9 @@ proc ensurePrivateGitBase*(
   var sourceSnapshot: JsonNode
   ensurePrivateGitBase(sourceRoot, scratchParent, sourceSnapshot)
 
-proc stableCandidateName*(projectId, stepId, attemptId: string): string =
-  ## Deterministic candidate folder name for resume/reconcile (no PID).
+proc stableCandidateName*(projectId, stepId, attemptId: string; planVersion = 0): string =
+  ## A lease's epoch restarts at att-1 for each plan version. Keep the
+  ## three-argument identity for callers handling pre-versioned candidates.
   var parts: seq[string] = @[]
   for raw in [projectId, stepId, attemptId]:
     var clean = ""
@@ -306,7 +307,9 @@ proc stableCandidateName*(projectId, stepId, attemptId: string): string =
     if clean.len == 0: clean = "x"
     if clean.len > 48: clean = clean[0 .. 47]
     parts.add(clean)
-  "candidate_" & parts.join("_") & "_" & sha256Hex($(%*[projectId, stepId, attemptId]))[0 .. 15]
+  var identity = %*[projectId, stepId, attemptId]
+  if planVersion > 0: identity.add(%planVersion)
+  "candidate_" & parts.join("_") & "_" & sha256Hex($identity)[0 .. 15]
 
 proc preparePrivateCandidate*(
     repoRoot, baseCommit, parentDir: string;
@@ -725,7 +728,16 @@ proc runTooledCoderStep*(
   let reopenPath = if prior.isNil: "" else: prior{"candidate_root"}.getStr
   var basePrep: tuple[ok: bool; repoRoot, baseCommit, privateBase, message: string]
   var sourceSnapshot: JsonNode
-  var stable = stableCandidateName(doc.projectId, stepKey, attemptKey)
+  var stable = stableCandidateName(doc.projectId, stepKey, attemptKey, doc.currentPlanVersion)
+  # Never rebind an explicit recovery to a different plan. Legacy receipts
+  # reopen by their recorded path under the same base and postimage checks.
+  if resumeKind.len > 0 and prior != nil and prior.kind == JObject and
+     prior.hasKey("plan_version") and
+     prior{"plan_version"}.getInt(-1) != doc.currentPlanVersion:
+    result.status = "candidate_identity_conflict"
+    result.message = "recorded candidate belongs to a different plan version; preserved"
+    result.effectStatus = "indeterminate"
+    return
   if resumeKind.len > 0 and reopenPath.len > 0:
     let baseRoot = prior{"private_base"}.getStr
     let baseHash = prior{"base_tree_hash"}.getStr
@@ -796,6 +808,7 @@ proc runTooledCoderStep*(
     else: "none"
   result.candidateIdentity = %*{
     "project_id": doc.projectId,
+    "plan_version": doc.currentPlanVersion,
     "step_id": stepKey,
     "attempt_id": attemptKey,
     "base_commit": basePrep.baseCommit,

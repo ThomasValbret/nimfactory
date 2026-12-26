@@ -65,8 +65,11 @@ def response_body(protocol, content, input_tokens, output_tokens):
             "usage": {"input_tokens": input_tokens, "output_tokens": output_tokens},
         }
     if protocol == "ollama":
+        message = {"role": "assistant", "content": content}
+        if isinstance(content, dict):
+            message = {"role": "assistant", "content": "", "tool_calls": [{"function": content}]}
         return {
-            "model": MODEL, "message": {"role": "assistant", "content": content},
+            "model": MODEL, "message": message,
             "done": True, "done_reason": "stop", "prompt_eval_count": input_tokens,
             "eval_count": output_tokens,
         }
@@ -311,6 +314,75 @@ class CampaignCLI(unittest.TestCase):
                 self.assertEqual(body["temperature"], 0)
                 self.assertEqual(body["model"], MODEL)
         self.assertEqual(json.loads((root / "summary.json").read_text()), report)
+
+    def test_tooled_revision_preserves_rejected_candidate_and_reuses_step_id(self):
+        provider = "ollama-cloud"
+        with tempfile.TemporaryDirectory() as temporary, WireFixture(provider) as wire:
+            base = Path(temporary)
+            manifest, root = base / "manifest.json", base / "campaign"
+            env = hermetic_environment(base)
+            env[wire.key_env] = "synthetic-campaign-key"
+            write_json(base / "catalog.json", priced_catalog(provider, wire.base_url))
+            plan = json.loads(PLAN)
+            step = plan["steps"][0]
+            step.update(depends_on=["seed"], target_files=["hello.py", "extra.txt"])
+            step["postconditions"].append("file_exists:extra.txt")
+            plan["steps"].insert(0, {"id": "seed", "title": "Créer base.txt", "depends_on": [],
+                                     "target_files": ["base.txt"], "postconditions": ["file_exists:base.txt"]})
+            plan["steps"].append({"id": "notes", "title": "Créer note.txt", "depends_on": [step["id"]],
+                                  "target_files": ["note.txt"], "postconditions": ["file_exists:note.txt"]})
+            for paths in (plan["mandate_sketch"]["files_likely"], plan["objective_contract"]["expected_files"]):
+                paths.extend(["base.txt", "note.txt", "extra.txt"])
+            initial = json.dumps(plan)
+            step["title"] = "Produire aussi extra.txt et corriger la sortie de hello.py"
+            step["postconditions"].append("file_created:hello.py")
+            plan["summary"] = "Reprendre le script incomplet en conservant la base"
+
+            def create(path, content):
+                return {"name": "workCreate", "arguments": {"path": path, "content": content}}
+
+            # Both versions acquire att-1 for the same step. V1 omits extra.txt.
+            wire.responses = (initial, create("base.txt", "base\n"), "base créée",
+                              create("hello.py", "print('incorrect')\n"), "script créé",
+                              json.dumps(plan), create("hello.py", "print('bonjour')\n"),
+                              create("extra.txt", "extra\n"), "script corrigé",
+                              create("note.txt", "ok\n"), "note créée")
+            write_json(manifest, {
+                "schema": "nimfactory.campaign/0.1", "id": "revision", "mode": "strict",
+                "candidate_sha": self.candidate_sha, "catalog_path": "catalog.json",
+                "budget": {"ceiling_microusd": "1000000", "max_sends": 16},
+                "targets": [{"id": provider, "provider": provider, "model": MODEL,
+                             "base_url": wire.base_url, "generation": {"temperature": 0, "max_retries": 0}}],
+                "scenarios": [{"id": "gate", "phase": "prequal", "coder_mode": "tooled",
+                               "objective": "Créer base.txt, extra.txt, note.txt et hello.py qui affiche bonjour.",
+                               "verify_delivery": True, "max_steps": 8, "max_agent_iterations": 10,
+                               "oracle": {"schema": "nimfactory.check-spec/0.2", "check_id": "delivery",
+                                          "kind": "oracle", "oracle_ref": str(ORACLE), "mandatory": True,
+                                          "expect": {"exit_code": 0, "stdout_contains": ["PASS campaign hello oracle"]},
+                                          "timeout_ms": 10000}}],
+            })
+            self.cli(env, "prepare", "--input", manifest, "--out", root)
+            args = ("run", "--input", manifest, "--out", root,
+                    "--authorize-candidate", self.candidate_sha, "--allow-paid")
+            report = self.cli(env, *args)
+            case = report["cases"][0]
+            self.assertTrue(case["qualified"] and case["destination_delivered"] and case["owner_work_preserved"])
+            self.assertEqual(case["oracle"]["outcome"], "pass")
+            self.assertEqual(case["persisted_progress"]["plan_version"], 2)
+            self.assertEqual(case["persisted_progress"]["step_counts"]["done"], 3)
+            self.assertEqual([a["verdict"] for a in case["commands"][0]["interventions"]],
+                             ["plan_ready", "pass", "verify_failed", "plan_revised", "pass", "pass"])
+            workspace = Path(case["case_root"])
+            for name, value in (("base.txt", "base\n"), ("hello.py", "print('bonjour')\n"),
+                                ("extra.txt", "extra\n"), ("note.txt", "ok\n")):
+                self.assertEqual((workspace / "cwd" / name).read_text(), value)
+            candidates = workspace / "worktrees" / "candidates"
+            rejected = [p for p in candidates.glob("*/hello.py") if p.read_text() == "print('incorrect')\n"]
+            self.assertEqual(len(rejected), 1)
+            self.assertFalse((rejected[0].parent / "extra.txt").exists())
+            self.assertEqual(self.cli(env, *args)["cases"], report["cases"])
+            self.assertEqual(len(wire.records), len(wire.responses))
+            self.assertEqual(wire.errors, [])
 
     def run_protocol(self, provider, usage=(100, 50)):
         with tempfile.TemporaryDirectory(prefix="nf-campaign-cli-") as temporary, WireFixture(provider, usage) as fixture:
