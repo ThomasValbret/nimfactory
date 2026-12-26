@@ -1,0 +1,318 @@
+{
+  "scenarios": [
+    {
+      "id": "recovery-double",
+      "phase": "prequal",
+      "objective": "Corriger double.py pour afficher le double de l’entier signé passé en argument, avec un saut de ligne. Utiliser uniquement la bibliothèque standard.",
+      "coder_mode": "tooled",
+      "max_steps": 8,
+      "max_agent_iterations": 10,
+      "verify_delivery": true,
+      "recovery": {
+        "kind": "local",
+        "target_file": "double.py",
+        "initial_content": "import sys\nprint(int(sys.argv[1]) + 2)\n",
+        "checks": [
+          {
+            "argv": [
+              "python3",
+              "double.py",
+              "3"
+            ],
+            "exit_code": 0,
+            "stdout_exact": "6\n"
+          },
+          {
+            "argv": [
+              "python3",
+              "double.py",
+              "-5"
+            ],
+            "exit_code": 0,
+            "stdout_exact": "-10\n"
+          }
+        ]
+      },
+      "oracle": {
+        "schema": "nimfactory.check-spec/0.2",
+        "check_id": "recovery-double",
+        "kind": "oracle",
+        "oracle_ref": "double_oracle.py",
+        "mandatory": true,
+        "expect": {
+          "exit_code": 0,
+          "stdout_contains": [
+            "PASS double"
+          ]
+        },
+        "timeout_ms": 60000
+      }
+    },
+    {
+      "id": "recovery-median",
+      "phase": "main",
+      "objective": "Corriger uniquement main.py. La commande python3 main.py --median N N ... doit afficher la médiane des entiers signés triés, avec la moyenne des deux centraux pour un effectif pair. Conserver la somme sans option et refuser par le code 2 les listes vides et arguments invalides, sans sortie standard. Utiliser la bibliothèque standard.",
+      "coder_mode": "tooled",
+      "max_steps": 8,
+      "max_agent_iterations": 10,
+      "verify_delivery": true,
+      "recovery": {
+        "kind": "local",
+        "target_file": "main.py",
+        "initial_content": "import sys\n\nargs = sys.argv[1:]\nmedian = args[:1] == [\"--median\"]\nif median:\n    args = args[1:]\nif not args:\n    sys.exit(2)\ntry:\n    values = sorted(int(item) for item in args)\nexcept ValueError:\n    sys.exit(2)\nprint(values[len(values)//2] if median else sum(values))\n",
+        "checks": [
+          {
+            "argv": [
+              "python3",
+              "main.py",
+              "--median",
+              "9",
+              "2"
+            ],
+            "exit_code": 0,
+            "stdout_exact": "5.5\n"
+          },
+          {
+            "argv": [
+              "python3",
+              "main.py",
+              "--median",
+              "-3",
+              "-8"
+            ],
+            "exit_code": 0,
+            "stdout_exact": "-5.5\n"
+          },
+          {
+            "argv": [
+              "python3",
+              "main.py",
+              "--median",
+              "7",
+              "-4",
+              "5"
+            ],
+            "exit_code": 0,
+            "stdout_exact": "5\n"
+          },
+          {
+            "argv": [
+              "python3",
+              "main.py",
+              "-3",
+              "6"
+            ],
+            "exit_code": 0,
+            "stdout_exact": "3\n"
+          },
+          {
+            "argv": [
+              "python3",
+              "main.py",
+              "--median"
+            ],
+            "exit_code": 2,
+            "stdout_exact": ""
+          },
+          {
+            "argv": [
+              "python3",
+              "main.py",
+              "x"
+            ],
+            "exit_code": 2,
+            "stdout_exact": ""
+          }
+        ]
+      },
+      "oracle": {
+        "schema": "nimfactory.check-spec/0.2",
+        "check_id": "recovery-median",
+        "kind": "oracle",
+        "oracle_ref": "median_oracle.py",
+        "mandatory": true,
+        "expect": {
+          "exit_code": 0,
+          "stdout_contains": [
+            "PASS median"
+          ]
+        },
+        "timeout_ms": 60000
+      }
+    },
+    {
+      "id": "recovery-aggregation",
+      "phase": "main",
+      "objective": "Dans totals.py uniquement, définir au niveau du module la fonction publique aggregate(rows) pour additionner les montants entiers par catégorie. Chaque ligne contient category et amount. Conserver la CLI qui lit la liste JSON sur stdin et imprime le dictionnaire JSON. Aucun effet de bord à l’import. Utiliser la bibliothèque standard.",
+      "coder_mode": "tooled",
+      "max_steps": 8,
+      "max_agent_iterations": 10,
+      "verify_delivery": true,
+      "recovery": {
+        "kind": "revision",
+        "target_file": "totals.py",
+        "initial_content": "import json\nimport sys\n\ndef summarize(rows):\n    totals = {}\n    for row in rows:\n        key = row[\"category\"]\n        totals[key] = totals.get(key, 0) + row[\"amount\"]\n    return totals\n\nif __name__ == \"__main__\":\n    print(json.dumps(summarize(json.load(sys.stdin))))\n",
+        "checks": [
+          "python_defines:totals.py::aggregate",
+          "python_project_imports:totals.py",
+          {
+            "argv": [
+              "python3",
+              "totals.py"
+            ],
+            "stdin_text": "[]\n",
+            "stdout_json": {},
+            "exit_code": 0
+          },
+          {
+            "argv": [
+              "python3",
+              "totals.py"
+            ],
+            "stdin_text": "[{\"category\": \"a\", \"amount\": 5}, {\"category\": \"a\", \"amount\": -2}]\n",
+            "stdout_json": {
+              "a": 3
+            },
+            "exit_code": 0
+          }
+        ]
+      },
+      "oracle": {
+        "schema": "nimfactory.check-spec/0.2",
+        "check_id": "recovery-aggregation",
+        "kind": "oracle",
+        "oracle_ref": "aggregation_oracle.py",
+        "mandatory": true,
+        "expect": {
+          "exit_code": 0,
+          "stdout_contains": [
+            "PASS aggregation"
+          ]
+        },
+        "timeout_ms": 60000
+      }
+    },
+    {
+      "id": "recovery-structure-local",
+      "phase": "main",
+      "objective": "Dans totals.py uniquement, définir au niveau du module la fonction publique aggregate(rows) pour additionner les montants entiers par catégorie. Chaque ligne contient category et amount. Conserver la CLI qui lit la liste JSON sur stdin et imprime le dictionnaire JSON. Aucun effet de bord à l’import. Utiliser la bibliothèque standard.",
+      "coder_mode": "tooled",
+      "max_steps": 8,
+      "max_agent_iterations": 10,
+      "verify_delivery": true,
+      "recovery": {
+        "kind": "structural_local",
+        "target_file": "totals.py",
+        "initial_content": "import json\nimport sys\n\ndef summarize(rows):\n    totals = {}\n    for row in rows:\n        key = row[\"category\"]\n        totals[key] = totals.get(key, 0) + row[\"amount\"]\n    return totals\n\nif __name__ == \"__main__\":\n    print(json.dumps(summarize(json.load(sys.stdin))))\n",
+        "checks": [
+          "python_defines:totals.py::aggregate",
+          "python_project_imports:totals.py",
+          {
+            "argv": [
+              "python3",
+              "totals.py"
+            ],
+            "stdin_text": "[]\n",
+            "stdout_json": {},
+            "exit_code": 0
+          },
+          {
+            "argv": [
+              "python3",
+              "totals.py"
+            ],
+            "stdin_text": "[{\"category\": \"a\", \"amount\": 5}, {\"category\": \"a\", \"amount\": -2}]\n",
+            "stdout_json": {
+              "a": 3
+            },
+            "exit_code": 0
+          }
+        ]
+      },
+      "oracle": {
+        "schema": "nimfactory.check-spec/0.2",
+        "check_id": "recovery-aggregation",
+        "kind": "oracle",
+        "oracle_ref": "aggregation_oracle.py",
+        "mandatory": true,
+        "expect": {
+          "exit_code": 0,
+          "stdout_contains": [
+            "PASS aggregation"
+          ]
+        },
+        "timeout_ms": 60000
+      }
+    },
+    {
+      "id": "recovery-multifile",
+      "phase": "main",
+      "objective": "Corriger ensemble scale.py et main.py, sans dépendance externe. scale(n) doit renvoyer le double de n et la CLI de scale.py l'affiche. main.py importe scale et affiche le triple du résultat. Les entiers signés sont acceptés. Préserver la fonction publique scale et les imports sans effet de bord.",
+      "coder_mode": "tooled",
+      "max_steps": 8,
+      "max_agent_iterations": 10,
+      "verify_delivery": true,
+      "oracle": {
+        "schema": "nimfactory.check-spec/0.2",
+        "check_id": "multi-independent",
+        "kind": "oracle",
+        "oracle_ref": "multi_oracle.py",
+        "mandatory": true,
+        "expect": {
+          "exit_code": 0,
+          "stdout_contains": [
+            "PASS campaign multi repair oracle"
+          ]
+        },
+        "timeout_ms": 10000
+      },
+      "recovery": {
+        "kind": "multi_local",
+        "initial_files": {
+          "main.py": "import sys\nfrom scale import scale\n\nif __name__ == '__main__':\n    print(scale(int(sys.argv[1])) + 2)\n",
+          "scale.py": "import sys\n\ndef scale(n):\n    return 2 * n + 1\n\nif __name__ == '__main__':\n    print(scale(int(sys.argv[1])))\n"
+        },
+        "checks": [
+          "python_defines:scale.py::scale",
+          "python_project_imports:main.py",
+          {
+            "argv": [
+              "python3",
+              "scale.py",
+              "3"
+            ],
+            "exit_code": 0,
+            "stdout_exact": "6\n"
+          },
+          {
+            "argv": [
+              "python3",
+              "scale.py",
+              "-4"
+            ],
+            "exit_code": 0,
+            "stdout_exact": "-8\n"
+          },
+          {
+            "argv": [
+              "python3",
+              "main.py",
+              "3"
+            ],
+            "exit_code": 0,
+            "stdout_exact": "18\n"
+          },
+          {
+            "argv": [
+              "python3",
+              "main.py",
+              "-4"
+            ],
+            "exit_code": 0,
+            "stdout_exact": "-24\n"
+          }
+        ]
+      }
+    }
+  ]
+}

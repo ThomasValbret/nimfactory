@@ -558,7 +558,8 @@ def projection(state, plan):
             "objective_detail":{"invalid_recipe","duplicate_check","invalid_objective_check",
                                 "invalid_final_criteria","final_not_in_objective","invalid_step_check",
                                 "missing_behavior"},
-            "local_repair_skip":{"repair_already_attempted","unconfirmed_candidate","replay",
+            "repair_scope":{"multi_file"},
+            "local_repair_skip":{"repair_already_attempted","unconfirmed_candidate","replay","multi_file_scope_refused",
                                  "implicit_objective","repair_unavailable","tree_changed","check_hold",
                                  "not_single_file","not_localized_behavior","no_executed_failure",
                                  "context_unavailable"},
@@ -671,10 +672,11 @@ def projection(state, plan):
                     raise ValueError("comparison track mismatch")
                 cases[-1]["track"] = track
                 if track == "recovery":
-                    if job.get("challenge") not in ("local","revision"):
+                    if job.get("challenge") not in ("local","revision","structural_local","multi_local"):
                         raise ValueError("unrecognized recovery challenge")
                     cases[-1].update(challenge=job["challenge"],
-                        observed_challenge=controlled(row.get("observed_challenge"),{"local","revision"}))
+                        observed_challenge=controlled(row.get("observed_challenge"),
+                            {"local","revision","structural_local","multi_local"}))
     scopes = records(as_object(state.get("budget")).get("scopes"))
     scope = next((x for x in scopes if x.get("scope")=="default"),{})
     return {"schema":"nimfactory.omnitest-proof/1", "source_sha":plan["source_sha"],

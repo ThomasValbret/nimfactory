@@ -4,7 +4,7 @@
 ## Pure domain module (zero NimAgentLibrary, nimgraph, sqlite_ffi, or HTTP imports).
 
 import std/[json, strutils, sequtils, algorithm, tables]
-import ../contracts/[ids, planning, checks, validate, plan_result, errors, command_cases]
+import ../contracts/[ids, planning, checks, validate, plan_result, errors, command_cases, host_constraints]
 import ../artifacts/sha256
 from ../contracts/canonical import canonicalJson
 import ../mission/apply
@@ -197,7 +197,8 @@ proc parseStrategyRevision(node: JsonNode; doc: ProjectDoc; allowed: bool): Pars
     if goal.strip.len == 0 or goal.len > 4096 or notes.strip.len == 0 or notes.len > 1024:
       return ParsedRevisionInput(err:"strategy revision: malformed instruction")
     let prior = currentPlan(doc)
-    if prior.raw.isNil or prior.raw.kind != JObject or prior.raw{"mandate_sketch"}.kind != JObject:
+    if prior.raw.isNil or prior.raw.kind != JObject or prior.raw{"mandate_sketch"}.isNil or
+        prior.raw{"mandate_sketch"}.kind != JObject:
       return ParsedRevisionInput(err:"strategy revision: missing admitted plan")
     var plan = prior.raw.copy()
     # Do not carry historical transport markers into a new full plan.
@@ -382,32 +383,94 @@ proc localRepairStrategy*(step: ProjectStep): string =
   ## strategy, target scope and checks. This is not semantic equivalence.
   sha256Hex($(%*[strategyKey(step), step.criteria.sorted().deduplicate()]))
 
+proc boundedRepairSource*(path: string): bool =
+  ## The extended multi-file path is deliberately limited to Python sources.
+  ## Do not offer conventional test/oracle/fixture paths to the repair agent.
+  if not parseHostConstraint("python_project_imports:" & path).ok: return false
+  let parts = path.toLowerAscii.split('/')
+  for part in parts:
+    if part in ["test","tests","fixture","fixtures","oracle","oracles"]: return false
+  let name = parts[^1]
+  not (name.startsWith("test_") or name.endsWith("_test.py") or
+       name in ["conftest.py","test.py","oracle.py"])
+
 proc localRepairDecision*(step: ProjectStep; v: ProjectVerifyResult;
-                          target: string; changed: seq[string]): JsonNode =
+                          target: string; changed: seq[string];
+                          allowStructural = false; allowMulti = false): JsonNode =
   result = %*{"schema":"nimfactory.local-repair/0.1","eligible":false,
     "attempted":false,"accepted":false,"target":target,
     "strategy_sha256":localRepairStrategy(step),"failed_checks":newJArray()}
-  if v.ok or step.targetFiles != @[target] or target.len == 0 or changed != @[target]:
+  let targets = step.targetFiles.sorted()
+  let multi = targets.len > 1
+  if v.ok or target.len == 0 or target notin targets or
+      targets != changed.sorted() or targets != targets.deduplicate() or
+      (multi and (not allowMulti or targets.len > 3)):
     result["reason"] = %"requires explicit single-file change"
     return
+  if multi:
+    for path in targets:
+      if not boundedRepairSource(path):
+        result["reason"] = %"multi-file scope refused"
+        return
+    # Known test and fixture inputs are not writable repair targets, even
+    # if the model gave them innocuous filenames.
+    for token in step.criteria:
+      let c = parseCommandCase(token)
+      if not c.ok: continue
+      for fixture in c.payload{"fixture_paths"}.getElems:
+        if fixture.getStr in targets:
+          result["reason"] = %"multi-file scope refused"
+          return
+      if c.spec.cmd.len > 2 and c.spec.cmd[1] == "-m" and c.spec.cmd[2] == "unittest":
+        for path in c.requiredFiles:
+          if path in targets:
+            result["reason"] = %"multi-file scope refused"
+            return
+        if c.requiredDirs.len > 0:
+          for path in targets:
+            for dir in c.requiredDirs:
+              if path.startsWith(dir & "/"):
+                result["reason"] = %"multi-file scope refused"
+                return
   var failures = newJArray()
+  var structural = false
   for cr in v.checkResults:
     if cr.status == csExecuted and cr.outcome == coPass: continue
     let token = $cr.checkId
-    let c = parseCommandCase(token)
-    if not c.ok or not c.behavioral or token notin step.criteria or
-       cr.status != csExecuted or cr.kind != ckCommand or
-       not cr.diagnostic.startsWith("behavior:") or ($cr.observation).len == 0 or
-       cr.treeRef != v.treeId or c.spec.cmd.len < 2 or c.spec.cmd[1] != target:
+    if token notin step.criteria or cr.status != csExecuted or
+        ($cr.observation).len == 0 or cr.treeRef != v.treeId:
       result["reason"] = %"failure not localized to an executed behavioral case"
       return
+    let c = parseCommandCase(token)
+    let host = parseHostConstraint(token)
+    let behavioral = c.ok and c.behavioral and cr.kind == ckCommand and
+      cr.diagnostic.startsWith("behavior:") and c.spec.cmd.len >= 2 and
+      c.spec.cmd[1] in targets and
+      (not multi or c.spec.cmd[0] in ["python","python3"])
+    # Only the host's missing top-level definition diagnostic is supported
+    # here. Syntax errors, unavailable AST probes, import-policy conflicts,
+    # missing files and arbitrary structural rules still need classification.
+    let definition = allowStructural and not multi and host.ok and
+      host.kind == "python_defines" and host.path == target and
+      cr.kind == ckStructural and cr.diagnostic.startsWith("host AST constraint failed:") and
+      "missing top-level function" in cr.diagnostic
+    if not behavioral and not definition:
+      result["reason"] = %"failure not localized to an executed behavioral case"
+      return
+    if definition: structural = true
     failures.add(%*{"check_id":token,"diagnostic":cr.diagnostic,
       "observation_ref": $cr.observation,"tree_id": $cr.treeRef,"exit_code":cr.exitCode})
   if failures.len == 0:
     result["reason"] = %"no executed failed case"
     return
   result["eligible"] = %true
-  result["reason"] = %"localized_behavior_failure"
+  result["reason"] = %(if structural: "localized_structure_failure"
+                      elif multi: "localized_multi_file_failure"
+                      else: "localized_behavior_failure")
+  if structural: result["check_family"] = %"python_defines"
+  if multi:
+    result["targets"] = %targets
+    result["scope"] = %"multi_file"
   result["failed_checks"] = failures
 
 proc localRepairRevisionGap*(doc: ProjectDoc; steps: seq[ProjectStep]): string =

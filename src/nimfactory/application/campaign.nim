@@ -531,7 +531,7 @@ proc executeScenario(session: CampaignSession; scenario: CampaignScenario;
         "verdict": action{"verdict"}, "ok": action{"ok"}}
       if action{"diagnostic"}.len > 0:
         evidence["diagnostic"] = action["diagnostic"]
-      if action{"observed_challenge"}.getStr in ["local","revision"]:
+      if action{"observed_challenge"}.getStr in ["local","revision","structural_local","multi_local"]:
         evidence["observed_challenge"] = action["observed_challenge"]
         row["observed_challenge"] = action["observed_challenge"]
       interventionEvidence.add(evidence)
@@ -592,7 +592,7 @@ proc verifyScenario(prepared: PreparedCampaign; scenario: CampaignScenario;
   if scenario.recovery.supplied and outcome.ok:
     let command = row["commands"][0]
     let requested = scenario.recovery.challenge
-    let attempts = if requested == "local": command{"local_repairs"}.getInt
+    let attempts = if requested in ["local","structural_local","multi_local"]: command{"local_repairs"}.getInt
                    else: command{"auto_revisions"}.getInt
     if row{"observed_challenge"}.getStr != requested or attempts < 1 or
         row{"trace","physical_exchanges"}.getInt < 1:

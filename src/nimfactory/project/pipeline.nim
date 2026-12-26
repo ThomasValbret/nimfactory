@@ -6164,14 +6164,26 @@ proc projectStep*(store: RunStore; req: ProjectRequest): ProjectReport =
       if suppliedFirst:
         # The supplied proposal has no proof. Materialize it through the
         # normal isolated apply path, with no tool, planner or model charge.
-        let target = req.repairInput.targetFile
-        if historicalFirst or step.id != "repair" or step.targetFiles != @[target] or
+        let targets = req.repairInput.targetFiles
+        if historicalFirst or step.id != "repair" or step.targetFiles.sorted() != targets or
            doc.steps.len != 1 or doc.acceptedTreeRef.len > 0:
           refuseNow("invalid", "invalid", "supplied proposal outside its initial mandate", newJObject())
           return
-        decision = FixDecision(targetFile:target, decision:"supplied proposal",
-          mode:"patched_content", parseOk:true, patchedContent:req.repairInput.initialContent)
-        result.apply = applyDecision(sourceRoot,req.worktree,decision,req.worktreeIsParent,stepExclusions)
+        if targets.len == 1:
+          decision = FixDecision(targetFile:targets[0], decision:"supplied proposal",
+            mode:"patched_content", parseOk:true, patchedContent:req.repairInput.initialContent)
+          result.apply = applyDecision(sourceRoot,req.worktree,decision,req.worktreeIsParent,stepExclusions)
+        else:
+          let base = treeIdForDir(sourceRoot)
+          var cs = ChangeSetProposal(schema:ChangeSetProposalSchema,stepId:stepId(step.id),
+            rationale:"supplied proposal")
+          let suppliedFiles = req.repairInput.initialFiles
+          for rel in targets:
+            cs.ops.add(FileOp(kind:foReplace,path:rel,base:base,hasContent:true,
+              content:suppliedFiles[rel].getStr))
+          validateChangeSetProposal(cs)
+          result.apply = applyChangeSet(sourceRoot,req.worktree,cs,
+            freshChild=req.worktreeIsParent,expectedBase=base,exclusions=stepExclusions)
         if not result.apply.ok:
           refuseNow(result.apply.refuseCode, "apply_failed", result.apply.message, applyToJson(result.apply))
           return
@@ -6521,18 +6533,33 @@ proc projectStep*(store: RunStore; req: ProjectRequest): ProjectReport =
     if suppliedFirst:
       # Prove the intended initial fault, on the very tree entering recovery.
       # A green fixture or missing executor cannot earn a recovery success.
-      var behavioral, structural, invalidProof = false
+      var behavioral, structural, missingDefinition, invalidProof = false
+      var failedTargets: seq[string]
+      let suppliedTargets = req.repairInput.targetFiles
       for cr in result.verify.checkResults:
         if cr.status != csExecuted or cr.treeRef != result.verify.treeId or
             ($cr.observation).len == 0: invalidProof = true
         elif cr.outcome != coPass:
           if isHostConstraint($cr.checkId) and cr.kind == ckStructural:
             structural = true
+            let host = parseHostConstraint($cr.checkId)
+            if host.kind == "python_defines" and "missing top-level function" in cr.diagnostic:
+              missingDefinition = true
           elif cr.kind == ckCommand and cr.diagnostic.startsWith("behavior:") and
                parseCommandCase($cr.checkId).behavioral:
             behavioral = true
+            let c = parseCommandCase($cr.checkId)
+            if c.spec.cmd.len >= 2 and c.spec.cmd[1] in suppliedTargets and
+                c.spec.cmd[1] notin failedTargets:
+              failedTargets.add(c.spec.cmd[1])
           else: invalidProof = true
-      let actual = if structural: "revision" elif behavioral: "local" else: ""
+      let actual = if structural:
+          (if req.repairInput.challenge == "structural_local" and missingDefinition:
+            "structural_local" else: "revision")
+        elif behavioral and suppliedTargets.len > 1 and failedTargets.sorted() == suppliedTargets:
+          "multi_local"
+        elif behavioral and suppliedTargets.len == 1: "local"
+        else: ""
       if invalidProof or result.verify.ok or actual != req.repairInput.challenge or
           treeFingerprint(result.apply.worktree) != recoveryCandidateHash or
           ($result.verify.treeId) != "tree-sha256-" & recoveryCandidateHash:
@@ -6670,7 +6697,10 @@ proc projectStep*(store: RunStore; req: ProjectRequest): ProjectReport =
     if localSkip.len > 0:
       localRepair = %*{"eligible":false, "attempted":false, "skip":localSkip}
     elif not result.verify.ok:
-      localRepair = localRepairDecision(step, result.verify, result.apply.targetFile, result.apply.changedFiles)
+      localRepair = localRepairDecision(step, result.verify, result.apply.targetFile,
+        result.apply.changedFiles,
+        allowStructural = not (suppliedFirst and req.repairInput.challenge == "revision"),
+        allowMulti = true)
       if localRepair{"eligible"}.getBool:
         let repairCtx = buildLocalBehaviorRepairContext(result.apply.worktree, step,
           mandate, localRepair, result.verify)
@@ -6688,7 +6718,7 @@ proc projectStep*(store: RunStore; req: ProjectRequest): ProjectReport =
           commitProjectDoc(store, doc, stepKey, acq.lease, doc.currentPlanVersion,
             "project.local_repair_started", %*{"step_id":step.id,"local_repair":localRepair})
           result.repairTriggered = true
-          result.repairReason = "localized_behavior_failure"
+          result.repairReason = localRepair["reason"].getStr
           result.repairProvider = invokeCompileRepair(req, repairCtx.systemPrompt,
             repairCtx.userPrompt, role = "repair")
           result.repairAttempted = true
@@ -6717,40 +6747,89 @@ proc projectStep*(store: RunStore; req: ProjectRequest): ProjectReport =
               if repairNode{"revise_plan"}.getBool:
                 localRepair["outcome"] = %"revision_requested"
               else:
-                let dec = parseFixDecision($repairNode)
-                var onlyAllowed = true
-                for key in repairNode.keys:
-                  if key notin ["target_file","decision","edits","patched_content"]: onlyAllowed = false
-                if onlyAllowed and dec.parseOk and dec.targetFile == localRepair["target"].getStr and
-                   not (repairNode.hasKey("edits") and repairNode.hasKey("patched_content")) and
-                   treeFingerprint(rejectedTree) == rejectedHash and
-                   treeFingerprint(sourceRoot) == recoverySourceHash:
-                  let repairParent = if req.worktree.len > 0: req.worktree & "_local_repair"
-                    else: getTempDir() / ("nf-local-repair-" & doc.projectId)
-                  let repaired = applyDecision(rejectedTree, repairParent, dec,
-                    true, exclusions = stepExclusions)
-                  if repaired.ok and repaired.changedFiles == @[dec.targetFile]:
+                let multi = localRepair{"scope"}.getStr == "multi_file"
+                let target = localRepair["target"].getStr
+                var repairTargets = @[target]
+                if multi:
+                  repairTargets = @[]
+                  for item in localRepair["targets"]: repairTargets.add(item.getStr)
+                var repaired: ApplyResult
+                var proposalOk = false
+                let repairParent = if req.worktree.len > 0: req.worktree & "_local_repair"
+                  else: getTempDir() / ("nf-local-repair-" & doc.projectId)
+                let sourceIntact = treeFingerprint(rejectedTree) == rejectedHash and
+                  treeFingerprint(sourceRoot) == recoverySourceHash
+                if multi and sourceIntact:
+                  let replacements = repairNode{"replacements"}
+                  if repairNode.len == 2 and repairNode{"decision"}.kind == JString and
+                      not replacements.isNil and replacements.kind == JObject and
+                      replacements.len == repairTargets.len:
+                    let base = treeId("tree-sha256-" & rejectedHash)
+                    var cs = ChangeSetProposal(schema:ChangeSetProposalSchema,stepId:stepId(step.id),
+                      rationale:repairNode["decision"].getStr)
+                    var totalBytes = 0
+                    proposalOk = true
+                    for rel in repairTargets:
+                      let body = replacements{rel}
+                      if body.isNil or body.kind != JString or body.getStr.len notin 1..16000 or
+                          '\0' in body.getStr or not fileExists(rejectedTree / rel) or
+                          symlinkExists(rejectedTree / rel):
+                        proposalOk = false
+                        break
+                      totalBytes += body.getStr.len
+                      cs.ops.add(FileOp(kind:foReplace,path:rel,base:base,hasContent:true,content:body.getStr))
+                    if totalBytes > 24000: proposalOk = false
+                    if proposalOk:
+                      validateChangeSetProposal(cs)
+                      repaired = applyChangeSet(rejectedTree,repairParent,cs,
+                        freshChild=true,expectedBase=base,exclusions=stepExclusions)
+                elif not multi and sourceIntact:
+                  let dec = parseFixDecision($repairNode)
+                  var onlyAllowed = true
+                  for key in repairNode.keys:
+                    if key notin ["target_file","decision","edits","patched_content"]: onlyAllowed = false
+                  proposalOk = onlyAllowed and dec.parseOk and dec.targetFile == target and
+                    not (repairNode.hasKey("edits") and repairNode.hasKey("patched_content"))
+                  if proposalOk:
+                    repaired = applyDecision(rejectedTree, repairParent, dec,
+                      true, exclusions = stepExclusions)
+                if proposalOk and repaired.ok and repaired.changedFiles.len > 0 and
+                    repaired.changedFiles.allIt(it in repairTargets):
+                  # Compare both complete preimages, not only the response
+                  # paths. The full delta remains inside the initial step.
+                  var overlay = initTable[string,string]()
+                  var fullOverlay = initTable[string,string]()
+                  var filesOk = true
+                  for rel in repairTargets:
+                    let dest = repaired.worktree / rel
+                    if not fileExists(dest) or symlinkExists(dest) or
+                       (fileExists(sourceRoot / rel) and readFile(sourceRoot / rel) == readFile(dest)):
+                      filesOk = false
+                      break
+                    fullOverlay[rel] = dest
+                  for rel in repaired.changedFiles: overlay[rel] = repaired.worktree / rel
+                  let repairedHash = treeFingerprint(repaired.worktree)
+                  let preProofIdentity = filesOk and repairedHash.len > 0 and repairedHash != rejectedHash and
+                    treeFingerprint(rejectedTree) == rejectedHash and
+                    treeFingerprint(sourceRoot) == recoverySourceHash and
+                    treeFingerprintOverlay(rejectedTree, overlay) == repairedHash and
+                    treeFingerprintOverlay(sourceRoot, fullOverlay) == repairedHash
+                  if not preProofIdentity:
+                    localRepair["outcome"] = %"proof_identity_refused"
+                  else:
+                    repaired.changedFiles = repairTargets
+                    repaired.targetFile = target
                     localRepair["outcome"] = %"verification_failed"
-                    let repairedHash = treeFingerprint(repaired.worktree)
                     var repairedVerify = verifyStepCriteria(recipe, repaired.worktree, doc.cwd,
                       stepCriteria, finalStep = finalStep, runner = req.checkRunner,
-                      artifactStore = req.artifactStore, preferredTarget = dec.targetFile)
+                      artifactStore = req.artifactStore, preferredTarget = target)
                     if repairedVerify.ok:
                       enforceNonCommentDiff(repairedVerify, sourceRoot, repaired.worktree,
-                        repaired.changedFiles, dec.targetFile, req.artifactStore)
+                        repaired.changedFiles, target, req.artifactStore)
                     let tid = treeId("tree-sha256-" & repairedHash)
-                    # The repair is a fork of the rejected tree, never a
-                    # rewrite of the recorded native candidate. Compare the
-                    # entire postimage including files outside the target.
-                    let overlay = {dec.targetFile: repaired.worktree / dec.targetFile}.toTable
-                    let identityOk = repairedHash != rejectedHash and
-                      treeFingerprint(repaired.worktree) == repairedHash and
-                      fileExists(repaired.worktree / dec.targetFile) and
-                      not symlinkExists(repaired.worktree / dec.targetFile) and
+                    let identityOk = treeFingerprint(repaired.worktree) == repairedHash and
                       treeFingerprint(rejectedTree) == rejectedHash and
-                      treeFingerprintOverlay(rejectedTree, overlay) == repairedHash and
-                      treeFingerprint(sourceRoot) == recoverySourceHash and
-                      repairedVerify.treeId == tid
+                      treeFingerprint(sourceRoot) == recoverySourceHash and repairedVerify.treeId == tid
                     var receiptsOk = true
                     if repairedVerify.ok:
                       for cr in repairedVerify.checkResults:
@@ -6768,7 +6847,7 @@ proc projectStep*(store: RunStore; req: ProjectRequest): ProjectReport =
                       doc.worktree = repaired.worktree
                       recoveryCandidateHash = repairedHash
                       readable = buildReadableMultiDiff(sourceRoot, repaired.worktree,
-                        repaired.changedFiles, dec.targetFile)
+                        repaired.changedFiles, target)
                       doc.lastDiff = readable
                       localRepair["accepted"] = %repairedVerify.ok
                       localRepair["outcome"] = %(if repairedVerify.ok: "verified" else: "verification_failed")
@@ -7527,8 +7606,11 @@ proc interventionDiagnostic*(r: ProjectReport): JsonNode =
     result["revision_format"] = %"strategy_patch"
   let local = r.report{"local_repair"}
   if local{"attempted"}.getBool:
-    reason("verification", "behavior_mismatch")
-    result["check_family"] = %"command_case"
+    let family = local{"check_family"}.getStr("command_case")
+    reason("verification", (if family == "python_defines": "structural_mismatch" else: "behavior_mismatch"))
+    result["check_family"] = %family
+    if local{"scope"}.getStr == "multi_file":
+      result["repair_scope"] = %"multi_file"
     result["failed_checks"] = %local{"failed_checks"}.len
     result["local_repair"] = local["outcome"]
   elif r.verdict in ["verify_failed", "check_recovery_required"]:
@@ -7561,6 +7643,7 @@ proc interventionDiagnostic*(r: ProjectReport): JsonNode =
     elif not local.isNil and local.kind == JObject:
       let skip = case local{"reason"}.getStr
         of "requires explicit single-file change": "not_single_file"
+        of "multi-file scope refused": "multi_file_scope_refused"
         of "failure not localized to an executed behavioral case": "not_localized_behavior"
         of "no executed failed case": "no_executed_failure"
         else: "context_unavailable"

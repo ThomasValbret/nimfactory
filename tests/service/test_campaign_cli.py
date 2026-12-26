@@ -429,6 +429,84 @@ class CampaignCLI(unittest.TestCase):
             self.assertEqual(len(wire.records), len(wire.responses))
             self.assertEqual(wire.errors, [])
 
+    def test_bounded_structural_and_multi_recovery(self):
+        pack = REPO / "tests/fixtures/campaigns/omnitest-recovery-v2"
+        cases = json.loads((pack/"scenarios.json").read_text())["scenarios"]
+        gate, structural, multi = [cases[i] for i in (0,3,4)]
+        for row in (gate,structural,multi):
+            row["oracle"]["oracle_ref"] = str(pack/row["oracle"]["oracle_ref"])
+        repair_gate = {"target_file":"double.py","decision":"correct",
+                       "patched_content":"import sys\nprint(2 * int(sys.argv[1]))\n"}
+        repair_structure = {"target_file":"totals.py","decision":"restore public function",
+            "patched_content":structural["recovery"]["initial_content"].replace("summarize","aggregate")}
+        good = {"decision":"correct both functions","replacements":{
+            "main.py":multi["recovery"]["initial_files"]["main.py"].replace("scale(int(sys.argv[1])) + 2","3 * scale(int(sys.argv[1]))"),
+            "scale.py":multi["recovery"]["initial_files"]["scale.py"].replace("2 * n + 1","2 * n")}}
+        for mode in ("good","outside","not_multi"):
+            with self.subTest(mode=mode), tempfile.TemporaryDirectory() as home, WireFixture("ollama-cloud") as wire:
+                base = Path(home)
+                env = hermetic_environment(home)
+                env[wire.key_env] = "synthetic-campaign-key"
+                spec_cases = json.loads(json.dumps([gate,structural,multi]))
+                response = json.loads(json.dumps(good))
+                if mode == "outside":
+                    response["replacements"]["outside.py"] = "print('not authorized')\n"
+                if mode == "not_multi":
+                    # Only main.py remains faulty; a two-file challenge must
+                    # observe a failing behavioral case for each file.
+                    spec_cases[2]["recovery"]["initial_files"]["scale.py"] = good["replacements"]["scale.py"]
+                wire.responses = [json.dumps(repair_gate),json.dumps(repair_structure)]
+                if mode != "not_multi":
+                    wire.responses.append(json.dumps(response))
+                if mode == "outside":
+                    wire.responses.append("{}")
+                write_json(base/"catalog.json", priced_catalog("ollama-cloud",wire.base_url))
+                manifest,root = base/"manifest.json",base/"out"
+                write_json(manifest,{"schema":"nimfactory.campaign/0.1","id":"extended-recovery",
+                    "candidate_sha":self.candidate_sha,"mode":"strict","catalog_path":"catalog.json",
+                    "budget":{"ceiling_microusd":"1000000","max_sends":8},
+                    "targets":[{"id":"fixture","provider":"ollama-cloud","model":MODEL,
+                        "base_url":wire.base_url,"generation":{"temperature":0,"max_retries":0}}],
+                    "scenarios":spec_cases})
+                self.cli(env,"prepare","--input",manifest,"--out",root)
+                self.assertEqual(len(wire.records),0)
+                command=[str(self.binary),"campaign","run","--input",str(manifest),"--out",str(root),
+                         "--authorize-candidate",self.candidate_sha,"--allow-paid"]
+                def run():
+                    p=subprocess.run(command,cwd=REPO,env=env,capture_output=True,text=True,timeout=140)
+                    return p.returncode,json.loads(p.stdout)
+                rc,report=run()
+                rows=report["cases"]
+                self.assertTrue(rows[0]["qualified"] and rows[1]["qualified"],rows[:2])
+                self.assertEqual(rows[1]["observed_challenge"],"structural_local")
+                self.assertEqual(rows[1]["metrics"]["local_repairs"],1)
+                self.assertEqual(rows[1]["metrics"]["auto_revisions"],0)
+                diag=rows[1]["commands"][0]["interventions"][1]["diagnostic"]
+                self.assertEqual(diag["check_family"],"python_defines")
+                self.assertEqual(diag["local_repair"],"verified")
+                self.assertEqual(rows[2]["qualified"],mode=="good",rows[2])
+                self.assertEqual(rc==0,mode=="good")
+                self.assertEqual(len(wire.records),len(wire.responses),wire.errors)
+                self.assertEqual(wire.errors,[])
+                case_root=Path(rows[2]["case_root"])
+                self.assertFalse(any(case_root.rglob("outside.py")))
+                if mode=="good":
+                    self.assertEqual(rows[2]["observed_challenge"],"multi_local")
+                    self.assertEqual(rows[2]["metrics"]["local_repairs"],1)
+                    self.assertEqual(rows[2]["metrics"]["auto_revisions"],0)
+                    self.assertEqual(rows[2]["oracle"]["outcome"],"pass")
+                    for rel,body in good["replacements"].items():
+                        self.assertEqual((case_root/"cwd"/rel).read_text(),body)
+                elif mode=="not_multi":
+                    self.assertEqual(rows[2]["engine_verdict"],"challenge_not_observed")
+                else:
+                    self.assertFalse(rows[2]["destination_delivered"])
+                    self.assertEqual(rows[2]["metrics"]["local_repairs"],1)
+                    self.assertEqual(rows[2]["commands"][0]["interventions"][1]["diagnostic"]["local_repair"],"proposal_refused")
+                self.assertEqual(run()[1]["cases"],report["cases"])
+                self.assertEqual(len(wire.records),len(wire.responses))
+                self.assertEqual(report["budget"]["scopes"][0]["sends_reserved"],0)
+
     def test_independent_recovery(self):
         provider = "ollama-cloud"
         with tempfile.TemporaryDirectory() as home, WireFixture(provider) as wire:

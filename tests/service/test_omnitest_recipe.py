@@ -364,6 +364,27 @@ class Tests(unittest.TestCase):
         self.assertIsNone(rows[2]["commands"][0].get("native_recovery"))
         self.assertNotIn("private",json.dumps(rows))
 
+    def test_extended_recovery_challenges_and_revision_diagnostics(self):
+        plan={"source_sha":"a"*40,"binary_sha256":"b"*64,"native_fingerprint":"c"*64,
+              "jobs":[{"id":1,"phase":"main","target_id":"a1","scenario_id":"r1",
+                       "arm":"A","repeat":1,"track":"recovery","challenge":"multi_local"}]}
+        report={"status":"completed","ok":True,"cases":[{"target_id":"a1","scenario_id":"r1",
+            "phase":"main","track":"recovery","observed_challenge":"multi_local",
+            "status":"qualified","qualified":True,"commands":[{"kind":"run","verdict":"done",
+            "interventions":[{"kind":"step","ok":True,"verdict":"pass","diagnostic":{
+                "stage":"verification","code":"behavior_mismatch","repair_scope":"multi_file",
+                "local_repair":"verified","path":"private.py"}},
+                {"kind":"revise:auto","verdict":"parse_failed","diagnostic":{
+                    "stage":"plan_parse","code":"invalid_revision","revision_format":"strategy_patch",
+                    "revision_format_repair_skip":"response_size","message":"private text"}}]}]}]}
+        result=recipe.projection(report,plan)
+        row=result["cases"][0]
+        self.assertEqual(row["challenge"],"multi_local")
+        self.assertEqual(row["observed_challenge"],"multi_local")
+        self.assertEqual(row["commands"][0]["interventions"][0]["diagnostic"]["repair_scope"],"multi_file")
+        self.assertEqual(row["commands"][0]["interventions"][1]["diagnostic"]["revision_format_repair_skip"],"response_size")
+        self.assertNotIn("private",json.dumps(result))
+
     def test_pack_references_no_escape(self):
         with tempfile.TemporaryDirectory() as d:
             root=Path(d)
