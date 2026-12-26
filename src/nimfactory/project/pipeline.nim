@@ -7495,6 +7495,10 @@ proc interventionDiagnostic*(r: ProjectReport): JsonNode =
   ## A wire rejection before repair is not necessarily the terminal cause.
   result = newJObject()
   let admission = r.report{"plan_result_admission"}
+  let format = admission{"wire_format"}.getStr
+  if format in ["strategy_delta", "canonical_delta", "hybrid_full_plan",
+                "legacy_full_plan", "revision_unparsed"]:
+    result["revision_format"] = %format
   let initial = if r.initialPlanRejection.len > 0: r.initialPlanRejection
                 else: admission{"initial_plan_rejection"}.getStr
   if initial.len > 0:
