@@ -181,6 +181,13 @@ proc strategyRevisionTarget*(doc: ProjectDoc): string =
      prior.raw.kind != JObject or prior.raw{"mandate_sketch"}.isNil or
      prior.raw{"mandate_sketch"}.kind != JObject:
     return
+  # An inferred legacy objective must not become explicit simply because
+  # a reviser selected a different wire format.
+  let explicit = prior.raw{"objective_contract"}
+  let nested = prior.raw{"mandate_sketch", "objective_contract"}
+  if (explicit.isNil or explicit.kind != JObject) and
+     (nested.isNil or nested.kind != JObject):
+    return
   for step in doc.steps:
     if step.id == doc.revisePlanStepId and step.status == ssPending and
        step.targetFiles.len > 0 and step.executionMode != "deterministic_verify" and
