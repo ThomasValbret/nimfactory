@@ -154,8 +154,11 @@ alphanumérique initial, puis caractères alphanumériques, `_`, `-` ou `.`.
 `coder_mode` vaut `tooled` par défaut ; `json_patch` est choisi explicitement dans
 l'exemple. `max_steps` est borné entre 1 et 1000, `max_agent_iterations` entre
 1 et 16. Au moins un scénario `prequal` est requis. Chaque mode de code utilisé
-par un scénario `main` doit avoir une préqualification du même `coder_mode`.
-Toutes les préqualifications d'une cible doivent réussir avant ses cas `main`.
+par un scénario `main` exige une préqualification de même parcours, mode de
+code et politique de livraison. Avant un cas principal, toutes les
+préqualifications du parcours concerné doivent avoir réussi pour cette cible.
+Le champ historique de la cible reste un bilan global des préqualifications.
+Pour analyser un parcours individuellement, lire les cas du même `track`.
 
 `generation` reprend les options du [contrat d'exécution fournisseur](PROVIDER_EXECUTION.md).
 L'absence d'une option diffère d'une valeur explicite : température zéro, booléen
@@ -356,8 +359,9 @@ Dans la recette `scripts/qa/omnitest_campaign.py`, ajouter `compare-model` à
 et B, le modèle de comparaison, dans `settings.models`. L'absence de cette option
 conserve la préparation à cible unique.
 
-Le moteur exécute les préqualifications dans l'ordre A1, B1, B2, A2. Il suit
-le même ordre pour les missions principales. Chaque passage dispose de projets
+Par défaut, le moteur exécute les préqualifications dans l'ordre A1, B1, B2, A2.
+Avec `comparison-rounds` à 4, il ajoute B3, A3, A4, B4. Il suit le même ordre
+pour les missions principales. Chaque passage dispose de projets
 distincts et dépend de sa propre préqualification. Les plafonds de dépense et
 d'envois s'appliquent à l'ensemble des passages. Un envoi d'issue inconnue
 arrête toute la campagne. Une répétition bloquée reste visible dans le bilan.
@@ -368,6 +372,29 @@ la correspondance entre le plan et le journal. Regrouper les cas par mission
 et distinguer les livraisons qualifiées, les échecs et les cas non exécutés.
 Le [protocole de la fiche 10](qa/OMNITEST_FICHE_9.md) précise les limites de
 cette comparaison.
+
+## Mesurer la reprise après un échec connu
+
+En comparaison, l’option `recovery-pack` ajoute un deuxième corpus scellé.
+Le [protocole de la fiche 11](qa/OMNITEST_FICHE_10.md) décrit les deux
+parcours et le rejeu hors ligne. Les cas du premier corpus portent le champ
+`track=end_to_end`. Ceux du second portent `track=recovery` et déclarent dans
+le manifeste un objet `recovery` fourni par l’opérateur.
+
+| Champ | Rôle |
+| --- | --- |
+| `kind` | `local` pour provoquer une erreur comportementale localisée ou `revision` pour une erreur de structure |
+| `target_file` | Un fichier à la racine du candidat |
+| `initial_content` | Proposition à examiner dans une copie de travail, limitée à 16 000 octets |
+| `checks` | De 1 à 16 contrôles, dont un cas comportemental qui exécute le fichier et, pour une révision, une règle statique |
+
+La livraison est obligatoire. Les amendements et les modifications locales
+supplémentaires sont incompatibles avec cet exercice. La préparation scelle
+les entrées sans exécuter le programme. Lors du run, les contrôles vérifient
+la proposition avant le premier envoi. `challenge_not_observed` indique que
+la faute attendue n’a pas été établie sur cet arbre. Un cas livré sans
+l’intervention requise reste non qualifié. Les résultats des deux parcours
+sont séparés dans la synthèse, le plafond est partagé.
 
 ## Mesurer une livraison réelle
 

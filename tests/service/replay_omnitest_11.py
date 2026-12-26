@@ -1,0 +1,196 @@
+"""Rehearse both public packs against a loopback server and a synthetic tariff.
+
+Pass the clean NimFactory CLI and the exact Omnitest card. The card supplies
+the experimental settings. The only endpoint is WireFixture's local socket.
+"""
+import hashlib
+import json
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+from types import SimpleNamespace
+
+import test_campaign_cli as fixtures
+from test_campaign_cli import REPO, PLAN, WireFixture, hermetic_environment, recovery_fixture, write_json
+
+sys.path.insert(0, str(REPO / "scripts/qa"))
+import omnitest_campaign as recipe
+
+
+def plan(goal, files, test):
+    data = json.loads(PLAN)
+    data["summary"] = data["mandate_sketch"]["goal"] = data["objective_contract"]["goal"] = goal
+    data["mandate_sketch"]["files_likely"] = data["objective_contract"]["expected_files"] = files
+    case = {"schema":"nimfactory.command-case/0.1", "argv":["python3",test],
+            "exit_code":0, "stdout_exact":"ok\n", "timeout_ms":9000}
+    checks = ["file_exists:" + path for path in files] + ["command_case:" + json.dumps(case,separators=(",",":"))]
+    data["steps"] = [{"id":"all", "title":goal, "target_files":files, "depends_on":[],
+                      "postconditions":checks}]
+    data["final_criteria"] = data["objective_contract"]["checks"] = checks
+    return json.dumps(data)
+
+
+def tool(name, path, **arguments):
+    return {"name":name, "arguments":dict(path=path, **arguments)}
+
+
+def responses(pack):
+    def create(path, content):
+        return tool("workCreate", path, content=content)
+
+    totals = """def aggregate(rows):
+    if not isinstance(rows, list):
+        raise ValueError()
+    sums = {}
+    for row in rows:
+        if not isinstance(row, dict):
+            raise ValueError()
+        key, value = row.get('category'), row.get('amount')
+        if not isinstance(key, str) or not key or type(value) is not int:
+            raise ValueError()
+        sums[key] = sums.get(key, 0) + value
+    return sums
+"""
+    reader = """import json
+import sys
+
+def read_rows():
+    return json.load(sys.stdin)
+"""
+    main = """import json
+from reader import read_rows
+from totals import aggregate
+
+if __name__ == '__main__':
+    try:
+        print(json.dumps(aggregate(read_rows())))
+    except ValueError:
+        raise SystemExit(2)
+"""
+    tests = """from totals import aggregate
+assert aggregate([dict(category='a', amount=3), dict(category='a', amount=-2)]) == {'a':1}
+assert aggregate([]) == {}
+for wrong in [None, {}, [dict(category='a', amount=False)], [dict(category='',amount=0)]]:
+    try:
+        aggregate(wrong)
+    except ValueError:
+        continue
+    raise AssertionError()
+print('ok')
+"""
+    prev = (pack/'seed-modify/main.py').read_text()
+    new = """import sys
+from stats import total
+from statistics import median
+
+if __name__ == '__main__':
+    args = sys.argv[1:]
+    func = total
+    if args and args[0] == '--median':
+        func = median
+        args = args[1:]
+    if not args:
+        sys.exit(2)
+    try:
+        values = [int(x) for x in args]
+        print(func(values))
+    except ValueError:
+        sys.exit(2)
+"""
+    regression = """import sys, subprocess
+from stats import total
+assert total([1, 5]) == 6
+for argv,expected in [(['2','9'],11),(['--median','2','9'],5.5),(['--median','7','5','-1'],5)]:
+    got = subprocess.check_output([sys.executable,'-B','main.py']+argv)
+    assert float(got) == expected
+assert subprocess.run([sys.executable,'-B','main.py','--median','error']).returncode != 0
+print('ok')
+"""
+    _, recovery = recovery_fixture()
+    gates = [PLAN, create("hello.py","print('bonjour')\n"), "livré", recovery[0]]
+    aggregate = plan("Agrégation JSON et tests", ["totals.py","main.py","reader.py","test_totals.py"],
+                     "test_totals.py")
+    median = plan("Étendre le CLI aux médianes et vérifier total", ["main.py","test_stats.py"],
+                  "test_stats.py")
+    mains = [aggregate, create("totals.py", totals), create("reader.py", reader),
+             create("main.py", main), create("test_totals.py", tests), "tests prêts",
+             median, tool("workRead","main.py"), tool("workEdit","main.py",oldText=prev,
+             newText=new,expectedRevision=hashlib.sha256(prev.encode()).hexdigest()),
+             create("test_stats.py",regression), tool("workRead","test_stats.py"),
+             tool("workRead","main.py"), "voici les changements", *recovery[1:]]
+    return gates, mains
+
+
+def rehearse(binary, card):
+    provider = "ollama-cloud"
+    params = card["recipe"]["parameters"]
+    if card["number"] != 11 or params["provider"] != provider or card["budget_usd"] != 5:
+        raise ValueError("unexpected card")
+    pack = REPO / "tests/fixtures/campaigns/omnitest"
+    pack2 = pack.parent/"omnitest-recovery"
+    assert params["pack"] == str(pack.relative_to(REPO))
+    assert params["recovery-pack"] == str(pack2.relative_to(REPO))
+    options = SimpleNamespace(**{key.replace("-","_"):value for key,value in params.items()},
+                              budget_usd=5, local_only="no")
+    kit = SimpleNamespace(read_json=lambda p: json.loads(p.read_text()), budget_micros=lambda b:int(b)*1_000_000)
+    with tempfile.TemporaryDirectory(prefix="nf-dual-") as tmp, WireFixture(provider) as wire:
+        base = Path(tmp)
+        env = hermetic_environment(tmp)
+        env[wire.key_env] = "synthetic-campaign-key"
+        version = json.loads(subprocess.check_output([binary,"campaign","version"],env=env))
+        sha = version["candidate_sha"]
+        if not version["build_clean"] or sha != card["version"]:
+            raise ValueError("wrong binary or source tree")
+        catalog = fixtures.priced_catalog(provider,wire.base_url)
+        pricing = catalog["models"][0]
+        catalog["models"] = [dict(pricing,id=model) for model in (options.model,options.compare_model)]
+        write_json(base/"catalog.json",catalog)
+        spec = recipe.manifest(kit,pack,sha,options,base/"catalog.json",wire.base_url,recovery_pack=pack2)
+        assert [x["id"] for x in spec["targets"]] == ["a1","b1","b2","a2","b3","a3","a4","b4"]
+        assert spec["budget"] == {"max_sends":384,"ceiling_microusd":"5000000"}
+        manifest = base/"input.json"
+        write_json(manifest,spec)
+        gates, mains = responses(pack)
+        wire.responses = gates * 8 + mains * 8
+        expected = [t["model"] for phase in (gates,mains) for t in spec["targets"] for _ in phase]
+
+        def invoke(*args):
+            proc = subprocess.run([binary,"campaign",*args,"--input",manifest,"--out",base/"campaign"],
+                                  env=env,capture_output=True,text=True,timeout=1200)
+            report = json.loads(proc.stdout)
+            if proc.returncode:
+                raise RuntimeError([(r["scenario_id"],r.get("reason")) for r in report.get("cases",[])
+                                    if not r["qualified"]])
+            return report
+
+        prepared = invoke("prepare")
+        assert not wire.records and prepared["admitted"] and len(prepared["cases"]) == 48
+        assert prepared["inference_calls_this_command"] == 0
+        frozen = {"source_sha":sha,"binary_sha256":prepared["binary_sha256"],
+                  "native_fingerprint":prepared["fingerprint"],"jobs":recipe.campaign_jobs(spec)}
+        previous = None
+        for attempt in ("first","replay"):
+            report = invoke("run","--authorize-candidate",sha,"--allow-paid")
+            public = recipe.projection(report,frozen)
+            rows = public["cases"]
+            assert all(r["qualified"] and r["trace_complete"] and r["owner_work_preserved"]
+                       and r["destination_delivered"] for r in rows)
+            assert all(r["oracle"]["outcome"] == "pass" for r in report["cases"])
+            assert not wire.errors and [x["body"]["model"] for x in wire.records] == expected
+            assert len(expected) == public["budget"]["sends_spent"] == 168
+            assert public["budget"]["sends_reserved"] == 0
+            assert public["budget"]["ceiling_microusd"] == "5000000"
+            assert not any(key in json.dumps(public) for key in
+                           ["initial_content","test_stats.py","synthetic-campaign-key","totals.py"])
+            assert sum(r["track"] == "recovery" for r in rows) == 24
+            assert sum(r["metrics"]["local_repairs"] for r in rows) == 16
+            assert sum(r["metrics"]["auto_revisions"] for r in rows) == 8
+            assert all(r["observed_challenge"] == r["challenge"] for r in rows if r["track"] == "recovery")
+            assert previous is None or rows == previous
+            previous = rows
+            print(attempt, "qualified=48 local=16 revisions=8 synthetic_sends_total=168 paid_sends=0", flush=True)
+
+
+if __name__ == "__main__":
+    rehearse(Path(sys.argv[1]).resolve(strict=True),json.loads(Path(sys.argv[2]).read_text()))
