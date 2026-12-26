@@ -87,3 +87,44 @@ blocages et les résultats inconnus. Le coût total inclut les échecs. Deux
 répétitions permettent de détecter une divergence entre passages. Elles ne
 suffisent pas à établir une supériorité générale. Un passage sans échec
 localisable ne mesure pas l’efficacité de la correction locale.
+
+## Reproduction du correctif
+
+Le [commit de code](https://github.com/ThomasValbret/nimfactory/commit/54de25bd19fdbbe5d13f034a0952b81da1f32d7e)
+et le témoin local `72e52858b95fb45e61d5d11c0b9c35c30c3d2867` partagent
+l’arbre Git `src` de référence `e6dcb8b508df04c4896117956411cad0b49f157e`.
+Avec Linux x86_64 et Nim 2.4.2, le binaire local de contrôle compilé
+sans le mode release a pour SHA-256
+`b66df5724ac2806d5bfcd150c872a2257d7eb0294f08f99ce9ee67f5105866fd`.
+Une recompilation depuis le commit publié embarque une autre identité.
+La fiche référence le SHA publié. La préparation scelle son propre binaire.
+
+Sur l’ancien moteur, la première relance locale attendue est absente et le
+codeur révisé reçoit « aucune ». Sur le correctif, le test de la CLI observe
+une correction locale, zéro réparation de compilation et aucune dépense
+supplémentaire au rejeu. Les deux contre-épreuves conservent le même
+premier rejet de catalogue et distinguent le plan vide de l’identifiant
+répété. Les réponses simulées ne mesurent pas la capacité des modèles à
+produire spontanément ces corrections.
+
+Pour rejouer les contrôles avec les dépendances épinglées et un arbre de
+sources propre, depuis la racine du dépôt, utiliser les commandes suivantes.
+
+```bash
+export NIMFACTORY_ALLOW_NETWORK=0 NIMFACTORY_DISABLE_KEYS_FILE=1
+mkdir -p build
+nim c --hints:off --warnings:off --path:src -o:build/nimfactory_cli src/nimfactory_cli.nim
+python3 -B tests/service/test_campaign_cli.py build/nimfactory_cli \
+  CampaignCLI.test_tooled_behavior_repair_and_revision_diagnostics \
+  CampaignCLI.test_tooled_revision_preserves_rejected_candidate_and_reuses_step_id \
+  CampaignCLI.test_corrected_plan_still_requires_independent_review
+python3 -B tests/service/test_omnitest_recipe.py
+nim c -r --hints:off --warnings:off -o:build/test_tooled tests/project/test_m10_lotb_tooled_coder.nim
+nim c -r --hints:off --warnings:off -o:build/test_witnesses tests/project/test_witnesses_t1_t2_t3.nim
+```
+
+La CI exécute aussi `tests/service/test_omnitest_bridge.py` avec la CLI
+Omnitest du commit `537368758cb6d25c35f2f9c2d877e43644cf2920`. Ce test
+utilise une clé factice et un serveur HTTP de boucle locale. Il vérifie
+l’ordre des modèles sur les requêtes réellement reçues, le nombre de cas
+dans le plan scellé et le plafond unique du journal de dépenses.
