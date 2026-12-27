@@ -125,7 +125,7 @@ print('ok')
 def rehearse(binary, card):
     provider = "ollama-cloud"
     params = card["recipe"]["parameters"]
-    if card["number"] != 11 or params["provider"] != provider or card["budget_usd"] != 5:
+    if card["number"] not in (11, 12) or params["provider"] != provider or card["budget_usd"] != 5:
         raise ValueError("unexpected card")
     pack = REPO / "tests/fixtures/campaigns/omnitest"
     pack2 = pack.parent/"omnitest-recovery"
@@ -152,6 +152,14 @@ def rehearse(binary, card):
         manifest = base/"input.json"
         write_json(manifest,spec)
         gates, mains = responses(pack)
+        if card["number"] == 12:
+            # One strategy delta replaces the old full-plan response.
+            # All other responses and all independent oracles stay fixed.
+            mains[-3] = json.dumps({
+                "schema":"nimfactory.strategy-revision/0.1",
+                "plan_version":1, "step_id":"repair",
+                "task_goal":"Exposer aggregate au niveau module et appeler cette fonction depuis la CLI.",
+                "change_notes":"Réparer le symbole manquant sans changer le mandat."})
         wire.responses = gates * 8 + mains * 8
         expected = [t["model"] for phase in (gates,mains) for t in spec["targets"] for _ in phase]
 
@@ -186,6 +194,12 @@ def rehearse(binary, card):
             assert sum(r["track"] == "recovery" for r in rows) == 24
             assert sum(r["metrics"]["local_repairs"] for r in rows) == 16
             assert sum(r["metrics"]["auto_revisions"] for r in rows) == 8
+            if card["number"] == 12:
+                observed = [r for r in report["cases"] if r["scenario_id"] == "recovery-aggregation"]
+                assert len(observed) == 8
+                for row in observed:
+                    assert any(i.get("diagnostic",{}).get("revision_format") == "strategy_delta"
+                               for c in row["commands"] for i in c["interventions"])
             assert all(r["observed_challenge"] == r["challenge"] for r in rows if r["track"] == "recovery")
             assert previous is None or rows == previous
             previous = rows

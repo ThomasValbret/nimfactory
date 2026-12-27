@@ -15,6 +15,7 @@ type
     ok*: bool
     err*: string
     isCanonical*: bool
+    isStrategyRevision*: bool
     isRevisionSchema*: bool
     proposal*: RevisionProposal
     planNode*: JsonNode
@@ -165,7 +166,79 @@ proc applyPlanDeltaToJson(prop: RevisionProposal; doc: ProjectDoc): JsonNode =
     "progress_claim": prop.progressClaim
   }
 
-proc parseRevisionInput*(rawText: string; doc: ProjectDoc; profiled = false): ParsedRevisionInput =
+const StrategyRevisionSchema* = "nimfactory.strategy-revision/0.1"
+
+proc strategyRevisionTarget*(doc: ProjectDoc): string =
+  ## Only a known failed, pending writer in the current plan may receive a
+  ## strategy-only revision. The caller separately excludes user refinements
+  ## and objective amendments.
+  if not doc.revisePlanPending or doc.currentPlanVersion < 1 or
+     doc.revisePlanAtVersion != doc.currentPlanVersion or
+     not hasObjectiveContract(doc.objectiveContract):
+    return
+  let prior = currentPlan(doc)
+  if prior.version != doc.currentPlanVersion or prior.raw.isNil or
+     prior.raw.kind != JObject or prior.raw{"mandate_sketch"}.isNil or
+     prior.raw{"mandate_sketch"}.kind != JObject:
+    return
+  # An inferred legacy objective must not become explicit simply because
+  # a reviser selected a different wire format.
+  let explicit = prior.raw{"objective_contract"}
+  let nested = prior.raw{"mandate_sketch", "objective_contract"}
+  if (explicit.isNil or explicit.kind != JObject) and
+     (nested.isNil or nested.kind != JObject):
+    return
+  for step in doc.steps:
+    if step.id == doc.revisePlanStepId and step.status == ssPending and
+       step.targetFiles.len > 0 and step.executionMode != "deterministic_verify" and
+       step.assignedRole != "verifier":
+      return step.id
+
+proc expandStrategyRevision(node: JsonNode; doc: ProjectDoc;
+                            allowed: bool): ParsedRevisionInput =
+  ## A wire-only delta. No model-supplied checks, permissions, dependencies,
+  ## scope, objective, or proof fields can enter the reconstructed plan.
+  try:
+    rejectUnknownKeys(node, ["schema", "plan_version", "step_id",
+      "task_goal", "change_notes"], "strategy revision")
+    requireField(node, "plan_version", {JInt}, "strategy revision")
+    let target = strategyRevisionTarget(doc)
+    if not allowed or target.len == 0 or
+       node["plan_version"].getInt != doc.currentPlanVersion:
+      raise newException(ValueError, "strategy revision not admitted for active version")
+    let stepId = requireNonEmptyString(node, "step_id", "strategy revision")
+    if stepId != target:
+      raise newException(ValueError, "strategy revision must target failed step")
+    let goal = requireNonEmptyString(node, "task_goal", "strategy revision")
+    let notes = requireNonEmptyString(node, "change_notes", "strategy revision")
+    if goal.len > 2048 or notes.len > 1024:
+      raise newException(ValueError, "strategy revision exceeds text bounds")
+    let prior = currentPlan(doc)
+    var steps = newJArray()
+    for step in doc.steps:
+      # Project the admitted step, not the pre-sizing raw proposal. Keep the
+      # full effective criteria; never read controls from the model delta.
+      var item = existingStepToPlanJson(step, nil)
+      if step.id == target: item["task_goal"] = %goal
+      steps.add(item)
+    let plan = %*{
+      "summary": prior.summary,
+      "hypothesis": prior.hypothesis,
+      "optional_question": "",
+      "optional_questions": optionalFraming(doc),
+      "change_notes": notes,
+      "final_criteria": doc.objectiveContract.checks,
+      "objective_contract": objectiveContractToJson(doc.objectiveContract),
+      "mandate_sketch": prior.raw["mandate_sketch"].copy(),
+      "steps": steps
+    }
+    result = ParsedRevisionInput(ok: true, isStrategyRevision: true,
+      planNode: plan, motivation: notes, progressClaim: goal)
+  except CatchableError as e:
+    result = ParsedRevisionInput(ok: false, err: "invalid strategy revision: " & e.msg)
+
+proc parseRevisionInput*(rawText: string; doc: ProjectDoc; profiled = false;
+                         allowStrategy = false): ParsedRevisionInput =
   ## Normalizes all 3 revision formats:
   ## 1. Canonical `nimfactory.revision-proposal/0.2` (`plan_delta` + `revision_id`)
   ## 2. Hybrid `"schema": "nimfactory.revision-proposal/0.2"` + `"steps"`
@@ -174,6 +247,9 @@ proc parseRevisionInput*(rawText: string; doc: ProjectDoc; profiled = false): Pa
   try:
     node = if profiled: parseProfiledPlanObject(rawText)
            else: parseJsonStrict(extractJsonObject(rawText))
+    if not node.isNil and node.kind == JObject and
+       node{"schema"}.getStr == StrategyRevisionSchema:
+      return expandStrategyRevision(node, doc, profiled and allowStrategy)
     var known = doc.objectiveContract.checks
     for step in doc.steps: known.add(step.criteria)
     node = normalizePlanWire(node, known, doc.objective)

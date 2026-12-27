@@ -49,6 +49,12 @@ python_stdlib_imports:app.py (uniquement si même les imports locaux sont interd
 python_no_network_imports:app.py (imports réseau connus interdits, pas preuve d'effets runtime),
 python_defines:app.py::sum_values (fonction top-level).
 N'impose pas de nom de fonction ou de restriction d'import absents du brief.
+"SANS DÉPENDANCE EXTERNE" autorise les imports Python locaux, y compris les modules
+que le plan prévoit de créer : choisis python_project_imports, jamais python_stdlib_imports
+pour cette seule exigence. Ne transforme pas une préférence de simplicité en interdiction.
+Un contrôle d'import standard strict n'est pertinent que si le brief exclut les modules locaux.
+Vérifie les chemins de la RepoMap et les cibles prévues avant de choisir le contrôle.
+Les tests de régression sont des fichiers du candidat ; n'invente pas de chemin d'oracle hôte.
 Déclare ces contrôles sur chaque source pertinente ; pas de script d'oracle écrit par le codeur
 pour ces règles. Utilise des cas discriminants, pas file_exists pour un comportement.
 Les chemins sont relatifs canoniques sans .., ni barre finale. Ne réduis pas les exclusions.

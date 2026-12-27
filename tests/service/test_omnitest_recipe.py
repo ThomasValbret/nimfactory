@@ -84,13 +84,15 @@ class Tests(unittest.TestCase):
 
     def test_repair_diagnostics_are_scoped_and_closed(self):
         valid={"stage":"plan_validation","code":"invalid_step_id","initial_plan_detail":"check_catalog",
+               "revision_format":"strategy_delta",
                "initial_plan_rejection":"revision_wire_or_json","plan_format_repair_attempted":True}
         items=[dict(valid,payload="private"),{"stage":"verification","code":"behavior_mismatch",
                "local_repair":"verified","stdout":"private"},
                {"stage":"private","code":["private"],"initial_plan_rejection":"private",
                 "local_repair":"private","plan_format_repair_attempted":"private",
                 "check_family":"private","feedback_attached":"private","failed_checks":"private",
-                "local_repair_skip":"private","progress_reason":"private","objective_detail":"private"},
+                "local_repair_skip":"private","progress_reason":"private","objective_detail":"private",
+                "revision_format":"private"},
                {"stage":"verification","code":"structural_mismatch","check_family":"python_defines",
                 "failed_checks":1,"local_repair_skip":"not_localized_behavior"}]
         plan={"source_sha":"a"*40,"binary_sha256":"b"*64,"native_fingerprint":"c"*64}
@@ -102,7 +104,8 @@ class Tests(unittest.TestCase):
         self.assertEqual(diags[2],{"stage":"other","code":"other","initial_plan_rejection":"other",
                          "local_repair":"other","plan_format_repair_attempted":None,
                          "check_family":"other","feedback_attached":None,"failed_checks":None,
-                         "local_repair_skip":"other","progress_reason":"other","objective_detail":"other"})
+                         "local_repair_skip":"other","progress_reason":"other","objective_detail":"other",
+                         "revision_format":"other"})
         self.assertEqual(diags[3],items[3])
         self.assertNotIn("private",json.dumps(cases))
 
