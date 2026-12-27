@@ -1,6 +1,6 @@
 ## The examples in the actual planner prompt are checked by the real codec.
 ## No automatic rewriting of unknown fields, checks or expected results.
-import std/[json, unittest, strutils]
+import std/[json, unittest, strutils, sequtils]
 import nimfactory/contracts/[command_cases, plan_result, errors, canonical]
 
 proc tokenFor(body: JsonNode): string =
@@ -122,12 +122,11 @@ suite "command-case prompt contract and diagnostics":
     let repeated = response.copy()
     repeated["replacements"]["c2"]["type"] = %"command_case"
     let second = applyCatalogueCaseRepair(original,repeated)
-    check second.ok
-    try:
-      discard normalizePlanWire(second.node)
-      check false
-    except FactoryError as e:
-      check e.refs == @["command_case","unknown_field","type"]
+    check not second.ok
+    check second.node.isNil
+    check second.reason == "patch_invalid_case"
+    check second.caseCode == "unknown_field"
+    check second.caseField == "type"
     let otherInvalid = original.copy()
     otherInvalid["check_catalog"]["c4"] = %*{"argv":["python3","convert.py"],"exit_code":"bad"}
     check catalogueCaseRepairTargets(otherInvalid).len == 0
@@ -143,3 +142,42 @@ suite "command-case prompt contract and diagnostics":
     check merged.ok
     let checked = parseCommandCase(normalizePlanWire(merged.node)["final_criteria"][0].getStr)
     check checked.ok and checked.spec.expect.exitCode == 2
+
+  test "catalogue diagnostics scan all entries without admitting or changing them":
+    let a = parseJson(PlannerCaseJsonExample)
+    a["kind"] = %"command_case"
+    a["private-field"] = %"private value"
+    a["argv"] = %*["python3","-c","print(1)"]
+    let b = parseJson(PlannerCaseErrorExample)
+    b["exit_code"] = %"not-an-integer"
+    let original = %*{"check_catalog":{"a":a,"b":b,
+      "good":parseJson(PlannerCaseContainsExample)}}
+    let before = original.copy()
+    let found = catalogueCaseDiagnostics(original)
+    check found.len == 2
+    check found["a"]["code"].getStr == "unknown_field"
+    check found["a"]["known_fields_code"].getStr == "python_entry"
+    check "kind" in found["a"]["unknown_fields"].getElems.mapIt(it.getStr)
+    check "other" in found["a"]["unknown_fields"].getElems.mapIt(it.getStr)
+    check found["b"]["code"].getStr == "exit_code"
+    check "private-field" notin $found and "private value" notin $found
+    check original == before
+
+  test "missing exit code cannot conceal an invalid Python entry from repair selection":
+    let original = %*{"check_catalog":{"bad":{"argv":["python3","-c","print(1)"],
+      "expected_exit_code":2,"stdout_exact":""}},"final_criteria":["@check:bad"]}
+    let diagnostic = catalogueCaseDiagnostics(original)
+    check diagnostic["bad"]["known_fields_code"].getStr == "missing_field"
+    check diagnostic["bad"]["entry_probe_code"].getStr == "python_entry"
+    check catalogueCaseRepairTargets(original).len == 0
+
+  test "individually valid replacement may not duplicate a control":
+    let original = %*{"check_catalog":{"one":{"argv":["python3","app.py"],
+        "expected_exit_code":2,"stdout_exact":""},
+        "two":{"argv":["python3","app.py"],"exit_code":2,"stdout_exact":""}},
+        "final_criteria":["@check:one","@check:two"]}
+    let reply = %*{"replacements":{"one":{"argv":["python3","app.py"],
+        "exit_code":2,"stdout_exact":""}}}
+    let repaired = applyCatalogueCaseRepair(original,reply)
+    check not repaired.ok and repaired.node.isNil
+    check repaired.reason == "patch_catalogue_invalid"
