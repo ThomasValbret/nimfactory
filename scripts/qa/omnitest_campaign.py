@@ -172,6 +172,8 @@ def options(args):
         settings.update(compare_model=args.compare_model, models=[args.model, args.compare_model])
     if getattr(args, "recovery_pack", ""):
         settings["recovery_pack"] = args.recovery_pack
+    if getattr(args, "extra_pack", ""):
+        settings["extra_pack"] = args.extra_pack
     if getattr(args, "comparison_rounds", 2) != 2:
         settings["comparison_rounds"] = args.comparison_rounds
     return settings
@@ -234,12 +236,22 @@ def load_pack(kit, pack, recovery=False):
         oracle["oracle_ref"] = safe_ref(pack, oracle["oracle_ref"])
     return scenarios
 
-def manifest(kit, pack, sha, args, catalog, endpoint, recovery_pack=None):
+def manifest(kit, pack, sha, args, catalog, endpoint, recovery_pack=None, extra_pack=None):
     if bool(getattr(args,"recovery_pack","")) != bool(recovery_pack):
         raise ValueError("missing or unexpected recovery pack")
+    if bool(getattr(args,"extra_pack","")) != bool(extra_pack):
+        raise ValueError("missing or unexpected extra pack")
     scenarios = load_pack(kit, pack)
+    if extra_pack:
+        extra = load_pack(kit, extra_pack)
+        if any(case.get("phase") != "main" for case in extra):
+            raise ValueError("extra pack must contain only main scenarios")
+        scenarios += extra
     if recovery_pack:
         scenarios += load_pack(kit, recovery_pack, recovery=True)
+    ids = [case["id"] for case in scenarios]
+    if len(set(ids)) != len(ids):
+        raise ValueError("duplicate scenario across packs")
     target = {"id":"selected", "provider":args.provider, "model":args.model,
               "base_url":endpoint, "local_only":args.local_only == "yes",
               "bounded_generation_limits":True,
@@ -346,7 +358,12 @@ def prepare(kit, output, args, sha, env):
         if getattr(args, "recovery_pack", ""):
             recovery = frozen/"recovery-pack"
             kit.copy_tree(Path(args.recovery_pack), recovery)
-        spec = manifest(kit, frozen/"pack", sha, args, catalog, endpoint, recovery_pack=recovery)
+        extra = None
+        if getattr(args, "extra_pack", ""):
+            extra = frozen/"extra-pack"
+            kit.copy_tree(Path(args.extra_pack), extra)
+        spec = manifest(kit, frozen/"pack", sha, args, catalog, endpoint,
+                        recovery_pack=recovery, extra_pack=extra)
         spec_path = frozen/"manifest.json"
         kit.write_json(spec_path, spec)
     with preflight("preparation", "preparation", "native_admission"):
@@ -401,7 +418,7 @@ def projection(state, plan):
                 "qualified","failed","unknown")
     metrics = ("elapsed_ms","human_assists","compile_repairs","local_repairs",
                "auto_revisions","physical_exchanges","input_tokens","output_tokens",
-               "cost_microusd","broker_attempts","plan_format_repairs")
+               "cost_microusd","broker_attempts","plan_format_repairs","brief_gap_repairs")
     # Optional evidence can be missing or malformed after an interruption.
     # Keep well-typed siblings without coercing an unknown flag to False.
     def as_object(value):
@@ -434,7 +451,7 @@ def projection(state, plan):
                     "resumed","revise_equivalent","revise_plan_needed","revision_published",
                     "stale_plan_version","step_approved","step_ceiling","step_pass","step_reassigned",
                     "step_rejected","verified","verify_done","command_active","command_conflict",
-                    "tooled_failed","compile_failed","apply_failed","output_truncated"}
+                    "tooled_failed","compile_failed","apply_failed","output_truncated","model_failed"}
     broker_codes = {"campaign_admission_denied","provider_unavailable","broker_not_configured",
                     "budget_exhausted","provider_configuration","unsupported_provider",
                     "local_only_conflict","structured_output_unsupported","trace_unavailable",
@@ -530,7 +547,7 @@ def projection(state, plan):
             return {}
         vocab = {
             "stage":{"verification","plan_parse","plan_validation","brief_review",
-                     "objective_admission","progress","publication"},
+                     "objective_admission","progress","publication","provider","apply"},
             "code":{"behavior_mismatch","check_not_executed","missing_file","unexpected_exit",
                     "check_failed","parse_rejected","brief_rejected","objective_rejected",
                     "empty_steps","missing_mandate","invalid_step_id","unknown_dependency",
@@ -539,7 +556,10 @@ def projection(state, plan):
                     "duplicate_dependency","unsafe_target","invalid_execution_mode","missing_instruction",
                     "invalid_step_shape","invalid_target","invalid_dependency","invalid_group",
                     "invalid_criteria","invalid_question","invalid_profile","invalid_verifier",
-                    "structural_mismatch","no_code_change"} | allowed_rejections,
+                    "structural_mismatch","no_code_change","model_failed","api_unavailable","apply_failed"} | allowed_rejections,
+            "provider_code":{"structured_output_invalid","output_truncated","provider_unavailable",
+                             "provider_configuration","budget_exhausted","profile_admission_denied",
+                             "campaign_admission_denied","structured_output_unsupported","trace_unavailable","other"},
             "check_family":{"python_defines","python_stdlib_imports","python_project_imports",
                             "python_no_network_imports","non_comment_diff","file","command_case",
                             "command","oracle","other"},
@@ -560,8 +580,13 @@ def projection(state, plan):
             "initial_plan_rejection":allowed_rejections}
         vocab["initial_plan_detail"] = vocab["code"]
         safe = {k:controlled(diag[k], allowed) for k, allowed in vocab.items() if k in diag}
-        for key in ("plan_format_repair_attempted","feedback_attached"):
+        for key in ("plan_format_repair_attempted","brief_gap_repair_attempted","feedback_attached"):
             if key in diag: safe[key] = flag(diag[key])
+        if "candidate_confirmation_failures" in diag:
+            allowed = {"agent_not_completed","effect_not_confirmed","cost_unknown",
+                       "scope_violation","candidate_hash_mismatch"}
+            safe["candidate_confirmation_failures"] = [
+                controlled(value,allowed) for value in as_array(diag["candidate_confirmation_failures"])[:5]]
         if "failed_checks" in diag: safe["failed_checks"] = count(diag["failed_checks"])
         return {"diagnostic":safe} if safe else {}
 
@@ -626,7 +651,8 @@ def projection(state, plan):
                         "status":status if status in ("requested","provider_not_observed",
                                                         "refused","reconstructed") else "other",
                         "reason":reason if reason in ("no_targets","patch_shape","patch_aliases",
-                                                       "patch_changed_known_field","patch_json") else None,
+                                                       "patch_changed_known_field","patch_json","patch_invalid_case",
+                                                       "patch_catalogue_invalid") else None,
                         "target_count":count(local.get("target_count"))}
                 command_case_diagnostics.append(entry)
             for code in as_array(command.get("plan_rejections")):
@@ -747,6 +773,7 @@ def main():
                         help="Second model on the same endpoint, two repetitions in ABBA order")
     parser.add_argument("--comparison-rounds",type=int,choices=(2,4),default=2)
     parser.add_argument("--recovery-pack",default="",help="Independent gated pack of supplied failures")
+    parser.add_argument("--extra-pack",default="",help="Additional main scenarios under the existing end-to-end gate")
     parser.add_argument("--base-url",default="")
     parser.add_argument("--pack",default="tests/fixtures/campaigns/omnitest")
     parser.add_argument("--catalog",default="")

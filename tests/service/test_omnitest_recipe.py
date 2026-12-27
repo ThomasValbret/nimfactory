@@ -6,6 +6,8 @@ import json
 import os
 from pathlib import Path
 import tempfile
+import subprocess
+import sys
 import unittest
 from unittest.mock import patch, Mock
 from contextlib import redirect_stdout, contextmanager
@@ -40,6 +42,92 @@ class Tests(unittest.TestCase):
         rows[3]["track"]="end_to_end"
         with self.assertRaises(ValueError):
             recipe.projection({"cases":rows},plan)
+
+    def test_extra_pack_adds_novel_main_without_changing_historical_gates(self):
+        args=SimpleNamespace(provider="ollama-cloud",model="model-a",compare_model="model-b",
+            local_only="no",plan_format_repair="yes",max_output_tokens=8192,context_window=32768,
+            timeout_ms=120000,budget_usd="5",max_sends=448,comparison_rounds=4,
+            recovery_pack="recovery",extra_pack="extra")
+        kit=SimpleNamespace(read_json=lambda path:json.loads(path.read_text()),
+                            budget_micros=lambda b:int(b)*1_000_000)
+        pack=ROOT/"tests/fixtures/campaigns/omnitest"
+        recovery=pack.parent/"omnitest-recovery"
+        extra=pack.parent/"omnitest-generalization"
+        spec=recipe.manifest(kit,pack,"a"*40,args,"catalog.json","https://example.invalid",
+                             recovery_pack=recovery,extra_pack=extra)
+        jobs=recipe.campaign_jobs(spec)
+        self.assertEqual(len(jobs),56)
+        self.assertEqual(sum(j["phase"]=="prequal" for j in jobs),16)
+        self.assertEqual(sum(j["scenario_id"]=="merge-intervals" for j in jobs),8)
+        self.assertEqual([j["track"] for j in jobs[:7]],["end_to_end"]*4+["recovery"]*3)
+        self.assertEqual(spec["budget"],{"ceiling_microusd":"5000000","max_sends":448})
+        self.assertEqual([s["id"] for s in spec["scenarios"]][:3],["gate","aggregate","modify"])
+        with self.assertRaises(ValueError):
+            recipe.manifest(kit,pack,"a"*40,args,"catalog.json","https://example.invalid",
+                            recovery_pack=recovery)
+        with self.assertRaises(ValueError):
+            recipe.manifest(kit,pack,"a"*40,args,"catalog.json","https://example.invalid",
+                            recovery_pack=recovery,extra_pack=pack)
+        with tempfile.TemporaryDirectory() as d:
+            other=Path(d)
+            (other/"oracle.py").write_text("")
+            item=dict(spec["scenarios"][3],id="aggregate")
+            item["oracle"]=dict(item["oracle"],oracle_ref="oracle.py")
+            (other/"scenarios.json").write_text(json.dumps({"scenarios":[item]}))
+            with self.assertRaisesRegex(ValueError,"duplicate scenario"):
+                recipe.manifest(kit,pack,"a"*40,args,"catalog.json","https://example.invalid",
+                                recovery_pack=recovery,extra_pack=other)
+
+    def test_novel_oracle_rejects_semantic_mutants_and_stub_tests(self):
+        from replay_omnitest_11 import interval_responses
+        oracle=ROOT/"tests/fixtures/campaigns/omnitest-generalization/intervals_oracle.py"
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d)
+            for item in interval_responses():
+                if isinstance(item,dict) and item.get("name")=="workCreate":
+                    args=item["arguments"]
+                    (root/args["path"]).write_text(args["content"],encoding="utf-8")
+            env={"PATH":os.environ.get("PATH",""),"NF_CANDIDATE_TREE":str(root),
+                 "HOME":str(root),"LANG":"C.UTF-8"}
+            def check():
+                return subprocess.run([sys.executable,"-B",str(oracle)],cwd=root,
+                                      env=env,capture_output=True,text=True,timeout=60)
+            good=check()
+            self.assertEqual(good.returncode,0,good.stderr)
+            self.assertIn("PASS intervals oracle",good.stdout)
+            target=root/"intervals.py"
+            original=target.read_text()
+            for before,after in [("lo <= merged[-1][1]","lo <= merged[-1][1] + 1"),
+                                 ("type(x) is not int","not isinstance(x, int)"),
+                                 ("    merged = []","    intervals.sort()\n    merged = []")]:
+                with self.subTest(mutant=after):
+                    self.assertIn(before,original)
+                    target.write_text(original.replace(before,after))
+                    self.assertNotEqual(check().returncode,0)
+            target.write_text(original)
+            (root/"test_intervals.py").write_text("def test_stub(): pass\n")
+            self.assertNotEqual(check().returncode,0)
+
+    def test_provider_and_candidate_diagnostics_are_closed(self):
+        plan={"source_sha":"a"*40,"binary_sha256":"b"*64,"native_fingerprint":"c"*64}
+        rows=[{"engine_verdict":"model_failed","metrics":{"plan_format_repairs":1,"brief_gap_repairs":1},
+               "commands":[{"interventions":[
+                   {"verdict":"model_failed","diagnostic":{"stage":"provider","code":"model_failed",
+                       "provider_code":"structured_output_invalid","private":"secret"}},
+                   {"verdict":"verify_failed","diagnostic":{"stage":"verification",
+                       "local_repair_skip":"unconfirmed_candidate",
+                       "candidate_confirmation_failures":["agent_not_completed","private-secret"]}},
+                   {"verdict":"plan_failed","diagnostic":{"brief_gap_repair_attempted":True,
+                       "provider_code":"private-secret"}}]}]}]
+        case=recipe.projection({"cases":rows},plan)["cases"][0]
+        self.assertEqual(case["engine_verdict"],"model_failed")
+        self.assertEqual(case["metrics"]["brief_gap_repairs"],1)
+        diags=[i["diagnostic"] for i in case["commands"][0]["interventions"]]
+        self.assertEqual(diags[0]["provider_code"],"structured_output_invalid")
+        self.assertEqual(diags[1]["candidate_confirmation_failures"],["agent_not_completed","other"])
+        self.assertEqual(diags[2]["provider_code"],"other")
+        self.assertIs(diags[2]["brief_gap_repair_attempted"],True)
+        self.assertNotIn("secret",json.dumps(case))
 
     def test_paired_comparison_shares_one_budget_and_seals_every_job(self):
         args=SimpleNamespace(provider="ollama-cloud", model="model-a", compare_model="model-b",

@@ -953,7 +953,8 @@ class CampaignCLI(unittest.TestCase):
                            "counterexample":"Le programme imprime au revoir."} if covered else
                           {"status":"uncovered","check_ids":[],
                            "rationale":"La sortie exacte reste non démontrée.","counterexample":""})}})
-                wire.responses=(PLAN,STEP,bad,json.dumps(corrected),inventory,mapping)+((STEP,) if covered else ())
+                wire.responses=(PLAN,STEP,bad,json.dumps(corrected),inventory,mapping)+(
+                    (STEP,) if covered else (json.dumps(corrected),mapping))
                 write_json(catalog,priced_catalog("ollama-cloud",wire.base_url))
                 cases=[{"id":phase,"phase":phase,"objective":objective,
                         "coder_mode":"json_patch","max_steps":4,
@@ -985,10 +986,13 @@ class CampaignCLI(unittest.TestCase):
                 diag = main["commands"][0]["interventions"][0]["diagnostic"]
                 self.assertEqual(diag["initial_plan_rejection"],"check_catalog")
                 self.assertIs(diag["plan_format_repair_attempted"], True)
+                self.assertEqual(main["metrics"]["brief_gap_repairs"], int(not covered))
                 if not covered:
                     self.assertEqual(diag["stage"],"brief_review")
                     self.assertEqual(diag["code"],"brief_rejected")
-                expected=7 if covered else 6
+                    self.assertIs(diag["brief_gap_repair_attempted"], True)
+                    self.assertIn("revue indépendante",json.dumps(wire.records[6]["body"],ensure_ascii=False))
+                expected=7 if covered else 8
                 self.assertEqual(proc.returncode==0,covered,report)
                 self.assertEqual(len(wire.records),expected,wire.errors)
                 self.assertEqual(wire.errors,[])
@@ -1065,13 +1069,17 @@ class CampaignCLI(unittest.TestCase):
                 self.assertEqual(diag["initial_field"],"kind",main)
                 local=diag["localized_repair"]
                 self.assertEqual(local["target_count"],1)
-                if mode in ("valid","extra_field"):
+                if mode=="valid":
                     self.assertEqual(local["status"],"reconstructed")
                     self.assertTrue(local["replacement_response_sha256"])
                     self.assertTrue(local["reconstructed_wire_sha256"])
                 else:
                     self.assertEqual(local["status"],"refused")
-                    self.assertEqual(local["reason"],"patch_aliases" if mode=="wrong_alias" else "patch_changed_known_field")
+                    self.assertTrue(local["replacement_response_sha256"])
+                    self.assertNotIn("reconstructed_wire_sha256",local)
+                    self.assertEqual(local["reason"],{"wrong_alias":"patch_aliases",
+                        "changed_expectation":"patch_changed_known_field",
+                        "extra_field":"patch_invalid_case"}[mode])
                 if mode=="extra_field":
                     self.assertEqual(diag["last_observed_field"],"type")
                 if mode=="valid":

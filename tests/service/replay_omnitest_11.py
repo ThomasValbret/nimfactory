@@ -122,15 +122,71 @@ print('ok')
     return gates, mains
 
 
+def interval_responses():
+    source = """def merge_intervals(intervals):
+    if not isinstance(intervals, list):
+        raise ValueError()
+    for pair in intervals:
+        if (not isinstance(pair, list) or len(pair) != 2 or
+                any(type(x) is not int for x in pair) or pair[0] > pair[1]):
+            raise ValueError()
+    merged = []
+    for lo, hi in sorted(intervals):
+        if merged and lo <= merged[-1][1]:
+            merged[-1][1] = max(merged[-1][1], hi)
+        else:
+            merged.append([lo, hi])
+    return merged
+"""
+    main = """import json, sys
+from intervals import merge_intervals
+
+if __name__ == '__main__':
+    try:
+        print(json.dumps(merge_intervals(json.load(sys.stdin))))
+    except ValueError:
+        raise SystemExit(2)
+"""
+    tests = """import unittest
+from intervals import merge_intervals
+
+class Regression(unittest.TestCase):
+    def test_overlap(self):
+        self.assertEqual(merge_intervals([[3,8],[1,3]]), [[1,8]])
+    def test_adjacent(self):
+        self.assertEqual(merge_intervals([[1,2],[3,4]]), [[1,2],[3,4]])
+    def test_invalid(self):
+        with self.assertRaises(ValueError):
+            merge_intervals([[True,3]])
+
+if __name__ == '__main__':
+    result = unittest.main(exit=False).result
+    if not result.wasSuccessful():
+        raise SystemExit(1)
+    print('ok')
+"""
+    return [plan("Fusionner les intervalles et vérifier l'API", 
+                 ["intervals.py","main.py","test_intervals.py"],"test_intervals.py"),
+            tool("workCreate","intervals.py",content=source),
+            tool("workCreate","main.py",content=main),
+            tool("workCreate","test_intervals.py",content=tests),
+            "livré"]
+
+
 def rehearse(binary, card):
     provider = "ollama-cloud"
     params = card["recipe"]["parameters"]
-    if card["number"] not in (11, 12) or params["provider"] != provider or card["budget_usd"] != 5:
+    if card["number"] not in (11, 12, 13) or params["provider"] != provider or card["budget_usd"] != 5:
         raise ValueError("unexpected card")
     pack = REPO / "tests/fixtures/campaigns/omnitest"
     pack2 = pack.parent/"omnitest-recovery"
     assert params["pack"] == str(pack.relative_to(REPO))
     assert params["recovery-pack"] == str(pack2.relative_to(REPO))
+    extra = pack.parent/"omnitest-generalization" if card["number"] == 13 else None
+    if extra:
+        assert params["extra-pack"] == str(extra.relative_to(REPO))
+    cases_expected = 56 if extra else 48
+    sends_expected = 208 if extra else 168
     options = SimpleNamespace(**{key.replace("-","_"):value for key,value in params.items()},
                               budget_usd=5, local_only="no")
     kit = SimpleNamespace(read_json=lambda p: json.loads(p.read_text()), budget_micros=lambda b:int(b)*1_000_000)
@@ -146,13 +202,14 @@ def rehearse(binary, card):
         pricing = catalog["models"][0]
         catalog["models"] = [dict(pricing,id=model) for model in (options.model,options.compare_model)]
         write_json(base/"catalog.json",catalog)
-        spec = recipe.manifest(kit,pack,sha,options,base/"catalog.json",wire.base_url,recovery_pack=pack2)
+        spec = recipe.manifest(kit,pack,sha,options,base/"catalog.json",wire.base_url,
+                               recovery_pack=pack2,extra_pack=extra)
         assert [x["id"] for x in spec["targets"]] == ["a1","b1","b2","a2","b3","a3","a4","b4"]
-        assert spec["budget"] == {"max_sends":384,"ceiling_microusd":"5000000"}
+        assert spec["budget"] == {"max_sends":448 if extra else 384,"ceiling_microusd":"5000000"}
         manifest = base/"input.json"
         write_json(manifest,spec)
         gates, mains = responses(pack)
-        if card["number"] == 12:
+        if card["number"] in (12,13):
             # One strategy delta replaces the old full-plan response.
             # All other responses and all independent oracles stay fixed.
             mains[-3] = json.dumps({
@@ -160,6 +217,8 @@ def rehearse(binary, card):
                 "plan_version":1, "step_id":"repair",
                 "task_goal":"Exposer aggregate au niveau module et appeler cette fonction depuis la CLI.",
                 "change_notes":"Réparer le symbole manquant sans changer le mandat."})
+        if extra:
+            mains[-4:-4] = interval_responses()
         wire.responses = gates * 8 + mains * 8
         expected = [t["model"] for phase in (gates,mains) for t in spec["targets"] for _ in phase]
 
@@ -173,7 +232,7 @@ def rehearse(binary, card):
             return report
 
         prepared = invoke("prepare")
-        assert not wire.records and prepared["admitted"] and len(prepared["cases"]) == 48
+        assert not wire.records and prepared["admitted"] and len(prepared["cases"]) == cases_expected
         assert prepared["inference_calls_this_command"] == 0
         frozen = {"source_sha":sha,"binary_sha256":prepared["binary_sha256"],
                   "native_fingerprint":prepared["fingerprint"],"jobs":recipe.campaign_jobs(spec)}
@@ -186,7 +245,7 @@ def rehearse(binary, card):
                        and r["destination_delivered"] for r in rows)
             assert all(r["oracle"]["outcome"] == "pass" for r in report["cases"])
             assert not wire.errors and [x["body"]["model"] for x in wire.records] == expected
-            assert len(expected) == public["budget"]["sends_spent"] == 168
+            assert len(expected) == public["budget"]["sends_spent"] == sends_expected
             assert public["budget"]["sends_reserved"] == 0
             assert public["budget"]["ceiling_microusd"] == "5000000"
             assert not any(key in json.dumps(public) for key in
@@ -194,16 +253,21 @@ def rehearse(binary, card):
             assert sum(r["track"] == "recovery" for r in rows) == 24
             assert sum(r["metrics"]["local_repairs"] for r in rows) == 16
             assert sum(r["metrics"]["auto_revisions"] for r in rows) == 8
-            if card["number"] == 12:
+            if card["number"] in (12,13):
                 observed = [r for r in report["cases"] if r["scenario_id"] == "recovery-aggregation"]
                 assert len(observed) == 8
                 for row in observed:
                     assert any(i.get("diagnostic",{}).get("revision_format") == "strategy_delta"
                                for c in row["commands"] for i in c["interventions"])
+            if extra:
+                novel = [r for r in report["cases"] if r["scenario_id"] == "merge-intervals"]
+                assert len(novel) == 8 and all(r["qualified"] for r in novel)
+                assert all(r["oracle"]["outcome"] == "pass" for r in novel)
             assert all(r["observed_challenge"] == r["challenge"] for r in rows if r["track"] == "recovery")
             assert previous is None or rows == previous
             previous = rows
-            print(attempt, "qualified=48 local=16 revisions=8 synthetic_sends_total=168 paid_sends=0", flush=True)
+            print(attempt, f"qualified={cases_expected} local=16 revisions=8 "
+                  f"synthetic_sends_total={sends_expected} paid_sends=0", flush=True)
 
 
 if __name__ == "__main__":

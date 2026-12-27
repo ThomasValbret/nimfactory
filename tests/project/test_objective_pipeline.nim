@@ -1559,14 +1559,20 @@ block compactStrictPlanningRecovery:
     for old in before:
       if old.present: putEnv(old.key,old.value)
       else: delEnv(old.key)
-  for success in [true,false]:
-    let dir = tmpPath("r6_compact_" & $success)
+  for variant in ["direct_success", "direct_gap", "format_success", "format_gap"]:
+    let success = variant.endsWith("success")
+    let fixFormat = variant.startsWith("format")
+    let dir = tmpPath("r6_compact_" & variant)
     createDir(dir / "cwd")
     createDir(dir / "art")
     defer: removeDir(dir)
     let srv = startMockOpenAiServer()
     defer: srv.stop()
     srv.enqueue(ruleMatch(@[], $extraction))
+    if fixFormat:
+      let malformed = initial.copy()
+      malformed["steps"][0]["execution_mode"] = %"unsupported_mode"
+      srv.enqueue(ruleMatch(@[], $malformed))
     srv.enqueue(ruleMatch(@[], $initial))
     srv.enqueue(ruleMatch(@[], $incomplete))
     srv.enqueue(ruleMatch(@[], $gap))
@@ -1579,14 +1585,24 @@ block compactStrictPlanningRecovery:
       req.cwd = dir / "cwd"
       req.artifactDir = dir / "art"
       req.worktree = dir / "worktrees"
-      req.projectId = "r6-compact-" & $success
+      req.projectId = "r6-compact-" & variant
       req.objective = brief
       req.route = "api"
       req.coderMode = "json_patch"
       let ask = projectAsk(req)
-      doAssert ask.providerCallsThisCommand == 6, ask.message
+      let expected = 6 + ord(fixFormat)
+      doAssert ask.providerCallsThisCommand == expected, ask.message
       doAssert ask.recoveryAttempted and ask.recoveryReason == "brief_gap"
-      doAssert srv.requestCount() == 6
+      doAssert ask.planFormatRepairAttempted == fixFormat
+      doAssert ask.briefGapRepairAttempted
+      doAssert srv.requestCount() == expected
+      doAssert ask.report["plan_result_admission"]["brief_gap_repair_attempted"].getBool
+      doAssert ask.report["plan_result_admission"]{"format_repair_attempted"}.getBool == fixFormat
+      if fixFormat:
+        let admission = ask.report["plan_result_admission"]
+        doAssert admission["format_repair_response_sha256"].getStr.len == 64
+        doAssert admission["format_repair_attempt_id"].getStr.len > 0
+        doAssert admission["format_repair_attempt_id"] != admission["attempt_id"]
       if success:
         doAssert ask.ok and ask.doc.currentPlanVersion == 1, ask.message
         doAssert ask.doc.objectiveContract.checks.len == 3
@@ -1595,8 +1611,8 @@ block compactStrictPlanningRecovery:
         doAssert ask.report["plan_result_admission"]["brief_gap_repair_attempted"].getBool
         let finished = projectRun(req)
         doAssert finished.ok and finished.verdict == "done", finished.message
-        doAssert srv.requestCount() == 7
-        doAssert finished.report{"usage_by_role","_total","calls"}.getInt == 7
+        doAssert srv.requestCount() == expected + 1
+        doAssert finished.report{"usage_by_role","_total","calls"}.getInt == expected + 1
       else:
         doAssert not ask.ok and ask.doc.currentPlanVersion == 0
         doAssert not fileExists(req.artifactDir / "plan_v1.json")
