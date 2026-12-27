@@ -1,0 +1,27 @@
+{
+  "scenarios": [
+    {
+      "id": "merge-intervals",
+      "phase": "main",
+      "objective": "Construire un utilitaire Python sans dépendance externe. Le module intervals.py expose merge_intervals(intervals), qui accepte une liste de couples [début, fin] d'entiers signés (booléens interdits, début <= fin) et retourne une liste de couples triés fusionnant les intervalles fermés qui se chevauchent ou partagent une borne, mais pas les intervalles seulement adjacents (par exemple [1,2] et [3,4]). La liste d'entrée ne doit pas être modifiée. Une liste vide retourne []. Toute entrée invalide déclenche ValueError dans le module. main.py lit une valeur JSON sur stdin, affiche le résultat JSON sur stdout ; JSON invalide ou entrée invalide donne un code non nul et aucun stdout. Le module ne doit pas avoir d'effet à l'import. Ajouter test_intervals.py contenant au moins trois tests unittest de régression, exécuter les tests et livrer l'arbre Git vérifié.",
+      "coder_mode": "tooled",
+      "max_steps": 8,
+      "max_agent_iterations": 10,
+      "verify_delivery": true,
+      "oracle": {
+        "schema": "nimfactory.check-spec/0.2",
+        "check_id": "intervals-oracle",
+        "kind": "oracle",
+        "oracle_ref": "intervals_oracle.py",
+        "mandatory": true,
+        "expect": {
+          "exit_code": 0,
+          "stdout_contains": [
+            "PASS intervals oracle"
+          ]
+        },
+        "timeout_ms": 60000
+      }
+    }
+  ]
+}
