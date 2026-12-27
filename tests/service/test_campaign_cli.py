@@ -653,7 +653,8 @@ class CampaignCLI(unittest.TestCase):
                     self.assertEqual(actions[-1]["diagnostic"],{
                         "stage":"plan_validation","code":final,
                         "initial_plan_rejection":"revision_wire_or_json","initial_plan_detail":"check_catalog",
-                        "plan_format_repair_attempted":True})
+                        "plan_format_repair_attempted":True,
+                        "revision_format":"legacy_full_plan"})
                 self.assertEqual(run()[1]["cases"],report["cases"])
                 self.assertEqual(len(wire.records),len(wire.responses))
                 self.assertEqual(wire.errors,[])
