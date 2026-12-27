@@ -219,6 +219,45 @@ proc probeCatalogueCase(body: JsonNode): CommandCase =
   if not probe.hasKey("timeout_ms"): probe["timeout_ms"] = %HostCommandTimeoutMs
   parseCommandCase(CommandCasePrefix & canonicalJson(probe))
 
+proc knownCaseFields(body: JsonNode): JsonNode =
+  result = newJObject()
+  for key, value in body:
+    if key in CommandCaseFields: result[key] = value.copy()
+
+proc diagnosticEntryProbe(body: JsonNode): CommandCase =
+  ## A missing exit_code must not hide an invalid argv. This temporary
+  ## probe is for diagnosis only; it is never returned as a replacement
+  ## or used as an admitted check.
+  if body.hasKey("argv") and not body.hasKey("exit_code"):
+    let probe = body.copy()
+    probe["exit_code"] = %0
+    return probeCatalogueCase(probe)
+  probeCatalogueCase(body)
+
+proc catalogueCaseDiagnostics*(wire: JsonNode): JsonNode =
+  ## Bounded, read-only scan of every object-valued catalogue entry.
+  ## Aliases are private prompt data; field labels and codes are from
+  ## the host codec. No unknown value or diagnostic probe becomes a check.
+  result = newJObject()
+  if wire.isNil or wire.kind != JObject: return
+  let catalogue = wire{"check_catalog"}
+  if catalogue.isNil or catalogue.kind != JObject or catalogue.len notin 1..128: return
+  for id, item in catalogue:
+    if not validCheckAlias(id) or item.kind != JObject: continue
+    let parsed = probeCatalogueCase(item)
+    if parsed.ok: continue
+    let known = knownCaseFields(item)
+    let knownProbe = probeCatalogueCase(known)
+    let entryProbe = diagnosticEntryProbe(known)
+    var unknown = newJArray()
+    for key in item.keys:
+      if key notin CommandCaseFields:
+        let label = if key in UnknownCaseFieldLabels: key else: "other"
+        if %label notin unknown.elems: unknown.add(%label)
+    result[id] = %*{"code":parsed.reasonCode,
+      "unknown_fields":unknown,"known_fields_code":knownProbe.reasonCode,
+      "entry_probe_code":entryProbe.reasonCode}
+
 proc catalogueCaseRepairTargets*(wire: JsonNode): JsonNode =
   ## Select only object-valued catalogue entries rejected for unknown fields.
   ## The known-only probe is NEVER a candidate: no check is admitted by
@@ -234,42 +273,56 @@ proc catalogueCaseRepairTargets*(wire: JsonNode): JsonNode =
       let parsed = probeCatalogueCase(item)
       if parsed.ok: continue
       if parsed.reasonCode != "unknown_field": return newJObject()
-      var known = newJObject()
-      for key, value in item:
-        if key in CommandCaseFields: known[key] = value.copy()
+      let known = knownCaseFields(item)
       let probe = probeCatalogueCase(known)
       # A missing mandatory field can be supplied explicitly; an existing
       # admitted field may not be changed by this narrow recovery.
       if not probe.ok and probe.reasonCode != "missing_field": return newJObject()
+      let entryProbe = diagnosticEntryProbe(known)
+      if not entryProbe.ok and entryProbe.reasonCode != "missing_field": return newJObject()
       result[id] = item.copy()
     of JString:
       if isCommandCase(item.getStr) and not parseCommandCase(item.getStr).ok:
         return newJObject()
     else: return newJObject()
 
-proc applyCatalogueCaseRepair*(wire, response: JsonNode):
-    tuple[ok: bool; node: JsonNode; reason: string] =
+proc applyCatalogueCaseRepair*(wire, response: JsonNode; brief = ""):
+    tuple[ok: bool; node: JsonNode; reason, caseCode, caseField: string] =
   ## Exact replacement aliases only; no topology, mandate, existing known
   ## field or unrelated control changes. Subsequent normalizePlanWire and
   ## objective admission/brief review are still mandatory.
   let targets = catalogueCaseRepairTargets(wire)
-  if targets.len == 0: return (false, nil, "no_targets")
+  if targets.len == 0: return (false, nil, "no_targets", "", "")
   if response.isNil or response.kind != JObject or response.len != 1 or
       response{"replacements"}.isNil or response["replacements"].kind != JObject:
-    return (false, nil, "patch_shape")
+    return (false, nil, "patch_shape", "", "")
   let replacements = response["replacements"]
-  if replacements.len != targets.len: return (false, nil, "patch_aliases")
+  if replacements.len != targets.len: return (false, nil, "patch_aliases", "", "")
   for id, original in targets:
     let replacement = replacements{id}
-    if replacement.isNil: return (false, nil, "patch_aliases")
-    if replacement.kind != JObject: return (false, nil, "patch_shape")
+    if replacement.isNil: return (false, nil, "patch_aliases", "", "")
+    if replacement.kind != JObject: return (false, nil, "patch_shape", "", "")
     for key, value in original:
       if key in CommandCaseFields and replacement{key} != value:
-        return (false, nil, "patch_changed_known_field")
-  result.node = wire.copy()
+        return (false, nil, "patch_changed_known_field", "", "")
+    let parsed = probeCatalogueCase(replacement)
+    if not parsed.ok:
+      return (false, nil, "patch_invalid_case", parsed.reasonCode, parsed.reasonField)
+  let rebuilt = wire.copy()
   for id, replacement in replacements:
-    result.node["check_catalog"][id] = replacement.copy()
-  result.ok = true
+    rebuilt["check_catalog"][id] = replacement.copy()
+  # A locally valid patch may still collide with another check, refer to
+  # an invalid alias or violate the wire contract. Re-run the same compiler
+  # before releasing the recomposition. Domain and brief review still follow.
+  try:
+    discard normalizePlanWire(rebuilt, brief = brief)
+  except FactoryError as e:
+    let code = if e.refs.len >= 2 and e.refs[0] == "command_case": e.refs[1] else: ""
+    let field = if e.refs.len >= 3 and code == "unknown_field": e.refs[2] else: ""
+    return (false, nil, "patch_catalogue_invalid", code, field)
+  except CatchableError:
+    return (false, nil, "patch_catalogue_invalid", "", "")
+  (true, rebuilt, "", "", "")
 
 proc compactPlanForPrompt*(node: JsonNode): JsonNode =
   ## View only: no mutation of the persisted plan or its proof identities.
