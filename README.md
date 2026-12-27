@@ -1,4 +1,8 @@
+<img src="https://raw.githubusercontent.com/ThomasValbret/ThomasValbret/4230ac3aebfb220a2c186a7b709fa870a9024b19/images/nimfactory.webp" width="100%" alt="Une ligne de montage transforme des plans en ordinateurs">
+
 # NimFactory
+
+[Build et tests](#build-et-tests) · [Studio](#studio) · [Campagnes](#campagnes-de-qualification)
 
 NimFactory conduit un projet logiciel de la demande en langage naturel jusqu'au
 livrable exécutable (plan, agents, implémentation, vérification, révision,
