@@ -520,7 +520,7 @@ proc executeScenario(session: CampaignSession; scenario: CampaignScenario;
     writeProjection(root / ("command" & suffix & ".json"), commandEnvelopeToJson(env))
     result = project_command.executeCommand(session.store, env, req)
     if kind != RunCommand: writeProjection(root / ("project" & suffix & ".json"), result.report)
-    var compileRepairs, localRepairs, revisions, planFormatRepairs = 0
+    var compileRepairs, localRepairs, revisions, planFormatRepairs, briefGapRepairs = 0
     var planRejections = newJArray()
     var caseDiagnostics = newJArray()
     var interventionEvidence = newJArray()
@@ -539,6 +539,7 @@ proc executeScenario(session: CampaignSession; scenario: CampaignScenario;
       if action{"local_repair_attempted"}.getBool: inc localRepairs
       if actionKind == "revise:auto": inc revisions
       if action{"plan_format_repair_attempted"}.getBool: inc planFormatRepairs
+      if action{"brief_gap_repair_attempted"}.getBool: inc briefGapRepairs
       let rejection = action{"initial_plan_rejection"}.getStr
       if rejection.len > 0: planRejections.add(%rejection)
       let diagnostic = action{"command_case_diagnostic"}
@@ -547,8 +548,10 @@ proc executeScenario(session: CampaignSession; scenario: CampaignScenario;
     # Standalone ask/revise commands don't have run's intervention list.
     if actions.len == 0:
       let receipt = result.report{"plan_result_admission"}
-      if (result.recoveryAttempted and result.recoveryReason == "plan_format") or
+      if result.planFormatRepairAttempted or
           receipt{"format_repair_attempted"}.getBool: inc planFormatRepairs
+      if result.briefGapRepairAttempted or
+          receipt{"brief_gap_repair_attempted"}.getBool: inc briefGapRepairs
       let rejection = if result.initialPlanRejection.len > 0: result.initialPlanRejection
         else: receipt{"initial_plan_rejection"}.getStr
       if rejection.len > 0: planRejections.add(%rejection)
@@ -558,7 +561,8 @@ proc executeScenario(session: CampaignSession; scenario: CampaignScenario;
     let command = %*{"kind": kind, "command_id": commandId, "ok": result.ok,
       "verdict": result.verdict, "plan_version": result.doc.currentPlanVersion,
       "compile_repairs": compileRepairs, "local_repairs": localRepairs, "auto_revisions": revisions,
-      "plan_format_repairs": planFormatRepairs, "plan_rejections": planRejections,
+      "plan_format_repairs": planFormatRepairs, "brief_gap_repairs": briefGapRepairs,
+      "plan_rejections": planRejections,
       "command_case_diagnostics": caseDiagnostics, "interventions":interventionEvidence}
     if actions.len == 0:
       let diagnostic = interventionDiagnostic(result)
@@ -642,19 +646,20 @@ proc verifyScenario(prepared: PreparedCampaign; scenario: CampaignScenario;
 
 proc caseMetrics(row: JsonNode): JsonNode =
   let trace = row{"trace"}
-  var compileRepairs, localRepairs, revisions, planFormatRepairs = 0
+  var compileRepairs, localRepairs, revisions, planFormatRepairs, briefGapRepairs = 0
   for command in row{"commands"}.getElems:
     compileRepairs += command["compile_repairs"].getInt
     localRepairs += command["local_repairs"].getInt
     revisions += command["auto_revisions"].getInt
     planFormatRepairs += command{"plan_format_repairs"}.getInt
+    briefGapRepairs += command{"brief_gap_repairs"}.getInt
   result = %*{"elapsed_ms": row["elapsed_ms"], "human_assists": 0,
     "compile_repairs": compileRepairs, "local_repairs": localRepairs, "auto_revisions": revisions,
-    "plan_format_repairs": planFormatRepairs,
+    "plan_format_repairs": planFormatRepairs, "brief_gap_repairs": briefGapRepairs,
     "physical_exchanges": nil, "input_tokens": nil, "output_tokens": nil, "cost_microusd": nil}
   result["broker_attempts"] = %row{"invocations"}.len
   if row{"status"}.getStr == "unknown":
-    for key in ["compile_repairs", "local_repairs", "auto_revisions", "plan_format_repairs"]: result[key] = newJNull()
+    for key in ["compile_repairs", "local_repairs", "auto_revisions", "plan_format_repairs", "brief_gap_repairs"]: result[key] = newJNull()
   elif not trace{"complete"}.getBool and row{"invocations"}.len > 0:
     # Only explicit pre-send refusals establish zero. A missing capture never does.
     var allRefused = true
