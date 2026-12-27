@@ -6,6 +6,8 @@ import json
 import os
 from pathlib import Path
 import tempfile
+import subprocess
+import sys
 import unittest
 from unittest.mock import patch, Mock
 from contextlib import redirect_stdout, contextmanager
@@ -75,6 +77,36 @@ class Tests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError,"duplicate scenario"):
                 recipe.manifest(kit,pack,"a"*40,args,"catalog.json","https://example.invalid",
                                 recovery_pack=recovery,extra_pack=other)
+
+    def test_novel_oracle_rejects_semantic_mutants_and_stub_tests(self):
+        from replay_omnitest_11 import interval_responses
+        oracle=ROOT/"tests/fixtures/campaigns/omnitest-generalization/intervals_oracle.py"
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d)
+            for item in interval_responses():
+                if isinstance(item,dict) and item.get("name")=="workCreate":
+                    args=item["arguments"]
+                    (root/args["path"]).write_text(args["content"],encoding="utf-8")
+            env={"PATH":os.environ.get("PATH",""),"NF_CANDIDATE_TREE":str(root),
+                 "HOME":str(root),"LANG":"C.UTF-8"}
+            def check():
+                return subprocess.run([sys.executable,"-B",str(oracle)],cwd=root,
+                                      env=env,capture_output=True,text=True,timeout=60)
+            good=check()
+            self.assertEqual(good.returncode,0,good.stderr)
+            self.assertIn("PASS intervals oracle",good.stdout)
+            target=root/"intervals.py"
+            original=target.read_text()
+            for before,after in [("lo <= merged[-1][1]","lo <= merged[-1][1] + 1"),
+                                 ("type(x) is not int","not isinstance(x, int)"),
+                                 ("    merged = []","    intervals.sort()\n    merged = []")]:
+                with self.subTest(mutant=after):
+                    self.assertIn(before,original)
+                    target.write_text(original.replace(before,after))
+                    self.assertNotEqual(check().returncode,0)
+            target.write_text(original)
+            (root/"test_intervals.py").write_text("def test_stub(): pass\n")
+            self.assertNotEqual(check().returncode,0)
 
     def test_provider_and_candidate_diagnostics_are_closed(self):
         plan={"source_sha":"a"*40,"binary_sha256":"b"*64,"native_fingerprint":"c"*64}
