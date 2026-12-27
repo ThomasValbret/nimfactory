@@ -6682,10 +6682,15 @@ proc projectStep*(store: RunStore; req: ProjectRequest): ProjectReport =
       return
 
     var localRepair = newJNull()
-    let confirmedCandidate = not tooledApplied or
-      (tooledOutcome.status == "completed" and tooledOutcome.effectStatus == "confirmed" and
-       tooledOutcome.agent.costKnown and tooledOutcome.scopeViolations.len == 0 and
-       tooledOutcome.candidateIdentity{"candidate_tree_hash"}.getStr == recoveryCandidateHash)
+    var confirmationFailures = newJArray()
+    if tooledApplied:
+      if tooledOutcome.status != "completed": confirmationFailures.add(%"agent_not_completed")
+      if tooledOutcome.effectStatus != "confirmed": confirmationFailures.add(%"effect_not_confirmed")
+      if not tooledOutcome.agent.costKnown: confirmationFailures.add(%"cost_unknown")
+      if tooledOutcome.scopeViolations.len != 0: confirmationFailures.add(%"scope_violation")
+      if tooledOutcome.candidateIdentity{"candidate_tree_hash"}.getStr != recoveryCandidateHash:
+        confirmationFailures.add(%"candidate_hash_mismatch")
+    let confirmedCandidate = confirmationFailures.len == 0
     let localSkip =
       if result.verify.ok: ""
       elif result.repairAttempted: "repair_already_attempted"
@@ -6699,6 +6704,8 @@ proc projectStep*(store: RunStore; req: ProjectRequest): ProjectReport =
       else: ""
     if localSkip.len > 0:
       localRepair = %*{"eligible":false, "attempted":false, "skip":localSkip}
+      if localSkip == "unconfirmed_candidate":
+        localRepair["confirmation_failures"] = confirmationFailures
     elif not result.verify.ok:
       localRepair = localRepairDecision(step, result.verify, result.apply.targetFile, result.apply.changedFiles)
       if localRepair{"eligible"}.getBool:
@@ -7590,6 +7597,9 @@ proc interventionDiagnostic*(r: ProjectReport): JsonNode =
     result["check_family"] = %family
     if local{"skip"}.getStr.len > 0:
       result["local_repair_skip"] = local["skip"]
+      if local{"skip"}.getStr == "unconfirmed_candidate" and
+         local{"confirmation_failures"} != nil:
+        result["candidate_confirmation_failures"] = local["confirmation_failures"]
     elif not local.isNil and local.kind == JObject:
       let skip = case local{"reason"}.getStr
         of "requires explicit single-file change": "not_single_file"
@@ -7597,6 +7607,18 @@ proc interventionDiagnostic*(r: ProjectReport): JsonNode =
         of "no executed failed case": "no_executed_failure"
         else: "context_unavailable"
       result["local_repair_skip"] = %skip
+  elif r.verdict in ["model_failed", "api_unavailable"]:
+    reason("provider", r.verdict)
+    let provider = if r.recoveryAttempted: r.recoveryProvider else: r.provider
+    let code = provider.code
+    if code in ["structured_output_invalid", "output_truncated", "provider_unavailable",
+                "provider_configuration", "budget_exhausted", "profile_admission_denied",
+                "campaign_admission_denied", "structured_output_unsupported", "trace_unavailable"]:
+      result["provider_code"] = %code
+    elif code.len > 0:
+      result["provider_code"] = %"other"
+  elif r.verdict == "apply_failed":
+    reason("apply", "apply_failed")
   elif r.verdict == "parse_failed":
     reason("plan_parse", parseRejectionCode(r.message))
   elif r.verdict == "plan_failed":
