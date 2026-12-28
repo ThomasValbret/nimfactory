@@ -224,3 +224,39 @@ suite "command-case prompt contract and diagnostics":
                     "file_exists:a.py","secret:a.py","@check:other"]:
         let reply = %*{"replacements":{"q":token}}
         check not applyCatalogueCaseRepair(wire, reply).ok
+
+  test "compact catalogue relinking preserves the exact controls and their order":
+    let cmd = parseJson(PlannerCaseJsonExample)
+    let wire = %*{"schema":CompactPlanWireSchema,
+      "check_catalog":{"@check:exists":"file_exists:app.py","run":cmd},
+      "objective_contract":{"checks":["@check:exists",cmd],
+        "expected_files":["app.py"],"excluded_paths":["owner.md"]},
+      "steps":[{"id":"s","depends_on":[],"postconditions":["@check:exists",cmd]}]}
+    let original = wire.copy()
+    expect FactoryError: discard normalizePlanWire(wire, brief="Build a program.")
+    let repaired = relinkCompactCatalogue(wire, "Build a program.")
+    check repaired.ok and repaired.aliases == 1 and repaired.literals == 2
+    let expected = wire.copy()
+    expected["check_catalog"] = %*{"exists":"file_exists:app.py","run":cmd}
+    expected["objective_contract"]["checks"].elems[1] = %"@check:run"
+    expected["steps"][0]["postconditions"].elems[1] = %"@check:run"
+    check repaired.node == normalizePlanWire(expected, brief="Build a program.")
+    check wire == original
+    for bad in ["colliding", "orphan", "unknown", "nested", "duplicate", "changed",
+                "wrong_type", "missing", "injected", "loose", "legacy", "invalid_id"]:
+      let problem = wire.copy()
+      case bad
+      of "colliding": problem["check_catalog"]["exists"] = %"file_exists:other.py"
+      of "orphan": problem["check_catalog"]["more"] = %"file_exists:other.py"
+      of "unknown": problem["objective_contract"]["checks"].elems[0] = %"@check:absent"
+      of "nested": problem["check_catalog"]["run"] = %"@check:exists"
+      of "duplicate": problem["check_catalog"]["copy"] = cmd.copy()
+      of "changed": problem["check_catalog"]["run"]["exit_code"] = %9
+      of "wrong_type": problem["check_catalog"]["run"]["exit_code"] = %true
+      of "missing": problem.delete("check_catalog")
+      of "injected": problem["check_catalog"]["run"]["unsupported"] = %"value"
+      of "loose": problem["objective_contract"]["checks"].elems[0] = %"exists"
+      of "legacy": problem.delete("schema")
+      of "invalid_id": problem["check_catalog"]["@check:bad id"] = %"file_exists:b"
+      else: discard
+      check not relinkCompactCatalogue(problem, "Build a program.").ok

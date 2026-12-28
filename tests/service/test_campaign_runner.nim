@@ -95,6 +95,60 @@ suite "provider independent campaign runner":
       for request in srv.capturedRequests():
         check parseJson(request["body"].getStr){"model"}.getStr == "fixture-a"
 
+  test "scenario rounds preserve journal positions, separate gates and a single ledger":
+    let tmp = createTempDir("nf-rounds-", "")
+    defer: removeDir(tmp)
+    let srv = startMockOpenAiServer()
+    defer: srv.stop()
+    queueSuccess(srv, 6)
+    let m = manifest(tmp, %*[target("a", "fixture-a", srv.baseUrl()),
+      target("b", "fixture-b", srv.baseUrl())])
+    let wire = m.value.copy()
+    wire["scenarios"].add(scenario("second", "main", tmp / "oracle.py"))
+    wire["scenario_rounds"] = %*["second","mission"]
+    writeFile(m.path, $wire)
+    withMockOpenAiEnv(srv):
+      let prepared = prepareCampaign(m.path, tmp / "run")
+      check srv.requestCount() == 0
+      let done = runCampaign(m.path, tmp / "run", authorizeCandidate = CampaignSourceSha)
+      check done["ok"].getBool
+      for i, position in [1,5,3,2,6,4]:
+        check prepared["cases"][i]{"schedule_position"}.getInt == position
+        check done["cases"][i]{"schedule_position"}.getInt == position
+        check done["cases"][i]["budget_before"]["sends_spent"].getInt == (position-1)*2
+        check done["cases"][i]["budget_after"]["sends_spent"].getInt == position*2
+      discard runCampaign(m.path, tmp / "run", authorizeCandidate = CampaignSourceSha)
+      check srv.requestCount() == 12
+      wire["scenario_rounds"] = %*["mission","second"]
+      writeFile(m.path, $wire)
+      check safelyRefused(m.path, tmp / "run")
+      check srv.requestCount() == 12
+
+  test "a corrupt later slot refuses the whole schedule before even the first gate":
+    for defect in ["position", "identity", "missing"]:
+      let tmp = createTempDir("nf-schedule-integrity-", "")
+      defer: removeDir(tmp)
+      let srv = startMockOpenAiServer()
+      defer: srv.stop()
+      queueSuccess(srv)
+      let m = manifest(tmp, %*[target("first", "fixture", srv.baseUrl())])
+      let wire = m.value.copy()
+      wire["scenario_rounds"] = %*["mission"]
+      writeFile(m.path, $wire)
+      withMockOpenAiEnv(srv):
+        discard prepareCampaign(m.path, tmp / "run")
+        let store = newSqliteRunStore(tmp / "run/state.sqlite")
+        let envelope = store.getRunState("campaign:state")
+        let rows = envelope["state"]["cases"]
+        case defect
+        of "position": rows[1]["schedule_position"] = %1
+        of "identity": rows[1]["id"] = rows[0]["id"]
+        else: rows.elems.setLen(1)
+        store.putRunState("campaign:state", envelope)
+        store.close()
+        check safelyRefused(m.path, tmp / "run")
+        check srv.requestCount() == 0
+
   test "one target prequalification cannot unlock a failed target of the same provider":
     let tmp = createTempDir("nf-campaign-target-gate-", "")
     defer: removeDir(tmp)

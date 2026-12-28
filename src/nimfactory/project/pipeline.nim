@@ -133,6 +133,8 @@ type
     initialPlanDetail*: string
     initialCommandCaseRejection*, lastCommandCaseRejection*: string
     initialCommandCaseField*, lastCommandCaseField*: string
+    catalogueIssue: string
+    catalogueRelink: JsonNode
     caseRepairReceipt*: JsonNode
     caseRepairWire: string ## Host recomposition; never overwrites provider raw text.
     repairProvider*: ProviderCallResult
@@ -466,19 +468,23 @@ proc invokeCompileRepair(req: ProjectRequest; systemPrompt, userPrompt: string;
 proc canCompileRepair(req: ProjectRequest): bool =
   req.route == "api"
 
+proc catalogueIssueCode(message: string): string =
+  ## Only a fixed code can leave the host. A suffix may contain a private alias.
+  for (prefix, code) in [("unknown check reference", "unknown_reference"),
+                         ("unused check definition", "unused_definition"),
+                         ("duplicate check definition", "duplicate_definition"),
+                         ("invalid check alias", "invalid_alias"),
+                         ("invalid or nested check definition", "nested_definition"),
+                         ("invalid check definition", "invalid_definition"),
+                         ("compact plan requires check_catalog", "missing_catalog"),
+                         ("check_catalog must contain", "invalid_catalog_shape")]:
+    if message.startsWith("plan wire: " & prefix): return code
+
 proc planWireFailureCategory(message: string): string =
-  ## Fixed categories of host validation; never emit the model-controlled text.
   if message.startsWith("plan wire: invalid command_case") or
      message.startsWith("plan wire: invalid or oversized command_case"):
     "command_case"
-  elif message.startsWith("plan wire: unknown check reference") or
-       message.startsWith("plan wire: unused check definition") or
-       message.startsWith("plan wire: duplicate check definition") or
-       message.startsWith("plan wire: invalid check alias") or
-       message.startsWith("plan wire: invalid or nested check definition") or
-       message.startsWith("plan wire: invalid check definition") or
-       message.startsWith("plan wire: compact plan requires check_catalog") or
-       message.startsWith("plan wire: check_catalog must contain"):
+  elif catalogueIssueCode(message).len > 0:
     "check_catalog"
   elif message.startsWith("plan wire: objective goal belongs to the host") or
        message.startsWith("plan wire: mandate goal belongs to the host"):
@@ -686,6 +692,30 @@ proc consumedPlanProvider(report: ProjectReport): ProviderCallResult =
       report.formatRepairProvider.rawText.strip().len > 0: report.formatRepairProvider
   else: report.provider
 
+proc parsePlannerResponse(report: var ProjectReport; raw, brief: string):
+    tuple[ok: bool; node: JsonNode; err, rejection, caseCode, caseField: string] =
+  let provider = consumedPlanProvider(report)
+  let receipt = provider.directProfileReceipt
+  result = parsePlanPayload(raw, profiled=receipt{"admitted"}.getBool, brief=brief)
+  if result.ok or result.rejection != "check_catalog": return
+  report.catalogueIssue = catalogueIssueCode(result.err)
+  if report.catalogueIssue notin ["invalid_alias", "unused_definition"] or
+      not compactPlanningEnabled() or getEnv("NIMFACTORY_PLAN_FORMAT_REPAIR") != "1" or
+      not report.catalogueRelink.isNil or raw.len notin 1..16384 or
+      not provider.ok or not provider.costKnown or not provider.usageReported or
+      not matchesReportedUsage(provider.usageReceipt, provider.promptTokens, provider.completionTokens) or
+      not receipt{"admitted"}.getBool or not receipt{"broker_invoked"}.getBool or
+      receipt{"profile_id"}.getStr != "planner" or raw != provider.rawText: return
+  try:
+    let linked = relinkCompactCatalogue(parseProfiledPlanObject(raw), brief)
+    if not linked.ok: return
+    if report.initialPlanRejection.len == 0: report.initialPlanRejection = "check_catalog"
+    report.catalogueRelink = %*{"linked_literals":linked.literals, "normalized_aliases":linked.aliases,
+      "input_sha256":planCanonical.sha256Hex(raw),
+      "normalized_sha256":planCanonical.sha256Hex(planCanonical.canonicalJson(linked.node))}
+    result = (true, linked.node, "", "", "", "")
+  except CatchableError: discard
+
 proc repairablePlanFormatError(message: string): bool =
   let m = message.toLowerAscii
   "invalid command_case" in m or "must be array" in m or
@@ -859,6 +889,8 @@ proc planResultAdmission(report: ProjectReport; raw, format, stage: string;
     result["initial_plan_rejection"] = %report.initialPlanRejection
     if report.initialPlanDetail.len > 0:
       result["initial_plan_detail"] = %report.initialPlanDetail
+  if report.catalogueIssue.len > 0: result["catalogue_issue"] = %report.catalogueIssue
+  if not report.catalogueRelink.isNil: result["catalogue_relink"] = report.catalogueRelink.copy()
   if report.initialCommandCaseRejection.len > 0 or report.lastCommandCaseRejection.len > 0:
     result["command_case_diagnostic"] = commandCaseDiagnostic(report)
   if report.briefGapRepairAttempted:
@@ -3902,9 +3934,7 @@ postconditions/checks = tokens courts
       result.report["api_calls_this_command"] = %result.apiCallsThisCommand
       return
 
-  var parsed = parsePlanPayload(askRaw,
-    profiled = consumedPlanProvider(result).directProfileReceipt{"admitted"}.getBool,
-    brief = effectiveObj)
+  var parsed = parsePlannerResponse(result, askRaw, effectiveObj)
   var validated = if parsed.ok: validatePlanNode(parsed.node, cwd)
                   else: (ok: false, err: parsed.err)
   if result.initialPlanRejection.len == 0:
@@ -3922,7 +3952,7 @@ postconditions/checks = tokens courts
     if repairPlanFormat(req, doc, result, ctx, "planner", "ask_plan", askRaw, validated.err):
       askRaw = if result.caseRepairWire.len > 0: result.caseRepairWire
         else: result.recoveryProvider.rawText
-      parsed = parsePlanPayload(askRaw, profiled = true, brief = effectiveObj)
+      parsed = parsePlannerResponse(result, askRaw, effectiveObj)
       result.lastCommandCaseRejection = parsed.caseCode
       result.lastCommandCaseField = parsed.caseField
       validated = if parsed.ok: validatePlanNode(parsed.node, cwd)
@@ -4011,7 +4041,8 @@ postconditions/checks = tokens courts
     # explicit checks; never let a planner opt out through its payload.
     if initialPlanNode.hasKey(BriefReviewKey): initialPlanNode.delete(BriefReviewKey)
     briefReview = newJNull()
-    if briefReviewRequired() or result.recoveryReason in ["plan_format", "brief_gap"] or
+    if briefReviewRequired() or not result.catalogueRelink.isNil or
+        result.recoveryReason in ["plan_format", "brief_gap"] or
         (preExisting.ok and hasBriefReview(preExisting.doc)):
       if resolved.usedFallback:
         result.ok = false
@@ -7579,6 +7610,9 @@ proc interventionDiagnostic*(r: ProjectReport): JsonNode =
   ## A wire rejection before repair is not necessarily the terminal cause.
   result = newJObject()
   let admission = r.report{"plan_result_admission"}
+  if r.catalogueIssue.len > 0: result["catalogue_issue"] = %r.catalogueIssue
+  if not r.catalogueRelink.isNil:
+    for key in ["linked_literals", "normalized_aliases"]: result[key] = r.catalogueRelink[key]
   let format = admission{"wire_format"}.getStr
   if format in ["strategy_delta", "canonical_delta", "hybrid_full_plan",
                 "legacy_full_plan", "revision_unparsed"]:

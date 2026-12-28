@@ -108,7 +108,7 @@ nimfactory — local deterministic execution (M1/M2)
 Commands:
   campaign version
   campaign prepare|run --input MANIFEST --out ROOT [--authorize-candidate SHA --allow-paid]
-  campaign inspect --out ROOT
+  campaign inspect|diagnose --out ROOT
   providers list|models|prices|refresh|import|inspect [--provider ID] [--base-url URL] [--catalog PATH] [--input PATH]
   validate --graph PATH
   run --graph PATH --store PATH --run-id ID [options]
@@ -560,12 +560,19 @@ proc runCli*(args: seq[string]): int =
         of "inspect":
           if o.campaignOutput.len == 0: raise newException(ValueError, "campaign inspect requires --out")
           response = readCampaignState(o.campaignOutput)
+        of "diagnose":
+          if o.campaignOutput.len == 0 or o.allowPaid or o.campaignCandidate.len > 0 or o.input.len > 0:
+            raise newException(ValueError, "campaign diagnose only requires --out")
+          try:
+            response = campaignApp.diagnoseCampaign(o.campaignOutput)
+          except CatchableError:
+            raise newException(ValueError, "campaign diagnosis unavailable")
         of "prepare", "run":
           if o.input.len == 0 or o.campaignOutput.len == 0:
             raise newException(ValueError, "campaign requires --input and --out")
           response = if o.sub == "prepare": campaignApp.prepareCampaign(o.input, o.campaignOutput)
             else: campaignApp.runCampaign(o.input, o.campaignOutput, o.campaignCandidate, o.allowPaid)
-        else: raise newException(ValueError, "campaign expects version, prepare, run or inspect")
+        else: raise newException(ValueError, "campaign expects version, prepare, run, inspect or diagnose")
         writeMachine(response)
         return if o.sub == "inspect" or response{"ok"}.getBool: ExitOk else: ExitBlocked
       except ValueError as e:

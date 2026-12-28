@@ -258,6 +258,45 @@ proc catalogueCaseDiagnostics*(wire: JsonNode): JsonNode =
       "unknown_fields":unknown,"known_fields_code":knownProbe.reasonCode,
       "entry_probe_code":entryProbe.reasonCode}
 
+proc relinkCompactCatalogue*(wire: JsonNode; brief: string):
+    tuple[ok: bool; node: JsonNode; aliases, literals: int] =
+  ## A narrowly scoped transport repair for the initial compact planner only.
+  ## Every literal must be structurally identical to its definition. No fuzzy
+  ## names, inferred paths, modified fields, dropped definitions or new checks.
+  if wire.isNil or wire{"schema"}.getStr != CompactPlanWireSchema or wire.hasKey("plan_delta"): return
+  let source = wire{"check_catalog"}
+  if source.isNil or source.kind != JObject or source.len notin 1..128: return
+  var catalogue = newJObject()
+  var aliases, literals = 0
+  for key, definition in source:
+    var id = key
+    if key.startsWith(PlanCheckRefPrefix):
+      id = key[PlanCheckRefPrefix.len .. ^1]
+      inc aliases
+    if not validCheckAlias(id) or catalogue.hasKey(id) or
+        definition.kind notin {JObject, JString}: return
+    catalogue[id] = definition.copy()
+  let candidate = wire.copy()
+  candidate["check_catalog"] = catalogue
+  for controls in checkArrays(candidate):
+    if controls.len > 256: return
+    for i, control in controls.getElems:
+      if control.kind == JString and control.getStr.startsWith(PlanCheckRefPrefix): continue
+      # An unprefixed identifier may be an executable token. Never guess.
+      if control.kind == JString and catalogue.hasKey(control.getStr): return
+      for id, definition in catalogue:
+        if definition == control:
+          controls.elems[i] = %(PlanCheckRefPrefix & id)
+          inc literals
+          break
+  if aliases + literals == 0: return
+  try:
+    # The canonical compiler still rejects foreign fields, unused or duplicate
+    # entries, unresolved references, invalid commands and changed host goals.
+    let normalized = normalizePlanWire(candidate, brief=brief)
+    result = (true, normalized, aliases, literals)
+  except CatchableError: discard
+
 proc boundReplacement(item: JsonNode): tuple[bound: bool, value: JsonNode] =
   ## A wrapped static test is not a request for a new executable command.
   ## Bind the only possible spelling for the repair response. An invalid or

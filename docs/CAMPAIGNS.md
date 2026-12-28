@@ -24,6 +24,7 @@ produire cette documentation.
 | `campaign prepare --input MANIFEST --out ROOT` | Valide le manifeste, vérifie les entrées, persiste l'identité et fige leurs copies. Retourne les blocages d'admission sans inférence ni récupération de métadonnées. |
 | `campaign run --input MANIFEST --out ROOT --authorize-candidate SHA` | Exécute ou reprend la campagne locale autorisée. Ajoute `--allow-paid` si au moins une cible a `local_only: false`. |
 | `campaign inspect --out ROOT` | Lit l'état persistant sans lancer ni reprendre de cas. Retourne une enveloppe `nimfactory.campaign-state/0.1` contenant `identity`, `revision`, `root` et `state`. |
+| `campaign diagnose --out ROOT` | Relit les cas interrompus dans le journal existant et vérifie leurs traces. Retourne les seules observations de transport vérifiables, sans requête réseau ni mutation de la campagne. |
 
 Le SHA du manifeste et celui de `--authorize-candidate` doivent correspondre au
 SHA compilé affiché par `campaign version`. Le binaire doit avoir été compilé
@@ -372,6 +373,41 @@ la correspondance entre le plan et le journal. Regrouper les cas par mission
 et distinguer les livraisons qualifiées, les échecs et les cas non exécutés.
 Le [protocole de la fiche 10](qa/OMNITEST_FICHE_9.md) précise les limites de
 cette comparaison.
+
+### Exécuter un scénario sur toutes les cibles
+
+Le champ facultatif `scenario_rounds` du manifeste indique l’ordre des scénarios
+principaux. Par exemple, `["creation","extension"]` fait jouer la création à
+toutes les cibles admises, puis l’extension aux mêmes cibles, dans l’ordre
+déclaré. La recette accepte `--scenario-rounds creation,extension`. Cette liste doit
+couvrir exactement tous les scénarios principaux, une fois chacun. Les
+préqualifications s’exécutent toujours en premier. En l’absence du champ,
+l’ordre historique par cible et l’empreinte du manifeste restent inchangés.
+
+Le plan approuvé fixe cet ordre. Les positions des cas dans le journal sont
+stables. Le champ `schedule_position`, numéroté à partir de 1, donne le rang
+prévu, y compris pour les cas bloqués et non lancés. Les contrôles préalables
+détectent une case absente ou altérée avant le premier envoi. Un seul registre
+comptabilise les deux parcours et la première issue inconnue arrête la campagne.
+
+### Lire une interruption sans reprendre la campagne
+
+La commande `campaign diagnose --out ROOT` accepte aussi le journal de la
+fiche 14, dans sa racine native d’origine. Elle vérifie l’inventaire et les
+empreintes des captures, puis rapproche la première invocation indéterminée
+du reçu de l’adaptateur et de son échange physique. Elle renvoie le numéro du
+cas, le rang de l’invocation, la catégorie, le statut HTTP éventuellement
+observé, la taille en octets des corps enregistrés et les nombres de messages
+et d’outils présentés au fournisseur. Les tailles portent sur la capture après
+masquage des secrets. Le résultat ne contient ni le texte ni les chemins privés.
+
+`transport_unknown` indique l’absence de réponse HTTP attestée. `http_error`
+signale un statut hors 2xx. Après un statut 2xx, le diagnostic distingue
+`empty_body`, `provider_error_after_http`, `usage_incomplete` et
+`other_unsettled`. La valeur `transport: null` indique des preuves insuffisantes
+ou incohérentes. Le champ `ok` de cette commande qualifie uniquement la lecture.
+Le coût et la réservation restent inchangés. Voir le
+[protocole de la fiche 15](qa/OMNITEST_FICHE_15.md) pour le chemin Omnitest.
 
 ## Mesurer la reprise après un échec connu
 

@@ -37,6 +37,7 @@ type
     maxSends*: int
     targets*: seq[CampaignTarget]
     scenarios*: seq[CampaignScenario]
+    scenarioRounds*: seq[string] ## Optional main IDs, in order, across all targets.
 
 proc invalid(message: string) {.noreturn.} =
   raise newException(ValueError, "campaign: " & message)
@@ -268,17 +269,27 @@ proc campaignToJson*(spec: CampaignSpec): JsonNode =
     if scenario.phase == "main" and
         (scenario.coderMode, scenario.verifyDelivery, scenario.recovery.supplied) notin qualifiedModes:
       invalid("main requires a prequal with the same track, coder_mode and delivery policy")
-  %*{"schema": CampaignSchema, "id": spec.id, "candidate_sha": spec.candidateSha,
+  result = %*{"schema": CampaignSchema, "id": spec.id, "candidate_sha": spec.candidateSha,
     "mode": spec.mode, "catalog_path": spec.catalogPath,
     "budget": {"ceiling_microusd": spec.ceilingMicroUsd, "max_sends": spec.maxSends},
     "targets": targets, "scenarios": scenarios}
+
+  if spec.scenarioRounds.len > 0:
+    var pending = initHashSet[string]()
+    for scenario in spec.scenarios:
+      if scenario.phase == "main": pending.incl(scenario.id)
+    for id in spec.scenarioRounds:
+      if id notin pending: invalid("scenario_rounds must identify each main scenario exactly once")
+      pending.excl(id)
+    if pending.len != 0: invalid("scenario_rounds is missing a main scenario")
+    result["scenario_rounds"] = %spec.scenarioRounds
 
 proc parseCampaignSpec*(raw: string): CampaignSpec =
   if raw.len > CampaignMaxManifestBytes: invalid("manifest exceeds 1048576 bytes")
   let node = parseJsonStrict(raw)
   requireObject(node, "campaign")
   rejectUnknownKeys(node, ["schema", "id", "candidate_sha", "mode", "catalog_path",
-    "budget", "targets", "scenarios"], "campaign")
+    "budget", "targets", "scenarios", "scenario_rounds"], "campaign")
   if stringField(node, "schema", "campaign") != CampaignSchema: invalid("unsupported schema")
   result.id = stringField(node, "id", "campaign")
   result.candidateSha = stringField(node, "candidate_sha", "campaign")
@@ -295,6 +306,13 @@ proc parseCampaignSpec*(raw: string): CampaignSpec =
   if node["scenarios"].len notin 1..CampaignMaxScenarios: invalid("scenarios must contain 1..256 entries")
   for target in node["targets"]: result.targets.add(parseTarget(target))
   for scenario in node["scenarios"]: result.scenarios.add(parseScenario(scenario))
+  if node.hasKey("scenario_rounds"):
+    requireField(node, "scenario_rounds", {JArray}, "campaign")
+    if node["scenario_rounds"].len notin 1..CampaignMaxScenarios:
+      invalid("scenario_rounds must contain 1..256 main scenario IDs")
+    for item in node["scenario_rounds"]:
+      if item.kind != JString: invalid("scenario_rounds requires string IDs")
+      result.scenarioRounds.add(item.getStr)
   discard campaignToJson(result)
 
 proc campaignFingerprint*(spec: CampaignSpec): string =
