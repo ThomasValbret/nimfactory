@@ -6813,7 +6813,7 @@ proc projectStep*(store: RunStore; req: ProjectRequest): ProjectReport =
             treeFingerprint(result.apply.worktree) == recoveryCandidateHash and
             not checkRecoveryDirective(result.verify){"hold"}.getBool:
           let evidence = unconfirmedWriteEvidence(step, verifyToJson(result.verify),
-            confirmationFailures, recoverySourceHash, recoveryCandidateHash)
+            confirmationFailures, recoverySourceHash, recoveryCandidateHash, tooledOutcome.effectStatus)
           if evidence.len > 0: localRepair["write_failure"] = evidence
     elif not result.verify.ok:
       localRepair = localRepairDecision(step, result.verify, result.apply.targetFile, result.apply.changedFiles)
