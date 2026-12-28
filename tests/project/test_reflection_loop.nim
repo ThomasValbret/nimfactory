@@ -53,7 +53,7 @@ block adaptiveModeIsHostBound:
     "status":"executed","outcome":"fail"}]}
   var step = ProjectStep(id:"build", title:"write", status:ssPending, executionMode:"tooled",
     targetFiles: @["a.py"], criteria:criteria, taskGoal:"write a.py", mandateKey:"m")
-  let evidence = unconfirmedWriteEvidence(step, verification, %*["effect_not_confirmed"], "base", "tree")
+  let evidence = unconfirmedWriteEvidence(step, verification, %*["effect_not_confirmed"], "base", "tree", "absent")
   step.result = %*{"verify":verification,"local_repair":{"write_failure":evidence}}
   var doc = ProjectDoc(objective:"write a.py", objectiveContract:contract, currentPlanVersion:1,
     revisePlanPending:true, revisePlanStepId:"build", revisePlanAtVersion:1,
@@ -79,6 +79,9 @@ block adaptiveModeIsHostBound:
   doAssert stepUsesNativeCoder(ProjectStep(), nil, "adaptive")
   doAssert revisionFeedback(step, patched, 1, "changed", adaptivePatch=true).len > 0
   doAssert revisionFeedback(step, patched, 1, "changed").len == 0
+  doc.steps[0].result["local_repair"]["write_failure"]["effect_status"] = %"indeterminate"
+  doAssert adaptivePatchTarget(doc, "adaptive") == ""
+  doc.steps[0].result["local_repair"]["write_failure"]["effect_status"] = %"absent"
   doc.steps[0].result["provider_attempt"] = %*{"status":"unknown"}
   doAssert adaptivePatchTarget(doc, "adaptive") == ""
   doc.steps[0].result.delete("provider_attempt")
