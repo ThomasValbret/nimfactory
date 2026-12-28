@@ -178,7 +178,7 @@ def options(args):
         settings["comparison_rounds"] = args.comparison_rounds
     if getattr(args, "scenario_rounds", ""):
         settings["scenario_rounds"] = args.scenario_rounds.split(",")
-    for key in ("patch_pair", "series_budgets"):
+    for key in ("patch_pair", "adaptive_pair", "series_budgets"):
         if getattr(args, key, ""):
             settings[key] = getattr(args, key)
     return settings
@@ -268,6 +268,17 @@ def manifest(kit, pack, sha, args, catalog, endpoint, recovery_pack=None, extra_
         if len(gates)!=1 or len(mains)!=1:
             raise ValueError("expected one tooled gate and one paired delivery scenario")
         scenarios += [dict(s,id=s["id"]+"-patch",coder_mode="json_patch") for s in gates+mains]
+    adaptive = getattr(args,"adaptive_pair","")
+    if adaptive:
+        if not allocations:
+            raise ValueError("an adaptive comparison requires isolated budgets")
+        originals = [s for s in scenarios if s.get("coder_mode","tooled")=="tooled"
+                     and "recovery" not in s and s.get("verify_delivery") is True]
+        gates = [s for s in originals if s["phase"]=="prequal"]
+        mains = [s for s in originals if s["id"]==adaptive and s["phase"]=="main"]
+        if len(gates)!=1 or len(mains)!=1:
+            raise ValueError("expected one tooled gate and one adaptive delivery scenario")
+        scenarios += [dict(s,id=s["id"]+"-adaptive",coder_mode="adaptive") for s in gates+mains]
     ids = [case["id"] for case in scenarios]
     if len(set(ids)) != len(ids):
         raise ValueError("duplicate scenario across packs")
@@ -929,6 +940,8 @@ def main():
                         help="Scenario:microusd:sends allocations, comma-separated in manifest order")
     parser.add_argument("--patch-pair",default="",
                         help="Duplicate a tooled main and its gate under json_patch with isolated budgets")
+    parser.add_argument("--adaptive-pair",default="",
+                        help="Duplicate a tooled main and its gate under adaptive with isolated budgets")
     parser.add_argument("--scenario-rounds",default="",
                         help="Comma-separated main scenario IDs, each run across all targets before the next")
     parser.add_argument("--recovery-pack",default="",help="Independent gated pack of supplied failures")
