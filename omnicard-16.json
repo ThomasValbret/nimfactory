@@ -1,0 +1,37 @@
+{
+  "number": 16,
+  "version": "523a95163a47d4ad4fbc03ab0a88d3b7a19c3c7d",
+  "recipe": {
+    "runner": "scripts/qa/omnitest_campaign.py",
+    "recipe_kit": true,
+    "budget_required": true,
+    "resumable": true,
+    "providers": [
+      "ollama"
+    ],
+    "key_file": true,
+    "required_model_parallelism": 1,
+    "independent": true,
+    "parameters": {
+      "provider": "ollama-cloud",
+      "model": "gpt-oss:120b",
+      "compare-model": "mimo-v2.6-pro",
+      "pack": "tests/fixtures/campaigns/omnitest",
+      "metadata-refresh": "yes",
+      "max-sends": 448,
+      "max-output-tokens": 8192,
+      "context-window": 32768,
+      "timeout-ms": 120000,
+      "inference-pool": "inference-ollama",
+      "inference-wait-seconds": 60,
+      "plan-format-repair": "yes",
+      "recovery-pack": "tests/fixtures/campaigns/omnitest-recovery",
+      "comparison-rounds": 4,
+      "extra-pack": "tests/fixtures/campaigns/omnitest-generalization",
+      "scenario-rounds": "aggregate,merge-intervals,merge-intervals-patch,recovery-median,recovery-aggregation,modify",
+      "patch-pair": "merge-intervals",
+      "series-budgets": "gate:400000:64,aggregate:1000000:96,modify:900000:72,merge-intervals:750000:64,recovery-double:100000:8,recovery-median:200000:16,recovery-aggregation:500000:32,gate-patch:400000:32,merge-intervals-patch:750000:64"
+    }
+  },
+  "budget_usd": 5
+}
