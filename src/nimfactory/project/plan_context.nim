@@ -37,7 +37,9 @@ Schéma nimfactory.plan-wire/0.1 :
  "expected_files":["app.py"],"excluded_paths":[]},
  "steps":[{"id":"s1","title":"Créer app.py","depends_on":[],"target_files":["app.py"],
  "assigned_role":"coder","execution_mode":"json_patch","postconditions":["@check:c1","@check:c2"]}]}
-Déclare chaque contrôle une fois et référence-le par @check:identifiant. Utilise chaque alias.
+Déclare chaque contrôle une seule fois. La clé du catalogue est "c1", sa référence est
+"@check:c1". Dans checks et postconditions, recopie uniquement les références. Vérifie que
+chaque référence existe et que chaque clé est utilisée. Réutilise la même clé à chaque étape.
 Dans check_catalog, les contrôles statiques sont des chaînes comme "file_exists:app.py",
 "python_project_imports:app.py" et "python_defines:app.py::compute". Seules les commandes
 sont des objets. Place argv, exit_code et les attentes directement sous l'alias de la commande.

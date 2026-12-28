@@ -245,6 +245,22 @@ proc targetBinding(target: CampaignTarget): ModelBinding =
   ModelBinding(provider: target.provider, model: target.model, baseUrl: target.baseUrl,
     generation: target.generation)
 
+proc campaignSchedule(spec: CampaignSpec): seq[int] =
+  ## Indices in the immutable target-major journal. Preparation and execution
+  ## share this schedule. Every gate runs before any main, as in older plans.
+  let width = spec.scenarios.len
+  for phase in ["prequal", "main"]:
+    if phase == "main" and spec.scenarioRounds.len > 0:
+      for id in spec.scenarioRounds:
+        for j, scenario in spec.scenarios:
+          if scenario.id == id:
+            for i in 0..<spec.targets.len: result.add(i * width + j)
+            break
+    else:
+      for i in 0..<spec.targets.len:
+        for j, scenario in spec.scenarios:
+          if scenario.phase == phase: result.add(i * width + j)
+
 proc initialState(prepared: PreparedCampaign): JsonNode =
   result = %*{"schema": CampaignReportSchema, "campaign_id": prepared.spec.id,
     "fingerprint": prepared.identity["fingerprint"], "candidate_sha": CampaignSourceSha,
@@ -266,6 +282,10 @@ proc initialState(prepared: PreparedCampaign): JsonNode =
         "project_id": "campaign-" & key, "command_id": "campaign-" & key & "-run",
         "status": "not_run", "qualified": false})
 
+  if prepared.spec.scenarioRounds.len > 0:
+    for position, index in campaignSchedule(prepared.spec):
+      result["cases"][index]["schedule_position"] = %(position + 1)
+
 proc save(session: CampaignSession; state: JsonNode) =
   state["updated_at"] = %nowUtc()
   saveCampaignState(session, state)
@@ -281,10 +301,24 @@ proc admission(prepared: PreparedCampaign): JsonNode =
       if error.len > 0: result.add(%*{"target_id": target.id, "reason": error})
     finally: leaveEnvironment(saved)
 
+proc validateSchedule(state, expected: JsonNode) =
+  ## Reject any changed or missing slot before the first send. In particular,
+  ## a later damaged slot must not be discovered after paying for earlier ones.
+  let rows = state{"cases"}
+  if rows.isNil or rows.kind != JArray or rows.len != expected["cases"].len:
+    fail("campaign case count differs")
+  for i, row in rows.getElems:
+    let original = expected["cases"][i]
+    for key in ["id","target_id","scenario_id","phase","configuration_fingerprint","track",
+                "verify_delivery","coder_mode","project_id","command_id","schedule_position"]:
+      if row{key} != original{key}: fail("campaign case identity or schedule differs")
+
 proc prepareCampaign*(manifestPath, rootDir: string): JsonNode =
   let prepared = prepareInputs(manifestPath, rootDir)
-  let session = openCampaignSession(prepared.root, prepared.identity, initialState(prepared))
+  let expected = initialState(prepared)
+  let session = openCampaignSession(prepared.root, prepared.identity, expected)
   defer: closeCampaignSession(session)
+  validateSchedule(session.state, expected)
   materializeInputs(prepared)
   result = session.state.copy()
   result["admission_blockers"] = admission(prepared)
@@ -336,6 +370,75 @@ proc persistedProgress(session: CampaignSession; projectId: string): JsonNode =
   except CatchableError:
     return newJNull()
 
+proc brokerCapture(path: string): tuple[intent, completion, exchange: JsonNode] =
+  ## Read each payload once. Both qualification and offline diagnosis require
+  ## the broker's hashes and exactly one SDK exchange for the same attempt.
+  let intentRaw = readFile(path / "intent.json")
+  let exchangesRaw = readFile(path / "exchanges.jsonl")
+  let completion = parseJsonStrict(readFile(path / "completion.json"))
+  if completion{"captured_exchanges"}.getInt != 1 or
+      completion{"capture_status"}.getStr != "captured" or
+      completion{"capture_errors"}.getInt != 0: fail("incomplete broker capture")
+  if completion{"intent_sha256"}.getStr != sha256Hex(intentRaw) or
+      completion{"exchanges_sha256"}.getStr != sha256Hex(exchangesRaw):
+    fail("broker capture fingerprint mismatch")
+  let intent = parseJsonStrict(intentRaw)
+  var exchange: JsonNode
+  for line in exchangesRaw.splitLines:
+    if line.strip.len == 0: continue
+    if not exchange.isNil: fail("physical exchange count differs")
+    exchange = parseJsonStrict(line)
+  if exchange.isNil: fail("physical exchange count differs")
+  (intent, completion, exchange)
+
+proc unsettledTransport(traceDir: string; invocations: JsonNode): JsonNode =
+  ## A diagnostic only. Never infer usage, cost, a safe retry or success
+  ## from an HTTP status. No paths, messages, identifiers or bodies escape.
+  result = newJNull()
+  try:
+    var ordinal = 0
+    var item: JsonNode
+    for i, invocation in invocations.getElems:
+      if invocation{"outcome"}.getStr == "unknown":
+        ordinal = i + 1
+        item = invocation
+        break
+    if item.isNil or not item{"delegate_invoked"}.getBool: return
+    let id = item{"attempt_id"}.getStr
+    if id.len == 0: return
+    var found = newJNull()
+    for kind, path in walkDir(traceDir):
+      if kind != pcDir or not extractFilename(path).startsWith("broker-"): continue
+      let (intent, completion, exchange) = brokerCapture(path)
+      if intent{"factory_attempt_id"}.getStr != id: continue
+      if found.kind != JNull or exchange{"runId"}.getStr != id or
+          completion{"broker_code"} != item{"code"} or completion{"broker_status"} != item{"status"} or
+          completion{"provider_execution"} != item{"provider_execution"} or
+          completion{"cost_known"} != item{"cost_known"} or
+          completion{"provider_usage"} != item{"provider_usage"}: return
+      let status = exchange{"httpCode"}.getInt(-1)
+      let outcome = exchange{"outcome"}.getStr
+      let requestLen = exchange{"requestBody"}.getStr.len
+      let responseLen = exchange{"responseBody"}.getStr.len
+      if requestLen == 0 or exchange{"responseBody"}.isNil or
+          exchange["responseBody"].kind != JString: return
+      var category: string
+      if outcome == "unknown" and status == 0 and responseLen == 0:
+        category = "transport_unknown"
+      elif outcome != "sent" or status notin 100..599: return
+      elif status notin 200..299: category = "http_error"
+      elif responseLen == 0: category = "empty_body"
+      elif item{"code"}.getStr == "provider_error": category = "provider_error_after_http"
+      elif not item{"provider_usage","complete_for_token_quote"}.getBool: category = "usage_incomplete"
+      else: category = "other_unsettled"
+      found = %*{"ordinal":ordinal, "class":category,
+        "http_status":(if status == 0: newJNull() else: %status),
+        "request_bytes":requestLen, "response_bytes":responseLen,
+        "message_count":intent{"messages"}.len, "tool_count":intent{"tools_schema"}.len}
+    result = found
+  except CatchableError:
+    discard
+
 proc traceEvidence(traceDir: string; invocations: JsonNode; target: CampaignTarget): JsonNode =
   result = %*{"complete": false, "issues": [], "physical_exchanges": nil,
     "input_tokens": nil, "output_tokens": nil, "explicit_zero_usage_preserved": true}
@@ -348,23 +451,12 @@ proc traceEvidence(traceDir: string; invocations: JsonNode; target: CampaignTarg
   try:
     for kind, path in walkDir(traceDir):
       if kind != pcDir or not extractFilename(path).startsWith("broker-"): continue
-      let intent = parseJsonStrict(readFile(path / "intent.json"))
-      let completion = parseJsonStrict(readFile(path / "completion.json"))
+      let (intent, completion, exchange) = brokerCapture(path)
       let id = intent{"factory_attempt_id"}.getStr
       if id.len == 0 or id in attempts: fail("duplicate or missing trace attempt")
-      if completion{"captured_exchanges"}.getInt != 1 or
-          completion{"capture_status"}.getStr != "captured" or
-          completion{"capture_errors"}.getInt != 0: fail("incomplete broker capture")
-      if completion{"intent_sha256"}.getStr != sha256Hex(readFile(path / "intent.json")) or
-          completion{"exchanges_sha256"}.getStr != sha256Hex(readFile(path / "exchanges.jsonl")):
-        fail("broker capture fingerprint mismatch")
-      var captures: seq[JsonNode]
-      for line in lines(path / "exchanges.jsonl"):
-        if line.strip.len > 0: captures.add(parseJsonStrict(line))
-      if captures.len != 1: fail("physical exchange count differs")
-      if captures[0]{"runId"}.getStr != id or captures[0]{"outcome"}.getStr != "sent" or
-          captures[0]{"httpCode"}.getInt notin 200..299 or
-          captures[0]{"requestBody"}.getStr.len == 0 or captures[0]{"responseBody"}.getStr.len == 0:
+      if exchange{"runId"}.getStr != id or exchange{"outcome"}.getStr != "sent" or
+          exchange{"httpCode"}.getInt notin 200..299 or
+          exchange{"requestBody"}.getStr.len == 0 or exchange{"responseBody"}.getStr.len == 0:
         fail("physical exchange incomplete or outcome unknown")
       attempts[id] = completion
     if invocations.len == 0: fail("no invocation observed")
@@ -426,9 +518,30 @@ proc traceEvidence(traceDir: string; invocations: JsonNode; target: CampaignTarg
     result["complete"] = %true
   except CatchableError as e:
     result["issues"].add(%e.msg)
+    result["transport"] = unsettledTransport(traceDir, invocations)
 
 proc proofFiles(root: string): JsonNode =
   result = seedFiles(root)
+
+proc diagnoseCampaign*(rootDir: string): JsonNode =
+  ## Works on earlier interrupted campaigns. Reconstruct only from private
+  ## artifacts that still match their journal inventory, never run a command.
+  let saved = readCampaignState(rootDir)
+  result = %*{"schema":"nimfactory.campaign-diagnosis/0.1", "ok":true,
+    "inference_calls":0, "cases":[]}
+  for i, row in saved{"state","cases"}.getElems:
+    if row{"status"}.getStr notin ["unknown","started"]: continue
+    var observation = newJNull()
+    try:
+      let key = sha256Hex(row["target_id"].getStr & "/" & row["scenario_id"].getStr)[0..23]
+      let caseRoot = saved["root"].getStr / "cases" / key
+      let trace = caseRoot / "trace"
+      requireNoSymlinkPath(trace)
+      if key == row{"id"}.getStr and caseRoot == row{"case_root"}.getStr and
+          row{"trace_files"} != nil and proofFiles(trace) == row["trace_files"]:
+        observation = unsettledTransport(trace, row{"invocations"})
+    except CatchableError: discard
+    result["cases"].add(%*{"job":i+1, "transport":observation})
 
 proc destinationUnchanged(row: JsonNode): bool =
   if not row{"verify_delivery"}.getBool: return true
@@ -686,8 +799,10 @@ proc runCampaign*(manifestPath, rootDir: string; authorizeCandidate = "";
   for target in prepared.spec.targets:
     if not target.localOnly and not allowPaid:
       fail("nonlocal campaign target requires explicit --allow-paid authorization")
-  let session = openCampaignSession(prepared.root, prepared.identity, initialState(prepared))
+  let expected = initialState(prepared)
+  let session = openCampaignSession(prepared.root, prepared.identity, expected)
   defer: closeCampaignSession(session)
+  validateSchedule(session.state, expected)
   materializeInputs(prepared)
   var state = session.state.copy()
   # This counter describes prepare only. Invocation and physical exchange
@@ -747,113 +862,110 @@ proc runCampaign*(manifestPath, rootDir: string; authorizeCandidate = "";
   let originalBroker = getDefaultBroker()
   if originalBroker.isNil: fail("campaign requires the composed product broker")
   defer: registerDefaultBroker(originalBroker)
-  for phase in ["prequal", "main"]:
-    for target in prepared.spec.targets:
-      for scenario in prepared.spec.scenarios:
-        if scenario.phase != phase: continue
-        var index = -1
-        for i, row in state["cases"].getElems:
-          if row["target_id"].getStr == target.id and row["scenario_id"].getStr == scenario.id: index = i
-        if index < 0: fail("campaign case identity missing")
-        let row = state["cases"][index]
-        if row["status"].getStr != "not_run": continue
-        let track = if scenario.recovery.supplied: "recovery" else: "end_to_end"
-        if phase == "main" and (not prequalified(state, target, track=track) or
-            not prequalified(state, target, scenario.coderMode, scenario.verifyDelivery, track)):
-          row["status"] = %"blocked"
-          row["reason"] = %"configuration_prequalification_not_passed"
-          save(session, state)
-          continue
-        materializeInputs(prepared)
-        let caseRoot = session.root / "cases" / row["id"].getStr
-        if dirExists(caseRoot): fail("unstarted case directory already exists; inspect before retry")
-        for sub in ["cwd", "artifacts", "worktrees", "trace"]: privateDir(caseRoot / sub)
-        let seed = session.root / "inputs" / ("seed-" & scenario.id)
-        for file in prepared.inputs["scenarios"][scenario.id]["seed_files"]:
-          copyExact(seed / file["path"].getStr, caseRoot / "cwd" / file["path"].getStr,
-            file["sha256"].getStr, file["executable"].getBool)
-        row["case_root"] = %caseRoot
-        row["status"] = %"started"
-        row["started_at"] = %nowUtc()
-        state["status"] = %"running"
-        state["ok"] = %false
-        observeBudget(state, ledger)
-        row["budget_before"] = campaignBudgetScope(state["budget"])
-        save(session, state)
-        let savedEnv = enterEnvironment(target, prepared, caseRoot / "trace")
-        let guard = newCampaignBroker(originalBroker, ledger, targetBinding(target),
-          prepared.spec.mode == "strict", target.boundedGenerationLimits)
-        registerDefaultBroker(guard)
-        let started = epochTime()
-        var stage = "setup"
-        try:
-          var req = defaultProjectRequest()
-          req.storePath = session.root / "state.sqlite"
-          req.projectId = row["project_id"].getStr
-          req.commandId = row["command_id"].getStr
-          req.repairInput = scenario.recovery
-          req.cwd = caseRoot / "cwd"
-          req.artifactDir = caseRoot / "artifacts"
-          req.worktree = caseRoot / "worktrees"
-          req.budgetLedger = ledger
-          req.agentBuilder = newDefaultAgentBuilder(guard, req.cwd)
-          req = withRequestCheckPorts(req)
-          if scenario.verifyDelivery:
-            prepareDestination(prepared, scenario, row, req.cwd)
-          stage = "engine"
-          let outcome = executeScenario(session, scenario, req, row)
-          row["engine_ok"] = %outcome.ok
-          row["engine_verdict"] = %outcome.verdict
-          stage = "receipt"
-          writeProjection(caseRoot / "project.json", outcome.report)
-          row["invocations"] = guard.receipts()
-          row["trace"] = traceEvidence(caseRoot / "trace", row["invocations"], target)
-          row["trace_files"] = proofFiles(caseRoot / "trace")
-          row["accepted_tree"] = %outcome.doc.acceptedTreeRef
-          row["tree_hash"] = %outcome.doc.acceptedTreeHash
-          stage = "verification"
-          let verified = verifyScenario(prepared, scenario, row, outcome)
-          stage = "evidence"
-          # A verifier is allowed no mutation of the committed evidence inputs.
-          materializeInputs(prepared)
-          let indeterminate = guard.halted() or unresolved(ledger.snapshot())
-          let qualified = verified and row["trace"]["complete"].getBool and not indeterminate
-          row["qualified"] = %qualified
-          row["status"] = %(if indeterminate: "unknown" elif qualified: "qualified" else: "failed")
-          if not qualified and not row.hasKey("reason"):
-            row["reason"] = %(if guard.halted(): guard.haltReason() else: "incomplete_exchange_evidence")
-        except CatchableError as e:
-          # Preserve typed failure without treating an exhausted budget as
-          # proof that every effect of the enclosing engine command is known.
-          row["status"] = %"unknown"
-          row["qualified"] = %false
-          row["reason"] = %e.msg
-          if e of FactoryError:
-            let failure = (ref FactoryError)(e)
-            row["case_exception"] = %*{"stage": stage, "code": $failure.code, "phase": failure.phase}
-          else:
-            row["case_exception"] = %*{"stage": stage, "code": "unclassified"}
-          row["invocations"] = guard.receipts()
-          row["trace"] = traceEvidence(caseRoot / "trace", row["invocations"], target)
-        finally:
-          leaveEnvironment(savedEnv)
-          registerDefaultBroker(originalBroker)
-        row["elapsed_ms"] = %int64((epochTime() - started) * 1000)
-        row["finished_at"] = %nowUtc()
-        row["metrics"] = caseMetrics(row)
-        observeBudget(state, ledger)
-        row["budget_after"] = campaignBudgetScope(state["budget"])
-        row["persisted_progress"] = persistedProgress(session, row["project_id"].getStr)
-        row["budget_has_unresolved_reservations"] = %unresolved(state["budget"])
-        for t in state["targets"]:
-          if t["id"].getStr == target.id:
-            t["prequalification"] = %(if prequalified(state, target): "passed" else: "not_passed")
-        save(session, state)
-        if row["status"].getStr == "unknown":
-          state["status"] = %"unknown"
-          state["ok"] = %false
-          save(session, state)
-          return state
+  let width = prepared.spec.scenarios.len
+  for index in campaignSchedule(prepared.spec):
+    let target = prepared.spec.targets[index div width]
+    let scenario = prepared.spec.scenarios[index mod width]
+    let phase = scenario.phase
+    let row = state["cases"][index]
+    if row["status"].getStr != "not_run": continue
+    let track = if scenario.recovery.supplied: "recovery" else: "end_to_end"
+    if phase == "main" and (not prequalified(state, target, track=track) or
+        not prequalified(state, target, scenario.coderMode, scenario.verifyDelivery, track)):
+      row["status"] = %"blocked"
+      row["reason"] = %"configuration_prequalification_not_passed"
+      save(session, state)
+      continue
+    materializeInputs(prepared)
+    let caseRoot = session.root / "cases" / row["id"].getStr
+    if dirExists(caseRoot): fail("unstarted case directory already exists; inspect before retry")
+    for sub in ["cwd", "artifacts", "worktrees", "trace"]: privateDir(caseRoot / sub)
+    let seed = session.root / "inputs" / ("seed-" & scenario.id)
+    for file in prepared.inputs["scenarios"][scenario.id]["seed_files"]:
+      copyExact(seed / file["path"].getStr, caseRoot / "cwd" / file["path"].getStr,
+        file["sha256"].getStr, file["executable"].getBool)
+    row["case_root"] = %caseRoot
+    row["status"] = %"started"
+    row["started_at"] = %nowUtc()
+    state["status"] = %"running"
+    state["ok"] = %false
+    observeBudget(state, ledger)
+    row["budget_before"] = campaignBudgetScope(state["budget"])
+    save(session, state)
+    let savedEnv = enterEnvironment(target, prepared, caseRoot / "trace")
+    let guard = newCampaignBroker(originalBroker, ledger, targetBinding(target),
+      prepared.spec.mode == "strict", target.boundedGenerationLimits)
+    registerDefaultBroker(guard)
+    let started = epochTime()
+    var stage = "setup"
+    try:
+      var req = defaultProjectRequest()
+      req.storePath = session.root / "state.sqlite"
+      req.projectId = row["project_id"].getStr
+      req.commandId = row["command_id"].getStr
+      req.repairInput = scenario.recovery
+      req.cwd = caseRoot / "cwd"
+      req.artifactDir = caseRoot / "artifacts"
+      req.worktree = caseRoot / "worktrees"
+      req.budgetLedger = ledger
+      req.agentBuilder = newDefaultAgentBuilder(guard, req.cwd)
+      req = withRequestCheckPorts(req)
+      if scenario.verifyDelivery:
+        prepareDestination(prepared, scenario, row, req.cwd)
+      stage = "engine"
+      let outcome = executeScenario(session, scenario, req, row)
+      row["engine_ok"] = %outcome.ok
+      row["engine_verdict"] = %outcome.verdict
+      stage = "receipt"
+      writeProjection(caseRoot / "project.json", outcome.report)
+      row["invocations"] = guard.receipts()
+      row["trace"] = traceEvidence(caseRoot / "trace", row["invocations"], target)
+      row["trace_files"] = proofFiles(caseRoot / "trace")
+      row["accepted_tree"] = %outcome.doc.acceptedTreeRef
+      row["tree_hash"] = %outcome.doc.acceptedTreeHash
+      stage = "verification"
+      let verified = verifyScenario(prepared, scenario, row, outcome)
+      stage = "evidence"
+      # A verifier is allowed no mutation of the committed evidence inputs.
+      materializeInputs(prepared)
+      let indeterminate = guard.halted() or unresolved(ledger.snapshot())
+      let qualified = verified and row["trace"]["complete"].getBool and not indeterminate
+      row["qualified"] = %qualified
+      row["status"] = %(if indeterminate: "unknown" elif qualified: "qualified" else: "failed")
+      if not qualified and not row.hasKey("reason"):
+        row["reason"] = %(if guard.halted(): guard.haltReason() else: "incomplete_exchange_evidence")
+    except CatchableError as e:
+      # Preserve typed failure without treating an exhausted budget as
+      # proof that every effect of the enclosing engine command is known.
+      row["status"] = %"unknown"
+      row["qualified"] = %false
+      row["reason"] = %e.msg
+      if e of FactoryError:
+        let failure = (ref FactoryError)(e)
+        row["case_exception"] = %*{"stage": stage, "code": $failure.code, "phase": failure.phase}
+      else:
+        row["case_exception"] = %*{"stage": stage, "code": "unclassified"}
+      row["invocations"] = guard.receipts()
+      row["trace"] = traceEvidence(caseRoot / "trace", row["invocations"], target)
+    finally:
+      leaveEnvironment(savedEnv)
+      registerDefaultBroker(originalBroker)
+    row["elapsed_ms"] = %int64((epochTime() - started) * 1000)
+    row["finished_at"] = %nowUtc()
+    row["metrics"] = caseMetrics(row)
+    observeBudget(state, ledger)
+    row["budget_after"] = campaignBudgetScope(state["budget"])
+    row["persisted_progress"] = persistedProgress(session, row["project_id"].getStr)
+    row["budget_has_unresolved_reservations"] = %unresolved(state["budget"])
+    for t in state["targets"]:
+      if t["id"].getStr == target.id:
+        t["prequalification"] = %(if prequalified(state, target): "passed" else: "not_passed")
+    save(session, state)
+    if row["status"].getStr == "unknown":
+      state["status"] = %"unknown"
+      state["ok"] = %false
+      save(session, state)
+      return state
   if not recheckQualifiedEvidence(state):
     save(session, state)
     return state

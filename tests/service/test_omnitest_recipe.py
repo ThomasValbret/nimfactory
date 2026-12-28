@@ -20,6 +20,50 @@ recipe=importlib.util.module_from_spec(spec)
 spec.loader.exec_module(recipe)
 
 class Tests(unittest.TestCase):
+    def test_explicit_scenario_rounds_require_exact_main_set(self):
+        args=SimpleNamespace(provider="ollama-cloud",model="model-a",compare_model="model-b",
+            local_only="no",plan_format_repair="yes",max_output_tokens=8192,context_window=32768,
+            timeout_ms=120000,budget_usd="5",max_sends=448,comparison_rounds=4,
+            recovery_pack="recovery",extra_pack="extra",base_url="",pack="p",catalog="",
+            metadata_refresh="yes",inference_pool="",inference_wait_seconds=60)
+        kit=SimpleNamespace(read_json=lambda path:json.loads(path.read_text()),
+                            budget_micros=lambda b:int(b)*1_000_000)
+        pack=ROOT/"tests/fixtures/campaigns/omnitest"
+        def make():
+            return recipe.manifest(kit,pack,"a"*40,args,"catalog.json","https://example.invalid",
+                recovery_pack=pack.parent/"omnitest-recovery",extra_pack=pack.parent/"omnitest-generalization")
+        before=make()
+        self.assertNotIn("scenario_rounds",recipe.options(args))
+        order="aggregate,merge-intervals,recovery-median,recovery-aggregation,modify"
+        args.scenario_rounds=order
+        spec=make()
+        self.assertEqual(recipe.options(args)["scenario_rounds"],order.split(","))
+        self.assertEqual(spec.pop("scenario_rounds"),order.split(","))
+        self.assertEqual(spec,before)
+        for bad in (order+",modify",order.replace("modify","gate"),"modify",",",
+                    order.replace("modify","aggregate"),order.replace("modify","unknown")):
+            args.scenario_rounds=bad
+            with self.assertRaises(ValueError):
+                make()
+
+    def test_transport_proof_is_closed_and_bound_to_unknown_ordinal(self):
+        observed={"ordinal":2,"class":"http_error","http_status":503,"request_bytes":111,
+            "response_bytes":32,"message_count":4,"tool_count":3,"private":"hide-me"}
+        row={"trace":{"complete":False,"transport":observed},
+             "invocations":[{"outcome":"completed"},{"outcome":"unknown","code":"provider_error"}]}
+        def proof():
+            return recipe.projection({"cases":[row]},{"source_sha":"a"*40,"binary_sha256":"b"*64,
+                "native_fingerprint":"c"*64,"jobs":[{"id":1}]})["cases"][0]
+        self.assertEqual(proof()["transport"],{k:v for k,v in observed.items() if k!="private"})
+        for key,value in (("class","hide-me"),("http_status",200),("http_status",True),
+                          ("ordinal",1),("request_bytes","hide-me"),("tool_count",-1)):
+            valid=observed[key]
+            observed[key]=value
+            self.assertIsNone(proof()["transport"])
+            observed[key]=valid
+        row["invocations"]=[]
+        self.assertIsNone(proof()["transport"])
+
     def test_two_tracks_keep_separate_gates_in_one_sealed_ledger(self):
         args=SimpleNamespace(provider="ollama-cloud",model="model-a",compare_model="model-b",
             local_only="no",plan_format_repair="yes",max_output_tokens=8192,context_window=32768,

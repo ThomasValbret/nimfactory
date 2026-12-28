@@ -176,6 +176,8 @@ def options(args):
         settings["extra_pack"] = args.extra_pack
     if getattr(args, "comparison_rounds", 2) != 2:
         settings["comparison_rounds"] = args.comparison_rounds
+    if getattr(args, "scenario_rounds", ""):
+        settings["scenario_rounds"] = args.scenario_rounds.split(",")
     return settings
 
 def validate_args(args):
@@ -266,12 +268,18 @@ def manifest(kit, pack, sha, args, catalog, endpoint, recovery_pack=None, extra_
             order += ["b3","a3","a4","b4"]
         targets = [dict(target, id=key, model=args.model if key[0]=="a" else args.compare_model)
                    for key in order]
-    return {"schema":"nimfactory.campaign/0.1", "id":"omnitest", "candidate_sha":sha,
+    spec = {"schema":"nimfactory.campaign/0.1", "id":"omnitest", "candidate_sha":sha,
             "mode":"strict", "catalog_path":str(catalog) if catalog else "",
             "budget":{"ceiling_microusd":str(kit.budget_micros(args.budget_usd)
                                           if args.budget_usd else 0),
                       "max_sends":args.max_sends},
             "targets":targets, "scenarios":scenarios}
+    if getattr(args, "scenario_rounds", ""):
+        order = args.scenario_rounds.split(",")
+        if sorted(order) != sorted(case["id"] for case in scenarios if case["phase"] == "main"):
+            raise ValueError("scenario rounds must list each main scenario exactly once")
+        spec["scenario_rounds"] = order
+    return spec
 
 def campaign_jobs(spec):
     # Native state is stored in target-major order (execution is phase-major).
@@ -516,6 +524,31 @@ def projection(state, plan):
                         "unavailable","cancelled","rsCompleted","partial"})}
         return None
 
+    def transport_proof(trace, unresolved):
+        # Do not expose response bodies, headers, errors or provider identifiers.
+        item = as_object(trace.get("transport"))
+        if not unresolved or trace.get("complete") is not False:
+            return None
+        keys = ("ordinal","request_bytes","response_bytes","message_count","tool_count")
+        if any(type(item.get(k)) is not int or not 0 <= item[k] <= 268435456 for k in keys):
+            return None
+        if not item["request_bytes"] or item["ordinal"] != unresolved["ordinal"]:
+            return None
+        category, status = item.get("class"), item.get("http_status")
+        if category == "transport_unknown":
+            if "http_status" not in item or status is not None or item["response_bytes"]:
+                return None
+        elif type(status) is not int or not 100 <= status <= 599:
+            return None
+        elif category == "http_error":
+            if 200 <= status < 300:
+                return None
+        elif category not in ("empty_body","provider_error_after_http","usage_incomplete","other_unsettled"):
+            return None
+        elif not 200 <= status < 300 or (category == "empty_body") != (item["response_bytes"] == 0):
+            return None
+        return {k:item[k] for k in (*keys,"class","http_status")}
+
     def trace_issue(trace):
         issues = as_array(trace.get("issues"))
         if not issues:
@@ -596,6 +629,9 @@ def projection(state, plan):
                     "invalid_step_shape","invalid_target","invalid_dependency","invalid_group",
                     "invalid_criteria","invalid_question","invalid_profile","invalid_verifier",
                     "structural_mismatch","no_code_change","model_failed","api_unavailable","apply_failed"} | allowed_rejections,
+            "catalogue_issue":{"unknown_reference","unused_definition","duplicate_definition",
+                               "invalid_alias","nested_definition","invalid_definition",
+                               "missing_catalog","invalid_catalog_shape"},
             "initial_provider_code":{"structured_output_invalid"},
             "provider_code":{"structured_output_invalid","output_truncated","provider_unavailable","empty_response",
                              "provider_configuration","budget_exhausted","profile_admission_denied",
@@ -627,7 +663,8 @@ def projection(state, plan):
                        "scope_violation","candidate_hash_mismatch"}
             safe["candidate_confirmation_failures"] = [
                 controlled(value,allowed) for value in as_array(diag["candidate_confirmation_failures"])[:5]]
-        if "failed_checks" in diag: safe["failed_checks"] = count(diag["failed_checks"])
+        for key in ("failed_checks","linked_literals","normalized_aliases"):
+            if key in diag: safe[key] = count(diag[key])
         return {"diagnostic":safe} if safe else {}
 
     cases = []
@@ -703,6 +740,7 @@ def projection(state, plan):
             for code in as_array(command.get("plan_rejections")):
                 plan_rejections.append(code if isinstance(code,str) and code in allowed_rejections
                                        else "other")
+        unresolved = unresolved_invocation(row)
         cases.append({"job":i+1,"plan_rejections":plan_rejections,
                       "command_case_diagnostics":command_case_diagnostics,
                       "engine_verdict":controlled(engine,engine_codes),
@@ -713,7 +751,8 @@ def projection(state, plan):
                       "budget_has_unresolved_reservations":flag(row.get("budget_has_unresolved_reservations")),
                       "trace_complete":flag(trace.get("complete")),
                       "trace_issue":trace_issue(trace),
-                      "unresolved_invocation":unresolved_invocation(row),
+                      "unresolved_invocation":unresolved,
+                      "transport":transport_proof(trace,unresolved),
                       "verification_scope":controlled(row.get("verification_scope"),
                           {"none","delivered_destination","accepted_immutable_tree"}),
                       "oracle_status":controlled(row.get("oracle_status"),
@@ -727,6 +766,11 @@ def projection(state, plan):
                       "destination_delivered":row.get("destination_delivered") is True,
                       "owner_work_preserved":flag(row.get("owner_work_preserved")),
                       "metrics":{k:count(m.get(k)) for k in metrics}})
+        if "schedule_position" in row:
+            position = row["schedule_position"]
+            if type(position) is not int or not 1 <= position <= len(state["cases"]):
+                raise ValueError("invalid native schedule position")
+            cases[-1]["schedule_position"] = position
         if paired:
             job = jobs[i]
             if (job["arm"] not in ("A", "B") or type(job["repeat"]) is not int or
@@ -745,6 +789,9 @@ def projection(state, plan):
                         raise ValueError("unrecognized recovery challenge")
                     cases[-1].update(challenge=job["challenge"],
                         observed_challenge=controlled(row.get("observed_challenge"),{"local","revision"}))
+    positions = [case["schedule_position"] for case in cases if "schedule_position" in case]
+    if positions and sorted(positions) != list(range(1,len(cases)+1)):
+        raise ValueError("incomplete or duplicate native schedule position")
     scopes = records(as_object(state.get("budget")).get("scopes"))
     scope = next((x for x in scopes if x.get("scope")=="default"),{})
     return {"schema":"nimfactory.omnitest-proof/1", "source_sha":plan["source_sha"],
@@ -824,6 +871,8 @@ def main():
     parser.add_argument("--compare-model",default="",
                         help="Second model on the same endpoint, two repetitions in ABBA order")
     parser.add_argument("--comparison-rounds",type=int,choices=(2,4),default=2)
+    parser.add_argument("--scenario-rounds",default="",
+                        help="Comma-separated main scenario IDs, each run across all targets before the next")
     parser.add_argument("--recovery-pack",default="",help="Independent gated pack of supplied failures")
     parser.add_argument("--extra-pack",default="",help="Additional main scenarios under the existing end-to-end gate")
     parser.add_argument("--base-url",default="")

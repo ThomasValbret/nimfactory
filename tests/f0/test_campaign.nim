@@ -359,5 +359,24 @@ suite "Campaign pure contract":
     wire["targets"][0]["plan_format_repair"] = %"yes"
     check rejects(wire)
 
+  test "scenario rounds are an exact sealed permutation of main scenarios":
+    let wire = sampleWire()
+    let extra = wire["scenarios"][1].copy()
+    extra["id"] = %"next"
+    wire["scenarios"].add(extra)
+    let before = parseCampaignSpec($wire)
+    check not campaignToJson(before).hasKey("scenario_rounds")
+    wire["scenario_rounds"] = %*["next", "mission"]
+    let spec = parseCampaignSpec($wire)
+    check campaignToJson(spec)["scenario_rounds"] == wire["scenario_rounds"]
+    check campaignFingerprint(before) != campaignFingerprint(spec)
+    wire["scenario_rounds"] = %*["mission", "next"]
+    check campaignFingerprint(spec) != campaignFingerprint(parseCampaignSpec($wire))
+    for bad in [newJNull(), %"mission", newJArray(), %*["next"], %*["prequal","next"],
+                %*["next","next"], %*["mission",1], %*["mission","absent"],
+                %*["next","mission","next"]]:
+      wire["scenario_rounds"] = bad
+      check rejects(wire)
+
 if programResult == 0:
   echo "NF_CAMPAIGN_CONTRACT_OK presets=15"

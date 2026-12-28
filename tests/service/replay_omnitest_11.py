@@ -176,13 +176,13 @@ if __name__ == '__main__':
 def rehearse(binary, card):
     provider = "ollama-cloud"
     params = card["recipe"]["parameters"]
-    if card["number"] not in (11, 12, 13, 14) or params["provider"] != provider or card["budget_usd"] != 5:
+    if card["number"] not in (11, 12, 13, 14, 15) or params["provider"] != provider or card["budget_usd"] != 5:
         raise ValueError("unexpected card")
     pack = REPO / "tests/fixtures/campaigns/omnitest"
     pack2 = pack.parent/"omnitest-recovery"
     assert params["pack"] == str(pack.relative_to(REPO))
     assert params["recovery-pack"] == str(pack2.relative_to(REPO))
-    extra = pack.parent/"omnitest-generalization" if card["number"] in (13, 14) else None
+    extra = pack.parent/"omnitest-generalization" if card["number"] in (13, 14, 15) else None
     if extra:
         assert params["extra-pack"] == str(extra.relative_to(REPO))
     cases_expected = 56 if extra else 48
@@ -209,7 +209,7 @@ def rehearse(binary, card):
         manifest = base/"input.json"
         write_json(manifest,spec)
         gates, mains = responses(pack)
-        if card["number"] in (12, 13, 14):
+        if card["number"] in (12, 13, 14, 15):
             # One strategy delta replaces the old full-plan response.
             # All other responses and all independent oracles stay fixed.
             mains[-3] = json.dumps({
@@ -219,8 +219,16 @@ def rehearse(binary, card):
                 "change_notes":"Réparer le symbole manquant sans changer le mandat."})
         if extra:
             mains[-4:-4] = interval_responses()
-        wire.responses = gates * 8 + mains * 8
-        expected = [t["model"] for phase in (gates,mains) for t in spec["targets"] for _ in phase]
+        if card["number"] == 15:
+            blocks = {"aggregate":mains[:6], "modify":mains[6:13], "merge-intervals":mains[13:-4],
+                      "recovery-median":mains[-4:-3], "recovery-aggregation":mains[-3:]}
+            order = ["aggregate","merge-intervals","recovery-median","recovery-aggregation","modify"]
+            assert spec["scenario_rounds"] == order
+            phases = [gates] + [blocks[key] for key in order]
+        else:
+            phases = [gates,mains]
+        wire.responses = [item for phase in phases for _ in spec["targets"] for item in phase]
+        expected = [t["model"] for phase in phases for t in spec["targets"] for _ in phase]
 
         def invoke(*args):
             proc = subprocess.run([binary,"campaign",*args,"--input",manifest,"--out",base/"campaign"],
@@ -241,6 +249,17 @@ def rehearse(binary, card):
             report = invoke("run","--authorize-candidate",sha,"--allow-paid")
             public = recipe.projection(report,frozen)
             rows = public["cases"]
+            if card["number"] == 15:
+                scheduled = sorted(report["cases"],key=lambda r:r["schedule_position"])
+                assert [r["scenario_id"] for r in scheduled[16:]] == [key for key in order for _ in range(8)]
+                assert [r["schedule_position"] for r in rows] == [r["schedule_position"] for r in report["cases"]]
+                spent = 0
+                for index, row in enumerate(scheduled,1):
+                    assert row["schedule_position"] == index
+                    assert row["budget_before"]["sends_spent"] == spent
+                    spent += row["metrics"]["physical_exchanges"]
+                    assert row["budget_after"]["sends_spent"] == spent
+                assert spent == sends_expected
             assert all(r["qualified"] and r["trace_complete"] and r["owner_work_preserved"]
                        and r["destination_delivered"] for r in rows)
             assert all(r["verification_scope"] == "delivered_destination" and
@@ -256,7 +275,7 @@ def rehearse(binary, card):
             assert sum(r["track"] == "recovery" for r in rows) == 24
             assert sum(r["metrics"]["local_repairs"] for r in rows) == 16
             assert sum(r["metrics"]["auto_revisions"] for r in rows) == 8
-            if card["number"] in (12, 13, 14):
+            if card["number"] in (12, 13, 14, 15):
                 observed = [r for r in report["cases"] if r["scenario_id"] == "recovery-aggregation"]
                 assert len(observed) == 8
                 for row in observed:
@@ -268,7 +287,7 @@ def rehearse(binary, card):
                 assert all(r["verification_scope"] == "delivered_destination" and
                        r["oracle_status"] == "executed" and r["oracle_outcome"] == "pass" and
                        r["unresolved_invocation"] is None and r["trace_issue"] is None for r in rows)
-            assert all(r["oracle"]["outcome"] == "pass" for r in novel)
+                assert all(r["oracle"]["outcome"] == "pass" for r in novel)
             assert all(r["observed_challenge"] == r["challenge"] for r in rows if r["track"] == "recovery")
             assert previous is None or rows == previous
             previous = rows
