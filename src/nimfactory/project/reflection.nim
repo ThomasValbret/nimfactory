@@ -170,7 +170,7 @@ proc applyPlanDeltaToJson(prop: RevisionProposal; doc: ProjectDoc): JsonNode =
 const StrategyRevisionSchema* = "nimfactory.strategy-revision/0.1"
 
 proc unconfirmedWriteEvidence*(step: ProjectStep; verification, failures: JsonNode;
-                               sourceHash, candidateHash: string): JsonNode =
+                               sourceHash, candidateHash: string; effectStatus = ""): JsonNode =
   ## Only a known-cost, stable candidate with an executed file failure.
   ## Do not infer sameness from a planner narrative or provider text.
   result = newJObject()
@@ -197,6 +197,8 @@ proc unconfirmedWriteEvidence*(step: ProjectStep; verification, failures: JsonNo
   let prior = step.result{"previous_write_failure"}
   let repeated = prior{"fingerprint"}.getStr == fingerprint and prior{"count"}.getInt > 0
   result = %*{"fingerprint":fingerprint,"count": (if repeated: 2 else: 1)}
+  if effectStatus in ["absent", "confirmed", "indeterminate"]:
+    result["effect_status"] = %effectStatus
 
 proc repeatedWriteStep*(doc: ProjectDoc): string =
   if not doc.revisePlanPending: return
@@ -259,6 +261,7 @@ proc adaptivePatchTarget*(doc: ProjectDoc; coderMode: string): string =
     if s.id != target: continue
     let failure = s.result{"local_repair","write_failure"}
     if failure{"count"}.getInt != 1 or failure{"fingerprint"}.getStr.len != 64 or
+       failure{"effect_status"}.getStr != "absent" or
        s.targetFiles.len != 1 or s.assignedTo.len > 0 or
        not s.agentProfile.isNil or
        s.result{"provider_attempt","status"}.getStr == "unknown" or
