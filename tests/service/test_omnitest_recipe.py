@@ -326,6 +326,41 @@ class Tests(unittest.TestCase):
         self.assertEqual(result["cases"][0]["metrics"]["output_tokens"],5)
         self.assertIsNone(result["budget"]["spent_microusd"])
 
+    def test_incomplete_exchange_and_oracle_are_separate_from_engine_verdict(self):
+        plan = {"source_sha":"a"*40,"binary_sha256":"b"*64,"native_fingerprint":"c"*64}
+        interrupted = {"status":"unknown","reason":"engine:apply_failed",
+                       "budget_has_unresolved_reservations":True,
+                       "invocations":[{"outcome":"response_observed"},
+                                      {"outcome":"unknown","halted":True,
+                                       "halt_reason":"provider_cost_unknown","code":"provider_error",
+                                       "status":"failed","cost_known":False,"raw_text":"private"},
+                                      {"outcome":"refused_before_send", "code":"campaign_admission_denied"}],
+                       "trace":{"complete":False,"issues":["usage counters absent or incomplete"]}}
+        rejected = {"status":"failed","engine_verdict":"delivered_local",
+                    "destination_delivered":True,"reason":"independent_oracle_failed",
+                    "verification_scope":"delivered_destination",
+                    "oracle_status":"executed","oracle":{"outcome":"fail","diagnostic":"private"}}
+        malformed = {"status":"unknown","invocations":[{"outcome":"unknown","halt_reason":"private",
+                     "code":["private"],"status":"private","cost_known":"private"}],
+                     "trace":{"issues":["private"]}, "oracle_status":"private",
+                     "oracle":{"outcome":"private"}}
+        rows = recipe.projection({"cases":[interrupted,rejected,malformed]},plan)["cases"]
+        self.assertNotIn("private", json.dumps(rows))
+        self.assertEqual(rows[0]["failure_reason"], "engine")
+        self.assertEqual(rows[0]["unresolved_invocation"],
+                         {"ordinal":2,"reason":"provider_cost_unknown","code":"provider_error",
+                          "status":"failed","cost_known":False})
+        self.assertEqual(rows[0]["trace_issue"], "usage_incomplete")
+        self.assertIsNone(rows[0]["metrics"]["cost_microusd"])
+        self.assertEqual(rows[1]["verification_scope"], "delivered_destination")
+        self.assertEqual(rows[1]["oracle_status"], "executed")
+        self.assertEqual(rows[1]["oracle_outcome"], "fail")
+        self.assertTrue(rows[1]["destination_delivered"])
+        self.assertFalse(rows[1]["qualified"])
+        self.assertIsNone(rows[1]["unresolved_invocation"])
+        self.assertEqual(rows[2]["unresolved_invocation"]["reason"], "other")
+        self.assertEqual(rows[2]["trace_issue"], "other")
+
     def test_trace_complete_requires_an_explicit_boolean(self):
         plan={"source_sha":"a"*40,"binary_sha256":"b"*64,"native_fingerprint":"c"*64}
         for trace,expected in [(None,None),([],None),("private",None),({},None),

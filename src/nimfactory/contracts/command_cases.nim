@@ -65,7 +65,7 @@ const MaxCaseInputBytes* = 8192
 proc isCommandCase*(token: string): bool =
   token.strip().toLowerAscii.startsWith(CommandCasePrefix)
 
-proc safeRelativeCasePath(path: string): bool =
+proc safeRelativeCasePath*(path: string): bool =
   if path.len == 0 or path != path.strip() or path.startsWith("/") or
      '\\' in path or ':' in path or '\0' in path: return false
   for seg in path.split('/'):

@@ -496,6 +496,45 @@ def projection(state, plan):
             return None
         return value if isinstance(value,str) and value in allowed else "other"
 
+    def unresolved_invocation(row):
+        # A later pre-send refusal must not hide the first unresolved exchange.
+        # No attempt id, exception text, model output or private path is public.
+        for ordinal, item in enumerate(as_array(row.get("invocations")), 1):
+            item = as_object(item)
+            if item.get("outcome") != "unknown":
+                continue
+            return {"ordinal":ordinal, "cost_known":flag(item.get("cost_known")),
+                    "reason":controlled(item.get("halt_reason"), {
+                        "provider_outcome_unknown","provider_cost_unknown","provider_usage_incomplete",
+                        "delegate_exception_outcome_unknown","ledger_unknown_reservation"}),
+                    "code":controlled(item.get("code"), broker_codes | {
+                        "provider_error","campaign_delegate_exception","empty_response",
+                        "structured_output_invalid","output_truncated","effect_outcome_unknown",
+                        "provider_outcome_unknown","transport_outcome_unknown"}),
+                    "status":controlled(item.get("status"), {
+                        "unknown","indeterminate","outcome_unknown","failed","refused",
+                        "unavailable","cancelled","rsCompleted","partial"})}
+        return None
+
+    def trace_issue(trace):
+        issues = as_array(trace.get("issues"))
+        if not issues:
+            return None
+        # Exact native messages only. Unexpected messages remain private.
+        codes = {"usage counters absent or incomplete":"usage_incomplete",
+                 "invalid usage counter":"usage_invalid",
+                 "invocation cost is unknown":"cost_unknown",
+                 "physical exchange incomplete or outcome unknown":"exchange_incomplete",
+                 "physical exchange count differs":"exchange_count",
+                 "incomplete broker capture":"capture_incomplete",
+                 "missing physical exchange":"exchange_missing",
+                 "invocation refused before send":"refused_before_send",
+                 "broker capture fingerprint mismatch":"capture_mismatch",
+                 "broker receipts differ from physical capture completion":"receipt_mismatch",
+                 "unattributed physical exchanges":"exchange_unattributed",
+                 "no invocation observed":"no_invocation"}
+        return codes.get(issues[0], "other") if isinstance(issues[0], str) else "other"
+
     def budget_evidence(scope):
         if not isinstance(scope,dict):
             return None
@@ -557,7 +596,8 @@ def projection(state, plan):
                     "invalid_step_shape","invalid_target","invalid_dependency","invalid_group",
                     "invalid_criteria","invalid_question","invalid_profile","invalid_verifier",
                     "structural_mismatch","no_code_change","model_failed","api_unavailable","apply_failed"} | allowed_rejections,
-            "provider_code":{"structured_output_invalid","output_truncated","provider_unavailable",
+            "initial_provider_code":{"structured_output_invalid"},
+            "provider_code":{"structured_output_invalid","output_truncated","provider_unavailable","empty_response",
                              "provider_configuration","budget_exhausted","profile_admission_denied",
                              "campaign_admission_denied","structured_output_unsupported","trace_unavailable","other"},
             "check_family":{"python_defines","python_stdlib_imports","python_project_imports",
@@ -625,12 +665,15 @@ def projection(state, plan):
             if isinstance(recovery,dict):
                 commands[-1]["native_recovery"] = {
                     "code":controlled(recovery.get("code"),broker_codes | {
+                        "empty_response","provider_error","structured_output_invalid","output_truncated",
+                        "ledger_settlement_failed","provider_unknown","effect_outcome_unknown",
                         "candidate_prepare_failed","candidate_base_failed","candidate_capture_mismatch",
                         "candidate_persist_failed","candidate_identity_conflict","candidate_identity_unknown",
                         "candidate_reconciliation_required","tool_bind_failed","scope_violation",
                         "lease_conflict","stale_plan_version","effect_guard_unavailable","profile_timeout"}),
                     "action":controlled(recovery.get("action"),{"reconcile","pause","revise"}),
                     "reason":controlled(recovery.get("reason"),{"unresolved_effect","unresolved_effect_or_cost",
+                        "empty_response_without_completion",
                         "authority_or_safety_refusal","provider_or_budget_unavailable",
                         "iteration_ceiling_without_proof","change_strategy"}),
                     "effect_status":controlled(recovery.get("effect_status"),{"absent","confirmed","indeterminate"}),
@@ -654,6 +697,8 @@ def projection(state, plan):
                                                        "patch_changed_known_field","patch_json","patch_invalid_case",
                                                        "patch_catalogue_invalid") else None,
                         "target_count":count(local.get("target_count"))}
+                    if "bound_count" in local:
+                        entry["localized_repair"]["bound_count"] = count(local["bound_count"])
                 command_case_diagnostics.append(entry)
             for code in as_array(command.get("plan_rejections")):
                 plan_rejections.append(code if isinstance(code,str) and code in allowed_rejections
@@ -667,6 +712,13 @@ def projection(state, plan):
                       "budget_after":budget_evidence(row.get("budget_after")),
                       "budget_has_unresolved_reservations":flag(row.get("budget_has_unresolved_reservations")),
                       "trace_complete":flag(trace.get("complete")),
+                      "trace_issue":trace_issue(trace),
+                      "unresolved_invocation":unresolved_invocation(row),
+                      "verification_scope":controlled(row.get("verification_scope"),
+                          {"none","delivered_destination","accepted_immutable_tree"}),
+                      "oracle_status":controlled(row.get("oracle_status"),
+                          {"executed","failed","deferred","not_executed"}),
+                      "oracle_outcome":controlled(as_object(row.get("oracle")).get("outcome"),{"pass","fail"}),
                       "persisted_progress":progress_evidence(row.get("persisted_progress")),
                       "commands":commands,
                       "presend_refusals":refused, "phase":row.get("phase") if row.get("phase") in ("prequal","main") else None,

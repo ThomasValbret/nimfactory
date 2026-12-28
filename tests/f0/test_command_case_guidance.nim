@@ -181,3 +181,46 @@ suite "command-case prompt contract and diagnostics":
     let repaired = applyCatalogueCaseRepair(original,reply)
     check not repaired.ok and repaired.node.isNil
     check repaired.reason == "patch_catalogue_invalid"
+
+  test "mixed catalogue requires explicit lossless static and command replacements":
+    let original = %*{"check_catalog":{
+      "exists":{"file_exists":"src/tool.py"},
+      "imports":{"python_project_imports":"src/tool.py"},
+      "definition":{"python_defines":"src/tool.py::convert"},
+      "test":{"command_case":parseJson(PlannerCaseUnittestExample)},
+      "behavior":parseJson(PlannerCaseJsonExample)},
+      "final_criteria":["@check:exists","@check:imports","@check:definition",
+                        "@check:test","@check:behavior"]}
+    let before = original.copy()
+    expect FactoryError: discard normalizePlanWire(original)
+    let reply = %*{"replacements":{"exists":"file_exists:src/tool.py",
+      "imports":"python_project_imports:src/tool.py",
+      "definition":"python_defines:src/tool.py::convert",
+      "test":parseJson(PlannerCaseUnittestExample)}}
+    let fixed = applyCatalogueCaseRepair(original, reply)
+    check fixed.ok
+    if fixed.ok:
+      let compiled = normalizePlanWire(fixed.node)
+      check compiled["final_criteria"][0] == %"file_exists:src/tool.py"
+      check compiled["final_criteria"][2] == %"python_defines:src/tool.py::convert"
+      check fixed.node["check_catalog"]["behavior"] == before["check_catalog"]["behavior"]
+    for (key, value) in [("exists", %"file_exists:other.py"),
+                         ("imports", %"python_stdlib_imports:src/tool.py"),
+                         ("definition", parseJson(PlannerCaseErrorExample)),
+                         ("test", parseJson(PlannerCaseContainsExample)),
+                         ("test", %"file_exists:src/tool.py")]:
+      let changed = reply.copy()
+      changed["replacements"][key] = value
+      check not applyCatalogueCaseRepair(original, changed).ok
+    check original == before
+
+  test "command fields, unknown objects and unsafe paths cannot become static checks":
+    for obj in [%*{"file_exists":"../escape"}, %*{"file_exists":"build/out"},
+                %*{"python_defines":"src/tool.py::bad()"}, %*{"secret":"a.py"},
+                %*{"file_exists":"a.py","argv":["python3","a.py"]},
+                %*{"file_exists":"a.py","unknown":true}]:
+      let wire = %*{"check_catalog":{"q":obj},"final_criteria":["@check:q"]}
+      for token in ["file_exists:../escape","file_exists:build/out","python_defines:src/tool.py::bad()",
+                    "file_exists:a.py","secret:a.py","@check:other"]:
+        let reply = %*{"replacements":{"q":token}}
+        check not applyCatalogueCaseRepair(wire, reply).ok

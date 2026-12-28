@@ -227,6 +227,7 @@ proc runStructuredWithProvider(
     fillUsageAndCost(result, config, reply.usage)
     result.ok = reply.content.len > 0 or reply.toolCalls.len > 0
     if not result.ok and result.message.len == 0:
+      result.code = "empty_response"
       result.message =
         if config.route == "local": "local model call did not complete with usable text"
         else: "API call did not complete with usable text"
