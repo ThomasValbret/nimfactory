@@ -679,6 +679,7 @@ def projection(state, plan):
             "check_family":{"python_defines","python_stdlib_imports","python_project_imports",
                             "python_no_network_imports","non_comment_diff","file","command_case",
                             "command","oracle","other"},
+            "adaptive_transition":{"tooled_to_json_patch"},
             "revision_format":{"strategy_delta","canonical_delta","hybrid_full_plan",
                                "legacy_full_plan","revision_unparsed"},
             "progress_reason":{"unchanged_strategy","retry_limit","local_strategy_repeated","unconfirmed_write_repeated",
@@ -816,7 +817,7 @@ def projection(state, plan):
             job = jobs[i]
             series = job.get("series")
             mode = job.get("coder_mode")
-            if (type(series) is not int or not 1<=series<=256 or mode not in ("tooled","json_patch")
+            if (type(series) is not int or not 1<=series<=256 or mode not in ("tooled","json_patch","adaptive")
                     or type(row.get("series")) is not int or row["series"]!=series
                     or row.get("coder_mode")!=mode):
                 raise ValueError("isolated series identity mismatch")
