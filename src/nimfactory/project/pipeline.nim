@@ -4445,6 +4445,11 @@ proc projectRevise*(store: RunStore; req: ProjectRequest): ProjectReport =
         $ %retiredObjectiveChecks(doc))
     let strategyTarget = if compactPlanningEnabled() and req.refinement.len == 0 and
                             not amendment.active: strategyRevisionTarget(doc) else: ""
+    let adaptiveTarget = if strategyTarget.len > 0: adaptivePatchTarget(doc, req.coderMode) else: ""
+    if adaptiveTarget.len > 0:
+      ctx.systemPrompt.add("\nL’hôte basculera cette étape mono-fichier vers json_patch si tu proposes " &
+        "une révision de stratégie valide. Décris la modification du seul fichier autorisé, " &
+        "sans changer les contrôles ni demander d’outil.")
     if repeatedWriteStep(doc).len > 0 and req.refinement.len == 0 and not amendment.active:
       ctx.systemPrompt.add("\nDeux tentatives sans effet confirmé ont échoué sur les mêmes fichiers. " &
         "Donne un plan complet. Fractionne les écritures, ajoute un prérequis vérifiable ou réaffecte " &
@@ -4535,7 +4540,7 @@ mandate_sketch, change_notes; steps avec id/title/depends_on/postconditions).
 
     var parsedRev = parseRevisionInput(reviseRaw, doc,
       profiled = consumedPlanProvider(result).directProfileReceipt{"admitted"}.getBool,
-      allowStrategy = strategyTarget.len > 0)
+      allowStrategy = strategyTarget.len > 0, adaptiveMode = adaptiveTarget.len > 0)
     result.initialCommandCaseRejection = parsedRev.caseCode
     result.lastCommandCaseRejection = parsedRev.caseCode
     result.initialCommandCaseField = parsedRev.caseField
@@ -4557,7 +4562,7 @@ mandate_sketch, change_notes; steps avec id/title/depends_on/postconditions).
         reviseRaw = if result.caseRepairWire.len > 0: result.caseRepairWire
                     else: result.recoveryProvider.rawText
         parsedRev = parseRevisionInput(reviseRaw, doc, profiled = true,
-          allowStrategy = strategyTarget.len > 0)
+          allowStrategy = strategyTarget.len > 0, adaptiveMode = adaptiveTarget.len > 0)
         if parsedRev.caseCode.len > 0:
           result.lastCommandCaseRejection = parsedRev.caseCode
           result.lastCommandCaseField = parsedRev.caseField
@@ -4834,7 +4839,8 @@ mandate_sketch, change_notes; steps avec id/title/depends_on/postconditions).
       for next in doc.steps.mitems:
         if next.id != failedStep.id: continue
         let feedback = revisionFeedback(failedStep, next, lockedPlanVersion,
-          mandate{"change_notes"}.getStr)
+          mandate{"change_notes"}.getStr,
+          adaptivePatch = parsedRev.isStrategyRevision and next.id == adaptiveTarget)
         if feedback.len > 0:
           next.result = %*{"revision_feedback":feedback}
           let previous = failedStep.result{"local_repair","write_failure"}
@@ -4913,6 +4919,10 @@ mandate_sketch, change_notes; steps avec id/title/depends_on/postconditions).
     if amendment.active: result.report["objective_amendment"] = amendment.receipt
     if failedStep.id.len > 0:
       result.report["feedback_attached"] = %feedbackAttached
+    if parsedRev.isStrategyRevision and adaptiveTarget.len > 0:
+      for step in doc.steps:
+        if step.id == adaptiveTarget and step.executionMode == "json_patch":
+          result.report["adaptive_transition"] = %"tooled_to_json_patch"
     result.report["proof_kept"] = keptProof
     result.report["proof_dropped"] = droppedProof
     result.report["provider_calls_this_command"] = %result.providerCallsThisCommand
@@ -7666,6 +7676,8 @@ proc interventionDiagnostic*(r: ProjectReport): JsonNode =
     result["code"] = %codeName
   if r.report{"feedback_attached"} != nil:
     result["feedback_attached"] = r.report["feedback_attached"]
+  if r.report{"adaptive_transition"}.getStr == "tooled_to_json_patch":
+    result["adaptive_transition"] = r.report["adaptive_transition"]
   let local = r.report{"local_repair"}
   if local{"attempted"}.getBool:
     reason("verification", "behavior_mismatch")
