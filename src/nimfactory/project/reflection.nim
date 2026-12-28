@@ -249,8 +249,27 @@ proc strategyRevisionTarget*(doc: ProjectDoc): string =
        step.assignedRole != "verifier":
       return step.id
 
+proc adaptivePatchTarget*(doc: ProjectDoc; coderMode: string): string =
+  ## The only automatic mode transition in this policy: known native
+  ## no-effect failure, one declared file, no explicit agent binding/profile.
+  if coderMode != "adaptive": return
+  let target = strategyRevisionTarget(doc)
+  if target.len == 0: return
+  for s in doc.steps:
+    if s.id != target: continue
+    let failure = s.result{"local_repair","write_failure"}
+    if failure{"count"}.getInt != 1 or failure{"fingerprint"}.getStr.len != 64 or
+       s.targetFiles.len != 1 or s.assignedTo.len > 0 or
+       not s.agentProfile.isNil or
+       s.result{"provider_attempt","status"}.getStr == "unknown" or
+       s.result{"local_repair","outcome"}.getStr == "inference_started" or
+       s.result{"check_recovery","active"}.getBool or
+       not stepUsesNativeCoder(s, doc.mandates{s.mandateKey}, coderMode):
+      return
+    return target
+
 proc expandStrategyRevision(node: JsonNode; doc: ProjectDoc;
-                            allowed: bool): ParsedRevisionInput =
+                            allowed: bool; adaptiveMode: bool): ParsedRevisionInput =
   ## A wire-only delta. No model-supplied checks, permissions, dependencies,
   ## scope, objective, or proof fields can enter the reconstructed plan.
   try:
@@ -274,7 +293,10 @@ proc expandStrategyRevision(node: JsonNode; doc: ProjectDoc;
       # Project the admitted step, not the pre-sizing raw proposal. Keep the
       # full effective criteria; never read controls from the model delta.
       var item = existingStepToPlanJson(step, nil)
-      if step.id == target: item["task_goal"] = %goal
+      if step.id == target:
+        item["task_goal"] = %goal
+        if adaptiveMode and adaptivePatchTarget(doc, "adaptive") == target:
+          item["execution_mode"] = %"json_patch"
       steps.add(item)
     let plan = %*{
       "summary": prior.summary,
@@ -293,7 +315,7 @@ proc expandStrategyRevision(node: JsonNode; doc: ProjectDoc;
     result = ParsedRevisionInput(ok: false, err: "invalid strategy revision: " & e.msg)
 
 proc parseRevisionInput*(rawText: string; doc: ProjectDoc; profiled = false;
-                         allowStrategy = false): ParsedRevisionInput =
+                         allowStrategy = false; adaptiveMode = false): ParsedRevisionInput =
   ## Normalizes all 3 revision formats:
   ## 1. Canonical `nimfactory.revision-proposal/0.2` (`plan_delta` + `revision_id`)
   ## 2. Hybrid `"schema": "nimfactory.revision-proposal/0.2"` + `"steps"`
@@ -304,7 +326,7 @@ proc parseRevisionInput*(rawText: string; doc: ProjectDoc; profiled = false;
            else: parseJsonStrict(extractJsonObject(rawText))
     if not node.isNil and node.kind == JObject and
        node{"schema"}.getStr == StrategyRevisionSchema:
-      return expandStrategyRevision(node, doc, profiled and allowStrategy)
+      return expandStrategyRevision(node, doc, profiled and allowStrategy, adaptiveMode)
     var known = doc.objectiveContract.checks
     for step in doc.steps: known.add(step.criteria)
     node = normalizePlanWire(node, known, doc.objective)
@@ -663,7 +685,8 @@ proc boundedExcerpt(value: string; limit: int): string =
   while stop > 0 and (ord(value[stop]) and 0xc0) == 0x80: dec stop
   value[0 ..< stop] & "..."
 
-proc revisionFeedback*(prior, next: ProjectStep; version: int; notes: string): string =
+proc revisionFeedback*(prior, next: ProjectStep; version: int; notes: string;
+                       adaptivePatch = false): string =
   ## One transition only. A rejected attempt is context, never a proof,
   ## executable input, base tree, or source of additional permissions.
   if version < 1 or prior.status != ssPending or next.status != ssPending or
@@ -671,7 +694,10 @@ proc revisionFeedback*(prior, next: ProjectStep; version: int; notes: string): s
      prior.targetFiles.sorted() != next.targetFiles.sorted() or
      prior.groupPath != next.groupPath or prior.assignedRole != next.assignedRole or
      prior.assignedTo != next.assignedTo or prior.agentProfile != next.agentProfile or
-     prior.executionMode != next.executionMode or next.executionMode == "deterministic_verify":
+     (prior.executionMode != next.executionMode and not (adaptivePatch and
+       next.executionMode == "json_patch" and prior.executionMode != "json_patch" and
+       prior.result{"local_repair","write_failure","count"}.getInt == 1)) or
+     next.executionMode == "deterministic_verify":
     return
   let v = prior.result{"verify"}
   if v{"ok"}.isNil or v["ok"].kind != JBool or v["ok"].getBool or
@@ -698,7 +724,10 @@ proc revisionFeedback*(prior, next: ProjectStep; version: int; notes: string): s
     "change_notes":boundedExcerpt(notes, 300),
     "previous_local_repair":prior.result{"local_repair","outcome"}.getStr,
     "failures":failures}
-  let instruction = if prior.result{"local_repair","write_failure","count"}.getInt > 0:
+  let instruction = if adaptivePatch and next.executionMode == "json_patch":
+      "Écriture non confirmée. L’hôte a choisi le mode patch JSON : propose une modification complète " &
+      "du seul fichier autorisé à partir de la base fournie, sans outil ni changement de contrôle.\n"
+    elif prior.result{"local_repair","write_failure","count"}.getInt > 0:
       "Écriture non confirmée. Vérifie la présence de chaque cible, crée les fichiers absents avec workCreate si autorisé, " &
       "puis relis les fichiers modifiés avec workRead avant de terminer. Reste dans le mandat.\n"
     else: ""
