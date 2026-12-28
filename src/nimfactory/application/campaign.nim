@@ -273,7 +273,7 @@ proc initialState(prepared: PreparedCampaign): JsonNode =
     result["targets"].add(%*{"id": target.id,
       "configuration_fingerprint": campaignTargetFingerprint(target),
       "selection": campaignTargetToJson(target), "prequalification": "not_run"})
-    for scenario in prepared.spec.scenarios:
+    for slot, scenario in prepared.spec.scenarios:
       let key = sha256Hex(target.id & "/" & scenario.id)[0..23]
       result["cases"].add(%*{"id": key, "target_id": target.id, "scenario_id": scenario.id,
         "phase": scenario.phase, "configuration_fingerprint": campaignTargetFingerprint(target),
@@ -281,6 +281,8 @@ proc initialState(prepared: PreparedCampaign): JsonNode =
         "verify_delivery": scenario.verifyDelivery, "coder_mode": scenario.coderMode,
         "project_id": "campaign-" & key, "command_id": "campaign-" & key & "-run",
         "status": "not_run", "qualified": false})
+      if prepared.spec.series.len > 0:
+        result["cases"][result["cases"].len - 1]["series"] = %(slot + 1)
 
   if prepared.spec.scenarioRounds.len > 0:
     for position, index in campaignSchedule(prepared.spec):
@@ -310,7 +312,7 @@ proc validateSchedule(state, expected: JsonNode) =
   for i, row in rows.getElems:
     let original = expected["cases"][i]
     for key in ["id","target_id","scenario_id","phase","configuration_fingerprint","track",
-                "verify_delivery","coder_mode","project_id","command_id","schedule_position"]:
+                "verify_delivery","coder_mode","project_id","command_id","schedule_position","series"]:
       if row{key} != original{key}: fail("campaign case identity or schedule differs")
 
 proc prepareCampaign*(manifestPath, rootDir: string): JsonNode =
@@ -328,9 +330,40 @@ proc prepareCampaign*(manifestPath, rootDir: string): JsonNode =
   result["inference_calls_this_command"] = %0
   save(session, result)
 
-proc unresolved(snapshot: JsonNode): bool =
+proc unresolved(snapshot: JsonNode; scope = ""; quarantined: JsonNode = nil): bool =
   for row in snapshot{"reservations"}:
-    if row{"state"}.getStr in ["reserved", "unknown"]: return true
+    if row{"state"}.getStr in ["reserved", "unknown"] and
+        outsideQuarantine(row, scope, quarantined): return true
+
+proc isolateProviderFailure(row, snapshot, quarantined: JsonNode; scope: string): bool =
+  ## The only recoverable boundary is a captured provider failure in a private
+  ## case with an intact destination. Never permit a replay of this series.
+  if scope.len == 0 or row.hasKey("case_exception") or row{"engine_ok"}.getBool(true) or
+      row{"destination_delivered"}.getBool(true) or not row{"owner_work_preserved"}.getBool or
+      row{"trace","transport","class"}.getStr notin ["http_error","transport_unknown",
+        "empty_body","provider_error_after_http","usage_incomplete"]: return false
+  let ordinal = row{"trace","transport","ordinal"}.getInt
+  let calls = row{"invocations"}.getElems
+  if ordinal notin 1..calls.len: return false
+  let call = calls[ordinal-1]
+  if call{"outcome"}.getStr != "unknown" or not call{"delegate_invoked"}.getBool or
+      call{"attempt_id"}.getStr.len == 0 or
+      call{"halt_reason"}.getStr notin ["provider_cost_unknown","provider_usage_incomplete",
+                                       "provider_outcome_unknown"]: return false
+  let project = scope & "/" & row["project_id"].getStr
+  var pending: JsonNode
+  for res in snapshot{"reservations"}:
+    if res{"state"}.getStr notin ["reserved","unknown"] or
+        not outsideQuarantine(res, scope, quarantined): continue
+    let leaf = res{"scope_path"}.getStr
+    if not pending.isNil or res{"state"}.getStr != "unknown" or
+        (leaf != project and not leaf.startsWith(project & "/")) or
+        res{"scope_path"} != call{"budget_scope"} or res{"attempt_id"} != call{"attempt_id"}:
+      return false
+    pending = res
+  if pending.isNil: return false
+  quarantined.add(pending.copy())
+  true
 
 proc ledgerCheckpoint(root: string): JsonNode =
   ## Integrity evidence of the existing authority, not a second accounting store.
@@ -347,9 +380,9 @@ proc observeBudget(state: JsonNode; ledger: FileBudgetLedger) =
   state["budget"] = ledger.snapshot()
   state["budget_checkpoint"] = ledgerCheckpoint(state["root"].getStr)
 
-proc campaignBudgetScope(snapshot: JsonNode): JsonNode =
+proc campaignBudgetScope(snapshot: JsonNode; name = "default"): JsonNode =
   for scope in snapshot{"scopes"}.getElems:
-    if scope{"scope"}.getStr == "default":
+    if scope{"scope"}.getStr == name:
       return scope.copy()
   newJNull()
 
@@ -842,6 +875,12 @@ proc runCampaign*(manifestPath, rootDir: string; authorizeCandidate = "";
     if row["scope"].getStr == "default" and
         (row["ceiling_microusd"].getStr != prepared.spec.ceilingMicroUsd or
          row["max_sends"].getInt != prepared.spec.maxSends): fail("campaign budget ceiling differs")
+  for i, allocation in prepared.spec.series:
+    let scope = projectScope("", i+1)
+    ledger.defineScope(scope, allocation.ceilingMicroUsd, allocation.maxSends, onlyIfMissing=true)
+    let actual = campaignBudgetScope(ledger.snapshot(), scope)
+    if actual{"ceiling_microusd"}.getStr != allocation.ceilingMicroUsd or
+        actual{"max_sends"}.getInt != allocation.maxSends: fail("campaign series budget differs")
   if unresolved(ledger.snapshot()):
     state["status"] = %"unknown"
     state["ok"] = %false
@@ -863,6 +902,9 @@ proc runCampaign*(manifestPath, rootDir: string; authorizeCandidate = "";
   if originalBroker.isNil: fail("campaign requires the composed product broker")
   defer: registerDefaultBroker(originalBroker)
   let width = prepared.spec.scenarios.len
+  var stopped = newSeq[string](width)
+  let quarantined = newJArray()  # in-process only; any later invocation stops on unknown
+  var interruptedSeries = false
   for index in campaignSchedule(prepared.spec):
     let target = prepared.spec.targets[index div width]
     let scenario = prepared.spec.scenarios[index mod width]
@@ -870,7 +912,20 @@ proc runCampaign*(manifestPath, rootDir: string; authorizeCandidate = "";
     let row = state["cases"][index]
     if row["status"].getStr != "not_run": continue
     let track = if scenario.recovery.supplied: "recovery" else: "end_to_end"
-    if phase == "main" and (not prequalified(state, target, track=track) or
+    let series = row{"series"}.getInt
+    let scope = if series > 0: projectScope("", series) else: ""
+    if series > 0:
+      let allocation = campaignBudgetScope(ledger.snapshot(), scope)
+      if stopped[series-1].len == 0 and
+          allocation["sends_spent"].getInt + allocation["sends_reserved"].getInt >= allocation["max_sends"].getInt:
+        stopped[series-1] = "series_budget_exhausted"
+      if stopped[series-1].len > 0:
+        row["status"] = %"blocked"
+        row["reason"] = %stopped[series-1]
+        save(session, state)
+        continue
+    # In a sealed series the matching agent mode has its own independent gate.
+    if phase == "main" and ((series == 0 and not prequalified(state, target, track=track)) or
         not prequalified(state, target, scenario.coderMode, scenario.verifyDelivery, track)):
       row["status"] = %"blocked"
       row["reason"] = %"configuration_prequalification_not_passed"
@@ -891,10 +946,11 @@ proc runCampaign*(manifestPath, rootDir: string; authorizeCandidate = "";
     state["ok"] = %false
     observeBudget(state, ledger)
     row["budget_before"] = campaignBudgetScope(state["budget"])
+    if series > 0: row["series_budget_before"] = campaignBudgetScope(state["budget"], scope)
     save(session, state)
     let savedEnv = enterEnvironment(target, prepared, caseRoot / "trace")
     let guard = newCampaignBroker(originalBroker, ledger, targetBinding(target),
-      prepared.spec.mode == "strict", target.boundedGenerationLimits)
+      prepared.spec.mode == "strict", target.boundedGenerationLimits, scope, quarantined)
     registerDefaultBroker(guard)
     let started = epochTime()
     var stage = "setup"
@@ -908,6 +964,7 @@ proc runCampaign*(manifestPath, rootDir: string; authorizeCandidate = "";
       req.artifactDir = caseRoot / "artifacts"
       req.worktree = caseRoot / "worktrees"
       req.budgetLedger = ledger
+      req.budgetSeries = series
       req.agentBuilder = newDefaultAgentBuilder(guard, req.cwd)
       req = withRequestCheckPorts(req)
       if scenario.verifyDelivery:
@@ -928,7 +985,7 @@ proc runCampaign*(manifestPath, rootDir: string; authorizeCandidate = "";
       stage = "evidence"
       # A verifier is allowed no mutation of the committed evidence inputs.
       materializeInputs(prepared)
-      let indeterminate = guard.halted() or unresolved(ledger.snapshot())
+      let indeterminate = guard.halted() or unresolved(ledger.snapshot(), scope, quarantined)
       let qualified = verified and row["trace"]["complete"].getBool and not indeterminate
       row["qualified"] = %qualified
       row["status"] = %(if indeterminate: "unknown" elif qualified: "qualified" else: "failed")
@@ -955,6 +1012,7 @@ proc runCampaign*(manifestPath, rootDir: string; authorizeCandidate = "";
     row["metrics"] = caseMetrics(row)
     observeBudget(state, ledger)
     row["budget_after"] = campaignBudgetScope(state["budget"])
+    if series > 0: row["series_budget_after"] = campaignBudgetScope(state["budget"], scope)
     row["persisted_progress"] = persistedProgress(session, row["project_id"].getStr)
     row["budget_has_unresolved_reservations"] = %unresolved(state["budget"])
     for t in state["targets"]:
@@ -964,6 +1022,15 @@ proc runCampaign*(manifestPath, rootDir: string; authorizeCandidate = "";
     if row["status"].getStr == "unknown":
       state["status"] = %"unknown"
       state["ok"] = %false
+      if series > 0 and (isolateProviderFailure(row, state["budget"], quarantined, scope) or
+          (row{"case_exception","code"}.getStr == "budget_exhausted" and
+           row{"case_exception","phase"}.getStr == "budget" and not guard.halted() and
+           not unresolved(state["budget"], scope, quarantined))):
+        stopped[series-1] = if row.hasKey("case_exception"): "series_budget_exhausted" else: "series_interrupted"
+        row["series_stopped"] = %stopped[series-1]
+        interruptedSeries = true
+        save(session, state)
+        continue
       save(session, state)
       return state
   if not recheckQualifiedEvidence(state):
@@ -973,7 +1040,7 @@ proc runCampaign*(manifestPath, rootDir: string; authorizeCandidate = "";
   for row in state["cases"]:
     if not row["qualified"].getBool: allPassed = false
   state["ok"] = %allPassed
-  state["status"] = %"completed"
+  state["status"] = %(if interruptedSeries: "unknown" else: "completed")
   observeBudget(state, ledger)
   save(session, state)
   state

@@ -330,8 +330,57 @@ proc boundCatalogueReplacements*(targets: JsonNode): JsonNode =
     let fixed = boundReplacement(item)
     if fixed.bound and not fixed.value.isNil: result[id] = fixed.value
 
+proc unittestFiles(wire: JsonNode): seq[string] =
+  ## The writer must already have an explicit, relative test target.
+  for step in wire{"steps"}.getElems:
+    for target in step{"target_files"}.getElems:
+      let path = target.getStr
+      let name = path.extractFilename
+      if safeRelativeCasePath(path) and name.endsWith(".py") and
+          (name.startsWith("test_") or name.endsWith("_test.py") or name == "tests.py") and
+          path notin result:
+        result.add(path)
+
+proc unittestRepair(wire, item: JsonNode; code: string): JsonNode =
+  ## Preserve the test runner and each named file. No pytest -> unittest
+  ## conversions, no shell, no stripping flags or silently selecting a subset.
+  let argv = item{"argv"}.getElems
+  if argv.len < 2: return
+  var start: int
+  var python = "python3"
+  if code == "executable" and argv[0].getStr == "unittest":
+    start = 1
+  elif code == "unittest_target" and argv.len >= 3 and
+       argv[0].getStr in ["python","python3"] and argv[1].getStr == "-m" and
+       argv[2].getStr == "unittest":
+    start = 3
+    python = argv[0].getStr
+  else: return
+  let files = unittestFiles(wire)
+  if files.len == 0: return
+  var names: seq[string]
+  for i in start..<argv.len:
+    let token = argv[i].getStr
+    var matched = ""
+    for path in files:
+      if token == path or token == "./" & path or token == path[0..^4].replace('/', '.'):
+        if matched.len > 0: return
+        matched = path
+    if matched.len == 0 or matched in names: return
+    names.add(matched)
+  if names.len == 0: names = files
+  let corrected = item.copy()
+  corrected["argv"] = %(@[python, "-m", "unittest"] & names)
+  if probeCatalogueCase(corrected).ok: return corrected
+
+proc boundTestReplacements*(wire, targets: JsonNode): JsonNode =
+  result = boundCatalogueReplacements(targets)
+  for id, item in targets:
+    let expected = unittestRepair(wire, item, probeCatalogueCase(item).reasonCode)
+    if not expected.isNil: result[id] = expected
+
 proc catalogueCaseRepairTargets*(wire: JsonNode): JsonNode =
-  ## Select only object-valued catalogue entries rejected for unknown fields.
+  ## Select only object entries with unknown fields or a bound unittest repair.
   ## The known-only probe is NEVER a candidate: no check is admitted by
   ## deleting an unknown field. It only decides if localized repair applies.
   result = newJObject()
@@ -344,6 +393,10 @@ proc catalogueCaseRepairTargets*(wire: JsonNode): JsonNode =
     of JObject:
       let parsed = probeCatalogueCase(item)
       if parsed.ok: continue
+      if parsed.reasonCode in ["unittest_target", "executable"]:
+        if unittestRepair(wire, item, parsed.reasonCode).isNil: return newJObject()
+        result[id] = item.copy()
+        continue
       if parsed.reasonCode != "unknown_field": return newJObject()
       let fixed = boundReplacement(item)
       if fixed.bound and fixed.value.isNil: return newJObject()
@@ -363,7 +416,7 @@ proc catalogueCaseRepairTargets*(wire: JsonNode): JsonNode =
 proc applyCatalogueCaseRepair*(wire, response: JsonNode; brief = ""):
     tuple[ok: bool; node: JsonNode; reason, caseCode, caseField: string] =
   ## Exact replacement aliases only; no topology, mandate, existing known
-  ## field or unrelated control changes. Subsequent normalizePlanWire and
+  ## field (except the bound unittest argv) or unrelated control changes. normalizePlanWire and
   ## objective admission/brief review are still mandatory.
   let targets = catalogueCaseRepairTargets(wire)
   if targets.len == 0: return (false, nil, "no_targets", "", "")
@@ -375,6 +428,10 @@ proc applyCatalogueCaseRepair*(wire, response: JsonNode; brief = ""):
   for id, original in targets:
     let replacement = replacements{id}
     if replacement.isNil: return (false, nil, "patch_aliases", "", "")
+    let expected = unittestRepair(wire, original, probeCatalogueCase(original).reasonCode)
+    if not expected.isNil:
+      if replacement != expected: return (false, nil, "patch_changed_known_field", "", "")
+      continue
     let fixed = boundReplacement(original)
     if fixed.bound:
       if fixed.value.isNil or fixed.value != replacement:

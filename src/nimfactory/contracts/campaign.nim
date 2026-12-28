@@ -31,12 +31,17 @@ type
     localEditsDir*, amendment*: string
     recovery*: RepairInput
 
+  CampaignSeries* = object
+    scenarioId*, ceilingMicroUsd*: string
+    maxSends*: int
+
   CampaignSpec* = object
     id*, candidateSha*, catalogPath*, mode*: string
     ceilingMicroUsd*: string
     maxSends*: int
     targets*: seq[CampaignTarget]
     scenarios*: seq[CampaignScenario]
+    series*: seq[CampaignSeries] ## Optional, total in scenario declaration order.
     scenarioRounds*: seq[string] ## Optional main IDs, in order, across all targets.
 
 proc invalid(message: string) {.noreturn.} =
@@ -274,6 +279,26 @@ proc campaignToJson*(spec: CampaignSpec): JsonNode =
     "budget": {"ceiling_microusd": spec.ceilingMicroUsd, "max_sends": spec.maxSends},
     "targets": targets, "scenarios": scenarios}
 
+  if spec.series.len > 0:
+    if spec.series.len != spec.scenarios.len:
+      invalid("budget.series requires one allocation per scenario")
+    var money = parseBiggestInt(spec.ceilingMicroUsd)
+    var sends = spec.maxSends
+    let allocations = newJArray()
+    for i, series in spec.series:
+      if series.scenarioId != spec.scenarios[i].id:
+        invalid("budget.series must follow scenario declaration order")
+      canonicalAmount(series.ceilingMicroUsd)
+      let amount = parseBiggestInt(series.ceilingMicroUsd)
+      # Subtract from the remainder so hostile int64 sums cannot wrap.
+      if amount > money or series.maxSends notin 1..sends:
+        invalid("budget.series exceeds the campaign envelope")
+      money -= amount
+      sends -= series.maxSends
+      allocations.add(%*{"scenario_id":series.scenarioId,
+        "ceiling_microusd":series.ceilingMicroUsd, "max_sends":series.maxSends})
+    result["budget"]["series"] = allocations
+
   if spec.scenarioRounds.len > 0:
     var pending = initHashSet[string]()
     for scenario in spec.scenarios:
@@ -297,7 +322,18 @@ proc parseCampaignSpec*(raw: string): CampaignSpec =
   result.catalogPath = stringField(node, "catalog_path", "campaign", optional = true)
   requireField(node, "budget", {JObject}, "campaign")
   let budget = node["budget"]
-  rejectUnknownKeys(budget, ["ceiling_microusd", "max_sends"], "budget")
+  rejectUnknownKeys(budget, ["ceiling_microusd", "max_sends", "series"], "budget")
+  if budget.hasKey("series"):
+    requireField(budget, "series", {JArray}, "budget")
+    if budget["series"].len notin 1..CampaignMaxScenarios:
+      invalid("budget.series must contain 1..256 allocations")
+    for item in budget["series"]:
+      requireObject(item, "series")
+      rejectUnknownKeys(item, ["scenario_id", "ceiling_microusd", "max_sends"], "series")
+      result.series.add(CampaignSeries(
+        scenarioId: stringField(item, "scenario_id", "series"),
+        ceilingMicroUsd: stringField(item, "ceiling_microusd", "series"),
+        maxSends: int(requireIntField(item, "max_sends", "series", 1, CampaignMaxSends))))
   result.ceilingMicroUsd = stringField(budget, "ceiling_microusd", "budget")
   result.maxSends = int(requireIntField(budget, "max_sends", "budget", 1, CampaignMaxSends))
   requireField(node, "targets", {JArray}, "campaign")

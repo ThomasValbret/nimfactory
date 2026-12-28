@@ -178,6 +178,9 @@ def options(args):
         settings["comparison_rounds"] = args.comparison_rounds
     if getattr(args, "scenario_rounds", ""):
         settings["scenario_rounds"] = args.scenario_rounds.split(",")
+    for key in ("patch_pair", "series_budgets"):
+        if getattr(args, key, ""):
+            settings[key] = getattr(args, key)
     return settings
 
 def validate_args(args):
@@ -251,6 +254,20 @@ def manifest(kit, pack, sha, args, catalog, endpoint, recovery_pack=None, extra_
         scenarios += extra
     if recovery_pack:
         scenarios += load_pack(kit, recovery_pack, recovery=True)
+    pair = getattr(args,"patch_pair","")
+    allocations = getattr(args,"series_budgets","")
+    if pair:
+        # Derive both controls from the very same pack objects. The patch
+        # run gets a separate gate; no result or accepted tree is copied.
+        if not allocations:
+            raise ValueError("a paired mode experiment requires isolated budgets")
+        originals = [s for s in scenarios if s.get("coder_mode","tooled")=="tooled"
+                     and "recovery" not in s and s.get("verify_delivery") is True]
+        gates = [s for s in originals if s["phase"]=="prequal"]
+        mains = [s for s in originals if s["id"]==pair and s["phase"]=="main"]
+        if len(gates)!=1 or len(mains)!=1:
+            raise ValueError("expected one tooled gate and one paired delivery scenario")
+        scenarios += [dict(s,id=s["id"]+"-patch",coder_mode="json_patch") for s in gates+mains]
     ids = [case["id"] for case in scenarios]
     if len(set(ids)) != len(ids):
         raise ValueError("duplicate scenario across packs")
@@ -279,6 +296,21 @@ def manifest(kit, pack, sha, args, catalog, endpoint, recovery_pack=None, extra_
         if sorted(order) != sorted(case["id"] for case in scenarios if case["phase"] == "main"):
             raise ValueError("scenario rounds must list each main scenario exactly once")
         spec["scenario_rounds"] = order
+    if allocations:
+        parts = allocations.split(",")
+        if len(parts) != len(ids):
+            raise ValueError("expected one isolated budget per scenario")
+        budget = spec["budget"]
+        series = []
+        for name, part in zip(ids,parts):
+            match = re.fullmatch(r"([a-zA-Z0-9._-]{1,64}):(0|[1-9][0-9]{0,18}):([1-9][0-9]{0,6})",part)
+            if not match or match[1] != name:
+                raise ValueError("use scenario:microusd:sends in scenario declaration order")
+            series.append({"scenario_id":name,"ceiling_microusd":match[2],"max_sends":int(match[3])})
+        if (sum(int(s["ceiling_microusd"]) for s in series)>int(budget["ceiling_microusd"])
+                or sum(s["max_sends"] for s in series)>budget["max_sends"]):
+            raise ValueError("series exceed the shared campaign budget")
+        budget["series"] = series
     return spec
 
 def campaign_jobs(spec):
@@ -286,7 +318,7 @@ def campaign_jobs(spec):
     jobs = []
     paired_tracks = any("recovery" in s for s in spec["scenarios"])
     for target in spec["targets"]:
-        for scenario in spec["scenarios"]:
+        for number, scenario in enumerate(spec["scenarios"],1):
             job = {"id":len(jobs)+1, "phase":scenario["phase"]}
             if len(spec["targets"]) > 1:
                 key = target["id"]
@@ -296,6 +328,8 @@ def campaign_jobs(spec):
                 job["track"] = "recovery" if "recovery" in scenario else "end_to_end"
                 if "recovery" in scenario:
                     job["challenge"] = scenario["recovery"]["kind"]
+            if spec.get("budget",{}).get("series"):
+                job.update(series=number,coder_mode=scenario.get("coder_mode","tooled"))
             jobs.append(job)
     return jobs
 
@@ -444,7 +478,7 @@ def projection(state, plan):
             return value
         return None
     # Stable codes from the host, never arbitrary messages, roles or paths.
-    engine_codes = {"challenge_not_observed","done","delivered_local","delivery_base_refused","api_unavailable",
+    engine_codes = {"deterministic_verify_failed","challenge_not_observed","done","delivered_local","delivery_base_refused","api_unavailable",
                     "parse_failed","verify_failed","budget_exhausted","delivery_pending",
                     "blocked","step_failed","provider_unavailable","plan_failed",
                     "profile_admission_denied","campaign_admission_denied","paused",
@@ -465,7 +499,7 @@ def projection(state, plan):
                     "local_only_conflict","structured_output_unsupported","trace_unavailable",
                     "generation_options_invalid","generation_option_unsupported","profile_admission_denied"}
     admission_reasons = {"explicit_provider_and_model_required","explicit_endpoint_required",
-                         "campaign_selection_mismatch","attempt_id_required",
+                         "campaign_selection_mismatch","campaign_scope_mismatch","attempt_id_required",
                          "fresh_catalogue_required","invalid_provider_catalogue",
                          "generation_options_invalid","campaign_quote_required",
                          "campaign_quote_unknown_or_invalid","campaign_quote_selection_mismatch",
@@ -604,7 +638,7 @@ def projection(state, plan):
         reason = row.get("reason")
         if isinstance(reason,str) and reason.startswith("engine:"):
             return "engine"
-        return controlled(reason,{"configuration_prequalification_not_passed","recovery_not_exercised",
+        return controlled(reason,{"series_budget_exhausted","series_interrupted","configuration_prequalification_not_passed","recovery_not_exercised",
             "invalid_candidate_evidence","delivery_or_owner_state_unverified",
             "verification_evidence_changed","independent_oracle_failed","incomplete_exchange_evidence",
             "completed_campaign_evidence_changed_no_replay","interrupted_or_unknown_attempt_no_automatic_replay",
@@ -641,7 +675,7 @@ def projection(state, plan):
                             "command","oracle","other"},
             "revision_format":{"strategy_delta","canonical_delta","hybrid_full_plan",
                                "legacy_full_plan","revision_unparsed"},
-            "progress_reason":{"unchanged_strategy","retry_limit","local_strategy_repeated",
+            "progress_reason":{"unchanged_strategy","retry_limit","local_strategy_repeated","unconfirmed_write_repeated",
                                "failed_check_removed"},
             "objective_detail":{"invalid_recipe","duplicate_check","invalid_objective_check",
                                 "invalid_final_criteria","final_not_in_objective","invalid_step_check",
@@ -663,14 +697,15 @@ def projection(state, plan):
                        "scope_violation","candidate_hash_mismatch"}
             safe["candidate_confirmation_failures"] = [
                 controlled(value,allowed) for value in as_array(diag["candidate_confirmation_failures"])[:5]]
-        for key in ("failed_checks","linked_literals","normalized_aliases"):
+        for key in ("failed_checks","linked_literals","normalized_aliases","unconfirmed_write_count"):
             if key in diag: safe[key] = count(diag[key])
         return {"diagnostic":safe} if safe else {}
 
     cases = []
     jobs = plan.get("jobs", [])
     paired = any("arm" in j for j in jobs)
-    if paired and len(jobs) != len(state["cases"]):
+    grouped = any("series" in j for j in jobs)
+    if (paired or grouped) and len(jobs) != len(state["cases"]):
         raise ValueError("comparison job count mismatch")
     for i, row in enumerate(state["cases"]):
         m = as_object(row.get("metrics"))
@@ -771,6 +806,18 @@ def projection(state, plan):
             if type(position) is not int or not 1 <= position <= len(state["cases"]):
                 raise ValueError("invalid native schedule position")
             cases[-1]["schedule_position"] = position
+        if grouped:
+            job = jobs[i]
+            series = job.get("series")
+            mode = job.get("coder_mode")
+            if (type(series) is not int or not 1<=series<=256 or mode not in ("tooled","json_patch")
+                    or type(row.get("series")) is not int or row["series"]!=series
+                    or row.get("coder_mode")!=mode):
+                raise ValueError("isolated series identity mismatch")
+            cases[-1].update(series=series,coder_mode=mode,
+                series_stopped=controlled(row.get("series_stopped"),{"series_interrupted","series_budget_exhausted"}),
+                series_budget_before=budget_evidence(row.get("series_budget_before")),
+                series_budget_after=budget_evidence(row.get("series_budget_after")))
         if paired:
             job = jobs[i]
             if (job["arm"] not in ("A", "B") or type(job["repeat"]) is not int or
@@ -871,6 +918,10 @@ def main():
     parser.add_argument("--compare-model",default="",
                         help="Second model on the same endpoint, two repetitions in ABBA order")
     parser.add_argument("--comparison-rounds",type=int,choices=(2,4),default=2)
+    parser.add_argument("--series-budgets",default="",
+                        help="Scenario:microusd:sends allocations, comma-separated in manifest order")
+    parser.add_argument("--patch-pair",default="",
+                        help="Duplicate a tooled main and its gate under json_patch with isolated budgets")
     parser.add_argument("--scenario-rounds",default="",
                         help="Comma-separated main scenario IDs, each run across all targets before the next")
     parser.add_argument("--recovery-pack",default="",help="Independent gated pack of supplied failures")

@@ -12,6 +12,12 @@ const
   DefaultProjectCeilingMicroUsd* = "10000000"
   DefaultProjectMaxSends* = 200
 
+proc projectScope*(projectId: string; series = 0): string =
+  ## The optional index is assigned by the campaign host, never from a model.
+  result = "default"
+  if series > 0: result.add("/series-" & $series)
+  if projectId.strip().len > 0: result.add("/" & projectId.strip())
+
 proc sanitizeProjectId*(projectId: string): string =
   result = projectId.strip()
   if result.len == 0:

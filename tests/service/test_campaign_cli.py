@@ -868,6 +868,103 @@ class CampaignCLI(unittest.TestCase):
             self.assertEqual((base / "seed/note.txt").read_text(), "original")
             self.assertEqual((base / "edits/draft.txt").read_text(), "private")
 
+    def test_two_unconfirmed_writes_require_a_new_plan_not_a_third_rewording(self):
+        with tempfile.TemporaryDirectory() as home, WireFixture("ollama-cloud") as wire:
+            base = Path(home)
+            env = hermetic_environment(home)
+            env[wire.key_env] = "synthetic-campaign-key"
+            root, manifest = base/"out", base/"manifest.json"
+            write_json(base/"catalog.json", priced_catalog("ollama-cloud",wire.base_url))
+            scenarios, _ = recovery_fixture()
+            plan = json.loads(PLAN)
+            plan["steps"][0].update(target_files=["hello.py"],task_goal="Créer le programme attendu.")
+            first = json.dumps(plan)
+            revision = {"schema":"nimfactory.strategy-revision/0.1","step_id":"create_hello","plan_version":1,
+                        "change_notes":"Corriger la stratégie sans changer de cible.",
+                        "task_goal":"Créer explicitement le script avec workCreate et le relire."}
+            plan["steps"][0]["task_goal"] = "Nouvelle intention, même absence d’écriture."
+            plan["change_notes"] = "Même étape sans nouveau prérequis."
+            wire.responses = [first,"prêt",json.dumps(revision),"livré encore",json.dumps(plan)]
+            write_json(manifest, {"schema":"nimfactory.campaign/0.1","id":"repeat",
+                "candidate_sha":self.candidate_sha,"mode":"strict","catalog_path":"catalog.json",
+                "budget":{"ceiling_microusd":"1000000","max_sends":10},
+                "targets":[{"id":"trial","provider":"ollama-cloud","model":MODEL,
+                            "base_url":wire.base_url,"plan_format_repair":True,
+                            "generation":{"temperature":0,"max_retries":0}}],
+                "scenarios":scenarios[:1]})
+            self.cli(env,"prepare","--input",manifest,"--out",root)
+            command = [str(self.binary),"campaign","run","--input",str(manifest),
+                       "--out",str(root),"--authorize-candidate",self.candidate_sha,"--allow-paid"]
+            for _ in range(2):
+                run = subprocess.run(command,cwd=REPO,env=env,capture_output=True,text=True,timeout=120)
+                self.assertNotEqual(run.returncode,0)
+                row = json.loads(run.stdout)["cases"][0]
+                self.assertEqual(row["engine_verdict"],"revise_equivalent")
+                steps = row["commands"][0]["interventions"]
+                self.assertEqual([steps[i]["diagnostic"]["unconfirmed_write_count"] for i in [1,3]],[1,2])
+                self.assertEqual(steps[4]["diagnostic"]["progress_reason"],"unconfirmed_write_repeated")
+                self.assertTrue(row["owner_work_preserved"])
+                self.assertEqual(row["oracle_status"],"not_executed")
+                self.assertEqual(len(wire.records),5)
+                self.assertIn("workCreate",json.dumps(wire.records[3]["body"]))
+                self.assertIn("Fractionne",json.dumps(wire.records[4]["body"]))
+                self.assertFalse(wire.errors)
+
+    def test_series_stop_keeps_other_modes_and_the_original_reservation(self):
+        with tempfile.TemporaryDirectory() as home, WireFixture("ollama-cloud") as wire:
+            base = Path(home)
+            env = hermetic_environment(home)
+            env[wire.key_env] = "synthetic-campaign-key"
+            root, manifest = base/"out", base/"manifest.json"
+            write_json(base/"catalog.json", priced_catalog("ollama-cloud",wire.base_url))
+            scenarios, _ = recovery_fixture()
+            gate = scenarios[0]
+            series = [gate, dict(gate,id="patch-gate",coder_mode="json_patch"),
+                      dict(gate,id="paired",phase="main",coder_mode="json_patch"),
+                      dict(gate,id="tooled",phase="main")]
+            self.assertEqual(gate["coder_mode"],"tooled")
+            self.assertTrue(gate["verify_delivery"])
+            create = {"name":"workCreate","arguments":{"path":"hello.py","content":"print('bonjour')\n"}}
+            wire.responses = [PLAN,create,"lost"] + [PLAN,STEP] * 4
+            wire.fail_at[2] = 500
+            write_json(manifest, {"schema":"nimfactory.campaign/0.1","id":"isolate",
+                "candidate_sha":self.candidate_sha,"mode":"strict","catalog_path":"catalog.json",
+                "budget":{"ceiling_microusd":"1000000","max_sends":20,
+                          "series":[{"scenario_id":s["id"],"ceiling_microusd":"250000","max_sends":5}
+                                    for s in series]},
+                "targets":[{"id":key,"provider":"ollama-cloud","model":MODEL,
+                            "base_url":wire.base_url,"plan_format_repair":True,
+                            "generation":{"temperature":0,"max_retries":0}} for key in ["a","b"]],
+                "scenarios":series})
+            self.cli(env,"prepare","--input",manifest,"--out",root)
+            command = [str(self.binary),"campaign","run","--input",str(manifest),
+                       "--out",str(root),"--authorize-candidate",self.candidate_sha,"--allow-paid"]
+            previous = None
+            for _ in range(2):
+                run = subprocess.run(command,cwd=REPO,env=env,capture_output=True,text=True,timeout=120)
+                self.assertNotEqual(run.returncode,0)
+                data = json.loads(run.stdout)
+                self.assertEqual(data["status"],"unknown")
+                rows = data["cases"]
+                self.assertEqual(rows[0]["trace"]["transport"]["http_status"],500)
+                self.assertTrue(rows[0]["owner_work_preserved"])
+                self.assertEqual(rows[0].get("series_stopped"),"series_interrupted")
+                self.assertEqual([r["status"] for r in rows],
+                    ["unknown","qualified","qualified","blocked","blocked","qualified","qualified","blocked"])
+                self.assertEqual(rows[4]["reason"],"series_interrupted")
+                self.assertEqual(rows[3]["reason"],"configuration_prequalification_not_passed")
+                self.assertTrue(all(rows[i]["oracle"]["outcome"]=="pass" for i in [1,2,5,6]))
+                pending = [r for r in data["budget"]["reservations"] if r["state"]=="unknown"]
+                self.assertEqual(len(pending),1)
+                self.assertEqual(pending[0]["attempt_id"],rows[0]["invocations"][2]["attempt_id"])
+                root_budget = next(b for b in data["budget"]["scopes"] if b["scope"]=="default")
+                self.assertEqual((root_budget["sends_spent"],root_budget["sends_reserved"]),(10,1))
+                if previous is not None:
+                    self.assertEqual(previous,data["budget"])
+                previous = data["budget"]
+                self.assertEqual(len(wire.records),11)
+                self.assertFalse(wire.errors)
+
     def test_unsettled_transport_is_diagnosable_without_replay(self):
         for status, category in ((503,"http_error"), (429,"http_error"), (0,"transport_unknown"),
                                  (204,"empty_body"), (200,"provider_error_after_http")):
