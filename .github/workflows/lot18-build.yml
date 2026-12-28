@@ -1,0 +1,72 @@
+name: Lot18 isolated preparation
+on:
+  push:
+    branches: [work/omnitest-18-build]
+permissions:
+  contents: write
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      NIMFACTORY_DISABLE_KEYS_FILE: '1'
+      NIMFACTORY_ALLOW_NETWORK: '0'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Set up the existing pinned Nim toolchain
+        run: bash scripts/ci_setup_nim.sh
+      - name: Apply exact reviewed anchors
+        run: python3 .lot18_patch.py
+      - name: Red then green local unittest-selector contract
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p build/lot18
+          file=src/nimfactory/contracts/command_cases.nim
+          cp "$file" "$RUNNER_TEMP/lot18-command-cases.nim"
+          git show 19d37b1c1ebc03d3e4d320fb3a5f828809d4aa26:"$file" > "$file"
+          set +e
+          nim c -r --hints:off --warnings:off --path:src -o:build/lot18/red tests/f0/test_unittest_selectors.nim > build/lot18/red.log 2>&1
+          code=$?
+          set -e
+          cp "$RUNNER_TEMP/lot18-command-cases.nim" "$file"
+          test "$code" -ne 0
+          grep -F '[FAILED] explicit local module and verbosity retain exact argv' build/lot18/red.log
+          nim c -r --hints:off --warnings:off --path:src -o:build/lot18/green tests/f0/test_unittest_selectors.nim
+          nim c -r --hints:off --warnings:off --path:src -o:build/lot18/guidance tests/f0/test_command_case_guidance.nim
+          python3 -m py_compile scripts/qa/omnitest_campaign.py tests/service/test_campaign_cli.py
+          python3 -B tests/service/test_omnitest_recipe.py
+      - name: Publish only product sources and tests on a new branch
+        shell: bash
+        run: |
+          set -euo pipefail
+          git diff --check
+          git rm --cached .lot18_patch.py .github/workflows/lot18-build.yml
+          git diff --cached --stat 19d37b1c1ebc03d3e4d320fb3a5f828809d4aa26
+          git config user.name 'NimFactory qualification'
+          git config user.email '315126570+ThomasValbret@users.noreply.github.com'
+          tree=$(git write-tree)
+          candidate=$(printf '%s\n' 'fix: admit local unittest selectors and attest actual writer routes' | git commit-tree "$tree" -p 19d37b1c1ebc03d3e4d320fb3a5f828809d4aa26)
+          test -z "$(git ls-remote --heads origin fix/omnitest-18-routing)"
+          git push origin "$candidate:refs/heads/fix/omnitest-18-routing"
+          echo "LOT18_CANDIDATE=$candidate"
+          echo "Candidate: $candidate" >> "$GITHUB_STEP_SUMMARY"
+      - name: Recompute public campaign17 counters without inference
+        run: |
+          python3 - <<'PY'
+          import json, urllib.request, collections
+          url = 'https://raw.githubusercontent.com/ThomasValbret/Omnitest/7d8cb1ea72ff444056ddc45e17c0640b06ed94b0/runs/run-20261228T205108-c1a4cfe7f07f230a/evidence/attempt-20261228T205109-deb9651f733ee449/2/nimfactory-summary.json'
+          with urllib.request.urlopen(url, timeout=30) as f:
+              report = json.load(f)
+          rows = report['cases']
+          print('REPORT_KEYS', sorted(report))
+          print('ROW_KEYS', sorted(rows[0]))
+          print('STATUS', dict(collections.Counter(r.get('status') for r in rows)))
+          print('QUALIFIED', sum(r.get('qualified') is True for r in rows), '/', len(rows))
+          for series in sorted({r.get('series', 0) for r in rows}):
+              group = [r for r in rows if r.get('series', 0) == series]
+              print('SERIES', series, len(group), dict(collections.Counter(r.get('status') for r in group)), sum(r.get('qualified') is True for r in group))
+          print('BUDGET', json.dumps(report.get('budget'), sort_keys=True))
+          PY
