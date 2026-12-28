@@ -173,6 +173,90 @@ class Tests(unittest.TestCase):
                 recipe.manifest(kit,pack,"a"*40,args,"catalog.json","https://example.invalid",
                                 recovery_pack=recovery,extra_pack=other)
 
+    def test_campaign_17_preserves_history_and_adds_distinct_series(self):
+        pack=ROOT/"tests/fixtures/campaigns/omnitest"
+        old=pack.parent/"omnitest-generalization"
+        extra=pack.parent/"omnitest-generalization-17"
+        self.assertEqual((old/"intervals_oracle.py").read_bytes(),
+                         (extra/"intervals_oracle.py").read_bytes())
+        self.assertEqual(json.loads((old/"scenarios.json").read_text())["scenarios"][0],
+                         json.loads((extra/"scenarios.json").read_text())["scenarios"][0])
+        args=SimpleNamespace(provider="ollama-cloud",model="model-a",compare_model="model-b",
+            local_only="no",plan_format_repair="yes",max_output_tokens=8192,context_window=32768,
+            timeout_ms=120000,budget_usd="5",max_sends=664,comparison_rounds=4,
+            recovery_pack="recovery",extra_pack="extra",patch_pair="merge-intervals",
+            adaptive_pair="merge-intervals",
+            scenario_rounds="aggregate,merge-intervals,merge-intervals-patch,merge-intervals-adaptive,recovery-median,recovery-aggregation,modify,dependency-schedule",
+            series_budgets="gate:300000:56,aggregate:700000:96,modify:750000:96,merge-intervals:450000:64,dependency-schedule:750000:96,recovery-double:100000:8,recovery-median:150000:16,recovery-aggregation:450000:40,gate-patch:250000:32,merge-intervals-patch:450000:64,gate-adaptive:250000:32,merge-intervals-adaptive:450000:64")
+        kit=SimpleNamespace(read_json=lambda p:json.loads(p.read_text()),budget_micros=lambda b:int(b)*1_000_000)
+        spec=recipe.manifest(kit,pack,"a"*40,args,"c","https://example.invalid",
+                             recovery_pack=pack.parent/"omnitest-recovery",extra_pack=extra)
+        jobs=recipe.campaign_jobs(spec)
+        self.assertEqual(len(jobs),96)
+        self.assertEqual(sum(j["phase"]=="prequal" for j in jobs),32)
+        self.assertEqual(sum(j["coder_mode"]=="adaptive" for j in jobs),16)
+        self.assertEqual(sum(int(s["ceiling_microusd"]) for s in spec["budget"]["series"]),5000000)
+        self.assertEqual(sum(s["max_sends"] for s in spec["budget"]["series"]),664)
+        self.assertEqual(sum(j["scenario_id"]=="dependency-schedule" for j in jobs),8)
+
+    def test_schedule_oracle_rejects_wrong_order_cycles_and_mutation(self):
+        oracle=ROOT/"tests/fixtures/campaigns/omnitest-generalization-17/schedule_oracle.py"
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d)
+            validator="""def validate_graph(graph):
+    if not isinstance(graph, dict): raise ValueError()
+    for task, deps in graph.items():
+        if not isinstance(task,str) or not task or not isinstance(deps,list): raise ValueError()
+        if any(not isinstance(x,str) or not x or x not in graph or x == task for x in deps): raise ValueError()
+        if len(set(deps)) != len(deps): raise ValueError()
+"""
+            scheduler="""from graph_input import validate_graph
+def schedule(graph):
+    validate_graph(graph)
+    result=[]
+    pending=set(graph)
+    while pending:
+        available=sorted(x for x in pending if not pending.intersection(graph[x]))
+        if not available: raise ValueError()
+        task=available[0]
+        pending.remove(task)
+        result.append(task)
+    return result
+"""
+            cli="""import json,sys
+from scheduler import schedule
+if __name__ == '__main__':
+    try: print(json.dumps(schedule(json.load(sys.stdin))))
+    except ValueError: sys.exit(2)
+"""
+            tests="""import unittest
+from scheduler import schedule
+class Regression(unittest.TestCase):
+    def test_empty(self): self.assertEqual(schedule({}),[])
+    def test_one(self): self.assertEqual(schedule({'a':[]}),['a'])
+    def test_order(self): self.assertEqual(schedule({'z':[],'a':[]}),['a','z'])
+    def test_cycle(self):
+        with self.assertRaises(ValueError): schedule({'a':['b'],'b':['a']})
+"""
+            for name,code in (("graph_input.py",validator),("scheduler.py",scheduler),
+                              ("main.py",cli),("test_scheduler.py",tests)):
+                (root/name).write_text(code,encoding="utf-8")
+            env={"PATH":os.environ.get("PATH",""),"NF_CANDIDATE_TREE":str(root),
+                 "HOME":str(root),"LANG":"C.UTF-8"}
+            def check():
+                return subprocess.run([sys.executable,"-B",str(oracle)],cwd=root,
+                                      env=env,capture_output=True,text=True,timeout=60)
+            good=check()
+            self.assertEqual(good.returncode,0,good.stderr)
+            for original,replacement in (("task=available[0]","task=available[-1]"),
+                                         ("if not available: raise ValueError()","if not available: return result"),
+                                         ("    return result","    graph.clear()\n    return result")):
+                (root/"scheduler.py").write_text(scheduler.replace(original,replacement),encoding="utf-8")
+                self.assertNotEqual(check().returncode,0)
+            (root/"scheduler.py").write_text(scheduler,encoding="utf-8")
+            (root/"graph_input.py").write_text(validator.replace("if len(set(deps)) != len(deps): raise ValueError()","pass"),encoding="utf-8")
+            self.assertNotEqual(check().returncode,0)
+
     def test_novel_oracle_rejects_semantic_mutants_and_stub_tests(self):
         from replay_omnitest_11 import interval_responses
         oracle=ROOT/"tests/fixtures/campaigns/omnitest-generalization/intervals_oracle.py"
