@@ -551,6 +551,20 @@ class Tests(unittest.TestCase):
         report["cases"][0]["engine_verdict"]="private-verdict"
         self.assertEqual(recipe.projection(report,plan)["cases"][0]["engine_verdict"],"other")
 
+    def test_series_budget_stop_reason_is_public_without_private_exception(self):
+        plan={"source_sha":"a"*40,"binary_sha256":"b"*64,"native_fingerprint":"c"*64}
+        row={"status":"unknown","reason":"private-exception-text",
+             "series":3,"series_stopped":"series_budget_exhausted",
+             "case_exception":{"stage":"engine","code":"budget_exhausted","phase":"budget"}}
+        evidence=recipe.projection({"cases":[row]},plan)["cases"][0]
+        self.assertEqual(evidence["failure_reason"],"series_budget_exhausted")
+        self.assertEqual(evidence["status"],"unknown")
+        self.assertNotIn("private-exception-text",json.dumps(evidence))
+        for bad in ({"code":"unclassified","phase":"budget"},
+                    {"code":"budget_exhausted","phase":"engine"}):
+            row["case_exception"]=bad
+            self.assertEqual(recipe.projection({"cases":[row]},plan)["cases"][0]["failure_reason"],"other")
+
     def test_native_recovery_exposes_only_fixed_codes_and_observed_sends(self):
         plan={"source_sha":"a"*40,"binary_sha256":"b"*64,"native_fingerprint":"c"*64}
         recovery={"code":"candidate_prepare_failed","action":"reconcile","reason":"unresolved_effect",
