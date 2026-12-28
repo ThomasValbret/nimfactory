@@ -178,7 +178,7 @@ def options(args):
         settings["comparison_rounds"] = args.comparison_rounds
     if getattr(args, "scenario_rounds", ""):
         settings["scenario_rounds"] = args.scenario_rounds.split(",")
-    for key in ("patch_pair", "series_budgets"):
+    for key in ("patch_pair", "adaptive_pair", "series_budgets"):
         if getattr(args, key, ""):
             settings[key] = getattr(args, key)
     return settings
@@ -268,6 +268,17 @@ def manifest(kit, pack, sha, args, catalog, endpoint, recovery_pack=None, extra_
         if len(gates)!=1 or len(mains)!=1:
             raise ValueError("expected one tooled gate and one paired delivery scenario")
         scenarios += [dict(s,id=s["id"]+"-patch",coder_mode="json_patch") for s in gates+mains]
+    adaptive = getattr(args,"adaptive_pair","")
+    if adaptive:
+        if not allocations:
+            raise ValueError("an adaptive comparison requires isolated budgets")
+        originals = [s for s in scenarios if s.get("coder_mode","tooled")=="tooled"
+                     and "recovery" not in s and s.get("verify_delivery") is True]
+        gates = [s for s in originals if s["phase"]=="prequal"]
+        mains = [s for s in originals if s["id"]==adaptive and s["phase"]=="main"]
+        if len(gates)!=1 or len(mains)!=1:
+            raise ValueError("expected one tooled gate and one adaptive delivery scenario")
+        scenarios += [dict(s,id=s["id"]+"-adaptive",coder_mode="adaptive") for s in gates+mains]
     ids = [case["id"] for case in scenarios]
     if len(set(ids)) != len(ids):
         raise ValueError("duplicate scenario across packs")
@@ -635,6 +646,12 @@ def projection(state, plan):
                     {"budget","planning","checks","agent","delivery","execution","journal","runtime","store","project"})}
 
     def failure_reason(row):
+        # A series stop is attested by the native runner, not inferred from
+        # arbitrary exception text. Keep the uncertain case status unchanged.
+        error = as_object(row.get("case_exception"))
+        if (row.get("status") == "unknown" and row.get("series_stopped") == "series_budget_exhausted"
+                and error.get("code") == "budget_exhausted" and error.get("phase") == "budget"):
+            return "series_budget_exhausted"
         reason = row.get("reason")
         if isinstance(reason,str) and reason.startswith("engine:"):
             return "engine"
@@ -673,6 +690,7 @@ def projection(state, plan):
             "check_family":{"python_defines","python_stdlib_imports","python_project_imports",
                             "python_no_network_imports","non_comment_diff","file","command_case",
                             "command","oracle","other"},
+            "adaptive_transition":{"tooled_to_json_patch"},
             "revision_format":{"strategy_delta","canonical_delta","hybrid_full_plan",
                                "legacy_full_plan","revision_unparsed"},
             "progress_reason":{"unchanged_strategy","retry_limit","local_strategy_repeated","unconfirmed_write_repeated",
@@ -810,7 +828,7 @@ def projection(state, plan):
             job = jobs[i]
             series = job.get("series")
             mode = job.get("coder_mode")
-            if (type(series) is not int or not 1<=series<=256 or mode not in ("tooled","json_patch")
+            if (type(series) is not int or not 1<=series<=256 or mode not in ("tooled","json_patch","adaptive")
                     or type(row.get("series")) is not int or row["series"]!=series
                     or row.get("coder_mode")!=mode):
                 raise ValueError("isolated series identity mismatch")
@@ -922,6 +940,8 @@ def main():
                         help="Scenario:microusd:sends allocations, comma-separated in manifest order")
     parser.add_argument("--patch-pair",default="",
                         help="Duplicate a tooled main and its gate under json_patch with isolated budgets")
+    parser.add_argument("--adaptive-pair",default="",
+                        help="Duplicate a tooled main and its gate under adaptive with isolated budgets")
     parser.add_argument("--scenario-rounds",default="",
                         help="Comma-separated main scenario IDs, each run across all targets before the next")
     parser.add_argument("--recovery-pack",default="",help="Independent gated pack of supplied failures")

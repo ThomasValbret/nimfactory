@@ -1,0 +1,50 @@
+{
+  "scenarios": [
+    {
+      "id": "merge-intervals",
+      "phase": "main",
+      "objective": "Construire un utilitaire Python sans dépendance externe. Le module intervals.py expose merge_intervals(intervals), qui accepte une liste de couples [début, fin] d'entiers signés (booléens interdits, début <= fin) et retourne une liste de couples triés fusionnant les intervalles fermés qui se chevauchent ou partagent une borne, mais pas les intervalles seulement adjacents (par exemple [1,2] et [3,4]). La liste d'entrée ne doit pas être modifiée. Une liste vide retourne []. Toute entrée invalide déclenche ValueError dans le module. main.py lit une valeur JSON sur stdin, affiche le résultat JSON sur stdout ; JSON invalide ou entrée invalide donne un code non nul et aucun stdout. Le module ne doit pas avoir d'effet à l'import. Ajouter test_intervals.py contenant au moins trois tests unittest de régression, exécuter les tests et livrer l'arbre Git vérifié.",
+      "coder_mode": "tooled",
+      "max_steps": 8,
+      "max_agent_iterations": 10,
+      "verify_delivery": true,
+      "oracle": {
+        "schema": "nimfactory.check-spec/0.2",
+        "check_id": "intervals-oracle",
+        "kind": "oracle",
+        "oracle_ref": "intervals_oracle.py",
+        "mandatory": true,
+        "expect": {
+          "exit_code": 0,
+          "stdout_contains": [
+            "PASS intervals oracle"
+          ]
+        },
+        "timeout_ms": 60000
+      }
+    },
+    {
+      "id": "dependency-schedule",
+      "phase": "main",
+      "objective": "Construire un utilitaire Python sans dépendance externe en quatre fichiers : graph_input.py expose validate_graph(graph), qui vérifie sans mutation un dictionnaire de tâches (clés chaînes non vides) vers leurs listes de prérequis (chaînes non vides désignant des tâches présentes, aucune répétition ni auto-dépendance) et lève ValueError si la forme ou les références sont invalides ; scheduler.py importe validate_graph et expose schedule(graph), qui retourne une liste de tâches en ordre topologique, en choisissant toujours la plus petite tâche lexicographiquement parmi celles disponibles. Graphe vide : []. Cycle : ValueError. L'entrée ne doit jamais être modifiée ; aucun effet à l'import. main.py lit le JSON sur stdin, affiche la liste JSON sur stdout ; JSON ou graphe invalide (y compris cycle) : code non nul et stdout vide. test_scheduler.py contient au moins quatre tests unittest de régression. Exécuter les tests et livrer l'arbre Git vérifié.",
+      "coder_mode": "tooled",
+      "max_steps": 10,
+      "max_agent_iterations": 10,
+      "verify_delivery": true,
+      "oracle": {
+        "schema": "nimfactory.check-spec/0.2",
+        "check_id": "dependency-schedule-oracle",
+        "kind": "oracle",
+        "oracle_ref": "schedule_oracle.py",
+        "mandatory": true,
+        "expect": {
+          "exit_code": 0,
+          "stdout_contains": [
+            "PASS schedule oracle"
+          ]
+        },
+        "timeout_ms": 60000
+      }
+    }
+  ]
+}

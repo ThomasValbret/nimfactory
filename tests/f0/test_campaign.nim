@@ -272,6 +272,19 @@ suite "Campaign pure contract":
     wire["scenarios"].add(tools)
     check parseCampaignSpec($wire).scenarios.len == 3
 
+  test "adaptive mode requires a distinct adaptive gate and sealed identity":
+    let wire = sampleWire()
+    wire["scenarios"][1]["coder_mode"] = %"adaptive"
+    check rejects(wire)
+    wire["scenarios"][0]["coder_mode"] = %"adaptive"
+    let spec = parseCampaignSpec($wire)
+    check spec.scenarios[0].coderMode == "adaptive"
+    check spec.scenarios[1].coderMode == "adaptive"
+    check campaignToJson(parseCampaignSpec($campaignToJson(spec))) == campaignToJson(spec)
+    wire["scenarios"][0]["coder_mode"] = %"tooled"
+    wire["scenarios"][1]["coder_mode"] = %"tooled"
+    check campaignFingerprint(spec) != campaignFingerprint(parseCampaignSpec($wire))
+
   test "oracle is mandatory executable bounded and has a concrete expectation":
     for (field, value) in [("mandatory", %false), ("kind", %"structural"),
         ("timeout_ms", %0), ("timeout_ms", %300001), ("timeout_ms", %1.5),

@@ -791,7 +791,7 @@ proc stepUsesNativeCoder*(step: ProjectStep; mandate: JsonNode; coderMode: strin
       mandate{"coder_mode"}.getStr("")).strip().toLowerAscii()
     if em == "tooled": return true
     if em == "json_patch": return false
-  step.assignedRole.strip().toLowerAscii() in ["coder", "implementer_tooled", "agent", "tooled"]
+  mode == "adaptive" or step.assignedRole.strip().toLowerAscii() in ["coder", "implementer_tooled", "agent", "tooled"]
 
 proc pendingDeterministicVerification*(doc: ProjectDoc): bool =
   for step in doc.steps:

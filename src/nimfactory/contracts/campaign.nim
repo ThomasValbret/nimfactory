@@ -184,7 +184,7 @@ proc scenarioToJson(scenario: CampaignScenario): JsonNode =
   if scenario.phase notin ["prequal", "main"]: invalid("unknown scenario.phase")
   boundedText(scenario.objective, "scenario.objective", 65536, multiline = true)
   boundedText(scenario.seedDir, "scenario.seed_dir", 4096, allowEmpty = true)
-  if scenario.coderMode notin ["tooled", "json_patch"]: invalid("unknown scenario.coder_mode")
+  if scenario.coderMode notin ["tooled", "json_patch", "adaptive"]: invalid("unknown scenario.coder_mode")
   if scenario.maxSteps notin 1..CampaignMaxSteps: invalid("scenario.max_steps outside 1..1000")
   if scenario.maxAgentIterations notin 1..CampaignMaxAgentIterations:
     invalid("scenario.max_agent_iterations outside 1..16")

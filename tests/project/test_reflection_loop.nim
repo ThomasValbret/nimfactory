@@ -43,6 +43,55 @@ block unconfirmedWriteRequiresEvidence:
   doAssert not repeatedWriteGap(doc, @[next, other])
   echo "NF_REPEATED_WRITE_EVIDENCE_OK"
 
+block adaptiveModeIsHostBound:
+  let criteria = @["file_exists:a.py"]
+  let contract = ObjectiveContract(schema: ObjectiveContractSchema, goal: "write a.py",
+    expectedFiles: @["a.py"], checks: criteria, toolchain: "python")
+  let raw = %*{"objective_contract":objectiveContractToJson(contract),
+    "mandate_sketch":{"goal":"write a.py","files_likely":["a.py"]}}
+  let verification = %*{"ok":false,"check_results":[{"check_id":"file_exists:a.py",
+    "status":"executed","outcome":"fail"}]}
+  var step = ProjectStep(id:"build", title:"write", status:ssPending, executionMode:"tooled",
+    targetFiles: @["a.py"], criteria:criteria, taskGoal:"write a.py", mandateKey:"m")
+  let evidence = unconfirmedWriteEvidence(step, verification, %*["effect_not_confirmed"], "base", "tree", "absent")
+  step.result = %*{"verify":verification,"local_repair":{"write_failure":evidence}}
+  var doc = ProjectDoc(objective:"write a.py", objectiveContract:contract, currentPlanVersion:1,
+    revisePlanPending:true, revisePlanStepId:"build", revisePlanAtVersion:1,
+    steps: @[step], mandates: %*{"m":{"goal":"write a.py"}},
+    planVersions: @[PlanVersion(version:1, raw:raw)])
+  let delta = %*{"schema":StrategyRevisionSchema,"plan_version":1,"step_id":"build",
+    "task_goal":"Create a.py with the required implementation","change_notes":"use a different writer"}
+  doAssert adaptivePatchTarget(doc, "adaptive") == "build"
+  doAssert adaptivePatchTarget(doc, "tooled") == ""
+  doAssert adaptivePatchTarget(doc, "json_patch") == ""
+  let fixed = parseRevisionInput($delta, doc, profiled=true, allowStrategy=true)
+  let adapted = parseRevisionInput($delta, doc, profiled=true, allowStrategy=true, adaptiveMode=true)
+  doAssert fixed.ok and adapted.ok
+  doAssert fixed.planNode["steps"][0]["execution_mode"].getStr == "tooled"
+  doAssert adapted.planNode["steps"][0]["execution_mode"].getStr == "json_patch"
+  doAssert adapted.planNode["steps"][0]["target_files"] == fixed.planNode["steps"][0]["target_files"]
+  doAssert adapted.planNode["steps"][0]["postconditions"] == fixed.planNode["steps"][0]["postconditions"]
+  doAssert adapted.planNode["objective_contract"] == fixed.planNode["objective_contract"]
+  var patched = step
+  patched.executionMode = "json_patch"
+  doAssert not stepUsesNativeCoder(patched, nil, "adaptive")
+  doAssert stepUsesNativeCoder(patched, nil, "tooled")
+  doAssert stepUsesNativeCoder(ProjectStep(), nil, "adaptive")
+  doAssert revisionFeedback(step, patched, 1, "changed", adaptivePatch=true).len > 0
+  doAssert revisionFeedback(step, patched, 1, "changed").len == 0
+  doc.steps[0].result["local_repair"]["write_failure"]["effect_status"] = %"indeterminate"
+  doAssert adaptivePatchTarget(doc, "adaptive") == ""
+  doc.steps[0].result["local_repair"]["write_failure"]["effect_status"] = %"absent"
+  doc.steps[0].result["provider_attempt"] = %*{"status":"unknown"}
+  doAssert adaptivePatchTarget(doc, "adaptive") == ""
+  doc.steps[0].result.delete("provider_attempt")
+  doc.steps[0].agentProfile = %*{"required_skills":["special"]}
+  doAssert adaptivePatchTarget(doc, "adaptive") == ""
+  doc.steps[0].agentProfile = nil
+  doc.steps[0].targetFiles.add("b.py")
+  doAssert adaptivePatchTarget(doc, "adaptive") == ""
+  echo "NF_ADAPTIVE_MODE_BOUND_OK"
+
 block revisionStrategyIndependentOfTransport:
   let base = ProjectStep(id: "fix", title: "Calculate", taskGoal: "Calculate the average",
     criteria: @["a", "b"], targetFiles: @["main.py"], status: ssPending)
