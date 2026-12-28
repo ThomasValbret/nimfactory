@@ -635,6 +635,12 @@ def projection(state, plan):
                     {"budget","planning","checks","agent","delivery","execution","journal","runtime","store","project"})}
 
     def failure_reason(row):
+        # A series stop is attested by the native runner, not inferred from
+        # arbitrary exception text. Keep the uncertain case status unchanged.
+        error = as_object(row.get("case_exception"))
+        if (row.get("status") == "unknown" and row.get("series_stopped") == "series_budget_exhausted"
+                and error.get("code") == "budget_exhausted" and error.get("phase") == "budget"):
+            return "series_budget_exhausted"
         reason = row.get("reason")
         if isinstance(reason,str) and reason.startswith("engine:"):
             return "engine"
