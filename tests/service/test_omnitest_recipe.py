@@ -43,6 +43,24 @@ class Tests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 manifest()
 
+    def test_adaptive_pair_has_distinct_gate_and_same_mission(self):
+        pack=ROOT/"tests/fixtures/campaigns/omnitest"
+        args=SimpleNamespace(provider="ollama-cloud",model="model-a",compare_model="model-b",
+            local_only="no",plan_format_repair="yes",max_output_tokens=8192,context_window=32768,
+            timeout_ms=120000,budget_usd="5",max_sends=448,comparison_rounds=4, patch_pair="aggregate",
+            adaptive_pair="aggregate", scenario_rounds="aggregate,aggregate-patch,aggregate-adaptive,modify",
+            series_budgets="gate:400000:64,aggregate:800000:80,modify:1000000:88,gate-patch:400000:32,aggregate-patch:800000:64,gate-adaptive:400000:32,aggregate-adaptive:800000:64")
+        kit=SimpleNamespace(read_json=lambda p:json.loads(p.read_text()),budget_micros=lambda b:int(b)*1_000_000)
+        spec=recipe.manifest(kit,pack,"a"*40,args,"c","https://example.invalid")
+        cases={s["id"]:s for s in spec["scenarios"]}
+        for name in ("gate","aggregate"):
+            self.assertEqual(cases[name+"-adaptive"],dict(cases[name],id=name+"-adaptive",coder_mode="adaptive"))
+            self.assertEqual(cases[name+"-patch"],dict(cases[name],id=name+"-patch",coder_mode="json_patch"))
+        self.assertEqual(len(recipe.campaign_jobs(spec)),56)
+        args.series_budgets=""
+        with self.assertRaises(ValueError):
+            recipe.manifest(kit,pack,"a"*40,args,"c","https://example.invalid")
+
     def test_public_deterministic_failure_has_a_closed_name(self):
         row={"engine_verdict":"deterministic_verify_failed",
              "commands":[{"interventions":[{"verdict":"deterministic_verify_failed"},
