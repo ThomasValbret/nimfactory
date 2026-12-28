@@ -187,7 +187,7 @@ class Tests(unittest.TestCase):
             recovery_pack="recovery",extra_pack="extra",patch_pair="merge-intervals",
             adaptive_pair="merge-intervals",
             scenario_rounds="aggregate,merge-intervals,merge-intervals-patch,merge-intervals-adaptive,recovery-median,recovery-aggregation,modify,dependency-schedule",
-            series_budgets="gate:300000:56,aggregate:700000:96,modify:750000:96,merge-intervals:450000:64,dependency-schedule:750000:96,recovery-double:100000:8,recovery-median:150000:16,recovery-aggregation:450000:40,gate-patch:250000:32,merge-intervals-patch:450000:64,gate-adaptive:250000:32,merge-intervals-adaptive:450000:64")
+            series_budgets="gate:300000:56,aggregate:700000:96,modify:750000:96,merge-intervals:450000:64,dependency-schedule:700000:96,recovery-double:100000:8,recovery-median:150000:16,recovery-aggregation:450000:40,gate-patch:250000:32,merge-intervals-patch:450000:64,gate-adaptive:250000:32,merge-intervals-adaptive:450000:64")
         kit=SimpleNamespace(read_json=lambda p:json.loads(p.read_text()),budget_micros=lambda b:int(b)*1_000_000)
         spec=recipe.manifest(kit,pack,"a"*40,args,"c","https://example.invalid",
                              recovery_pack=pack.parent/"omnitest-recovery",extra_pack=extra)
