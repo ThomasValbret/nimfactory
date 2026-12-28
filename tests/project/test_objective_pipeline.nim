@@ -367,6 +367,27 @@ proc commandToken(argv: seq[string]; exitCode: int; fields: JsonNode): string =
   for k, value in fields: n[k] = value
   CommandCasePrefix & $n
 
+block discriminatingPairsRejectConstantOutput:
+  let loaded = LoadedRecipe()
+  let a = commandToken(@["python3","app.py","a"],0,%*{"stdout_contains":["a"]})
+  let b = commandToken(@["python3","app.py","b"],0,%*{"stdout_contains":["b"]})
+  # A constant "ab" satisfies both checks, so the pair proves no variation.
+  doAssert not variedCases(@[a,b],loaded)
+  let exact = commandToken(@["python3","app.py","a"],0,%*{"stdout_exact":"ab"})
+  doAssert not variedCases(@[exact,b],loaded)
+  let disjoint = commandToken(@["python3","app.py","a"],0,%*{"stdout_exact":"a"})
+  doAssert variedCases(@[disjoint,b],loaded)
+  let jsonA = commandToken(@["python3","app.py","a"],0,%*{"stdout_json":{"value":1}})
+  let jsonB = commandToken(@["python3","app.py","b"],0,%*{"stdout_json":{"value":2}})
+  doAssert variedCases(@[jsonA,jsonB],loaded)
+  let jsonSame = commandToken(@["python3","app.py","b"],0,%*{"stdout_json":{"value":1}})
+  doAssert not variedCases(@[jsonA,jsonSame],loaded)
+  let stderr = commandToken(@["python3","app.py","b"],0,%*{"stderr_exact":"b"})
+  doAssert not variedCases(@[disjoint,stderr],loaded)
+  let error = commandToken(@["python3","app.py","b"],2,%*{"stdout_exact":"a"})
+  doAssert variedCases(@[disjoint,error],loaded)
+  echo "NF_DISCRIMINATING_PAIRS_OK"
+
 block typedCasesL01AndL03:
   let dir = tmpPath("r2_cases")
   createDir(dir)
