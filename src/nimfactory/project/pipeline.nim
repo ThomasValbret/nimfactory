@@ -700,6 +700,23 @@ proc formatRepairAllowed(req: ProjectRequest; report: ProjectReport; raw: string
     report.provider.usageReported and
     report.provider.directProfileReceipt{"admitted"}.getBool and raw.len in 1 .. 16384
 
+proc structuredPlanRepairAllowed(req: ProjectRequest; report: ProjectReport): bool =
+  ## Only a priced, completed initial generation refused by the JSON codec.
+  ## An invalid receipt, an ambiguous transport or a failed revision never qualifies.
+  let p = report.provider
+  let n = p.normalizationReceipt
+  compactPlanningEnabled() and getEnv("NIMFACTORY_PLAN_FORMAT_REPAIR") == "1" and
+    canProjectRecovery(req) and not report.recoveryAttempted and
+    not p.ok and p.available and p.status == "refused" and p.code == "structured_output_invalid" and
+    p.directProfileReceipt{"admitted"}.getBool and p.directProfileReceipt{"broker_invoked"}.getBool and
+    p.directProfileReceipt{"profile_id"}.getStr == "planner" and
+    p.directProfileReceipt{"attempt_id"}.getStr.len > 0 and
+    p.costKnown and p.accountingKind in ["estimated","reported"] and
+    p.costMicroUsd.len > 0 and p.costMicroUsd.allCharsInSet({'0'..'9'}) and
+    p.usageReported and matchesReportedUsage(p.usageReceipt, p.promptTokens, p.completionTokens) and
+    n{"schema"}.getStr == "nimfactory.provider-normalization/0.1" and
+    n{"accepted"} == %false and n{"raw_sha256"}.getStr == planCanonical.sha256Hex(p.providerRawText)
+
 proc briefGapRepairAllowed(req: ProjectRequest; report: ProjectReport; raw: string;
                            review: JsonNode): bool =
   ## A verified coverage gap is a different stage from transport/wire repair.
@@ -728,7 +745,8 @@ proc repairPlanFormat(req: ProjectRequest; doc: var ProjectDoc; report: var Proj
   let info = if diagnostic.len <= 1024: diagnostic else: "invalid plan format"
   var originalWire, targets: JsonNode
   var catalogueDiagnostics = newJObject()
-  if role == "planner":
+  let refusedJson = role == "planner" and report.provider.code == "structured_output_invalid"
+  if role == "planner" and not refusedJson:
     try:
       originalWire = parseProfiledPlanObject(raw)
       catalogueDiagnostics = catalogueCaseDiagnostics(originalWire)
@@ -736,18 +754,29 @@ proc repairPlanFormat(req: ProjectRequest; doc: var ProjectDoc; report: var Proj
         targets = catalogueCaseRepairTargets(originalWire)
     except CatchableError: discard
   let localized = not targets.isNil and targets.len > 0
-  if localized:
+  if refusedJson:
+    # Rebuild from the original bounded host context. Never parse, quote or
+    # use a rejected model payload as a partial mandate.
+    let correction = "\n\nLa réponse précédente a été refusée (structured_output_invalid). " &
+      "Repars du brief et rends un seul plan JSON compact complet, sans balises, " &
+      "commentaires, clés dupliquées ni texte extérieur. Préserve toutes les obligations."
+    report.recoveryProvider = invokeProjectModel(req, ctx.systemPrompt,
+      ctx.userPrompt & correction, role = role)
+  elif localized:
+    let fixed = boundCatalogueReplacements(targets)
     report.caseRepairReceipt = %*{"schema":"nimfactory.command-case-repair/1",
       "scope":"catalogue_entries", "target_count":targets.len, "status":"requested",
+      "bound_count":fixed.len,
       "original_wire_sha256":planCanonical.sha256Hex(raw)}
-    let system = "Corrige uniquement les objets de contrôles indiqués. Tu ne proposes pas " &
-      "un nouveau plan. Réponds avec un seul objet JSON {\"replacements\":{...}} : " &
-      "exactement les mêmes clés que cases_to_repair, chacune associée à un objet command_case. " &
-      "Ne modifie ni ne supprime aucun champ déjà reconnu, ni ses valeurs. " &
-      "Convertis les champs non admis en contrôles équivalents si nécessaire ; " &
-      "ne supprime pas une condition du brief. Le moteur conservera tout le reste du plan.\n" &
+    let system = "Corrige uniquement les contrôles indiqués. Réponds avec un seul objet JSON " &
+      "{\"replacements\":{...}} contenant exactement les clés de cases_to_repair. " &
+      "Recopie à l'identique les valeurs de bound_replacements sous leurs clés. " &
+      "Pour chaque autre clé, fournis un objet command_case direct. " &
+      "Conserve tous les champs reconnus et leurs valeurs ainsi que les conditions du brief. " &
+      "Le moteur conserve tout le reste du plan.\n" &
       CommandCasePlannerGuide
     let user = $(%*{"brief":doc.objective, "cases_to_repair":targets,
+      "bound_replacements":fixed,
       "allowed_fields":CommandCaseFields, "diagnostic_code":report.lastCommandCaseRejection,
       "unknown_field_label":report.lastCommandCaseField,
       "catalogue_diagnostics":catalogueDiagnostics})
@@ -3816,8 +3845,13 @@ proc projectAsk*(store: RunStore; req: ProjectRequest): ProjectReport =
       inc result.apiCallsThisCommand
     askRaw = result.provider.rawText
   if not req.repairInput.supplied and not result.provider.ok:
-    var truncRecovered = false
-    if isProviderOutputTruncated(result.provider) and result.provider.available and
+    var recovered = false
+    if structuredPlanRepairAllowed(req, result) and beforeReviewCall():
+      result.initialPlanRejection = "outer_json"
+      if repairPlanFormat(req, doc, result, ctx, "planner", "ask_plan", "", ""):
+        askRaw = result.recoveryProvider.rawText
+        recovered = true
+    elif isProviderOutputTruncated(result.provider) and result.provider.available and
        canProjectRecovery(req) and store.heartbeat(askKey, askAcq.lease, askTtlMs):
       result.recoveryTriggered = true
       result.recoveryReason = "output_truncated"
@@ -3849,8 +3883,8 @@ postconditions/checks = tokens courts
                   taskId = "ask_plan")
       if result.recoveryProvider.ok and result.recoveryProvider.rawText.strip().len > 0:
         askRaw = result.recoveryProvider.rawText
-        truncRecovered = true
-    if not truncRecovered:
+        recovered = true
+    if not recovered:
       result.ok = false
       result.verdict = if not result.provider.available: "api_unavailable" else: "model_failed"
       result.message = result.provider.message
@@ -3873,10 +3907,11 @@ postconditions/checks = tokens courts
     brief = effectiveObj)
   var validated = if parsed.ok: validatePlanNode(parsed.node, cwd)
                   else: (ok: false, err: parsed.err)
-  result.initialPlanRejection = if not parsed.ok: parsed.rejection
-    elif not validated.ok: "domain_validation" else: ""
-  if parsed.ok and not validated.ok:
-    result.initialPlanDetail = validationRejectionCode(validated.err)
+  if result.initialPlanRejection.len == 0:
+    result.initialPlanRejection = if not parsed.ok: parsed.rejection
+      elif not validated.ok: "domain_validation" else: ""
+    if parsed.ok and not validated.ok:
+      result.initialPlanDetail = validationRejectionCode(validated.err)
   result.initialCommandCaseRejection = parsed.caseCode
   result.lastCommandCaseRejection = parsed.caseCode
   result.initialCommandCaseField = parsed.caseField
@@ -7552,6 +7587,8 @@ proc interventionDiagnostic*(r: ProjectReport): JsonNode =
                 else: admission{"initial_plan_rejection"}.getStr
   if initial.len > 0:
     result["initial_plan_rejection"] = %initial
+    if r.provider.code == "structured_output_invalid":
+      result["initial_provider_code"] = %"structured_output_invalid"
     let detail = if r.initialPlanDetail.len > 0: r.initialPlanDetail
                  else: admission{"initial_plan_detail"}.getStr
     if detail.len > 0: result["initial_plan_detail"] = %detail
@@ -7611,7 +7648,7 @@ proc interventionDiagnostic*(r: ProjectReport): JsonNode =
     reason("provider", r.verdict)
     let provider = if r.recoveryAttempted: r.recoveryProvider else: r.provider
     let code = provider.code
-    if code in ["structured_output_invalid", "output_truncated", "provider_unavailable",
+    if code in ["structured_output_invalid", "output_truncated", "provider_unavailable", "empty_response",
                 "provider_configuration", "budget_exhausted", "profile_admission_denied",
                 "campaign_admission_denied", "structured_output_unsupported", "trace_unavailable"]:
       result["provider_code"] = %code

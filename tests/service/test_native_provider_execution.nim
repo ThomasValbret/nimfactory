@@ -321,6 +321,40 @@ suite "Native generation options, no hidden mutation":
     check ledger.unknown == 0
     check ledger.releases == 0
 
+  test "a completed empty native response settles usage but never executes or retries":
+    var empty = output("")
+    empty.ok = false
+    empty.code = "empty_response"
+    empty.status = "rsCompleted"
+    empty.usageReceipt = %*{"schema":"nimfactory.provider-usage/0.1",
+      "reported":true, "complete_for_token_quote":true,
+      "counter_presence":["input_tokens","output_tokens"],
+      "counters":{"input_tokens":7,"output_tokens":3}}
+    for variant in ["known","missing_usage","unknown_cost","transport","missing_counter"]:
+      var reply = empty
+      case variant
+      of "missing_usage": reply.usageReported = false
+      of "unknown_cost": reply.costKnown = false
+      of "transport": reply.status = "unknown"
+      of "missing_counter":
+        reply.usageReceipt = empty.usageReceipt.copy()
+        reply.usageReceipt["counters"].delete("output_tokens")
+      else: discard
+      let broker = RecordingBroker(replies: @[reply])
+      let ledger = RecordingLedger()
+      let result = newNimagentAgentBuilder(broker = broker).buildAgent(nativeSpec(),
+        HostServices(ledger: ledger)).runPrompt("test")
+      check not result.ok
+      check broker.requests.len == 1
+      check ledger.reservations == 1 and ledger.releases == 0
+      if variant == "known":
+        check result.status == "empty_response"
+        check result.costKnown and result.costMicroUsd == "5"
+        check ledger.settlements == 1 and ledger.unknown == 0
+      else:
+        check ledger.settlements == 0 and ledger.unknown == 1
+        check not result.costKnown
+
 suite "Explicit bounded native tool normalization":
   test "unsupported tool schema is refused before a broker invocation":
     var observed: seq[string]

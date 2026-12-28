@@ -1,4 +1,4 @@
-"""Rehearse both public packs against a loopback server and a synthetic tariff.
+"""Rehearse the public packs against a loopback server and a synthetic tariff.
 
 Pass the clean NimFactory CLI and the exact Omnitest card. The card supplies
 the experimental settings. The only endpoint is WireFixture's local socket.
@@ -165,7 +165,7 @@ if __name__ == '__main__':
         raise SystemExit(1)
     print('ok')
 """
-    return [plan("Fusionner les intervalles et vérifier l'API", 
+    return [plan("Fusionner les intervalles et vérifier l'API",
                  ["intervals.py","main.py","test_intervals.py"],"test_intervals.py"),
             tool("workCreate","intervals.py",content=source),
             tool("workCreate","main.py",content=main),
@@ -176,13 +176,13 @@ if __name__ == '__main__':
 def rehearse(binary, card):
     provider = "ollama-cloud"
     params = card["recipe"]["parameters"]
-    if card["number"] not in (11, 12, 13) or params["provider"] != provider or card["budget_usd"] != 5:
+    if card["number"] not in (11, 12, 13, 14) or params["provider"] != provider or card["budget_usd"] != 5:
         raise ValueError("unexpected card")
     pack = REPO / "tests/fixtures/campaigns/omnitest"
     pack2 = pack.parent/"omnitest-recovery"
     assert params["pack"] == str(pack.relative_to(REPO))
     assert params["recovery-pack"] == str(pack2.relative_to(REPO))
-    extra = pack.parent/"omnitest-generalization" if card["number"] == 13 else None
+    extra = pack.parent/"omnitest-generalization" if card["number"] in (13, 14) else None
     if extra:
         assert params["extra-pack"] == str(extra.relative_to(REPO))
     cases_expected = 56 if extra else 48
@@ -209,7 +209,7 @@ def rehearse(binary, card):
         manifest = base/"input.json"
         write_json(manifest,spec)
         gates, mains = responses(pack)
-        if card["number"] in (12,13):
+        if card["number"] in (12, 13, 14):
             # One strategy delta replaces the old full-plan response.
             # All other responses and all independent oracles stay fixed.
             mains[-3] = json.dumps({
@@ -243,6 +243,9 @@ def rehearse(binary, card):
             rows = public["cases"]
             assert all(r["qualified"] and r["trace_complete"] and r["owner_work_preserved"]
                        and r["destination_delivered"] for r in rows)
+            assert all(r["verification_scope"] == "delivered_destination" and
+                       r["oracle_status"] == "executed" and r["oracle_outcome"] == "pass" and
+                       r["unresolved_invocation"] is None and r["trace_issue"] is None for r in rows)
             assert all(r["oracle"]["outcome"] == "pass" for r in report["cases"])
             assert not wire.errors and [x["body"]["model"] for x in wire.records] == expected
             assert len(expected) == public["budget"]["sends_spent"] == sends_expected
@@ -253,7 +256,7 @@ def rehearse(binary, card):
             assert sum(r["track"] == "recovery" for r in rows) == 24
             assert sum(r["metrics"]["local_repairs"] for r in rows) == 16
             assert sum(r["metrics"]["auto_revisions"] for r in rows) == 8
-            if card["number"] in (12,13):
+            if card["number"] in (12, 13, 14):
                 observed = [r for r in report["cases"] if r["scenario_id"] == "recovery-aggregation"]
                 assert len(observed) == 8
                 for row in observed:
@@ -262,7 +265,10 @@ def rehearse(binary, card):
             if extra:
                 novel = [r for r in report["cases"] if r["scenario_id"] == "merge-intervals"]
                 assert len(novel) == 8 and all(r["qualified"] for r in novel)
-                assert all(r["oracle"]["outcome"] == "pass" for r in novel)
+                assert all(r["verification_scope"] == "delivered_destination" and
+                       r["oracle_status"] == "executed" and r["oracle_outcome"] == "pass" and
+                       r["unresolved_invocation"] is None and r["trace_issue"] is None for r in rows)
+            assert all(r["oracle"]["outcome"] == "pass" for r in novel)
             assert all(r["observed_challenge"] == r["challenge"] for r in rows if r["track"] == "recovery")
             assert previous is None or rows == previous
             previous = rows

@@ -37,8 +37,11 @@ Schéma nimfactory.plan-wire/0.1 :
  "expected_files":["app.py"],"excluded_paths":[]},
  "steps":[{"id":"s1","title":"Créer app.py","depends_on":[],"target_files":["app.py"],
  "assigned_role":"coder","execution_mode":"json_patch","postconditions":["@check:c1","@check:c2"]}]}
-Déclare chaque contrôle UNE fois, référence-le par @check:identifiant. Aucun alias inconnu
-ou inutilisé. Les contrôles finaux sont objective_contract.checks ; final_criteria est inutile.
+Déclare chaque contrôle une fois et référence-le par @check:identifiant. Utilise chaque alias.
+Dans check_catalog, les contrôles statiques sont des chaînes comme "file_exists:app.py",
+"python_project_imports:app.py" et "python_defines:app.py::compute". Seules les commandes
+sont des objets. Place argv, exit_code et les attentes directement sous l'alias de la commande.
+Utilise objective_contract.checks pour les contrôles finaux. Omets final_criteria.
 L'hôte fixe goal, schema du contrat, toolchain si omis, timeout_ms=5000 par défaut.
 """ & CommandCasePlannerGuide & """
 Identifiants de recette uniquement existants.
@@ -54,7 +57,10 @@ que le plan prévoit de créer : choisis python_project_imports, jamais python_s
 pour cette seule exigence. Ne transforme pas une préférence de simplicité en interdiction.
 Un contrôle d'import standard strict n'est pertinent que si le brief exclut les modules locaux.
 Vérifie les chemins de la RepoMap et les cibles prévues avant de choisir le contrôle.
-Les tests de régression sont des fichiers du candidat ; n'invente pas de chemin d'oracle hôte.
+Prévois des tests de régression dans les fichiers du candidat. Pour tester une fonction,
+fais importer son module par un fichier de test et exécute ce fichier ou unittest.
+Pour une extension, teste aussi les usages antérieurs, les entrées limites et les rejets
+demandés avec des attentes discriminantes. N'invente pas de chemin d'oracle hôte.
 Déclare ces contrôles sur chaque source pertinente ; pas de script d'oracle écrit par le codeur
 pour ces règles. Utilise des cas discriminants, pas file_exists pour un comportement.
 Les chemins sont relatifs canoniques sans .., ni barre finale. Ne réduis pas les exclusions.

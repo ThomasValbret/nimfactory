@@ -403,3 +403,29 @@ proc providerExecutionReceiptFromJson*(node: JsonNode): ProviderExecutionReceipt
 
 proc providerExecutionReceiptFromJsonStrict*(raw: string): ProviderExecutionReceipt =
   providerExecutionReceiptFromJson(parseJsonStrict(raw))
+
+proc completeUsageReceipt*(receipt: JsonNode): bool =
+  ## Presence comes from the broker receipt, never from positive rollup totals.
+  if receipt.isNil or receipt.kind != JObject or
+      receipt{"schema"}.getStr != "nimfactory.provider-usage/0.1" or
+      not receipt{"reported"}.getBool: return false
+  let presence = receipt{"counter_presence"}
+  let counters = receipt{"counters"}
+  if presence.isNil or presence.kind != JArray or counters.isNil or counters.kind != JObject:
+    return false
+  var seen: seq[string]
+  for item in presence:
+    if item.kind != JString: return false
+    let name = item.getStr
+    if name notin ["input_tokens", "output_tokens", "total_tokens", "cached_tokens", "reasoning_tokens"] or
+        name in seen or not counters.hasKey(name) or counters[name].kind != JInt or
+        counters[name].getBiggestInt < 0: return false
+    seen.add(name)
+  if counters.len != seen.len: return false
+  "input_tokens" in seen and "output_tokens" in seen
+
+proc matchesReportedUsage*(receipt: JsonNode; input, output: int): bool =
+  ## Require the provider's actual counters, including genuine zeroes.
+  completeUsageReceipt(receipt) and receipt{"complete_for_token_quote"}.getBool and
+    receipt["counters"]["input_tokens"].getBiggestInt == input and
+    receipt["counters"]["output_tokens"].getBiggestInt == output

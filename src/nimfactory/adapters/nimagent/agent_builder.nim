@@ -550,7 +550,15 @@ proc generateNative(
 
   if p.executionReceipts.isNil: p.executionReceipts = newJArray()
   p.executionReceipts.add(if resp.executionReceipt.isNil: newJNull() else: resp.executionReceipt.copy())
-  let responseValidationRejected = not resp.ok and resp.code == "structured_output_invalid"
+  # An empty, completed SDK reply may have an exact bill. Never infer that
+  # from a transport exception, an unreported counter or a partial response.
+  let emptyObserved = resp.code == "empty_response" and resp.status == "rsCompleted" and
+    resp.available and resp.rawText.len == 0 and resp.toolCalls.len == 0 and
+    resp.usageReported and matchesReportedUsage(resp.usageReceipt, resp.promptTokens, resp.completionTokens) and
+    resp.costKnown and resp.accountingKind in ["reported", "estimated"] and
+    resp.costMicroUsd.len > 0 and resp.costMicroUsd.allCharsInSet({'0'..'9'})
+  let responseValidationRejected = not resp.ok and
+    (resp.code == "structured_output_invalid" or emptyObserved)
   if not resp.ok and not responseValidationRejected:
     p.lastErrorCode = resp.code
     p.lastErrorMsg = if resp.message.len > 0: resp.message else: resp.status

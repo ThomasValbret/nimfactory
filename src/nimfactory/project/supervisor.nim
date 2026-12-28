@@ -523,6 +523,11 @@ proc nativeRecoveryDirective*(agent: AgentResult; refuseCode, effectStatus: stri
     action = "reconcile"
     reason = "unresolved_effect"
     unknown = true
+  elif code == "empty_response" or stop == "empty_response":
+    # A billed reply without content establishes neither completion nor
+    # a failing check to revise. Retain the candidate for inspection.
+    action = "pause"
+    reason = "empty_response_without_completion"
   %*{"schema": "nimfactory.native-recovery/0.1", "action": action,
     "reason": reason, "code": code, "stop_reason": stop,
     "effect_status": effectStatus, "provider_attempt_unknown": unknown,

@@ -1,7 +1,7 @@
 ## Strict outer JSON for profiled plan/revision responses. Reuse the existing
 ## RevisionProposal codec and domain DAG validator; this is not a second plan.
 import std/[json, strutils, os, tables]
-import ./[validate, errors, command_cases, canonical, planning]
+import ./[validate, errors, command_cases, canonical, planning, host_constraints]
 
 proc parseProfiledPlanObject*(raw: string): JsonNode =
   ## A single JSON object, optionally wrapped in a single JSON code fence.
@@ -258,6 +258,39 @@ proc catalogueCaseDiagnostics*(wire: JsonNode): JsonNode =
       "unknown_fields":unknown,"known_fields_code":knownProbe.reasonCode,
       "entry_probe_code":entryProbe.reasonCode}
 
+proc boundReplacement(item: JsonNode): tuple[bound: bool, value: JsonNode] =
+  ## A wrapped static test is not a request for a new executable command.
+  ## Bind the only possible spelling for the repair response. An invalid or
+  ## ambiguous wrapper has no such spelling and blocks local substitution.
+  if item.isNil or item.kind != JObject: return
+  for key, value in item:
+    let prefix = key & ":"
+    if key notin ["file_exists", "command_case"] and prefix notin HostConstraintPrefixes:
+      continue
+    result.bound = true
+    if item.len != 1: return
+    if key == "command_case":
+      if value.kind == JObject and probeCatalogueCase(value).ok:
+        result.value = value.copy()
+      return
+    if value.kind != JString: return
+    let suffix = value.getStr
+    let token = prefix & suffix
+    if key == "file_exists":
+      if suffix.len > 512 or not safeRelativeCasePath(suffix): return
+      for ch in suffix:
+        if ord(ch) < 32 or ord(ch) == 127: return
+    elif not parseHostConstraint(token).ok: return
+    result.value = %token
+    return
+
+proc boundCatalogueReplacements*(targets: JsonNode): JsonNode =
+  ## Private prompt hints only. Recompute from the original on admission.
+  result = newJObject()
+  for id, item in targets:
+    let fixed = boundReplacement(item)
+    if fixed.bound and not fixed.value.isNil: result[id] = fixed.value
+
 proc catalogueCaseRepairTargets*(wire: JsonNode): JsonNode =
   ## Select only object-valued catalogue entries rejected for unknown fields.
   ## The known-only probe is NEVER a candidate: no check is admitted by
@@ -273,6 +306,8 @@ proc catalogueCaseRepairTargets*(wire: JsonNode): JsonNode =
       let parsed = probeCatalogueCase(item)
       if parsed.ok: continue
       if parsed.reasonCode != "unknown_field": return newJObject()
+      let fixed = boundReplacement(item)
+      if fixed.bound and fixed.value.isNil: return newJObject()
       let known = knownCaseFields(item)
       let probe = probeCatalogueCase(known)
       # A missing mandatory field can be supplied explicitly; an existing
@@ -301,6 +336,11 @@ proc applyCatalogueCaseRepair*(wire, response: JsonNode; brief = ""):
   for id, original in targets:
     let replacement = replacements{id}
     if replacement.isNil: return (false, nil, "patch_aliases", "", "")
+    let fixed = boundReplacement(original)
+    if fixed.bound:
+      if fixed.value.isNil or fixed.value != replacement:
+        return (false, nil, "patch_changed_known_field", "", "")
+      continue
     if replacement.kind != JObject: return (false, nil, "patch_shape", "", "")
     for key, value in original:
       if key in CommandCaseFields and replacement{key} != value:
