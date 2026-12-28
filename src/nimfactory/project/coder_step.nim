@@ -63,6 +63,7 @@ type
     maxSteps*: int
     agentBuilder*: AgentBuilderPort
     budgetLedger*: BudgetLedger
+    budgetSeries*: int
     artifactStore*: ArtifactStore
     objective*: string
     runAgent*: TooledAgentRunner ## injected from compose / adapters
@@ -852,7 +853,7 @@ proc runTooledCoderStep*(
     toolRefs.add(toolRef("workCreate"))
 
   ## Per-step leaf under project scope. Ensure nested scopes when FileBudgetLedger.
-  let budgetScope = "default/" & doc.projectId & "/" & stepKey
+  let budgetScope = projectScope(doc.projectId, req.budgetSeries) & "/" & stepKey
   if req.budgetLedger of FileBudgetLedger:
     ensureBudgetLeaf(FileBudgetLedger(req.budgetLedger), budgetScope)
   let memory = selectProjectKnowledge(doc,

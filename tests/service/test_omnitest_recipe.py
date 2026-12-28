@@ -20,6 +20,39 @@ recipe=importlib.util.module_from_spec(spec)
 spec.loader.exec_module(recipe)
 
 class Tests(unittest.TestCase):
+    def test_isolated_patch_pair_and_deterministic_verdict(self):
+        pack=ROOT/"tests/fixtures/campaigns/omnitest"
+        args=SimpleNamespace(provider="ollama-cloud",model="model-a",compare_model="model-b",
+            local_only="no",plan_format_repair="yes",max_output_tokens=8192,context_window=32768,
+            timeout_ms=120000,budget_usd="5",max_sends=448,comparison_rounds=4, patch_pair="aggregate",
+            scenario_rounds="aggregate,aggregate-patch,modify",
+            series_budgets="gate:400000:64,aggregate:1000000:96,modify:1000000:88,gate-patch:400000:32,aggregate-patch:1000000:64")
+        kit=SimpleNamespace(read_json=lambda p:json.loads(p.read_text()),budget_micros=lambda b:int(b)*1_000_000)
+        def manifest():
+            return recipe.manifest(kit,pack,"a"*40,args,"c","https://example.invalid")
+        spec=manifest()
+        self.assertEqual(len(spec["budget"]["series"]),5)
+        for i,j in [(0,3),(1,4)]:
+            example=spec["scenarios"][i]
+            self.assertEqual(spec["scenarios"][j],dict(example,id=example["id"]+"-patch",coder_mode="json_patch"))
+        self.assertEqual(recipe.campaign_jobs(spec)[4]["coder_mode"],"json_patch")
+        good=args.series_budgets
+        for bad in (good+",gate:1:1",good.replace("400000","-1"),good.replace(":96",":999"),
+                    good.replace("400000","4000000"),good.split(",",1)[1]):
+            args.series_budgets=bad
+            with self.assertRaises(ValueError):
+                manifest()
+
+    def test_public_deterministic_failure_has_a_closed_name(self):
+        row={"engine_verdict":"deterministic_verify_failed",
+             "commands":[{"interventions":[{"verdict":"deterministic_verify_failed"},
+                                            {"verdict":"private-token"}]}]}
+        plan={"source_sha":"a","native_fingerprint":"n","binary_sha256":"b"}
+        evidence=recipe.projection({"cases":[row]},plan)["cases"][0]
+        self.assertEqual(evidence["engine_verdict"],row["engine_verdict"])
+        self.assertEqual([x["verdict"] for x in evidence["commands"][0]["interventions"]],
+                         ["deterministic_verify_failed","other"])
+
     def test_explicit_scenario_rounds_require_exact_main_set(self):
         args=SimpleNamespace(provider="ollama-cloud",model="model-a",compare_model="model-b",
             local_only="no",plan_format_repair="yes",max_output_tokens=8192,context_window=32768,

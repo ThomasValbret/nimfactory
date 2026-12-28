@@ -173,20 +173,23 @@ if __name__ == '__main__':
             "livré"]
 
 
-def rehearse(binary, card):
+def rehearse(binary, card, interrupt=False):
+    if interrupt and card["number"] != 16:
+        raise ValueError("the isolated interruption witness requires card 16")
     provider = "ollama-cloud"
     params = card["recipe"]["parameters"]
-    if card["number"] not in (11, 12, 13, 14, 15) or params["provider"] != provider or card["budget_usd"] != 5:
+    if card["number"] not in (11, 12, 13, 14, 15, 16) or params["provider"] != provider or card["budget_usd"] != 5:
         raise ValueError("unexpected card")
     pack = REPO / "tests/fixtures/campaigns/omnitest"
     pack2 = pack.parent/"omnitest-recovery"
     assert params["pack"] == str(pack.relative_to(REPO))
     assert params["recovery-pack"] == str(pack2.relative_to(REPO))
-    extra = pack.parent/"omnitest-generalization" if card["number"] in (13, 14, 15) else None
+    extra = pack.parent/"omnitest-generalization" if card["number"] in (13, 14, 15, 16) else None
     if extra:
         assert params["extra-pack"] == str(extra.relative_to(REPO))
-    cases_expected = 56 if extra else 48
-    sends_expected = 208 if extra else 168
+    paired = card["number"] == 16
+    cases_expected = 72 if paired else 56 if extra else 48
+    sends_expected = 256 if paired else 208 if extra else 168
     options = SimpleNamespace(**{key.replace("-","_"):value for key,value in params.items()},
                               budget_usd=5, local_only="no")
     kit = SimpleNamespace(read_json=lambda p: json.loads(p.read_text()), budget_micros=lambda b:int(b)*1_000_000)
@@ -205,11 +208,20 @@ def rehearse(binary, card):
         spec = recipe.manifest(kit,pack,sha,options,base/"catalog.json",wire.base_url,
                                recovery_pack=pack2,extra_pack=extra)
         assert [x["id"] for x in spec["targets"]] == ["a1","b1","b2","a2","b3","a3","a4","b4"]
-        assert spec["budget"] == {"max_sends":448 if extra else 384,"ceiling_microusd":"5000000"}
+        budget = dict(spec["budget"])
+        if paired:
+            series = budget.pop("series")
+            assert sum(int(s["ceiling_microusd"]) for s in series) == 5_000_000
+            assert sum(s["max_sends"] for s in series) == 448
+            assert [s["scenario_id"] for s in series] == [s["id"] for s in spec["scenarios"]]
+            for i,j in ((0,7),(3,8)):
+                original = spec["scenarios"][i]
+                assert spec["scenarios"][j] == dict(original,id=original["id"]+"-patch",coder_mode="json_patch")
+        assert budget == {"max_sends":448 if extra else 384,"ceiling_microusd":"5000000"}
         manifest = base/"input.json"
         write_json(manifest,spec)
         gates, mains = responses(pack)
-        if card["number"] in (12, 13, 14, 15):
+        if card["number"] in (12, 13, 14, 15, 16):
             # One strategy delta replaces the old full-plan response.
             # All other responses and all independent oracles stay fixed.
             mains[-3] = json.dumps({
@@ -219,10 +231,20 @@ def rehearse(binary, card):
                 "change_notes":"Réparer le symbole manquant sans changer le mandat."})
         if extra:
             mains[-4:-4] = interval_responses()
-        if card["number"] == 15:
+        if card["number"] in (15, 16):
             blocks = {"aggregate":mains[:6], "modify":mains[6:13], "merge-intervals":mains[13:-4],
                       "recovery-median":mains[-4:-3], "recovery-aggregation":mains[-3:]}
             order = ["aggregate","merge-intervals","recovery-median","recovery-aggregation","modify"]
+            if paired:
+                gates += [PLAN,fixtures.STEP]
+                order.insert(2,"merge-intervals-patch")
+                reference = blocks["merge-intervals"]
+                # Same plan, bytes and oracle. The patch coder splits this
+                # multi-file step into three ordered single-file writers.
+                patches = [json.dumps({"decision":"write target","target_file":item["arguments"]["path"],
+                                       "patched_content":item["arguments"]["content"]})
+                           for item in reference[1:-1]]
+                blocks["merge-intervals-patch"] = [reference[0],*patches]
             assert spec["scenario_rounds"] == order
             phases = [gates] + [blocks[key] for key in order]
         else:
@@ -230,11 +252,22 @@ def rehearse(binary, card):
         wire.responses = [item for phase in phases for _ in spec["targets"] for item in phase]
         expected = [t["model"] for phase in phases for t in spec["targets"] for _ in phase]
 
+        if interrupt:
+            # One failed exchange after the first tool edit. No responses exist
+            # for later slots of this series. The other series stay unchanged.
+            start = 8 * (len(gates) + len(blocks["aggregate"]))
+            assert wire.responses[start + 1]["name"] == "workCreate"
+            wire.fail_at[start+2] = 500
+            wire.responses[start+2:start+8*len(reference)] = ["lost"]
+            del expected[start+3:start+8*len(reference)]
+
         def invoke(*args):
             proc = subprocess.run([binary,"campaign",*args,"--input",manifest,"--out",base/"campaign"],
                                   env=env,capture_output=True,text=True,timeout=1200)
             report = json.loads(proc.stdout)
-            if proc.returncode:
+            if interrupt and args[0]=="run":
+                assert proc.returncode and report["status"]=="unknown"
+            elif proc.returncode:
                 raise RuntimeError([(r["scenario_id"],r.get("reason")) for r in report.get("cases",[])
                                     if not r["qualified"]])
             return report
@@ -249,9 +282,33 @@ def rehearse(binary, card):
             report = invoke("run","--authorize-candidate",sha,"--allow-paid")
             public = recipe.projection(report,frozen)
             rows = public["cases"]
-            if card["number"] == 15:
+            if paired:
+                assert public["budget"]["sends_spent"] == len(expected) - int(interrupt)
+                assert [r["series"] for r in rows] == list(range(1,10))*8
+                for r in rows:
+                    if r["status"]=="blocked": continue
+                    sub = r["series_budget_after"]
+                    assert sub["sends_spent"]+sub["sends_reserved"]<=sub["max_sends"]
+                    assert int(sub["spent_microusd"])+int(sub["reserved_microusd"])<=int(sub["ceiling_microusd"])
+                assert all(r["qualified"] and r["oracle_outcome"]=="pass" and
+                           r["coder_mode"]=="json_patch" and r["persisted_progress"]["step_counts"]["done"]==3
+                           for r in rows if r["series"]==9)
+            if interrupt:
+                stopped = [r for r in rows if r["series"]==4]
+                assert [r["status"] for r in stopped] == ["unknown"] + ["blocked"]*7
+                assert stopped[0]["transport"]["http_status"]==500 and stopped[0]["owner_work_preserved"]
+                assert all(r["failure_reason"]=="series_interrupted" for r in stopped[1:])
+                assert all(r["qualified"] and r["oracle_outcome"]=="pass" and r["trace_complete"]
+                           for r in rows if r["series"]!=4)
+                assert not wire.errors and [x["body"]["model"] for x in wire.records]==expected
+                assert len(wire.records)==219 and public["budget"]["sends_reserved"]==1
+                assert previous is None or previous==public["budget"]
+                previous = public["budget"]
+                print(attempt, "qualified=64 interrupted=1 blocked=7 reserved=1 synthetic_sends_total=219 paid_sends=0", flush=True)
+                continue
+            if card["number"] in (15, 16):
                 scheduled = sorted(report["cases"],key=lambda r:r["schedule_position"])
-                assert [r["scenario_id"] for r in scheduled[16:]] == [key for key in order for _ in range(8)]
+                assert [r["scenario_id"] for r in scheduled[24 if paired else 16:]] == [key for key in order for _ in range(8)]
                 assert [r["schedule_position"] for r in rows] == [r["schedule_position"] for r in report["cases"]]
                 spent = 0
                 for index, row in enumerate(scheduled,1):
@@ -275,7 +332,7 @@ def rehearse(binary, card):
             assert sum(r["track"] == "recovery" for r in rows) == 24
             assert sum(r["metrics"]["local_repairs"] for r in rows) == 16
             assert sum(r["metrics"]["auto_revisions"] for r in rows) == 8
-            if card["number"] in (12, 13, 14, 15):
+            if card["number"] in (12, 13, 14, 15, 16):
                 observed = [r for r in report["cases"] if r["scenario_id"] == "recovery-aggregation"]
                 assert len(observed) == 8
                 for row in observed:
@@ -296,4 +353,5 @@ def rehearse(binary, card):
 
 
 if __name__ == "__main__":
-    rehearse(Path(sys.argv[1]).resolve(strict=True),json.loads(Path(sys.argv[2]).read_text()))
+    rehearse(Path(sys.argv[1]).resolve(strict=True),json.loads(Path(sys.argv[2]).read_text()),
+             interrupt="--interrupt" in sys.argv[3:])

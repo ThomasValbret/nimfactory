@@ -17,6 +17,8 @@ type CampaignBroker* = ref object of BrokerPort
   stopReason: string
   observations: JsonNode
   pendingQuote: JsonNode
+  seriesScope: string
+  quarantined: JsonNode
 
 proc nodeCopy(node: JsonNode): JsonNode =
   if node.isNil: newJNull() else: node.copy()
@@ -48,25 +50,35 @@ proc campaignBindingAdmissionError*(binding: ModelBinding; strict = true): strin
   result = bindingError(binding, config)
   if result.len == 0 and strict: result = priceAdmissionError(config)
 
-proc ledgerUnknown(ledger: FileBudgetLedger): bool =
-  if ledger.isNil: return true
-  for row in ledger.snapshot(){"reservations"}.getElems:
-    if row{"state"}.getStr == "unknown": return true
+proc outsideQuarantine*(row: JsonNode; seriesScope: string; quarantined: JsonNode): bool =
+  ## Never ignore an unknown within the active series, or a new or altered row.
+  if seriesScope.len == 0 or row{"scope_path"}.getStr == seriesScope or
+      row{"scope_path"}.getStr.startsWith(seriesScope & "/"): return true
+  for prior in quarantined.getElems:
+    if prior == row: return false
+  true
+
+proc ledgerUnknown(b: CampaignBroker): bool =
+  if b.ledger.isNil: return true
+  for row in b.ledger.snapshot(){"reservations"}.getElems:
+    if row{"state"}.getStr == "unknown" and
+        outsideQuarantine(row, b.seriesScope, b.quarantined): return true
 
 proc halted*(b: CampaignBroker): bool =
-  b.isNil or b.stopped or ledgerUnknown(b.ledger)
+  b.isNil or b.stopped or ledgerUnknown(b)
 
 proc haltReason*(b: CampaignBroker): string =
   if b.isNil: return "campaign_broker_missing"
   if b.stopReason.len > 0: return b.stopReason
-  if ledgerUnknown(b.ledger): return "ledger_unknown_reservation"
+  if ledgerUnknown(b): return "ledger_unknown_reservation"
 
 proc receipts*(b: CampaignBroker): JsonNode =
   if b.isNil: newJArray() else: b.observations.copy()
 
 proc newCampaignBroker*(delegate: BrokerPort; ledger: FileBudgetLedger;
                         binding: ModelBinding; strict = true;
-                        boundedGenerationLimits = false): CampaignBroker =
+                        boundedGenerationLimits = false; seriesScope = "";
+                        quarantined: JsonNode = nil): CampaignBroker =
   if delegate.isNil or ledger.isNil:
     raise newException(ValueError, "campaign requires the product broker and shared ledger")
   let config = resolveProviderConfig(binding)
@@ -78,12 +90,15 @@ proc newCampaignBroker*(delegate: BrokerPort; ledger: FileBudgetLedger;
     targetFingerprint: campaignBindingFingerprint(selection(config),
       providerExecutionOptionsToJson(config.generation), boundedGenerationLimits),
     strict: strict, boundedGenerationLimits: boundedGenerationLimits,
-    observations: newJArray(), pendingQuote: newJNull())
+    observations: newJArray(), pendingQuote: newJNull(),
+    seriesScope: seriesScope, quarantined: nodeCopy(quarantined))
 
 proc admissionError*(b: CampaignBroker; req: BrokerRequest): string =
   if b.isNil: return "campaign_broker_missing"
   if b.halted(): return b.haltReason()
   if req.attemptId.strip.len == 0: return "attempt_id_required"
+  if b.seriesScope.len > 0 and not req.budgetScope.startsWith(b.seriesScope & "/"):
+    return "campaign_scope_mismatch"
   let config = resolveProviderConfig(req.binding)
   result = bindingError(req.binding, config)
   if result.len > 0: return

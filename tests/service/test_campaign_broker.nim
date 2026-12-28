@@ -411,3 +411,26 @@ suite "campaign broker admission and invocation receipts":
         discard bounded.quoteCost(selected, 128000, (if mode == "quote": 4095 else: 8192))
         check bounded.invoke(changed).code == "campaign_admission_denied"
       check spy.calls == 1
+
+  test "only an exact quarantined receipt in another series is isolated":
+    hermetic:
+      ensureBudgetLeaf(ledger, "default/one/job", "100", 3)
+      ensureBudgetLeaf(ledger, "default/two/job", "100", 3)
+      discard ledger.reserve("default/one/job", "lost", 1, "10")
+      ledger.markUnknown("rsv-lost", "unknown")
+      let spy = SpyBroker(response: observedResponse())
+      let isolated = ledger.snapshot()["reservations"].copy()
+      let b = newCampaignBroker(spy, ledger, binding(), strict=false,
+        seriesScope="default/two", quarantined=isolated)
+      check not b.halted()
+      var invocation = request()
+      invocation.budgetScope = "default/two2/job"
+      check b.invoke(invocation).code == "campaign_admission_denied"
+      invocation.budgetScope = "default/two/job"
+      check b.invoke(invocation).ok
+      check newCampaignBroker(spy, ledger, binding(), strict=false,
+        seriesScope="default/one", quarantined=isolated).halted()
+      discard ledger.reserve("default/one/job", "second", 1, "10")
+      ledger.markUnknown("rsv-second", "another unknown")
+      check b.halted()
+      check spy.calls == 1

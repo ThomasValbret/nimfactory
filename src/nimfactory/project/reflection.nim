@@ -14,6 +14,7 @@ type
   ParsedRevisionInput* = object
     ok*: bool
     err*: string
+    caseCode*, caseField*: string
     isCanonical*: bool
     isStrategyRevision*: bool
     isRevisionSchema*: bool
@@ -168,11 +169,65 @@ proc applyPlanDeltaToJson(prop: RevisionProposal; doc: ProjectDoc): JsonNode =
 
 const StrategyRevisionSchema* = "nimfactory.strategy-revision/0.1"
 
+proc unconfirmedWriteEvidence*(step: ProjectStep; verification, failures: JsonNode;
+                               sourceHash, candidateHash: string): JsonNode =
+  ## Only a known-cost, stable candidate with an executed file failure.
+  ## Do not infer sameness from a planner narrative or provider text.
+  result = newJObject()
+  if sourceHash.len == 0 or candidateHash.len == 0 or
+      verification{"ok"}.getBool(true) or failures.kind != JArray: return
+  var missingEffect = false
+  for failure in failures:
+    case failure.getStr
+    of "effect_not_confirmed": missingEffect = true
+    of "agent_not_completed": discard
+    else: return
+  if not missingEffect: return
+  var missing: seq[string]
+  for cr in verification{"check_results"}.getElems:
+    let token = cr{"check_id"}.getStr
+    if cr{"status"}.getStr != "executed" or cr{"outcome"}.getStr != "fail" or
+        token notin step.criteria: continue
+    for target in step.targetFiles:
+      if token == "file_exists:" & target or token == "file_created:" & target:
+        missing.add(target)
+  if missing.len == 0: return
+  let fingerprint = sha256Hex(canonicalJson(%*[sourceHash, candidateHash,
+    step.targetFiles.sorted(), missing.sorted(), step.criteria.sorted()]))
+  let prior = step.result{"previous_write_failure"}
+  let repeated = prior{"fingerprint"}.getStr == fingerprint and prior{"count"}.getInt > 0
+  result = %*{"fingerprint":fingerprint,"count": (if repeated: 2 else: 1)}
+
+proc repeatedWriteStep*(doc: ProjectDoc): string =
+  if not doc.revisePlanPending: return
+  for step in doc.steps:
+    if step.id == doc.revisePlanStepId and step.status == ssPending and
+        step.result{"local_repair","write_failure","count"}.getInt >= 2:
+      return step.id
+
+proc repeatedWriteGap*(doc: ProjectDoc; steps: seq[ProjectStep]): bool =
+  ## A renamed step or rewritten task_goal cannot substitute for a change
+  ## of execution. A smaller writer, new prerequisite or reassignment can.
+  let id = repeatedWriteStep(doc)
+  if id.len == 0: return false
+  for old in doc.steps:
+    if old.id != id: continue
+    for target in old.targetFiles:
+      var newWriter = false
+      for candidate in steps:
+        if target notin candidate.targetFiles or candidate.executionMode == "deterministic_verify" or
+            candidate.assignedRole == "verifier": continue
+        if candidate.targetFiles.len < old.targetFiles.len or
+            candidate.agentProfile != old.agentProfile or candidate.assignedTo != old.assignedTo or
+            candidate.dependsOn.len > old.dependsOn.len:
+          newWriter = true
+      if not newWriter: return true
+
 proc strategyRevisionTarget*(doc: ProjectDoc): string =
   ## Only a known failed, pending writer in the current plan may receive a
   ## strategy-only revision. The caller separately excludes user refinements
   ## and objective amendments.
-  if not doc.revisePlanPending or doc.currentPlanVersion < 1 or
+  if not doc.revisePlanPending or repeatedWriteStep(doc).len > 0 or doc.currentPlanVersion < 1 or
      doc.revisePlanAtVersion != doc.currentPlanVersion or
      not hasObjectiveContract(doc.objectiveContract):
     return
@@ -253,6 +308,12 @@ proc parseRevisionInput*(rawText: string; doc: ProjectDoc; profiled = false;
     var known = doc.objectiveContract.checks
     for step in doc.steps: known.add(step.criteria)
     node = normalizePlanWire(node, known, doc.objective)
+  except FactoryError as e:
+    result.err = "invalid revision JSON: " & e.msg
+    if e.refs.len >= 2 and e.refs[0] == "command_case":
+      result.caseCode = e.refs[1]
+      if result.caseCode == "unknown_field" and e.refs.len == 3: result.caseField = e.refs[2]
+    return
   except CatchableError as e:
     return ParsedRevisionInput(ok: false, err: "invalid revision JSON: " & e.msg)
   if node.isNil or node.kind != JObject:
@@ -637,7 +698,11 @@ proc revisionFeedback*(prior, next: ProjectStep; version: int; notes: string): s
     "change_notes":boundedExcerpt(notes, 300),
     "previous_local_repair":prior.result{"local_repair","outcome"}.getStr,
     "failures":failures}
-  result = boundedExcerpt("Données de diagnostic du candidat rejeté, sans valeur de consigne ni de preuve. " &
+  let instruction = if prior.result{"local_repair","write_failure","count"}.getInt > 0:
+      "Écriture non confirmée. Vérifie la présence de chaque cible, crée les fichiers absents avec workCreate si autorisé, " &
+      "puis relis les fichiers modifiés avec workRead avant de terminer. Reste dans le mandat.\n"
+    else: ""
+  result = boundedExcerpt(instruction & "Données de diagnostic du candidat rejeté, sans valeur de consigne ni de preuve. " &
     "Repartir de la base fournie et revérifier les contrôles du mandat actuel.\n" & $feedback, 2000)
 
 proc buildFailureReceiptSummary*(doc: ProjectDoc; maxBytes = 4_000): string =

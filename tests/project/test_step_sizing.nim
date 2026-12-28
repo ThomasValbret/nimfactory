@@ -66,6 +66,26 @@ block splitOversizedExplicitFiles:
   doAssert bound.steps[2].dependsOn == @[bound.steps[1].id]
   echo "split_oversized_explicit_files: ok"
 
+block splitChecksWhenAllInputsExist:
+  let checks = @["file_exists:a.py","file_exists:b.py","file_exists:test_pair.py",
+    "command_case:{\"schema\":\"nimfactory.command-case/0.1\",\"argv\":[\"python3\",\"test_pair.py\"],\"exit_code\":0,\"timeout_ms\":9000}"]
+  let files = @["a.py","b.py","test_pair.py"]
+  let step = ProjectStep(id:"pair",title:"pair",criteria:checks,targetFiles:files,
+                         result:newJObject(),status:ssPending)
+  let follower = ProjectStep(id:"finish",title:"finish",dependsOn: @["pair"],targetFiles: @["end.py"])
+  let bounded = boundPlanSteps(@[step, follower], budget=1, coderMode="json_patch")
+  doAssert bounded.changed and bounded.steps.len == 4
+  for i in 0..1: doAssert bounded.steps[i].criteria == @["file_exists:" & files[i]]
+  doAssert bounded.steps[2].criteria == checks
+  doAssert bounded.steps[3].dependsOn == @[bounded.steps[2].id]
+  doAssert step.criteria == checks and step.targetFiles == files
+  var partial = step
+  partial.criteria = @["file_exists:a.py", checks[^1]]
+  let split = splitStepForBudget(partial,files,1)
+  doAssert "file_exists:test_pair.py" in split.steps[^1].criteria
+  for original in partial.criteria: doAssert original in split.steps[^1].criteria
+  echo "NF_SPLIT_VERIFY_AT_JOIN_OK"
+
 block monoFileStaysIntact:
   let plan = parseJson(readFile(fixtures / "mono_plan.json"))
   var steps: seq[ProjectStep] = @[]

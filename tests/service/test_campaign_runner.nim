@@ -124,6 +124,35 @@ suite "provider independent campaign runner":
       check safelyRefused(m.path, tmp / "run")
       check srv.requestCount() == 12
 
+  test "a limited series leaves the next series funded and never replays":
+    let tmp = createTempDir("nf-isolated-", "")
+    defer: removeDir(tmp)
+    let srv = startMockOpenAiServer()
+    defer: srv.stop()
+    queueSuccess(srv)
+    srv.enqueue(ruleMatch(@[], readFile("tests/fixtures/mock_llm/objective_contract_plan.json")))
+    queueSuccess(srv)
+    let m = manifest(tmp, %*[target("a", "fixture-a", srv.baseUrl())])
+    let wire = m.value.copy()
+    wire["scenarios"].add(scenario("second", "main", tmp / "oracle.py"))
+    wire["budget"]["series"] = %*[
+      {"scenario_id":"preflight","ceiling_microusd":"2000000","max_sends":2},
+      {"scenario_id":"mission","ceiling_microusd":"2000000","max_sends":1},
+      {"scenario_id":"second","ceiling_microusd":"2000000","max_sends":2}]
+    writeFile(m.path, $wire)
+    withMockOpenAiEnv(srv):
+      let prepared = prepareCampaign(m.path, tmp / "run")
+      check prepared["cases"][1]["series"].getInt == 2
+      for iteration in 0..1:
+        let report = runCampaign(m.path, tmp / "run", CampaignSourceSha)
+        check not report["ok"].getBool
+        check caseRow(report, "a", "preflight")["qualified"].getBool
+        check not caseRow(report, "a", "mission")["qualified"].getBool
+        check caseRow(report, "a", "second")["qualified"].getBool
+        check caseRow(report, "a", "second")["series_budget_after"]["sends_spent"].getInt == 2
+        check caseRow(report, "a", "second")["budget_after"]["sends_spent"].getInt == 5
+        check srv.requestCount() == 5
+
   test "a corrupt later slot refuses the whole schedule before even the first gate":
     for defect in ["position", "identity", "missing"]:
       let tmp = createTempDir("nf-schedule-integrity-", "")

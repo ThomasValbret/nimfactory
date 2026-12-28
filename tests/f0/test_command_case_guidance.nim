@@ -260,3 +260,28 @@ suite "command-case prompt contract and diagnostics":
       of "invalid_id": problem["check_catalog"]["@check:bad id"] = %"file_exists:b"
       else: discard
       check not relinkCompactCatalogue(problem, "Build a program.").ok
+
+  test "test runner repair cannot change the mandate, expectations or unrelated checks":
+    let good = parseJson(PlannerCaseUnittestExample)
+    let repair = %*{"replacements":{"t":good}}
+    for badArgv in [@["python3","-m","unittest"], @["unittest","tests/test_tool.py"]]:
+      let bad = good.copy()
+      bad["argv"] = %badArgv
+      let plan = %*{"check_catalog":{"t":bad,"f":"file_exists:tests/test_tool.py"},
+        "steps":[{"id":"s1","target_files":["tests/test_tool.py"],"postconditions":["@check:t","@check:f"]}],
+        "final_criteria":["@check:t","@check:f"]}
+      let orig = plan.copy()
+      check catalogueCaseRepairTargets(plan).len == 1
+      let accepted = applyCatalogueCaseRepair(plan, repair)
+      check accepted.ok
+      if accepted.ok:
+        check accepted.node["steps"] == plan["steps"]
+        check accepted.node["check_catalog"]["t"] == good
+      for replacement in [%*{"argv":["python3","-m","unittest","tests/test_tool.py"],"exit_code":1},
+                          %*{"argv":["python3","-m","unittest","other.py"],"exit_code":0},
+                          %*{"argv":["python3","tests/test_tool.py"],"exit_code":0},
+                          %*{"argv":["python3","-m","unittest","tests/test_tool.py"],"exit_code":0,"stdin_text":"x"}]:
+        check not applyCatalogueCaseRepair(plan,%*{"replacements":{"t":replacement}}).ok
+      check plan == orig
+    let invalid = %*{"check_catalog":{"t":{"argv":["sh","a.py"],"exit_code":0}}}
+    check catalogueCaseRepairTargets(invalid).len == 0

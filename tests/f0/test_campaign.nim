@@ -380,3 +380,25 @@ suite "Campaign pure contract":
 
 if programResult == 0:
   echo "NF_CAMPAIGN_CONTRACT_OK presets=15"
+
+  test "series budgets seal one exact allocation per scenario under the root":
+    let raw = sampleWire()
+    let old = parseCampaignSpec($raw)
+    raw["budget"]["series"] = %*[
+      {"scenario_id":"prequal","ceiling_microusd":"200000","max_sends":10},
+      {"scenario_id":"mission","ceiling_microusd":"800000","max_sends":40}]
+    let grouped = parseCampaignSpec($raw)
+    check campaignFingerprint(grouped) != campaignFingerprint(old)
+    check campaignToJson(grouped)["budget"] == raw["budget"]
+    for (field, value) in [("scenario_id", %"prequal"), ("scenario_id", %"alien"),
+                         ("max_sends", %41), ("max_sends", %0), ("extra", %0),
+                         ("ceiling_microusd", %"0800000"), ("ceiling_microusd", %"800001"),
+                         ("ceiling_microusd", %"9223372036854775807")].items:
+      let bad = raw.copy()
+      bad["budget"]["series"][1][field] = value
+      check rejects(bad)
+    for series in [newJArray(), %*[raw["budget"]["series"][0]],
+                   %*[raw["budget"]["series"][1],raw["budget"]["series"][0]]]:
+      let bad = raw.copy()
+      bad["budget"]["series"] = series
+      check rejects(bad)

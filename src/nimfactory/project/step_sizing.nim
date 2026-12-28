@@ -146,16 +146,14 @@ proc makeMonoFileStep*(
   # Keep prior deps; chain splits so file i depends on file i-1.
   if prevId.len > 0 and prevId notin result.dependsOn:
     result.dependsOn.add(prevId)
-  # Prefer a file_exists criterion for the target when absent.
+  # An intermediate writer cannot execute a test that has not been
+  # created yet. Check its own file now. The last writer is a dependency
+  # of every former successor and must pass *all* original postconditions.
   let want = "file_exists:" & filePath
-  var hasFileCrit = false
-  for c in result.criteria:
-    if c.toLowerAscii.startsWith("file_exists:") and filePath in c:
-      hasFileCrit = true
-      break
-  if not hasFileCrit:
-    result.criteria = @[want] & result.criteria.filterIt(
-      not it.toLowerAscii.startsWith("file_exists:"))
+  if index < total:
+    result.criteria = @[want]
+  elif want notin base.criteria:
+    result.criteria = @[want] & base.criteria
 
 proc splitStepForBudget*(
     step: ProjectStep;

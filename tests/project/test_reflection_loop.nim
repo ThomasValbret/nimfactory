@@ -12,6 +12,37 @@ proc tmpPath(tag: string): string =
   getTempDir() / ("nf_refl_" & tag & "_" & $getCurrentProcessId() & "_" &
                   $epochTime().int)
 
+block unconfirmedWriteRequiresEvidence:
+  var failed = ProjectStep(id: "build", status: ssPending, targetFiles: @["a.py","b.py"],
+    criteria: @["file_exists:a.py","file_exists:b.py"], taskGoal: "write")
+  let verification = %*{"ok":false,"check_results":[{"check_id":"file_exists:a.py",
+    "status":"executed","outcome":"fail"}]}
+  let reasons = %*["agent_not_completed","effect_not_confirmed"]
+  let first = unconfirmedWriteEvidence(failed, verification, reasons, "base", "tree")
+  doAssert first{"count"}.getInt == 1
+  failed.result = %*{"verify":verification,"local_repair":{"write_failure":first}}
+  var next = failed
+  next.result = %*{"previous_write_failure":first}
+  doAssert "workCreate" in revisionFeedback(failed, next, 1, "new method")
+  let second = unconfirmedWriteEvidence(next, verification, reasons, "base", "tree")
+  doAssert second{"count"}.getInt == 2
+  doAssert unconfirmedWriteEvidence(next, verification, reasons, "base", "new"){"count"}.getInt == 1
+  doAssert unconfirmedWriteEvidence(next, verification, reasons, "different", "tree"){"count"}.getInt == 1
+  doAssert unconfirmedWriteEvidence(next, verification, %*["cost_unknown"], "base", "tree").len == 0
+  failed.result["local_repair"]["write_failure"] = second
+  var doc = ProjectDoc(revisePlanPending: true, revisePlanStepId:"build", steps: @[failed])
+  next.taskGoal = "different wording"
+  doAssert repeatedWriteGap(doc, @[next])
+  next.id = "renamed"
+  doAssert repeatedWriteGap(doc, @[next])
+  var other = next
+  next.targetFiles = @["a.py"]
+  other.id = "part2"
+  other.targetFiles = @["b.py"]
+  other.dependsOn = @[next.id]
+  doAssert not repeatedWriteGap(doc, @[next, other])
+  echo "NF_REPEATED_WRITE_EVIDENCE_OK"
+
 block revisionStrategyIndependentOfTransport:
   let base = ProjectStep(id: "fix", title: "Calculate", taskGoal: "Calculate the average",
     criteria: @["a", "b"], targetFiles: @["main.py"], status: ssPending)
