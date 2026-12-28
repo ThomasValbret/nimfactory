@@ -32,6 +32,16 @@ hors ligne. Les campagnes restent sérialisées sous verrou POSIX. Aucun pin ni
 aucune dépendance ne change. Le guide actif est [CAMPAIGNS.md](CAMPAIGNS.md) ;
 le runner Python M12 conserve uniquement son rôle historique de régression.
 
+### Complément du 28 décembre 2026 — séries de campagne
+
+La politique historique continue de bloquer la campagne entière à la première
+issue inconnue. Un manifeste qui affecte explicitement des sous-plafonds
+`budget.series` peut isoler la série touchée par une panne fournisseur attestée.
+La tentative et la série restent bloquées, la réservation reste ouverte et
+le bilan global reste `unknown`. Seules les séries indépendantes déjà admises
+peuvent continuer pendant la même exécution. Le [contrat des campagnes](CAMPAIGNS.md#isoler-les-séries)
+décrit cette extension, sans deuxième registre, nouveau fournisseur ni nouvelle dépendance.
+
 ## 1. Objet et destination
 
 NimFactory est un produit unique à deux surfaces, posé sur un même moteur :

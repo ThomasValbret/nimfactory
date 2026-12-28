@@ -312,7 +312,7 @@ Un cas qualifié n'est pas rejoué ; ses arbres et ses fichiers de preuve sont
 recontrôlés avant de continuer. Une modification des preuves est refusée.
 
 Un cas commencé dont la fin n'est pas attestée, une réservation non résolue ou
-un effet fournisseur d'issue inconnue conduit à `unknown`. La campagne s'arrête,
+un effet fournisseur d'issue inconnue conduit à `unknown`. Par défaut, la campagne s'arrête,
 conserve les coûts et les reçus disponibles et **ne relance pas automatiquement
 la tentative**. La reprise expose cette issue à la politique du consommateur,
 conformément à J03. Ce lot ne propose aucune commande pour convertir cet état en
@@ -365,7 +365,7 @@ Avec `comparison-rounds` à 4, il ajoute B3, A3, A4, B4. Il suit le même ordre
 pour les missions principales. Chaque passage dispose de projets
 distincts et dépend de sa propre préqualification. Les plafonds de dépense et
 d'envois s'appliquent à l'ensemble des passages. Un envoi d'issue inconnue
-arrête toute la campagne. Une répétition bloquée reste visible dans le bilan.
+arrête par défaut toute la campagne. Une répétition bloquée reste visible dans le bilan.
 
 La synthèse publique conserve l'ordre du journal par cible. Les champs
 `arm` et `repeat` identifient le modèle et la répétition après vérification de
@@ -388,7 +388,39 @@ Le plan approuvé fixe cet ordre. Les positions des cas dans le journal sont
 stables. Le champ `schedule_position`, numéroté à partir de 1, donne le rang
 prévu, y compris pour les cas bloqués et non lancés. Les contrôles préalables
 détectent une case absente ou altérée avant le premier envoi. Un seul registre
-comptabilise les deux parcours et la première issue inconnue arrête la campagne.
+comptabilise les deux parcours. Le premier résultat inconnu arrête la campagne
+sauf si le manifeste approuvé isole explicitement des séries.
+
+### Isoler les séries
+
+Le champ facultatif `budget.series` contient une allocation par scénario, dans
+l’ordre de déclaration, préqualifications comprises. Chaque entrée donne
+`scenario_id`, `ceiling_microusd` (chaîne décimale canonique) et `max_sends`
+(entier positif). Les deux sommes doivent tenir dans le plafond racine. Les
+plafonds non consommés restent affectés à leur série. Chaque réservation est
+contrôlée à la fois sur la série, son projet, ses étapes et la racine du même
+registre. L’empreinte du manifeste fixe ces choix avant le lancement.
+
+La recette accepte `--series-budgets gate:400000:64,main:600000:96` pour deux
+scénarios nommés `gate` et `main`. L’option `--patch-pair main` ajoute une
+copie du cas de préqualification avec outils et de cette mission en mode
+`json_patch`. Prévoir alors deux allocations supplémentaires en fin de liste
+pour `gate-patch` et `main-patch` et inclure `main-patch` dans les tours si
+ceux-ci sont définis. En mode isolé, la préqualification porte sur la cible,
+le mode du codeur, la politique de livraison et le parcours exacts.
+
+Une erreur fournisseur documentée ne permet de passer à la série suivante
+que si la capture correspond à l’invocation, que la destination est intacte
+et qu’une unique nouvelle réservation inconnue lui correspond dans ce projet.
+La réservation demeure ouverte et la série est fermée. Une limite de budget
+peut aussi arrêter une série sans autoriser de réémission. Une exception non
+attribuée, un journal altéré ou la reprise après interruption restent bloquants.
+Les autres séries ne peuvent avancer que dans le même processus, sous le verrou
+d’origine. Une issue inconnue interdit toute qualification globale.
+
+La synthèse publique conserve le numéro `series` à partir de 1, `coder_mode`,
+`series_budget_before`, `series_budget_after` et `series_stopped`. Les compteurs
+racine incluent déjà les montants des séries. Voir le [protocole de la fiche 16](qa/OMNITEST_FICHE_16.md).
 
 ### Lire une interruption sans reprendre la campagne
 
