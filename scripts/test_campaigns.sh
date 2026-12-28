@@ -17,6 +17,8 @@ python3 -B tests/service/test_omnitest_recipe.py \
 tests=(
   tests/f0/test_campaign.nim
   tests/f0/test_command_case_guidance.nim
+  tests/f0/test_unittest_selectors.nim
+  tests/project/test_execution_routes.nim
   tests/budget/test_campaign_budget.nim
   tests/service/test_campaign_broker.nim
   tests/service/test_campaign_state.nim

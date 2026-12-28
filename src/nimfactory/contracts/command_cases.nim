@@ -54,7 +54,10 @@ Le nom du contrôle est la clé du catalogue, pas un champ de son objet.
 Exemples de forme, adapter aux exigences réelles :
 """ & PlannerCaseJsonExample & "\n" & PlannerCaseErrorExample & "\n" &
     PlannerCaseContainsExample & "\n" & PlannerCaseUnittestExample & """
-Pour unittest, utilise des fichiers .py relatifs explicites ou discover -s répertoire.
+Pour unittest, utilise des fichiers .py relatifs explicites, des modules locaux
+(test_tool ou tests.test_tool, résolus vers test_tool.py ou tests/test_tool.py),
+ou discover -s répertoire. Un seul -v ou -q facultatif ; aucun autre flag.
+Les sélecteurs de classe/méthode ne sont pas pris en charge : cite le module entier.
 Un simple exit_code=0 n'est qu'un test de fumée. Déclare aussi des cas comportementaux
 discriminants avec attentes exactes, distinctes pour les différentes entrées.
 """
@@ -139,13 +142,31 @@ proc parseCommandCase*(token: string): CommandCase =
           reject("python_module", "python -m requires a module name")
         if argv[2] == "unittest":
           result.runtimeArgStart = argv.len
-          if argv.len == 6 and argv[3] == "discover" and argv[4] == "-s" and safeRelativeCasePath(argv[5]):
-            result.requiredDirs.add(argv[5])
-          elif argv.len >= 4:
-            for i in 3..<argv.len:
-              if not safeRelativeCasePath(argv[i]) or not argv[i].endsWith(".py") or argv[i].startsWith("-"):
-                reject("unittest_target", "unittest requires relative .py tests or discover -s directory")
-              result.requiredFiles.add(argv[i])
+          # Keep argv unchanged. Resolve only explicit local module selectors;
+          # the executor must still attest every required file/directory.
+          var targets: seq[string]
+          var verbosity = ""
+          for i in 3..<argv.len:
+            if argv[i] in ["-v", "-q"]:
+              if verbosity.len > 0:
+                reject("unittest_target", "unittest accepts at most one verbosity flag")
+              verbosity = argv[i]
+            else:
+              targets.add(argv[i])
+          if targets.len == 3 and targets[0] == "discover" and
+              targets[1] == "-s" and safeRelativeCasePath(targets[2]) and
+              not targets[2].startsWith("-"):
+            result.requiredDirs.add(targets[2])
+          elif targets.len > 0:
+            for target in targets:
+              var path = target
+              if not target.endsWith(".py"):
+                if target == "discover" or not safeModule(target):
+                  reject("unittest_target", "unittest requires explicit local files or modules")
+                path = target.replace('.', '/') & ".py"
+              if not safeRelativeCasePath(path) or path.startsWith("-"):
+                reject("unittest_target", "unittest target must stay inside the candidate")
+              if path notin result.requiredFiles: result.requiredFiles.add(path)
           else:
             reject("unittest_target", "unittest requires explicit local tests")
         else:

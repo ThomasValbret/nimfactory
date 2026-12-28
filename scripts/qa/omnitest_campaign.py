@@ -690,6 +690,8 @@ def projection(state, plan):
             "check_family":{"python_defines","python_stdlib_imports","python_project_imports",
                             "python_no_network_imports","non_comment_diff","file","command_case",
                             "command","oracle","other"},
+            "execution_selected":{"tooled","json_patch","historical_replay","supplied_candidate","not_entered"},
+            "execution_entered":{"tooled","json_patch","historical_replay","supplied_candidate","not_entered"},
             "adaptive_transition":{"tooled_to_json_patch"},
             "revision_format":{"strategy_delta","canonical_delta","hybrid_full_plan",
                                "legacy_full_plan","revision_unparsed"},

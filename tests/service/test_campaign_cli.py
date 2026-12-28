@@ -633,6 +633,62 @@ class CampaignCLI(unittest.TestCase):
             self.assertTrue(case["trace"]["complete"])
             self.assertTrue(any(x.get("diagnostic",{}).get("adaptive_transition")=="tooled_to_json_patch"
                                 for x in case["commands"][0]["interventions"]))
+            routes = [x.get("diagnostic", {}) for x in case["commands"][0]["interventions"]
+                      if x.get("diagnostic", {}).get("execution_entered") in ("tooled", "json_patch")]
+            self.assertEqual([x["execution_selected"] for x in routes], ["tooled", "json_patch"])
+            self.assertEqual([x["execution_entered"] for x in routes], ["tooled", "json_patch"])
+            self.assertEqual(case["metrics"]["physical_exchanges"],4)
+            self.assertEqual(len(wire.records),4)
+            self.assertIn("mode patch JSON",json.dumps(wire.records[3]["body"],ensure_ascii=False))
+            self.assertEqual(self.cli(env,*args)["cases"],report["cases"])
+            self.assertEqual(len(wire.records),4)
+            self.assertEqual(wire.errors,[])
+
+    def test_adaptive_implicit_writer_switches_to_patch_and_replays(self):
+        plan = json.loads(PLAN)
+        step = plan["steps"][0]
+        step.update(target_files=["hello.py"],assigned_role="implementer")
+        step.pop("execution_mode", None)
+        strategy = {"schema":"nimfactory.strategy-revision/0.1","plan_version":1,
+                    "step_id":step["id"],"task_goal":"Create hello.py with a complete print implementation.",
+                    "change_notes":"The previous writer did not create its required file."}
+        provider = "ollama-cloud"
+        with tempfile.TemporaryDirectory() as home, WireFixture(provider) as wire:
+            base = Path(home)
+            env = hermetic_environment(home)
+            env[wire.key_env] = "synthetic-campaign-key"
+            root, manifest = base/"out", base/"manifest.json"
+            write_json(base/"catalog.json", priced_catalog(provider,wire.base_url))
+            # Successful transport with no write, then the host-selected patch.
+            wire.responses = [json.dumps(plan),"terminé",json.dumps(strategy),STEP]
+            write_json(manifest, {
+                "schema":"nimfactory.campaign/0.1","id":"adaptive-no-write","mode":"strict",
+                "candidate_sha":self.candidate_sha,"catalog_path":"catalog.json",
+                "budget":{"ceiling_microusd":"1000000","max_sends":8},
+                "targets":[{"id":"fixture","provider":provider,"model":MODEL,
+                    "base_url":wire.base_url,"plan_format_repair":True,
+                    "generation":{"temperature":0,"max_retries":0}}],
+                "scenarios":[{"id":"gate","phase":"prequal","coder_mode":"adaptive",
+                    "objective":plan["summary"],"verify_delivery":True,"max_steps":6,
+                    "oracle":{"schema":"nimfactory.check-spec/0.2","check_id":"delivery",
+                        "kind":"oracle","oracle_ref":str(ORACLE),"mandatory":True,
+                        "expect":{"exit_code":0,"stdout_contains":["PASS campaign hello oracle"]},
+                        "timeout_ms":10000}}]})
+            self.cli(env,"prepare","--input",manifest,"--out",root)
+            self.assertEqual(wire.records,[])
+            args=("run","--input",manifest,"--out",root,
+                  "--authorize-candidate",self.candidate_sha,"--allow-paid")
+            report=self.cli(env,*args)
+            case=report["cases"][0]
+            self.assertTrue(case["qualified"] and case["destination_delivered"],case)
+            self.assertEqual(case["oracle"]["outcome"],"pass")
+            self.assertTrue(case["trace"]["complete"])
+            self.assertTrue(any(x.get("diagnostic",{}).get("adaptive_transition")=="tooled_to_json_patch"
+                                for x in case["commands"][0]["interventions"]))
+            routes = [x.get("diagnostic", {}) for x in case["commands"][0]["interventions"]
+                      if x.get("diagnostic", {}).get("execution_entered") in ("tooled", "json_patch")]
+            self.assertEqual([x["execution_selected"] for x in routes], ["tooled", "json_patch"])
+            self.assertEqual([x["execution_entered"] for x in routes], ["tooled", "json_patch"])
             self.assertEqual(case["metrics"]["physical_exchanges"],4)
             self.assertEqual(len(wire.records),4)
             self.assertIn("mode patch JSON",json.dumps(wire.records[3]["body"],ensure_ascii=False))
