@@ -57,6 +57,7 @@ Exemples de forme, adapter aux exigences réelles :
 Pour unittest, utilise des fichiers .py relatifs explicites, des modules locaux
 (test_tool ou tests.test_tool, résolus vers test_tool.py ou tests/test_tool.py),
 ou discover -s répertoire. Un seul -v ou -q facultatif ; aucun autre flag.
+Avec discovery, discover doit suivre immédiatement unittest, avant les options.
 Les sélecteurs de classe/méthode ne sont pas pris en charge : cite le module entier.
 Un simple exit_code=0 n'est qu'un test de fumée. Déclare aussi des cas comportementaux
 discriminants avec attentes exactes, distinctes pour les différentes entrées.
@@ -154,8 +155,8 @@ proc parseCommandCase*(token: string): CommandCase =
             else:
               targets.add(argv[i])
           if targets.len == 3 and targets[0] == "discover" and
-              targets[1] == "-s" and safeRelativeCasePath(targets[2]) and
-              not targets[2].startsWith("-"):
+              argv[3] == "discover" and targets[1] == "-s" and
+              safeRelativeCasePath(targets[2]) and not targets[2].startsWith("-"):
             result.requiredDirs.add(targets[2])
           elif targets.len > 0:
             for target in targets:
