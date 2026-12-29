@@ -21,6 +21,20 @@ suite "local unittest selectors":
     let discovery = probe(@["python3","-m","unittest","discover","-s","tests","-v"])
     check discovery.ok
     check discovery.requiredDirs == @["tests"]
+  test "discovery preserves Python subcommand and directory positions":
+    for args in [@["python3","-m","unittest","discover","-s","tests"],
+                 @["python3","-m","unittest","discover","-v","-s","tests"],
+                 @["python3","-m","unittest","discover","-s","tests","-q"]]:
+      let parsed = probe(args)
+      check parsed.ok
+      check parsed.spec.cmd == args
+      check parsed.requiredDirs == @["tests"]
+    for args in [@["python3","-m","unittest","-v","discover","-s","tests"],
+                 @["python3","-m","unittest","discover","-s","-v","tests"],
+                 @["python3","-m","unittest","discover","-s","-q","tests"]]:
+      let parsed = probe(args)
+      check not parsed.ok
+      check parsed.reasonCode == "unittest_target"
   test "ambiguous or unsafe targets still fail closed":
     for target in ["../test_tool.py","/tmp/test.py","tests..test_tool",".test_tool", "tests/test_tool", "-k", "--help", "discover", "inject.test_tool"]:
       check not probe(@["python3","-m","unittest",target]).ok
