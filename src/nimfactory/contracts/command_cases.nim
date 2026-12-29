@@ -149,6 +149,8 @@ proc parseCommandCase*(token: string): CommandCase =
           var verbosity = ""
           for i in 3..<argv.len:
             if argv[i] in ["-v", "-q"]:
+              if argv[i - 1] == "-s":
+                reject("unittest_target", "unittest -s requires an immediate directory")
               if verbosity.len > 0:
                 reject("unittest_target", "unittest accepts at most one verbosity flag")
               verbosity = argv[i]
