@@ -1,6 +1,6 @@
 {
   "number": 18,
-  "version": "64a36dbff67e6064372505c65b5fbe24c444a4cb",
+  "version": "a9ffbd29dac100da411e99a4216fa69992e98113",
   "recipe": {
     "runner": "scripts/qa/omnitest_campaign.py",
     "recipe_kit": true,
