@@ -118,6 +118,14 @@ proc compileCompactHeader(node: JsonNode; brief: string) =
     requireField(step, "depends_on", {JArray}, "compact step")
     requireField(step, "postconditions", {JArray}, "compact step")
     if step["postconditions"].len == 0: wireError("compact step needs explicit controls")
+    # The compact transport may omit one half of this unambiguous pair.
+    # Presence matters: explicit empty/null/conflicting fields are not defaults.
+    # Never infer a verifier from prose or checks, remove write capabilities,
+    # or change a declared route. Domain admission still checks the entire node.
+    if not step.hasKey("execution_mode") and step{"assigned_role"}.getStr == "verifier":
+      step["execution_mode"] = %"deterministic_verify"
+    elif not step.hasKey("assigned_role") and step{"execution_mode"}.getStr == "deterministic_verify":
+      step["assigned_role"] = %"verifier"
   if node.hasKey("mandate_sketch"):
     requireObject(node["mandate_sketch"], "compact mandate")
     rejectUnknownKeys(node["mandate_sketch"], ["goal", "constraints", "exclusions",

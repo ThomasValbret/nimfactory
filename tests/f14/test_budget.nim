@@ -350,38 +350,91 @@ block independentWorkerHandles:
   reopened.closeFileBudgetLedger()
 
 block concurrentNearCeiling:
-  let db = tempDb("concurrent")
-  let l = setupRunLedger(db)
+  # Thread-local ORC facades share the same journal authority, not the same
+  # reference-counted handle. A barrier makes all eight handles coexist.
   const nThreads = 8
-  const each = "15000"
-  var okCount = 0
-  var failCount = 0
-  var countersLock: Lock
-  initLock(countersLock)
-  type WorkerArg = (FileBudgetLedger, int)
-  var threads: array[nThreads, Thread[WorkerArg]]
+  type
+    StartGate = object
+      lock: Lock
+      changed: Cond
+      ready: int
+      go: bool
+    WorkerArg = tuple[path: cstring, tid: int, gate: ptr StartGate,
+                      outcome: ptr int, address: ptr pointer]
   proc worker(arg: WorkerArg) {.thread.} =
-    let (ledger, tid) = arg
-    let attempt = "att-conc-" & $tid
-    try:
-      discard ledger.reserve(scopeTask(), attempt, 1, each)
-      acquire(countersLock)
-      okCount += 1
-      release(countersLock)
-    except FactoryError as e:
-      if e.code == fecBudgetExhausted:
-        acquire(countersLock)
-        failCount += 1
-        release(countersLock)
-      else:
-        raise
-  for i in 0 ..< nThreads:
-    createThread(threads[i], worker, (l, i))
-  joinThreads(threads)
-  doAssert okCount >= 1
-  doAssert failCount >= 1
-  doAssert okCount + failCount == nThreads
-  l.closeFileBudgetLedger()
+    {.cast(gcsafe).}:
+      var ledger: FileBudgetLedger
+      try:
+        ledger = openFileBudgetLedger($arg.path)
+        arg.address[] = cast[pointer](ledger)
+      except CatchableError:
+        arg.outcome[] = -2
+      defer:
+        if not ledger.isNil: ledger.closeFileBudgetLedger()
+      acquire(arg.gate[].lock)
+      inc arg.gate[].ready
+      broadcast(arg.gate[].changed)
+      while not arg.gate[].go:
+        wait(arg.gate[].changed, arg.gate[].lock)
+      release(arg.gate[].lock)
+      if ledger.isNil: return
+      try:
+        let reservation = ledger.reserve(scopeTask(), "att-conc-" & $arg.tid, 1, "15000")
+        arg.outcome[] = if reservation["state"].getStr == "reserved": 1 else: -3
+      except FactoryError as e:
+        arg.outcome[] = if e.code == fecBudgetExhausted: -1 else: -2
+      except CatchableError:
+        arg.outcome[] = -2
+  proc checkReservations(ledger: FileBudgetLedger) =
+    let snap = ledger.snapshot()
+    for scope in ["proj-1", scopeRun(), scopePrep(), scopeTask()]:
+      var found = false
+      for row in snap["scopes"]:
+        if row["scope"].getStr == scope:
+          found = true
+          doAssert row["sends_reserved"].getInt == 2
+          doAssert row["reserved_microusd"].getStr == "30000"
+          doAssert row["sends_spent"].getInt == 0
+          doAssert row["spent_microusd"].getStr == "0"
+      doAssert found
+  for round in 0..<8:
+    let db = tempDb("concurrent-" & $round)
+    let main = setupRunLedger(db)
+    var gate: StartGate
+    initLock(gate.lock)
+    initCond(gate.changed)
+    var outcomes: array[nThreads, int]
+    var addresses: array[nThreads, pointer]
+    var threads: array[nThreads, Thread[WorkerArg]]
+    for i in 0..<nThreads:
+      createThread(threads[i], worker,
+        (db.cstring, i, addr gate, addr outcomes[i], addr addresses[i]))
+    acquire(gate.lock)
+    while gate.ready < nThreads: wait(gate.changed, gate.lock)
+    for i in 0..<nThreads:
+      doAssert addresses[i] != nil and addresses[i] != cast[pointer](main)
+      for j in 0..<i: doAssert addresses[i] != addresses[j]
+    gate.go = true
+    broadcast(gate.changed)
+    release(gate.lock)
+    joinThreads(threads)
+    var okCount, failCount: int
+    for outcome in outcomes:
+      doAssert outcome in [-1, 1], "unexpected worker error: " & $outcome
+      if outcome == 1: inc okCount
+      else: inc failCount
+    doAssert okCount >= 1
+    doAssert failCount >= 1
+    doAssert okCount + failCount == nThreads
+    doAssert okCount == 2 and failCount == 6
+    checkReservations(main)
+    main.closeFileBudgetLedger()
+    let reopened = openFileBudgetLedger(db)
+    checkReservations(reopened)
+    reopened.closeFileBudgetLedger()
+    deinitCond(gate.changed)
+    deinitLock(gate.lock)
+  echo "NF_BUDGET_CONCURRENT_HANDLES_OK cohorts=8 workers=8 admitted=2 denied=6"
 
 block nestedSubtasksShareParent:
   let db = tempDb("subtasks")

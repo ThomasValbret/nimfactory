@@ -19,6 +19,7 @@ tests=(
   tests/f0/test_command_case_guidance.nim
   tests/f0/test_unittest_selectors.nim
   tests/project/test_execution_routes.nim
+  tests/project/test_compact_verifier_routes.nim
   tests/budget/test_campaign_budget.nim
   tests/service/test_campaign_broker.nim
   tests/service/test_campaign_state.nim
@@ -39,4 +40,6 @@ nim c --parallelBuild:2 --hints:off --warnings:off \
   2>&1 | tee build/campaign-tests/logs/cli-build.log
 python3 tests/service/test_campaign_cli.py "$ROOT/build/campaign-tests/nimfactory" \
   2>&1 | tee build/campaign-tests/logs/test_campaign_cli.log
+python3 -B tests/service/test_compact_verifier_cli.py "$ROOT/build/campaign-tests/nimfactory" \
+  2>&1 | tee build/campaign-tests/logs/test_compact_verifier_cli.log
 echo "NF_CAMPAIGN_TESTS_OK nim_suites=${#tests[@]} protocol_witnesses=5 delivery_witnesses=5 inference_spend=0"
