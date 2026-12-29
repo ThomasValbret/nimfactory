@@ -5944,11 +5944,22 @@ proc projectStep*(store: RunStore; req: ProjectRequest): ProjectReport =
     let suppliedFirst = req.repairInput.supplied and doc.currentPlanVersion == 1
     let useTooledCoder = not historicalFirst and not suppliedFirst and
       stepWantsTooledCoder(step, mandate, req.coderMode)
+    let selectedRoute = if suppliedFirst: "supplied_candidate"
+      elif historicalFirst: "historical_replay"
+      elif useTooledCoder: "tooled" else: "json_patch"
+    var enteredRoute = "not_entered"
+    defer:
+      # An entered writer is not evidence of a provider send or a file effect.
+      # Keep the broker/effect receipts as the sole authorities for those facts.
+      if not result.report.isNil and result.report.kind == JObject:
+        result.report["execution_route"] = %*{"selected":selectedRoute, "entered":enteredRoute}
     var tooledApplied = false
     var tooledOutcome = CoderStepOutcome()
     if suppliedFirst:
+      enteredRoute = "supplied_candidate"
       result.provider.route = "supplied_candidate"
     elif historicalFirst:
+      enteredRoute = "historical_replay"
       let rawReplay =
         if fileExists(req.replayFirstPath): readFile(req.replayFirstPath) else: ""
       result.provider = ProviderCallResult(
@@ -5979,7 +5990,7 @@ proc projectStep*(store: RunStore; req: ProjectRequest): ProjectReport =
         result.report = reportBase("step", doc)
         result.report["lease_conflict"] = %true
         result.report["execution_mode"] = %"tooled"
-        result.report["tooled_coder_invoked"] = %true
+        result.report["tooled_coder_invoked"] = %false
         result.report["provider_calls_this_command"] = %0
         result.report["api_calls_this_command"] = %0
         return
@@ -6067,6 +6078,7 @@ proc projectStep*(store: RunStore; req: ProjectRequest): ProjectReport =
         priorCandidate: (if resumeKind.len > 0: doc.tooledCandidate else: nil),
         persistPrepared: persistCandidate,
         effectGuard: guardEffect)
+      enteredRoute = "tooled"
       tooledOutcome = runTooledCoderStep(
         tooledReq, doc, step, mandate, sourceRoot, resumeKind = resumeKind)
       # Always assert invocation even on failure (Lot 2 acceptance).
@@ -6120,6 +6132,7 @@ proc projectStep*(store: RunStore; req: ProjectRequest): ProjectReport =
         result.report["provider_calls_this_command"] = %0
         result.report["api_calls_this_command"] = %0
         return
+      enteredRoute = "json_patch"
       result.provider = invokeProjectModel(req, ctx.systemPrompt, ctx.userPrompt,
                                            role = implementerRole, profileId = "direct")
       result.providerCallsThisCommand = 1
@@ -7676,6 +7689,10 @@ proc interventionDiagnostic*(r: ProjectReport): JsonNode =
     result["code"] = %codeName
   if r.report{"feedback_attached"} != nil:
     result["feedback_attached"] = r.report["feedback_attached"]
+  for field in ["selected", "entered"]:
+    let mode = r.report{"execution_route", field}.getStr
+    if mode in ["tooled", "json_patch", "historical_replay", "supplied_candidate", "not_entered"]:
+      result["execution_" & field] = %mode
   if r.report{"adaptive_transition"}.getStr == "tooled_to_json_patch":
     result["adaptive_transition"] = r.report["adaptive_transition"]
   let local = r.report{"local_repair"}

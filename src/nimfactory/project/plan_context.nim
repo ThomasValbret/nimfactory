@@ -36,7 +36,7 @@ Schéma nimfactory.plan-wire/0.1 :
  "objective_contract":{"checks":["@check:c1","@check:c2"],
  "expected_files":["app.py"],"excluded_paths":[]},
  "steps":[{"id":"s1","title":"Créer app.py","depends_on":[],"target_files":["app.py"],
- "assigned_role":"coder","execution_mode":"json_patch","postconditions":["@check:c1","@check:c2"]}]}
+ "assigned_role":"coder","postconditions":["@check:c1","@check:c2"]}]}
 Déclare chaque contrôle une seule fois. La clé du catalogue est "c1", sa référence est
 "@check:c1". Dans checks et postconditions, recopie uniquement les références. Vérifie que
 chaque référence existe et que chaque clé est utilisée. Réutilise la même clé à chaque étape.
@@ -68,6 +68,8 @@ pour ces règles. Utilise des cas discriminants, pas file_exists pour un comport
 Les chemins sont relatifs canoniques sans .., ni barre finale. Ne réduis pas les exclusions.
 Graphe acyclique : id, title, depends_on, postconditions obligatoires ; task_goal, group_path,
 target_files et agent_profile facultatifs. Déclare les fichiers d'une fonctionnalité ensemble.
+Pour un codeur, omets execution_mode sauf nécessité explicite : l'hôte applique
+la politique d'exécution choisie par l'opérateur. N'imite pas un mode d'un exemple.
 Rôle coder/implementer pour écrire ; verifier + deterministic_verify pour vérifier sans écrire
 (sans target_files, assigned_to, agent_profile). Un vérificateur n'est jamais un codeur.
 Les questions facultatives : optional_questions (0..8 {id,question,assumption}, textes <=600).
