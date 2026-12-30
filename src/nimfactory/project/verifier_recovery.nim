@@ -4,7 +4,6 @@
 import std/[json, strutils]
 import ../contracts/[checks, ids, command_cases]
 import ../contracts/canonical
-import ../artifacts/sha256
 import ./[types, verify, reflection]
 
 const DeterministicRecoverySchema* = "nimfactory.deterministic-recovery/0.1"
