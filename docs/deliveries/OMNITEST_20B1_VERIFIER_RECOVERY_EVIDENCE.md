@@ -32,7 +32,9 @@ hôte `integrity:deterministic_verify:` active le mécanisme **existant** :
 `category=integrity`, `hold=true`, `recheck_allowed=false`,
 `automatic_model_retry=false`. Le pipeline persiste ce blocage et demande
 l'inspection ; aucun contournement du vérificateur ou de l'oracle n'est ajouté.
-Les preuves réussies antérieures ne sont pas effacées ou réétiquetées.
+Les reçus invalidés par `verifyStepCriteria` restent dans
+`details.invalidated_check_results` à titre de diagnostic ; ils ne sont jamais
+réintroduits dans les preuves actives. Les observations brutes restent conservées.
 
 ## Projection `nimfactory.deterministic-recovery/0.1`
 
@@ -116,7 +118,40 @@ python3 -B tests/service/test_compact_verifier_cli.py \
 
 Marqueur attendu du nouveau banc :
 `NF_DETERMINISTIC_RECOVERY_EVIDENCE_OK automatic_retries=0 inference_spend=0`.
-La présence du marqueur dans le code ne démontre pas son exécution.
+Ce marqueur seul ne prouve pas le succès : exiger les 11 tests `[OK]`, le code
+processus 0 et la réussite du job, sans message `[FAILED]`.
+
+## Correctif du banc après CI rouge
+
+La CI `52846027308` du candidat `f2b0f781bf8855f4a58086727f7a87aeac53b09a`
+compile le moteur et réussit onze jobs indépendants. `offline-campaigns`
+échoue dans le test de mutations après contrôle ; `offline-suites` échoue
+ensuite comme agrégat. Les trajectoires CLI situées après ce banc n'ont donc
+pas été exécutées dans ce job.
+
+Le défaut est dans l'attente du nouveau test : après mutation de la copie,
+`verifyStepCriteria` déplace déjà le reçu exécuté dans
+`details.invalidated_check_results` et vide les preuves actives. Le test
+exigeait à tort que ce reçu reste actif aux côtés du refus hôte.
+
+Le correctif ne modifie aucun fichier de production. Il conserve les quatre
+injections et tous les contrôles de blocage. Il exige désormais :
+
+- copie mutée : un seul refus actif, un seul reçu archivé égal au reçu complet
+  du runner avant injection, observation brute lisible et archive conservée
+  après sérialisation ;
+- impossibilité de couvrir le contrôle avec cette archive, même si le champ
+  global `ok` est artificiellement remis à vrai dans une contre-épreuve ;
+- source mutée : reçu du contrôle conservé exactement, refus d'intégrité et
+  source effectivement modifiée ;
+- preuve étrangère ou observation absente : reçu conservé mais refusé, identité
+  fautive observable, et refus hôte distinct ;
+- indication du mode injecté dans les diagnostics d'assertion.
+
+Les 11 tests restent obligatoires. Aucun oracle, plafond, SDK, pin, workflow
+ou comportement de récupération ne change. Ce correctif doit être qualifié
+par une nouvelle CI ; le succès des onze autres jobs du candidat précédent
+n'est pas transféré au nouveau SHA. La compilation locale reste indisponible.
 
 ## Limites conservées
 

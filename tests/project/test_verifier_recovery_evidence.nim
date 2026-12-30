@@ -46,6 +46,7 @@ type FaultRunner = ref object of CheckRunnerPort
   inner: CheckRunnerPort
   mode, source: string
   calls: int
+  observed: CheckResult
 
 method readObservation(r: FaultRunner; id: ArtifactRef): string =
   r.inner.readObservation(id)
@@ -54,6 +55,7 @@ method runCheck(r: FaultRunner; spec: CheckSpec; treeDir: string;
                 treeId: TreeId): CheckResult =
   inc r.calls
   result = r.inner.runCheck(spec, treeDir, treeId)
+  r.observed = result
   case r.mode
   of "mutate_copy": writeFile(treeDir / "unexpected.txt", "mutation")
   of "mutate_source": writeFile(r.source / "unexpected.txt", "mutation")
@@ -158,6 +160,7 @@ suite "deterministic verifier recovery evidence":
 
   test "post-check mutations and invalid proof bindings keep the original receipt":
     for mode in ["mutate_copy", "mutate_source", "foreign_proof", "missing_observation"]:
+      checkpoint("fault mode: " & mode)
       let root = createTempDir("nf-verifier-fault-", "")
       defer: removeDir(root)
       createDir(root / "source")
@@ -169,8 +172,53 @@ suite "deterministic verifier recovery evidence":
         runner=runner, artifactStore=store)
       requireIntegrityHold(v)
       check runner.calls == 1
-      check v.checkResults.len >= 2
-      check $v.checkResults[0].checkId == commandToken()
+      check runner.observed.status == csExecuted
+      check runner.observed.outcome == coPass
+      check ($runner.observed.observation).len > 0
+      let raw = parseJson(store.read(runner.observed.observation))
+      check raw["spawn_ok"].getBool
+      check raw["exit_code"].getInt == 0
+      check raw["stdout"].getStr == "bonjour\n"
+      check not proofCoversCriteria(verifyToJson(v), verifier().criteria)
+      let serialized = parseJson($verifyToJson(v))
+      check serialized["details"]["deterministic_recovery"] == evidence(v)
+      let archived = v.details{"invalidated_check_results"}
+      if mode == "mutate_copy":
+        # verifyStepCriteria archives receipts when the checked tree changes.
+        # Keeping an executed pass in checkResults would restore stale proof.
+        check not v.details["tree_identity"]["valid"].getBool
+        check v.details["verification_guard"]["code"].getStr == "tree_mutated"
+        check v.details["verification_copy_hash"].getStr != doc.acceptedTreeHash
+        check v.checkResults.len == 1
+        check $v.checkResults[0].checkId == "deterministic_verify_integrity"
+        require not archived.isNil and archived.kind == JArray
+        require archived.len == 1
+        check archived[0] == checkResultToJson(runner.observed)
+        check serialized["details"]["invalidated_check_results"] == archived
+        # Even a misleading success flag cannot make archived observations
+        # satisfy a control: only the active receipt set is considered.
+        var misleading = serialized.copy()
+        misleading["ok"] = %true
+        check not proofCoversCriteria(misleading, verifier().criteria)
+      else:
+        check v.details["tree_identity"]["valid"].getBool
+        check archived.isNil
+        require v.checkResults.len == 2
+        check $v.checkResults[0].checkId == commandToken()
+        check $v.checkResults[1].checkId == "deterministic_verify_integrity"
+        if mode == "mutate_source":
+          check v.details["verification_guard"]["code"].getStr == "tree_mutated"
+          check checkResultToJson(v.checkResults[0]) == checkResultToJson(runner.observed)
+          check treeFingerprint(doc.cwd) != doc.acceptedTreeHash
+        else:
+          check v.details["verification_guard"]["code"].getStr == "proof_identity"
+          check v.checkResults[0].status == csFailed
+          check v.checkResults[0].outcome == coFail
+          if mode == "foreign_proof":
+            check $v.checkResults[0].treeRef == "tree-sha256-" & repeat('b', 64)
+            check v.checkResults[0].observation == runner.observed.observation
+          else:
+            check ($v.checkResults[0].observation).len == 0
       if mode != "mutate_source": check treeFingerprint(doc.cwd) == doc.acceptedTreeHash
 
 suite "recovery evidence fail-closed projection":
