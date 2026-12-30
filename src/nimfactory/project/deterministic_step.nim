@@ -1,7 +1,7 @@
 ## M12-R4a: bounded deterministic verification node, no agent.
 import std/[json, os, strutils]
 import ../contracts/[command_cases, checks, ids, ports, host_constraints]
-import ./[types, recipe, verify, tree_id, objective_admission]
+import ./[types, recipe, verify, tree_id, objective_admission, verifier_recovery]
 
 proc deterministicStepError*(step: ProjectStep; loaded: LoadedRecipe): string =
   if not isDeterministicVerification(step): return ""
@@ -40,60 +40,81 @@ proc copyVerificationTree*(src, dst: string) =
     of pcLinkToFile, pcLinkToDir:
       raise newException(ValueError, "symlink in verification source: " & path)
 
+proc refuseVerification(v: var ProjectVerifyResult; code, message: string;
+                        sourceHash = "") =
+  ## A host guard refusal is not an executed behavioral failure. Preserve
+  ## every original check receipt and let the existing recovery classifier
+  ## impose its integrity hold. No fabricated observation or passed check.
+  v.ok = false
+  v.message = message
+  if v.details.isNil: v.details = newJObject()
+  v.details["verification_guard"] = %*{"code":code}
+  v.checkResults.add(CheckResult(
+    schema:CheckResultSchema, checkId:checkId("deterministic_verify_integrity"), kind:ckStructural,
+    status:csFailed, outcome:coFail, exitCode: -1,
+    treeRef:treeId(if sourceHash.len > 0: "tree-sha256-" & sourceHash else: ""),
+    diagnostic:"integrity:deterministic_verify:" & code))
+
 proc verifyDeterministicStep*(doc: ProjectDoc; step: ProjectStep;
                               source, scratch: string;
                               runner: CheckRunnerPort = nil;
                               artifactStore: ArtifactStore = nil): ProjectVerifyResult =
-  let loaded = tryLoadProjectRecipe(doc.cwd)
   result.kind = "deterministic_verify"
   result.compileExit = -1
   result.details = newJObject()
-  let err = deterministicStepError(step, loaded)
-  if err.len > 0:
-    result.message = err
-    return
-  if not dirExists(source):
-    result.message = "verification source missing"
-    return
-  let root = normalizedPath(absolutePath(source))
-  let target = normalizedPath(absolutePath(scratch))
-  if target == root or target.startsWith(root & $DirSep):
-    result.message = "verification copy would be inside source"
-    return
-  let before = treeFingerprint(source)
-  if before.len == 0 or
-     (doc.acceptedTreeRef.len > 0 and
-      (source != doc.acceptedTreeRef or before != doc.acceptedTreeHash)):
-    result.message = "accepted source is stale or missing"
-    return
+  var before = ""
+  var integrityVerified = false
+  defer:
+    if result.details.isNil: result.details = newJObject()
+    result.details["deterministic_recovery"] = deterministicRecoveryEvidence(
+      doc, step, result, before, integrityVerified)
   try:
+    let loaded = tryLoadProjectRecipe(doc.cwd)
+    let err = deterministicStepError(step, loaded)
+    if err.len > 0 or not isDeterministicVerification(step):
+      refuseVerification(result, "invalid_definition",
+        if err.len > 0: err else: "deterministic verification mode required")
+      return
+    if not dirExists(source):
+      refuseVerification(result, "source_missing", "verification source missing")
+      return
+    let root = normalizedPath(absolutePath(source))
+    let target = normalizedPath(absolutePath(scratch))
+    if target == root or target.startsWith(root & $DirSep) or root.startsWith(target & $DirSep):
+      refuseVerification(result, "copy_overlap", "verification copy and source overlap")
+      return
+    before = treeFingerprint(source)
+    if before.len == 0 or
+       (doc.acceptedTreeRef.len > 0 and
+        (source != doc.acceptedTreeRef or before != doc.acceptedTreeHash)):
+      refuseVerification(result, "source_stale", "accepted source is stale or missing", before)
+      return
     copyVerificationTree(source, scratch)
     if treeFingerprint(scratch) != before:
-      result.message = "verification copy identity mismatch"
+      refuseVerification(result, "copy_identity", "verification copy identity mismatch", before)
       return
     result = verifyStepCriteria(loaded, scratch, doc.cwd, step.criteria,
       finalStep = false, runner = runner, artifactStore = artifactStore)
     if result.details.isNil: result.details = newJObject()
+    let copyAfter = treeFingerprint(scratch)
+    let sourceAfter = treeFingerprint(source)
     result.details["verification_source_hash"] = %before
-    result.details["verification_copy_hash"] = %treeFingerprint(scratch)
-    result.details["verification_source_after_hash"] = %treeFingerprint(source)
-    if treeFingerprint(scratch) != before or treeFingerprint(source) != before:
-      result.ok = false
-      result.message = "verification mutated the source or its copy"
+    result.details["verification_copy_hash"] = %copyAfter
+    result.details["verification_source_after_hash"] = %sourceAfter
+    if copyAfter != before or sourceAfter != before:
+      refuseVerification(result, "tree_mutated", "verification mutated the source or its copy", before)
       return
     let expectedTree = treeId("tree-sha256-" & before)
     if result.treeId != expectedTree:
-      result.ok = false
-      result.message = "verification tree identity mismatch"
+      refuseVerification(result, "tree_identity", "verification tree identity mismatch", before)
       return
     for proof in result.checkResults:
       if proof.treeRef != expectedTree or ($proof.observation).len == 0:
-        result.ok = false
-        result.message = "verification proof identity mismatch"
+        refuseVerification(result, "proof_identity", "verification proof identity mismatch", before)
         return
     if result.ok and not proofCoversCriteria(verifyToJson(result), step.criteria):
-      result.ok = false
-      result.message = "verification receipt does not cover every declared control"
+      refuseVerification(result, "proof_coverage", "verification receipt does not cover every declared control", before)
+      return
+    integrityVerified = true
   except CatchableError as e:
-    result.ok = false
-    result.message = "deterministic verification: " & e.msg
+    refuseVerification(result, "verification_exception", "deterministic verification: " & e.msg, before)

@@ -22,6 +22,7 @@ tests=(
   tests/f0/test_unittest_selectors.nim
   tests/project/test_execution_routes.nim
   tests/project/test_compact_verifier_routes.nim
+  tests/project/test_verifier_recovery_evidence.nim
   tests/budget/test_campaign_budget.nim
   tests/service/test_campaign_broker.nim
   tests/service/test_campaign_state.nim

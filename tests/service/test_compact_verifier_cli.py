@@ -110,6 +110,29 @@ class CompactVerifierCLI(unittest.TestCase):
                 self.assertEqual(case["oracle"]["outcome"], "pass")
                 self.assertIs(case["owner_work_preserved"], True)
                 self.assertEqual((Path(case["case_root"]) / "cwd" / "hello.py").read_text(), content)
+            if faulty:
+                # Native evidence is persisted before returning the original failure.
+                verification_path = Path(case["case_root"]) / "artifacts/verify.json"
+                verification_bytes = verification_path.read_bytes()
+                verification = json.loads(verification_bytes)
+                evidence = verification["details"]["deterministic_recovery"]
+                self.assertIs(verification["ok"], False)
+                self.assertEqual(evidence["schema"], "nimfactory.deterministic-recovery/0.1")
+                self.assertEqual(evidence["plan_version"], 1)
+                self.assertEqual(evidence["step_id"], "verify")
+                self.assertEqual(evidence["source_hash"], case["tree_hash"])
+                self.assertIs(evidence["integrity_verified"], True)
+                self.assertIs(evidence["revision_candidate"], True)
+                self.assertEqual(evidence["reason"], "executed_behavior_failure")
+                self.assertEqual(evidence["failed_checks"], 1)
+                self.assertIs(evidence["automatic_model_retry"], False)
+                self.assertIs(evidence["qualification_claim"], False)
+                self.assertRegex(evidence["evidence_sha256"], r"^[0-9a-f]{64}$")
+                self.assertEqual(verification["check_results"][0]["status"], "executed")
+                self.assertEqual(verification["check_results"][0]["outcome"], "fail")
+                self.assertTrue(verification["check_results"][0]["observation"])
+                source_file = Path(case["accepted_tree"]) / "hello.py"
+                self.assertEqual(source_file.read_text(), content)
             scope = next(row for row in report["budget"]["scopes"] if row["scope"] == "default")
             self.assertEqual(scope["sends_spent"], sends)
             self.assertEqual(scope["sends_reserved"], 0)
@@ -117,6 +140,9 @@ class CompactVerifierCLI(unittest.TestCase):
             self.assertEqual(replay["cases"], report["cases"])
             self.assertEqual(len(wire.records), sends)
             self.assertEqual(wire.errors, [])
+            if faulty:
+                self.assertEqual(verification_path.read_bytes(), verification_bytes)
+                self.assertEqual(source_file.read_text(), content)
 
     def test_explicit_and_completed_routes_execute_without_extra_model_calls(self):
         for policy in ("json_patch", "tooled"):
@@ -126,6 +152,7 @@ class CompactVerifierCLI(unittest.TestCase):
 
     def test_completed_route_rejects_wrong_behavior_and_replays_without_sends(self):
         self.exercise("json_patch", "execution_mode", faulty=True)
+        self.exercise("tooled", "execution_mode", faulty=True)
 
 
 if __name__ == "__main__":
