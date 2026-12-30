@@ -117,6 +117,7 @@ type
     tooledCandidate*: JsonNode       ## M10 Lot B: durable candidate identity for resume/reconcile
     candidateHistory*: JsonNode      ## durable observations, independent of plan and accepted tip
     localDelivery*: JsonNode         ## M10 Lot D: inspect/preview/accept/deliver seal
+    verifierRepair*: JsonNode       ## Host-only durable single-cycle claim, never model input.
     deliveryEffect*: JsonNode        ## durable pre-effect journal, independent of the seal
     catalogMemory*: JsonNode         ## M10 Lot D: facts / conventions / promotions
     deliveryPolicy*: string          ## M11 §2.3: build_and_verify | deliver_local_on_success
@@ -582,6 +583,8 @@ proc docToJson*(d: ProjectDoc): JsonNode =
     result["candidate_history"] = d.candidateHistory
   if not d.localDelivery.isNil and d.localDelivery.kind == JObject:
     result["local_delivery"] = d.localDelivery
+  if not d.verifierRepair.isNil and d.verifierRepair.kind != JNull:
+    result["verifier_repair"] = d.verifierRepair
   if not d.deliveryEffect.isNil and d.deliveryEffect.kind != JNull:
     result["delivery_effect"] = d.deliveryEffect
   if not d.catalogMemory.isNil and d.catalogMemory.kind == JObject:
@@ -715,6 +718,9 @@ proc docFromJson*(j: JsonNode): ProjectDoc =
   let ld = j{"local_delivery"}
   if ld != nil and ld.kind == JObject:
     result.localDelivery = ld
+  let vr = j{"verifier_repair"}
+  if not vr.isNil and vr.kind != JNull:
+    result.verifierRepair = vr
   let de = j{"delivery_effect"}
   if not de.isNil and de.kind != JNull:
     result.deliveryEffect = de

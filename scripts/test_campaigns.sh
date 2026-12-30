@@ -18,11 +18,13 @@ python3 -B tests/service/test_campaign_case_bundle.py \
   2>&1 | tee build/campaign-tests/logs/test_campaign_case_bundle.log
 tests=(
   tests/f0/test_campaign.nim
+  tests/f0/test_verifier_repair_campaign.nim
   tests/f0/test_command_case_guidance.nim
   tests/f0/test_unittest_selectors.nim
   tests/project/test_execution_routes.nim
   tests/project/test_compact_verifier_routes.nim
   tests/project/test_verifier_recovery_evidence.nim
+  tests/project/test_verifier_repair.nim
   tests/budget/test_campaign_budget.nim
   tests/service/test_campaign_broker.nim
   tests/service/test_campaign_state.nim
@@ -45,6 +47,8 @@ python3 tests/service/test_campaign_cli.py "$ROOT/build/campaign-tests/nimfactor
   2>&1 | tee build/campaign-tests/logs/test_campaign_cli.log
 python3 -B tests/service/test_compact_verifier_cli.py "$ROOT/build/campaign-tests/nimfactory" \
   2>&1 | tee build/campaign-tests/logs/test_compact_verifier_cli.log
+python3 -B tests/service/test_verifier_repair_cli.py "$ROOT/build/campaign-tests/nimfactory" \
+  2>&1 | tee build/campaign-tests/logs/test_verifier_repair_cli.log
 python3 -B tests/service/test_campaign_case_bundle_cli.py "$ROOT/build/campaign-tests/nimfactory" \
   2>&1 | tee build/campaign-tests/logs/test_campaign_case_bundle_cli.log
 echo "NF_CAMPAIGN_TESTS_OK nim_suites=${#tests[@]} protocol_witnesses=5 delivery_witnesses=5 case_bundle_trajectories=4 inference_spend=0"

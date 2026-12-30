@@ -23,6 +23,7 @@ import ./objective_requirements
 import ./objective_admission
 import ./brief_review
 import ./deterministic_step
+import ./verifier_repair
 import ./local_delivery
 import ./coder_step
 import ./agent_knowledge
@@ -68,6 +69,7 @@ type
     expectPlanVersion*: bool    ## when true, refuse if current != expected
     maxSteps*: int              ## workflow safety ceiling (0 → 8)
     maxAgentIterations*: int    ## independent ReAct ceiling (0 → 12)
+    verifierRepair*: bool      ## Explicit host authorization; at most one durable cycle.
     pauseAfterStep*: bool       ## stop after one successful step (Studio « Pause »)
     maxAutoRevises*: int        ## run may request motivated revise after exhaustion (0 → 1)
     runOwnerToken*: string      ## internal caller token propagated by projectRun
@@ -7237,6 +7239,10 @@ proc projectStep*(store: RunStore; req: ProjectRequest): ProjectReport =
     raise
 
 proc projectStatus*(store: RunStore; req: ProjectRequest): ProjectReport =
+  defer:
+    if not result.report.isNil and result.report.kind == JObject and
+        verifierRepairConsumed(result.doc):
+      result.report["verifier_repair"] = verifierRepairProjection(result.doc)
   result.command = "status"
   result.projectId = req.projectId
   if store.isNil:
@@ -7777,6 +7783,10 @@ proc interventionDiagnostic*(r: ProjectReport): JsonNode =
     reason("publication", "published")
 
 proc projectRun*(store: RunStore; req: ProjectRequest): ProjectReport =
+  defer:
+    if not result.report.isNil and result.report.kind == JObject and
+        verifierRepairConsumed(result.doc):
+      result.report["verifier_repair"] = verifierRepairProjection(result.doc)
   ## Pilot walk through ask → (revise) → step* until binary accepted or explainable block.
   ## Reuses project services + journal lease (M1 transition serialization).
   result.command = "run"
@@ -8079,6 +8089,19 @@ proc projectRun*(store: RunStore; req: ProjectRequest): ProjectReport =
       result.report["interventions"] = interventions
       return
 
+    let repairGuard = verifierRepairRunGuard(result.doc, req.verifierRepair, reqMut.coderMode)
+    if repairGuard.len > 0:
+      result.ok = false
+      result.verdict = repairGuard
+      result.message = "bounded verifier repair requires inspection or explicit revision"
+      result.providerCallsThisCommand = totalProvider
+      result.apiCallsThisCommand = totalApi
+      result.report = reportBase("run", result.doc)
+      result.report["interventions"] = interventions
+      result.report["provider_calls_this_command"] = %totalProvider
+      result.report["api_calls_this_command"] = %totalApi
+      return
+
     if result.doc.revisePlanPending or result.doc.recoveryExhausted:
       if autoRevises < maxAutoRevises:
         inc autoRevises
@@ -8189,11 +8212,52 @@ proc projectRun*(store: RunStore; req: ProjectRequest): ProjectReport =
         result.report["provider_calls_this_command"] = %totalProvider
         result.report["api_calls_this_command"] = %totalApi
         return
-      if autoRevises < maxAutoRevises and
+      if stepped.verdict == "deterministic_verify_failed" and req.verifierRepair and
+          not req.pauseAfterStep and maxSteps - stepIdx >= 2 and autoRevises < maxAutoRevises:
+        let current = loadProject(store, req.projectId)
+        if current.ok and current.doc.currentPlanVersion == stepped.doc.currentPlanVersion and
+            not automaticProviderRecoveryRequired(current.doc) and
+            dirExists(current.doc.acceptedTreeRef):
+          let liveHash = treeFingerprint(current.doc.acceptedTreeRef)
+          let proposal = proposeVerifierRepair(current.doc, actionable.step.id,
+            stepped.verify, liveHash, true, reqMut.coderMode)
+          if proposal.ok:
+            let admission = validatePlanNode(proposal.plan, current.doc.cwd)
+            if admission.ok and treeFingerprint(current.doc.acceptedTreeRef) == liveHash:
+              if not store.heartbeat(runKey, runAcq.lease, runTtlMs):
+                runLeaseHeld = false
+                result.ok = false
+                result.verdict = "lease_conflict"
+                result.message = "run lease lost before scheduling verifier repair"
+                result.report = reportBase("run", current.doc)
+                result.report["interventions"] = interventions
+                return
+              var scheduled = ProjectReport(ok:true, command:"run", projectId:req.projectId,
+                doc:proposal.doc, verdict:"verifier_repair_scheduled",
+                message:"one durable repair cycle; original controls unchanged")
+              commitProjectDoc(store, scheduled.doc, runKey, runAcq.lease,
+                expectedPlanVersion = current.doc.currentPlanVersion,
+                eventKind = "project.verifier_repair_scheduled",
+                eventPayload = verifierRepairProjection(scheduled.doc))
+              # The durable claim precedes every subsequent model call. Failure
+              # to write a private export never rolls back the consumed slot.
+              let version = $scheduled.doc.currentPlanVersion
+              discard writeArtifact(req.artifactDir, "verifier_repair_v" & version & ".json",
+                pretty(proposal.receipt))
+              discard writeArtifact(req.artifactDir, "plan_v" & version & ".json", pretty(proposal.plan))
+              scheduled.report = reportBase("run", scheduled.doc)
+              scheduled.report["verifier_repair"] = verifierRepairProjection(scheduled.doc)
+              recordIntervention("repair:verifier", scheduled)
+              result.doc = scheduled.doc
+              inc autoRevises
+              if reqMut.expectPlanVersion:
+                reqMut.expectedPlanVersion = scheduled.doc.currentPlanVersion
+              continue
+      if autoRevises < maxAutoRevises and not verifierRepairActive(stepped.doc) and
          (stepped.doc.revisePlanPending or stepped.doc.recoveryExhausted):
         continue
       # Last resort after model recovery exhaustion: tiny README.md stub.
-      if stepped.recoveryAttempted and
+      if stepped.recoveryAttempted and not verifierRepairActive(stepped.doc) and
          stepped.verdict in ["recovery_exhausted", "apply_failed", "model_failed"]:
         let stubbed = tryEngineReadmeStub(store, reqMut, stepped)
         if stubbed.ok:
@@ -8207,7 +8271,8 @@ proc projectRun*(store: RunStore; req: ProjectRequest): ProjectReport =
       let failTree =
         if stepped.doc.acceptedTreeRef.len > 0: stepped.doc.acceptedTreeRef
         else: stepped.doc.cwd
-      let forbidSeal = nativeRecoveryBlocksSeal(stepped.report{"native_recovery"}) or
+      let forbidSeal = verifierRepairActive(stepped.doc) or
+        nativeRecoveryBlocksSeal(stepped.report{"native_recovery"}) or
         (stepped.report{"local_repair","attempted"}.getBool and
          not stepped.report{"local_repair","accepted"}.getBool) or
         stepped.verdict in ["lease_conflict", "aborted", "stale_plan_version", "effect_guard_unavailable",

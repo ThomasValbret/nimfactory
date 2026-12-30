@@ -308,7 +308,7 @@ proc buildGenericReceipt*(
                 "candidate_only", "materialized_local", "destination_tree",
                 "destination_hash", "destination_verified", "destination_proof",
                 "destination_preview_verified", "destination_proof_scope", "delivery_recovery", "provider_recovery",
-                "materialization", "delivery_verdict", "max_workflow_steps",
+                "materialization", "delivery_verdict", "max_workflow_steps", "verifier_repair",
                 "max_agent_iterations", "tooled_candidate", "candidate_history",
                 "tool_invocations", "broker_sends", "accounting_kind", "cost_known",
                 "cost_microusd", "effect_status", "session_continuity",
@@ -606,6 +606,7 @@ proc executeProjectCommand*(store: RunStore; command: string; req: ProjectReques
       p["max_steps"] = %work.maxSteps
     if work.maxAgentIterations > 0:
       p["max_agent_iterations"] = %work.maxAgentIterations
+    if work.verifierRepair: p["verifier_repair"] = %true
     if work.refinement.len > 0:
       p["refinement"] = %work.refinement
     let env = CommandEnvelope(
@@ -639,6 +640,12 @@ proc applyEnvelopePayload*(env: CommandEnvelope; base: ProjectRequest): ProjectR
     result.expectPlanVersion = true
   let p = env.payload
   if not p.isNil and p.kind == JObject:
+    if p.hasKey("verifier_repair"):
+      if p["verifier_repair"].kind != JBool or
+          env.kind notin [RunCommand, ResumeCommand, PauseAfterStepCommand]:
+        raise newFactoryError(fecValidationFailed,
+          "verifier_repair requires a boolean on a run or resume command", phase = "command")
+      result.verifierRepair = p["verifier_repair"].getBool
     if env.kind in [ReconcileDeliveryCommand, RestoreDeliveryCommand] and p.hasKey("expected_effect_id"):
       result.expectedEffectId = p{"expected_effect_id"}.getStr
       if result.expectedEffectId.strip().len == 0:

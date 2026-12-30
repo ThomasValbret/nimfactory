@@ -65,6 +65,7 @@ type
     pauseAfterStep: bool
     maxSteps: int
     maxAgentIterations: int
+    verifierRepair: bool
     deliveryPolicy: string
     deliveryOracle: string
     previewCommand: string
@@ -149,6 +150,7 @@ Options:
   --pause-after-step    project run stops after one successful step
   --max-steps N, --max-workflow-steps N   project workflow ceiling
   --max-agent-iterations N              independent coder ReAct ceiling (default 12, max 16)
+  --verifier-repair                     opt in to one persistent verifier repair cycle
   --delivery-policy build_and_verify|deliver_local_on_success
   --oracle-path PATH    external Python delivery oracle (exact PASS on success)
   --preview-command CMD executable delivery check
@@ -235,7 +237,7 @@ proc parseArgs(args: seq[string]): CliOptions =
   var p = initOptParser(rest, shortNoVal = {'h'},
                         longNoVal = @["json", "human", "help",
                                       "pause-after-step", "approved", "deny",
-                                      "execute", "reset-status", "allow-paid"])
+                                      "execute", "reset-status", "allow-paid", "verifier-repair"])
   while true:
     p.next()
     case p.kind
@@ -316,6 +318,9 @@ proc parseArgs(args: seq[string]): CliOptions =
         result.pauseAfterStep = true
       of "max-steps", "max-workflow-steps":
         result.maxSteps = parseIntFlag(takeValue(p), "max-workflow-steps", result.err, minVal = 0)
+      of "verifier-repair":
+        if p.val.len > 0: result.err = "--verifier-repair takes no value"
+        else: result.verifierRepair = true
       of "max-agent-iterations":
         result.maxAgentIterations = parseIntFlag(takeValue(p), "max-agent-iterations", result.err, minVal = 1)
       of "delivery-policy":
@@ -498,6 +503,7 @@ proc buildCliEnvelope(o: CliOptions; preq: ProjectRequest): CommandEnvelope =
   if preq.pauseAfterStep: payload["pause_after_step"] = %true
   if preq.maxSteps > 0: payload["max_steps"] = %preq.maxSteps
   if preq.maxAgentIterations > 0: payload["max_agent_iterations"] = %preq.maxAgentIterations
+  if preq.verifierRepair: payload["verifier_repair"] = %true
   if preq.deliveryPolicy.len > 0: payload["delivery_policy"] = %preq.deliveryPolicy
   if preq.oraclePath.len > 0: payload["oracle_path"] = %preq.oraclePath
   if preq.previewCommand.len > 0: payload["preview_command"] = %preq.previewCommand
@@ -538,6 +544,9 @@ proc runCli*(args: seq[string]): int =
     return if o.cmd.len == 0: ExitInvalid else: ExitOk
   if o.err.len > 0:
     writeHuman(o.err)
+    return ExitInvalid
+  if o.verifierRepair and (o.cmd != "project" or o.sub notin ["run", "resume"]):
+    writeHuman("--verifier-repair belongs to project run/resume")
     return ExitInvalid
   if o.cmd != "campaign" and (o.campaignOutput.len > 0 or o.campaignCandidate.len > 0 or o.allowPaid):
     writeHuman("--out, --authorize-candidate and --allow-paid belong to campaign commands")
@@ -699,6 +708,7 @@ proc runCli*(args: seq[string]): int =
       preq.pauseAfterStep = o.pauseAfterStep
       preq.maxSteps = o.maxSteps
       preq.maxAgentIterations = o.maxAgentIterations
+      preq.verifierRepair = o.verifierRepair
       preq.deliveryPolicy = o.deliveryPolicy
       preq.oraclePath = o.deliveryOracle
       preq.previewCommand = o.previewCommand

@@ -277,7 +277,7 @@ proc initialState(prepared: PreparedCampaign): JsonNode =
       let key = sha256Hex(target.id & "/" & scenario.id)[0..23]
       result["cases"].add(%*{"id": key, "target_id": target.id, "scenario_id": scenario.id,
         "phase": scenario.phase, "configuration_fingerprint": campaignTargetFingerprint(target),
-        "track": (if scenario.recovery.supplied: "recovery" else: "end_to_end"),
+        "track": (if scenario.recovery.supplied: "recovery" elif scenario.verifierRepair: "verifier_repair" else: "end_to_end"),
         "verify_delivery": scenario.verifyDelivery, "coder_mode": scenario.coderMode,
         "project_id": "campaign-" & key, "command_id": "campaign-" & key & "-run",
         "status": "not_run", "qualified": false})
@@ -654,6 +654,8 @@ proc executeScenario(session: CampaignSession; scenario: CampaignScenario;
       "max_steps": (if kind == ResumeCommand: scenario.maxSteps - 1 else: scenario.maxSteps),
       "max_agent_iterations": scenario.maxAgentIterations,
       "delivery_policy": (if scenario.verifyDelivery: "deliver_local_on_success" else: "build_and_verify")}
+    if scenario.verifierRepair and kind in [RunCommand, ResumeCommand]:
+      payload["verifier_repair"] = %true
     case kind
     of RunCommand, AskPlanCommand: payload["objective"] = %scenario.objective
     of RevisePlanCommand: payload["refinement"] = %scenario.amendment
@@ -911,7 +913,7 @@ proc runCampaign*(manifestPath, rootDir: string; authorizeCandidate = "";
     let phase = scenario.phase
     let row = state["cases"][index]
     if row["status"].getStr != "not_run": continue
-    let track = if scenario.recovery.supplied: "recovery" else: "end_to_end"
+    let track = if scenario.recovery.supplied: "recovery" elif scenario.verifierRepair: "verifier_repair" else: "end_to_end"
     let series = row{"series"}.getInt
     let scope = if series > 0: projectScope("", series) else: ""
     if series > 0:
