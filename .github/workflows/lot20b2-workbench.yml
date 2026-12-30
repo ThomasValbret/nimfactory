@@ -20,6 +20,7 @@ jobs:
           git config user.email '315126570+ThomasValbret@users.noreply.github.com'
           git worktree add --detach "$RUNNER_TEMP/nf-candidate" 391ba6359ef2f26cfff3f2aa56b3d435cf44c187
           python3 _lot20b2/assemble.py "$GITHUB_WORKSPACE" "$RUNNER_TEMP/nf-candidate"
+          python3 _lot20b2/corrections.py "$RUNNER_TEMP/nf-candidate"
           cd "$RUNNER_TEMP/nf-candidate"
           git commit -m 'feat: réparer une fois les échecs comportementaux du vérificateur'
           test -z "$(git status --porcelain)"
