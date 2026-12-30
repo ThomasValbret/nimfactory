@@ -1,0 +1,246 @@
+## Native checks, durable observations, and adversarial receipt boundaries.
+## No provider, no inference, no changes to historical oracles.
+import std/[json, os, strutils, tempfiles, unittest]
+import nimfactory/contracts/[checks, ids, ports]
+import nimfactory/adapters/checks
+import nimfactory/artifacts/store
+import nimfactory/project/[types, verify, tree_id, reflection, deterministic_step, verifier_recovery]
+
+proc commandToken(): string =
+  "command_case:" & $(%*{"schema":"nimfactory.command-case/0.1",
+    "argv":["python3","hello.py"],"exit_code":0,
+    "stdout_exact":"bonjour\n","timeout_ms":5000})
+
+proc verifier(): ProjectStep =
+  ProjectStep(id:"verify", assignedRole:"verifier",
+    executionMode:"deterministic_verify", criteria: @[commandToken()])
+
+proc document(source: string): ProjectDoc =
+  ProjectDoc(projectId:"verifier-evidence", cwd:source, currentPlanVersion:1,
+    acceptedTreeRef:source, acceptedTreeHash:treeFingerprint(source))
+
+proc evidence(v: ProjectVerifyResult): JsonNode =
+  v.details["deterministic_recovery"]
+
+proc requireIntegrityHold(v: ProjectVerifyResult) =
+  check not v.ok
+  let directive = checkRecoveryDirective(v)
+  check directive["category"].getStr == "integrity"
+  check directive["hold"].getBool
+  check not directive["recheck_allowed"].getBool
+  check not directive["automatic_model_retry"].getBool
+  check not evidence(v)["revision_candidate"].getBool
+  check not evidence(v)["integrity_verified"].getBool
+  var hostRefusal = false
+  for cr in v.checkResults:
+    if $cr.checkId == "deterministic_verify_integrity":
+      hostRefusal = true
+      check cr.schema == CheckResultSchema
+      check cr.status == csFailed
+      check cr.outcome == coFail
+      check ($cr.observation).len == 0
+      check cr.exitCode == -1
+  check hostRefusal
+
+type FaultRunner = ref object of CheckRunnerPort
+  inner: CheckRunnerPort
+  mode, source: string
+  calls: int
+
+method readObservation(r: FaultRunner; id: ArtifactRef): string =
+  r.inner.readObservation(id)
+
+method runCheck(r: FaultRunner; spec: CheckSpec; treeDir: string;
+                treeId: TreeId): CheckResult =
+  inc r.calls
+  result = r.inner.runCheck(spec, treeDir, treeId)
+  case r.mode
+  of "mutate_copy": writeFile(treeDir / "unexpected.txt", "mutation")
+  of "mutate_source": writeFile(r.source / "unexpected.txt", "mutation")
+  of "foreign_proof": result.treeRef = ids.treeId("tree-sha256-" & repeat('b', 64))
+  of "missing_observation": result.observation = artifactRef("")
+  else: discard
+
+proc failed(): ProjectVerifyResult =
+  let hash = repeat('a', 64)
+  ProjectVerifyResult(ok:false, treeId:treeId("tree-sha256-" & hash), details:newJObject(),
+    checkResults: @[CheckResult(schema:CheckResultSchema, checkId:checkId(commandToken()),
+      kind:ckCommand, status:csExecuted, outcome:coFail,
+      treeRef:treeId("tree-sha256-" & hash), observation:artifactRef("art-sha256-" & repeat('c', 64)),
+      diagnostic:"behavior: private-diagnostic-sentinel", exitCode:1)])
+
+suite "deterministic verifier recovery evidence":
+  test "executed behavior failure is reviewable but never authorizes a retry":
+    let root = createTempDir("nf-verifier-evidence-", "")
+    defer: removeDir(root)
+    let source = root / "source"
+    createDir(source)
+    writeFile(source / "hello.py", "print('wrong')\n")
+    let doc = document(source)
+    let v = verifyDeterministicStep(doc, verifier(), source, root / "copy")
+    check not v.ok
+    check v.checkResults.len == 1
+    check v.checkResults[0].status == csExecuted
+    check v.checkResults[0].outcome == coFail
+    check ($v.checkResults[0].observation).len > 0
+    check evidence(v)["revision_candidate"].getBool
+    check evidence(v)["integrity_verified"].getBool
+    check evidence(v)["reason"].getStr == "executed_behavior_failure"
+    check not evidence(v)["automatic_model_retry"].getBool
+    check not evidence(v)["qualification_claim"].getBool
+    check treeFingerprint(source) == doc.acceptedTreeHash
+    check not doc.revisePlanPending
+    check doc.currentPlanVersion == 1
+    check verifyToJson(v)["details"]["deterministic_recovery"] == evidence(v)
+
+  test "success remains success and creates no recovery authorization":
+    let root = createTempDir("nf-verifier-success-", "")
+    defer: removeDir(root)
+    createDir(root / "source")
+    writeFile(root / "source/hello.py", "print('bonjour')\n")
+    let doc = document(root / "source")
+    let v = verifyDeterministicStep(doc, verifier(), doc.cwd, root / "copy")
+    check v.ok
+    check evidence(v)["reason"].getStr == "verified_success"
+    check not evidence(v)["revision_candidate"].getBool
+    check checkRecoveryDirective(v)["category"].getStr == "none"
+
+  test "a stale accepted source is an integrity hold before any check":
+    let root = createTempDir("nf-verifier-stale-", "")
+    defer: removeDir(root)
+    createDir(root / "source")
+    writeFile(root / "source/hello.py", "print('bonjour')\n")
+    let doc = document(root / "source")
+    writeFile(doc.cwd / "hello.py", "print('changed')\n")
+    let store = newDirectoryArtifactStore(root / "observations")
+    let runner = FaultRunner(inner:newCheckRunner(store))
+    let v = verifyDeterministicStep(doc, verifier(), doc.cwd, root / "copy", runner=runner)
+    requireIntegrityHold(v)
+    check v.details["verification_guard"]["code"].getStr == "source_stale"
+    check runner.calls == 0
+    check not dirExists(root / "copy")
+
+  test "both directions of source and scratch overlap are refused before copying":
+    let root = createTempDir("nf-verifier-overlap-", "")
+    defer: removeDir(root)
+    createDir(root / "source")
+    writeFile(root / "source/hello.py", "print('bonjour')\n")
+    let doc = document(root / "source")
+    for target in [doc.cwd, doc.cwd / "nested", root]:
+      let v = verifyDeterministicStep(doc, verifier(), doc.cwd, target)
+      requireIntegrityHold(v)
+      check v.details["verification_guard"]["code"].getStr == "copy_overlap"
+      check treeFingerprint(doc.cwd) == doc.acceptedTreeHash
+
+  test "missing source and invalid definitions do not become code repair signals":
+    let root = createTempDir("nf-verifier-admission-", "")
+    defer: removeDir(root)
+    let missing = verifyDeterministicStep(ProjectDoc(cwd:root), verifier(),
+      root / "missing", root / "copy")
+    requireIntegrityHold(missing)
+    check missing.details["verification_guard"]["code"].getStr == "source_missing"
+    var step = verifier()
+    step.targetFiles = @["hello.py"]
+    let invalid = verifyDeterministicStep(ProjectDoc(cwd:root), step, root, root / "copy")
+    requireIntegrityHold(invalid)
+    check invalid.details["verification_guard"]["code"].getStr == "invalid_definition"
+
+  test "source links cannot produce a recovery candidate":
+    let root = createTempDir("nf-verifier-link-", "")
+    defer: removeDir(root)
+    createDir(root / "source")
+    writeFile(root / "outside.py", "print('bonjour')\n")
+    createSymlink(root / "outside.py", root / "source/hello.py")
+    let v = verifyDeterministicStep(ProjectDoc(cwd:root / "source"), verifier(),
+      root / "source", root / "copy")
+    requireIntegrityHold(v)
+    check readFile(root / "outside.py") == "print('bonjour')\n"
+
+  test "post-check mutations and invalid proof bindings keep the original receipt":
+    for mode in ["mutate_copy", "mutate_source", "foreign_proof", "missing_observation"]:
+      let root = createTempDir("nf-verifier-fault-", "")
+      defer: removeDir(root)
+      createDir(root / "source")
+      writeFile(root / "source/hello.py", "print('bonjour')\n")
+      let doc = document(root / "source")
+      let store = newDirectoryArtifactStore(root / "observations")
+      let runner = FaultRunner(inner:newCheckRunner(store), mode:mode, source:doc.cwd)
+      let v = verifyDeterministicStep(doc, verifier(), doc.cwd, root / "copy",
+        runner=runner, artifactStore=store)
+      requireIntegrityHold(v)
+      check runner.calls == 1
+      check v.checkResults.len >= 2
+      check $v.checkResults[0].checkId == commandToken()
+      if mode != "mutate_source": check treeFingerprint(doc.cwd) == doc.acceptedTreeHash
+
+suite "recovery evidence fail-closed projection":
+  let hash = repeat('a', 64)
+  let step = verifier()
+  let doc = ProjectDoc(projectId:"p", currentPlanVersion:1,
+    acceptedTreeRef:"/private/source", acceptedTreeHash:hash)
+
+  test "missing duplicate extra and nonexecuted receipts never qualify":
+    for mode in ["missing", "duplicate", "extra", "not_executed", "deferred", "foreign_tree", "no_observation", "all_pass", "schema"]:
+      var v = failed()
+      case mode
+      of "missing": v.checkResults.setLen(0)
+      of "duplicate", "extra":
+        v.checkResults.add(v.checkResults[0])
+        if mode == "extra": v.checkResults[1].checkId = checkId("unexpected")
+      of "not_executed": v.checkResults[0].status = csNotExecuted
+      of "deferred": v.checkResults[0].status = csDeferred
+      of "foreign_tree": v.checkResults[0].treeRef = treeId("wrong-tree")
+      of "no_observation": v.checkResults[0].observation = artifactRef("")
+      of "all_pass": v.checkResults[0].outcome = coPass
+      of "schema": v.checkResults[0].schema = "unknown/99"
+      else: discard
+      let e = deterministicRecoveryEvidence(doc, step, v, hash, true)
+      check not e["revision_candidate"].getBool
+      check not e["automatic_model_retry"].getBool
+
+  test "configuration timeout integrity and compile failures are not behavioral repair candidates":
+    for prefix in ["config:", "spawn:", "timeout:", "integrity:", "compile:"]:
+      var v = failed()
+      v.checkResults[0].diagnostic = prefix & " private-diagnostic-sentinel"
+      let e = deterministicRecoveryEvidence(doc, step, v, hash, true)
+      check not e["revision_candidate"].getBool
+      check e["check_category"] == checkRecoveryDirective(v)["category"]
+
+  test "accepted identity and completed integrity validation are required":
+    check not deterministicRecoveryEvidence(doc, step, failed(), hash, false)["revision_candidate"].getBool
+    var other = doc
+    other.acceptedTreeHash = repeat('b', 64)
+    check not deterministicRecoveryEvidence(other, step, failed(), hash, true)["revision_candidate"].getBool
+    other = doc
+    other.acceptedTreeRef = ""
+    check not deterministicRecoveryEvidence(other, step, failed(), hash, true)["revision_candidate"].getBool
+    var writable = step
+    writable.targetFiles = @["hello.py"]
+    check not deterministicRecoveryEvidence(doc, writable, failed(), hash, true)["revision_candidate"].getBool
+
+  test "fingerprint is stable and bound to plan controls observations and source":
+    let v = failed()
+    let original = deterministicRecoveryEvidence(doc, step, v, hash, true)
+    check original == deterministicRecoveryEvidence(doc, step, v, hash, true)
+    check original["revision_candidate"].getBool
+    check original["evidence_sha256"].getStr.len == 64
+    for mode in ["version", "step", "control", "observation", "source", "diagnostic", "kind"]:
+      var d = doc
+      var s = step
+      var changed = failed()
+      var h = hash
+      case mode
+      of "version": inc d.currentPlanVersion
+      of "step": s.id = "another-step"
+      of "control": s.criteria = @[commandToken(), "file_exists:hello.py"]
+      of "observation": changed.checkResults[0].observation = artifactRef("different-observation")
+      of "source": h = repeat('b', 64)
+      of "diagnostic": changed.checkResults[0].diagnostic = "behavior: another observation"
+      of "kind": changed.checkResults[0].kind = ckStructural
+      else: discard
+      check deterministicRecoveryEvidence(d, s, changed, h, true)["evidence_sha256"] != original["evidence_sha256"]
+    check "private-diagnostic-sentinel" notin $original
+    check "/private/source" notin $original
+    check commandToken() notin $original
+
+echo "NF_DETERMINISTIC_RECOVERY_EVIDENCE_OK automatic_retries=0 inference_spend=0"
