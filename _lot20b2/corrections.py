@@ -26,8 +26,8 @@ edit(p, 'proc proposeVerifierRepair*(doc: ProjectDoc;', '''proc failureObservati
     if cr.outcome != coFail: continue
     for control in verification.details{"controls"}.getElems:
       if control{"name"}.getStr != $cr.checkId: continue
-      var item = %*{"check_sha256":canon.sha256Hex($cr.checkId),
-        "observation_ref":$cr.observation, "exit_code":cr.exitCode}
+      var item = %*{"check_sha256": canon.sha256Hex($cr.checkId),
+        "observation_ref": $cr.observation, "exit_code": cr.exitCode}
       var present = false
       for key in ["observed_stdout", "observed_stderr"]:
         if control{key}.isNil or control[key].kind != JString: continue
@@ -61,9 +61,8 @@ edit(p, '''            self.assertIs(case["destination_delivered"], successful, 
             self.assertEqual(verdicts.count("verifier_repair_scheduled"), int(scheduled), case)
 ''', '''            budget_exception = policy == "json_patch" and mode == "budget"
             if budget_exception:
-                # The existing direct broker throws its typed pre-send refusal.
-                # The campaign conservatively keeps the enclosing case unknown;
-                # absence of a terminal receipt is not a fabricated failed run.
+                # Preserve the typed pre-send refusal and the enclosing unknown
+                # command; do not invent a terminal engine or delivery receipt.
                 self.assertEqual(case["case_exception"],
                                  {"stage":"engine", "code":"budget_exhausted", "phase":"budget"}, case)
                 self.assertEqual(case["status"], "unknown", case)
@@ -78,7 +77,8 @@ edit(p, '''            self.assertIs(case["destination_delivered"], successful, 
             scheduled = mode not in ("disabled", "workflow_limit")
             if not budget_exception:
                 self.assertEqual(verdicts.count("verifier_repair_scheduled"), int(scheduled), case)
-            self.assertFalse((Path(case["case_root"]) / "cwd/hello.py").exists()) if not successful else None
+            if not successful:
+                self.assertFalse((Path(case["case_root"]) / "cwd/hello.py").exists())
 ''')
 edit(p, '''            else:
                 self.assertEqual(case["oracle_status"], "not_executed")
@@ -98,6 +98,11 @@ edit(p, '''            self.assertEqual(replay["cases"], report["cases"])
                 self.assertIs(replay["ok"], False)
             else:
                 self.assertEqual(replay["cases"], report["cases"])
+''')
+edit(p, '''                self.assertNotEqual(retried.returncode, 0, refused)
+''', '''                self.assertNotEqual(retried.returncode, 0, refused)
+                self.assertIn(refused.get("verdict"),
+                              ("verifier_repair_exhausted", "reconciliation_required"), refused)
 ''')
 subprocess.run(["git","diff","--check"],cwd=root,check=True)
 subprocess.run(["git","add","--",*changed],cwd=root,check=True)
