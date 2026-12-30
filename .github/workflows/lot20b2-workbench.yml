@@ -1,0 +1,79 @@
+name: Lot 20b2 isolated workbench
+on:
+  push:
+    branches: [work/omnitest-20b2-assembly]
+permissions:
+  contents: write
+jobs:
+  assemble-and-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Assemble a clean candidate directly on the qualified base
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name 'NimFactory qualification'
+          git config user.email '315126570+ThomasValbret@users.noreply.github.com'
+          git worktree add --detach "$RUNNER_TEMP/nf-candidate" 391ba6359ef2f26cfff3f2aa56b3d435cf44c187
+          python3 _lot20b2/assemble.py "$GITHUB_WORKSPACE" "$RUNNER_TEMP/nf-candidate"
+          cd "$RUNNER_TEMP/nf-candidate"
+          git commit -m 'feat: réparer une fois les échecs comportementaux du vérificateur'
+          test -z "$(git status --porcelain)"
+          git rev-parse HEAD
+          git diff 391ba6359ef2f26cfff3f2aa56b3d435cf44c187 --stat
+          git diff 391ba6359ef2f26cfff3f2aa56b3d435cf44c187 > "$RUNNER_TEMP/candidate.patch"
+      - name: Install system headers
+        run: sudo apt-get update && sudo apt-get install -y libssl-dev libsqlite3-dev
+      - name: Install pinned toolchain and dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/nf-candidate"
+          bash scripts/ci_setup_nim.sh
+          bash scripts/fetch_sdk.sh
+      - name: Compile and run focused witnesses without real providers
+        shell: bash
+        env:
+          NIMFACTORY_ALLOW_NETWORK: '0'
+          NIMFACTORY_DISABLE_KEYS_FILE: '1'
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/nf-candidate"
+          (cd vendor/NimAgentLibrary && nimble --offline --useSystemNim -n install)
+          source scripts/env_toolchains.sh
+          mkdir -p build/campaign-tests/logs build/nimcache-campaigns
+          python3 -m py_compile tests/service/test_verifier_repair_cli.py
+          bash -n scripts/test_campaigns.sh
+          for file in tests/f0/test_campaign.nim tests/f0/test_verifier_repair_campaign.nim tests/project/test_verifier_recovery_evidence.nim tests/project/test_verifier_repair.nim; do
+            name="$(basename "$file" .nim)"
+            nim c -r --parallelBuild:2 --hints:off --warnings:off --nimcache:build/nimcache-campaigns -o:"build/campaign-tests/$name" "$file" 2>&1 | tee "build/campaign-tests/logs/$name.log"
+          done
+          nim c --parallelBuild:2 --hints:off --warnings:off --nimcache:build/nimcache-campaigns -o:build/campaign-tests/nimfactory src/nimfactory_cli.nim 2>&1 | tee build/campaign-tests/logs/cli-build.log
+          python3 -B tests/service/test_compact_verifier_cli.py "$PWD/build/campaign-tests/nimfactory" 2>&1 | tee build/campaign-tests/logs/test_compact_verifier_cli.log
+          python3 -B tests/service/test_verifier_repair_cli.py "$PWD/build/campaign-tests/nimfactory" 2>&1 | tee build/campaign-tests/logs/test_verifier_repair_cli.log
+          sha256sum build/campaign-tests/nimfactory
+          test -z "$(git status --porcelain --untracked-files=no)"
+      - name: Publish only the clean candidate on a new result branch
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/nf-candidate"
+          ! git ls-tree -r --name-only HEAD | grep -E '^(_lot20b2/|.github/workflows/lot20b2-workbench.yml$)'
+          result="work/omnitest-20b2-result-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          git push origin "HEAD:refs/heads/$result"
+          echo "RESULT_BRANCH=$result"
+          echo "RESULT_SHA=$(git rev-parse HEAD)"
+          echo "RESULT_SHA=$(git rev-parse HEAD)" >> "$GITHUB_STEP_SUMMARY"
+      - name: Preserve build evidence even on failure
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lot20b2-workbench-evidence
+          path: |
+            ${{ runner.temp }}/candidate.patch
+            ${{ runner.temp }}/nf-candidate/build/campaign-tests/logs/*.log
+          if-no-files-found: warn
