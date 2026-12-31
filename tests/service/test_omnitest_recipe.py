@@ -166,6 +166,22 @@ class Tests(unittest.TestCase):
         self.assertEqual(proof["target_count"],2)
         self.assertNotIn("secret",json.dumps(command()))
 
+    def test_brief_transport_repair_projection_uses_closed_codes(self):
+        plan={"source_sha":"a"*40,"binary_sha256":"b"*64,"native_fingerprint":"c"*64}
+        diag={"brief_transport_stage":"inventory","brief_transport_status":"validated",
+              "brief_provider_code":"structured_output_invalid","private":"secret-rejected-body"}
+        row={"commands":[{"kind":"run","interventions":[{"kind":"ask","diagnostic":diag}]}]}
+        def proof():
+            return recipe.projection({"cases":[row]},plan)["cases"][0]["commands"][0]["interventions"][0]["diagnostic"]
+        self.assertEqual(proof(),{"brief_transport_stage":"inventory",
+            "brief_transport_status":"validated","brief_provider_code":"structured_output_invalid"})
+        diag["brief_transport_stage"]="private-stage"
+        diag["brief_transport_status"]="private-status"
+        diag["brief_provider_code"]="private-code"
+        self.assertEqual(proof(),{"brief_transport_stage":"other",
+            "brief_transport_status":"other","brief_provider_code":"other"})
+        self.assertNotIn("private",json.dumps(proof()))
+
     def test_public_deterministic_failure_has_a_closed_name(self):
         row={"engine_verdict":"deterministic_verify_failed",
              "commands":[{"interventions":[{"verdict":"deterministic_verify_failed"},

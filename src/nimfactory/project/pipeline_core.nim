@@ -129,6 +129,7 @@ type
     recoveryReason*: string
     planFormatRepairAttempted*: bool
     briefGapRepairAttempted*: bool
+    briefTransportRepair*: JsonNode ## At most one extra codec-recovery call per ask/revise.
     formatRepairProvider: ProviderCallResult
     initialPlanRejection*: string ## Controlled host category, no raw model content.
     initialPlanDetail*: string
@@ -362,6 +363,59 @@ proc callPlannedWithLedger(req: ProjectRequest; roleHint, systemPrompt, userProm
   else:
     req.budgetLedger.markUnknown(resId, if result.costNote.len > 0: result.costNote else: "cost_unknown_after_send")
 
+proc settledProfileResponse(p: ProviderCallResult; profileId: string): bool =
+  p.available and p.directProfileReceipt{"admitted"}.getBool and
+    p.directProfileReceipt{"broker_invoked"}.getBool and
+    p.directProfileReceipt{"profile_id"}.getStr == profileId and
+    p.directProfileReceipt{"attempt_id"}.getStr.len > 0 and
+    p.costKnown and p.accountingKind in ["estimated","reported"] and
+    p.costMicroUsd.len > 0 and p.costMicroUsd.allCharsInSet({'0'..'9'}) and
+    p.usageReported and matchesReportedUsage(p.usageReceipt, p.promptTokens, p.completionTokens)
+
+proc settledCodecRefusal(p: ProviderCallResult; profileId: string): bool =
+  let n = p.normalizationReceipt
+  not p.ok and p.status == "refused" and p.code == "structured_output_invalid" and
+    settledProfileResponse(p, profileId) and
+    n{"schema"}.getStr == "nimfactory.provider-normalization/0.1" and
+    n{"accepted"} == %false and n{"raw_sha256"}.getStr == planCanonical.sha256Hex(p.providerRawText)
+
+proc repairBriefTransport(req: ProjectRequest; doc: var ProjectDoc; report: var ProjectReport;
+    prior: ProviderCallResult; stage, role, prompt, input: string;
+    beforeCall: proc(): bool {.closure.}; allowRepair = true): ProviderCallResult =
+  ## Rebuild only from the same frozen host input, not a rejected model body.
+  ## Do not mint a second reservation for ambiguous or unaccounted effects.
+  result = prior
+  if not allowRepair or not compactPlanningEnabled() or not canProjectRecovery(req) or
+      getEnv("NIMFACTORY_PLAN_FORMAT_REPAIR") != "1" or not report.briefTransportRepair.isNil or
+      not settledCodecRefusal(prior, role) or (not beforeCall.isNil and not beforeCall()):
+    return
+  report.briefTransportRepair = %*{"schema":"nimfactory.brief-transport-repair/0.1",
+    "stage":stage,"initial_provider":providerToJson(prior),"status":"started"}
+  let correction = "\n\nLa réponse précédente a été refusée (structured_output_invalid). " &
+    "Repars uniquement des données hôte ci-dessus. Rends un seul objet JSON complet, " &
+    "sans clés dupliquées, texte extérieur ni balises. Ne supprime aucune obligation " &
+    "et ne transforme pas une lacune en couverture."
+  result = callPlannedWithLedger(req, role, prompt, input & correction, profileId = role)
+  inc report.providerCallsThisCommand
+  if req.route == "api" or result.route == "api": inc report.apiCallsThisCommand
+  recordUsage(doc, "brief_" & stage & "_transport_repair", result, taskId = "brief_review")
+  report.briefTransportRepair["provider"] = providerToJson(result)
+  report.briefTransportRepair["status"] = %(if not result.ok: "provider_refused"
+    elif not settledProfileResponse(result, role): "accounting_unproven" else: "response_observed")
+
+proc briefRepairAccountingUnproven(report: ProjectReport; stage: string): bool =
+  report.briefTransportRepair{"stage"}.getStr == stage and
+    report.briefTransportRepair{"status"}.getStr == "accounting_unproven"
+
+proc briefRepairValidation(report: var ProjectReport; stage, status: string) =
+  if report.briefTransportRepair{"stage"}.getStr == stage and
+      report.briefTransportRepair{"status"}.getStr == "response_observed":
+    report.briefTransportRepair["status"] = %status
+
+proc attachBriefTransportRepair(receipt: JsonNode; report: ProjectReport) =
+  if not report.briefTransportRepair.isNil and receipt.kind == JObject:
+    receipt["transport_repair"] = report.briefTransportRepair.copy()
+
 proc extractBriefWithLedger(req: ProjectRequest; doc: var ProjectDoc;
     report: var ProjectReport; previous: JsonNode; beforeCall: proc(): bool {.closure.}):
     tuple[ok: bool, err: string, receipt: JsonNode] =
@@ -374,19 +428,28 @@ proc extractBriefWithLedger(req: ProjectRequest; doc: var ProjectDoc;
       "extraction_provider":(if meta.isNil: newJNull() else: meta)})
   if not beforeCall.isNil and not beforeCall():
     return (false, "lease expired before brief extraction", newJNull())
-  let extraction = callPlannedWithLedger(req, "planner", BriefExtractionPrompt,
-    $(%*{"brief":doc.objective}), profileId = "planner")
+  let input = $(%*{"brief":doc.objective})
+  var extraction = callPlannedWithLedger(req, "planner", BriefExtractionPrompt,
+    input, profileId = "planner")
   inc report.providerCallsThisCommand
   if req.route == "api" or extraction.route == "api": inc report.apiCallsThisCommand
   recordUsage(doc, "brief_extractor", extraction, taskId = "brief_review")
+  extraction = repairBriefTransport(req, doc, report, extraction, "inventory", "planner",
+    BriefExtractionPrompt, input, beforeCall)
   let meta = providerToJson(extraction)
-  if not extraction.ok:
-    return (false, "brief extraction failed: " & extraction.message,
-      %*{"admitted":false,"extraction_provider":meta})
+  if not extraction.ok or briefRepairAccountingUnproven(report, "inventory"):
+    let receipt = %*{"admitted":false,"extraction_provider":meta}
+    attachBriefTransportRepair(receipt, report)
+    return (false, "brief extraction failed: " & extraction.message, receipt)
   let parsed = inventoryFromResponse(extraction.rawText, doc.objective)
+  briefRepairValidation(report, "inventory", if parsed.ok: "validated" else: "inventory_refused")
   if not parsed.ok:
-    return (false, parsed.err, %*{"admitted":false,"extraction_provider":meta})
-  (true, "", %*{"inventory":parsed.inventory,"extraction_provider":meta})
+    let receipt = %*{"admitted":false,"extraction_provider":meta}
+    attachBriefTransportRepair(receipt, report)
+    return (false, parsed.err, receipt)
+  let receipt = %*{"inventory":parsed.inventory,"extraction_provider":meta}
+  attachBriefTransportRepair(receipt, report)
+  (true, "", receipt)
 
 proc reviewBriefWithLedger(req: ProjectRequest; doc: var ProjectDoc;
                           report: var ProjectReport; contract: ObjectiveContract;
@@ -404,20 +467,26 @@ proc reviewBriefWithLedger(req: ProjectRequest; doc: var ProjectDoc;
               else: briefReviewInput(doc.objective, inventory, contract, admission)
   if not beforeCall.isNil and not beforeCall():
     return (false, "lease expired before brief review", extracted.receipt)
-  let review = callPlannedWithLedger(req, "reviser", prompt, input, profileId = "reviser")
+  var review = callPlannedWithLedger(req, "reviser", prompt, input, profileId = "reviser")
   inc report.providerCallsThisCommand
   if req.route == "api" or review.route == "api": inc report.apiCallsThisCommand
   recordUsage(doc, "brief_reviewer", review, taskId = "brief_review")
-  if not review.ok:
-    return (false, "brief review failed: " & review.message,
-      %*{"admitted":false,"inventory":inventory,"extraction_provider":extractionMeta,
-         "review_provider":providerToJson(review)})
+  review = repairBriefTransport(req, doc, report, review, "mapping", "reviser", prompt,
+    input, beforeCall, allowRepair = allowMappingRepair)
+  if not review.ok or briefRepairAccountingUnproven(report, "mapping"):
+    let receipt = %*{"admitted":false,"inventory":inventory,"extraction_provider":extractionMeta,
+         "review_provider":providerToJson(review)}
+    attachBriefTransportRepair(receipt, report)
+    return (false, "brief review failed: " & review.message, receipt)
   let loaded = tryLoadProjectRecipe(doc.cwd)
   result = validateBriefMapping(review.rawText, inventory, doc.objective, contract, admission, loaded)
+  briefRepairValidation(report, "mapping", if result.ok: "validated"
+    elif result.receipt{"failure_kind"}.getStr == "coverage_gap": "coverage_gap" else: "shape_refused")
   var repairMeta = newJNull()
   # One explicit retry for shape only. Never reinterpret an uncovered
   # requirement as covered, and never retry an unknown transport outcome.
   if compact and allowMappingRepair and not result.ok and
+     report.briefTransportRepair{"stage"}.getStr != "mapping" and
      result.receipt{"failure_kind"}.getStr == "shape" and
      review.costKnown and review.usageReported and review.rawText.len in 1..16384 and
      (beforeCall.isNil or beforeCall()):
@@ -434,6 +503,7 @@ proc reviewBriefWithLedger(req: ProjectRequest; doc: var ProjectDoc;
   result.receipt["extraction_provider"] = extractionMeta
   result.receipt["review_provider"] = providerToJson(review)
   if repairMeta.kind != JNull: result.receipt["mapping_repair"] = repairMeta
+  attachBriefTransportRepair(result.receipt, report)
 
 proc invokeProjectModel(req: ProjectRequest; systemPrompt, userPrompt: string;
                         role = "implementer"; profileId = ""): ProviderCallResult =
@@ -732,19 +802,9 @@ proc formatRepairAllowed(req: ProjectRequest; report: ProjectReport; raw: string
 proc structuredPlanRepairAllowed(req: ProjectRequest; report: ProjectReport): bool =
   ## Only a priced, completed initial generation refused by the JSON codec.
   ## An invalid receipt, an ambiguous transport or a failed revision never qualifies.
-  let p = report.provider
-  let n = p.normalizationReceipt
   compactPlanningEnabled() and getEnv("NIMFACTORY_PLAN_FORMAT_REPAIR") == "1" and
     canProjectRecovery(req) and not report.recoveryAttempted and
-    not p.ok and p.available and p.status == "refused" and p.code == "structured_output_invalid" and
-    p.directProfileReceipt{"admitted"}.getBool and p.directProfileReceipt{"broker_invoked"}.getBool and
-    p.directProfileReceipt{"profile_id"}.getStr == "planner" and
-    p.directProfileReceipt{"attempt_id"}.getStr.len > 0 and
-    p.costKnown and p.accountingKind in ["estimated","reported"] and
-    p.costMicroUsd.len > 0 and p.costMicroUsd.allCharsInSet({'0'..'9'}) and
-    p.usageReported and matchesReportedUsage(p.usageReceipt, p.promptTokens, p.completionTokens) and
-    n{"schema"}.getStr == "nimfactory.provider-normalization/0.1" and
-    n{"accepted"} == %false and n{"raw_sha256"}.getStr == planCanonical.sha256Hex(p.providerRawText)
+    settledCodecRefusal(report.provider, "planner")
 
 proc briefGapRepairAllowed(req: ProjectRequest; report: ProjectReport; raw: string;
                            review: JsonNode): bool =
@@ -7684,6 +7744,9 @@ proc interventionDiagnostic*(r: ProjectReport): JsonNode =
       admission{"format_repair_attempted"}.getBool)
   if r.briefGapRepairAttempted or admission{"brief_gap_repair_attempted"}.getBool:
     result["brief_gap_repair_attempted"] = %true
+  if not r.briefTransportRepair.isNil:
+    result["brief_transport_stage"] = r.briefTransportRepair{"stage"}
+    result["brief_transport_status"] = r.briefTransportRepair{"status"}
   template reason(stageName, codeName: string) =
     result["stage"] = %stageName
     result["code"] = %codeName
@@ -7762,6 +7825,10 @@ proc interventionDiagnostic*(r: ProjectReport): JsonNode =
         result["brief_failure"] = review["failure_kind"]
       elif review{"extraction_provider"} != nil and review{"inventory"}.isNil:
         result["brief_failure"] = %"inventory"
+      let provider = if not review{"review_provider"}.isNil: review{"review_provider"}
+        else: review{"extraction_provider"}
+      if provider{"ok"} == %false and provider{"code"}.getStr.len > 0:
+        result["brief_provider_code"] = provider{"code"}
     elif r.report{"objective_admission"} != nil:
       reason("objective_admission", "objective_rejected")
       let detail = r.report{"objective_admission","detail"}.getStr

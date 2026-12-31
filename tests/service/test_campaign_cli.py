@@ -1354,6 +1354,120 @@ class CampaignCLI(unittest.TestCase):
                     self.assertEqual(ledger["sends_spent"], len(replies))
                     self.assertEqual(ledger["sends_reserved"], 0)
 
+    def test_brief_codec_repair_is_accounted_bounded_and_preserves_review(self):
+        objective="Créer hello.py qui affiche exactement bonjour suivi de LF."
+        corrected=json.loads(PLAN)
+        corrected["objective_contract"]["goal"]=corrected["mandate_sketch"]["goal"]=objective
+        inventory=json.dumps({"schema":"nimfactory.brief-inventory/0.1","requirements":[
+            {"quote":"Créer hello.py","statement":"Créer le fichier hello.py","kind":"artifact"},
+            {"quote":"affiche exactement bonjour suivi de LF","statement":"Sortie bonjour LF","kind":"behavior"}]})
+        mapping=json.dumps({"schema":"nimfactory.brief-mapping-wire/0.1","mappings":{
+            "r1":{"status":"covered","check_ids":["c1"],
+                  "rationale":"Le chemin est contrôlé.","counterexample":"Fichier absent."},
+            "r2":{"status":"covered","check_ids":["c2","c3"],
+                  "rationale":"Exécution et comparaison.","counterexample":"Mauvaise sortie."}}})
+        refused='{"private-rejected-brief-body":1,"private-rejected-brief-body":2}'
+        ungrounded=json.dumps({"schema":"nimfactory.brief-inventory/0.1","requirements":[
+            {"quote":"private-invented-requirement","statement":"Unknown","kind":"behavior"}]})
+        uncovered=json.dumps({"schema":"nimfactory.brief-mapping-wire/0.1","mappings":{
+            "r1":{"status":"covered","check_ids":["c1"],
+                  "rationale":"Le fichier est contrôlé.","counterexample":"Fichier absent."},
+            "r2":{"status":"uncovered","check_ids":[],"rationale":"Lacune réelle.","counterexample":""}}})
+        # The original plan codec retry is already authorized. The additional
+        # review codec retry is shared by extraction/mapping, never a loop.
+        for mode, tail, stage, status in (
+            ("inventory_fixed",[refused,inventory,mapping,STEP],"inventory","validated"),
+            ("mapping_fixed",[inventory,refused,mapping,STEP],"mapping","validated"),
+            ("inventory_twice",[refused,refused],"inventory","provider_refused"),
+            ("mapping_twice",[inventory,refused,refused],"mapping","provider_refused"),
+            ("both_refused",[refused,inventory,refused],"inventory","validated"),
+            ("inventory_ungrounded",[refused,ungrounded],"inventory","inventory_refused"),
+            ("mapping_shape",[inventory,refused,"{}"],"mapping","shape_refused"),
+            ("inventory_unpriced",[refused],None,None),
+            ("mapping_unpriced",[inventory,refused],None,None),
+            ("inventory_semantic",[ungrounded],None,None),
+            ("mapping_gap",[inventory,refused,uncovered,json.dumps(corrected),uncovered],"mapping","coverage_gap")):
+            with self.subTest(mode=mode), tempfile.TemporaryDirectory() as home, WireFixture("ollama-cloud") as wire:
+                base=Path(home)
+                root, manifest=base/"out",base/"input.json"
+                wire.responses=["bad json",json.dumps(corrected),*tail]
+                if mode.endswith("_unpriced"):
+                    wire.omit_output_counter_at=len(wire.responses)-1
+                write_json(base/"catalog.json",priced_catalog("ollama-cloud",wire.base_url))
+                # Exercise the actual delivery contract: owner_work_preserved is
+                # only attested for verify_delivery scenarios. Keep a real
+                # baseline file, independent of the model's hello.py proposal.
+                seed = base/"seed"
+                seed.mkdir()
+                owner_content = b"owner material, unchanged\n"
+                (seed/"notes.txt").write_bytes(owner_content)
+                scenario={"id":"gate","phase":"prequal","objective":objective,"coder_mode":"json_patch",
+                    "verify_delivery":True,"seed_dir":"seed",
+                    "max_steps":4,"oracle":{"schema":"nimfactory.check-spec/0.2","check_id":"hello",
+                    "kind":"oracle","oracle_ref":str(ORACLE),"mandatory":True,
+                    "expect":{"exit_code":0,"stdout_contains":["PASS campaign hello oracle"]},
+                    "timeout_ms":10000}}
+                write_json(manifest,{"schema":"nimfactory.campaign/0.1","id":"brief-codec-repair",
+                    "candidate_sha":self.candidate_sha,"mode":"strict","catalog_path":"catalog.json",
+                    "budget":{"ceiling_microusd":"1000000","max_sends":10},
+                    "targets":[{"id":"fixture","provider":"ollama-cloud","model":MODEL,
+                                "base_url":wire.base_url,"plan_format_repair":True,
+                                "generation":{"temperature":0,"max_retries":0}}],
+                    "scenarios":[scenario]})
+                env=hermetic_environment(home)
+                env[wire.key_env]="synthetic-campaign-key"
+                self.cli(env,"prepare","--input",manifest,"--out",root)
+                cmd=[self.binary,"campaign","run","--input",manifest,"--out",root,
+                     "--authorize-candidate",self.candidate_sha,"--allow-paid"]
+                expected_ok=mode in ("inventory_fixed","mapping_fixed")
+                unknown=mode.endswith("_unpriced")
+                previous=None
+                for _ in range(2):
+                    proc=subprocess.run(cmd,cwd=REPO,env=env,capture_output=True,text=True,timeout=90)
+                    data=json.loads(proc.stdout)
+                    row=data["cases"][0]
+                    self.assertEqual(proc.returncode==0,expected_ok,data)
+                    self.assertEqual(row["status"],"unknown" if unknown else ("qualified" if expected_ok else "failed"),row)
+                    self.assertEqual(row["qualified"],expected_ok)
+                    self.assertEqual(row["oracle_status"],"executed" if expected_ok else "not_executed")
+                    self.assertEqual(len(wire.records),len(wire.responses),row.get("commands"))
+                    self.assertEqual(wire.errors,[])
+                    self.assertEqual(row["budget_after"]["sends_spent"],len(wire.responses)-int(unknown))
+                    self.assertEqual(row["budget_after"]["sends_reserved"],int(unknown))
+                    self.assertEqual(row["trace"]["complete"],not unknown)
+                    diag=row["commands"][0]["interventions"][0]["diagnostic"]
+                    if stage is None:
+                        self.assertNotIn("brief_transport_stage",diag)
+                    else:
+                        self.assertEqual(diag["brief_transport_stage"],stage)
+                        self.assertEqual(diag["brief_transport_status"],status)
+                        first=2 if stage=="inventory" else 3
+                        self.assertEqual(row["invocations"][first]["code"],"structured_output_invalid")
+                        prompt=json.dumps(wire.records[first+1]["body"],ensure_ascii=False)
+                        self.assertIn("structured_output_invalid",prompt)
+                        self.assertIn("hello.py",prompt)
+                        self.assertNotIn("private-rejected-brief-body",prompt)
+                    if mode=="mapping_gap":
+                        self.assertIs(diag["brief_gap_repair_attempted"],True)
+                        self.assertEqual(diag["brief_failure"],"coverage_gap")
+                    destination = Path(row["case_root"])/"cwd"
+                    self.assertIs(row["verify_delivery"],True)
+                    self.assertIs(row["owner_work_preserved"],True)
+                    self.assertEqual((destination/"notes.txt").read_bytes(),owner_content)
+                    if expected_ok:
+                        self.assertEqual(row["oracle"]["outcome"],"pass")
+                        self.assertEqual(row["engine_verdict"],"delivered_local")
+                        self.assertIs(row["destination_delivered"],True)
+                        self.assertEqual(row["verification_scope"],"delivered_destination")
+                        self.assertEqual((destination/"hello.py").read_bytes(),json.loads(STEP)["patched_content"].encode("utf-8"))
+                    else:
+                        self.assertFalse(row["destination_delivered"])
+                        self.assertEqual(row["observed_git"],row["initial_git"])
+                        self.assertFalse((destination/"hello.py").exists())
+                    if previous is not None:
+                        self.assertEqual(previous,data["budget"])
+                    previous=data["budget"]
+
     def test_catalogue_relink_after_json_refusal_still_requires_review(self):
         goal = "Créer hello.py qui affiche exactement bonjour suivi de LF."
         inventory = json.dumps({"schema":"nimfactory.brief-inventory/0.1","requirements":[
