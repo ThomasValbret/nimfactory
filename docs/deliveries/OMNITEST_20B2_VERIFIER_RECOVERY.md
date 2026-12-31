@@ -40,6 +40,15 @@ L'appel de réparation utilise les helpers existants de réservation, de devis,
 de BrokerPort et de comptabilité. Le contrôleur ne réessaie pas le transport.
 La récupération et la continuation restent dans le plafond de workflow demandé ;
 le comptage est conservateur et inclut les interventions initiales de planification.
+Une reprise d'un projet déjà en échec n'invente aucune intervention initiale.
+Avec une seule action disponible, la réparation peut être vérifiée mais sa
+réussite `verifier_recovery_pass` ne signifie pas que le projet est livré.
+
+Les contrôles hôte sont relus avant l'envoi, après la réponse et avant adoption.
+Une pause ou une modification concurrente du projet interdit l'adoption du
+résultat tardif. Un coût déjà engagé reste enregistré dans le BudgetLedger,
+même si le candidat ne peut plus être adopté. Les compteurs de consommation
+ne sont pas des autorisations de reprendre une tentative incertaine.
 
 ## Organisation du code
 
@@ -54,12 +63,22 @@ reste nécessaire pour qualifier ce déplacement et ses consommateurs.
 ## Contre-épreuves ajoutées
 
 `tests/service/test_verifier_recovery_cli.py`, raccordé à
-`scripts/test_campaigns.sh`, exerce le binaire réel avec serveur HTTP de boucle
-locale : correction après codeur JSON et natif, critères immuables, code initial
-conservé, preuves fraîches, rejeu sans dépense, mauvais correctif, hors-cible,
-attentes ajoutées par le modèle, source altérée, observation absente, pause,
-abort, absence d'autorisation, budget épuisé, HTTP 500 et processus tué pendant
-l'appel. Les réponses et tarifs sont synthétiques.
+`scripts/test_campaigns.sh`, comporte onze méthodes de test, dont plusieurs
+sous-cas. Il exerce le binaire réel avec serveur HTTP de boucle locale :
+correction après codeur JSON et natif, critères immuables, code initial conservé,
+preuves fraîches, rejeu sans dépense, mauvais correctif, hors-cible, attentes
+ajoutées par le modèle, source altérée, observation absente, pause, abort,
+absence d'autorisation, budget épuisé, HTTP 500 et processus tué pendant l'appel.
+Les réponses et tarifs sont synthétiques.
+
+Les contre-épreuves complémentaires vérifient le plafond d'une seule action,
+la pause opérateur pendant un envoi réellement observé, et la mutation de la
+source pendant l'attente de la réponse. Les courses sont coordonnées par des
+événements du serveur HTTP, pas par des temporisations supposant l'envoi acquis.
+Elles exigent le refus de la réponse tardive, la conservation de la source,
+le règlement de l'appel connu et l'absence de dépense supplémentaire au rejeu.
+Un refus doit rester une réponse JSON avec un code de sortie positif, jamais
+un arrêt par signal.
 
 ```bash
 bash scripts/test_campaigns.sh
@@ -67,10 +86,33 @@ bash scripts/test_campaigns.sh
 python3 -B tests/service/test_verifier_recovery_cli.py "$PWD/build/campaign-tests/nimfactory"
 ```
 
-La syntaxe Python et Bash a été vérifiée localement. Nim n'est pas installé dans
-l'environnement d'édition ; la compilation, les trajectoires du moteur et
-l'empreinte du binaire doivent provenir de la CI du candidat. Aucun test vert
-Nim ni test rouge initial exécuté n'est revendiqué à la rédaction de ce reçu.
+## Historique de qualification
+
+La première CI du candidat `d7ca84da5e3b8e9d554bf0574c23979ad3152052`,
+[52870502457](https://github.com/ThomasValbret/nimfactory/actions/runs/52870502457),
+a compilé le moteur et exécuté les suites historiques, mais a échoué dans le
+nouveau banc. Onze autres jobs indépendants ont réussi. Ce résultat ne qualifie
+pas le parcours de récupération.
+
+Le journal du job `offline-campaigns` a permis de reproduire un SIGSEGV dans
+`projectRunRecovering` : la reprise d'un projet déjà en échec appelait `.len`
+sur le champ JSON absent `interventions`. Le correctif
+`e2c1a8500f704c1f557de14f83003e47dd88fac1` utilise la collection vide effective
+et donne aux refus une liste d'interventions vide. Aucun reçu d'exécution n'est
+fabriqué pour remplir ce champ.
+
+Le test de pause attendait également, à tort, que `run` réussisse pendant une
+pause opérateur. Le correctif `7388f08d4538c26f5bcef53817ef624f66782502`
+exige le refus existant (`ok=false`, `paused`, aucun envoi), ferme les pipes du
+processus interrompu même s'il n'atteint pas le transport, et ajoute le plafond
+d'une action. Le commit `1e3d1829ff5d745640da6fe085dfc5ca311bcc4f` ajoute les
+contre-épreuves de réponse tardive décrites ci-dessus.
+
+La qualification complète de ces correctifs reste à obtenir sur le dernier
+SHA de la PR #121. Ne pas transposer les jobs verts d'une révision précédente,
+ni un marqueur de fin de banc, en réussite du candidat courant. Exiger le code
+de sortie nul de chaque suite et la réussite des contrôles obligatoires.
+Aucune compilation Nim locale n'est revendiquée pour cette reprise.
 
 ## Limites
 
