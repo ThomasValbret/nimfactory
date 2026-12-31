@@ -450,6 +450,28 @@ un cas inconnu ou commencé s'arrête sans nouvel envoi. Ce n'est ni un
 failover de mission ni une garantie d'indépendance des infrastructures
 physiques du fournisseur.
 
+### Refus de codec dans la revue du brief
+
+La politique existante `plan_format_repair` couvre aussi, en mode compact,
+un refus attesté `structured_output_invalid` de l'inventaire indépendant
+ou de son mapping. Une seule invocation supplémentaire est autorisée au
+total dans une commande ask/revise, partagée entre ces deux étapes. La
+réponse rejetée n'est jamais réinjectée : le rôle initial repart du même
+brief, ou du même inventaire et catalogue de contrôles, avec un rappel
+de format. La réponse initiale doit avoir un reçu de normalisation,
+un profil admis, une invocation et des compteurs/coût attestés.
+La reprise utilise le même broker, les mêmes plafonds et le même bail.
+
+L'inventaire reconstruit est validé sur les citations exactes du brief.
+Le mapping repasse les contrôles d'identité et de couverture d'origine.
+Une reprise de mapping rejetée par le domaine ne déclenche pas la
+seconde reprise de forme historique ; une lacune de couverture ne
+devient jamais un succès. La récupération sémantique existante reste
+soumise à ses propres gardes. Les troncatures, coûts inconnus et refus
+sans preuve de normalisation ne sont pas repris par cette extension.
+Les diagnostics publics `brief_transport_stage`, `brief_transport_status`
+et `brief_provider_code` sont des codes fermés, pas des contenus du brief.
+
 ### Réparation bornée après un échec du vérificateur
 
 En mode strict, les scénarios ordinaires de livraison indépendante peuvent

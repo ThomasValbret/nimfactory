@@ -734,6 +734,12 @@ def projection(state, plan):
                                  "not_single_file","not_localized_behavior","no_executed_failure",
                                  "context_unavailable"},
             "brief_failure":{"inventory","shape","coverage_gap"},
+            "brief_transport_stage":{"inventory","mapping"},
+            "brief_transport_status":{"started","provider_refused","accounting_unproven",
+                                       "response_observed","validated","inventory_refused","coverage_gap","shape_refused"},
+            "brief_provider_code":{"structured_output_invalid","output_truncated","provider_error",
+                                   "provider_unavailable","empty_response","budget_exhausted",
+                                   "campaign_admission_denied","profile_admission_denied"},
             "local_repair":{"verified","proposal_refused","verification_failed","proof_identity_refused",
                             "revision_requested","provider_failed","inference_started"},
             "initial_plan_rejection":allowed_rejections}
