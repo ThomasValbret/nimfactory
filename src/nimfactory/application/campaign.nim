@@ -289,6 +289,8 @@ proc initialState(prepared: PreparedCampaign): JsonNode =
         row["pre_delivery_oracle_required"] = %true
         row["pre_delivery_oracle_binding"] = %*{"check_id": $scenario.oracle.checkId,
           "oracle_sha256":prepared.inputs["scenarios"][scenario.id]["oracle"]["sha256"]}
+      if scenario.transactionalDeliveryOracle:
+        result["cases"][result["cases"].len - 1]["transactional_delivery_oracle_required"] = %true
       if scenario.verifierRepair:
         result["cases"][result["cases"].len - 1]["verifier_repair_authorized"] = %true
       if prepared.spec.isolateTargets:
@@ -327,7 +329,7 @@ proc validateSchedule(state, expected: JsonNode) =
     for key in ["id","target_id","scenario_id","phase","configuration_fingerprint","track",
                 "verify_delivery","coder_mode","project_id","command_id","schedule_position","series",
                 "transport_target_fingerprint","verifier_repair_authorized","pre_delivery_oracle_required",
-                "pre_delivery_oracle_binding"]:
+                "pre_delivery_oracle_binding","transactional_delivery_oracle_required"]:
       if row{key} != original{key}: fail("campaign case identity or schedule differs")
 
 proc prepareCampaign*(manifestPath, rootDir: string): JsonNode =
@@ -615,6 +617,30 @@ proc destinationUnchanged(row: JsonNode): bool =
   requireNoSymlinkPath(root)
   row["destination_files"] == proofFiles(root) and row["destination"] == gitEvidence(root)
 
+proc oracleObservationMatches(row: JsonNode; checked: CheckResult): bool =
+  ## Read-only binding of the recorded successful execution, including the
+  ## actual observation bytes. Neither a projection flag nor a missing file
+  ## may act as evidence of a passing oracle.
+  try:
+    let binding = row{"pre_delivery_oracle_binding"}
+    if checked.kind != ckOracle or checked.status != csExecuted or checked.outcome != coPass or
+        $checked.checkId != binding{"check_id"}.getStr or ($checked.observation).len == 0:
+      return false
+    let observationRoot = row["case_root"].getStr / "oracle-observations"
+    requireNoSymlinkPath(observationRoot)
+    if not dirExists(observationRoot): return false
+    discard proofFiles(observationRoot)
+    let artifacts = DirectoryArtifactStore(root:observationRoot)
+    let raw = artifacts.read(checked.observation)
+    if $checked.observation != "art-sha256-" & sha256Hex(raw): return false
+    let observed = parseJsonStrict(raw)
+    observed{"kind"}.getStr == "oracle" and observed{"check_id"}.getStr == $checked.checkId and
+      observed{"tree_id"}.getStr == $checked.treeRef and observed{"spawn_ok"} == %true and
+      observed{"timed_out"} == %false and observed{"exit_code"}.getInt == checked.exitCode and
+      not observed{"expect_failures"}.isNil and observed["expect_failures"].kind == JArray and
+      observed["expect_failures"].len == 0
+  except CatchableError: false
+
 proc preDeliveryProofMatches(row: JsonNode): bool =
   let proof = row{"pre_delivery_oracle"}
   let binding = row{"pre_delivery_oracle_binding"}
@@ -631,24 +657,31 @@ proc preDeliveryProofMatches(row: JsonNode): bool =
   if not persisted.isNil and persisted != proof["plan_version"]: return false
   try:
     let checked = checkResultFromJson(proof["check_result"])
-    if checked.kind != ckOracle or checked.status != csExecuted or checked.outcome != coPass or
-        $checked.checkId != binding{"check_id"}.getStr or
-        $checked.treeRef != "tree-sha256-" & row["tree_hash"].getStr or
-        ($checked.observation).len == 0: return false
-    let observationRoot = row["case_root"].getStr / "oracle-observations"
-    requireNoSymlinkPath(observationRoot)
-    if not dirExists(observationRoot): return false
-    # Read only; do not recreate missing proof directories on a replay.
-    discard proofFiles(observationRoot)
-    let artifacts = DirectoryArtifactStore(root:observationRoot)
-    let raw = artifacts.read(checked.observation)
-    if $checked.observation != "art-sha256-" & sha256Hex(raw): return false
-    let observed = parseJsonStrict(raw)
-    observed{"kind"}.getStr == "oracle" and observed{"check_id"}.getStr == $checked.checkId and
-      observed{"tree_id"}.getStr == $checked.treeRef and observed{"spawn_ok"} == %true and
-      observed{"timed_out"} == %false and observed{"exit_code"}.getInt == checked.exitCode and
-      not observed{"expect_failures"}.isNil and observed["expect_failures"].kind == JArray and
-      observed["expect_failures"].len == 0
+    $checked.treeRef == "tree-sha256-" & row["tree_hash"].getStr and
+      oracleObservationMatches(row, checked)
+  except CatchableError: false
+
+proc transactionalOracleProofMatches(row: JsonNode): bool =
+  let proof = row{"transactional_delivery_oracle"}
+  if proof{"schema"}.getStr != DeliveryCommitOracleSchema or
+      proof{"ok"} != %true or proof{"status"}.getStr != "passed" or
+      row{"transactional_delivery_phase"}.getStr != "completed" or
+      proof{"project_id"} != row{"project_id"} or
+      proof{"plan_version"}.getInt <= 0 or
+      proof{"plan_version"} != row{"pre_delivery_oracle","plan_version"} or
+      proof{"root"}.getStr != row["case_root"].getStr / "cwd" or
+      proof{"candidate_tree_hash"} != row{"tree_hash"} or
+      proof{"tree_hash"}.getStr.len == 0 or proof{"tree_hash"} != row{"destination","tree_hash"} or
+      proof{"destination_files"}.isNil or proof["destination_files"].kind != JArray or
+      proof["destination_files"] != row{"destination_files"} or
+      proof{"oracle_sha256"} != row{"pre_delivery_oracle_binding","oracle_sha256"}:
+    return false
+  let persisted = row{"persisted_progress","plan_version"}
+  if not persisted.isNil and persisted != proof["plan_version"]: return false
+  try:
+    let checked = checkResultFromJson(proof["check_result"])
+    $checked.treeRef == "tree-sha256-" & proof["tree_hash"].getStr and
+      oracleObservationMatches(row, checked)
   except CatchableError: false
 
 proc recheckQualifiedEvidence(state: JsonNode): bool =
@@ -664,7 +697,8 @@ proc recheckQualifiedEvidence(state: JsonNode): bool =
         proofFiles(row["accepted_tree"].getStr) == row["tree_files"] and
         proofFiles(row["case_root"].getStr / "trace") == row["trace_files"] and
         proofFiles(row["case_root"].getStr / "oracle-observations") == row["oracle_files"] and
-        (not row{"pre_delivery_oracle_required"}.getBool or preDeliveryProofMatches(row))
+        (not row{"pre_delivery_oracle_required"}.getBool or preDeliveryProofMatches(row)) and
+        (not row{"transactional_delivery_oracle_required"}.getBool or transactionalOracleProofMatches(row))
     except CatchableError: discard
     if not unchanged:
       row["status"] = %"failed"
@@ -682,7 +716,8 @@ proc recheckQualifiedEvidence(state: JsonNode): bool =
           target["prequalification"] = %"not_passed"
 
 proc prequalified(state: JsonNode; target: CampaignTarget; coderMode = ""; delivery = false;
-                  track = ""; verifierRepair = false; preDeliveryOracle = false): bool =
+                  track = ""; verifierRepair = false; preDeliveryOracle = false;
+                  transactionalDeliveryOracle = false): bool =
   var count = 0
   for row in state["cases"]:
     if row["target_id"].getStr == target.id and row["phase"].getStr == "prequal":
@@ -690,7 +725,8 @@ proc prequalified(state: JsonNode; target: CampaignTarget; coderMode = ""; deliv
       if coderMode.len > 0 and (row["coder_mode"].getStr != coderMode or
           row{"verify_delivery"}.getBool != delivery or
           row{"verifier_repair_authorized"}.getBool != verifierRepair or
-          row{"pre_delivery_oracle_required"}.getBool != preDeliveryOracle): continue
+          row{"pre_delivery_oracle_required"}.getBool != preDeliveryOracle or
+          row{"transactional_delivery_oracle_required"}.getBool != transactionalDeliveryOracle): continue
       inc count
       if not row{"qualified"}.getBool or
           row["configuration_fingerprint"].getStr != campaignTargetFingerprint(target): return false
@@ -788,6 +824,84 @@ proc runPreDeliveryOracle(prepared: PreparedCampaign; scenario: CampaignScenario
     if scratch.len > 0 and dirExists(scratch):
       try: removeDir(scratch)
       except CatchableError: discard
+
+proc runTransactionalOracle(prepared: PreparedCampaign; scenario: CampaignScenario;
+                            row: JsonNode; doc: ProjectDoc; dest: string): JsonNode =
+  ## The managed delta is applied but not staged or committed. This is the
+  ## actual destination, not a second candidate copy. Never ask a model to
+  ## resolve the result or hide a mutation from the compensation journal.
+  result = %*{"schema":DeliveryCommitOracleSchema,"ok":false,
+    "status":"integrity_refused","reason":"destination_identity","root":dest,
+    "project_id":doc.projectId,"plan_version":doc.currentPlanVersion,
+    "candidate_tree_hash":doc.acceptedTreeHash,
+    "oracle_sha256":prepared.inputs["scenarios"][scenario.id]["oracle"]["sha256"]}
+  let root = row["case_root"].getStr
+  let source = doc.acceptedTreeRef
+  if not row{"transactional_delivery_oracle_required"}.getBool or
+      doc.projectId != row["project_id"].getStr or doc.currentPlanVersion <= 0 or
+      dest != root / "cwd" or dest != doc.cwd or
+      source.len == 0 or not dirExists(source) or not isPathInsideOrEqual(source, root) or
+      source == root or isPathInsideOrEqual(source, dest) or isPathInsideOrEqual(dest, source):
+    return
+  try:
+    requireNoSymlinkPath(source)
+    requireNoSymlinkPath(dest)
+    if doc.acceptedTreeHash.len == 0 or treeFingerprint(source) != doc.acceptedTreeHash: return
+    let sourceFiles = proofFiles(source)
+    let candidateRow = row.copy()
+    candidateRow["tree_hash"] = %doc.acceptedTreeHash
+    candidateRow["tree_files"] = sourceFiles
+    if not preDeliveryProofMatches(candidateRow) or
+        candidateRow{"pre_delivery_oracle","plan_version"}.getInt != doc.currentPlanVersion:
+      result["reason"] = %"proof_invalid"
+      return
+    let before = proofFiles(dest)
+    let beforeGit = gitEvidence(dest)
+    result["destination_files"] = before
+    result["tree_hash"] = beforeGit["tree_hash"]
+    if beforeGit{"head"} != row{"initial_git","head"} or
+        beforeGit{"branch"} != row{"initial_git","branch"}:
+      return
+    for protected in row["protected_files"]:
+      var found = false
+      for item in before:
+        if item == protected: found = true
+      if not found: return
+    materializeInputs(prepared)
+    let observationRoot = root / "oracle-observations"
+    privateDir(observationRoot)
+    let artifacts = newDirectoryArtifactStore(observationRoot)
+    let runner = newCheckRunner(artifacts)
+    let spec = frozenOracle(prepared, scenario)
+    if row{"pre_delivery_oracle_binding","check_id"}.getStr != $spec.checkId or
+        row{"pre_delivery_oracle_binding","oracle_sha256"} != result["oracle_sha256"]:
+      result["reason"] = %"proof_invalid"
+      return
+    let checked = runner.runCheck(spec, dest, treeIdForDir(dest))
+    result["check_result"] = checkResultToJson(checked)
+    row["oracle_files"] = proofFiles(observationRoot)
+    materializeInputs(prepared)
+    if proofFiles(dest) != before or gitEvidence(dest) != beforeGit or
+        proofFiles(source) != sourceFiles or treeFingerprint(source) != doc.acceptedTreeHash:
+      result["reason"] = %"destination_changed"
+      return
+    if checked.kind != ckOracle or checked.checkId != spec.checkId or
+        $checked.treeRef != "tree-sha256-" & result["tree_hash"].getStr or
+        ($checked.observation).len == 0 or
+        $checked.observation != "art-sha256-" & sha256Hex(artifacts.read(checked.observation)):
+      result["reason"] = %"proof_invalid"
+      return
+    if checked.status == csExecuted and checked.outcome == coPass and
+        not oracleObservationMatches(row, checked):
+      result["reason"] = %"proof_invalid"
+      return
+    result["ok"] = %(checked.status == csExecuted and checked.outcome == coPass)
+    result["status"] = %(if result["ok"].getBool: "passed" else: "refused")
+    result["reason"] = %(if result["ok"].getBool: "oracle_pass" else: "oracle_refused")
+  except CatchableError:
+    result["ok"] = %false
+    result["status"] = %"integrity_refused"
+    result["reason"] = %"transactional_oracle_exception"
 
 proc executeScenario(session: CampaignSession; scenario: CampaignScenario;
                      req: ProjectRequest; row: JsonNode): ProjectReport =
@@ -893,6 +1007,14 @@ proc verifyScenario(prepared: PreparedCampaign; scenario: CampaignScenario;
   row["oracle_status"] = %"not_executed"
   row["destination_delivered"] = %false
   row["verification_scope"] = %"none"
+  if scenario.transactionalDeliveryOracle:
+    let effect = outcome.doc.deliveryEffect
+    if effect{"transactional_oracle_required"}.getBool:
+      row["transactional_delivery_phase"] = effect{"phase"}
+      let gate = effect{"transactional_oracle"}
+      if not gate.isNil: row["transactional_delivery_oracle"] = gate.copy()
+    if deliveryRecoveryRequired(outcome.doc) or outcome.verdict == "delivery_uncertain":
+      row["transactional_delivery_uncertain"] = %true
   if scenario.preDeliveryOracle:
     let proof = outcome.report{"materialization","pre_delivery_oracle"}
     if not proof.isNil:
@@ -908,6 +1030,26 @@ proc verifyScenario(prepared: PreparedCampaign; scenario: CampaignScenario;
         row["owner_work_preserved"] = %(row["observed_git"] == row["initial_git"] and
           proofFiles(cwd) == row["initial_files"])
         return false
+  if scenario.transactionalDeliveryOracle:
+    let gate = row{"transactional_delivery_oracle"}
+    if not gate.isNil and gate{"ok"} != %true:
+      if tree.len > 0 and dirExists(tree) and treeFingerprint(tree) == outcome.doc.acceptedTreeHash:
+        row["tree_files"] = proofFiles(tree)
+      let cwd = root / "cwd"
+      requireNoSymlinkPath(cwd)
+      row["observed_git"] = gitEvidence(cwd)
+      let preserved = row["observed_git"] == row["initial_git"] and proofFiles(cwd) == row["initial_files"]
+      row["owner_work_preserved"] = %preserved
+      # Compensation is only a fact if the durable effect and the independent
+      # full destination inventory both attest it. Otherwise stop globally.
+      if not preserved or row{"transactional_delivery_phase"}.getStr != "compensated" or
+          row{"transactional_delivery_uncertain"}.getBool or outcome.ok:
+        row["transactional_delivery_uncertain"] = %true
+        row["reason"] = %"transactional_delivery_uncertain"
+      else:
+        row["reason"] = %(if gate{"status"}.getStr == "refused":
+          "transactional_oracle_failed" else: "transactional_oracle_integrity")
+      return false
   if scenario.recovery.supplied and outcome.ok:
     let command = row["commands"][0]
     let requested = scenario.recovery.challenge
@@ -946,6 +1088,9 @@ proc verifyScenario(prepared: PreparedCampaign; scenario: CampaignScenario;
       row{"pre_delivery_oracle","plan_version"}.getInt != outcome.doc.currentPlanVersion):
     row["reason"] = %"pre_delivery_oracle_integrity"
     return false
+  if scenario.transactionalDeliveryOracle and not transactionalOracleProofMatches(row):
+    row["reason"] = %"transactional_oracle_integrity"
+    return false
   # Freeze/check the oracle *again* after builder execution, before launching it.
   materializeInputs(prepared)
   let runner = newCheckRunner(newDirectoryArtifactStore(root / "oracle-observations"))
@@ -955,7 +1100,8 @@ proc verifyScenario(prepared: PreparedCampaign; scenario: CampaignScenario;
   row["oracle_files"] = proofFiles(root / "oracle-observations")
   if not destinationUnchanged(row) or treeFingerprint(tree) != outcome.doc.acceptedTreeHash or
       row["tree_files"] != proofFiles(tree) or
-      (scenario.preDeliveryOracle and not preDeliveryProofMatches(row)):
+      (scenario.preDeliveryOracle and not preDeliveryProofMatches(row)) or
+      (scenario.transactionalDeliveryOracle and not transactionalOracleProofMatches(row)):
     row["reason"] = %"verification_evidence_changed"
     row["destination_delivered"] = %false
     if scenario.verifyDelivery: row["owner_work_preserved"] = newJNull()
@@ -1113,7 +1259,8 @@ proc runCampaign*(manifestPath, rootDir: string; authorizeCandidate = "";
     # In a sealed series the matching agent mode has its own independent gate.
     if phase == "main" and ((series == 0 and not prequalified(state, target, track=track)) or
         not prequalified(state, target, scenario.coderMode, scenario.verifyDelivery, track,
-          verifierRepair = scenario.verifierRepair, preDeliveryOracle = scenario.preDeliveryOracle)):
+          verifierRepair = scenario.verifierRepair, preDeliveryOracle = scenario.preDeliveryOracle,
+          transactionalDeliveryOracle = scenario.transactionalDeliveryOracle)):
       row["status"] = %"blocked"
       row["reason"] = %"configuration_prequalification_not_passed"
       save(session, state)
@@ -1174,7 +1321,26 @@ proc runCampaign*(manifestPath, rootDir: string; authorizeCandidate = "";
             "ok":false,"status":"integrity_refused","reason":"duplicate_preflight",
             "project_id":doc.projectId,"plan_version":doc.currentPlanVersion,"tree_hash":doc.acceptedTreeHash}
           gateInvoked = true
-          runPreDeliveryOracle(prepared, gateScenario, gateRow, doc)
+          result = runPreDeliveryOracle(prepared, gateScenario, gateRow, doc)
+          if gateScenario.transactionalDeliveryOracle:
+            gateRow["pre_delivery_oracle"] = result.copy()
+      if scenario.transactionalDeliveryOracle:
+        let commitScenario = scenario
+        let commitRow = row
+        var commitInvoked = false
+        req.deliveryCommitGate = DeliveryCommitGate(
+          verify: proc(doc: ProjectDoc; dest: string): JsonNode =
+            if commitInvoked:
+              return %*{"schema":DeliveryCommitOracleSchema,"ok":false,
+                "status":"integrity_refused","reason":"duplicate_commit_oracle"}
+            commitInvoked = true
+            runTransactionalOracle(prepared, commitScenario, commitRow, doc, dest),
+          compensated: proc(dest: string): bool =
+            try:
+              dest == commitRow["case_root"].getStr / "cwd" and
+                gitEvidence(dest) == commitRow["initial_git"] and
+                proofFiles(dest) == commitRow["initial_files"]
+            except CatchableError: false)
       stage = "engine"
       let outcome = executeScenario(session, scenario, req, row)
       row["engine_ok"] = %outcome.ok
@@ -1191,7 +1357,8 @@ proc runCampaign*(manifestPath, rootDir: string; authorizeCandidate = "";
       stage = "evidence"
       # A verifier is allowed no mutation of the committed evidence inputs.
       materializeInputs(prepared)
-      let indeterminate = guard.halted() or unresolved(ledger.snapshot(), activeScope, quarantined)
+      let indeterminate = guard.halted() or unresolved(ledger.snapshot(), activeScope, quarantined) or
+        (scenario.transactionalDeliveryOracle and row{"transactional_delivery_uncertain"}.getBool)
       let qualified = verified and row["trace"]["complete"].getBool and not indeterminate
       row["qualified"] = %qualified
       row["status"] = %(if indeterminate: "unknown" elif qualified: "qualified" else: "failed")

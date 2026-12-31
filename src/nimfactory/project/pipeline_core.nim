@@ -58,6 +58,7 @@ type
     route*: string              ## api | local
     repairInput*: RepairInput   ## Trusted host request only, never populated by the model.
     deliveryPreflight*: proc(doc: ProjectDoc): JsonNode {.closure.} ## Host-only admission, never an envelope/model field.
+    deliveryCommitGate*: DeliveryCommitGate ## Host-only admission inside delivery.
     replayFirstPath*: string    ## historical first raw; no new ask/revise/step bill
     historicalProvenance*: string ## note / path preserved in report
     worktree*: string
@@ -1779,11 +1780,14 @@ proc maybeMaterializeAfterDone*(
     targetRoot = dest,
     runner = req.checkRunner,
     artifactStore = req.artifactStore,
-    journal = journal)
+    journal = journal,
+    commitGate = req.deliveryCommitGate)
   finishDeliveryEffect(doc, journal, mat.ok)
   if not mat.ok:
     doc.lastVerdict = if deliveryRecoveryRequired(doc): "delivery_reconciliation_required" else: "delivery_pending"
-    doc.nextAction = if deliveryRecoveryRequired(doc): "reconcile_delivery" else: "deliver_local"
+    doc.nextAction = if deliveryRecoveryRequired(doc): "reconcile_delivery"
+      elif not req.deliveryCommitGate.isNil and doc.deliveryEffect{"transactional_oracle","ok"} == %false:
+        "inspect_failure" else: "deliver_local"
     doc.blockedReason = mat.message
   else:
     doc.blockedReason = ""

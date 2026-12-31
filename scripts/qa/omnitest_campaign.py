@@ -187,11 +187,15 @@ def options(args):
         settings["verifier_repair"] = "yes"
     if getattr(args, "pre_delivery_oracle", "no") == "yes":
         settings["pre_delivery_oracle"] = "yes"
+    if getattr(args, "transactional_delivery_oracle", "no") == "yes":
+        settings["transactional_delivery_oracle"] = "yes"
     return settings
 
 def validate_args(args):
     comparison = getattr(args, "compare_model", "")
     rounds = getattr(args, "comparison_rounds", 2)
+    if getattr(args, "transactional_delivery_oracle", "no") == "yes" and getattr(args, "pre_delivery_oracle", "no") != "yes":
+        raise ValueError("transactional delivery oracle requires pre-delivery oracle")
     if getattr(args, "isolate_targets", "no") == "yes" and not getattr(args, "series_budgets", ""):
         raise ValueError("target isolation requires explicit series budgets")
     if rounds not in (2, 4) or (not comparison and (rounds != 2 or getattr(args, "recovery_pack", ""))):
@@ -304,6 +308,13 @@ def manifest(kit, pack, sha, args, catalog, endpoint, recovery_pack=None, extra_
             raise ValueError("pre-delivery oracle requires independent delivery scenarios")
         for case in scenarios:
             case["pre_delivery_oracle"] = True
+    if any("transactional_delivery_oracle" in case for case in scenarios):
+        raise ValueError("use explicit recipe transactional oracle authorization, not a pack field")
+    if getattr(args, "transactional_delivery_oracle", "no") == "yes":
+        if not scenarios or any(case.get("pre_delivery_oracle") is not True for case in scenarios):
+            raise ValueError("transactional delivery oracle requires pre-delivery oracle")
+        for case in scenarios:
+            case["transactional_delivery_oracle"] = True
     ids = [case["id"] for case in scenarios]
     if len(set(ids)) != len(ids):
         raise ValueError("duplicate scenario across packs")
@@ -376,6 +387,8 @@ def campaign_jobs(spec):
                 job["verifier_repair_authorized"] = True
             if scenario.get("pre_delivery_oracle") is True:
                 job["pre_delivery_oracle_required"] = True
+            if scenario.get("transactional_delivery_oracle") is True:
+                job["transactional_delivery_oracle_required"] = True
             jobs.append(job)
     return jobs
 
@@ -700,6 +713,7 @@ def projection(state, plan):
             "invalid_candidate_evidence","delivery_or_owner_state_unverified",
             "verification_evidence_changed","independent_oracle_failed","incomplete_exchange_evidence",
             "pre_delivery_oracle_failed","pre_delivery_oracle_integrity",
+            "transactional_oracle_failed","transactional_oracle_integrity","transactional_delivery_uncertain",
             "completed_campaign_evidence_changed_no_replay","interrupted_or_unknown_attempt_no_automatic_replay",
             "provider_outcome_unknown","provider_cost_unknown","provider_usage_incomplete",
             "delegate_exception_outcome_unknown","ledger_unknown_reservation"})
@@ -775,12 +789,18 @@ def projection(state, plan):
     grouped = any("series" in j for j in jobs)
     repair_policy = any(j.get("verifier_repair_authorized") is True for j in jobs)
     preflight_policy = any(j.get("pre_delivery_oracle_required") is True for j in jobs)
-    if (paired or grouped or repair_policy or preflight_policy) and len(jobs) != len(state["cases"]):
+    transaction_policy = any(j.get("transactional_delivery_oracle_required") is True for j in jobs)
+    if (paired or grouped or repair_policy or preflight_policy or transaction_policy) and len(jobs) != len(state["cases"]):
         raise ValueError("comparison job count mismatch")
     for i, row in enumerate(state["cases"]):
         preflight_required = i < len(jobs) and jobs[i].get("pre_delivery_oracle_required") is True
         if (row.get("pre_delivery_oracle_required") is True) != preflight_required:
             raise ValueError("native pre-delivery oracle policy mismatch")
+        transactional_required = i < len(jobs) and jobs[i].get("transactional_delivery_oracle_required") is True
+        if (row.get("transactional_delivery_oracle_required") is True) != transactional_required:
+            raise ValueError("native transactional delivery oracle policy mismatch")
+        if transactional_required and not preflight_required:
+            raise ValueError("transactional delivery oracle requires preflight")
         authorized = i < len(jobs) and jobs[i].get("verifier_repair_authorized") is True
         if (row.get("verifier_repair_authorized") is True) != authorized:
             raise ValueError("native verifier repair policy mismatch")
@@ -925,6 +945,25 @@ def projection(state, plan):
                     "check_outcome":controlled(checked.get("outcome"),{"pass","fail"})}
             else:
                 cases[-1]["pre_delivery_oracle"] = None
+        if transactional_required:
+            cases[-1]["transactional_delivery_oracle_required"] = True
+            receipt = as_object(row.get("transactional_delivery_oracle"))
+            cases[-1]["transactional_delivery_phase"] = controlled(row.get("transactional_delivery_phase"),
+                {"intent","delta_ready","applying","verifying","verified","staging","commit_ready",
+                 "git_committed","completed","compensated","reconciled_commit","reconciled_preimage","reconciled_delta"})
+            cases[-1]["transactional_delivery_uncertain"] = flag(row.get("transactional_delivery_uncertain"))
+            if receipt.get("schema") == "nimfactory.delivery-commit-oracle/0.1":
+                checked = as_object(receipt.get("check_result"))
+                cases[-1]["transactional_delivery_oracle"] = {
+                    "status":controlled(receipt.get("status"),{"passed","refused","integrity_refused"}),
+                    "reason":controlled(receipt.get("reason"),{"oracle_pass","oracle_refused",
+                        "destination_identity","destination_changed","proof_invalid",
+                        "transactional_oracle_exception","receipt_invalid","duplicate_commit_oracle"}),
+                    "ok":flag(receipt.get("ok")),
+                    "check_status":controlled(checked.get("status"),{"executed","failed","deferred","not_executed"}),
+                    "check_outcome":controlled(checked.get("outcome"),{"pass","fail"})}
+            else:
+                cases[-1]["transactional_delivery_oracle"] = None
         if "schedule_position" in row:
             position = row["schedule_position"]
             if type(position) is not int or not 1 <= position <= len(state["cases"]):
@@ -1049,6 +1088,8 @@ def main():
     parser.add_argument("--comparison-rounds",type=int,choices=(2,4),default=2)
     parser.add_argument("--series-budgets",default="",
                         help="Scenario:microusd:sends allocations, comma-separated in manifest order")
+    parser.add_argument("--transactional-delivery-oracle",choices=("yes","no"),default="no",
+                        help="Also run the independent oracle on destination before committing the managed delta")
     parser.add_argument("--pre-delivery-oracle",choices=("yes","no"),default="no",
                         help="Run the independent oracle on a private candidate copy before delivery")
     parser.add_argument("--verifier-repair",choices=("yes","no"),default="no",

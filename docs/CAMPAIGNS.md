@@ -479,6 +479,28 @@ distingue `pre_delivery_oracle_failed` d'un échec final de l'oracle.
 Aucun replay d'une campagne interrompue ; aucune correction automatique
 après refus de l'oracle indépendant.
 
+### Oracle transactionnel avant commit de livraison
+
+L'option stricte `scenario.transactional_delivery_oracle: true` /
+`--transactional-delivery-oracle yes` exige aussi `pre_delivery_oracle`
+et des gates compatibles. Elle conserve le contrôle du candidat et le
+contrôle final sur la destination. Elle ajoute un passage du même oracle
+gelé sur la destination réelle, **après application du delta géré et avant
+staging/commit Git**, au sein du journal d'effet existant. Une destination
+Git déjà placée sur la branche de livraison est obligatoire ; aucune
+initialisation ou commutation de branche n'est admise sur cette route.
+
+Un refus est conservé dans le journal ; la compensation existante
+restaure seulement les postimages attribuables à l'effet. L'attestation
+de compensation exige en plus l'inventaire initial des fichiers réguliers
+(octets et bit exécutable) et l'état Git initial. En cas d'incertitude,
+le journal reste bloquant, la campagne s'arrête globalement, sans rejeu,
+sans nouvel appel de réparation ni écrasement d'une mutation étrangère.
+Les observations et les reçus restent privés ; la projection expose
+uniquement statut, motif, phase et résultat contrôlés. Un succès avant
+commit ne remplace jamais l'oracle final : un défaut qui dépend du commit
+lui-même peut encore être détecté après matérialisation.
+
 ### Refus de codec dans la revue du brief
 
 La politique existante `plan_format_repair` couvre aussi, en mode compact,
