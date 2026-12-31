@@ -183,6 +183,8 @@ def options(args):
             settings[key] = getattr(args, key)
     if getattr(args, "isolate_targets", "no") == "yes":
         settings["isolate_targets"] = "yes"
+    if getattr(args, "verifier_repair", "no") == "yes":
+        settings["verifier_repair"] = "yes"
     return settings
 
 def validate_args(args):
@@ -283,6 +285,15 @@ def manifest(kit, pack, sha, args, catalog, endpoint, recovery_pack=None, extra_
         if len(gates)!=1 or len(mains)!=1:
             raise ValueError("expected one tooled gate and one adaptive delivery scenario")
         scenarios += [dict(s,id=s["id"]+"-adaptive",coder_mode="adaptive") for s in gates+mains]
+    if any("verifier_repair" in case for case in scenarios):
+        raise ValueError("use explicit recipe verifier repair authorization, not a pack field")
+    if getattr(args, "verifier_repair", "no") == "yes":
+        ordinary = [case for case in scenarios if "recovery" not in case]
+        if not ordinary or any(case.get("verify_delivery") is not True or
+                               case.get("amendment") or case.get("local_edits_dir") for case in ordinary):
+            raise ValueError("verifier repair requires ordinary independent delivery scenarios")
+        for case in ordinary:
+            case["verifier_repair"] = True
     ids = [case["id"] for case in scenarios]
     if len(set(ids)) != len(ids):
         raise ValueError("duplicate scenario across packs")
@@ -351,6 +362,8 @@ def campaign_jobs(spec):
                 job.update(series=number,coder_mode=scenario.get("coder_mode","tooled"))
                 if spec["budget"].get("isolate_targets") is True:
                     job["isolate_targets"] = True
+            if scenario.get("verifier_repair") is True:
+                job["verifier_repair_authorized"] = True
             jobs.append(job)
     return jobs
 
@@ -514,7 +527,13 @@ def projection(state, plan):
                     "resumed","revise_equivalent","revise_plan_needed","revision_published",
                     "stale_plan_version","step_approved","step_ceiling","step_pass","step_reassigned",
                     "step_rejected","verified","verify_done","command_active","command_conflict",
-                    "tooled_failed","compile_failed","apply_failed","output_truncated","model_failed"}
+                    "tooled_failed","compile_failed","apply_failed","output_truncated","model_failed",
+                    "verifier_recovery_pass","verifier_recovery_refused","verifier_recovery_exhausted",
+                    "verifier_recovery_budget_blocked","verifier_recovery_stale_source",
+                    "verifier_recovery_evidence_refused","verifier_recovery_recheck_refused",
+                    "verifier_recovery_provider_failed","verifier_recovery_patch_refused",
+                    "verifier_recovery_identity_refused","verifier_recovery_verification_failed",
+                    "stale_project_state"}
     broker_codes = {"campaign_admission_denied","provider_unavailable","broker_not_configured",
                     "budget_exhausted","provider_configuration","unsupported_provider",
                     "local_only_conflict","structured_output_unsupported","trace_unavailable",
@@ -735,9 +754,13 @@ def projection(state, plan):
     jobs = plan.get("jobs", [])
     paired = any("arm" in j for j in jobs)
     grouped = any("series" in j for j in jobs)
-    if (paired or grouped) and len(jobs) != len(state["cases"]):
+    repair_policy = any(j.get("verifier_repair_authorized") is True for j in jobs)
+    if (paired or grouped or repair_policy) and len(jobs) != len(state["cases"]):
         raise ValueError("comparison job count mismatch")
     for i, row in enumerate(state["cases"]):
+        authorized = i < len(jobs) and jobs[i].get("verifier_repair_authorized") is True
+        if (row.get("verifier_repair_authorized") is True) != authorized:
+            raise ValueError("native verifier repair policy mismatch")
         m = as_object(row.get("metrics"))
         trace = as_object(row.get("trace"))
         invocations = records(row.get("invocations"))
@@ -751,6 +774,22 @@ def projection(state, plan):
             if value is None or value == "":
                 return None
             return value if isinstance(value,str) and value in case_codes else "other"
+        def action_evidence(action):
+            kind = action.get("kind")
+            result = {"kind":controlled(kind,{"ask","revise","revise:auto","step","repair:deterministic"}),
+                      "verdict":controlled(action.get("verdict"),engine_codes),
+                      "ok":flag(action.get("ok")), **diagnostic_fields(action)}
+            if kind == "repair:deterministic":
+                if not authorized:
+                    raise ValueError("unapproved verifier repair intervention")
+                diag = as_object(action.get("diagnostic"))
+                calls = action.get("provider_calls")
+                result["repair_receipt"] = {
+                    "provider_calls":calls if type(calls) is int and calls in (0,1) else None,
+                    "attempts":1 if type(diag.get("attempts")) is int and diag["attempts"] == 1 else None,
+                    "limit":1 if type(diag.get("limit")) is int and diag["limit"] == 1 else None,
+                    "unknown":flag(diag.get("unknown"))}
+            return result
         for command in records(row.get("commands")):
             commands.append({
                 "kind":controlled(command.get("kind"),{"run","ask_plan","revise_plan","pause_after_step","resume"}),
@@ -758,10 +797,7 @@ def projection(state, plan):
                 "plan_version":count(command.get("plan_version")),
                 "ok":flag(command.get("ok")),
                 **diagnostic_fields(command),
-                "interventions":[{
-                    "kind":controlled(action.get("kind"),{"ask","revise","revise:auto","step"}),
-                    "verdict":controlled(action.get("verdict"),engine_codes),
-                    "ok":flag(action.get("ok")), **diagnostic_fields(action)}
+                "interventions":[action_evidence(action)
                     for action in records(command.get("interventions"))]})
             recovery = command.get("native_recovery")
             if isinstance(recovery,dict):
@@ -831,6 +867,8 @@ def projection(state, plan):
                       "destination_delivered":row.get("destination_delivered") is True,
                       "owner_work_preserved":flag(row.get("owner_work_preserved")),
                       "metrics":{k:count(m.get(k)) for k in metrics}})
+        if authorized:
+            cases[-1]["verifier_repair_authorized"] = True
         if "schedule_position" in row:
             position = row["schedule_position"]
             if type(position) is not int or not 1 <= position <= len(state["cases"]):
@@ -955,6 +993,8 @@ def main():
     parser.add_argument("--comparison-rounds",type=int,choices=(2,4),default=2)
     parser.add_argument("--series-budgets",default="",
                         help="Scenario:microusd:sends allocations, comma-separated in manifest order")
+    parser.add_argument("--verifier-repair",choices=("yes","no"),default="no",
+                        help="Authorize one bounded verifier repair in ordinary delivery scenarios")
     parser.add_argument("--isolate-targets",choices=("yes","no"),default="no",
                         help="Opt in to strict same-series isolation by canonical transport target")
     parser.add_argument("--patch-pair",default="",

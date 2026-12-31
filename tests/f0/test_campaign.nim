@@ -457,3 +457,29 @@ if programResult == 0:
     raw["targets"][0]["model"] = %a.model
     raw["targets"][0]["base_url"] = %"https://other.invalid/v1"
     check campaignTransportFingerprint(a) != campaignTransportFingerprint(parseCampaignSpec($raw).targets[0])
+
+  test "verifier repair is host opt-in and requires its own compatible gate":
+    let raw = sampleWire()
+    for row in raw["scenarios"].elems: row["verify_delivery"] = %true
+    let old = parseCampaignSpec($raw)
+    raw["scenarios"][1]["verifier_repair"] = %true
+    check rejects(raw)
+    raw["scenarios"][0]["verifier_repair"] = %true
+    let active = parseCampaignSpec($raw)
+    check active.scenarios[0].verifierRepair and active.scenarios[1].verifierRepair
+    check campaignFingerprint(active) != campaignFingerprint(old)
+    check campaignToJson(parseCampaignSpec($campaignToJson(active))) == campaignToJson(active)
+    for field in [newJNull(), %"yes", %1]:
+      let bad = raw.copy()
+      bad["scenarios"][0]["verifier_repair"] = field
+      check rejects(bad)
+    for field in ["amendment", "local_edits_dir"]:
+      let bad = raw.copy()
+      bad["scenarios"][0][field] = %"not permitted"
+      check rejects(bad)
+    let exploratory = raw.copy()
+    exploratory["mode"] = %"exploratory"
+    check rejects(exploratory)
+    let disabled = raw.copy()
+    for row in disabled["scenarios"].elems: row["verifier_repair"] = %false
+    check campaignFingerprint(parseCampaignSpec($disabled)) == campaignFingerprint(old)

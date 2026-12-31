@@ -144,6 +144,93 @@ class CompactVerifierCLI(unittest.TestCase):
                 self.assertEqual(verification_path.read_bytes(), verification_bytes)
                 self.assertEqual(source_file.read_text(), content)
 
+    def test_campaign_host_authorization_reaches_real_verifier_recovery_and_oracle(self):
+        for policy in ("json_patch", "tooled"):
+            for mode in ("fixed", "incorrect", "already_correct", "unknown"):
+                with self.subTest(policy=policy, mode=mode), tempfile.TemporaryDirectory() as home, campaign.WireFixture("ollama-cloud") as wire:
+                    base = Path(home)
+                    env = campaign.hermetic_environment(base)
+                    env[wire.key_env] = "synthetic-campaign-key"
+                    campaign.write_json(base/"catalog.json", campaign.priced_catalog("ollama-cloud", wire.base_url))
+                    good = "print('bonjour')\n"
+                    wrong = "print('incorrect')\n"
+                    initial = good if mode == "already_correct" else wrong
+                    patch = json.loads(campaign.STEP)
+                    patch["patched_content"] = initial
+                    writes = [json.dumps(patch)] if policy == "json_patch" else [
+                        {"name":"workCreate","arguments":{"path":"hello.py","content":initial}},
+                        "File written; the host must verify its output."]
+                    wire.responses = [json.dumps(compact_plan(None)), *writes]
+                    if mode != "already_correct":
+                        wire.responses.append(json.dumps({"target_file":"hello.py",
+                            "decision":"Correct implementation only",
+                            "patched_content":wrong.replace("incorrect","still wrong") if mode=="incorrect" else good}))
+                    sends = len(wire.responses)
+                    if mode == "unknown":
+                        wire.fail_at[sends-1] = 500
+                    manifest, root = base/"manifest.json", base/"campaign"
+                    campaign.write_json(manifest, {
+                        "schema":"nimfactory.campaign/0.1","id":"authorized-verifier","mode":"strict",
+                        "candidate_sha":self.candidate_sha,"catalog_path":"catalog.json",
+                        "budget":{"ceiling_microusd":"1000000","max_sends":sends,
+                                  "series":[{"scenario_id":"gate","ceiling_microusd":"1000000","max_sends":sends}],
+                                  "isolate_targets":True},
+                        "targets":[{"id":"fixture","provider":"ollama-cloud","model":campaign.MODEL,
+                                    "base_url":wire.base_url,"generation":{"temperature":0,"max_retries":0}}],
+                        "scenarios":[{"id":"gate","phase":"prequal","coder_mode":policy,"objective":BRIEF,
+                                      "verify_delivery":True,"verifier_repair":True,"max_steps":8,
+                                      "max_agent_iterations":6,
+                                      "oracle":{"schema":"nimfactory.check-spec/0.2","check_id":"delivery",
+                                                "kind":"oracle","oracle_ref":str(campaign.ORACLE),
+                                                "mandatory":True,"timeout_ms":10000,
+                                                "expect":{"exit_code":0,"stdout_contains":["PASS campaign hello oracle"]}}}]})
+                    prepared = self.cli(env,"prepare","--input",manifest,"--out",root)
+                    self.assertIs(prepared["cases"][0]["verifier_repair_authorized"],True)
+                    self.assertEqual(wire.records,[])
+                    args = ("run","--input",manifest,"--out",root,
+                            "--authorize-candidate",self.candidate_sha,"--allow-paid")
+                    expected_ok = mode in ("fixed","already_correct")
+                    def run():
+                        proc = subprocess.run([str(self.binary),"campaign",*map(str,args)],
+                                              cwd=campaign.REPO,env=env,capture_output=True,text=True,timeout=90,check=False)
+                        self.assertEqual(proc.returncode==0,expected_ok,proc.stdout+proc.stderr)
+                        return json.loads(proc.stdout)
+                    report = run()
+                    case = report["cases"][0]
+                    self.assertIs(case["verifier_repair_authorized"],True)
+                    command = json.loads((Path(case["case_root"])/"command.json").read_text())
+                    self.assertEqual(command["payload"]["explicit_authorization"],"deterministic_repair_once")
+                    actions = case["commands"][0]["interventions"]
+                    repairs = [a for a in actions if a["kind"]=="repair:deterministic"]
+                    self.assertEqual(len(repairs),0 if mode=="already_correct" else 1,case)
+                    if repairs:
+                        self.assertIn("deterministic_verify_failed",[a["verdict"] for a in actions])
+                        self.assertEqual(repairs[0]["provider_calls"],1)
+                        self.assertEqual(repairs[0]["diagnostic"]["attempts"],1)
+                        self.assertEqual(repairs[0]["diagnostic"]["limit"],1)
+                        self.assertIs(repairs[0]["diagnostic"]["unknown"],mode=="unknown")
+                        expected = {"fixed":"verifier_recovery_pass",
+                                    "incorrect":"verifier_recovery_verification_failed",
+                                    "unknown":"reconciliation_required"}
+                        self.assertEqual(repairs[0]["verdict"],expected[mode],case)
+                    self.assertIs(case["qualified"],expected_ok,case)
+                    self.assertIs(case["destination_delivered"],expected_ok,case)
+                    if expected_ok:
+                        self.assertEqual(case["oracle"]["outcome"],"pass")
+                        self.assertEqual((Path(case["case_root"])/"cwd"/"hello.py").read_text(),good)
+                    else:
+                        self.assertEqual(case["oracle_status"],"not_executed")
+                        self.assertFalse((Path(case["case_root"])/"cwd"/"hello.py").exists())
+                    self.assertIs(case["owner_work_preserved"],True)
+                    self.assertEqual(case["status"],"unknown" if mode=="unknown" else ("qualified" if expected_ok else "failed"))
+                    scope = next(row for row in report["budget"]["scopes"] if row["scope"]=="default")
+                    self.assertEqual(scope["sends_reserved"],1 if mode=="unknown" else 0)
+                    self.assertEqual(scope["sends_spent"]+scope["sends_reserved"],sends)
+                    again = run()
+                    self.assertEqual(again["budget"],report["budget"])
+                    self.assertEqual(len(wire.records),sends)
+                    self.assertEqual(wire.errors,[])
+
     def test_explicit_and_completed_routes_execute_without_extra_model_calls(self):
         for policy in ("json_patch", "tooled"):
             for omitted in (None, "execution_mode", "assigned_role"):

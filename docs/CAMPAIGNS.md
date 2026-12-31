@@ -450,6 +450,29 @@ un cas inconnu ou commencé s'arrête sans nouvel envoi. Ce n'est ni un
 failover de mission ni une garantie d'indépendance des infrastructures
 physiques du fournisseur.
 
+### Réparation bornée après un échec du vérificateur
+
+En mode strict, les scénarios ordinaires de livraison indépendante peuvent
+déclarer `verifier_repair: true`. La recette `--verifier-repair yes` active
+cette politique dans les parcours ordinaires du manifeste scellé (gates
+comprises). Les parcours avec défaut imposé restent inchangés. Un scénario
+avec amendement, édition locale ou défaut imposé ne peut pas l'activer.
+Une mission doit avoir une préqualification compatible avec cette politique.
+
+Seul le contrôleur de campagne traduit le booléen dans l'enveloppe hôte
+`explicit_authorization: "deterministic_repair_once"` du run. Le moteur
+existant reste responsable des preuves, de la limite durable d'une tentative
+par projet, des plafonds et de l'interdiction de rejouer une issue inconnue.
+Aucune extension du mandat du codeur, aucun changement des attentes ni
+injection de l'oracle externe dans les prompts.
+
+Le reçu public distingue `verifier_repair_authorized` (politique)
+de l'intervention `repair:deterministic` (tentative réclamée par le moteur),
+avec verdict et compte d'invocations du broker, et non une preuve d'envoi
+physique inventée. L'oracle indépendant reste nécessaire à la qualification
+du cas. Une préqualification correcte ne prouve pas qu'une réparation a eu
+lieu ; un essai sans échec éligible ne mesure pas ce mécanisme.
+
 ### Lire une interruption sans reprendre la campagne
 
 La commande `campaign diagnose --out ROOT` accepte aussi le journal de la

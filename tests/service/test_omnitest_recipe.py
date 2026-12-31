@@ -95,6 +95,51 @@ class Tests(unittest.TestCase):
         with self.assertRaises(ValueError):
             recipe.manifest(kit,pack,"a"*40,args,"c","https://example.invalid")
 
+    def test_verifier_repair_is_sealed_without_reclassifying_supplied_failures(self):
+        pack=ROOT/"tests/fixtures/campaigns/omnitest"
+        args=SimpleNamespace(provider="ollama-cloud",model="model-a",compare_model="model-b",
+            local_only="no",plan_format_repair="yes",max_output_tokens=8192,context_window=32768,
+            timeout_ms=120000,budget_usd="5",max_sends=720,comparison_rounds=4,
+            recovery_pack="recovery",extra_pack="extra",patch_pair="merge-intervals",
+            adaptive_pair="merge-intervals",
+            scenario_rounds="aggregate,merge-intervals,merge-intervals-patch,merge-intervals-adaptive,recovery-median,recovery-aggregation,modify,dependency-schedule",
+            series_budgets="gate:300000:56,aggregate:700000:96,modify:750000:96,merge-intervals:450000:64,dependency-schedule:700000:128,recovery-double:100000:8,recovery-median:150000:16,recovery-aggregation:450000:40,gate-patch:250000:32,merge-intervals-patch:450000:64,gate-adaptive:250000:56,merge-intervals-adaptive:450000:64",
+            base_url="",pack="p",catalog="",metadata_refresh="yes",inference_pool="",inference_wait_seconds=60,
+            isolate_targets="yes")
+        kit=SimpleNamespace(read_json=lambda p:json.loads(p.read_text()),budget_micros=lambda b:int(b)*1_000_000)
+        def manifest():
+            return recipe.manifest(kit,pack,"a"*40,args,"c","https://example.invalid",
+                recovery_pack=pack.parent/"omnitest-recovery",extra_pack=pack.parent/"omnitest-generalization-17")
+        old=manifest()
+        self.assertNotIn("verifier_repair",recipe.options(args))
+        args.verifier_repair="yes"
+        active=manifest()
+        self.assertEqual(recipe.options(args)["verifier_repair"],"yes")
+        jobs=recipe.campaign_jobs(active)
+        self.assertEqual(len(jobs),96)
+        self.assertEqual(sum(j.get("verifier_repair_authorized") is True for j in jobs),72)
+        self.assertEqual(sum(j["phase"]=="prequal" and j.get("verifier_repair_authorized") is True for j in jobs),24)
+        self.assertTrue(all(j.get("verifier_repair_authorized") is not True for j in jobs if j["track"]=="recovery"))
+        for case in active["scenarios"]:
+            case.pop("verifier_repair",None)
+        self.assertEqual(active,old)
+        rows=[{k:j[k] for k in ("target_id","scenario_id","phase","series","coder_mode","track","verifier_repair_authorized") if k in j} for j in jobs]
+        rows[0]["commands"]=[{"kind":"run","verdict":"delivered_local","interventions":[
+            {"kind":"repair:deterministic","ok":True,"verdict":"verifier_recovery_pass","provider_calls":1,
+             "diagnostic":{"attempts":1,"limit":1,"unknown":False,"secret":"private-prompt"}}]}]
+        plan={"source_sha":"a"*40,"binary_sha256":"b"*64,"native_fingerprint":"c"*64,"jobs":jobs}
+        report={"cases":rows,"isolate_targets":True}
+        evidence=recipe.projection(report,plan)
+        action=evidence["cases"][0]["commands"][0]["interventions"][0]
+        self.assertEqual(action["kind"],"repair:deterministic")
+        self.assertEqual(action["verdict"],"verifier_recovery_pass")
+        self.assertEqual(action["repair_receipt"],{"provider_calls":1,"attempts":1,"limit":1,"unknown":False})
+        self.assertNotIn("private-prompt",json.dumps(evidence))
+        self.assertIs(evidence["cases"][0]["verifier_repair_authorized"],True)
+        rows[0].pop("verifier_repair_authorized")
+        with self.assertRaises(ValueError):
+            recipe.projection(report,plan)
+
     def test_public_deterministic_failure_has_a_closed_name(self):
         row={"engine_verdict":"deterministic_verify_failed",
              "commands":[{"interventions":[{"verdict":"deterministic_verify_failed"},
