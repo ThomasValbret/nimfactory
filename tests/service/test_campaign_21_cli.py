@@ -90,7 +90,13 @@ class Campaign21CLI(unittest.TestCase):
             self.assertEqual(wire.records,[])
             self.assertEqual(wire.errors,[])
             # Match recipe's target-major job identity and native schedule.
+            oracle_hashes = {s["id"]:hashlib.sha256(Path(s["oracle"]["oracle_ref"]).read_bytes()).hexdigest()
+                             for s in spec["scenarios"]}
+            oracle_ids = {s["id"]:s["oracle"]["check_id"] for s in spec["scenarios"]}
             for job,row in zip(jobs,state["cases"]):
+                self.assertEqual(row["pre_delivery_oracle_binding"],{
+                    "oracle_sha256":oracle_hashes[job["scenario_id"]],
+                    "check_id":oracle_ids[job["scenario_id"]]})
                 for key in ("target_id","scenario_id","phase","track","series","coder_mode"):
                     self.assertEqual(row[key],job[key],(job["id"],key))
                 for key in ("verifier_repair_authorized","pre_delivery_oracle_required",
