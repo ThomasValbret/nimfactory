@@ -6,6 +6,7 @@ responses and prices are synthetic; only a loopback server receives requests.
 A green broker response alone is insufficient: each case must qualify through
 an executed external oracle, physical exchange evidence and the shared ledger.
 """
+from contextlib import closing
 from datetime import datetime, timedelta, timezone
 import hashlib
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -1562,7 +1563,7 @@ class CampaignCLI(unittest.TestCase):
                 self.assertEqual((source/"hello.py").read_text(),code)
                 self.assertEqual((dest/"notes.txt").read_bytes(),owner)
                 # Read the durable effect independently of the campaign projection.
-                with sqlite3.connect((root/"state.sqlite").resolve().as_uri()+"?mode=ro", uri=True) as db:
+                with closing(sqlite3.connect((root/"state.sqlite").resolve().as_uri()+"?mode=ro", uri=True)) as db:
                     persisted=db.execute("SELECT state_json FROM nf_runs WHERE run_id=?",
                                          ("project:"+row["project_id"],)).fetchone()
                 self.assertIsNotNone(persisted)
@@ -1716,6 +1717,7 @@ class CampaignCLI(unittest.TestCase):
                 expected_ok=mode in ("inventory_fixed","mapping_fixed")
                 unknown=mode.endswith("_unpriced")
                 previous=None
+                previous_ledger=None
                 for _ in range(2):
                     proc=subprocess.run(cmd,cwd=REPO,env=env,capture_output=True,text=True,timeout=90)
                     data=json.loads(proc.stdout)
@@ -1758,9 +1760,13 @@ class CampaignCLI(unittest.TestCase):
                         self.assertFalse(row["destination_delivered"])
                         self.assertEqual(row["observed_git"],row["initial_git"])
                         self.assertFalse((destination/"hello.py").exists())
+                    ledger_files = tuple((root/"budget.ledger"/name).read_bytes()
+                                         for name in ("state.json","journal.ndjson"))
                     if previous is not None:
                         self.assertEqual(previous,data["budget"])
+                        self.assertEqual(previous_ledger,ledger_files)
                     previous=data["budget"]
+                    previous_ledger=ledger_files
 
     def test_catalogue_relink_after_json_refusal_still_requires_review(self):
         goal = "Créer hello.py qui affiche exactement bonjour suivi de LF."

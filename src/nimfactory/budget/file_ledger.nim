@@ -5,7 +5,7 @@
 ## One authority per physical storage root, with one handle per opening thread.
 ## ORC must never finalize another thread's polymorphic handle or JSON nodes.
 
-import std/[json, locks, os, strutils, times, tables]
+import std/[algorithm, json, locks, os, strutils, times, tables]
 import nimfactory/contracts/[ports, errors]
 import ./types
 
@@ -518,8 +518,16 @@ proc snapshot*(handle: FileBudgetLedger): JsonNode =
   let l {.cursor.} = authority(handle)
   acquire(l.lock)
   defer: release(l.lock)
+  # The JSON arrays are public evidence of keyed records, not hash-table
+  # iteration order. A checkpoint reload must not change the projection.
+  # Sort only the read model under the existing lock; never rewrite state,
+  # reorder journal events or recalculate any accounting value here.
+  var scopeKeys: seq[string]
+  for k in l.scopes.keys: scopeKeys.add(k)
+  scopeKeys.sort()
   var scopes = newJArray()
-  for k, v in l.scopes:
+  for k in scopeKeys:
+    let v {.cursor.} = l.scopes[k]
     scopes.add(%*{
       "scope": k,
       "ceiling_microusd": v.ceilingMicroUsd,
@@ -529,8 +537,12 @@ proc snapshot*(handle: FileBudgetLedger): JsonNode =
       "spent_microusd": v.spentMicroUsd,
       "sends_spent": v.sendsSpent
     })
+  var attemptKeys: seq[string]
+  for k in l.reservations.keys: attemptKeys.add(k)
+  attemptKeys.sort()
   var reservations = newJArray()
-  for _, v in l.reservations:
+  for k in attemptKeys:
+    let v {.cursor.} = l.reservations[k]
     reservations.add(%*{"reservation_id": v.reservationId,
       "attempt_id": v.attemptId, "scope_path": v.scopePath,
       "max_sends": v.maxSends, "max_microusd": v.maxMicroUsd,

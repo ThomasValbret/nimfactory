@@ -88,3 +88,34 @@ Pas de compilateur Nim local disponible. Qualification complète par
 la CI requise. Aucun changement de SDK/pins/oracles/plafonds existants,
 aucun appel fournisseur réel, aucune fusion. Pas de garantie causale
 sur les trois cas C20, ni de correction automatique après refus.
+
+## Correctif de CI — projection stable du registre budgétaire
+
+[CI 53015131048](https://github.com/ThomasValbret/nimfactory/actions/runs/53015131048)
+sur `af57442482362f74937cd823669ba7d0129184b1` : onze jobs indépendants verts, 38 tests
+de recette et le nouveau banc transactionnel passent. Le banc campagnes
+échoue sur une seule assertion de comparaison du snapshot au rejeu du
+sous-cas historique `mapping_fixed` du lot 21b. La différence visible
+commence par des identifiants de réservations à des positions différentes ;
+le diff Python complet a été tronqué. Toutes les assertions précédentes
+de ce sous-cas passent (qualification, livraison, oracle, traces et
+compteurs d'envoi). La projection du FileBudgetLedger itérait directement
+sur des tables de hachage : leur ordre n'est pas stable à la réouverture.
+
+Corriger la source de l'instabilité, et non supprimer ou normaliser
+l'assertion de comparaison : snapshot trie désormais les scopes par
+chemin et les réservations par attempt_id, sous le verrou existant.
+Aucun champ, règle de comptabilité, plafond, écritures de checkpoint,
+ordre du journal ou mécanisme d'idempotence modifié. Nouveau témoin F14
+avec réservations réglées, inconnues, réservées et libérées ; compare
+tous les champs et la sérialisation après quatre réouvertures et reloads,
+et vérifie les octets de state.json/journal.ndjson inchangés. Le témoin
+mapping_fixed conserve son égalité intégrale et contrôle également les
+octets des deux fichiers au rejeu. Fermeture explicite de la connexion
+SQLite du nouveau témoin transactionnel pour retirer les ResourceWarning.
+Les six trajectoires 21d et suites historiques restent obligatoires.
+
+La fusion de #126 est confirmée (`d3a952a26e97caa580f519b78ddd1b38480b197e`),
+sans fichier différent du candidat qualifié. La nouvelle CI et celle
+de main doivent encore être vérifiées. Pas de compilation locale,
+d'appel payant ni de fusion de #127.
