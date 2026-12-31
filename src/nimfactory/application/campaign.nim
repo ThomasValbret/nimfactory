@@ -284,6 +284,8 @@ proc initialState(prepared: PreparedCampaign): JsonNode =
         "status": "not_run", "qualified": false})
       if prepared.spec.series.len > 0:
         result["cases"][result["cases"].len - 1]["series"] = %(slot + 1)
+      if scenario.verifierRepair:
+        result["cases"][result["cases"].len - 1]["verifier_repair_authorized"] = %true
       if prepared.spec.isolateTargets:
         result["cases"][result["cases"].len - 1]["transport_target_fingerprint"] =
           %campaignTransportFingerprint(target)
@@ -319,7 +321,7 @@ proc validateSchedule(state, expected: JsonNode) =
     let original = expected["cases"][i]
     for key in ["id","target_id","scenario_id","phase","configuration_fingerprint","track",
                 "verify_delivery","coder_mode","project_id","command_id","schedule_position","series",
-                "transport_target_fingerprint"]:
+                "transport_target_fingerprint","verifier_repair_authorized"]:
       if row{key} != original{key}: fail("campaign case identity or schedule differs")
 
 proc prepareCampaign*(manifestPath, rootDir: string): JsonNode =
@@ -637,13 +639,14 @@ proc recheckQualifiedEvidence(state: JsonNode): bool =
           target["prequalification"] = %"not_passed"
 
 proc prequalified(state: JsonNode; target: CampaignTarget; coderMode = ""; delivery = false;
-                  track = ""): bool =
+                  track = ""; verifierRepair = false): bool =
   var count = 0
   for row in state["cases"]:
     if row["target_id"].getStr == target.id and row["phase"].getStr == "prequal":
       if track.len > 0 and row{"track"}.getStr("end_to_end") != track: continue
       if coderMode.len > 0 and (row["coder_mode"].getStr != coderMode or
-          row{"verify_delivery"}.getBool != delivery): continue
+          row{"verify_delivery"}.getBool != delivery or
+          row{"verifier_repair_authorized"}.getBool != verifierRepair): continue
       inc count
       if not row{"qualified"}.getBool or
           row["configuration_fingerprint"].getStr != campaignTargetFingerprint(target): return false
@@ -679,6 +682,8 @@ proc executeScenario(session: CampaignSession; scenario: CampaignScenario;
       "max_steps": (if kind == ResumeCommand: scenario.maxSteps - 1 else: scenario.maxSteps),
       "max_agent_iterations": scenario.maxAgentIterations,
       "delivery_policy": (if scenario.verifyDelivery: "deliver_local_on_success" else: "build_and_verify")}
+    if kind == RunCommand and scenario.verifierRepair:
+      payload["explicit_authorization"] = %VerifierRepairAuthorization
     case kind
     of RunCommand, AskPlanCommand: payload["objective"] = %scenario.objective
     of RevisePlanCommand: payload["refinement"] = %scenario.amendment
@@ -702,6 +707,9 @@ proc executeScenario(session: CampaignSession; scenario: CampaignScenario;
         "verdict": action{"verdict"}, "ok": action{"ok"}}
       if action{"diagnostic"}.len > 0:
         evidence["diagnostic"] = action["diagnostic"]
+      if actionKind == "repair:deterministic":
+        # Host intervention, not an inference about repair from final delivery.
+        evidence["provider_calls"] = action{"provider_calls"}
       if action{"observed_challenge"}.getStr in ["local","revision"]:
         evidence["observed_challenge"] = action["observed_challenge"]
         row["observed_challenge"] = action["observed_challenge"]
@@ -963,7 +971,8 @@ proc runCampaign*(manifestPath, rootDir: string; authorizeCandidate = "";
         continue
     # In a sealed series the matching agent mode has its own independent gate.
     if phase == "main" and ((series == 0 and not prequalified(state, target, track=track)) or
-        not prequalified(state, target, scenario.coderMode, scenario.verifyDelivery, track)):
+        not prequalified(state, target, scenario.coderMode, scenario.verifyDelivery, track,
+          verifierRepair = scenario.verifierRepair)):
       row["status"] = %"blocked"
       row["reason"] = %"configuration_prequalification_not_passed"
       save(session, state)
