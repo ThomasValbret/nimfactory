@@ -473,6 +473,20 @@ physique inventée. L'oracle indépendant reste nécessaire à la qualification
 du cas. Une préqualification correcte ne prouve pas qu'une réparation a eu
 lieu ; un essai sans échec éligible ne mesure pas ce mécanisme.
 
+Le réparateur peut également choisir **un seul fichier** dans un cône de
+dépendances Python borné, si tous les écrivains concernés sont terminés,
+les sources sont des fichiers explicites du contrat et leur propriétaire
+d'écriture est unique. Les commandes comportementales directes doivent
+désigner une entrée admissible. Au plus quatre sources, 16 000 octets par
+source et 32 000 octets de prompt ; les chemins exclus, les fixtures et les
+tests identifiables sont interdits. Ce périmètre ne prouve pas la cause du
+défaut et ne permet pas une correction multifichier. La route directe
+historique reste disponible dans son périmètre. Tous les contrôles
+précédemment terminés sont réexécutés sur le candidat corrigé.
+La projection ajoute le reçu `verifier_repair_admission` pour les refus
+avant claim, distinct d'une intervention payante ; les interventions
+effectives conservent `scope_kind` et `target_count` sans publier de chemins.
+
 ### Lire une interruption sans reprendre la campagne
 
 La commande `campaign diagnose --out ROOT` accepte aussi le journal de la
