@@ -108,6 +108,19 @@ processus interrompu même s'il n'atteint pas le transport, et ajoute le plafond
 d'une action. Le commit `1e3d1829ff5d745640da6fe085dfc5ca311bcc4f` ajoute les
 contre-épreuves de réponse tardive décrites ci-dessus.
 
+La [CI 52877249912](https://github.com/ThomasValbret/nimfactory/actions/runs/52877249912)
+au SHA `34bbe122dde90c6e8ef71940efe00c686c83f630` a passé onze jobs indépendants
+et toutes les méthodes du banc de récupération sauf la pause concurrente,
+qui échoue dans ses deux sous-cas JSON/natif. Le résultat tardif est bien
+refusé et le coût réglé ; le rapport est toutefois construit avant la
+libération du bail, alors que le RunStore confirme la pause à cette libération.
+Le correctif libère le bail avant de projeter l'échec post-claim et relit
+l'état durable. L'acquittement transactionnel de la pause annonce désormais
+`next_action=resume` sans remplacer le verdict d'exécution. Les tests
+conservent leurs assertions et contrôlent aussi la demande avant réponse,
+l'état SQLite après sortie, la préservation des étapes et le reçu rejoué.
+Aucun changement des contrôles, quotas ou autorisations de récupération.
+
 La qualification complète de ces correctifs reste à obtenir sur le dernier
 SHA de la PR #121. Ne pas transposer les jobs verts d'une révision précédente,
 ni un marqueur de fin de banc, en réussite du candidat courant. Exiger le code

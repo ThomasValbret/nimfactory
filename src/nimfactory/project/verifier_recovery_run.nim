@@ -381,6 +381,17 @@ proc recoverVerifierOnce(store: RunStore; req: ProjectRequest;
     outcome = aoUnknown
     result.ok = false
     finalCode = "reconciliation_required"
+  # The journal acknowledges a pending operator pause when the last live
+  # execution releases its lease. Do not serialize a fenced failure from
+  # the pre-release snapshot, nor overwrite the concurrently committed state.
+  # The deferred release remains a fallback for early exits and release errors.
+  if not result.ok and leaseHeld:
+    try:
+      store.release(key, acq.lease, outcome)
+      leaseHeld = false
+      let persisted = loadProject(store, req.projectId)
+      if persisted.ok: result.doc = persisted.doc
+    except CatchableError: discard
   result.verdict = finalCode
   result.message = finalCode
   result.apply = repaired

@@ -9,6 +9,7 @@ import json
 import os
 from pathlib import Path
 import shutil
+import sqlite3
 import subprocess
 import sys
 import tempfile
@@ -293,11 +294,36 @@ class VerifierRecoveryCLI(unittest.TestCase):
     def test_operator_pause_during_send_fences_the_late_result(self):
         for policy in ("json_patch", "tooled"):
             with self.subTest(policy=policy), self.fixture(policy) as context:
-                report = self.late_response(context, lambda: self.call(
-                    context, "concurrent-pause", kind="pause", success=True, reason="hold late repair"))
+                def request_pause():
+                    pending = self.call(context, "concurrent-pause", kind="pause",
+                                        success=True, reason="hold late repair")
+                    self.assertEqual(pending["verdict"], "pause_requested", pending)
+                    self.assertIs(pending["pause_requested"], True)
+                    self.assertIs(pending["paused"], False)
+
+                report = self.late_response(context, request_pause)
                 self.assertIs(report["paused"], True)
+                self.assertIs(report["pause_requested"], False)
                 self.assertEqual(report["next_action"], "resume")
                 self.assertEqual((context["source"] / "hello.py").read_text(), WRONG)
+                # Independently inspect the durable state after the worker exits.
+                # The rejection and pause must not replace the original proof tree.
+                with sqlite3.connect(context["store"].resolve().as_uri() + "?mode=ro",
+                                     uri=True) as db:
+                    row = db.execute("SELECT state_json FROM nf_runs WHERE run_id=?",
+                                     ("project:verifier-repair-fixture",)).fetchone()
+                self.assertIsNotNone(row)
+                state = json.loads(row[0])
+                for field in ("paused", "pause_requested", "next_action", "accepted_tree_ref",
+                              "accepted_tree_hash", "last_verdict"):
+                    self.assertEqual(report[field], state[field], field)
+                self.assertEqual(state["last_verdict"], "deterministic_verify_failed")
+                self.assertEqual(state["steps"], context["initial"]["steps"])
+                replay = self.assert_no_replay(context, "late-repair", "stale_project_state")
+                self.assertIs(replay["replayed"], True)
+                self.assertIs(replay["paused"], True)
+                self.assertIs(replay["pause_requested"], False)
+                self.assertEqual(replay["next_action"], "resume")
                 self.assert_no_replay(context, "new-while-paused", "paused")
 
     def test_source_change_during_send_fences_the_late_result(self):
