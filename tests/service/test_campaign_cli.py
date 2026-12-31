@@ -1354,6 +1354,126 @@ class CampaignCLI(unittest.TestCase):
                     self.assertEqual(ledger["sends_spent"], len(replies))
                     self.assertEqual(ledger["sends_reserved"], 0)
 
+    def test_pre_delivery_oracle_contains_weak_plan_without_repair_or_replay(self):
+        objective = ("Créer hello.py qui affiche exactement bonjour suivi de LF sans argument "
+                     "et bonjour suivi du nom fourni avec un argument.")
+        plan = json.loads(PLAN)
+        plan["objective_contract"]["goal"] = plan["mandate_sketch"]["goal"] = objective
+        good = "import sys\nprint('bonjour' if len(sys.argv)==1 else 'bonjour '+sys.argv[1])\n"
+        bad = "print('bonjour')\n"
+        for mode in ("legacy_wrong","wrong","correct","mutating"):
+            with self.subTest(mode=mode), tempfile.TemporaryDirectory() as home, WireFixture("ollama-cloud") as wire:
+                base=Path(home)
+                root, manifest = base/"out",base/"manifest.json"
+                seed = base/"seed"
+                seed.mkdir()
+                owner = b"owner material, unchanged\n"
+                (seed/"notes.txt").write_bytes(owner)
+                oracle = base/"private_oracle.py"
+                # A fixture-only independent oracle checks behavior omitted
+                # by the model's admitted one-output plan, not a modified
+                # expectation in any historical oracle.
+                oracle.write_text(
+                    "import os, subprocess, sys\n"
+                    "from pathlib import Path\n"
+                    "root=Path(os.environ['NF_CANDIDATE_TREE'])\n"
+                    "for args, expected in (([], b'bonjour\\n'), (['Alice'], b'bonjour Alice\\n')):\n"
+                    "    p=subprocess.run([sys.executable,'-I','-B',str(root/'hello.py'),*args],"
+                    "cwd=root,capture_output=True,timeout=5)\n"
+                    "    if p.returncode or p.stdout!=expected or p.stderr: sys.exit(1)\n"
+                    + ("(root/'oracle-mutation.txt').write_text('mutation')\n" if mode=="mutating" else "")
+                    + "print('PASS private-oracle-sentinel')\n",
+                    encoding="utf-8")
+                code = good if mode in ("correct","mutating") else bad
+                patch = json.loads(STEP)
+                patch["patched_content"] = code
+                wire.responses = [json.dumps(plan),json.dumps(patch)]
+                write_json(base/"catalog.json",priced_catalog("ollama-cloud",wire.base_url))
+                scenario={"id":"gate","phase":"prequal","objective":objective,"coder_mode":"json_patch",
+                    "verify_delivery":True,"seed_dir":"seed","max_steps":4,
+                    "oracle":{"schema":"nimfactory.check-spec/0.2","check_id":"independent",
+                        "kind":"oracle","oracle_ref":str(oracle),"mandatory":True,"timeout_ms":10000,
+                        "expect":{"exit_code":0,"stdout_contains":["PASS private-oracle-sentinel"]}}}
+                enabled = mode!="legacy_wrong"
+                if enabled: scenario["pre_delivery_oracle"] = True
+                write_json(manifest,{"schema":"nimfactory.campaign/0.1","id":"pre-delivery-oracle",
+                    "candidate_sha":self.candidate_sha,"mode":"strict","catalog_path":"catalog.json",
+                    "budget":{"ceiling_microusd":"1000000","max_sends":2},
+                    "targets":[{"id":"fixture","provider":"ollama-cloud","model":MODEL,
+                        "base_url":wire.base_url,"generation":{"temperature":0,"max_retries":0}}],
+                    "scenarios":[scenario]})
+                env=hermetic_environment(home)
+                env[wire.key_env]="synthetic-campaign-key"
+                prepared=self.cli(env,"prepare","--input",manifest,"--out",root)
+                self.assertEqual(prepared["cases"][0].get("pre_delivery_oracle_required",False),enabled)
+                self.assertEqual(wire.records,[])
+                cmd=[self.binary,"campaign","run","--input",manifest,"--out",root,
+                     "--authorize-candidate",self.candidate_sha,"--allow-paid"]
+                previous=None
+                for _ in range(2):
+                    proc=subprocess.run(cmd,cwd=REPO,env=env,capture_output=True,text=True,timeout=90)
+                    data=json.loads(proc.stdout)
+                    row=data["cases"][0]
+                    self.assertEqual(proc.returncode==0,mode=="correct",data)
+                    self.assertEqual(row["status"],"qualified" if mode=="correct" else "failed",row)
+                    self.assertEqual(row["qualified"],mode=="correct")
+                    self.assertEqual(len(wire.records),2)
+                    self.assertEqual(wire.errors,[])
+                    self.assertTrue(row["trace"]["complete"])
+                    self.assertEqual(row["budget_after"]["sends_spent"],2)
+                    self.assertEqual(row["budget_after"]["sends_reserved"],0)
+                    self.assertNotIn("private-oracle-sentinel",json.dumps(wire.records))
+                    destination=Path(row["case_root"])/"cwd"
+                    source=Path(row["accepted_tree"])
+                    self.assertEqual((source/"hello.py").read_text(),code)
+                    self.assertEqual((destination/"notes.txt").read_bytes(),owner)
+                    self.assertIs(row["owner_work_preserved"],True)
+                    self.assertFalse((source/"oracle-mutation.txt").exists())
+                    self.assertFalse((destination/"oracle-mutation.txt").exists())
+                    if not enabled:
+                        self.assertNotIn("pre_delivery_oracle",row)
+                        self.assertEqual(row["reason"],"independent_oracle_failed")
+                        self.assertIs(row["destination_delivered"],True)
+                        self.assertEqual(row["oracle"]["outcome"],"fail")
+                    else:
+                        gate=row["pre_delivery_oracle"]
+                        self.assertEqual(gate["tree_hash"],row["tree_hash"])
+                        self.assertEqual(gate["source_files"],row["tree_files"])
+                        self.assertEqual(gate["check_result"]["tree_ref"],"tree-sha256-"+row["tree_hash"])
+                        self.assertTrue(gate["check_result"]["observation"])
+                        self.assertEqual(gate["status"],{"wrong":"refused","correct":"passed",
+                                                        "mutating":"integrity_refused"}[mode])
+                        self.assertEqual(gate["ok"],mode=="correct")
+                        if mode=="correct":
+                            self.assertIs(row["destination_delivered"],True)
+                            self.assertEqual(row["oracle"]["outcome"],"pass")
+                            self.assertEqual((destination/"hello.py").read_text(),good)
+                        else:
+                            self.assertEqual(row["reason"],"pre_delivery_oracle_failed" if mode=="wrong"
+                                             else "pre_delivery_oracle_integrity")
+                            self.assertEqual(row["engine_verdict"],"delivery_pending")
+                            self.assertEqual(row["oracle_status"],"not_executed")
+                            self.assertIs(row["destination_delivered"],False)
+                            self.assertEqual(row["observed_git"],row["initial_git"])
+                            self.assertFalse((destination/"hello.py").exists())
+                    if previous is not None:
+                        self.assertEqual(data["budget"],previous)
+                    previous=data["budget"]
+                if mode=="correct":
+                    # The gate's observation is part of the frozen inventory;
+                    # alteration must invalidate the completed case, not rerun it.
+                    aid=row["pre_delivery_oracle"]["check_result"]["observation"]
+                    digest=aid.removeprefix("art-sha256-")
+                    blob=Path(row["case_root"])/"oracle-observations"/"objects"/"sha256"/digest[:2]/(digest+".bin")
+                    self.assertTrue(blob.is_file())
+                    blob.write_bytes(b"tampered-preflight-observation")
+                    again=subprocess.run(cmd,cwd=REPO,env=env,capture_output=True,text=True,timeout=90)
+                    invalid=json.loads(again.stdout)
+                    self.assertNotEqual(again.returncode,0)
+                    self.assertEqual(invalid["status"],"blocked")
+                    self.assertEqual(invalid["cases"][0]["reason"],"completed_campaign_evidence_changed_no_replay")
+                    self.assertEqual(len(wire.records),2)
+
     def test_brief_codec_repair_is_accounted_bounded_and_preserves_review(self):
         objective="Créer hello.py qui affiche exactement bonjour suivi de LF."
         corrected=json.loads(PLAN)
