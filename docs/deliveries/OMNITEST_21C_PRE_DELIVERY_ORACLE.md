@@ -34,8 +34,10 @@ Réutiliser le point unique de matérialisation du moteur, avec une
 admission hôte interne (non exposée dans l'enveloppe publique, les
 plans ou les prompts). Avant effet Git, le contrôleur exécute le même
 oracle gelé avec CheckRunner sur une copie privée du candidat accepté,
-atteste le projet, plan, hash et inventaire source, lie la preuve
-d'exécution et son observation. Vérifie les entrées gelées, le candidat,
+atteste le projet, plan, hash et inventaire source, lie le contrôle et
+l'empreinte de l'oracle gelé à la preuve d'exécution et son observation.
+La relecture vérifie aussi le contenu adressé de l'observation et
+ses champs d'exécution, sans recréer de répertoire de preuves manquant. Vérifie les entrées gelées, le candidat,
 la copie et la destination initiale avant/après. Une mutation, une
 preuve absente, une exception ou un refus empêche la matérialisation.
 Pas de correction payante ni de révélation de l'oracle au modèle.
@@ -57,7 +59,9 @@ L'admission n'est pas une nouvelle autorité de planification.
 - CLI réel/HTTP simulé : témoin historique du programme constant livré
   puis refusé, même défaut contenu avant livraison, candidat variable
   correct contrôlé sur copie puis destination, oracle mutateur refusé,
-  observation altérée invalidant le cas au rejeu. Exactement deux
+  observation altérée invalidant le cas au rejeu, succès du préflight
+  mais refus spécifique à la destination (contrôle final obligatoire).
+  Exactement deux
   appels simulés (plan, code), aucun appel de réparation ; preuve
   propriétaire et Git conservés sur les refus.
 - Recette : option scellée, projection fermée, absence de fuite

@@ -1361,7 +1361,7 @@ class CampaignCLI(unittest.TestCase):
         plan["objective_contract"]["goal"] = plan["mandate_sketch"]["goal"] = objective
         good = "import sys\nprint('bonjour' if len(sys.argv)==1 else 'bonjour '+sys.argv[1])\n"
         bad = "print('bonjour')\n"
-        for mode in ("legacy_wrong","wrong","correct","mutating"):
+        for mode in ("legacy_wrong","wrong","correct","mutating","destination_refusal"):
             with self.subTest(mode=mode), tempfile.TemporaryDirectory() as home, WireFixture("ollama-cloud") as wire:
                 base=Path(home)
                 root, manifest = base/"out",base/"manifest.json"
@@ -1382,9 +1382,10 @@ class CampaignCLI(unittest.TestCase):
                     "cwd=root,capture_output=True,timeout=5)\n"
                     "    if p.returncode or p.stdout!=expected or p.stderr: sys.exit(1)\n"
                     + ("(root/'oracle-mutation.txt').write_text('mutation')\n" if mode=="mutating" else "")
+                    + ("if root.name=='cwd': sys.exit(1)\n" if mode=="destination_refusal" else "")
                     + "print('PASS private-oracle-sentinel')\n",
                     encoding="utf-8")
-                code = good if mode in ("correct","mutating") else bad
+                code = good if mode in ("correct","mutating","destination_refusal") else bad
                 patch = json.loads(STEP)
                 patch["patched_content"] = code
                 wire.responses = [json.dumps(plan),json.dumps(patch)]
@@ -1442,12 +1443,14 @@ class CampaignCLI(unittest.TestCase):
                         self.assertEqual(gate["check_result"]["tree_ref"],"tree-sha256-"+row["tree_hash"])
                         self.assertTrue(gate["check_result"]["observation"])
                         self.assertEqual(gate["status"],{"wrong":"refused","correct":"passed",
-                                                        "mutating":"integrity_refused"}[mode])
-                        self.assertEqual(gate["ok"],mode=="correct")
-                        if mode=="correct":
+                            "mutating":"integrity_refused","destination_refusal":"passed"}[mode])
+                        self.assertEqual(gate["ok"],mode in ("correct","destination_refusal"))
+                        if mode in ("correct","destination_refusal"):
                             self.assertIs(row["destination_delivered"],True)
-                            self.assertEqual(row["oracle"]["outcome"],"pass")
+                            self.assertEqual(row["oracle"]["outcome"],"pass" if mode=="correct" else "fail")
                             self.assertEqual((destination/"hello.py").read_text(),good)
+                            if mode=="destination_refusal":
+                                self.assertEqual(row["reason"],"independent_oracle_failed")
                         else:
                             self.assertEqual(row["reason"],"pre_delivery_oracle_failed" if mode=="wrong"
                                              else "pre_delivery_oracle_integrity")

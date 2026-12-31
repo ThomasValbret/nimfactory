@@ -285,7 +285,10 @@ proc initialState(prepared: PreparedCampaign): JsonNode =
       if prepared.spec.series.len > 0:
         result["cases"][result["cases"].len - 1]["series"] = %(slot + 1)
       if scenario.preDeliveryOracle:
-        result["cases"][result["cases"].len - 1]["pre_delivery_oracle_required"] = %true
+        let row = result["cases"][result["cases"].len - 1]
+        row["pre_delivery_oracle_required"] = %true
+        row["pre_delivery_oracle_binding"] = %*{"check_id": $scenario.oracle.checkId,
+          "oracle_sha256":prepared.inputs["scenarios"][scenario.id]["oracle"]["sha256"]}
       if scenario.verifierRepair:
         result["cases"][result["cases"].len - 1]["verifier_repair_authorized"] = %true
       if prepared.spec.isolateTargets:
@@ -323,7 +326,8 @@ proc validateSchedule(state, expected: JsonNode) =
     let original = expected["cases"][i]
     for key in ["id","target_id","scenario_id","phase","configuration_fingerprint","track",
                 "verify_delivery","coder_mode","project_id","command_id","schedule_position","series",
-                "transport_target_fingerprint","verifier_repair_authorized","pre_delivery_oracle_required"]:
+                "transport_target_fingerprint","verifier_repair_authorized","pre_delivery_oracle_required",
+                "pre_delivery_oracle_binding"]:
       if row{key} != original{key}: fail("campaign case identity or schedule differs")
 
 proc prepareCampaign*(manifestPath, rootDir: string): JsonNode =
@@ -613,14 +617,39 @@ proc destinationUnchanged(row: JsonNode): bool =
 
 proc preDeliveryProofMatches(row: JsonNode): bool =
   let proof = row{"pre_delivery_oracle"}
+  let binding = row{"pre_delivery_oracle_binding"}
   if proof{"schema"}.getStr != "nimfactory.delivery-preflight/0.1" or
       proof{"ok"} != %true or proof{"status"}.getStr != "passed" or
       proof{"project_id"} != row{"project_id"} or
-      proof{"tree_hash"} != row{"tree_hash"} or
-      proof{"source_files"} != row{"tree_files"}: return false
-  let checked = checkResultFromJson(proof["check_result"])
-  checked.kind == ckOracle and checked.status == csExecuted and checked.outcome == coPass and
-    $checked.treeRef == "tree-sha256-" & row["tree_hash"].getStr and ($checked.observation).len > 0
+      proof{"plan_version"}.getInt <= 0 or
+      proof{"tree_hash"}.getStr.len == 0 or proof{"tree_hash"} != row{"tree_hash"} or
+      proof{"source_files"}.isNil or proof["source_files"].kind != JArray or
+      proof{"source_files"} != row{"tree_files"} or
+      binding{"oracle_sha256"}.getStr.len != 64 or
+      proof{"oracle_sha256"} != binding{"oracle_sha256"}: return false
+  let persisted = row{"persisted_progress","plan_version"}
+  if not persisted.isNil and persisted != proof["plan_version"]: return false
+  try:
+    let checked = checkResultFromJson(proof["check_result"])
+    if checked.kind != ckOracle or checked.status != csExecuted or checked.outcome != coPass or
+        $checked.checkId != binding{"check_id"}.getStr or
+        $checked.treeRef != "tree-sha256-" & row["tree_hash"].getStr or
+        ($checked.observation).len == 0: return false
+    let observationRoot = row["case_root"].getStr / "oracle-observations"
+    requireNoSymlinkPath(observationRoot)
+    if not dirExists(observationRoot): return false
+    # Read only; do not recreate missing proof directories on a replay.
+    discard proofFiles(observationRoot)
+    let artifacts = DirectoryArtifactStore(root:observationRoot)
+    let raw = artifacts.read(checked.observation)
+    if $checked.observation != "art-sha256-" & sha256Hex(raw): return false
+    let observed = parseJsonStrict(raw)
+    observed{"kind"}.getStr == "oracle" and observed{"check_id"}.getStr == $checked.checkId and
+      observed{"tree_id"}.getStr == $checked.treeRef and observed{"spawn_ok"} == %true and
+      observed{"timed_out"} == %false and observed{"exit_code"}.getInt == checked.exitCode and
+      not observed{"expect_failures"}.isNil and observed["expect_failures"].kind == JArray and
+      observed["expect_failures"].len == 0
+  except CatchableError: false
 
 proc recheckQualifiedEvidence(state: JsonNode): bool =
   ## Later cases must not invalidate earlier evidence before the final verdict.
@@ -693,7 +722,8 @@ proc runPreDeliveryOracle(prepared: PreparedCampaign; scenario: CampaignScenario
   result = %*{"schema":"nimfactory.delivery-preflight/0.1","ok":false,
     "status":"integrity_refused","reason":"candidate_identity",
     "project_id":doc.projectId,"plan_version":doc.currentPlanVersion,
-    "tree_hash":doc.acceptedTreeHash}
+    "tree_hash":doc.acceptedTreeHash,
+    "oracle_sha256":prepared.inputs["scenarios"][scenario.id]["oracle"]["sha256"]}
   let root = row["case_root"].getStr
   let source = doc.acceptedTreeRef
   let dest = root / "cwd"
@@ -726,6 +756,10 @@ proc runPreDeliveryOracle(prepared: PreparedCampaign; scenario: CampaignScenario
     let artifacts = newDirectoryArtifactStore(observationRoot)
     let runner = newCheckRunner(artifacts)
     let spec = frozenOracle(prepared, scenario)
+    if row{"pre_delivery_oracle_binding","check_id"}.getStr != $spec.checkId or
+        row{"pre_delivery_oracle_binding","oracle_sha256"} != result["oracle_sha256"]:
+      result["reason"] = %"proof_invalid"
+      return
     let checked = runner.runCheck(spec, scratch, treeIdForDir(scratch))
     result["check_result"] = checkResultToJson(checked)
     row["oracle_files"] = proofFiles(observationRoot)
@@ -897,9 +931,6 @@ proc verifyScenario(prepared: PreparedCampaign; scenario: CampaignScenario;
     row["reason"] = %"invalid_candidate_evidence"
     return false
   row["tree_files"] = proofFiles(tree)
-  if scenario.preDeliveryOracle and not preDeliveryProofMatches(row):
-    row["reason"] = %"pre_delivery_oracle_integrity"
-    return false
   var subject = tree
   if scenario.verifyDelivery:
     subject = root / "cwd"
@@ -911,6 +942,10 @@ proc verifyScenario(prepared: PreparedCampaign; scenario: CampaignScenario;
     row["owner_work_preserved"] = %true
   row["verification_scope"] = %(if scenario.verifyDelivery: "delivered_destination"
                                 else: "accepted_immutable_tree")
+  if scenario.preDeliveryOracle and (not preDeliveryProofMatches(row) or
+      row{"pre_delivery_oracle","plan_version"}.getInt != outcome.doc.currentPlanVersion):
+    row["reason"] = %"pre_delivery_oracle_integrity"
+    return false
   # Freeze/check the oracle *again* after builder execution, before launching it.
   materializeInputs(prepared)
   let runner = newCheckRunner(newDirectoryArtifactStore(root / "oracle-observations"))
@@ -919,7 +954,8 @@ proc verifyScenario(prepared: PreparedCampaign; scenario: CampaignScenario;
   row["oracle_status"] = %($checked.status)
   row["oracle_files"] = proofFiles(root / "oracle-observations")
   if not destinationUnchanged(row) or treeFingerprint(tree) != outcome.doc.acceptedTreeHash or
-      row["tree_files"] != proofFiles(tree):
+      row["tree_files"] != proofFiles(tree) or
+      (scenario.preDeliveryOracle and not preDeliveryProofMatches(row)):
     row["reason"] = %"verification_evidence_changed"
     row["destination_delivered"] = %false
     if scenario.verifyDelivery: row["owner_work_preserved"] = newJNull()
