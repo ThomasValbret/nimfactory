@@ -247,6 +247,66 @@ class VerifierRecoveryCLI(unittest.TestCase):
             self.assertEqual(path.read_bytes(), original)
             self.assertEqual((context["source"] / "hello.py").read_text(), WRONG)
 
+    def late_response(self, context, intervention):
+        self.offer(context)
+        entered, release = threading.Event(), threading.Event()
+        original_response = campaign.response_body
+
+        def delayed(*args, **kwargs):
+            entered.set()
+            if not release.wait(40):
+                raise RuntimeError("fixture response was not released")
+            return original_response(*args, **kwargs)
+
+        with patch.object(campaign, "response_body", delayed):
+            process = subprocess.Popen(self.args(context, "late-repair", authorized=True),
+                                       cwd=campaign.REPO, env=context["env"],
+                                       stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+            try:
+                self.assertTrue(entered.wait(15), "repair did not reach physical send")
+                # A separate process acts after the real HTTP request and
+                # before its response. No sleep-based concurrency assumption.
+                intervention()
+                release.set()
+                stdout, stderr = process.communicate(timeout=120)
+            finally:
+                release.set()
+                if process.poll() is None:
+                    process.kill()
+                process.communicate(timeout=10)
+        self.assertGreater(process.returncode, 0, stdout + stderr)
+        report = json.loads(stdout)
+        self.assertIs(report["ok"], False)
+        self.assertEqual(report["verdict"], "stale_project_state", report)
+        self.assertEqual(report["accepted_tree_ref"], str(context["source"]))
+        self.assertEqual(len(context["wire"].records), context["initial_sends"] + 1)
+        self.assertEqual(report["new_provider_calls"], 1)
+        path, ledger = self.ledger(context)
+        self.assertEqual(ledger["scopes"]["default"]["sends_spent"], context["initial_sends"] + 1)
+        self.assertEqual(ledger["scopes"]["default"]["sends_reserved"], 0)
+        ledger_bytes = path.read_bytes()
+        replay = self.assert_no_replay(context, "late-repair", "stale_project_state")
+        self.assertIs(replay["replayed"], True)
+        self.assertEqual(path.read_bytes(), ledger_bytes)
+        return report
+
+    def test_operator_pause_during_send_fences_the_late_result(self):
+        for policy in ("json_patch", "tooled"):
+            with self.subTest(policy=policy), self.fixture(policy) as context:
+                report = self.late_response(context, lambda: self.call(
+                    context, "concurrent-pause", kind="pause", success=True, reason="hold late repair"))
+                self.assertIs(report["paused"], True)
+                self.assertEqual(report["next_action"], "resume")
+                self.assertEqual((context["source"] / "hello.py").read_text(), WRONG)
+                self.assert_no_replay(context, "new-while-paused", "paused")
+
+    def test_source_change_during_send_fences_the_late_result(self):
+        with self.fixture() as context:
+            tampered = "print('changed while provider active')\n"
+            self.late_response(context, lambda: (context["source"] / "hello.py").write_text(tampered))
+            self.assertEqual((context["source"] / "hello.py").read_text(), tampered)
+            self.assert_no_replay(context, "new-after-mutation", "verifier_recovery_exhausted")
+
     def test_killed_process_cannot_reopen_repair_allowance(self):
         with self.fixture() as context:
             self.offer(context)
