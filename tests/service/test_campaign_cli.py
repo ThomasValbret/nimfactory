@@ -1394,7 +1394,15 @@ class CampaignCLI(unittest.TestCase):
                 if mode.endswith("_unpriced"):
                     wire.omit_output_counter_at=len(wire.responses)-1
                 write_json(base/"catalog.json",priced_catalog("ollama-cloud",wire.base_url))
+                # Exercise the actual delivery contract: owner_work_preserved is
+                # only attested for verify_delivery scenarios. Keep a real
+                # baseline file, independent of the model's hello.py proposal.
+                seed = base/"seed"
+                seed.mkdir()
+                owner_content = b"owner material, unchanged\n"
+                (seed/"notes.txt").write_bytes(owner_content)
                 scenario={"id":"gate","phase":"prequal","objective":objective,"coder_mode":"json_patch",
+                    "verify_delivery":True,"seed_dir":"seed",
                     "max_steps":4,"oracle":{"schema":"nimfactory.check-spec/0.2","check_id":"hello",
                     "kind":"oracle","oracle_ref":str(ORACLE),"mandatory":True,
                     "expect":{"exit_code":0,"stdout_contains":["PASS campaign hello oracle"]},
@@ -1442,11 +1450,20 @@ class CampaignCLI(unittest.TestCase):
                     if mode=="mapping_gap":
                         self.assertIs(diag["brief_gap_repair_attempted"],True)
                         self.assertEqual(diag["brief_failure"],"coverage_gap")
+                    destination = Path(row["case_root"])/"cwd"
+                    self.assertIs(row["verify_delivery"],True)
+                    self.assertIs(row["owner_work_preserved"],True)
+                    self.assertEqual((destination/"notes.txt").read_bytes(),owner_content)
                     if expected_ok:
                         self.assertEqual(row["oracle"]["outcome"],"pass")
+                        self.assertEqual(row["engine_verdict"],"delivered_local")
+                        self.assertIs(row["destination_delivered"],True)
+                        self.assertEqual(row["verification_scope"],"delivered_destination")
+                        self.assertEqual((destination/"hello.py").read_bytes(),json.loads(STEP)["patched_content"].encode("utf-8"))
                     else:
                         self.assertFalse(row["destination_delivered"])
-                        self.assertTrue(row["owner_work_preserved"])
+                        self.assertEqual(row["observed_git"],row["initial_git"])
+                        self.assertFalse((destination/"hello.py").exists())
                     if previous is not None:
                         self.assertEqual(previous,data["budget"])
                     previous=data["budget"]

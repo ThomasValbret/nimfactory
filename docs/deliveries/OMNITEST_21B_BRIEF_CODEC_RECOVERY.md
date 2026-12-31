@@ -77,3 +77,30 @@ la CI du candidat. Le lot part de la branche qualifiée de #124 :
 #124 doit être fusionnée avant #125, et l'arbre de main et la CI du
 nouveau candidat vérifiés. Aucun appel fournisseur réel ni fusion.
 Pas de nouvelle fiche payante ni modification des oracles, SDK ou pins.
+
+## Correctif du banc CLI — CI 52925275318
+
+La [CI initiale](https://github.com/ThomasValbret/nimfactory/actions/runs/52925275318)
+sur `8d371edd6714db498d746956d91904d62e68afbf` a validé onze jobs indépendants. Le job
+offline-campaigns échoue dans les neuf sous-cas négatifs du nouveau
+témoin CLI : `KeyError: 'owner_work_preserved'`, tous à la même
+assertion finale. Les deux sous-cas positifs et les assertions
+précédentes de statut, d'oracle, d'envois, de réservations, de trace,
+de motif et de non-réinjection du corps rejeté passent. Le contrôle
+agrégé échoue par conséquence. Aucun échec du moteur n'est établi
+par cette exception du banc.
+
+La fixture utilisait implicitement build_and_verify ; le reçu
+owner_work_preserved est propre aux scénarios verify_delivery.
+Le correctif active explicitement verify_delivery, avec un fichier
+propriétaire notes.txt dans le seed. Les onze sous-cas et toutes les
+assertions de comptabilité et d'admission sont conservés. Le test
+exige désormais aussi la conservation des octets du fichier témoin
+pour chaque sous-cas, la livraison et l'oracle sur destination pour
+les réussites, et la conservation de l'état Git initial et l'absence
+de hello.py dans la destination pour les refus. Le rejeu reste
+contrôlé à dépense identique.
+
+Aucun changement du moteur, des plafonds, des oracles, du SDK, de la
+politique de reprise ou de la matrice CI. La nouvelle CI doit
+qualifier le candidat corrigé et les suites qui suivent le banc.
