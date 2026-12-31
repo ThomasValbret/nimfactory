@@ -450,6 +450,35 @@ un cas inconnu ou commencé s'arrête sans nouvel envoi. Ce n'est ni un
 failover de mission ni une garantie d'indépendance des infrastructures
 physiques du fournisseur.
 
+### Oracle indépendant avant matérialisation
+
+En campagne stricte, le booléen facultatif `scenario.pre_delivery_oracle`
+(recette `--pre-delivery-oracle yes`) exige une préqualification compatible
+et une livraison avec oracle externe. Absent ou faux, les anciens
+manifestes et leur comportement sont conservés. Le contrôleur injecte une
+admission hôte interne, pas un champ de plan ou une autorisation du modèle.
+
+Après vérification des obligations du plan, avant tout effet Git de
+livraison, le CheckRunner exécute l'oracle gelé sur une copie privée du
+candidat accepté. L'identité du projet, du plan, de l'arbre, l'inventaire
+des fichiers réguliers et les observations sont contrôlés ; un refus ou
+une preuve non valide bloque la matérialisation. Le codeur ne reçoit ni
+le contenu de l'oracle ni sa sortie, et aucune nouvelle inférence n'est
+déclenchée. Le candidat reste disponible pour inspection. L'inventaire
+de travail est hors métadonnées Git ; ce contrôle n'est pas un sandbox
+contre un oracle ou un programme malveillant.
+
+Le même oracle doit ensuite réussir sur la destination réellement
+livrée, avec les preuves de livraison existantes. Un succès sur copie ne
+garantit pas le succès sur destination ; une différence due au contexte
+de livraison peut encore entraîner un échec après matérialisation.
+Les observations des deux passages restent privées dans
+`oracle-observations`, liées à l'inventaire de preuves existant. La
+synthèse ne projette que les codes fermés `pre_delivery_oracle`, et
+distingue `pre_delivery_oracle_failed` d'un échec final de l'oracle.
+Aucun replay d'une campagne interrompue ; aucune correction automatique
+après refus de l'oracle indépendant.
+
 ### Refus de codec dans la revue du brief
 
 La politique existante `plan_format_repair` couvre aussi, en mode compact,

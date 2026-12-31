@@ -57,6 +57,7 @@ type
     refinement*: string
     route*: string              ## api | local
     repairInput*: RepairInput   ## Trusted host request only, never populated by the model.
+    deliveryPreflight*: proc(doc: ProjectDoc): JsonNode {.closure.} ## Host-only admission, never an envelope/model field.
     replayFirstPath*: string    ## historical first raw; no new ask/revise/step bill
     historicalProvenance*: string ## note / path preserved in report
     worktree*: string
@@ -1737,6 +1738,38 @@ proc maybeMaterializeAfterDone*(
     return
   let dest = if req.cwd.len > 0: req.cwd else: doc.cwd
   let br = if req.deliveryBranch.len > 0: req.deliveryBranch else: "nf/delivery"
+  var preflight: JsonNode
+  if not req.deliveryPreflight.isNil and not deliveryRecoveryRequired(doc):
+    # The optional host admission is checked before any Git delivery effect.
+    # It cannot replace mission verification or the destination oracle.
+    var accepted = false
+    try:
+      preflight = req.deliveryPreflight(doc)
+      if preflight{"schema"}.getStr == "nimfactory.delivery-preflight/0.1" and
+          preflight{"ok"} == %true and preflight{"status"}.getStr == "passed" and
+          preflight{"project_id"}.getStr == doc.projectId and
+          preflight{"plan_version"}.getInt == doc.currentPlanVersion and
+          preflight{"tree_hash"}.getStr == doc.acceptedTreeHash and
+          doc.acceptedTreeHash.len > 0 and
+          treeFingerprint(doc.acceptedTreeRef) == doc.acceptedTreeHash:
+        let checked = checkResultFromJson(preflight["check_result"])
+        accepted = checked.kind == ckOracle and checked.status == csExecuted and
+          checked.outcome == coPass and $checked.treeRef == "tree-sha256-" & doc.acceptedTreeHash and
+          ($checked.observation).len > 0
+    except CatchableError: discard
+    if not accepted:
+      if preflight.isNil or preflight.kind != JObject or preflight{"ok"} != %false:
+        preflight = %*{"schema":"nimfactory.delivery-preflight/0.1",
+          "ok":false,"status":"integrity_refused","reason":"receipt_invalid",
+          "project_id":doc.projectId,"plan_version":doc.currentPlanVersion,
+          "tree_hash":doc.acceptedTreeHash}
+      doc.lastVerdict = "delivery_pending"
+      doc.nextAction = "inspect_failure"
+      doc.blockedReason = "independent pre-delivery oracle refused candidate"
+      return %*{"ok":false,"seal":"none","message":doc.blockedReason,
+        "policy": $pol,"destination":dest,"delivered_commit":"",
+        "candidate_tree_hash":doc.acceptedTreeHash,"reconciliation_required":false,
+        "pre_delivery_oracle":preflight}
   let mat = materializeDeliverLocalOnSuccess(
     doc,
     oraclePath = req.oraclePath,
@@ -1764,6 +1797,7 @@ proc maybeMaterializeAfterDone*(
     "candidate_tree_hash": mat.state.candidateTreeHash,
     "reconciliation_required": deliveryRecoveryRequired(doc)
   }
+  if not preflight.isNil: result["pre_delivery_oracle"] = preflight
 
 proc finishStepRefuse*(
     report: var ProjectReport; doc: var ProjectDoc; store: RunStore;
