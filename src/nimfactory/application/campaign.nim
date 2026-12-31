@@ -269,6 +269,7 @@ proc initialState(prepared: PreparedCampaign): JsonNode =
     "root": prepared.root, "created_at": nowUtc(), "cases": [], "targets": [],
     "budget_authority": "BudgetLedger", "invoice_claim": false,
     "execution": "serial", "resume_unknown_policy": "stop_without_replay"}
+  if prepared.spec.isolateTargets: result["isolate_targets"] = %true
   for target in prepared.spec.targets:
     result["targets"].add(%*{"id": target.id,
       "configuration_fingerprint": campaignTargetFingerprint(target),
@@ -283,6 +284,9 @@ proc initialState(prepared: PreparedCampaign): JsonNode =
         "status": "not_run", "qualified": false})
       if prepared.spec.series.len > 0:
         result["cases"][result["cases"].len - 1]["series"] = %(slot + 1)
+      if prepared.spec.isolateTargets:
+        result["cases"][result["cases"].len - 1]["transport_target_fingerprint"] =
+          %campaignTransportFingerprint(target)
 
   if prepared.spec.scenarioRounds.len > 0:
     for position, index in campaignSchedule(prepared.spec):
@@ -306,13 +310,16 @@ proc admission(prepared: PreparedCampaign): JsonNode =
 proc validateSchedule(state, expected: JsonNode) =
   ## Reject any changed or missing slot before the first send. In particular,
   ## a later damaged slot must not be discovered after paying for earlier ones.
+  if state{"isolate_targets"} != expected{"isolate_targets"}:
+    fail("campaign target isolation policy differs")
   let rows = state{"cases"}
   if rows.isNil or rows.kind != JArray or rows.len != expected["cases"].len:
     fail("campaign case count differs")
   for i, row in rows.getElems:
     let original = expected["cases"][i]
     for key in ["id","target_id","scenario_id","phase","configuration_fingerprint","track",
-                "verify_delivery","coder_mode","project_id","command_id","schedule_position","series"]:
+                "verify_delivery","coder_mode","project_id","command_id","schedule_position","series",
+                "transport_target_fingerprint"]:
       if row{key} != original{key}: fail("campaign case identity or schedule differs")
 
 proc prepareCampaign*(manifestPath, rootDir: string): JsonNode =
@@ -331,13 +338,15 @@ proc prepareCampaign*(manifestPath, rootDir: string): JsonNode =
   save(session, result)
 
 proc unresolved(snapshot: JsonNode; scope = ""; quarantined: JsonNode = nil): bool =
+  if not quarantineIntact(snapshot{"reservations"}, quarantined): return true
   for row in snapshot{"reservations"}:
     if row{"state"}.getStr in ["reserved", "unknown"] and
         outsideQuarantine(row, scope, quarantined): return true
 
-proc isolateProviderFailure(row, snapshot, quarantined: JsonNode; scope: string): bool =
-  ## The only recoverable boundary is a captured provider failure in a private
-  ## case with an intact destination. Never permit a replay of this series.
+proc isolateProviderFailure(row, snapshot, quarantined: JsonNode; scope, activeScope: string;
+                            target: CampaignTarget; isolateTargets: bool): bool =
+  ## Only a captured failure in a private case with an intact destination.
+  ## Never replay the failed series (legacy) or series/transport target (opt-in).
   if scope.len == 0 or row.hasKey("case_exception") or row{"engine_ok"}.getBool(true) or
       row{"destination_delivered"}.getBool(true) or not row{"owner_work_preserved"}.getBool or
       row{"trace","transport","class"}.getStr notin ["http_error","transport_unknown",
@@ -350,11 +359,27 @@ proc isolateProviderFailure(row, snapshot, quarantined: JsonNode; scope: string)
       call{"attempt_id"}.getStr.len == 0 or
       call{"halt_reason"}.getStr notin ["provider_cost_unknown","provider_usage_incomplete",
                                        "provider_outcome_unknown"]: return false
+  if isolateTargets:
+    let selection = campaignTargetSelection(target)
+    let binding = campaignBindingFingerprint(selection,
+      providerExecutionOptionsToJson(target.generation), target.boundedGenerationLimits)
+    if row{"transport_target_fingerprint"}.getStr != campaignTransportFingerprint(target) or
+        call{"request","selection"} != selection or
+        call{"target_binding_fingerprint"}.getStr != binding: return false
+    # The completed transport capture was already matched to this invocation.
+    # Require its admitted effective selection as well as the wrapper binding.
+    try:
+      let receipt = providerExecutionReceiptFromJson(call{"provider_execution"})
+      if not receipt.admitted or receipt.effective.selection.provider != target.provider or
+          receipt.effective.selection.model != target.model or
+          receipt.effective.selection.baseUrl != target.baseUrl: return false
+    except CatchableError: return false
+  if not quarantineIntact(snapshot{"reservations"}, quarantined): return false
   let project = scope & "/" & row["project_id"].getStr
   var pending: JsonNode
   for res in snapshot{"reservations"}:
     if res{"state"}.getStr notin ["reserved","unknown"] or
-        not outsideQuarantine(res, scope, quarantined): continue
+        not outsideQuarantine(res, activeScope, quarantined): continue
     let leaf = res{"scope_path"}.getStr
     if not pending.isNil or res{"state"}.getStr != "unknown" or
         (leaf != project and not leaf.startsWith(project & "/")) or
@@ -903,6 +928,7 @@ proc runCampaign*(manifestPath, rootDir: string; authorizeCandidate = "";
   defer: registerDefaultBroker(originalBroker)
   let width = prepared.spec.scenarios.len
   var stopped = newSeq[string](width)
+  var stoppedTargets = initTable[(int, string), string]()
   let quarantined = newJArray()  # in-process only; any later invocation stops on unknown
   var interruptedSeries = false
   for index in campaignSchedule(prepared.spec):
@@ -914,6 +940,10 @@ proc runCampaign*(manifestPath, rootDir: string; authorizeCandidate = "";
     let track = if scenario.recovery.supplied: "recovery" else: "end_to_end"
     let series = row{"series"}.getInt
     let scope = if series > 0: projectScope("", series) else: ""
+    let caseScope = if prepared.spec.isolateTargets:
+        projectScope(row["project_id"].getStr, series) else: ""
+    let activeScope = if caseScope.len > 0: caseScope else: scope
+    let targetKey = (series, row{"transport_target_fingerprint"}.getStr)
     if series > 0:
       let allocation = campaignBudgetScope(ledger.snapshot(), scope)
       if stopped[series-1].len == 0 and
@@ -922,6 +952,13 @@ proc runCampaign*(manifestPath, rootDir: string; authorizeCandidate = "";
       if stopped[series-1].len > 0:
         row["status"] = %"blocked"
         row["reason"] = %stopped[series-1]
+        if prepared.spec.isolateTargets: row["series_stop_scope"] = %"series"
+        save(session, state)
+        continue
+      if prepared.spec.isolateTargets and targetKey in stoppedTargets:
+        row["status"] = %"blocked"
+        row["reason"] = %stoppedTargets[targetKey]
+        row["series_stop_scope"] = %"effective_target"
         save(session, state)
         continue
     # In a sealed series the matching agent mode has its own independent gate.
@@ -931,6 +968,12 @@ proc runCampaign*(manifestPath, rootDir: string; authorizeCandidate = "";
       row["reason"] = %"configuration_prequalification_not_passed"
       save(session, state)
       continue
+    if unresolved(ledger.snapshot(), activeScope, quarantined):
+      state["status"] = %"unknown"
+      state["ok"] = %false
+      observeBudget(state, ledger)
+      save(session, state)
+      return state
     materializeInputs(prepared)
     let caseRoot = session.root / "cases" / row["id"].getStr
     if dirExists(caseRoot): fail("unstarted case directory already exists; inspect before retry")
@@ -950,7 +993,8 @@ proc runCampaign*(manifestPath, rootDir: string; authorizeCandidate = "";
     save(session, state)
     let savedEnv = enterEnvironment(target, prepared, caseRoot / "trace")
     let guard = newCampaignBroker(originalBroker, ledger, targetBinding(target),
-      prepared.spec.mode == "strict", target.boundedGenerationLimits, scope, quarantined)
+      prepared.spec.mode == "strict", target.boundedGenerationLimits, scope, quarantined,
+      caseScope = caseScope)
     registerDefaultBroker(guard)
     let started = epochTime()
     var stage = "setup"
@@ -985,7 +1029,7 @@ proc runCampaign*(manifestPath, rootDir: string; authorizeCandidate = "";
       stage = "evidence"
       # A verifier is allowed no mutation of the committed evidence inputs.
       materializeInputs(prepared)
-      let indeterminate = guard.halted() or unresolved(ledger.snapshot(), scope, quarantined)
+      let indeterminate = guard.halted() or unresolved(ledger.snapshot(), activeScope, quarantined)
       let qualified = verified and row["trace"]["complete"].getBool and not indeterminate
       row["qualified"] = %qualified
       row["status"] = %(if indeterminate: "unknown" elif qualified: "qualified" else: "failed")
@@ -1022,12 +1066,25 @@ proc runCampaign*(manifestPath, rootDir: string; authorizeCandidate = "";
     if row["status"].getStr == "unknown":
       state["status"] = %"unknown"
       state["ok"] = %false
-      if series > 0 and (isolateProviderFailure(row, state["budget"], quarantined, scope) or
-          (row{"case_exception","code"}.getStr == "budget_exhausted" and
-           row{"case_exception","phase"}.getStr == "budget" and not guard.halted() and
-           not unresolved(state["budget"], scope, quarantined))):
-        stopped[series-1] = if row.hasKey("case_exception"): "series_budget_exhausted" else: "series_interrupted"
-        row["series_stopped"] = %stopped[series-1]
+      if series > 0 and isolateProviderFailure(row, state["budget"], quarantined,
+          scope, activeScope, target, prepared.spec.isolateTargets):
+        if prepared.spec.isolateTargets:
+          stoppedTargets[targetKey] = "series_interrupted"
+          row["series_stop_scope"] = %"effective_target"
+        else:
+          stopped[series-1] = "series_interrupted"
+        row["series_stopped"] = %"series_interrupted"
+        interruptedSeries = true
+        save(session, state)
+        continue
+      if series > 0 and row{"case_exception","code"}.getStr == "budget_exhausted" and
+          row{"case_exception","phase"}.getStr == "budget" and not guard.halted() and
+          not unresolved(state["budget"], activeScope, quarantined):
+        # Exhaustion of a shared allocation stops the entire series, not just
+        # one transport target; unknown reservations still consume its ceiling.
+        stopped[series-1] = "series_budget_exhausted"
+        row["series_stopped"] = %"series_budget_exhausted"
+        if prepared.spec.isolateTargets: row["series_stop_scope"] = %"series"
         interruptedSeries = true
         save(session, state)
         continue

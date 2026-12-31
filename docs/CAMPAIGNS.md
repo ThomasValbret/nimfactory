@@ -422,6 +422,34 @@ La synthèse publique conserve le numéro `series` à partir de 1, `coder_mode`,
 `series_budget_before`, `series_budget_after` et `series_stopped`. Les compteurs
 racine incluent déjà les montants des séries. Voir le [protocole de la fiche 16](qa/OMNITEST_FICHE_16.md).
 
+### Isolation optionnelle des cibles d'une même série
+
+En mode strict, avec des allocations explicites `budget.series`, le booléen
+`budget.isolate_targets: true` (recette `--isolate-targets yes`) autorise
+la continuation **dans le même processus et dans la même série** vers une
+autre cible de transport admise. La politique est scellée dans l'empreinte
+du manifeste. Son absence ou sa valeur fausse préserve les anciens plans.
+
+Une cible est identifiée par fournisseur, modèle exact et endpoint
+canoniques. Les répétitions, identifiants distincts et changements d'options
+ne rouvrent pas le groupe interrompu. Le scénario (et donc le mode de codeur)
+reste la frontière de série. Un incident doit conserver toutes les preuves
+d'isolation précédentes, plus la sélection effective admise. Le broker est
+alors borné au scope du projet courant, jamais à celui du projet interrompu.
+Une réservation inconnue exacte n'est ignorée que pour l'admission d'un
+projet indépendant déjà autorisé ; elle reste intégralement comptée dans
+sa série et à la racine. Disparition, mutation ou nouvelle réservation
+non attribuée : arrêt global. Un plafond atteint ferme toute la série.
+Les préqualifications restent propres à chaque cible déclarée.
+
+Le rapport natif distingue `series_stop_scope=effective_target` et
+`series_stop_scope=series` ; la synthèse publique conserve seulement ces
+codes, pas l'identité de transport privée. L'état global reste `unknown`
+et `ok=false` si une tentative reste incertaine. Tout redémarrage avec
+un cas inconnu ou commencé s'arrête sans nouvel envoi. Ce n'est ni un
+failover de mission ni une garantie d'indépendance des infrastructures
+physiques du fournisseur.
+
 ### Lire une interruption sans reprendre la campagne
 
 La commande `campaign diagnose --out ROOT` accepte aussi le journal de la

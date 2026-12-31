@@ -43,6 +43,40 @@ class Tests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 manifest()
 
+    def test_target_isolation_option_is_sealed_and_stop_scope_is_public(self):
+        pack=ROOT/"tests/fixtures/campaigns/omnitest"
+        args=SimpleNamespace(provider="ollama-cloud",model="model-a",compare_model="model-b",
+            local_only="no",plan_format_repair="yes",max_output_tokens=8192,context_window=32768,
+            timeout_ms=120000,budget_usd="5",max_sends=100,base_url="",pack="p",catalog="",
+            metadata_refresh="yes",inference_pool="",inference_wait_seconds=60,
+            series_budgets="gate:400000:20,aggregate:1000000:40,modify:1000000:40")
+        kit=SimpleNamespace(read_json=lambda p:json.loads(p.read_text()),budget_micros=lambda b:int(b)*1_000_000)
+        def manifest():
+            return recipe.manifest(kit,pack,"a"*40,args,"c","https://example.invalid")
+        old=manifest()
+        self.assertNotIn("isolate_targets",recipe.options(args))
+        args.isolate_targets="yes"
+        enabled=manifest()
+        self.assertIs(enabled["budget"].pop("isolate_targets"),True)
+        self.assertEqual(enabled,old)
+        self.assertEqual(recipe.options(args)["isolate_targets"],"yes")
+        enabled=manifest()
+        jobs=recipe.campaign_jobs(enabled)
+        rows=[{k:j[k] for k in ("target_id","scenario_id","phase","series","coder_mode")} for j in jobs]
+        rows[0].update(status="unknown",series_stopped="series_interrupted",series_stop_scope="effective_target")
+        rows[1].update(status="blocked",series_stop_scope="private-path")
+        plan={"source_sha":"a"*40,"binary_sha256":"b"*64,"native_fingerprint":"c"*64,"jobs":jobs}
+        report={"cases":rows,"isolate_targets":True}
+        evidence=recipe.projection(report,plan)
+        self.assertEqual(evidence["cases"][0]["series_stop_scope"],"effective_target")
+        self.assertNotIn("private-path",json.dumps(evidence))
+        report["isolate_targets"]=False
+        with self.assertRaises(ValueError):
+            recipe.projection(report,plan)
+        args.series_budgets=""
+        with self.assertRaises(ValueError):
+            manifest()
+
     def test_adaptive_pair_has_distinct_gate_and_same_mission(self):
         pack=ROOT/"tests/fixtures/campaigns/omnitest"
         args=SimpleNamespace(provider="ollama-cloud",model="model-a",compare_model="model-b",

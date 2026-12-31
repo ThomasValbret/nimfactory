@@ -181,11 +181,15 @@ def options(args):
     for key in ("patch_pair", "adaptive_pair", "series_budgets"):
         if getattr(args, key, ""):
             settings[key] = getattr(args, key)
+    if getattr(args, "isolate_targets", "no") == "yes":
+        settings["isolate_targets"] = "yes"
     return settings
 
 def validate_args(args):
     comparison = getattr(args, "compare_model", "")
     rounds = getattr(args, "comparison_rounds", 2)
+    if getattr(args, "isolate_targets", "no") == "yes" and not getattr(args, "series_budgets", ""):
+        raise ValueError("target isolation requires explicit series budgets")
     if rounds not in (2, 4) or (not comparison and (rounds != 2 or getattr(args, "recovery_pack", ""))):
         raise ValueError("two tracks or extra rounds require comparison models")
     if comparison and (comparison == args.model or len(comparison) > 512 or
@@ -322,6 +326,10 @@ def manifest(kit, pack, sha, args, catalog, endpoint, recovery_pack=None, extra_
                 or sum(s["max_sends"] for s in series)>budget["max_sends"]):
             raise ValueError("series exceed the shared campaign budget")
         budget["series"] = series
+    if getattr(args, "isolate_targets", "no") == "yes":
+        if not allocations:
+            raise ValueError("target isolation requires explicit series budgets")
+        spec["budget"]["isolate_targets"] = True
     return spec
 
 def campaign_jobs(spec):
@@ -341,6 +349,8 @@ def campaign_jobs(spec):
                     job["challenge"] = scenario["recovery"]["kind"]
             if spec.get("budget",{}).get("series"):
                 job.update(series=number,coder_mode=scenario.get("coder_mode","tooled"))
+                if spec["budget"].get("isolate_targets") is True:
+                    job["isolate_targets"] = True
             jobs.append(job)
     return jobs
 
@@ -838,6 +848,11 @@ def projection(state, plan):
                 series_stopped=controlled(row.get("series_stopped"),{"series_interrupted","series_budget_exhausted"}),
                 series_budget_before=budget_evidence(row.get("series_budget_before")),
                 series_budget_after=budget_evidence(row.get("series_budget_after")))
+            if job.get("isolate_targets") is True:
+                if state.get("isolate_targets") is not True:
+                    raise ValueError("native target isolation policy mismatch")
+                cases[-1]["series_stop_scope"] = controlled(row.get("series_stop_scope"),
+                                                            {"effective_target","series"})
         if paired:
             job = jobs[i]
             if (job["arm"] not in ("A", "B") or type(job["repeat"]) is not int or
@@ -940,6 +955,8 @@ def main():
     parser.add_argument("--comparison-rounds",type=int,choices=(2,4),default=2)
     parser.add_argument("--series-budgets",default="",
                         help="Scenario:microusd:sends allocations, comma-separated in manifest order")
+    parser.add_argument("--isolate-targets",choices=("yes","no"),default="no",
+                        help="Opt in to strict same-series isolation by canonical transport target")
     parser.add_argument("--patch-pair",default="",
                         help="Duplicate a tooled main and its gate under json_patch with isolated budgets")
     parser.add_argument("--adaptive-pair",default="",

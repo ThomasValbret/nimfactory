@@ -42,6 +42,7 @@ type
     targets*: seq[CampaignTarget]
     scenarios*: seq[CampaignScenario]
     series*: seq[CampaignSeries] ## Optional, total in scenario declaration order.
+    isolateTargets*: bool ## Explicit opt-in; retain the shared series envelope.
     scenarioRounds*: seq[string] ## Optional main IDs, in order, across all targets.
 
 proc invalid(message: string) {.noreturn.} =
@@ -125,6 +126,16 @@ proc campaignGenerationMismatch*(selected, actual: JsonNode; bounded = false): s
         return key
     elif observed != value:
       return key
+
+proc campaignTargetSelection*(target: CampaignTarget): JsonNode =
+  let normalized = campaignTargetToJson(target)
+  %*{"provider": normalized["provider"], "model": normalized["model"],
+    "base_url": normalized["base_url"]}
+
+proc campaignTransportFingerprint*(target: CampaignTarget): string =
+  ## No target ID, repetition, generation options or mutable environment.
+  ## Different options cannot reopen a stopped transport target.
+  sha256Hex(canonicalJson(campaignTargetSelection(target)))
 
 proc campaignBindingFingerprint*(selection, options: JsonNode; bounded = false): string =
   let identity = %*{"selection": selection, "options": options}
@@ -279,6 +290,10 @@ proc campaignToJson*(spec: CampaignSpec): JsonNode =
     "budget": {"ceiling_microusd": spec.ceilingMicroUsd, "max_sends": spec.maxSends},
     "targets": targets, "scenarios": scenarios}
 
+  if spec.isolateTargets:
+    if spec.series.len == 0 or spec.mode != "strict":
+      invalid("budget.isolate_targets requires strict mode and series budgets")
+    result["budget"]["isolate_targets"] = %true
   if spec.series.len > 0:
     if spec.series.len != spec.scenarios.len:
       invalid("budget.series requires one allocation per scenario")
@@ -322,7 +337,9 @@ proc parseCampaignSpec*(raw: string): CampaignSpec =
   result.catalogPath = stringField(node, "catalog_path", "campaign", optional = true)
   requireField(node, "budget", {JObject}, "campaign")
   let budget = node["budget"]
-  rejectUnknownKeys(budget, ["ceiling_microusd", "max_sends", "series"], "budget")
+  rejectUnknownKeys(budget, ["ceiling_microusd", "max_sends", "series", "isolate_targets"], "budget")
+  if budget.hasKey("isolate_targets"):
+    result.isolateTargets = requireBoolField(budget, "isolate_targets", "budget")
   if budget.hasKey("series"):
     requireField(budget, "series", {JArray}, "budget")
     if budget["series"].len notin 1..CampaignMaxScenarios:

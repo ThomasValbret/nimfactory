@@ -18,6 +18,7 @@ type CampaignBroker* = ref object of BrokerPort
   observations: JsonNode
   pendingQuote: JsonNode
   seriesScope: string
+  caseScope: string
   quarantined: JsonNode
 
 proc nodeCopy(node: JsonNode): JsonNode =
@@ -50,19 +51,42 @@ proc campaignBindingAdmissionError*(binding: ModelBinding; strict = true): strin
   result = bindingError(binding, config)
   if result.len == 0 and strict: result = priceAdmissionError(config)
 
+proc scopeContains(scope, leaf: string): bool =
+  scope.len > 0 and (leaf == scope or leaf.startsWith(scope & "/"))
+
 proc outsideQuarantine*(row: JsonNode; seriesScope: string; quarantined: JsonNode): bool =
-  ## Never ignore an unknown within the active series, or a new or altered row.
-  if seriesScope.len == 0 or row{"scope_path"}.getStr == seriesScope or
-      row{"scope_path"}.getStr.startsWith(seriesScope & "/"): return true
+  ## The boundary is a series (legacy) or a private project (opt-in).
+  ## No ancestor, active-project, reserved, new or modified row is exempted.
+  let leaf = row{"scope_path"}.getStr
+  if seriesScope.len == 0 or leaf.len == 0 or row{"state"}.getStr != "unknown" or
+      scopeContains(seriesScope, leaf) or scopeContains(leaf, seriesScope): return true
   for prior in quarantined.getElems:
     if prior == row: return false
   true
 
+proc quarantineIntact*(reservations, quarantined: JsonNode): bool =
+  ## A disappeared, settled or altered quarantined reservation is not proof of
+  ## reconciliation. Only the exact original unknown may be ignored.
+  for prior in quarantined.getElems:
+    if prior{"state"}.getStr != "unknown": return false
+    var matches = 0
+    for row in reservations.getElems:
+      if prior == row: inc matches
+    if matches != 1: return false
+  true
+
 proc ledgerUnknown(b: CampaignBroker): bool =
   if b.ledger.isNil: return true
-  for row in b.ledger.snapshot(){"reservations"}.getElems:
+  let reservations = b.ledger.snapshot(){"reservations"}
+  if not quarantineIntact(reservations, b.quarantined): return true
+  let boundary = if b.caseScope.len > 0: b.caseScope else: b.seriesScope
+  for row in reservations.getElems:
     if row{"state"}.getStr == "unknown" and
-        outsideQuarantine(row, b.seriesScope, b.quarantined): return true
+        outsideQuarantine(row, boundary, b.quarantined): return true
+    # The current request is reserved before broker admission; a foreign
+    # unresolved reservation is not part of this private project.
+    if b.caseScope.len > 0 and row{"state"}.getStr == "reserved" and
+        not scopeContains(b.caseScope, row{"scope_path"}.getStr): return true
 
 proc halted*(b: CampaignBroker): bool =
   b.isNil or b.stopped or ledgerUnknown(b)
@@ -78,7 +102,10 @@ proc receipts*(b: CampaignBroker): JsonNode =
 proc newCampaignBroker*(delegate: BrokerPort; ledger: FileBudgetLedger;
                         binding: ModelBinding; strict = true;
                         boundedGenerationLimits = false; seriesScope = "";
-                        quarantined: JsonNode = nil): CampaignBroker =
+                        quarantined: JsonNode = nil; caseScope = ""): CampaignBroker =
+  if caseScope.len > 0 and (seriesScope.len == 0 or
+      not caseScope.startsWith(seriesScope & "/")):
+    raise newException(ValueError, "campaign case scope must be inside its series")
   if delegate.isNil or ledger.isNil:
     raise newException(ValueError, "campaign requires the product broker and shared ledger")
   let config = resolveProviderConfig(binding)
@@ -91,13 +118,15 @@ proc newCampaignBroker*(delegate: BrokerPort; ledger: FileBudgetLedger;
       providerExecutionOptionsToJson(config.generation), boundedGenerationLimits),
     strict: strict, boundedGenerationLimits: boundedGenerationLimits,
     observations: newJArray(), pendingQuote: newJNull(),
-    seriesScope: seriesScope, quarantined: nodeCopy(quarantined))
+    seriesScope: seriesScope, caseScope: caseScope, quarantined: nodeCopy(quarantined))
 
 proc admissionError*(b: CampaignBroker; req: BrokerRequest): string =
   if b.isNil: return "campaign_broker_missing"
   if b.halted(): return b.haltReason()
   if req.attemptId.strip.len == 0: return "attempt_id_required"
-  if b.seriesScope.len > 0 and not req.budgetScope.startsWith(b.seriesScope & "/"):
+  if b.caseScope.len > 0:
+    if not scopeContains(b.caseScope, req.budgetScope): return "campaign_scope_mismatch"
+  elif b.seriesScope.len > 0 and not req.budgetScope.startsWith(b.seriesScope & "/"):
     return "campaign_scope_mismatch"
   let config = resolveProviderConfig(req.binding)
   result = bindingError(req.binding, config)
