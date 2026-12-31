@@ -4,7 +4,7 @@ import std/[json, os, strutils, tempfiles, unittest]
 import nimfactory/contracts/[checks, ids, ports]
 import nimfactory/adapters/checks
 import nimfactory/artifacts/store
-import nimfactory/project/[types, verify, tree_id, reflection, deterministic_step, verifier_recovery]
+import nimfactory/project/[types, verify, tree_id, reflection, deterministic_step, verifier_recovery, verifier_repair_scope]
 
 proc commandToken(): string =
   "command_case:" & $(%*{"schema":"nimfactory.command-case/0.1",
@@ -292,3 +292,63 @@ suite "recovery evidence fail-closed projection":
     check commandToken() notin $original
 
 echo "NF_DETERMINISTIC_RECOVERY_EVIDENCE_OK automatic_retries=0 inference_spend=0"
+
+suite "bounded verifier source cone":
+  test "completed transitive writers are visible but protected files are not writable":
+    let root = createTempDir("nf-verifier-scope-", "")
+    defer: removeDir(root)
+    let source = root / "source"
+    createDir(source)
+    writeFile(source / "helper.py", "def message(): return 'wrong'\n")
+    writeFile(source / "hello.py", "from helper import message\nprint(message())\n")
+    writeFile(source / "test_helper.py", "raise RuntimeError('test is not a target')\n")
+    writeFile(source / "alien.py", "print('not a dependency')\n")
+    writeFile(source / "audit.py", "raise RuntimeError('unittest sentinel')\n")
+    writeFile(source / "sample.py", "print('fixture sentinel')\n")
+    var doc = document(source)
+    let helper = ProjectStep(id:"helper", status:ssDone, assignedRole:"coder",
+      targetFiles: @["helper.py","test_helper.py","audit.py","sample.py"], mandateKey:"helper")
+    let entry = ProjectStep(id:"entry", status:ssDone, assignedRole:"coder",
+      targetFiles: @["hello.py"], mandateKey:"entry", dependsOn: @["helper"])
+    let alien = ProjectStep(id:"alien", status:ssDone, assignedRole:"coder",
+      targetFiles: @["alien.py"], mandateKey:"alien")
+    var step = verifier()
+    step.dependsOn = @["entry"]
+    doc.steps = @[helper, entry, alien, step]
+    doc.objectiveContract.expectedFiles = @["helper.py","hello.py","test_helper.py","alien.py","audit.py","sample.py"]
+    doc.objectiveContract.checks = @[
+      "command_case:" & $(%*{"schema":"nimfactory.command-case/0.1",
+        "argv":["python3","-m","unittest","audit.py"],"exit_code":0,"timeout_ms":5000}),
+      "command_case:" & $(%*{"schema":"nimfactory.command-case/0.1",
+        "argv":["python3","hello.py","sample.py"],"exit_code":0,"stdout_exact":"bonjour\n",
+        "fixture_paths":["sample.py"],"timeout_ms":5000})]
+    doc.mandates = %*{"helper":{"goal":"module"},"entry":{"goal":"entry"},"alien":{"goal":"other"}}
+    let checked = verifyDeterministicStep(doc, step, source, root / "copy")
+    require not checked.ok
+    let scope = buildVerifierRepairScope(doc, step, checked, source)
+    require scope.context.ok
+    check scope.targets == @["hello.py","helper.py"]
+    check scope.context.userPrompt.contains("def message()")
+    check not scope.context.userPrompt.contains("test is not a target")
+    check not scope.context.userPrompt.contains("not a dependency")
+    check not scope.context.userPrompt.contains("unittest sentinel")
+    check not scope.context.userPrompt.contains("fixture sentinel")
+    check treeFingerprint(source) == doc.acceptedTreeHash
+
+    # A fixture cannot be smuggled into a repair just because its writer
+    # declared it as an output. A second owner makes the entry ambiguous.
+    doc.objectiveContract.excludedPaths = @["helper.py"]
+    let narrow = buildVerifierRepairScope(doc, step, checked, source)
+    check narrow.context.ok and narrow.targets == @["hello.py"]
+    doc.objectiveContract.excludedPaths = @[]
+    doc.steps[2].targetFiles = @["hello.py"]
+    let ambiguous = buildVerifierRepairScope(doc, step, checked, source)
+    check not ambiguous.context.ok and ambiguous.reason == "scope_entry_unowned"
+    doc.steps[2].targetFiles = @["alien.py"]
+    doc.steps[0].status = ssPending
+    let unfinished = buildVerifierRepairScope(doc, step, checked, source)
+    check not unfinished.context.ok and unfinished.reason == "scope_graph_invalid"
+    doc.steps[0].status = ssDone
+    doc.steps[0].dependsOn = @["entry"]
+    let cyclic = buildVerifierRepairScope(doc, step, checked, source)
+    check not cyclic.context.ok and cyclic.reason == "scope_graph_invalid"

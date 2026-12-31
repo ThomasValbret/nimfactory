@@ -140,6 +140,32 @@ class Tests(unittest.TestCase):
         with self.assertRaises(ValueError):
             recipe.projection(report,plan)
 
+    def test_verifier_repair_admission_and_cone_receipts_are_closed(self):
+        plan={"source_sha":"a"*40,"binary_sha256":"b"*64,"native_fingerprint":"c"*64,
+              "jobs":[{"verifier_repair_authorized":True}]}
+        admission={"schema":"nimfactory.verifier-repair-admission/0.1",
+                   "status":"refused_before_claim","reason":"scope_entry_unowned",
+                   "claimed":False,"provider_calls":0,"private":"secret-file"}
+        row={"verifier_repair_authorized":True,"commands":[
+            {"kind":"run","verdict":"verifier_recovery_refused","verifier_repair_admission":admission}]}
+        def command():
+            return recipe.projection({"cases":[row]},plan)["cases"][0]["commands"][0]
+        self.assertEqual(command()["verifier_repair_admission"],
+                         {"status":"refused_before_claim","reason":"scope_entry_unowned","claimed":False,"provider_calls":0})
+        admission["reason"]="secret-path"
+        self.assertEqual(command()["verifier_repair_admission"]["reason"],"other")
+        self.assertNotIn("secret",json.dumps(command()))
+        admission["claimed"]=True
+        self.assertNotIn("verifier_repair_admission",command())
+        row["commands"][0]["interventions"]=[{"kind":"repair:deterministic","ok":True,
+            "verdict":"verifier_recovery_pass","provider_calls":1,
+            "diagnostic":{"attempts":1,"limit":1,"unknown":False,
+                          "scope_kind":"dependency_cone","target_count":2,"path":"secret-path"}}]
+        proof=command()["interventions"][0]["repair_receipt"]
+        self.assertEqual(proof["scope_kind"],"dependency_cone")
+        self.assertEqual(proof["target_count"],2)
+        self.assertNotIn("secret",json.dumps(command()))
+
     def test_public_deterministic_failure_has_a_closed_name(self):
         row={"engine_verdict":"deterministic_verify_failed",
              "commands":[{"interventions":[{"verdict":"deterministic_verify_failed"},

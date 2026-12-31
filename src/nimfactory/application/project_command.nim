@@ -320,7 +320,7 @@ proc buildGenericReceipt*(
                 "last_diff", "lease_conflict", "owner", "attempt_id", "epoch",
                 "expires_at", "code", "via_recovery", "via_compile_repair",
                 "recovery_triggered", "recovery_attempted", "recovery_reason",
-                "repair_triggered", "repair_attempted", "repair_reason",
+                "repair_triggered", "repair_attempted", "repair_reason", "verifier_repair_admission",
                 "recovery_provider", "repair_provider", "historical_provenance",
                 "already_running", "revise_plan", "confirmation", "human_gate",
                 "reassigned_step",

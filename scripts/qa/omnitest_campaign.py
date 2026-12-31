@@ -789,6 +789,11 @@ def projection(state, plan):
                     "attempts":1 if type(diag.get("attempts")) is int and diag["attempts"] == 1 else None,
                     "limit":1 if type(diag.get("limit")) is int and diag["limit"] == 1 else None,
                     "unknown":flag(diag.get("unknown"))}
+                if "scope_kind" in diag:
+                    result["repair_receipt"]["scope_kind"] = controlled(diag["scope_kind"],{"direct","dependency_cone"})
+                if "target_count" in diag:
+                    value = diag["target_count"]
+                    result["repair_receipt"]["target_count"] = value if type(value) is int and 1 <= value <= 4 else None
             return result
         for command in records(row.get("commands")):
             commands.append({
@@ -799,6 +804,19 @@ def projection(state, plan):
                 **diagnostic_fields(command),
                 "interventions":[action_evidence(action)
                     for action in records(command.get("interventions"))]})
+            admission = command.get("verifier_repair_admission")
+            if authorized and isinstance(admission,dict) and admission.get("schema") == "nimfactory.verifier-repair-admission/0.1":
+                if (admission.get("status") == "refused_before_claim" and admission.get("claimed") is False
+                        and type(admission.get("provider_calls")) is int and admission["provider_calls"] == 0):
+                    commands[-1]["verifier_repair_admission"] = {
+                        "status":"refused_before_claim", "claimed":False, "provider_calls":0,
+                        "reason":controlled(admission.get("reason"),{
+                            "request_ineligible","lease_busy","project_missing","objective_ineligible",
+                            "project_hold","plan_changed","prior_claim","step_lease_busy",
+                            "multiple_blocked_verifiers","blocked_verifier_missing","source_changed",
+                            "budget_blocked","evidence_refused","recheck_refused","scope_unsupported_command",
+                            "scope_graph_invalid","scope_entry_unowned","scope_size_limit",
+                            "scope_context_limit","scope_context_unavailable","state_changed","action_ceiling"})}
             recovery = command.get("native_recovery")
             if isinstance(recovery,dict):
                 commands[-1]["native_recovery"] = {

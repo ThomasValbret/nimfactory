@@ -32,7 +32,7 @@ class VerifierRecoveryCLI(unittest.TestCase):
 
     def args(self, context, command_id, *, authorized=False, kind="run", **payload):
         body = dict(cwd=str(context["cwd"]), artifact_dir=str(context["artifacts"]),
-                    worktree=str(context["base"] / "work"), objective=BRIEF,
+                    worktree=str(context["base"] / "work"), objective=context.get("objective", BRIEF),
                     coder_mode=context["policy"], max_steps=8,
                     max_agent_iterations=6, delivery_policy="build_and_verify")
         body.update(payload)
@@ -64,7 +64,7 @@ class VerifierRecoveryCLI(unittest.TestCase):
         return report
 
     @contextmanager
-    def fixture(self, policy="json_patch"):
+    def fixture(self, policy="json_patch", graph=False):
         with tempfile.TemporaryDirectory(prefix="nf-verifier-repair-") as temporary, \
                 campaign.WireFixture("ollama-cloud") as wire:
             base = Path(temporary)
@@ -86,9 +86,37 @@ class VerifierRecoveryCLI(unittest.TestCase):
             writes = [json.dumps(bad)] if policy == "json_patch" else [
                 {"name": "workCreate", "arguments": {"path": "hello.py", "content": WRONG}},
                 "File written. The host must check its behavior."]
-            wire.responses = [json.dumps(compact_plan(None)), *writes]
+            plan = compact_plan(None)
+            objective = BRIEF
+            entry_content = WRONG
+            if graph:
+                objective = ("Create helper.py exposing the function message() that returns bonjour, "
+                             "and hello.py importing message() and printing bonjour followed by a newline. "
+                             "Verify the exact output.")
+                plan["summary"] = objective
+                plan["check_catalog"].update(helper="file_exists:helper.py",
+                                             defines="python_defines:helper.py::message")
+                plan["objective_contract"]["checks"][:0] = ["@check:helper","@check:defines"]
+                plan["objective_contract"]["expected_files"].insert(0,"helper.py")
+                plan["steps"].insert(0, {"id":"helper","title":"Write helper.py with message",
+                    "assigned_role":"coder","target_files":["helper.py"],"depends_on":[],
+                    "postconditions":["@check:helper","@check:defines"]})
+                plan["steps"][1]["depends_on"] = ["helper"]
+                entry_content = "from helper import message\nprint(message())\n"
+                sources = [("helper.py","def message():\n    return 'incorrect'\n"),
+                           ("hello.py",entry_content)]
+                writes = []
+                for target, content in sources:
+                    if policy == "json_patch":
+                        proposal = json.loads(campaign.STEP)
+                        proposal.update(target_file=target,patched_content=content)
+                        writes.append(json.dumps(proposal))
+                    else:
+                        writes.extend([{"name":"workCreate","arguments":{"path":target,"content":content}},
+                                       "File written. The host must check its behavior."])
+            wire.responses = [json.dumps(plan), *writes]
             context = {"base": base, "cwd": cwd, "env": env, "wire": wire, "policy": policy,
-                       "store": base / "project.sqlite", "artifacts": base / "artifacts"}
+                       "objective":objective,"store": base / "project.sqlite", "artifacts": base / "artifacts"}
             initial = self.call(context, "initial")
             self.assertEqual(initial["verdict"], "deterministic_verify_failed", initial)
             self.assertEqual(len(wire.records), len(wire.responses))
@@ -96,7 +124,10 @@ class VerifierRecoveryCLI(unittest.TestCase):
             context["initial"] = initial
             context["initial_sends"] = len(wire.records)
             context["source"] = Path(initial["accepted_tree_ref"])
-            self.assertEqual((context["source"] / "hello.py").read_text(), WRONG)
+            self.assertEqual((context["source"] / "hello.py").read_text(), entry_content)
+            if graph:
+                self.assertEqual((context["source"] / "helper.py").read_text(),
+                                 "def message():\n    return 'incorrect'\n")
             yield context
             self.assertEqual(wire.errors, [])
             self.assertEqual((cwd / "notes.txt").read_text(), "owner material, unchanged\n")
@@ -159,6 +190,60 @@ class VerifierRecoveryCLI(unittest.TestCase):
                 self.assertEqual(replay["new_provider_calls"], 0)
                 self.assertEqual(len(context["wire"].records), context["initial_sends"] + 1)
 
+    def test_transitive_module_repair_keeps_entry_and_all_previous_checks(self):
+        for policy in ("json_patch", "tooled"):
+            with self.subTest(policy=policy), self.fixture(policy, graph=True) as context:
+                original = context["source"]
+                entry = (original/"hello.py").read_bytes()
+                helper = (original/"helper.py").read_bytes()
+                self.offer(context, "def message():\n    return 'bonjour'\n", target_file="helper.py")
+                report = self.call(context,"repair",authorized=True,success=True)
+                self.assertIn(report["verdict"],("done","objective_met"),report)
+                self.assertEqual(report["new_provider_calls"],1)
+                self.assertEqual(report["current_plan_version"],1)
+                candidate = Path(report["accepted_tree_ref"])
+                self.assertNotEqual(candidate,original)
+                self.assertEqual((original/"hello.py").read_bytes(),entry)
+                self.assertEqual((original/"helper.py").read_bytes(),helper)
+                self.assertEqual((candidate/"hello.py").read_bytes(),entry)
+                self.assertEqual((candidate/"helper.py").read_text(),"def message():\n    return 'bonjour'\n")
+                actions = [a for a in report["interventions"] if a["kind"]=="repair:deterministic"]
+                self.assertEqual(len(actions),1)
+                self.assertEqual(actions[0]["diagnostic"]["scope_kind"],"dependency_cone")
+                self.assertEqual(actions[0]["diagnostic"]["target_count"],2)
+                self.assertEqual(actions[0]["provider_calls"],1)
+                before = {s["id"]:s for s in context["initial"]["steps"]}
+                for step in report["steps"]:
+                    self.assertEqual(step["criteria"],before[step["id"]]["criteria"])
+                    self.assertEqual(step["status"],"done")
+                    for proof in step["result"]["verify"]["check_results"]:
+                        self.assertEqual(proof["tree_ref"],"tree-sha256-"+report["accepted_tree_hash"])
+                        self.assertEqual(proof["status"],"executed")
+                        self.assertEqual(proof["outcome"],"pass")
+                receipt = next(s for s in report["steps"] if s["id"]=="verify")["result"]["verifier_repair"]
+                self.assertEqual(receipt["selected_target"],"helper.py")
+                self.assertEqual(receipt["selected_writer"],"helper")
+                self.assertEqual(receipt["attempts"],1)
+                self.assertEqual(receipt["prior_steps"],context["initial"]["steps"])
+                self.assertEqual({x["path"] for x in receipt["repair_scope"]},{"hello.py","helper.py"})
+                actual = subprocess.run([sys.executable,str(candidate/"hello.py")],cwd=candidate,
+                                        capture_output=True,text=True,timeout=10,check=True)
+                self.assertEqual(actual.stdout,"bonjour\n")
+                self.assertEqual(len(context["wire"].records),context["initial_sends"]+1)
+                replay = self.call(context,"repair",authorized=True,success=True)
+                self.assertIs(replay["replayed"],True)
+                self.assertEqual(replay["new_provider_calls"],0)
+                self.assertEqual(len(context["wire"].records),context["initial_sends"]+1)
+
+    def test_cone_cannot_write_a_file_outside_its_mandates(self):
+        with self.fixture(graph=True) as context:
+            self.offer(context,"changed owner content\n",target_file="notes.txt")
+            failed = self.call(context,"repair",authorized=True)
+            self.assertEqual(failed["verdict"],"verifier_recovery_patch_refused",failed)
+            self.assertEqual(failed["accepted_tree_ref"],str(context["source"]))
+            self.assertEqual((context["source"]/"notes.txt").read_text(),"owner material, unchanged\n")
+            self.assert_no_replay(context,"other-key","verifier_recovery_exhausted")
+
     def test_one_action_ceiling_counts_only_the_new_repair(self):
         with self.fixture() as context:
             self.offer(context)
@@ -205,7 +290,12 @@ class VerifierRecoveryCLI(unittest.TestCase):
                 else:
                     shutil.rmtree(context["artifacts"] / "check_artifacts")
                     expected = "verifier_recovery_evidence_refused"
-                self.assert_no_replay(context, "repair", expected)
+                refused = self.assert_no_replay(context, "repair", expected)
+                admission = refused["verifier_repair_admission"]
+                self.assertEqual(admission["status"],"refused_before_claim")
+                self.assertIs(admission["claimed"],False)
+                self.assertEqual(admission["provider_calls"],0)
+                self.assertEqual(admission["reason"],"source_changed" if damage=="tree" else "evidence_refused")
 
     def test_operator_control_and_missing_authorization_never_send(self):
         for control in ("pause", "abort", "no-authorization"):

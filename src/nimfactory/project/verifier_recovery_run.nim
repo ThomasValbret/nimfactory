@@ -1,6 +1,6 @@
 ## Included by pipeline_runtime: bounded opt-in recovery over the existing
 ## engine. One durable host command per project, independent of plan aliases.
-import ./verifier_recovery
+import ./[verifier_recovery, verifier_repair_scope]
 
 const
   VerifierRepairAuthorization* = "deterministic_repair_once"
@@ -10,12 +10,17 @@ const
 proc verifierRepairCommandId*(projectId: string): string =
   VerifierRepairCommandPrefix & sha256Hex(projectId)
 
-proc verifierRepairStop(doc: ProjectDoc; code: string): ProjectReport =
+proc verifierAdmissionRefusal(reason: string): JsonNode =
+  %*{"schema":"nimfactory.verifier-repair-admission/0.1",
+    "status":"refused_before_claim","reason":reason,"claimed":false,"provider_calls":0}
+
+proc verifierRepairStop(doc: ProjectDoc; code: string; reason = ""): ProjectReport =
   result = ProjectReport(command: "run", projectId: doc.projectId,
     doc: doc, verdict: code, message: code, report: reportBase("run", doc))
   result.report["provider_calls_this_command"] = %0
   result.report["api_calls_this_command"] = %0
   result.report["interventions"] = newJArray()
+  if reason.len > 0: result.report["verifier_repair_admission"] = verifierAdmissionRefusal(reason)
 
 proc verifierRepairHold(doc: ProjectDoc): string =
   if doc.aborted: return "aborted"
@@ -107,14 +112,14 @@ proc verifierRepairWriter(doc: ProjectDoc; verifier: ProjectStep;
 
 proc recoverVerifierOnce(store: RunStore; req: ProjectRequest;
                          prior: ProjectReport): ProjectReport =
-  result = verifierRepairStop(prior.doc, "verifier_recovery_refused")
+  result = verifierRepairStop(prior.doc, "verifier_recovery_refused", "request_ineligible")
   if req.explicitAuthorization != VerifierRepairAuthorization or req.route != "api" or
       req.replayFirstPath.len > 0 or req.pauseAfterStep: return
   let key = runActivationKey(req.projectId)
   let ttl = max(defaultRunLeaseTtlMs(), 150_000'i64)
   let acq = store.acquire(key, ttl, makeLeaseOwner("verifier-repair"))
   if acq.kind == aqBusy:
-    return verifierRepairStop(prior.doc, "already_running")
+    return verifierRepairStop(prior.doc, "already_running", "lease_busy")
   var leaseHeld = true
   var outcome = aoReleased
   defer:
@@ -127,41 +132,41 @@ proc recoverVerifierOnce(store: RunStore; req: ProjectRequest;
       result.providerCallsThisCommand, result.apiCallsThisCommand,
       result.doc.currentPlanVersion, result.doc.acceptedTreeHash, $outcome)
   let loaded = loadProject(store, req.projectId)
-  if not loaded.ok: return
+  if not loaded.ok: return verifierRepairStop(prior.doc, "verifier_recovery_refused", "project_missing")
   var doc = loaded.doc
-  result.doc = doc
+  result = verifierRepairStop(doc, "verifier_recovery_refused", "objective_ineligible")
   let hold = verifierRepairHold(doc)
-  if hold.len > 0: return verifierRepairStop(doc, hold)
+  if hold.len > 0: return verifierRepairStop(doc, hold, "project_hold")
   if doc.currentPlanVersion != prior.doc.currentPlanVersion or
       (req.expectPlanVersion and req.expectedPlanVersion != doc.currentPlanVersion):
-    return verifierRepairStop(doc, "stale_plan_version")
+    return verifierRepairStop(doc, "stale_plan_version", "plan_changed")
   if not hasExplicitObjectivePlan(doc) or not doc.typedRecipe.isNil or
       doc.lastVerdict != "deterministic_verify_failed": return
   let oldClaim = store.loadCommand(req.projectId, verifierRepairCommandId(req.projectId))
   if oldClaim.phase != cpAbsent:
-    return verifierRepairStop(doc, if oldClaim.phase == cpActive or oldClaim.body{"unknown"}.getBool:
-      "reconciliation_required" else: "verifier_recovery_exhausted")
+    return verifierRepairStop(doc, (if oldClaim.phase == cpActive or oldClaim.body{"unknown"}.getBool:
+      "reconciliation_required" else: "verifier_recovery_exhausted"), "prior_claim")
   for step in doc.steps:
     if store.peekLease(stepActivationKey(doc.projectId, doc.currentPlanVersion, step.id)).active:
-      return verifierRepairStop(doc, "already_running")
+      return verifierRepairStop(doc, "already_running", "step_lease_busy")
   var vi = -1
   for i, step in doc.steps:
     if step.status == ssBlocked and isDeterministicVerification(step):
-      if vi >= 0: return
+      if vi >= 0: return verifierRepairStop(doc, "verifier_recovery_refused", "multiple_blocked_verifiers")
       vi = i
-  if vi < 0: return
+  if vi < 0: return verifierRepairStop(doc, "verifier_recovery_refused", "blocked_verifier_missing")
   let verifier = doc.steps[vi]
   let source = doc.acceptedTreeRef
   let sourceHash = doc.acceptedTreeHash
   if source.len == 0 or not dirExists(source) or treeFingerprint(source) != sourceHash:
-    return verifierRepairStop(doc, "verifier_recovery_stale_source")
+    return verifierRepairStop(doc, "verifier_recovery_stale_source", "source_changed")
   var original: ProjectVerifyResult
   try:
     original = verifiedFailure(req, doc, verifier)
     if not verifierRepairBudget(req):
-      return verifierRepairStop(doc, "verifier_recovery_budget_blocked")
+      return verifierRepairStop(doc, "verifier_recovery_budget_blocked", "budget_blocked")
   except CatchableError:
-    return verifierRepairStop(doc, "verifier_recovery_evidence_refused")
+    return verifierRepairStop(doc, "verifier_recovery_evidence_refused", "evidence_refused")
   # Reconfirm the physical failure before charging for a repair. An environment
   # failure or newly passing check is not permission to edit the source.
   let preflight = createTempDir("nf-repair-preflight-", "")
@@ -172,14 +177,36 @@ proc recoverVerifierOnce(store: RunStore; req: ProjectRequest;
   finally:
     if dirExists(preflight): removeDir(preflight)
   if not fresh.details{"deterministic_recovery", "revision_candidate"}.getBool:
-    return verifierRepairStop(doc, "verifier_recovery_recheck_refused")
-  let writer = verifierRepairWriter(doc, verifier, fresh)
-  if writer.id.len == 0: return
-  let target = writer.targetFiles[0]
-  let mandate = scopedStepMandate(doc.mandates{writer.mandateKey}, writer)
-  let local = localRepairDecision(writer, fresh, target, @[target])
-  let ctx = buildLocalBehaviorRepairContext(source, writer, mandate, local, fresh)
-  if not ctx.ok: return
+    return verifierRepairStop(doc, "verifier_recovery_recheck_refused", "recheck_refused")
+  var scope = buildVerifierRepairScope(doc, verifier, fresh, source)
+  let direct = verifierRepairWriter(doc, verifier, fresh)
+  # Preserve the old narrow prompt for the already qualified direct route.
+  # Only unsupported non-Python cases may fall back to the old route; a
+  # failed Python cone admission is never bypassed by direct localization.
+  if direct.id.len > 0:
+    let target = direct.targetFiles[0]
+    let narrow = scope.context.ok and scope.targets == @[target]
+    let legacy = not scope.context.ok and scope.reason == "scope_unsupported_command" and
+      not target.endsWith(".py") and repairSourceAllowed(doc, direct, target, source, repairProtectedPaths(doc))
+    if narrow or legacy:
+      let mandate = scopedStepMandate(doc.mandates{direct.mandateKey}, direct)
+      let local = localRepairDecision(direct, fresh, target, @[target])
+      let ctx = buildLocalBehaviorRepairContext(source, direct, mandate, local, fresh)
+      if not ctx.ok:
+        return verifierRepairStop(doc, "verifier_recovery_refused", "scope_context_unavailable")
+      scope.targets = @[target]
+      scope.writers = {target: direct}.toTable
+      scope.mandates = {target: mandate}.toTable
+      scope.context = ctx
+      scope.kind = "direct"
+      scope.reason = ""
+  if not scope.context.ok:
+    return verifierRepairStop(doc, "verifier_recovery_refused", scope.reason)
+  let ctx = scope.context
+  var scopeBinding = newJArray()
+  for target in scope.targets:
+    scopeBinding.add(%*{"path":target,"writer_id":scope.writers[target].id,
+      "mandate":scope.mandates[target]})
   let version = doc.currentPlanVersion
   let baseline = planCanonical.canonicalJson(docToJson(doc))
   proc guard(): string =
@@ -193,22 +220,24 @@ proc recoverVerifierOnce(store: RunStore; req: ProjectRequest;
     if not dirExists(source) or treeFingerprint(source) != sourceHash:
       return "verifier_recovery_stale_source"
   let initialGuard = guard()
-  if initialGuard.len > 0: return verifierRepairStop(doc, initialGuard)
+  if initialGuard.len > 0: return verifierRepairStop(doc, initialGuard, "state_changed")
   let envelope = CommandEnvelope(schema: CommandEnvelopeSchema,
     commandId: verifierRepairCommandId(req.projectId), kind: "run",
     projectId: req.projectId, expectedPlanVersion: version, hasExpectedPlanVersion: true,
     payload: %*{"schema":VerifierRepairSchema, "authorization":VerifierRepairAuthorization,
       "limit":1, "source_hash":sourceHash, "step_id":verifier.id,
+      "scope_kind":scope.kind, "scope_sha256":sha256Hex(planCanonical.canonicalJson(scopeBinding)),
       "evidence_sha256":verifier.result{"verify","details","deterministic_recovery","evidence_sha256"}})
   let claim = store.beginCommand(envelope)
   if claim.phase != cpFresh:
-    return verifierRepairStop(doc, "verifier_recovery_exhausted")
+    return verifierRepairStop(doc, "verifier_recovery_exhausted", "prior_claim")
   ## beginCommand is the durable pre-send claim. A crash or uncertain exit
   ## leaves it active, so even a new outer command_id cannot spend again.
   var receipt = envelope.payload.copy()
   receipt["attempts"] = %1
   receipt["parent_command_id"] = %req.commandId
   receipt["source_tree"] = %source
+  receipt["repair_scope"] = scopeBinding.copy()
   receipt["original_failure"] = verifier.result.copy()
   receipt["preflight"] = verifyToJson(fresh)
   receipt["prior_steps"] = newJArray()
@@ -261,9 +290,19 @@ proc recoverVerifierOnce(store: RunStore; req: ProjectRequest;
         finalCode = "verifier_recovery_patch_refused"
         break attempt
       let decision = parseFixDecision($node)
-      if not decision.parseOk or decision.targetFile != target:
+      if not decision.parseOk or decision.targetFile notin scope.writers:
         finalCode = "verifier_recovery_patch_refused"
         break attempt
+      let target = decision.targetFile
+      let writer = scope.writers[target]
+      let mandate = scope.mandates[target]
+      # Content fingerprints alone do not authorize a path that became a
+      # link or special file while the model was running.
+      if not repairSourceAllowed(doc, writer, target, source, repairProtectedPaths(doc)):
+        finalCode = "verifier_recovery_identity_refused"
+        break attempt
+      receipt["selected_target"] = %target
+      receipt["selected_writer"] = %writer.id
       var exclusions = doc.objectiveContract.excludedPaths
       for item in mandate{"exclusions"}.getElems:
         if item.kind == JString and item.getStr notin exclusions: exclusions.add(item.getStr)
@@ -407,14 +446,15 @@ proc recoverVerifierOnce(store: RunStore; req: ProjectRequest;
   result.report["interventions"] = %*[{"kind":"repair:deterministic", "ok":result.ok,
     "verdict":result.verdict, "provider_calls":result.providerCallsThisCommand,
     "api_calls":result.apiCallsThisCommand, "diagnostic":{"stage":"verification",
-      "code":result.verdict, "attempts":1, "limit":1, "unknown":unknown}}]
+      "code":result.verdict, "attempts":1, "limit":1, "unknown":unknown,
+      "scope_kind":scope.kind, "target_count":scope.targets.len}}]
 
 proc projectRunRecovering*(store: RunStore; req: ProjectRequest): ProjectReport =
   if store.isNil: return projectRun(store, req)
   let loaded = loadProject(store, req.projectId)
   let claim = store.loadCommand(req.projectId, verifierRepairCommandId(req.projectId))
   if loaded.ok and (claim.phase == cpActive or claim.body{"unknown"}.getBool):
-    return verifierRepairStop(loaded.doc, "reconciliation_required")
+    return verifierRepairStop(loaded.doc, "reconciliation_required", "prior_claim")
   let authorized = req.explicitAuthorization == VerifierRepairAuthorization
   var initial: ProjectReport
   if authorized and loaded.ok and loaded.doc.lastVerdict == "deterministic_verify_failed":
@@ -430,7 +470,10 @@ proc projectRunRecovering*(store: RunStore; req: ProjectRequest): ProjectReport 
   let used = initialInterventions.len
   # Count recovery as an additional workflow action; never reset this run's
   # ceiling when entering the coordinator or continuing after the repair.
-  if used >= maximum: return initial
+  if used >= maximum:
+    if initial.report.isNil: initial.report = reportBase("run", initial.doc)
+    initial.report["verifier_repair_admission"] = verifierAdmissionRefusal("action_ceiling")
+    return initial
   var recoveryReq = req
   if used > 0 and req.expectPlanVersion:
     recoveryReq.expectedPlanVersion = initial.doc.currentPlanVersion

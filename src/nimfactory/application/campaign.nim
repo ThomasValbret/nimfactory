@@ -746,6 +746,9 @@ proc executeScenario(session: CampaignSession; scenario: CampaignScenario;
     if actions.len == 0:
       let diagnostic = interventionDiagnostic(result)
       if diagnostic.len > 0: command["diagnostic"] = diagnostic
+    let admission = result.report{"verifier_repair_admission"}
+    if admission{"schema"}.getStr == "nimfactory.verifier-repair-admission/0.1":
+      command["verifier_repair_admission"] = admission.copy()
     # Keep the terminal step's own receipt. A campaign-wide send total does
     # not indicate whether this particular candidate reached the agent.
     let recovery = result.report{"apply", "native_recovery"}
