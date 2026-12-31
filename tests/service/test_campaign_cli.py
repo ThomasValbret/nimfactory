@@ -90,6 +90,7 @@ class WireFixture:
         self.protocol, self.suffix, self.route, self.key_env = DIALECTS[provider]
         self.usage = usage
         self.omit_output_counter_at = None
+        self.echo_request_model = False
         self.fail_at = {}
         self.responses = (PLAN, STEP, PLAN, STEP)
         self.records = []
@@ -158,6 +159,8 @@ class WireFixture:
                 else:
                     content = fixture.responses[index]
                     reply = response_body(fixture.protocol, content, *fixture.usage)
+                    if fixture.echo_request_model:
+                        reply["model"] = body["model"]
                     if index == fixture.omit_output_counter_at:
                         reply.pop("eval_count")
                     self.reply(200, reply)
@@ -1067,6 +1070,95 @@ class CampaignCLI(unittest.TestCase):
                 previous = data["budget"]
                 self.assertEqual(len(wire.records),11)
                 self.assertFalse(wire.errors)
+
+    def test_opt_in_isolates_transport_targets_without_reopening_the_series_budget(self):
+        for mode in ("independent_pass", "both_unknown", "shared_ceiling"):
+            with self.subTest(mode=mode), tempfile.TemporaryDirectory() as home, WireFixture("ollama-cloud") as wire:
+                base = Path(home)
+                env = hermetic_environment(home)
+                env[wire.key_env] = "synthetic-campaign-key"
+                root, manifest = base/"out", base/"manifest.json"
+                other = MODEL + "-other"
+                catalog = priced_catalog("ollama-cloud", wire.base_url)
+                catalog["models"].append(dict(catalog["models"][0], id=other))
+                write_json(base/"catalog.json", catalog)
+                scenarios, _ = recovery_fixture()
+                gate = dict(scenarios[0], coder_mode="json_patch")
+                cases = [gate, dict(gate, id="paired", phase="main"),
+                         dict(gate, id="later", phase="main")]
+                targets = [{"id":key, "provider":"ollama-cloud", "model":model,
+                            "base_url":wire.base_url, "plan_format_repair":True,
+                            "generation":{"temperature":0,"max_retries":0}}
+                           for key, model in (("a1", MODEL), ("b1", other), ("a2", MODEL))]
+                # A different repetition ID, generation and canonical URL spelling
+                # must not escape the same failed transport group.
+                targets[2]["base_url"] += "/"
+                targets[2]["generation"]["temperature"] = 0.1
+                capped = mode == "shared_ceiling"
+                wire.echo_request_model = True
+                wire.responses = [PLAN, STEP] * (7 if capped else 8)
+                wire.fail_at[7] = 500  # A1's main coder, after all three gates.
+                if mode == "both_unknown":
+                    wire.fail_at[9] = 500
+                write_json(manifest, {"schema":"nimfactory.campaign/0.1","id":"target-isolation",
+                    "candidate_sha":self.candidate_sha,"mode":"strict","catalog_path":"catalog.json",
+                    "budget":{"ceiling_microusd":"1000000","max_sends":20,"isolate_targets":True,
+                              "series":[{"scenario_id":s["id"],"ceiling_microusd":"300000","max_sends":n}
+                                        for s,n in zip(cases,(8,2 if capped else 5,7))]},
+                    "targets":targets,"scenarios":cases,"scenario_rounds":["paired","later"]})
+                prepared = self.cli(env,"prepare","--input",manifest,"--out",root)
+                self.assertIs(prepared["isolate_targets"], True)
+                command = [str(self.binary),"campaign","run","--input",str(manifest),
+                           "--out",str(root),"--authorize-candidate",self.candidate_sha,"--allow-paid"]
+                previous = None
+                for _ in range(2):
+                    run = subprocess.run(command,cwd=REPO,env=env,capture_output=True,text=True,timeout=120)
+                    self.assertGreater(run.returncode,0,run.stdout+run.stderr)
+                    data = json.loads(run.stdout)
+                    self.assertEqual(data["status"],"unknown",data)
+                    self.assertIs(data["ok"],False)
+                    rows = data["cases"]
+                    expected = ["qualified","unknown","qualified",
+                                "qualified","blocked" if capped else
+                                ("unknown" if mode == "both_unknown" else "qualified"),"qualified",
+                                "qualified","blocked","qualified"]
+                    self.assertEqual([r["status"] for r in rows],expected,data)
+                    self.assertEqual(rows[1]["trace"]["transport"]["http_status"],500)
+                    self.assertEqual(rows[1]["series_stopped"],"series_interrupted")
+                    self.assertEqual(rows[1]["series_stop_scope"],"effective_target")
+                    self.assertEqual(rows[1]["transport_target_fingerprint"],rows[7]["transport_target_fingerprint"])
+                    self.assertNotEqual(rows[1]["transport_target_fingerprint"],rows[4]["transport_target_fingerprint"])
+                    self.assertEqual(rows[7]["reason"],"series_budget_exhausted" if capped else "series_interrupted")
+                    self.assertEqual(rows[7]["series_stop_scope"],"series" if capped else "effective_target")
+                    if capped:
+                        self.assertEqual(rows[4]["reason"],"series_budget_exhausted")
+                        self.assertEqual(rows[4]["series_stop_scope"],"series")
+                    if mode == "both_unknown":
+                        self.assertEqual(rows[4]["series_stop_scope"],"effective_target")
+                    self.assertTrue(all(r["owner_work_preserved"] for r in rows if r["status"] in ("unknown","qualified")))
+                    self.assertTrue(all(r["oracle"]["outcome"]=="pass" for r in rows if r["qualified"]))
+                    pending = [r for r in data["budget"]["reservations"] if r["state"]=="unknown"]
+                    expected_attempts = {rows[i]["invocations"][1]["attempt_id"]
+                                         for i in ([1,4] if mode=="both_unknown" else [1])}
+                    self.assertEqual({r["attempt_id"] for r in pending}, expected_attempts)
+                    self.assertEqual(len(pending),len(expected_attempts))
+                    for scope in data["budget"]["scopes"]:
+                        self.assertLessEqual(scope["sends_spent"]+scope["sends_reserved"],scope["max_sends"])
+                        self.assertLessEqual(int(scope["spent_microusd"])+int(scope["reserved_microusd"]),
+                                             int(scope["ceiling_microusd"]))
+                    root_budget = next(b for b in data["budget"]["scopes"] if b["scope"]=="default")
+                    self.assertEqual(root_budget["sends_spent"]+root_budget["sends_reserved"],len(wire.responses))
+                    self.assertEqual(root_budget["sends_reserved"],len(expected_attempts))
+                    expected_models = [MODEL]*2+[other]*2+[MODEL]*4
+                    if not capped:
+                        expected_models += [other]*2
+                    expected_models += [MODEL]*2+[other]*2+[MODEL]*2
+                    self.assertEqual([r["body"]["model"] for r in wire.records],expected_models)
+                    if previous is not None:
+                        self.assertEqual(data["budget"],previous)
+                    previous = data["budget"]
+                    self.assertEqual(len(wire.records),len(wire.responses))
+                    self.assertFalse(wire.errors)
 
     def test_unsettled_transport_is_diagnosable_without_replay(self):
         for status, category in ((503,"http_error"), (429,"http_error"), (0,"transport_unknown"),

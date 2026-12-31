@@ -434,3 +434,31 @@ suite "campaign broker admission and invocation receipts":
       ledger.markUnknown("rsv-second", "another unknown")
       check b.halted()
       check spy.calls == 1
+
+  test "case-scoped quarantine never grants access to a sibling project":
+    hermetic:
+      ensureBudgetLeaf(ledger, "default/one/a", "100", 3)
+      ensureBudgetLeaf(ledger, "default/one/b", "100", 3)
+      discard ledger.reserve("default/one/a", "lost", 1, "10")
+      ledger.markUnknown("rsv-lost", "unknown")
+      let original = ledger.snapshot()["reservations"].copy()
+      let spy = SpyBroker(response: observedResponse())
+      let b = newCampaignBroker(spy, ledger, binding(), strict=false,
+        seriesScope="default/one", quarantined=original, caseScope="default/one/b")
+      check not b.halted()
+      var invocation = request()
+      for wrong in ["default/one", "default/one/a", "default/one/b2"]:
+        invocation.budgetScope = wrong
+        check b.invoke(invocation).code == "campaign_admission_denied"
+      invocation.budgetScope = "default/one/b"
+      check b.invoke(invocation).ok
+      check spy.calls == 1
+      check newCampaignBroker(spy, ledger, binding(), strict=false,
+        seriesScope="default/one", quarantined=original, caseScope="default/one/a").halted()
+      check not quarantineIntact(newJArray(), original)
+      var changed = original.copy()
+      changed[0]["state"] = %"settled"
+      check not quarantineIntact(changed, original)
+      discard ledger.reserve("default/one/a", "foreign", 1, "10")
+      check b.halted()
+      check spy.calls == 1

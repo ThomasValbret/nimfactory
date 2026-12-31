@@ -415,3 +415,45 @@ if programResult == 0:
       let bad = raw.copy()
       bad["budget"]["series"] = series
       check rejects(bad)
+
+  test "target isolation is explicit, strict, and sealed with existing series budgets":
+    let raw = sampleWire()
+    let old = parseCampaignSpec($raw)
+    raw["budget"]["isolate_targets"] = %true
+    check rejects(raw)
+    raw["budget"]["series"] = %*[
+      {"scenario_id":"prequal","ceiling_microusd":"200000","max_sends":10},
+      {"scenario_id":"mission","ceiling_microusd":"800000","max_sends":40}]
+    let enabled = parseCampaignSpec($raw)
+    check enabled.isolateTargets
+    check campaignToJson(enabled)["budget"] == raw["budget"]
+    check campaignFingerprint(enabled) != campaignFingerprint(old)
+    raw["budget"]["isolate_targets"] = %false
+    let disabled = parseCampaignSpec($raw)
+    check not disabled.isolateTargets
+    check not campaignToJson(disabled)["budget"].hasKey("isolate_targets")
+    check campaignFingerprint(disabled) != campaignFingerprint(enabled)
+    for malformed in [newJNull(), %"yes", %1]:
+      raw["budget"]["isolate_targets"] = malformed
+      check rejects(raw)
+    raw["budget"]["isolate_targets"] = %true
+    raw["mode"] = %"exploratory"
+    check rejects(raw)
+
+  test "transport identity groups repetitions and aliases but not different models or endpoints":
+    let raw = sampleWire()
+    raw["targets"][0]["provider"] = %"x-ai"
+    raw["targets"][0]["base_url"] = %"https://API.GROK.COM:443/v1/"
+    let a = parseCampaignSpec($raw).targets[0]
+    raw["targets"][0]["id"] = %"repeat"
+    raw["targets"][0]["provider"] = %"xai"
+    raw["targets"][0]["base_url"] = %"https://api.grok.com/v1"
+    raw["targets"][0]["generation"] = %*{"temperature":0.1}
+    let repeated = parseCampaignSpec($raw).targets[0]
+    check campaignTransportFingerprint(a) == campaignTransportFingerprint(repeated)
+    check campaignTargetFingerprint(a) != campaignTargetFingerprint(repeated)
+    raw["targets"][0]["model"] = %"other"
+    check campaignTransportFingerprint(a) != campaignTransportFingerprint(parseCampaignSpec($raw).targets[0])
+    raw["targets"][0]["model"] = %a.model
+    raw["targets"][0]["base_url"] = %"https://other.invalid/v1"
+    check campaignTransportFingerprint(a) != campaignTransportFingerprint(parseCampaignSpec($raw).targets[0])
