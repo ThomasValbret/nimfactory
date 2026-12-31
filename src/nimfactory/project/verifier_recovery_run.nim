@@ -187,7 +187,7 @@ proc recoverVerifierOnce(store: RunStore; req: ProjectRequest;
     let target = direct.targetFiles[0]
     let narrow = scope.context.ok and scope.targets == @[target]
     let legacy = not scope.context.ok and scope.reason == "scope_unsupported_command" and
-      not target.endsWith(".py") and repairSourceAllowed(doc, direct, target, source)
+      not target.endsWith(".py") and repairSourceAllowed(doc, direct, target, source, repairProtectedPaths(doc))
     if narrow or legacy:
       let mandate = scopedStepMandate(doc.mandates{direct.mandateKey}, direct)
       let local = localRepairDecision(direct, fresh, target, @[target])
@@ -296,6 +296,11 @@ proc recoverVerifierOnce(store: RunStore; req: ProjectRequest;
       let target = decision.targetFile
       let writer = scope.writers[target]
       let mandate = scope.mandates[target]
+      # Content fingerprints alone do not authorize a path that became a
+      # link or special file while the model was running.
+      if not repairSourceAllowed(doc, writer, target, source, repairProtectedPaths(doc)):
+        finalCode = "verifier_recovery_identity_refused"
+        break attempt
       receipt["selected_target"] = %target
       receipt["selected_writer"] = %writer.id
       var exclusions = doc.objectiveContract.excludedPaths

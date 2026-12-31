@@ -303,9 +303,11 @@ suite "bounded verifier source cone":
     writeFile(source / "hello.py", "from helper import message\nprint(message())\n")
     writeFile(source / "test_helper.py", "raise RuntimeError('test is not a target')\n")
     writeFile(source / "alien.py", "print('not a dependency')\n")
+    writeFile(source / "audit.py", "raise RuntimeError('unittest sentinel')\n")
+    writeFile(source / "sample.py", "print('fixture sentinel')\n")
     var doc = document(source)
     let helper = ProjectStep(id:"helper", status:ssDone, assignedRole:"coder",
-      targetFiles: @["helper.py","test_helper.py"], mandateKey:"helper")
+      targetFiles: @["helper.py","test_helper.py","audit.py","sample.py"], mandateKey:"helper")
     let entry = ProjectStep(id:"entry", status:ssDone, assignedRole:"coder",
       targetFiles: @["hello.py"], mandateKey:"entry", dependsOn: @["helper"])
     let alien = ProjectStep(id:"alien", status:ssDone, assignedRole:"coder",
@@ -313,7 +315,13 @@ suite "bounded verifier source cone":
     var step = verifier()
     step.dependsOn = @["entry"]
     doc.steps = @[helper, entry, alien, step]
-    doc.objectiveContract.expectedFiles = @["helper.py","hello.py","test_helper.py","alien.py"]
+    doc.objectiveContract.expectedFiles = @["helper.py","hello.py","test_helper.py","alien.py","audit.py","sample.py"]
+    doc.objectiveContract.checks = @[
+      "command_case:" & $(%*{"schema":"nimfactory.command-case/0.1",
+        "argv":["python3","-m","unittest","audit.py"],"exit_code":0,"timeout_ms":5000}),
+      "command_case:" & $(%*{"schema":"nimfactory.command-case/0.1",
+        "argv":["python3","hello.py","sample.py"],"exit_code":0,"stdout_exact":"bonjour\n",
+        "fixture_paths":["sample.py"],"timeout_ms":5000})]
     doc.mandates = %*{"helper":{"goal":"module"},"entry":{"goal":"entry"},"alien":{"goal":"other"}}
     let checked = verifyDeterministicStep(doc, step, source, root / "copy")
     require not checked.ok
@@ -323,6 +331,8 @@ suite "bounded verifier source cone":
     check scope.context.userPrompt.contains("def message()")
     check not scope.context.userPrompt.contains("test is not a target")
     check not scope.context.userPrompt.contains("not a dependency")
+    check not scope.context.userPrompt.contains("unittest sentinel")
+    check not scope.context.userPrompt.contains("fixture sentinel")
     check treeFingerprint(source) == doc.acceptedTreeHash
 
     # A fixture cannot be smuggled into a repair just because its writer
@@ -338,3 +348,7 @@ suite "bounded verifier source cone":
     doc.steps[0].status = ssPending
     let unfinished = buildVerifierRepairScope(doc, step, checked, source)
     check not unfinished.context.ok and unfinished.reason == "scope_graph_invalid"
+    doc.steps[0].status = ssDone
+    doc.steps[0].dependsOn = @["entry"]
+    let cyclic = buildVerifierRepairScope(doc, step, checked, source)
+    check not cyclic.context.ok and cyclic.reason == "scope_graph_invalid"

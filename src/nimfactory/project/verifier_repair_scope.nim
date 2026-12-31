@@ -48,7 +48,7 @@ proc repairSourceAllowed*(doc: ProjectDoc; writer: ProjectStep; target, source: 
     info.kind == pcFile and not info.isSpecial and info.size <= VerifierScopeMaxFileBytes
   except CatchableError: false
 
-proc repairProtectedPaths(doc: ProjectDoc): seq[string] =
+proc repairProtectedPaths*(doc: ProjectDoc): seq[string] =
   var tokens = doc.objectiveContract.checks
   for step in doc.steps:
     for token in step.criteria:
@@ -106,6 +106,18 @@ proc buildVerifierRepairScope*(doc: ProjectDoc; verifier: ProjectStep;
     if id in cone: continue
     cone.add(id)
     for dependency in byId[id].dependsOn: pending.add(dependency)
+  # A persisted cycle is not a completed dependency cone, even if all of
+  # its status labels say done. Confirm the topological closure explicitly.
+  var ordered: seq[string]
+  while ordered.len < cone.len:
+    let before = ordered.len
+    for id in cone:
+      if id in ordered: continue
+      var ready = true
+      for dependency in byId[id].dependsOn:
+        if dependency notin ordered: ready = false
+      if ready: ordered.add(id)
+    if ordered.len == before: return
 
   result.reason = "scope_entry_unowned"
   let protectedPaths = repairProtectedPaths(doc)
