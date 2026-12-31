@@ -105,6 +105,7 @@ suite "Lot 3 — contrôle Studio":
       let seen = readProjectView(st, pid)
       check seen{"paused"}.getBool and not seen{"pause_requested"}.getBool
       check seen{"last_verdict"}.getStr == "check_failed"
+      check seen{"next_action"}.getStr == "resume"
       check not seen{"capabilities","worker_active"}.getBool
       let events = seen{"events"}.getElems.mapIt(it{"kind"}.getStr)
       check "project.pause_requested" in events and "project.paused" in events

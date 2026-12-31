@@ -805,6 +805,8 @@ proc acknowledgeAtRelease(s: SqliteRunStore; key: ActivationKey; lease: Lease) =
      s.executionActive(key.missionId): return
   state["paused"] = %true
   state["pause_requested"] = %false
+  # Preserve the actual execution verdict; the next operator action is resume.
+  state["next_action"] = %"resume"
   runPrepared(s.db, "UPDATE nf_runs SET state_json=? WHERE run_id=?", [$state, key.missionId])
   s.appendEventInTxn(key.missionId, %*{"kind":"project.paused", "ts":utcIsoNow(),
     "project_id":state{"project_id"}, "plan_version":state{"current_plan_version"},
