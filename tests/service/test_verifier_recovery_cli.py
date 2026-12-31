@@ -58,6 +58,7 @@ class VerifierRecoveryCLI(unittest.TestCase):
             self.assertIs(report["ok"], True)
         else:
             self.assertNotEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+            self.assertGreater(proc.returncode, 0, "refusal must not terminate by signal")
             self.assertIs(report["ok"], False)
         return report
 
@@ -157,6 +158,23 @@ class VerifierRecoveryCLI(unittest.TestCase):
                 self.assertEqual(replay["new_provider_calls"], 0)
                 self.assertEqual(len(context["wire"].records), context["initial_sends"] + 1)
 
+    def test_one_action_ceiling_counts_only_the_new_repair(self):
+        with self.fixture() as context:
+            self.offer(context)
+            report = self.call(context, "single-action", authorized=True, success=True, max_steps=1)
+            self.assertEqual(report["verdict"], "verifier_recovery_pass", report)
+            self.assertEqual(report["max_workflow_steps"], 1)
+            self.assertEqual([row["kind"] for row in report["interventions"]],
+                             ["repair:deterministic"])
+            self.assertEqual(report["new_provider_calls"], 1)
+            self.assertEqual(len(context["wire"].records), context["initial_sends"] + 1)
+            self.assertEqual((context["source"] / "hello.py").read_text(), WRONG)
+            self.assertEqual(Path(report["accepted_tree_ref"], "hello.py").read_text(), CORRECT)
+            replay = self.call(context, "single-action", authorized=True, success=True, max_steps=1)
+            self.assertIs(replay["replayed"], True)
+            self.assertEqual(replay["new_provider_calls"], 0)
+            self.assertEqual(len(context["wire"].records), context["initial_sends"] + 1)
+
     def test_wrong_repair_exhausts_durable_allowance_even_with_new_command_ids(self):
         with self.fixture() as context:
             self.offer(context, "print('still incorrect')\n")
@@ -195,8 +213,11 @@ class VerifierRecoveryCLI(unittest.TestCase):
                 if control != "no-authorization":
                     self.call(context, "operator", kind=control, success=True, reason="fixture stop")
                     if control == "pause":
-                        paused = self.call(context, "repair", authorized=True, success=True)
-                        self.assertEqual(paused["verdict"], "paused")
+                        # Pausing succeeds; attempting a run while paused is a
+                        # refusal, not a successful execution or implicit resume.
+                        paused = self.assert_no_replay(context, "repair", "paused")
+                        self.assertIs(paused["paused"], True)
+                        self.assertEqual(paused["next_action"], "resume")
                         self.assertEqual(paused["new_provider_calls"], 0)
                         self.assertEqual(len(context["wire"].records), before)
                     else:
@@ -243,14 +264,14 @@ class VerifierRecoveryCLI(unittest.TestCase):
                                            cwd=campaign.REPO, env=context["env"],
                                            stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
                 try:
-                    self.assertTrue(entered.wait(15), "repair did not reach physical send")
-                    process.kill()
-                    process.communicate(timeout=10)
+                    reached_send = entered.wait(15)
                 finally:
                     if process.poll() is None:
                         process.kill()
-                        process.communicate(timeout=10)
+                    stdout, stderr = process.communicate(timeout=10)
                     release.set()
+                self.assertTrue(reached_send,
+                                f"repair did not reach physical send: {stdout}\n{stderr}")
             self.assert_no_replay(context, "after-kill", "reconciliation_required")
             self.assertEqual(len(context["wire"].records), context["initial_sends"] + 1)
             self.assertEqual((context["source"] / "hello.py").read_text(), WRONG)
