@@ -15,6 +15,7 @@ proc verifierRepairStop(doc: ProjectDoc; code: string): ProjectReport =
     doc: doc, verdict: code, message: code, report: reportBase("run", doc))
   result.report["provider_calls_this_command"] = %0
   result.report["api_calls_this_command"] = %0
+  result.report["interventions"] = newJArray()
 
 proc verifierRepairHold(doc: ProjectDoc): string =
   if doc.aborted: return "aborted"
@@ -411,7 +412,11 @@ proc projectRunRecovering*(store: RunStore; req: ProjectRequest): ProjectReport 
     initial = projectRun(store, req)
   if not authorized or initial.verdict != "deterministic_verify_failed": return initial
   let maximum = if req.maxSteps > 0: req.maxSteps else: 8
-  let used = initial.report{"interventions"}.len
+  # Reopening an already failed project performs no initial intervention.
+  # getElems handles an absent field without dereferencing a nil JsonNode;
+  # never synthesize an executed step or reset the remaining action ceiling.
+  let initialInterventions = initial.report{"interventions"}.getElems
+  let used = initialInterventions.len
   # Count recovery as an additional workflow action; never reset this run's
   # ceiling when entering the coordinator or continuing after the repair.
   if used >= maximum: return initial
@@ -421,7 +426,7 @@ proc projectRunRecovering*(store: RunStore; req: ProjectRequest): ProjectReport 
   let repair = recoverVerifierOnce(store, recoveryReq, initial)
   result = repair
   var interventions = newJArray()
-  for row in initial.report{"interventions"}.getElems: interventions.add(row)
+  for row in initialInterventions: interventions.add(row)
   for row in repair.report{"interventions"}.getElems: interventions.add(row)
   var total = initial.providerCallsThisCommand + repair.providerCallsThisCommand
   var api = initial.apiCallsThisCommand + repair.apiCallsThisCommand
