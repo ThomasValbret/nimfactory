@@ -12,6 +12,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import os
 from pathlib import Path
+import sqlite3
 import subprocess
 import sys
 import tempfile
@@ -1533,7 +1534,8 @@ class CampaignCLI(unittest.TestCase):
                     "budget":{"ceiling_microusd":"1000000","max_sends":2},
                     "targets":[{"id":"fixture","provider":"ollama-cloud","model":MODEL,
                         "base_url":wire.base_url,"generation":{"temperature":0,"max_retries":0}}],
-                    "scenarios":[scenario]})
+                    "scenarios":[scenario,dict(scenario,id="later",phase="main")]
+                        if mode in ("owner_mode_changed","managed_changed") else [scenario]})
                 env=hermetic_environment(home)
                 env[wire.key_env]="synthetic-campaign-key"
                 prepared=self.cli(env,"prepare","--input",manifest,"--out",root)
@@ -1559,6 +1561,22 @@ class CampaignCLI(unittest.TestCase):
                 source=Path(row["accepted_tree"])
                 self.assertEqual((source/"hello.py").read_text(),code)
                 self.assertEqual((dest/"notes.txt").read_bytes(),owner)
+                # Read the durable effect independently of the campaign projection.
+                with sqlite3.connect((root/"state.sqlite").resolve().as_uri()+"?mode=ro", uri=True) as db:
+                    persisted=db.execute("SELECT state_json FROM nf_runs WHERE run_id=?",
+                                         ("project:"+row["project_id"],)).fetchone()
+                self.assertIsNotNone(persisted)
+                state=json.loads(persisted[0])
+                effect=state.get("delivery_effect") or {}
+                if mode!="preflight_refused":
+                    self.assertIs(effect["transactional_oracle_required"],True)
+                    self.assertEqual(effect["transactional_oracle"],row["transactional_delivery_oracle"])
+                    self.assertEqual(effect["phase"],row["transactional_delivery_phase"])
+                else:
+                    self.assertFalse(effect.get("transactional_oracle_required",False))
+                if uncertain:
+                    self.assertEqual(data["status"],"unknown")
+                    self.assertEqual(data["cases"][1]["status"],"not_run")
                 preflight=row["pre_delivery_oracle"]
                 if mode=="preflight_refused":
                     self.assertEqual(preflight["status"],"refused")
@@ -1615,6 +1633,9 @@ class CampaignCLI(unittest.TestCase):
                 self.assertEqual(again["cases"][0].get("transactional_delivery_oracle"),
                                  row.get("transactional_delivery_oracle"))
                 self.assertEqual(len(wire.records),2)
+                if uncertain:
+                    self.assertEqual(again["cases"][1]["status"],"not_run")
+                    self.assertEqual(again["status"],"unknown")
                 if mode=="correct":
                     aid=row["transactional_delivery_oracle"]["check_result"]["observation"]
                     digest=aid.removeprefix("art-sha256-")

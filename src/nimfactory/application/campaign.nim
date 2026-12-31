@@ -357,7 +357,8 @@ proc isolateProviderFailure(row, snapshot, quarantined: JsonNode; scope, activeS
                             target: CampaignTarget; isolateTargets: bool): bool =
   ## Only a captured failure in a private case with an intact destination.
   ## Never replay the failed series (legacy) or series/transport target (opt-in).
-  if scope.len == 0 or row.hasKey("case_exception") or row{"engine_ok"}.getBool(true) or
+  if scope.len == 0 or row{"transactional_delivery_uncertain"}.getBool or
+      row.hasKey("case_exception") or row{"engine_ok"}.getBool(true) or
       row{"destination_delivered"}.getBool(true) or not row{"owner_work_preserved"}.getBool or
       row{"trace","transport","class"}.getStr notin ["http_error","transport_unknown",
         "empty_body","provider_error_after_http","usage_incomplete"]: return false
@@ -1105,6 +1106,8 @@ proc verifyScenario(prepared: PreparedCampaign; scenario: CampaignScenario;
     row["reason"] = %"verification_evidence_changed"
     row["destination_delivered"] = %false
     if scenario.verifyDelivery: row["owner_work_preserved"] = newJNull()
+    if scenario.transactionalDeliveryOracle:
+      row["transactional_delivery_uncertain"] = %true
   elif checked.status != csExecuted or checked.outcome != coPass:
     row["reason"] = %"independent_oracle_failed"
   else:
@@ -1328,19 +1331,20 @@ proc runCampaign*(manifestPath, rootDir: string; authorizeCandidate = "";
         let commitScenario = scenario
         let commitRow = row
         var commitInvoked = false
+        let verifyCommit = proc(doc: ProjectDoc; dest: string): JsonNode =
+          if commitInvoked:
+            return %*{"schema":DeliveryCommitOracleSchema,"ok":false,
+              "status":"integrity_refused","reason":"duplicate_commit_oracle"}
+          commitInvoked = true
+          runTransactionalOracle(prepared, commitScenario, commitRow, doc, dest)
+        let verifyCompensation = proc(dest: string): bool =
+          try:
+            dest == commitRow["case_root"].getStr / "cwd" and
+              gitEvidence(dest) == commitRow["initial_git"] and
+              proofFiles(dest) == commitRow["initial_files"]
+          except CatchableError: false
         req.deliveryCommitGate = DeliveryCommitGate(
-          verify: proc(doc: ProjectDoc; dest: string): JsonNode =
-            if commitInvoked:
-              return %*{"schema":DeliveryCommitOracleSchema,"ok":false,
-                "status":"integrity_refused","reason":"duplicate_commit_oracle"}
-            commitInvoked = true
-            runTransactionalOracle(prepared, commitScenario, commitRow, doc, dest),
-          compensated: proc(dest: string): bool =
-            try:
-              dest == commitRow["case_root"].getStr / "cwd" and
-                gitEvidence(dest) == commitRow["initial_git"] and
-                proofFiles(dest) == commitRow["initial_files"]
-            except CatchableError: false)
+          verify: verifyCommit, compensated: verifyCompensation)
       stage = "engine"
       let outcome = executeScenario(session, scenario, req, row)
       row["engine_ok"] = %outcome.ok
@@ -1406,7 +1410,8 @@ proc runCampaign*(manifestPath, rootDir: string; authorizeCandidate = "";
         interruptedSeries = true
         save(session, state)
         continue
-      if series > 0 and row{"case_exception","code"}.getStr == "budget_exhausted" and
+      if series > 0 and not row{"transactional_delivery_uncertain"}.getBool and
+          row{"case_exception","code"}.getStr == "budget_exhausted" and
           row{"case_exception","phase"}.getStr == "budget" and not guard.halted() and
           not unresolved(state["budget"], activeScope, quarantined):
         # Exhaustion of a shared allocation stops the entire series, not just
