@@ -508,3 +508,30 @@ if programResult == 0:
     let disabled = raw.copy()
     for row in disabled["scenarios"].elems: row["pre_delivery_oracle"] = %false
     check campaignFingerprint(parseCampaignSpec($disabled)) == campaignFingerprint(old)
+
+  test "transactional destination oracle is an explicit strict policy with a compatible gate":
+    let raw = sampleWire()
+    for row in raw["scenarios"].elems: row["verify_delivery"] = %true
+    raw["scenarios"][0]["transactional_delivery_oracle"] = %true
+    check rejects(raw)
+    raw["scenarios"][0].delete("transactional_delivery_oracle")
+    for row in raw["scenarios"].elems: row["pre_delivery_oracle"] = %true
+    let old = parseCampaignSpec($raw)
+    raw["scenarios"][1]["transactional_delivery_oracle"] = %true
+    check rejects(raw)
+    raw["scenarios"][0]["transactional_delivery_oracle"] = %true
+    let active = parseCampaignSpec($raw)
+    check active.scenarios[0].transactionalDeliveryOracle
+    check active.scenarios[1].transactionalDeliveryOracle
+    check campaignFingerprint(active) != campaignFingerprint(old)
+    check campaignToJson(parseCampaignSpec($campaignToJson(active))) == campaignToJson(active)
+    for malformed in [newJNull(), %"yes", %1]:
+      let bad = raw.copy()
+      bad["scenarios"][0]["transactional_delivery_oracle"] = malformed
+      check rejects(bad)
+    let exploratory = raw.copy()
+    exploratory["mode"] = %"exploratory"
+    check rejects(exploratory)
+    let disabled = raw.copy()
+    for row in disabled["scenarios"].elems: row["transactional_delivery_oracle"] = %false
+    check campaignFingerprint(parseCampaignSpec($disabled)) == campaignFingerprint(old)

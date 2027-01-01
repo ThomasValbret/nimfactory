@@ -215,6 +215,47 @@ class Tests(unittest.TestCase):
         with self.assertRaises(ValueError):
             recipe.projection({"cases":rows},plan)
 
+    def test_transactional_delivery_policy_is_sealed_and_receipt_closed(self):
+        pack=ROOT/"tests/fixtures/campaigns/omnitest"
+        args=SimpleNamespace(provider="ollama-cloud",model="model-a",compare_model="model-b",
+            local_only="no",plan_format_repair="yes",max_output_tokens=8192,context_window=32768,
+            timeout_ms=120000,budget_usd="5",max_sends=100,base_url="",pack="p",catalog="",
+            metadata_refresh="yes",inference_pool="",inference_wait_seconds=60,
+            pre_delivery_oracle="yes")
+        kit=SimpleNamespace(read_json=lambda p:json.loads(p.read_text()),budget_micros=lambda b:int(b)*1_000_000)
+        def manifest():
+            return recipe.manifest(kit,pack,"a"*40,args,"c","https://example.invalid")
+        old=manifest()
+        self.assertNotIn("transactional_delivery_oracle",recipe.options(args))
+        args.transactional_delivery_oracle="yes"
+        active=manifest()
+        self.assertEqual(recipe.options(args)["transactional_delivery_oracle"],"yes")
+        jobs=recipe.campaign_jobs(active)
+        self.assertTrue(all(j.get("transactional_delivery_oracle_required") is True for j in jobs))
+        for scenario in active["scenarios"]: scenario.pop("transactional_delivery_oracle")
+        self.assertEqual(active,old)
+        rows=[{k:j[k] for k in ("target_id","scenario_id","phase","pre_delivery_oracle_required",
+                               "transactional_delivery_oracle_required")} for j in jobs]
+        rows[0].update(status="failed",reason="transactional_oracle_failed",
+            transactional_delivery_phase="compensated",transactional_delivery_uncertain=False,
+            transactional_delivery_oracle={"schema":"nimfactory.delivery-commit-oracle/0.1","ok":False,
+                "status":"refused","reason":"oracle_refused","root":"private-path",
+                "check_result":{"status":"executed","outcome":"fail","observation":"private-observation"}})
+        plan={"source_sha":"a"*40,"binary_sha256":"b"*64,"native_fingerprint":"c"*64,"jobs":jobs}
+        def projected():
+            return recipe.projection({"cases":rows},plan)["cases"][0]
+        self.assertEqual(projected()["failure_reason"],"transactional_oracle_failed")
+        self.assertEqual(projected()["transactional_delivery_phase"],"compensated")
+        self.assertEqual(projected()["transactional_delivery_oracle"],{"status":"refused","reason":"oracle_refused",
+            "ok":False,"check_status":"executed","check_outcome":"fail"})
+        self.assertNotIn("private-",json.dumps(projected()))
+        rows[0]["transactional_delivery_phase"]="private-state"
+        self.assertEqual(projected()["transactional_delivery_phase"],"other")
+        rows[0].pop("transactional_delivery_oracle_required")
+        with self.assertRaises(ValueError): projected()
+        args.pre_delivery_oracle="no"
+        with self.assertRaises(ValueError): manifest()
+
     def test_public_deterministic_failure_has_a_closed_name(self):
         row={"engine_verdict":"deterministic_verify_failed",
              "commands":[{"interventions":[{"verdict":"deterministic_verify_failed"},

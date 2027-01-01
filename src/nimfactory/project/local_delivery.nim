@@ -8,6 +8,30 @@ import ./[types, tree_id, delivery]
 
 export local_delivery
 
+type DeliveryCommitGate* = ref object
+  ## Host-only admission, never model or envelope data.
+  verify*: proc(doc: ProjectDoc; root: string): JsonNode {.closure.}
+  compensated*: proc(root: string): bool {.closure.}
+
+const DeliveryCommitOracleSchema* = "nimfactory.delivery-commit-oracle/0.1"
+
+proc commitOracleProofValid*(proof: JsonNode; doc: ProjectDoc; root, hash: string): bool =
+  if proof{"schema"}.getStr != DeliveryCommitOracleSchema or
+      proof{"ok"} != %true or proof{"status"}.getStr != "passed" or
+      proof{"project_id"}.getStr != doc.projectId or
+      proof{"plan_version"}.getInt != doc.currentPlanVersion or
+      doc.currentPlanVersion <= 0 or doc.acceptedTreeHash.len == 0 or
+      proof{"candidate_tree_hash"}.getStr != doc.acceptedTreeHash or
+      proof{"root"}.getStr != root or hash.len == 0 or
+      proof{"tree_hash"}.getStr != hash or proof{"oracle_sha256"}.getStr.len != 64:
+    return false
+  try:
+    let checked = checkResultFromJson(proof["check_result"])
+    checked.kind == ckOracle and checked.status == csExecuted and
+      checked.outcome == coPass and $checked.treeRef == "tree-sha256-" & hash and
+      ($checked.observation).len > 0
+  except CatchableError: false
+
 proc utcNow*(): string =
   now().utc.format("yyyy-MM-dd'T'HH:mm:ss'Z'")
 
@@ -531,14 +555,15 @@ proc permissionToken(path: string): string =
   if fileExists(path): $getFilePermissions(path) else: ""
 
 proc beginDeliveryEffect*(journal: DeliveryEffectJournal; operation, root, branch: string;
-                          state: LocalDeliveryState; diffs: seq[DiffEntry]) =
+                          state: LocalDeliveryState; diffs: seq[DiffEntry];
+                          commitOracleRequired = false) =
   if journal.isNil: return
   if not journal.record.isNil:
     deliveryError("delivery journal already used; no duplicate effect")
   let before = treeFingerprint(root)
   if before.len == 0:
     deliveryError("delivery recovery requires an existing destination")
-  checkpointDeliveryEffect(journal, %*{
+  var intent = %*{
     "phase": "intent", "operation": operation, "target_root": exactRoot(root),
     "recovery_version": 1,
     "destination_before_hash": before, "git_before": observeDeliveryGit(root),
@@ -546,7 +571,9 @@ proc beginDeliveryEffect*(journal: DeliveryEffectJournal; operation, root, branc
     "candidate_tree_hash": state.candidateTreeHash,
     "delivery_state_before": localDeliveryToJson(state),
     "managed_delta": diffs.mapIt(diffEntryToJson(it)), "prepared_at": utcNow()
-  })
+  }
+  if commitOracleRequired: intent["transactional_oracle_required"] = %true
+  checkpointDeliveryEffect(journal, intent)
 
 proc advanceDeliveryEffect(journal: DeliveryEffectJournal; phase: string;
                            detail: JsonNode = nil) =
@@ -585,7 +612,8 @@ proc deliveryRecoveryObservation*(doc: ProjectDoc): JsonNode =
 proc applyDelta(root, desired, backup, message: string;
                 diffs: seq[DiffEntry];
                 verifyDestination: proc() {.closure.} = nil;
-                journal: DeliveryEffectJournal = nil): string =
+                journal: DeliveryEffectJournal = nil;
+                verifyCompensation: proc(root: string): bool {.closure.} = nil): string =
   ## Check all preimages and sources before first write. Never stage unrelated
   ## files. The backup survives failures for explicit recovery.
   requireCleanIndex(root)
@@ -710,7 +738,8 @@ proc applyDelta(root, desired, backup, message: string;
           if permissionToken(safeFile(root, d.path)) != modes{d.path,"before"}.getStr:
             uncertain = true
         if not uncertain and beforeTree.len > 0 and treeFingerprint(root) == beforeTree and
-           observeDeliveryGit(root) == gitBeforeDelta and gitBeforeDelta{"index_clean"}.getBool:
+           observeDeliveryGit(root) == gitBeforeDelta and gitBeforeDelta{"index_clean"}.getBool and
+           (verifyCompensation.isNil or verifyCompensation(root)):
           advanceDeliveryEffect(journal, "compensated", %*{
             "failure": e.msg, "compensated_tree_hash": beforeTree})
         else:
@@ -785,7 +814,8 @@ proc deliverLocalTree*(
     missionDoc: ProjectDoc = ProjectDoc();
     runner: CheckRunnerPort = nil;
     artifactStore: ArtifactStore = nil;
-    journal: DeliveryEffectJournal = nil
+    journal: DeliveryEffectJournal = nil;
+    commitGate: DeliveryCommitGate = nil
 ): LocalDeliveryState =
   if state.seal != ssAccepted:
     deliveryError("deliver requires accepted seal")
@@ -832,7 +862,15 @@ proc deliverLocalTree*(
   let br = if branchName.len > 0: branchName else: "nf/delivery"
   # Refuse a known dirty index before opening a journal or changing Git.
   if isGitRepo(targetRoot): requireCleanIndex(targetRoot)
-  beginDeliveryEffect(journal, "deliver", targetRoot, br, state, diffs)
+  # Guarded transactions must start in their existing delivery branch.
+  # Compensation may undo our file delta, not a branch switch or repo init.
+  if not commitGate.isNil:
+    if journal.isNil or not hasMission or commitGate.verify.isNil or
+        commitGate.compensated.isNil or not isGitRepo(targetRoot) or
+        checkedGit(targetRoot, ["symbolic-ref", "--short", "HEAD"]) != br:
+      deliveryError("transactional oracle requires a journal and existing delivery branch")
+  beginDeliveryEffect(journal, "deliver", targetRoot, br, state, diffs,
+    commitOracleRequired = not commitGate.isNil)
   createDir(targetRoot)
   ensureGitRepo(targetRoot)
   requireCleanIndex(targetRoot)
@@ -876,16 +914,39 @@ proc deliverLocalTree*(
       let proof = verifyMissionTree(missionDoc, targetRoot, live, binding,
         "destination", runner, artifactStore)
       for k, v in proof: destinationProof[k] = v
+    if not commitGate.isNil:
+      var gate: JsonNode
+      try:
+        gate = commitGate.verify(missionDoc, targetRoot)
+      except CatchableError: discard
+      if gate{"schema"}.getStr != DeliveryCommitOracleSchema or
+          (gate{"ok"} != %false and not commitOracleProofValid(gate, missionDoc, targetRoot, live)):
+        gate = %*{"schema":DeliveryCommitOracleSchema,"ok":false,
+          "status":"integrity_refused","reason":"receipt_invalid","root":targetRoot,
+          "project_id":missionDoc.projectId,"plan_version":missionDoc.currentPlanVersion,
+          "tree_hash":live,"candidate_tree_hash":state.candidateTreeHash}
+      # Journal the refusal too, before throwing into managed-delta compensation.
+      advanceDeliveryEffect(journal, "verifying", %*{"transactional_oracle":gate})
+      if not commitOracleProofValid(gate, missionDoc, targetRoot, live) or
+          treeFingerprint(targetRoot) != live:
+        deliveryError("independent transactional oracle refused destination")
+      destinationProof["transactional_oracle_required"] = %true
+      destinationProof["transactional_oracle"] = gate
     if treeFingerprint(state.candidateTreeRef) != state.candidateTreeHash or
        (oracle.len > 0 and fileContentHash(oracle) != oracleHash):
       deliveryError("candidate or preview oracle changed during delivery")
     advanceDeliveryEffect(journal, "verified", %*{"destination_proof": destinationProof})
+  let compensation: proc(root: string): bool {.closure.} =
+    if commitGate.isNil: nil else: commitGate.compensated
   let commit = applyDelta(targetRoot, state.candidateTreeRef, backup,
     "nf-local-delivery " & state.candidateId & " " & state.candidateTreeHash,
-    diffs, verifyDestination, journal = journal)
+    diffs, verifyDestination, journal = journal, verifyCompensation = compensation)
   if destinationProof{"tree_hash"}.getStr != treeFingerprint(targetRoot) or
      (oracle.len > 0 and fileContentHash(oracle) != oracleHash) or
-     (hasMission and missionDeliveryBinding(missionDoc) != binding):
+     (hasMission and missionDeliveryBinding(missionDoc) != binding) or
+     (not commitGate.isNil and not commitOracleProofValid(
+       destinationProof{"transactional_oracle"}, missionDoc, targetRoot,
+       destinationProof{"tree_hash"}.getStr)):
     destinationProof["ok"] = %false
   result = deliveredReceipt(state, targetRoot, br, commit, backup, backupHash,
     protections, destinationProof)
@@ -911,6 +972,12 @@ proc deliveryProjection*(doc: ProjectDoc): JsonNode =
       missionFresh = proof{"mission_binding"} == missionDeliveryBinding(doc) and
         proof{"candidate_tree_hash"}.getStr == doc.acceptedTreeHash and
         doc.cwd.len > 0 and exactRoot(doc.cwd) == exactRoot(root)
+      if proof{"transactional_oracle_required"}.getBool or
+          doc.deliveryEffect{"transactional_oracle_required"}.getBool:
+        missionFresh = missionFresh and
+          proof{"transactional_oracle_required"} == %true and
+          commitOracleProofValid(proof{"transactional_oracle"}, doc, root, hash) and
+          proof{"transactional_oracle"} == doc.deliveryEffect{"transactional_oracle"}
     except CatchableError:
       missionFresh = false
   let status =
@@ -952,7 +1019,8 @@ proc materializeDeliverLocalOnSuccess*(
     targetRoot = "";
     runner: CheckRunnerPort = nil;
     artifactStore: ArtifactStore = nil;
-    journal: DeliveryEffectJournal = nil
+    journal: DeliveryEffectJournal = nil;
+    commitGate: DeliveryCommitGate = nil
 ): tuple[ok: bool; state: LocalDeliveryState; message: string; seal: string] =
   ## After mission closure: inspect → optional preview or candidate mission
   ## verification → accept → verify mission on the materialized destination.
@@ -976,7 +1044,8 @@ proc materializeDeliverLocalOnSuccess*(
     let prior = loadDeliveryState(doc)
     if prior.seal == ssDelivered and prior.candidateTreeHash == doc.acceptedTreeHash:
       if deliveryProjection(doc){"destination_verified"}.getBool and
-         prior.userProtections{"destination_proof", "root"}.getStr == exactRoot(target):
+         prior.userProtections{"destination_proof", "root"}.getStr == exactRoot(target) and
+         (commitGate.isNil or prior.userProtections{"destination_proof","transactional_oracle_required"} == %true):
         doc.lastVerdict = "delivered_local"
         doc.nextAction = "status"
         return (true, prior, "existing delivery receipt still matches destination", $prior.seal)
@@ -1008,9 +1077,15 @@ proc materializeDeliverLocalOnSuccess*(
       state.fingerprint = localDeliveryFingerprint(state)
     storeDeliveryState(doc, state)
     state = deliverLocalTree(state, target, deliveryBranch,
-      missionDoc = doc, runner = runner, artifactStore = artifactStore, journal = journal)
+      missionDoc = doc, runner = runner, artifactStore = artifactStore, journal = journal,
+      commitGate = commitGate)
     storeDeliveryState(doc, state)
+    # Prepare the completed record in memory for proof projection. The caller
+    # still owns the atomic final journal/document commit; on refusal restore
+    # the pending record. No durable hold is independently cleared here.
+    if not commitGate.isNil: finishDeliveryEffect(doc, journal, true)
     if not deliveryProjection(doc){"destination_verified"}.getBool:
+      if not commitGate.isNil: finishDeliveryEffect(doc, journal, false)
       return (false, state, "destination or mission proof changed after verification; inspect explicitly", $state.seal)
     doc.lastVerdict = "delivered_local"
     doc.nextAction = "status"
@@ -1204,6 +1279,12 @@ proc recoverCommittedDelivery*(doc: ProjectDoc): tuple[state: LocalDeliveryState
        protections{"delivery_target"}.getStr != exactRoot(x.root) or
        protections{"managed_delta"} != rec{"managed_delta"}:
       deliveryError("destination proof, candidate or rollback metadata missing or stale")
+    if rec{"transactional_oracle_required"}.getBool:
+      # Never promote a mission-only proof of a guarded commit.
+      if proof{"transactional_oracle_required"} != %true or
+          proof{"transactional_oracle"} != rec{"transactional_oracle"} or
+          not commitOracleProofValid(rec{"transactional_oracle"}, doc, exactRoot(x.root), live):
+        deliveryError("transactional oracle proof missing or stale")
     if finalObligationIds(doc).len > 0:
       if not hasMissionDestinationProof(proof) or proof{"mission_binding"} != missionDeliveryBinding(doc):
         deliveryError("active mission proof no longer matches")

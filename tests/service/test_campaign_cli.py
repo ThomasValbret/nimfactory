@@ -6,12 +6,14 @@ responses and prices are synthetic; only a loopback server receives requests.
 A green broker response alone is insufficient: each case must qualify through
 an executed external oracle, physical exchange evidence and the shared ledger.
 """
+from contextlib import closing
 from datetime import datetime, timedelta, timezone
 import hashlib
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import os
 from pathlib import Path
+import sqlite3
 import subprocess
 import sys
 import tempfile
@@ -1477,6 +1479,176 @@ class CampaignCLI(unittest.TestCase):
                     self.assertEqual(invalid["cases"][0]["reason"],"completed_campaign_evidence_changed_no_replay")
                     self.assertEqual(len(wire.records),2)
 
+    def test_transactional_oracle_compensates_refusal_and_holds_ambiguous_effect(self):
+        objective = ("Créer hello.py qui affiche exactement bonjour suivi de LF sans argument "
+                     "et bonjour suivi du nom fourni avec un argument.")
+        plan = json.loads(PLAN)
+        plan["objective_contract"]["goal"] = plan["mandate_sketch"]["goal"] = objective
+        good = "import sys\nprint('bonjour' if len(sys.argv)==1 else 'bonjour '+sys.argv[1])\n"
+        bad = "print('bonjour')\n"
+        for mode in ("correct","refused","preflight_refused","owner_mode_changed",
+                     "managed_changed","postcommit_refused"):
+            with self.subTest(mode=mode), tempfile.TemporaryDirectory() as home, WireFixture("ollama-cloud") as wire:
+                base=Path(home)
+                root, manifest = base/"out",base/"manifest.json"
+                seed = base/"seed"
+                seed.mkdir()
+                owner = b"owner material, unchanged\n"
+                (seed/"notes.txt").write_bytes(owner)
+                oracle = base/"private_oracle.py"
+                # Candidate copy and destination run the same frozen oracle.
+                # Only the latter has the actual Git/destination context.
+                destination_action = {
+                    "correct":"",
+                    "refused":"if root.name=='cwd': sys.exit(1)\n",
+                    "preflight_refused":"",
+                    "owner_mode_changed":"if root.name=='cwd': (root/'notes.txt').chmod(0o700)\n",
+                    "managed_changed":"if root.name=='cwd': (root/'hello.py').write_text('external change\\n')\n",
+                    "postcommit_refused":(
+                        "if root.name=='cwd':\n"
+                        "    p=subprocess.run(['git','-C',str(root),'log','-1','--format=%s'],"
+                        "capture_output=True,timeout=5,check=True)\n"
+                        "    if p.stdout.startswith(b'nf-local-delivery'): sys.exit(1)\n"),
+                }[mode]
+                oracle.write_text(
+                    "import os, subprocess, sys\n"
+                    "from pathlib import Path\n"
+                    "root=Path(os.environ['NF_CANDIDATE_TREE'])\n"
+                    "for args, expected in (([], b'bonjour\\n'), (['Alice'], b'bonjour Alice\\n')):\n"
+                    "    p=subprocess.run([sys.executable,'-I','-B',str(root/'hello.py'),*args],"
+                    "cwd=root,capture_output=True,timeout=5)\n"
+                    "    if p.returncode or p.stdout!=expected or p.stderr: sys.exit(1)\n"
+                    + destination_action + "print('PASS private-transaction-oracle')\n", encoding="utf-8")
+                code = bad if mode=="preflight_refused" else good
+                patch = json.loads(STEP)
+                patch["patched_content"] = code
+                wire.responses = [json.dumps(plan),json.dumps(patch)]
+                write_json(base/"catalog.json",priced_catalog("ollama-cloud",wire.base_url))
+                scenario={"id":"gate","phase":"prequal","objective":objective,"coder_mode":"json_patch",
+                    "verify_delivery":True,"seed_dir":"seed","max_steps":4,
+                    "pre_delivery_oracle":True,"transactional_delivery_oracle":True,
+                    "oracle":{"schema":"nimfactory.check-spec/0.2","check_id":"independent",
+                        "kind":"oracle","oracle_ref":str(oracle),"mandatory":True,"timeout_ms":10000,
+                        "expect":{"exit_code":0,"stdout_contains":["PASS private-transaction-oracle"]}}}
+                write_json(manifest,{"schema":"nimfactory.campaign/0.1","id":"transactional-oracle",
+                    "candidate_sha":self.candidate_sha,"mode":"strict","catalog_path":"catalog.json",
+                    "budget":{"ceiling_microusd":"1000000","max_sends":2},
+                    "targets":[{"id":"fixture","provider":"ollama-cloud","model":MODEL,
+                        "base_url":wire.base_url,"generation":{"temperature":0,"max_retries":0}}],
+                    "scenarios":[scenario,dict(scenario,id="later",phase="main")]
+                        if mode in ("owner_mode_changed","managed_changed") else [scenario]})
+                env=hermetic_environment(home)
+                env[wire.key_env]="synthetic-campaign-key"
+                prepared=self.cli(env,"prepare","--input",manifest,"--out",root)
+                self.assertIs(prepared["cases"][0]["transactional_delivery_oracle_required"],True)
+                self.assertEqual(wire.records,[])
+                cmd=[self.binary,"campaign","run","--input",manifest,"--out",root,
+                     "--authorize-candidate",self.candidate_sha,"--allow-paid"]
+                proc=subprocess.run(cmd,cwd=REPO,env=env,capture_output=True,text=True,timeout=90)
+                data=json.loads(proc.stdout)
+                row=data["cases"][0]
+                uncertain=mode in ("owner_mode_changed","managed_changed")
+                self.assertEqual(proc.returncode==0,mode=="correct",data)
+                self.assertEqual(row["status"],"unknown" if uncertain else
+                                 ("qualified" if mode=="correct" else "failed"),row)
+                self.assertEqual(row["qualified"],mode=="correct")
+                self.assertEqual(len(wire.records),2)
+                self.assertEqual(wire.errors,[])
+                self.assertTrue(row["trace"]["complete"])
+                self.assertEqual(row["budget_after"]["sends_spent"],2)
+                self.assertEqual(row["budget_after"]["sends_reserved"],0)
+                self.assertNotIn("private-transaction-oracle",json.dumps(wire.records))
+                dest=Path(row["case_root"])/"cwd"
+                source=Path(row["accepted_tree"])
+                self.assertEqual((source/"hello.py").read_text(),code)
+                self.assertEqual((dest/"notes.txt").read_bytes(),owner)
+                # Read the durable effect independently of the campaign projection.
+                with closing(sqlite3.connect((root/"state.sqlite").resolve().as_uri()+"?mode=ro", uri=True)) as db:
+                    persisted=db.execute("SELECT state_json FROM nf_runs WHERE run_id=?",
+                                         ("project:"+row["project_id"],)).fetchone()
+                self.assertIsNotNone(persisted)
+                state=json.loads(persisted[0])
+                effect=state.get("delivery_effect") or {}
+                if mode!="preflight_refused":
+                    self.assertIs(effect["transactional_oracle_required"],True)
+                    self.assertEqual(effect["transactional_oracle"],row["transactional_delivery_oracle"])
+                    self.assertEqual(effect["phase"],row["transactional_delivery_phase"])
+                else:
+                    self.assertFalse(effect.get("transactional_oracle_required",False))
+                if uncertain:
+                    self.assertEqual(data["status"],"unknown")
+                    self.assertEqual(data["cases"][1]["status"],"not_run")
+                preflight=row["pre_delivery_oracle"]
+                if mode=="preflight_refused":
+                    self.assertEqual(preflight["status"],"refused")
+                    self.assertNotIn("transactional_delivery_oracle",row)
+                    self.assertNotIn("transactional_delivery_phase",row)
+                    self.assertEqual(row["reason"],"pre_delivery_oracle_failed")
+                else:
+                    self.assertEqual(preflight["status"],"passed")
+                    receipt=row["transactional_delivery_oracle"]
+                    self.assertEqual(receipt["candidate_tree_hash"],row["tree_hash"])
+                    self.assertEqual(receipt["check_result"]["tree_ref"],"tree-sha256-"+receipt["tree_hash"])
+                    self.assertNotEqual(receipt["check_result"]["observation"],preflight["check_result"]["observation"])
+                    if mode in ("correct","postcommit_refused"):
+                        self.assertEqual(row["transactional_delivery_phase"],"completed")
+                        self.assertEqual(receipt["status"],"passed")
+                        self.assertIs(row["destination_delivered"],True)
+                        self.assertEqual((dest/"hello.py").read_text(),code)
+                        self.assertEqual(row["oracle"]["outcome"],"pass" if mode=="correct" else "fail")
+                        self.assertNotEqual(row["oracle"]["observation"],receipt["check_result"]["observation"])
+                        if mode=="postcommit_refused":
+                            self.assertEqual(row["reason"],"independent_oracle_failed")
+                    elif mode=="refused":
+                        self.assertEqual(receipt["status"],"refused")
+                        self.assertEqual(row["transactional_delivery_phase"],"compensated")
+                        self.assertEqual(row["reason"],"transactional_oracle_failed")
+                        self.assertEqual(row["engine_verdict"],"delivery_pending")
+                        self.assertIs(row["owner_work_preserved"],True)
+                        self.assertEqual(row["observed_git"],row["initial_git"])
+                    else:
+                        self.assertEqual(receipt["status"],"integrity_refused")
+                        self.assertEqual(row["reason"],"transactional_delivery_uncertain")
+                        self.assertIs(row["transactional_delivery_uncertain"],True)
+                        self.assertNotIn(row["transactional_delivery_phase"],("completed","compensated"))
+                        self.assertEqual(row["engine_verdict"],"delivery_reconciliation_required")
+                        self.assertIs(row["owner_work_preserved"],False)
+                        if mode=="managed_changed":
+                            self.assertEqual((dest/"hello.py").read_text(),"external change\n")
+                        else:
+                            self.assertTrue((dest/"notes.txt").stat().st_mode & 0o100)
+                if mode not in ("correct","postcommit_refused"):
+                    self.assertIs(row["destination_delivered"],False)
+                    self.assertEqual(row["oracle_status"],"not_executed")
+                    head=subprocess.check_output(["git","-C",str(dest),"rev-parse","HEAD"],env=env,text=True).strip()
+                    self.assertEqual(head,row["initial_git"]["head"])
+                    if mode!="managed_changed": self.assertFalse((dest/"hello.py").exists())
+                # The receipt and journal are durable; replay may observe a
+                # hold but cannot invoke either model or independent oracle.
+                before=data["budget"]
+                proof_inventory=row.get("oracle_files")
+                replay=subprocess.run(cmd,cwd=REPO,env=env,capture_output=True,text=True,timeout=90)
+                again=json.loads(replay.stdout)
+                self.assertEqual(again["budget"],before)
+                self.assertEqual(again["cases"][0].get("oracle_files"),proof_inventory)
+                self.assertEqual(again["cases"][0].get("transactional_delivery_oracle"),
+                                 row.get("transactional_delivery_oracle"))
+                self.assertEqual(len(wire.records),2)
+                if uncertain:
+                    self.assertEqual(again["cases"][1]["status"],"not_run")
+                    self.assertEqual(again["status"],"unknown")
+                if mode=="correct":
+                    aid=row["transactional_delivery_oracle"]["check_result"]["observation"]
+                    digest=aid.removeprefix("art-sha256-")
+                    blob=Path(row["case_root"])/"oracle-observations"/"objects"/"sha256"/digest[:2]/(digest+".bin")
+                    self.assertTrue(blob.is_file())
+                    blob.write_bytes(b"tampered-transactional-observation")
+                    invalid=subprocess.run(cmd,cwd=REPO,env=env,capture_output=True,text=True,timeout=90)
+                    self.assertNotEqual(invalid.returncode,0)
+                    self.assertEqual(json.loads(invalid.stdout)["cases"][0]["reason"],
+                                     "completed_campaign_evidence_changed_no_replay")
+                    self.assertEqual(len(wire.records),2)
+
     def test_brief_codec_repair_is_accounted_bounded_and_preserves_review(self):
         objective="Créer hello.py qui affiche exactement bonjour suivi de LF."
         corrected=json.loads(PLAN)
@@ -1545,6 +1717,7 @@ class CampaignCLI(unittest.TestCase):
                 expected_ok=mode in ("inventory_fixed","mapping_fixed")
                 unknown=mode.endswith("_unpriced")
                 previous=None
+                previous_ledger=None
                 for _ in range(2):
                     proc=subprocess.run(cmd,cwd=REPO,env=env,capture_output=True,text=True,timeout=90)
                     data=json.loads(proc.stdout)
@@ -1587,9 +1760,13 @@ class CampaignCLI(unittest.TestCase):
                         self.assertFalse(row["destination_delivered"])
                         self.assertEqual(row["observed_git"],row["initial_git"])
                         self.assertFalse((destination/"hello.py").exists())
+                    ledger_files = tuple((root/"budget.ledger"/name).read_bytes()
+                                         for name in ("state.json","journal.ndjson"))
                     if previous is not None:
                         self.assertEqual(previous,data["budget"])
+                        self.assertEqual(previous_ledger,ledger_files)
                     previous=data["budget"]
+                    previous_ledger=ledger_files
 
     def test_catalogue_relink_after_json_refusal_still_requires_review(self):
         goal = "Créer hello.py qui affiche exactement bonjour suivi de LF."

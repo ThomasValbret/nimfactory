@@ -276,6 +276,50 @@ block resumeAfterReserve:
   doAssert again["max_microusd"].getStr == "22000"
   l.closeFileBudgetLedger()
 
+block stableSnapshotAcrossReopen:
+  # Public snapshots are keyed evidence. Preserve every field and the
+  # authoritative files, including unknown and settled reservations.
+  let db = tempDb("stable-snapshot")
+  var l = openFileBudgetLedger(db)
+  l.defineScope("root", "1000", 20)
+  l.defineScope("root/z", "500", 10)
+  l.defineScope("root/a", "500", 10)
+  for attempt in ["att-z", "att-a", "att-y", "att-b", "att-c", "att-release"]:
+    let scope = if attempt in ["att-z", "att-y", "att-c"]: "root/z" else: "root/a"
+    discard l.reserve(scope, attempt, 1, "20")
+  l.settle("rsv-att-z", %*{"accounting_kind":"reported","cost_microusd":"7"})
+  l.settle("rsv-att-b", %*{"accounting_kind":"reported","cost_microusd":"9"})
+  l.markUnknown("rsv-att-a", "unknown response")
+  l.markUnknown("rsv-att-y", "unknown response")
+  l.releaseBeforeSend("rsv-att-release")
+  let before = l.snapshot()
+  doAssert before["scopes"].len == 3
+  for i, key in ["root", "root/a", "root/z"]:
+    doAssert before["scopes"][i]["scope"].getStr == key
+  doAssert before["reservations"].len == 5
+  for i, key in ["att-a", "att-b", "att-c", "att-y", "att-z"]:
+    doAssert before["reservations"][i]["attempt_id"].getStr == key
+    let expected = ["unknown", "settled", "reserved", "unknown", "settled"]
+    doAssert before["reservations"][i]["state"].getStr == expected[i]
+  let parent = before["scopes"][0]
+  doAssert parent["spent_microusd"].getStr == "16"
+  doAssert parent["reserved_microusd"].getStr == "60"
+  doAssert parent["sends_spent"].getInt == 2
+  doAssert parent["sends_reserved"].getInt == 3
+  let root = db & ".ledger"
+  let stateBytes = readFile(root / "state.json")
+  let journalBytes = readFile(root / "journal.ndjson")
+  l.closeFileBudgetLedger()
+  for _ in 0..<4:
+    l = openFileBudgetLedger(db)
+    doAssert l.snapshot() == before
+    doAssert $l.snapshot() == $before
+    l.reloadFileBudgetLedgerFromDisk()
+    doAssert $l.snapshot() == $before
+    l.closeFileBudgetLedger()
+    doAssert readFile(root / "state.json") == stateBytes
+    doAssert readFile(root / "journal.ndjson") == journalBytes
+
 block obsoleteAttemptStillCounts:
   let db = tempDb("obsolete")
   let l = setupRunLedger(db)
