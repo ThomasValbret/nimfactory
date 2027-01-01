@@ -1,0 +1,39 @@
+{
+  "branch": "nimfactory2",
+  "sha": "c61d726e381c71d4dfe236f7a147155abde94ab5",
+  "id": "live_nimfactory2_openai_D2_python_1",
+  "scenario": "D2_python",
+  "model": "gpt-5.4-mini-2026-03-17",
+  "request": {
+    "workflow": null,
+    "prompt": "Créer package calc avec fonction plus(x) dans calc/ops.py ajoutant 2. CLI main.py imprime plus de l’unique argument entier puis LF. Entrée du programme dans main.py. Respecter exactement stdout, stderr vide, sortie 0 sauf indication contraire. Python 3, bibliothèque standard.",
+    "profile": "python",
+    "base": [],
+    "oracle": [],
+    "script": null,
+    "limit": "1200000"
+  },
+  "settled_content": [
+    {
+      "effect": "plan-0",
+      "request_sha256": "62fcf859f29a1b524d047be0eae916caf6ba8c3402c0e23f5e63daedda4c09f5",
+      "payload": {
+        "content": "{\"title\":\"Package calc avec CLI plus(x)\",\"intent\":\"Créer un package Python standard library nommé calc, avec calc/ops.py exposant plus(x) qui ajoute 2, et une CLI main.py qui prend un unique argument entier et affiche la valeur augmentée de 2 suivie d’un LF.\",\"question\":\"\",\"profile\":\"python\",\"entry\":\"main.py\",\"obligations\":[\"Créer calc/ops.py avec une fonction plus(x) qui retourne x + 2.\",\"Créer main.py comme point d’entrée CLI.\",\"La CLI doit lire un seul argument entier, appeler plus(x), écrire le résultat suivi d’un LF, ne rien écrire sur stderr en cas de réussite, et sortir avec le code 0.\",\"Respecter exactement le comportement observable demandé pour stdout et stderr sur les cas valides.\",\"Prévoir au moins une vérification de rejet pour une invocation invalide.\"],\"work\":[{\"name\":\"calc_cli\",\"paths\":[\"main.py\",\"calc/ops.py\"],\"dependencies\":[],\"objective\":\"Implémenter le package calc et la CLI minimale en bibliothèque standard Python 3.\"}],\"probes\":[{\"name\":\"valid_inputs\",\"steps\":[{\"args\":[\"5\"],\"stdinText\":\"\",\"stdinHex\":\"\",\"stdoutText\":\"7\\n\",\"stderrText\":\"\",\"exit\":0},{\"args\":[\"0\"],\"stdinText\":\"\",\"stdinHex\":\"\",\"stdoutText\":\"2\\n\",\"stderrText\":\"\",\"exit\":0},{\"args\":[\"-3\"],\"stdinText\":\"\",\"stdinHex\":\"\",\"stdoutText\":\"-1\\n\",\"stderrText\":\"\",\"exit\":0}]},{\"name\":\"reject_missing_argument\",\"steps\":[{\"args\":[],\"stdinText\":\"\",\"stdinHex\":\"\",\"stdoutText\":\"\",\"stderrText\":\"\",\"exit\":1}]}]}"
+      }
+    },
+    {
+      "effect": "plan-review",
+      "request_sha256": "24c415afb15293eb2b5e054d819affbfa8f0ed2d102af604b640d81ac179f566",
+      "payload": {
+        "content": "{\"issues\":[]}"
+      }
+    },
+    {
+      "effect": "code-calc_cli",
+      "request_sha256": "1c71feb8ff1179ce2ae7c7ea1a06cb52d82e31bf24019061cd34a7f156571fe2",
+      "payload": {
+        "content": "{\"files\":[{\"path\":\"calc/ops.py\",\"content\":\"def plus(x):\\n    return x + 2\\n\"},{\"path\":\"main.py\",\"content\":\"import sys\\n\\nfrom calc.ops import plus\\n\\n\\ndef main(argv=None):\\n    if argv is None:\\n        argv = sys.argv[1:]\\n\\n    if len(argv) != 1:\\n        return 1\\n\\n    try:\\n        x = int(argv[0])\\n    except ValueError:\\n        return 1\\n\\n    sys.stdout.write(f\\\"{plus(x)}\\\\n\\\")\\n    return 0\\n\\n\\nif __name__ == \\\"__main__\\\":\\n    raise SystemExit(main())\\n\"}]}"
+      }
+    }
+  ]
+}

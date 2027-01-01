@@ -1,0 +1,8 @@
+{
+  "sha": "10a1b48c9404950ad531e198e226d9785a709b24",
+  "id": "diag-steps-ambiguousThenHelpers",
+  "command": "build/probe-steps ambiguousThenHelpers",
+  "rc": 0,
+  "seconds": 3.599,
+  "log": "evidence/tests/main-diag-steps-ambiguousThenHelpers.log"
+}

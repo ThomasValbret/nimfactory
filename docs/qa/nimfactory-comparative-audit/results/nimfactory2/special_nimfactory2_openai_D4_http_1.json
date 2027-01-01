@@ -1,0 +1,767 @@
+{
+  "id": "special_nimfactory2_openai_D4_http_1",
+  "sha": "c61d726e381c71d4dfe236f7a147155abde94ab5",
+  "mode": "live",
+  "scenario": "D4_http",
+  "provider": "openai",
+  "status": "done",
+  "run": "0cc65c2b72f72f36275a1472",
+  "build": {
+    "rc": 0,
+    "timeout": false,
+    "seconds": 17.8936,
+    "rssKiB": 38604,
+    "cpu": 0.0735,
+    "stderr": "",
+    "response": {
+      "run": "0cc65c2b72f72f36275a1472",
+      "project": "lab",
+      "status": "done",
+      "stop": "",
+      "epoch": "1",
+      "events": [
+        {
+          "seq": 1,
+          "time": "2027-01-01T22:35:30Z",
+          "kind": "accepted",
+          "data": {
+            "project": "lab",
+            "prompt": "Create main.py Python standard library SQLite counter bound on 127.0.0.1:17817. No argument starts HTTP server. GET /count returns JSON {\"total\":0} initially, POST /count increments, returns JSON with updated total. Unknown path 404. Persist after restart. HTML on / with button Add that refreshes output element (number only) on click, offline on network failure. --check prints ready and LF and exits 0 without starting."
+          }
+        },
+        {
+          "seq": 2,
+          "time": "2027-01-01T22:35:30Z",
+          "kind": "planning",
+          "data": {}
+        },
+        {
+          "seq": 3,
+          "time": "2027-01-01T22:35:30Z",
+          "kind": "model_dispatched",
+          "data": {
+            "effect": "plan-0",
+            "reservedMicroUsd": "324300"
+          }
+        },
+        {
+          "seq": 4,
+          "time": "2027-01-01T22:35:36Z",
+          "kind": "model_settled",
+          "data": {
+            "effect": "plan-0",
+            "input": 816,
+            "cached": 0,
+            "output": 847,
+            "microUsd": "4424"
+          }
+        },
+        {
+          "seq": 5,
+          "time": "2027-01-01T22:35:36Z",
+          "kind": "model_dispatched",
+          "data": {
+            "effect": "plan-review",
+            "reservedMicroUsd": "308100"
+          }
+        },
+        {
+          "seq": 6,
+          "time": "2027-01-01T22:35:37Z",
+          "kind": "model_settled",
+          "data": {
+            "effect": "plan-review",
+            "input": 692,
+            "cached": 0,
+            "output": 210,
+            "microUsd": "1464"
+          }
+        },
+        {
+          "seq": 7,
+          "time": "2027-01-01T22:35:37Z",
+          "kind": "plan_accepted",
+          "data": {
+            "profile": "python",
+            "work": 1,
+            "checks": 1
+          }
+        },
+        {
+          "seq": 8,
+          "time": "2027-01-01T22:35:37Z",
+          "kind": "coding",
+          "data": {
+            "title": "SQLite counter HTTP server with offline HTML UI"
+          }
+        },
+        {
+          "seq": 9,
+          "time": "2027-01-01T22:35:37Z",
+          "kind": "model_dispatched",
+          "data": {
+            "effect": "code-app",
+            "reservedMicroUsd": "349500"
+          }
+        },
+        {
+          "seq": 10,
+          "time": "2027-01-01T22:35:46Z",
+          "kind": "model_settled",
+          "data": {
+            "effect": "code-app",
+            "input": 729,
+            "cached": 0,
+            "output": 1586,
+            "microUsd": "7684"
+          }
+        },
+        {
+          "seq": 11,
+          "time": "2027-01-01T22:35:46Z",
+          "kind": "work_written",
+          "data": {
+            "work": "app",
+            "paths": [
+              "main.py"
+            ]
+          }
+        },
+        {
+          "seq": 12,
+          "time": "2027-01-01T22:35:46Z",
+          "kind": "verifying",
+          "data": {
+            "candidate": "7ac11692f926b11f51b66c153df707fda680cc0d83318fd1e992be4a2cb209c4",
+            "attempt": 0
+          }
+        },
+        {
+          "seq": 13,
+          "time": "2027-01-01T22:35:46Z",
+          "kind": "build_observed",
+          "data": {
+            "exit": 0,
+            "candidate": "7ac11692f926b11f51b66c153df707fda680cc0d83318fd1e992be4a2cb209c4"
+          }
+        },
+        {
+          "seq": 14,
+          "time": "2027-01-01T22:35:47Z",
+          "kind": "checks_observed",
+          "data": [
+            {
+              "case": "check-mode",
+              "step": 1,
+              "origin": "plan",
+              "phase": "candidate",
+              "ok": true,
+              "exit": 0,
+              "expectedExit": 0,
+              "stdoutHex": "72656164790A",
+              "expectedHex": "72656164790A",
+              "args": [
+                "--check"
+              ],
+              "stdinHex": "",
+              "stderrHex": "",
+              "observedText": "ready\n",
+              "expectedText": "ready\n",
+              "diagnostic": ""
+            }
+          ]
+        },
+        {
+          "seq": 15,
+          "time": "2027-01-01T22:35:47Z",
+          "kind": "packaging",
+          "data": {}
+        },
+        {
+          "seq": 16,
+          "time": "2027-01-01T22:35:48Z",
+          "kind": "release_observed",
+          "data": {
+            "plan": [
+              {
+                "case": "check-mode",
+                "step": 1,
+                "origin": "plan",
+                "phase": "release",
+                "ok": true,
+                "exit": 0,
+                "expectedExit": 0,
+                "stdoutHex": "72656164790A",
+                "expectedHex": "72656164790A",
+                "args": [
+                  "--check"
+                ],
+                "stdinHex": "",
+                "stderrHex": "",
+                "observedText": "ready\n",
+                "expectedText": "ready\n",
+                "diagnostic": ""
+              }
+            ],
+            "oracle": []
+          }
+        },
+        {
+          "seq": 17,
+          "time": "2027-01-01T22:35:48Z",
+          "kind": "done",
+          "data": {
+            "status": "done",
+            "run": "0cc65c2b72f72f36275a1472",
+            "project": "lab",
+            "model": "gpt-5.4-mini-2026-03-17",
+            "title": "SQLite counter HTTP server with offline HTML UI",
+            "profile": "python",
+            "entry": "bin/app",
+            "archive": "/tmp/nfc27/bench/special_nimfactory2_openai_D4_http_1/registry/runs/0cc65c2b72f72f36275a1472/published/app.tar.gz",
+            "archiveSha256": "93a6c42d65b48b97ae5bf37730565526fd31b59f5ec7f04d0f22be538564d20b",
+            "content": [
+              {
+                "path": "README.md",
+                "sha256": "62bb2d8dbc856f2a09c4d4baf2ebc389c5dc4dba51185e0cf07b0d0588febeda",
+                "size": 591,
+                "executable": false
+              },
+              {
+                "path": "bin/app",
+                "sha256": "bd7aeec825df61b0136d5800d8505bc32690074bb10691934aa73dd2ae02bf9c",
+                "size": 113,
+                "executable": true
+              },
+              {
+                "path": "source/main.py",
+                "sha256": "cb1ad6c42ab414f0b81c38bc15824bbbe58c88493b95b6ffc72c015c910de833",
+                "size": 5171,
+                "executable": false
+              }
+            ],
+            "manifestSha256": "c00defacbd0ad47e4223b5dcfba81ac0ecd394aa29f75025a3ecdbb851ed2e30",
+            "candidate": "7ac11692f926b11f51b66c153df707fda680cc0d83318fd1e992be4a2cb209c4",
+            "baseSha256": "85d2442a9b7d72ae896fc0c53e587e4d63b56c8204f661d0ea74e3b89a841f6a",
+            "elapsedMs": 17832,
+            "target": "linux-amd64",
+            "proof": {
+              "generated": [
+                {
+                  "case": "check-mode",
+                  "step": 1,
+                  "origin": "plan",
+                  "phase": "release",
+                  "ok": true,
+                  "exit": 0,
+                  "expectedExit": 0,
+                  "stdoutHex": "72656164790A",
+                  "expectedHex": "72656164790A",
+                  "args": [
+                    "--check"
+                  ],
+                  "stdinHex": "",
+                  "stderrHex": "",
+                  "observedText": "ready\n",
+                  "expectedText": "ready\n",
+                  "diagnostic": ""
+                }
+              ],
+              "independent": []
+            }
+          }
+        }
+      ],
+      "usage": [
+        {
+          "effect": "plan-0",
+          "status": "settled",
+          "reserveMicroUsd": "324300",
+          "spentMicroUsd": "4424",
+          "input": 816,
+          "cached": 0,
+          "output": 847
+        },
+        {
+          "effect": "plan-review",
+          "status": "settled",
+          "reserveMicroUsd": "308100",
+          "spentMicroUsd": "1464",
+          "input": 692,
+          "cached": 0,
+          "output": 210
+        },
+        {
+          "effect": "code-app",
+          "status": "settled",
+          "reserveMicroUsd": "349500",
+          "spentMicroUsd": "7684",
+          "input": 729,
+          "cached": 0,
+          "output": 1586
+        }
+      ],
+      "plan": {
+        "title": "SQLite counter HTTP server with offline HTML UI",
+        "intent": "Build a Python standard-library HTTP server in main.py bound to 127.0.0.1:17817 that serves a persistent SQLite-backed counter, exposes JSON endpoints for GET/POST /count, serves an HTML page at / with an Add button that updates the displayed number and keeps working offline on fetch failure, and supports --check printing ready plus a trailing LF and exiting 0 without starting the server.",
+        "question": "",
+        "profile": "python",
+        "entry": "main.py",
+        "obligations": [
+          "Bind the server to 127.0.0.1:17817 when run with no arguments.",
+          "GET /count must return JSON {\"total\":0} on a fresh database.",
+          "POST /count must increment the stored total and return JSON with the updated total.",
+          "Unknown paths must return HTTP 404.",
+          "Counter state must persist across restarts using SQLite.",
+          "GET / must return HTML with a button labeled Add and a display element showing the current number only.",
+          "Clicking Add must refresh the displayed number from the server.",
+          "The page must continue to work offline on network failure by keeping the last known display value.",
+          "--check must print ready followed by a line feed and exit 0 without starting the server.",
+          "Use only the Python standard library."
+        ],
+        "work": [
+          {
+            "name": "app",
+            "paths": [
+              "main.py"
+            ],
+            "dependencies": [],
+            "objective": "Implement the full CLI HTTP server, SQLite persistence, JSON API, HTML UI, and --check mode in a single file."
+          }
+        ],
+        "probes": [
+          {
+            "name": "check-mode",
+            "steps": [
+              {
+                "args": [
+                  "--check"
+                ],
+                "stdinText": "",
+                "stdinHex": "",
+                "stdoutText": "ready\n",
+                "stderrText": "",
+                "exit": 0
+              }
+            ]
+          }
+        ]
+      },
+      "receipt": {
+        "status": "done",
+        "run": "0cc65c2b72f72f36275a1472",
+        "project": "lab",
+        "model": "gpt-5.4-mini-2026-03-17",
+        "title": "SQLite counter HTTP server with offline HTML UI",
+        "profile": "python",
+        "entry": "bin/app",
+        "archive": "/tmp/nfc27/bench/special_nimfactory2_openai_D4_http_1/registry/runs/0cc65c2b72f72f36275a1472/published/app.tar.gz",
+        "archiveSha256": "93a6c42d65b48b97ae5bf37730565526fd31b59f5ec7f04d0f22be538564d20b",
+        "content": [
+          {
+            "path": "README.md",
+            "sha256": "62bb2d8dbc856f2a09c4d4baf2ebc389c5dc4dba51185e0cf07b0d0588febeda",
+            "size": 591,
+            "executable": false
+          },
+          {
+            "path": "bin/app",
+            "sha256": "bd7aeec825df61b0136d5800d8505bc32690074bb10691934aa73dd2ae02bf9c",
+            "size": 113,
+            "executable": true
+          },
+          {
+            "path": "source/main.py",
+            "sha256": "cb1ad6c42ab414f0b81c38bc15824bbbe58c88493b95b6ffc72c015c910de833",
+            "size": 5171,
+            "executable": false
+          }
+        ],
+        "manifestSha256": "c00defacbd0ad47e4223b5dcfba81ac0ecd394aa29f75025a3ecdbb851ed2e30",
+        "candidate": "7ac11692f926b11f51b66c153df707fda680cc0d83318fd1e992be4a2cb209c4",
+        "baseSha256": "85d2442a9b7d72ae896fc0c53e587e4d63b56c8204f661d0ea74e3b89a841f6a",
+        "elapsedMs": 17832,
+        "target": "linux-amd64",
+        "proof": {
+          "generated": [
+            {
+              "case": "check-mode",
+              "step": 1,
+              "origin": "plan",
+              "phase": "release",
+              "ok": true,
+              "exit": 0,
+              "expectedExit": 0,
+              "stdoutHex": "72656164790A",
+              "expectedHex": "72656164790A",
+              "args": [
+                "--check"
+              ],
+              "stdinHex": "",
+              "stderrHex": "",
+              "observedText": "ready\n",
+              "expectedText": "ready\n",
+              "diagnostic": ""
+            }
+          ],
+          "independent": []
+        }
+      }
+    }
+  },
+  "export": {
+    "rc": 0,
+    "timeout": false,
+    "seconds": 0.1012,
+    "rssKiB": 38604,
+    "cpu": 0.0151,
+    "stderr": "",
+    "response": {
+      "status": "exported",
+      "run": "0cc65c2b72f72f36275a1472",
+      "destination": "/tmp/nfc27/bench/special_nimfactory2_openai_D4_http_1/output",
+      "archiveSha256": "93a6c42d65b48b97ae5bf37730565526fd31b59f5ec7f04d0f22be538564d20b"
+    }
+  },
+  "files": {
+    "contents.json": {
+      "bytes": 385,
+      "sha256": "a785a5a1096145164c1c5d2e07b344aa88860368d02e77756385292b90d568b9"
+    },
+    "README.md": {
+      "bytes": 591,
+      "sha256": "62bb2d8dbc856f2a09c4d4baf2ebc389c5dc4dba51185e0cf07b0d0588febeda"
+    },
+    "source/main.py": {
+      "bytes": 5171,
+      "sha256": "cb1ad6c42ab414f0b81c38bc15824bbbe58c88493b95b6ffc72c015c910de833"
+    },
+    "bin/app": {
+      "bytes": 113,
+      "sha256": "bd7aeec825df61b0136d5800d8505bc32690074bb10691934aa73dd2ae02bf9c"
+    }
+  },
+  "oracle": {
+    "passed": true,
+    "observations": [
+      {
+        "ok": true,
+        "exit": 0,
+        "seconds": 0.7938,
+        "stdout": "72656164790a",
+        "stderr": ""
+      }
+    ]
+  },
+  "events": [
+    {
+      "seq": 1,
+      "kind": "accepted",
+      "data": {
+        "project": "lab",
+        "prompt": "Create main.py Python standard library SQLite counter bound on 127.0.0.1:17817. No argument starts HTTP server. GET /count returns JSON {\"total\":0} initially, POST /count increments, returns JSON with updated total. Unknown path 404. Persist after restart. HTML on / with button Add that refreshes output element (number only) on click, offline on network failure. --check prints ready and LF and exits 0 without starting."
+      }
+    },
+    {
+      "seq": 2,
+      "kind": "planning",
+      "data": {}
+    },
+    {
+      "seq": 3,
+      "kind": "model_dispatched",
+      "data": {
+        "effect": "plan-0",
+        "reservedMicroUsd": "324300"
+      }
+    },
+    {
+      "seq": 4,
+      "kind": "model_settled",
+      "data": {
+        "effect": "plan-0",
+        "input": 816,
+        "cached": 0,
+        "output": 847,
+        "microUsd": "4424"
+      }
+    },
+    {
+      "seq": 5,
+      "kind": "model_dispatched",
+      "data": {
+        "effect": "plan-review",
+        "reservedMicroUsd": "308100"
+      }
+    },
+    {
+      "seq": 6,
+      "kind": "model_settled",
+      "data": {
+        "effect": "plan-review",
+        "input": 692,
+        "cached": 0,
+        "output": 210,
+        "microUsd": "1464"
+      }
+    },
+    {
+      "seq": 7,
+      "kind": "plan_accepted",
+      "data": {
+        "profile": "python",
+        "work": 1,
+        "checks": 1
+      }
+    },
+    {
+      "seq": 8,
+      "kind": "coding",
+      "data": {
+        "title": "SQLite counter HTTP server with offline HTML UI"
+      }
+    },
+    {
+      "seq": 9,
+      "kind": "model_dispatched",
+      "data": {
+        "effect": "code-app",
+        "reservedMicroUsd": "349500"
+      }
+    },
+    {
+      "seq": 10,
+      "kind": "model_settled",
+      "data": {
+        "effect": "code-app",
+        "input": 729,
+        "cached": 0,
+        "output": 1586,
+        "microUsd": "7684"
+      }
+    },
+    {
+      "seq": 11,
+      "kind": "work_written",
+      "data": {
+        "work": "app",
+        "paths": [
+          "main.py"
+        ]
+      }
+    },
+    {
+      "seq": 12,
+      "kind": "verifying",
+      "data": {
+        "candidate": "7ac11692f926b11f51b66c153df707fda680cc0d83318fd1e992be4a2cb209c4",
+        "attempt": 0
+      }
+    },
+    {
+      "seq": 13,
+      "kind": "build_observed",
+      "data": {
+        "exit": 0,
+        "candidate": "7ac11692f926b11f51b66c153df707fda680cc0d83318fd1e992be4a2cb209c4"
+      }
+    },
+    {
+      "seq": 14,
+      "kind": "checks_observed",
+      "data": [
+        {
+          "case": "check-mode",
+          "step": 1,
+          "origin": "plan",
+          "phase": "candidate",
+          "ok": true,
+          "exit": 0,
+          "expectedExit": 0,
+          "stdoutHex": "72656164790A",
+          "expectedHex": "72656164790A",
+          "args": [
+            "--check"
+          ],
+          "stdinHex": "",
+          "stderrHex": "",
+          "observedText": "ready\n",
+          "expectedText": "ready\n",
+          "diagnostic": ""
+        }
+      ]
+    },
+    {
+      "seq": 15,
+      "kind": "packaging",
+      "data": {}
+    },
+    {
+      "seq": 16,
+      "kind": "release_observed",
+      "data": {
+        "plan": [
+          {
+            "case": "check-mode",
+            "step": 1,
+            "origin": "plan",
+            "phase": "release",
+            "ok": true,
+            "exit": 0,
+            "expectedExit": 0,
+            "stdoutHex": "72656164790A",
+            "expectedHex": "72656164790A",
+            "args": [
+              "--check"
+            ],
+            "stdinHex": "",
+            "stderrHex": "",
+            "observedText": "ready\n",
+            "expectedText": "ready\n",
+            "diagnostic": ""
+          }
+        ],
+        "oracle": []
+      }
+    },
+    {
+      "seq": 17,
+      "kind": "done",
+      "data": {
+        "status": "done",
+        "run": "0cc65c2b72f72f36275a1472",
+        "project": "lab",
+        "model": "gpt-5.4-mini-2026-03-17",
+        "title": "SQLite counter HTTP server with offline HTML UI",
+        "profile": "python",
+        "entry": "bin/app",
+        "archive": "/tmp/nfc27/bench/special_nimfactory2_openai_D4_http_1/registry/runs/0cc65c2b72f72f36275a1472/published/app.tar.gz",
+        "archiveSha256": "93a6c42d65b48b97ae5bf37730565526fd31b59f5ec7f04d0f22be538564d20b",
+        "content": [
+          {
+            "path": "README.md",
+            "sha256": "62bb2d8dbc856f2a09c4d4baf2ebc389c5dc4dba51185e0cf07b0d0588febeda",
+            "size": 591,
+            "executable": false
+          },
+          {
+            "path": "bin/app",
+            "sha256": "bd7aeec825df61b0136d5800d8505bc32690074bb10691934aa73dd2ae02bf9c",
+            "size": 113,
+            "executable": true
+          },
+          {
+            "path": "source/main.py",
+            "sha256": "cb1ad6c42ab414f0b81c38bc15824bbbe58c88493b95b6ffc72c015c910de833",
+            "size": 5171,
+            "executable": false
+          }
+        ],
+        "manifestSha256": "c00defacbd0ad47e4223b5dcfba81ac0ecd394aa29f75025a3ecdbb851ed2e30",
+        "candidate": "7ac11692f926b11f51b66c153df707fda680cc0d83318fd1e992be4a2cb209c4",
+        "baseSha256": "85d2442a9b7d72ae896fc0c53e587e4d63b56c8204f661d0ea74e3b89a841f6a",
+        "elapsedMs": 17832,
+        "target": "linux-amd64",
+        "proof": {
+          "generated": [
+            {
+              "case": "check-mode",
+              "step": 1,
+              "origin": "plan",
+              "phase": "release",
+              "ok": true,
+              "exit": 0,
+              "expectedExit": 0,
+              "stdoutHex": "72656164790A",
+              "expectedHex": "72656164790A",
+              "args": [
+                "--check"
+              ],
+              "stdinHex": "",
+              "stderrHex": "",
+              "observedText": "ready\n",
+              "expectedText": "ready\n",
+              "diagnostic": ""
+            }
+          ],
+          "independent": []
+        }
+      }
+    }
+  ],
+  "plan": {
+    "title": "SQLite counter HTTP server with offline HTML UI",
+    "intent": "Build a Python standard-library HTTP server in main.py bound to 127.0.0.1:17817 that serves a persistent SQLite-backed counter, exposes JSON endpoints for GET/POST /count, serves an HTML page at / with an Add button that updates the displayed number and keeps working offline on fetch failure, and supports --check printing ready plus a trailing LF and exiting 0 without starting the server.",
+    "question": "",
+    "profile": "python",
+    "entry": "main.py",
+    "obligations": [
+      "Bind the server to 127.0.0.1:17817 when run with no arguments.",
+      "GET /count must return JSON {\"total\":0} on a fresh database.",
+      "POST /count must increment the stored total and return JSON with the updated total.",
+      "Unknown paths must return HTTP 404.",
+      "Counter state must persist across restarts using SQLite.",
+      "GET / must return HTML with a button labeled Add and a display element showing the current number only.",
+      "Clicking Add must refresh the displayed number from the server.",
+      "The page must continue to work offline on network failure by keeping the last known display value.",
+      "--check must print ready followed by a line feed and exit 0 without starting the server.",
+      "Use only the Python standard library."
+    ],
+    "work": [
+      {
+        "name": "app",
+        "paths": [
+          "main.py"
+        ],
+        "dependencies": [],
+        "objective": "Implement the full CLI HTTP server, SQLite persistence, JSON API, HTML UI, and --check mode in a single file."
+      }
+    ],
+    "probes": [
+      {
+        "name": "check-mode",
+        "steps": [
+          {
+            "args": [
+              "--check"
+            ],
+            "stdinText": "",
+            "stdinHex": "",
+            "stdoutText": "ready\n",
+            "stderrText": "",
+            "exit": 0
+          }
+        ]
+      }
+    ]
+  },
+  "effects": [
+    {
+      "id": "code-app",
+      "reserve": 349500,
+      "state": "settled",
+      "input": 729,
+      "cached": 0,
+      "output": 1586,
+      "microUSD": 7684
+    },
+    {
+      "id": "plan-0",
+      "reserve": 324300,
+      "state": "settled",
+      "input": 816,
+      "cached": 0,
+      "output": 847,
+      "microUSD": 4424
+    },
+    {
+      "id": "plan-review",
+      "reserve": 308100,
+      "state": "settled",
+      "input": 692,
+      "cached": 0,
+      "output": 210,
+      "microUSD": 1464
+    }
+  ]
+}

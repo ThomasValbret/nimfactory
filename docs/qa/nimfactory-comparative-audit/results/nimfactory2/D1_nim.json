@@ -1,0 +1,573 @@
+{
+  "id": "D1_nim",
+  "sha": "c61d726e381c71d4dfe236f7a147155abde94ab5",
+  "mode": "replay",
+  "scenario": "D1_nim",
+  "status": "done",
+  "run": "0cc65c2b72f72f36275a1472",
+  "build": {
+    "rc": 0,
+    "timeout": false,
+    "seconds": 2.4011,
+    "rssKiB": 27464,
+    "cpu": 0.058,
+    "stderr": "",
+    "response": {
+      "run": "0cc65c2b72f72f36275a1472",
+      "project": "lab",
+      "status": "done",
+      "stop": "",
+      "epoch": "1",
+      "events": [
+        {
+          "seq": 1,
+          "time": "2027-01-01T22:27:35Z",
+          "kind": "accepted",
+          "data": {
+            "project": "lab",
+            "prompt": "Créer une CLI Nim qui lit depuis stdin des entiers décimaux signés séparés par espaces, additionne et imprime le résultat suivi de LF. Vide donne 0 et LF. Tout mot non entier impose le code 2 sans aucune sortie. Exemple 2 5 donne 7 puis LF. Entrée du programme dans main.nim. Respecter exactement stdout, stderr vide, sortie 0 sauf indication contraire. "
+          }
+        },
+        {
+          "seq": 2,
+          "time": "2027-01-01T22:27:35Z",
+          "kind": "planning",
+          "data": {}
+        },
+        {
+          "seq": 3,
+          "time": "2027-01-01T22:27:35Z",
+          "kind": "plan_accepted",
+          "data": {
+            "profile": "nim",
+            "work": 1,
+            "checks": 1
+          }
+        },
+        {
+          "seq": 4,
+          "time": "2027-01-01T22:27:35Z",
+          "kind": "coding",
+          "data": {
+            "title": "Atelier"
+          }
+        },
+        {
+          "seq": 5,
+          "time": "2027-01-01T22:27:35Z",
+          "kind": "work_written",
+          "data": {
+            "work": "core",
+            "paths": [
+              "main.nim"
+            ]
+          }
+        },
+        {
+          "seq": 6,
+          "time": "2027-01-01T22:27:35Z",
+          "kind": "verifying",
+          "data": {
+            "candidate": "f143921b00f31e876312e163abd672ebc005a606d4734cd9be68e3ecb4ac8f08",
+            "attempt": 0
+          }
+        },
+        {
+          "seq": 7,
+          "time": "2027-01-01T22:27:38Z",
+          "kind": "build_observed",
+          "data": {
+            "exit": 0,
+            "candidate": "f143921b00f31e876312e163abd672ebc005a606d4734cd9be68e3ecb4ac8f08"
+          }
+        },
+        {
+          "seq": 8,
+          "time": "2027-01-01T22:27:38Z",
+          "kind": "checks_observed",
+          "data": [
+            {
+              "case": "public",
+              "step": 1,
+              "origin": "plan",
+              "phase": "candidate",
+              "ok": true,
+              "exit": 0,
+              "expectedExit": 0,
+              "stdoutHex": "370A",
+              "expectedHex": "370A",
+              "args": [],
+              "stdinHex": "322035",
+              "stderrHex": "",
+              "observedText": "7\n",
+              "expectedText": "7\n",
+              "diagnostic": ""
+            }
+          ]
+        },
+        {
+          "seq": 9,
+          "time": "2027-01-01T22:27:38Z",
+          "kind": "packaging",
+          "data": {}
+        },
+        {
+          "seq": 10,
+          "time": "2027-01-01T22:27:38Z",
+          "kind": "release_observed",
+          "data": {
+            "plan": [
+              {
+                "case": "public",
+                "step": 1,
+                "origin": "plan",
+                "phase": "release",
+                "ok": true,
+                "exit": 0,
+                "expectedExit": 0,
+                "stdoutHex": "370A",
+                "expectedHex": "370A",
+                "args": [],
+                "stdinHex": "322035",
+                "stderrHex": "",
+                "observedText": "7\n",
+                "expectedText": "7\n",
+                "diagnostic": ""
+              }
+            ],
+            "oracle": []
+          }
+        },
+        {
+          "seq": 11,
+          "time": "2027-01-01T22:27:38Z",
+          "kind": "done",
+          "data": {
+            "status": "done",
+            "run": "0cc65c2b72f72f36275a1472",
+            "project": "lab",
+            "model": "replay",
+            "title": "Atelier",
+            "profile": "nim",
+            "entry": "bin/app",
+            "archive": "/tmp/nfc27/bench/nf2-D1_nim/registry/runs/0cc65c2b72f72f36275a1472/published/app.tar.gz",
+            "archiveSha256": "9c5ac8601f285e98a1b402be716a4ca8b649736df1f15bb8dd52a63c269f91f9",
+            "content": [
+              {
+                "path": "README.md",
+                "sha256": "b219af62c9d1135f56b44551d4348922b0f6f4cce68996f8ab5f2f223200316a",
+                "size": 518,
+                "executable": false
+              },
+              {
+                "path": "bin/app",
+                "sha256": "5827ad237171e6c76a7f7ef5f59db2bd3aa1ad50e2e1c4c81f9873f696c53bca",
+                "size": 85168,
+                "executable": true
+              },
+              {
+                "path": "source/main.nim",
+                "sha256": "5ca804454e35bee163b04ece412f73fca2c1661a9cd86b046945157556c489ff",
+                "size": 129,
+                "executable": false
+              }
+            ],
+            "manifestSha256": "a7b44cb7bd8d1e80604bb33cabfe570b930dd6757a1951419ac98956b8a51fd6",
+            "candidate": "f143921b00f31e876312e163abd672ebc005a606d4734cd9be68e3ecb4ac8f08",
+            "baseSha256": "85d2442a9b7d72ae896fc0c53e587e4d63b56c8204f661d0ea74e3b89a841f6a",
+            "elapsedMs": 2390,
+            "target": "linux-amd64",
+            "proof": {
+              "generated": [
+                {
+                  "case": "public",
+                  "step": 1,
+                  "origin": "plan",
+                  "phase": "release",
+                  "ok": true,
+                  "exit": 0,
+                  "expectedExit": 0,
+                  "stdoutHex": "370A",
+                  "expectedHex": "370A",
+                  "args": [],
+                  "stdinHex": "322035",
+                  "stderrHex": "",
+                  "observedText": "7\n",
+                  "expectedText": "7\n",
+                  "diagnostic": ""
+                }
+              ],
+              "independent": []
+            }
+          }
+        }
+      ],
+      "usage": [],
+      "plan": {
+        "title": "Atelier",
+        "intent": "Créer une CLI Nim qui lit depuis stdin des entiers décimaux signés séparés par espaces, additionne et imprime le résultat suivi de LF. Vide donne 0 et LF. Tout mot non entier impose le code 2 sans aucune sortie. Exemple 2 5 donne 7 puis LF. Entrée du programme dans main.nim. Respecter exactement stdout, stderr vide, sortie 0 sauf indication contraire. ",
+        "question": "",
+        "profile": "nim",
+        "entry": "main.nim",
+        "obligations": [
+          "Créer une CLI Nim qui lit depuis stdin des entiers décimaux signés séparés par espaces, additionne et imprime le résultat suivi de LF. Vide donne 0 et LF. Tout mot non entier impose le code 2 sans aucune sortie. Exemple 2 5 donne 7 puis LF. Entrée du programme dans main.nim. Respecter exactement stdout, stderr vide, sortie 0 sauf indication contraire. "
+        ],
+        "work": [
+          {
+            "name": "core",
+            "paths": [
+              "main.nim"
+            ],
+            "dependencies": [],
+            "objective": "Implement"
+          }
+        ],
+        "probes": [
+          {
+            "name": "public",
+            "steps": [
+              {
+                "args": [],
+                "stdinHex": "322035",
+                "stdoutHex": "370a",
+                "stderrHex": "",
+                "exit": 0
+              }
+            ]
+          }
+        ]
+      },
+      "receipt": {
+        "status": "done",
+        "run": "0cc65c2b72f72f36275a1472",
+        "project": "lab",
+        "model": "replay",
+        "title": "Atelier",
+        "profile": "nim",
+        "entry": "bin/app",
+        "archive": "/tmp/nfc27/bench/nf2-D1_nim/registry/runs/0cc65c2b72f72f36275a1472/published/app.tar.gz",
+        "archiveSha256": "9c5ac8601f285e98a1b402be716a4ca8b649736df1f15bb8dd52a63c269f91f9",
+        "content": [
+          {
+            "path": "README.md",
+            "sha256": "b219af62c9d1135f56b44551d4348922b0f6f4cce68996f8ab5f2f223200316a",
+            "size": 518,
+            "executable": false
+          },
+          {
+            "path": "bin/app",
+            "sha256": "5827ad237171e6c76a7f7ef5f59db2bd3aa1ad50e2e1c4c81f9873f696c53bca",
+            "size": 85168,
+            "executable": true
+          },
+          {
+            "path": "source/main.nim",
+            "sha256": "5ca804454e35bee163b04ece412f73fca2c1661a9cd86b046945157556c489ff",
+            "size": 129,
+            "executable": false
+          }
+        ],
+        "manifestSha256": "a7b44cb7bd8d1e80604bb33cabfe570b930dd6757a1951419ac98956b8a51fd6",
+        "candidate": "f143921b00f31e876312e163abd672ebc005a606d4734cd9be68e3ecb4ac8f08",
+        "baseSha256": "85d2442a9b7d72ae896fc0c53e587e4d63b56c8204f661d0ea74e3b89a841f6a",
+        "elapsedMs": 2390,
+        "target": "linux-amd64",
+        "proof": {
+          "generated": [
+            {
+              "case": "public",
+              "step": 1,
+              "origin": "plan",
+              "phase": "release",
+              "ok": true,
+              "exit": 0,
+              "expectedExit": 0,
+              "stdoutHex": "370A",
+              "expectedHex": "370A",
+              "args": [],
+              "stdinHex": "322035",
+              "stderrHex": "",
+              "observedText": "7\n",
+              "expectedText": "7\n",
+              "diagnostic": ""
+            }
+          ],
+          "independent": []
+        }
+      }
+    }
+  },
+  "export": {
+    "rc": 0,
+    "timeout": false,
+    "seconds": 0.0154,
+    "rssKiB": 27464,
+    "cpu": 0.0144,
+    "stderr": "",
+    "response": {
+      "status": "exported",
+      "run": "0cc65c2b72f72f36275a1472",
+      "destination": "/tmp/nfc27/bench/nf2-D1_nim/output",
+      "archiveSha256": "9c5ac8601f285e98a1b402be716a4ca8b649736df1f15bb8dd52a63c269f91f9"
+    }
+  },
+  "files": {
+    "contents.json": {
+      "bytes": 387,
+      "sha256": "4273169bc0f06e4b8a32796be8ffdbc974b13dde1484b1c7db4189edda071941"
+    },
+    "README.md": {
+      "bytes": 518,
+      "sha256": "b219af62c9d1135f56b44551d4348922b0f6f4cce68996f8ab5f2f223200316a"
+    },
+    "source/main.nim": {
+      "bytes": 129,
+      "sha256": "5ca804454e35bee163b04ece412f73fca2c1661a9cd86b046945157556c489ff"
+    },
+    "bin/app": {
+      "bytes": 85168,
+      "sha256": "5827ad237171e6c76a7f7ef5f59db2bd3aa1ad50e2e1c4c81f9873f696c53bca"
+    }
+  },
+  "oracle": {
+    "passed": true,
+    "observations": [
+      {
+        "ok": true,
+        "exit": 0,
+        "seconds": 0.0151,
+        "stdout": "2d310a",
+        "stderr": ""
+      },
+      {
+        "ok": true,
+        "exit": 0,
+        "seconds": 0.0153,
+        "stdout": "300a",
+        "stderr": ""
+      },
+      {
+        "ok": true,
+        "exit": 2,
+        "seconds": 0.015,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "ok": true,
+        "exit": 0,
+        "seconds": 0.015,
+        "stdout": "35300a",
+        "stderr": ""
+      }
+    ]
+  },
+  "events": [
+    {
+      "seq": 1,
+      "kind": "accepted",
+      "data": {
+        "project": "lab",
+        "prompt": "Créer une CLI Nim qui lit depuis stdin des entiers décimaux signés séparés par espaces, additionne et imprime le résultat suivi de LF. Vide donne 0 et LF. Tout mot non entier impose le code 2 sans aucune sortie. Exemple 2 5 donne 7 puis LF. Entrée du programme dans main.nim. Respecter exactement stdout, stderr vide, sortie 0 sauf indication contraire. "
+      }
+    },
+    {
+      "seq": 2,
+      "kind": "planning",
+      "data": {}
+    },
+    {
+      "seq": 3,
+      "kind": "plan_accepted",
+      "data": {
+        "profile": "nim",
+        "work": 1,
+        "checks": 1
+      }
+    },
+    {
+      "seq": 4,
+      "kind": "coding",
+      "data": {
+        "title": "Atelier"
+      }
+    },
+    {
+      "seq": 5,
+      "kind": "work_written",
+      "data": {
+        "work": "core",
+        "paths": [
+          "main.nim"
+        ]
+      }
+    },
+    {
+      "seq": 6,
+      "kind": "verifying",
+      "data": {
+        "candidate": "f143921b00f31e876312e163abd672ebc005a606d4734cd9be68e3ecb4ac8f08",
+        "attempt": 0
+      }
+    },
+    {
+      "seq": 7,
+      "kind": "build_observed",
+      "data": {
+        "exit": 0,
+        "candidate": "f143921b00f31e876312e163abd672ebc005a606d4734cd9be68e3ecb4ac8f08"
+      }
+    },
+    {
+      "seq": 8,
+      "kind": "checks_observed",
+      "data": [
+        {
+          "case": "public",
+          "step": 1,
+          "origin": "plan",
+          "phase": "candidate",
+          "ok": true,
+          "exit": 0,
+          "expectedExit": 0,
+          "stdoutHex": "370A",
+          "expectedHex": "370A",
+          "args": [],
+          "stdinHex": "322035",
+          "stderrHex": "",
+          "observedText": "7\n",
+          "expectedText": "7\n",
+          "diagnostic": ""
+        }
+      ]
+    },
+    {
+      "seq": 9,
+      "kind": "packaging",
+      "data": {}
+    },
+    {
+      "seq": 10,
+      "kind": "release_observed",
+      "data": {
+        "plan": [
+          {
+            "case": "public",
+            "step": 1,
+            "origin": "plan",
+            "phase": "release",
+            "ok": true,
+            "exit": 0,
+            "expectedExit": 0,
+            "stdoutHex": "370A",
+            "expectedHex": "370A",
+            "args": [],
+            "stdinHex": "322035",
+            "stderrHex": "",
+            "observedText": "7\n",
+            "expectedText": "7\n",
+            "diagnostic": ""
+          }
+        ],
+        "oracle": []
+      }
+    },
+    {
+      "seq": 11,
+      "kind": "done",
+      "data": {
+        "status": "done",
+        "run": "0cc65c2b72f72f36275a1472",
+        "project": "lab",
+        "model": "replay",
+        "title": "Atelier",
+        "profile": "nim",
+        "entry": "bin/app",
+        "archive": "/tmp/nfc27/bench/nf2-D1_nim/registry/runs/0cc65c2b72f72f36275a1472/published/app.tar.gz",
+        "archiveSha256": "9c5ac8601f285e98a1b402be716a4ca8b649736df1f15bb8dd52a63c269f91f9",
+        "content": [
+          {
+            "path": "README.md",
+            "sha256": "b219af62c9d1135f56b44551d4348922b0f6f4cce68996f8ab5f2f223200316a",
+            "size": 518,
+            "executable": false
+          },
+          {
+            "path": "bin/app",
+            "sha256": "5827ad237171e6c76a7f7ef5f59db2bd3aa1ad50e2e1c4c81f9873f696c53bca",
+            "size": 85168,
+            "executable": true
+          },
+          {
+            "path": "source/main.nim",
+            "sha256": "5ca804454e35bee163b04ece412f73fca2c1661a9cd86b046945157556c489ff",
+            "size": 129,
+            "executable": false
+          }
+        ],
+        "manifestSha256": "a7b44cb7bd8d1e80604bb33cabfe570b930dd6757a1951419ac98956b8a51fd6",
+        "candidate": "f143921b00f31e876312e163abd672ebc005a606d4734cd9be68e3ecb4ac8f08",
+        "baseSha256": "85d2442a9b7d72ae896fc0c53e587e4d63b56c8204f661d0ea74e3b89a841f6a",
+        "elapsedMs": 2390,
+        "target": "linux-amd64",
+        "proof": {
+          "generated": [
+            {
+              "case": "public",
+              "step": 1,
+              "origin": "plan",
+              "phase": "release",
+              "ok": true,
+              "exit": 0,
+              "expectedExit": 0,
+              "stdoutHex": "370A",
+              "expectedHex": "370A",
+              "args": [],
+              "stdinHex": "322035",
+              "stderrHex": "",
+              "observedText": "7\n",
+              "expectedText": "7\n",
+              "diagnostic": ""
+            }
+          ],
+          "independent": []
+        }
+      }
+    }
+  ],
+  "plan": {
+    "title": "Atelier",
+    "intent": "Créer une CLI Nim qui lit depuis stdin des entiers décimaux signés séparés par espaces, additionne et imprime le résultat suivi de LF. Vide donne 0 et LF. Tout mot non entier impose le code 2 sans aucune sortie. Exemple 2 5 donne 7 puis LF. Entrée du programme dans main.nim. Respecter exactement stdout, stderr vide, sortie 0 sauf indication contraire. ",
+    "question": "",
+    "profile": "nim",
+    "entry": "main.nim",
+    "obligations": [
+      "Créer une CLI Nim qui lit depuis stdin des entiers décimaux signés séparés par espaces, additionne et imprime le résultat suivi de LF. Vide donne 0 et LF. Tout mot non entier impose le code 2 sans aucune sortie. Exemple 2 5 donne 7 puis LF. Entrée du programme dans main.nim. Respecter exactement stdout, stderr vide, sortie 0 sauf indication contraire. "
+    ],
+    "work": [
+      {
+        "name": "core",
+        "paths": [
+          "main.nim"
+        ],
+        "dependencies": [],
+        "objective": "Implement"
+      }
+    ],
+    "probes": [
+      {
+        "name": "public",
+        "steps": [
+          {
+            "args": [],
+            "stdinHex": "322035",
+            "stdoutHex": "370a",
+            "stderrHex": "",
+            "exit": 0
+          }
+        ]
+      }
+    ]
+  },
+  "effects": []
+}

@@ -1,0 +1,39 @@
+{
+  "branch": "nimfactory2",
+  "sha": "c61d726e381c71d4dfe236f7a147155abde94ab5",
+  "id": "live_nimfactory2_openai_D1_pairs_2",
+  "scenario": "D1_pairs",
+  "model": "gpt-5.4-mini-2026-03-17",
+  "request": {
+    "workflow": null,
+    "prompt": "CLI avec exactement deux arguments texte. Imprimer le second, deux espaces, le premier et LF, sans modifier les espaces internes. Si arité incorrecte, sortir 2 sans aucun octet. Exemple a b donne \"b  a\" puis LF. Entrée du programme dans main.py. Respecter exactement stdout, stderr vide, sortie 0 sauf indication contraire. Python 3, bibliothèque standard.",
+    "profile": "python",
+    "base": [],
+    "oracle": [],
+    "script": null,
+    "limit": "1200000"
+  },
+  "settled_content": [
+    {
+      "effect": "plan-0",
+      "request_sha256": "4546c2059d4896e5354f9b9deb64840592afe5c1aa48c6cb9dea24a0dfcb1563",
+      "payload": {
+        "content": "{\"title\":\"CLI à deux arguments inversés\",\"intent\":\"Créer un programme Python standard library dans main.py qui accepte exactement deux arguments texte, affiche le second, deux espaces, le premier, puis LF, sans modifier les espaces internes. Si le nombre d’arguments est incorrect, le programme doit sortir avec le code 2 et n’émettre aucun octet sur stdout ou stderr.\",\"question\":\"\",\"profile\":\"python\",\"entry\":\"main.py\",\"obligations\":[\"Respecter exactement la forme de sortie demandée: second argument, deux espaces, premier argument, puis LF.\",\"Conserver les espaces internes des arguments tels quels.\",\"Accepter exactement deux arguments texte en plus du nom du programme.\",\"En cas d’arité incorrecte, sortir avec le code 2 sans produire de sortie.\",\"Utiliser Python 3 et uniquement la bibliothèque standard.\"],\"work\":[{\"name\":\"cli_swap_join\",\"paths\":[\"main.py\"],\"dependencies\":[],\"objective\":\"Implémenter le point d’entrée CLI et la validation stricte de l’arité.\"}],\"probes\":[{\"name\":\"accept_exactly_two_args\",\"steps\":[{\"args\":[\"a\",\"b\"],\"stdinText\":\"\",\"stdinHex\":\"\",\"stdoutText\":\"b  a\\n\",\"stderrText\":\"\",\"exit\":0}]},{\"name\":\"reject_wrong_arity\",\"steps\":[{\"args\":[\"a\"],\"stdinText\":\"\",\"stdinHex\":\"\",\"stdoutText\":\"\",\"stderrText\":\"\",\"exit\":2},{\"args\":[\"a\",\"b\",\"c\"],\"stdinText\":\"\",\"stdinHex\":\"\",\"stdoutText\":\"\",\"stderrText\":\"\",\"exit\":2}]}]}"
+      }
+    },
+    {
+      "effect": "plan-review",
+      "request_sha256": "6d9cc35cd29cddb705f22160aad1ffa1f954bbe3f4eb103ba256933eb5dca565",
+      "payload": {
+        "content": "{\"issues\":[]}"
+      }
+    },
+    {
+      "effect": "code-cli_swap_join",
+      "request_sha256": "f261038e29ac8978d4816aef09dd11bdb96e723f62212b6f25acd0e3b760e968",
+      "payload": {
+        "content": "{\"files\":[{\"path\":\"main.py\",\"content\":\"import sys\\n\\n\\ndef main() -> int:\\n    if len(sys.argv) != 3:\\n        return 2\\n    print(f\\\"{sys.argv[2]}  {sys.argv[1]}\\\")\\n    return 0\\n\\n\\nif __name__ == \\\"__main__\\\":\\n    raise SystemExit(main())\\n\"}]}"
+      }
+    }
+  ]
+}

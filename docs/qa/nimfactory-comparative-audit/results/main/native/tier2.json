@@ -1,0 +1,8 @@
+{
+  "sha": "10a1b48c9404950ad531e198e226d9785a709b24",
+  "id": "tier2",
+  "command": "build/run_e2e --tier 2 --verify-coverage --strict-binaries --json --json-out build/e2e_offline_summary2.json",
+  "rc": 1,
+  "seconds": 730.833,
+  "log": "evidence/tests/main-tier2.log"
+}

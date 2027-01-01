@@ -1,0 +1,4 @@
+quit1IsFunctionalFailAllowsRecovery: ok
+staticAssertIsCompileFailedNoRecovery: ok
+successStillOneCall: ok
+ALL oracle phase tests passed

@@ -1,0 +1,479 @@
+{
+  "status": "done",
+  "run": "0cc65c2b72f72f36275a1472",
+  "project": "lab",
+  "model": "gpt-5.4-mini-2026-03-17",
+  "title": "Fix negative net fee handling",
+  "profile": "python",
+  "entry": "bin/app",
+  "archive": "/tmp/nfc27/bench/special_nimfactory2_openai_D6_repo_3/registry/runs/0cc65c2b72f72f36275a1472/published/app.tar.gz",
+  "archiveSha256": "1cb8e027393c2defa0952b172dd22a58d6ae360e4dcb12f78601bb121d5b5361",
+  "content": [
+    {
+      "path": "README.md",
+      "sha256": "0b5b3f6291168d38408b213aea5bdda852eb5fc2c7ffff60b90f319f6b21a083",
+      "size": 350,
+      "executable": false
+    },
+    {
+      "path": "bin/app",
+      "sha256": "bd7aeec825df61b0136d5800d8505bc32690074bb10691934aa73dd2ae02bf9c",
+      "size": 113,
+      "executable": true
+    },
+    {
+      "path": "source/account/__init__.py",
+      "sha256": "bdd1532dfe7b469d686667468d3c71e927e595f847bb01fc670b0e1626acc26f",
+      "size": 5,
+      "executable": false
+    },
+    {
+      "path": "source/account/control.py",
+      "sha256": "e9b6c7d31f686e44c79e0536b5f19b91194a59e48e94069cda4ae84e09409cf9",
+      "size": 24,
+      "executable": false
+    },
+    {
+      "path": "source/account/fee.py",
+      "sha256": "9bc13f8de755d45a75a4aef384786cb37c4621851b17f76f9a3193be66638601",
+      "size": 418,
+      "executable": false
+    },
+    {
+      "path": "source/legacy/f0.py",
+      "sha256": "fce1de446c74b7dfdc0ea2602e4272f7ba66b3977834d56c0e5dbe2121c87857",
+      "size": 23,
+      "executable": false
+    },
+    {
+      "path": "source/legacy/f1.py",
+      "sha256": "08fd05563a998811387366dccf2d699a30804fdb4ba6a9eca13c365820fd491e",
+      "size": 23,
+      "executable": false
+    },
+    {
+      "path": "source/legacy/f10.py",
+      "sha256": "fba26bf18c019edd48256636ada3f34e94a1fdd4c0287810ae957efcb205a3ac",
+      "size": 25,
+      "executable": false
+    },
+    {
+      "path": "source/legacy/f11.py",
+      "sha256": "b77914f6b2296da58b69786803f0d5e50edc0813af25e3bc5681cba9a23a9eca",
+      "size": 25,
+      "executable": false
+    },
+    {
+      "path": "source/legacy/f12.py",
+      "sha256": "d96c01dea6ff7dd9721e16c6a8a5466e0c60d623f9ff58da9d98bef4d5ba56ad",
+      "size": 25,
+      "executable": false
+    },
+    {
+      "path": "source/legacy/f13.py",
+      "sha256": "1b927af242171660a5bede85c3f4e25baaa4c406bc8d1266a2325f846e61a8f8",
+      "size": 25,
+      "executable": false
+    },
+    {
+      "path": "source/legacy/f14.py",
+      "sha256": "62496e04fa23ddcedd20a3fed662ae3cad32c701daa4553d3dc3ae0f533bf7ac",
+      "size": 25,
+      "executable": false
+    },
+    {
+      "path": "source/legacy/f15.py",
+      "sha256": "e01f89f0c45a6c8b76cd75fcecdb8c471b622a0af8554b71f0d4b2ad751167b0",
+      "size": 25,
+      "executable": false
+    },
+    {
+      "path": "source/legacy/f16.py",
+      "sha256": "65dc6652f5970bc879a54be89919f8efdb3df1a35878414e95a572628c3d3700",
+      "size": 25,
+      "executable": false
+    },
+    {
+      "path": "source/legacy/f17.py",
+      "sha256": "14a0583113862a2645b0408c0bf83b64fa40ee2a51385c9a75b329f9b8e65df0",
+      "size": 25,
+      "executable": false
+    },
+    {
+      "path": "source/legacy/f18.py",
+      "sha256": "e6a5b8184041a09ac16a8f06884366b14be01f1085f3e93d55649846e547305d",
+      "size": 25,
+      "executable": false
+    },
+    {
+      "path": "source/legacy/f19.py",
+      "sha256": "8769525224d7984babd7bcb01a88b88057915e7f8ccab9c3fea679637c399133",
+      "size": 25,
+      "executable": false
+    },
+    {
+      "path": "source/legacy/f2.py",
+      "sha256": "f6f594ecd7ebcd41506296e26b18211720e148abcc8ac3439d8ec5634a447cdf",
+      "size": 23,
+      "executable": false
+    },
+    {
+      "path": "source/legacy/f20.py",
+      "sha256": "945c02c1dcd48a3dad4bb2b90faea9c8368e1dc212e299c271df557cb2ec3f4c",
+      "size": 25,
+      "executable": false
+    },
+    {
+      "path": "source/legacy/f21.py",
+      "sha256": "d8cc2517f0fe5f564780267047e545a1a8cbae75d798469c36526a8f706c617c",
+      "size": 25,
+      "executable": false
+    },
+    {
+      "path": "source/legacy/f22.py",
+      "sha256": "e1a73ec69c38d41d99571510c6bbc36efc6025e87d404fae37c04b29e8239b8b",
+      "size": 25,
+      "executable": false
+    },
+    {
+      "path": "source/legacy/f23.py",
+      "sha256": "3cabaaf1b06dd917c913950015257af1c11d0354e0ee92104df0ad1d0de9f3d6",
+      "size": 25,
+      "executable": false
+    },
+    {
+      "path": "source/legacy/f24.py",
+      "sha256": "5067cf5c7ef328bc3bfe14f31af11940de8bb8d6ec651aa2e7cd9cee6414c960",
+      "size": 25,
+      "executable": false
+    },
+    {
+      "path": "source/legacy/f25.py",
+      "sha256": "a02051863ac2b04cea0799aa8c41deabdaef25fcc3d855001f1ebdcb0e972a82",
+      "size": 25,
+      "executable": false
+    },
+    {
+      "path": "source/legacy/f26.py",
+      "sha256": "cf865cbbb43ebab2e7b9b3e27a3eb49fcc7897bf18762faeb599eb498dafd911",
+      "size": 25,
+      "executable": false
+    },
+    {
+      "path": "source/legacy/f27.py",
+      "sha256": "28593ae4f4dcc5cd14532203f32cebbf0617baadc166c222bcb42436ffc6cdc8",
+      "size": 25,
+      "executable": false
+    },
+    {
+      "path": "source/legacy/f28.py",
+      "sha256": "20ebb8ff13b16f37846d9da184cebf50b54c6fe8d9c6cba37dd888054cfb7fb1",
+      "size": 25,
+      "executable": false
+    },
+    {
+      "path": "source/legacy/f29.py",
+      "sha256": "a36a6dfdffa6140849c5c53355c5635ba55b3f8faf5774608510f3061588951d",
+      "size": 25,
+      "executable": false
+    },
+    {
+      "path": "source/legacy/f3.py",
+      "sha256": "4dbec3d868dc3d3a87b5f8b25fee2cb382c7e843632fe24414c145089eb925af",
+      "size": 23,
+      "executable": false
+    },
+    {
+      "path": "source/legacy/f30.py",
+      "sha256": "dac75741c3d66d12acda5fe5863cf678a5429780d5a10dbde804867ced956a7d",
+      "size": 25,
+      "executable": false
+    },
+    {
+      "path": "source/legacy/f31.py",
+      "sha256": "ff4c3d3cb9b58d5d59650b62d5bf5d66423207e9f36c1cd15f309ab7c55f8a95",
+      "size": 25,
+      "executable": false
+    },
+    {
+      "path": "source/legacy/f32.py",
+      "sha256": "05524c692d03ecd419a18bc3dc3fad69005fe8093b9b69d296406defc3656264",
+      "size": 25,
+      "executable": false
+    },
+    {
+      "path": "source/legacy/f33.py",
+      "sha256": "ea219f3abf7997421acb81c0a9a231856ed933547c50411d87660fc1a8534fb8",
+      "size": 25,
+      "executable": false
+    },
+    {
+      "path": "source/legacy/f34.py",
+      "sha256": "975d5f4455c848d40c25555aab38773398baed100c08cbd0a0fd14ebaf0c13ff",
+      "size": 25,
+      "executable": false
+    },
+    {
+      "path": "source/legacy/f35.py",
+      "sha256": "8f33517d2d3122e20f6d49e45b65ed9ffee7fa92659bab54b63203b3c9b2eb12",
+      "size": 25,
+      "executable": false
+    },
+    {
+      "path": "source/legacy/f36.py",
+      "sha256": "aeb7327724884bb8a61c39393ec923c5da3be3524de2afc8c61f0ed2a52c28c0",
+      "size": 25,
+      "executable": false
+    },
+    {
+      "path": "source/legacy/f37.py",
+      "sha256": "1714cb821f7827e0a98261c0be96d269030aac043b1f00f126e08e96d4255b33",
+      "size": 25,
+      "executable": false
+    },
+    {
+      "path": "source/legacy/f38.py",
+      "sha256": "9a6ab20984f7a6e90ac02f748940c3cb50de9f4bb35b108fe5d88687cfeb7c4d",
+      "size": 25,
+      "executable": false
+    },
+    {
+      "path": "source/legacy/f39.py",
+      "sha256": "3cd5100d82b6fde5870a1ea961932edf320d0bd0af51e38a8e31a726750f3fd8",
+      "size": 25,
+      "executable": false
+    },
+    {
+      "path": "source/legacy/f4.py",
+      "sha256": "6ee88c3e69ef12d660be3cd959500ea7c8cc2d6477d9a8d089c1705573b5e0fc",
+      "size": 23,
+      "executable": false
+    },
+    {
+      "path": "source/legacy/f40.py",
+      "sha256": "b40db4e8c28ee0b9a19071367038701742763d3e4e0cfb412d5e83c0c973e7f5",
+      "size": 25,
+      "executable": false
+    },
+    {
+      "path": "source/legacy/f41.py",
+      "sha256": "71dbe8596caecaa8272168f64a0098e5a7cce1bceaebeac5de76b6224f7b9cd0",
+      "size": 25,
+      "executable": false
+    },
+    {
+      "path": "source/legacy/f42.py",
+      "sha256": "46af9d07745a6efc383d349bebb647bdb63fd685fb63d2778dead216dadd660e",
+      "size": 25,
+      "executable": false
+    },
+    {
+      "path": "source/legacy/f43.py",
+      "sha256": "2eac99f8f2709a6d492307badee142365e304dc9d3385b668b4c2b9c4ac48ae4",
+      "size": 25,
+      "executable": false
+    },
+    {
+      "path": "source/legacy/f44.py",
+      "sha256": "2b50471df0ae91d784cf7cab43c6ffcd77d0f57234cca7fa6e455c8728ec69db",
+      "size": 25,
+      "executable": false
+    },
+    {
+      "path": "source/legacy/f45.py",
+      "sha256": "3e74467a34bcb44e87cfb970b6235376edd12acc6b1aed297ff18ef6b0b51ed0",
+      "size": 25,
+      "executable": false
+    },
+    {
+      "path": "source/legacy/f46.py",
+      "sha256": "f19d4c896bf9450d1390c0ed7dc1370f7551d3bee1e8ef17897572a8d144a9dc",
+      "size": 25,
+      "executable": false
+    },
+    {
+      "path": "source/legacy/f47.py",
+      "sha256": "652e0fd1b6e78d9b0bab62722464ea8bd3ebf8e4115ebfbdca19898268aafd54",
+      "size": 25,
+      "executable": false
+    },
+    {
+      "path": "source/legacy/f48.py",
+      "sha256": "2a2d2b10c8fe2c41ce218f685bfbcd4dfe78676fb8a15ec51e7fd045b09b5987",
+      "size": 25,
+      "executable": false
+    },
+    {
+      "path": "source/legacy/f49.py",
+      "sha256": "d027464250c2dec8ebb2c5d33f49338b696a0dea574af64e23c98278316ba969",
+      "size": 25,
+      "executable": false
+    },
+    {
+      "path": "source/legacy/f5.py",
+      "sha256": "95919392cf75aa7cf015e5d20908e9ee1857e171803eb1543a90877ad89cbd59",
+      "size": 23,
+      "executable": false
+    },
+    {
+      "path": "source/legacy/f50.py",
+      "sha256": "3f8bf7f1d22aa81a24b52c8746a13eae170e98d7239dc3eab31d705d75fa2522",
+      "size": 25,
+      "executable": false
+    },
+    {
+      "path": "source/legacy/f51.py",
+      "sha256": "1c8d6d01e2b093fab87fef66b37331cc5050a5bdd7010d970e6afd048eca6b5e",
+      "size": 25,
+      "executable": false
+    },
+    {
+      "path": "source/legacy/f52.py",
+      "sha256": "18de1d9723b24b8ff1eac21e03edcd1d77ea479b9ea3bc1da0ae388a706769b4",
+      "size": 25,
+      "executable": false
+    },
+    {
+      "path": "source/legacy/f53.py",
+      "sha256": "64d8d26185df207c3563eaec0aa4209c6fd345d0924daadd0afc4ee7f2033f37",
+      "size": 25,
+      "executable": false
+    },
+    {
+      "path": "source/legacy/f54.py",
+      "sha256": "973ab86b3d3eab37412735430e34d33242e38a32deb4dc40caec2429b5a3f822",
+      "size": 25,
+      "executable": false
+    },
+    {
+      "path": "source/legacy/f55.py",
+      "sha256": "bb340f4ec9a3de6a6a278723178cf9ee4fa7ea717632d8877b42d8011fecccf6",
+      "size": 25,
+      "executable": false
+    },
+    {
+      "path": "source/legacy/f56.py",
+      "sha256": "5e5ac638883fdc808dfebc199ddc775427e3ddcb1fe89eeca657b5426bf1be8c",
+      "size": 25,
+      "executable": false
+    },
+    {
+      "path": "source/legacy/f57.py",
+      "sha256": "bad645393481f80ecb1cbd5a1db5ac53a18fe89f1b60bc0e563df844d60e479d",
+      "size": 25,
+      "executable": false
+    },
+    {
+      "path": "source/legacy/f58.py",
+      "sha256": "64f36e829a5d97921ee88669f7e5410403910d6602399d7059694adcd7f867b5",
+      "size": 25,
+      "executable": false
+    },
+    {
+      "path": "source/legacy/f59.py",
+      "sha256": "0b667e9062b99ec2b03fa3ee5a5a1c8eda5e21c9b22ff8774dae78d4b5f4c9c6",
+      "size": 25,
+      "executable": false
+    },
+    {
+      "path": "source/legacy/f6.py",
+      "sha256": "f79c076605abf2fb1e64c0a80e9810e5f1b6ed2e40be5741f58c6845c2c802b3",
+      "size": 23,
+      "executable": false
+    },
+    {
+      "path": "source/legacy/f7.py",
+      "sha256": "c626d7e4c967c6bd85f10202db16d9bc4455e63064001ac7348dfc157612f056",
+      "size": 23,
+      "executable": false
+    },
+    {
+      "path": "source/legacy/f8.py",
+      "sha256": "01d0572dd42c5aaeaaeb48f843a088c96edc85cb7f76521d6be58da9ccb2f686",
+      "size": 23,
+      "executable": false
+    },
+    {
+      "path": "source/legacy/f9.py",
+      "sha256": "8d07b758055a2d92b923841dcebbc8bf39f3dd445f354a1ca20ab39ba9e74fe3",
+      "size": 23,
+      "executable": false
+    },
+    {
+      "path": "source/main.py",
+      "sha256": "827cb2e7a44ca32ea44deecf47f497fa8c2d13334fc264ab16dce5f7c0bce2af",
+      "size": 128,
+      "executable": false
+    }
+  ],
+  "manifestSha256": "cd2001295d5594dd908c962cd03eb408d203afbde462070a229f5db970e19614",
+  "candidate": "2b94d9d74e59a48824052e0669526bb710ecac2948ecfd6c8310a44badee25ad",
+  "baseSha256": "ae4ae00c45da3f1301d62a8987f4f6380db425a37d04d435ce2dd81254996d1d",
+  "elapsedMs": 11309,
+  "target": "linux-amd64",
+  "proof": {
+    "generated": [
+      {
+        "case": "negative-example",
+        "step": 1,
+        "origin": "plan",
+        "phase": "release",
+        "ok": true,
+        "exit": 0,
+        "expectedExit": 0,
+        "stdoutHex": "2D343A31350A",
+        "expectedHex": "2D343A31350A",
+        "args": [
+          "main.py",
+          "-2"
+        ],
+        "stdinHex": "",
+        "stderrHex": "",
+        "observedText": "-4:15\n",
+        "expectedText": "-4:15\n",
+        "diagnostic": ""
+      },
+      {
+        "case": "zero-and-positive-boundary",
+        "step": 1,
+        "origin": "plan",
+        "phase": "release",
+        "ok": true,
+        "exit": 0,
+        "expectedExit": 0,
+        "stdoutHex": "303A300A",
+        "expectedHex": "303A300A",
+        "args": [
+          "main.py",
+          "0"
+        ],
+        "stdinHex": "",
+        "stderrHex": "",
+        "observedText": "0:0\n",
+        "expectedText": "0:0\n",
+        "diagnostic": ""
+      },
+      {
+        "case": "zero-and-positive-boundary",
+        "step": 2,
+        "origin": "plan",
+        "phase": "release",
+        "ok": true,
+        "exit": 0,
+        "expectedExit": 0,
+        "stdoutHex": "373A370A",
+        "expectedHex": "373A370A",
+        "args": [
+          "main.py",
+          "7"
+        ],
+        "stdinHex": "",
+        "stderrHex": "",
+        "observedText": "7:7\n",
+        "expectedText": "7:7\n",
+        "diagnostic": ""
+      }
+    ],
+    "independent": []
+  }
+}

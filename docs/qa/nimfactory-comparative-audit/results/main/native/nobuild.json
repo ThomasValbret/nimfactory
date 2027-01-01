@@ -1,0 +1,8 @@
+{
+  "sha": "10a1b48c9404950ad531e198e226d9785a709b24",
+  "id": "nobuild",
+  "command": "mkdir /tmp/naked; cp build/nimfactory_cli build/nimfactory-studio /tmp/naked/; cd /tmp/naked; ./nimfactory_cli --help; ./nimfactory-studio --help",
+  "rc": 0,
+  "seconds": 0.103,
+  "log": "evidence/builds/main-nobuild.log"
+}

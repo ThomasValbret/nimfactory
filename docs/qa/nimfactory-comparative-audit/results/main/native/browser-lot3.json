@@ -1,0 +1,8 @@
+{
+  "sha": "10a1b48c9404950ad531e198e226d9785a709b24",
+  "id": "browser-lot3",
+  "command": "NF_CHROMIUM_BIN=/usr/lib/chromium/chromium python3 tests/studio/lot3_browser.py",
+  "rc": 0,
+  "seconds": 21.122,
+  "log": "evidence/tests/main-browser-lot3.log"
+}

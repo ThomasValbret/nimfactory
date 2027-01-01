@@ -1,0 +1,4 @@
+{
+  "main.py": "import ops,sys\nprint(ops.calc(sys.argv[1],int(sys.argv[2])))",
+  "ops.py": "def calc(op,x):return {'double':2*x,'half':x//2,'triple':3*x}[op]"
+}

@@ -1,0 +1,8 @@
+{
+  "sha": "10a1b48c9404950ad531e198e226d9785a709b24",
+  "id": "ldd",
+  "command": "for f in build/nimfactory_cli build/nimfactory-studio build/run_e2e; do stat -c \"%n %s\" \"$f\"; sha256sum \"$f\"; ldd \"$f\"; done; sha256sum build/studio/client.js",
+  "rc": 0,
+  "seconds": 0.182,
+  "log": "evidence/builds/main-ldd.log"
+}

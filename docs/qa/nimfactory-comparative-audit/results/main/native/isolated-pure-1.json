@@ -1,0 +1,8 @@
+{
+  "sha": "10a1b48c9404950ad531e198e226d9785a709b24",
+  "id": "isolated-pure-1",
+  "command": "export HOME=/tmp NIMBLE_DIR=/tmp/.nimble; nim c --hints:off --warnings:off --path:src -o:build/contracts_check src/nimfactory/contracts.nim",
+  "rc": 0,
+  "seconds": 6.814,
+  "log": "evidence/tests/main-isolated-pure-1.log"
+}

@@ -1,0 +1,8 @@
+    Prompt: No local packages.json found, download it from internet? -> [forced no]
+      Info: using /opt/nim-2.4.2/bin/nim for compilation
+  Executing task test in /tmp/nfc27/nimble2/nimfactory2.nimble
+BUILDER_OK repair, exact bytes, independent oracle, export, replay, rejection, multiproject
+STORE_OK unknown remains reserved, terminal replay, stale lease, immutable command
+STUDIO_NATIVE_OK
+MESA-EGL: warning: DRI3 error: Could not get DRI3 device
+MESA-EGL: warning: Ensure your X server supports DRI3 to get accelerated rendering

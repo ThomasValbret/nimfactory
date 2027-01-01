@@ -1,0 +1,8 @@
+{
+  "sha": "10a1b48c9404950ad531e198e226d9785a709b24",
+  "id": "profilelock-ca",
+  "command": "python3 scripts/verify_profile_lock.py --self-test && (cd src/nimfactory/agents && python3 ../../../scripts/verify_profile_lock.py --stdout --evidence build/agent-profile-qualification) > build/profile-lock-from-module.json && cmp build/agent-profile-qualification/compatibility-lock.json build/profile-lock-from-module.json",
+  "rc": 0,
+  "seconds": 1.737,
+  "log": "evidence/tests/main-profilelock-ca.log"
+}

@@ -1,0 +1,7 @@
+objective_contract_roundtrip: ok
+objective_contract_negatives: ok
+objective_contract_synthesize: ok
+objective_contract_resolve_nominal: ok
+objective_contract_resolve_fallback: ok
+objective_contract_attach_exclusions: ok
+test_objective_contract: ok

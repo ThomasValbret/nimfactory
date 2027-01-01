@@ -1,0 +1,55 @@
+{
+  "replay": {
+    "plan-0": {
+      "title": "Atelier",
+      "intent": "Node.js, créer deux modules. main.js imprime 13 suivi de LF en appelant plus.js. Entrée du programme dans main.js. Respecter exactement stdout, stderr vide, sortie 0 sauf indication contraire. ",
+      "question": "",
+      "profile": "node",
+      "entry": "main.js",
+      "obligations": [
+        "Node.js, créer deux modules. main.js imprime 13 suivi de LF en appelant plus.js. Entrée du programme dans main.js. Respecter exactement stdout, stderr vide, sortie 0 sauf indication contraire. "
+      ],
+      "work": [
+        {
+          "name": "core",
+          "paths": [
+            "main.js",
+            "plus.js"
+          ],
+          "dependencies": [],
+          "objective": "Implement"
+        }
+      ],
+      "probes": [
+        {
+          "name": "public",
+          "steps": [
+            {
+              "args": [],
+              "stdinHex": "",
+              "stdoutHex": "31330a",
+              "stderrHex": "",
+              "exit": 0
+            }
+          ]
+        }
+      ]
+    },
+    "code-core": {
+      "files": [
+        {
+          "path": "main.js",
+          "content": "console.log(require('./plus')(11))"
+        },
+        {
+          "path": "plus.js",
+          "content": "module.exports=x=>x+2"
+        }
+      ]
+    }
+  },
+  "workflow": null,
+  "oracle": null,
+  "prompt": "Node.js, créer deux modules. main.js imprime 13 suivi de LF en appelant plus.js. Entrée du programme dans main.js. Respecter exactement stdout, stderr vide, sortie 0 sauf indication contraire. ",
+  "profile": "node"
+}

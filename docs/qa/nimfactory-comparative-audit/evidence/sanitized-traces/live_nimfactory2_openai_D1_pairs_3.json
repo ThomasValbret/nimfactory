@@ -1,0 +1,39 @@
+{
+  "branch": "nimfactory2",
+  "sha": "c61d726e381c71d4dfe236f7a147155abde94ab5",
+  "id": "live_nimfactory2_openai_D1_pairs_3",
+  "scenario": "D1_pairs",
+  "model": "gpt-5.4-mini-2026-03-17",
+  "request": {
+    "workflow": null,
+    "prompt": "CLI avec exactement deux arguments texte. Imprimer le second, deux espaces, le premier et LF, sans modifier les espaces internes. Si arité incorrecte, sortir 2 sans aucun octet. Exemple a b donne \"b  a\" puis LF. Entrée du programme dans main.py. Respecter exactement stdout, stderr vide, sortie 0 sauf indication contraire. Python 3, bibliothèque standard.",
+    "profile": "python",
+    "base": [],
+    "oracle": [],
+    "script": null,
+    "limit": "1200000"
+  },
+  "settled_content": [
+    {
+      "effect": "plan-0",
+      "request_sha256": "4546c2059d4896e5354f9b9deb64840592afe5c1aa48c6cb9dea24a0dfcb1563",
+      "payload": {
+        "content": "{\"title\":\"Deux arguments texte, impression inversée avec double espace\",\"intent\":\"Créer un CLI Python 3 en bibliothèque standard qui exige exactement deux arguments texte, imprime le second puis deux espaces puis le premier et un saut de ligne, sans modifier les espaces internes.\",\"question\":\"\",\"profile\":\"python\",\"entry\":\"main.py\",\"obligations\":[\"Utiliser Python 3 et uniquement la bibliothèque standard.\",\"Le programme prend exactement deux arguments texte.\",\"Si l'arité est correcte, écrire sur stdout le second argument, puis deux espaces, puis le premier, puis LF.\",\"Ne pas modifier les espaces internes des arguments.\",\"Conserver stderr vide dans le cas normal.\",\"Si l'arité est incorrecte, sortir avec le code 2 et n'émettre aucun octet sur stdout ni stderr.\",\"Respecter l'exemple donné : arguments a b => sortie b␠␠a puis LF, avec exit 0.\"],\"work\":[{\"name\":\"main_cli\",\"paths\":[\"main.py\"],\"dependencies\":[],\"objective\":\"Implémenter l'interface CLI et la validation d'arité dans un seul fichier.\"}],\"probes\":[{\"name\":\"acceptance_and_rejection\",\"steps\":[{\"args\":[\"a\",\"b\"],\"stdinText\":\"\",\"stdinHex\":\"\",\"stdoutText\":\"b  a\\n\",\"stderrText\":\"\",\"exit\":0},{\"args\":[\"first\",\"second\"],\"stdinText\":\"\",\"stdinHex\":\"\",\"stdoutText\":\"second  first\\n\",\"stderrText\":\"\",\"exit\":0},{\"args\":[\"onlyone\"],\"stdinText\":\"\",\"stdinHex\":\"\",\"stdoutText\":\"\",\"stderrText\":\"\",\"exit\":2},{\"args\":[],\"stdinText\":\"\",\"stdinHex\":\"\",\"stdoutText\":\"\",\"stderrText\":\"\",\"exit\":2},{\"args\":[\"one\",\"two\",\"three\"],\"stdinText\":\"\",\"stdinHex\":\"\",\"stdoutText\":\"\",\"stderrText\":\"\",\"exit\":2}]}]}"
+      }
+    },
+    {
+      "effect": "plan-review",
+      "request_sha256": "9e5d14df16e392d0fe2d64e0e74b26d6fba406a5b2c240170ea70e742b9848e1",
+      "payload": {
+        "content": "{\"issues\":[]}"
+      }
+    },
+    {
+      "effect": "code-main_cli",
+      "request_sha256": "943a12079362b6ca8f19be9620da810dfcc18a698ca59151bcf739e4ac3180f7",
+      "payload": {
+        "content": "{\"files\":[{\"path\":\"main.py\",\"content\":\"#!/usr/bin/env python3\\nimport sys\\n\\n\\ndef main() -> int:\\n    if len(sys.argv) != 3:\\n        return 2\\n    sys.stdout.write(f\\\"{sys.argv[2]}  {sys.argv[1]}\\\\n\\\")\\n    return 0\\n\\n\\nif __name__ == \\\"__main__\\\":\\n    raise SystemExit(main())\\n\"}]}"
+      }
+    }
+  ]
+}

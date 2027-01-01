@@ -1,0 +1,1419 @@
+{
+  "id": "live_nimfactory2_openai_D1_pairs_3",
+  "sha": "c61d726e381c71d4dfe236f7a147155abde94ab5",
+  "mode": "live",
+  "scenario": "D1_pairs",
+  "provider": "openai",
+  "status": "done",
+  "run": "0cc65c2b72f72f36275a1472",
+  "build": {
+    "rc": 0,
+    "timeout": false,
+    "seconds": 9.2149,
+    "rssKiB": 28072,
+    "cpu": 0.1226,
+    "stderr": "",
+    "response": {
+      "run": "0cc65c2b72f72f36275a1472",
+      "project": "lab",
+      "status": "done",
+      "stop": "",
+      "epoch": "1",
+      "events": [
+        {
+          "seq": 1,
+          "time": "2027-01-01T22:32:10Z",
+          "kind": "accepted",
+          "data": {
+            "project": "lab",
+            "prompt": "CLI avec exactement deux arguments texte. Imprimer le second, deux espaces, le premier et LF, sans modifier les espaces internes. Si arité incorrecte, sortir 2 sans aucun octet. Exemple a b donne \"b  a\" puis LF. Entrée du programme dans main.py. Respecter exactement stdout, stderr vide, sortie 0 sauf indication contraire. Python 3, bibliothèque standard."
+          }
+        },
+        {
+          "seq": 2,
+          "time": "2027-01-01T22:32:10Z",
+          "kind": "planning",
+          "data": {}
+        },
+        {
+          "seq": 3,
+          "time": "2027-01-01T22:32:10Z",
+          "kind": "model_dispatched",
+          "data": {
+            "effect": "plan-0",
+            "reservedMicroUsd": "324300"
+          }
+        },
+        {
+          "seq": 4,
+          "time": "2027-01-01T22:32:13Z",
+          "kind": "model_settled",
+          "data": {
+            "effect": "plan-0",
+            "input": 801,
+            "cached": 0,
+            "output": 443,
+            "microUsd": "2595"
+          }
+        },
+        {
+          "seq": 5,
+          "time": "2027-01-01T22:32:13Z",
+          "kind": "model_dispatched",
+          "data": {
+            "effect": "plan-review",
+            "reservedMicroUsd": "308100"
+          }
+        },
+        {
+          "seq": 6,
+          "time": "2027-01-01T22:32:15Z",
+          "kind": "model_settled",
+          "data": {
+            "effect": "plan-review",
+            "input": 695,
+            "cached": 0,
+            "output": 227,
+            "microUsd": "1543"
+          }
+        },
+        {
+          "seq": 7,
+          "time": "2027-01-01T22:32:15Z",
+          "kind": "plan_accepted",
+          "data": {
+            "profile": "python",
+            "work": 1,
+            "checks": 1
+          }
+        },
+        {
+          "seq": 8,
+          "time": "2027-01-01T22:32:15Z",
+          "kind": "coding",
+          "data": {
+            "title": "Deux arguments texte, impression inversée avec double espace"
+          }
+        },
+        {
+          "seq": 9,
+          "time": "2027-01-01T22:32:15Z",
+          "kind": "model_dispatched",
+          "data": {
+            "effect": "code-main_cli",
+            "reservedMicroUsd": "349500"
+          }
+        },
+        {
+          "seq": 10,
+          "time": "2027-01-01T22:32:18Z",
+          "kind": "model_settled",
+          "data": {
+            "effect": "code-main_cli",
+            "input": 630,
+            "cached": 0,
+            "output": 120,
+            "microUsd": "1013"
+          }
+        },
+        {
+          "seq": 11,
+          "time": "2027-01-01T22:32:18Z",
+          "kind": "work_written",
+          "data": {
+            "work": "main_cli",
+            "paths": [
+              "main.py"
+            ]
+          }
+        },
+        {
+          "seq": 12,
+          "time": "2027-01-01T22:32:18Z",
+          "kind": "verifying",
+          "data": {
+            "candidate": "a0d2365f717ec7b0f0aa6f78ececd6239086ac5547a4bb201b4dcdc5e810406f",
+            "attempt": 0
+          }
+        },
+        {
+          "seq": 13,
+          "time": "2027-01-01T22:32:19Z",
+          "kind": "build_observed",
+          "data": {
+            "exit": 0,
+            "candidate": "a0d2365f717ec7b0f0aa6f78ececd6239086ac5547a4bb201b4dcdc5e810406f"
+          }
+        },
+        {
+          "seq": 14,
+          "time": "2027-01-01T22:32:19Z",
+          "kind": "checks_observed",
+          "data": [
+            {
+              "case": "acceptance_and_rejection",
+              "step": 1,
+              "origin": "plan",
+              "phase": "candidate",
+              "ok": true,
+              "exit": 0,
+              "expectedExit": 0,
+              "stdoutHex": "622020610A",
+              "expectedHex": "622020610A",
+              "args": [
+                "a",
+                "b"
+              ],
+              "stdinHex": "",
+              "stderrHex": "",
+              "observedText": "b  a\n",
+              "expectedText": "b  a\n",
+              "diagnostic": ""
+            },
+            {
+              "case": "acceptance_and_rejection",
+              "step": 2,
+              "origin": "plan",
+              "phase": "candidate",
+              "ok": true,
+              "exit": 0,
+              "expectedExit": 0,
+              "stdoutHex": "7365636F6E64202066697273740A",
+              "expectedHex": "7365636F6E64202066697273740A",
+              "args": [
+                "first",
+                "second"
+              ],
+              "stdinHex": "",
+              "stderrHex": "",
+              "observedText": "second  first\n",
+              "expectedText": "second  first\n",
+              "diagnostic": ""
+            },
+            {
+              "case": "acceptance_and_rejection",
+              "step": 3,
+              "origin": "plan",
+              "phase": "candidate",
+              "ok": true,
+              "exit": 2,
+              "expectedExit": 2,
+              "stdoutHex": "",
+              "expectedHex": "",
+              "args": [
+                "onlyone"
+              ],
+              "stdinHex": "",
+              "stderrHex": "",
+              "observedText": "",
+              "expectedText": "",
+              "diagnostic": ""
+            },
+            {
+              "case": "acceptance_and_rejection",
+              "step": 4,
+              "origin": "plan",
+              "phase": "candidate",
+              "ok": true,
+              "exit": 2,
+              "expectedExit": 2,
+              "stdoutHex": "",
+              "expectedHex": "",
+              "args": [],
+              "stdinHex": "",
+              "stderrHex": "",
+              "observedText": "",
+              "expectedText": "",
+              "diagnostic": ""
+            },
+            {
+              "case": "acceptance_and_rejection",
+              "step": 5,
+              "origin": "plan",
+              "phase": "candidate",
+              "ok": true,
+              "exit": 2,
+              "expectedExit": 2,
+              "stdoutHex": "",
+              "expectedHex": "",
+              "args": [
+                "one",
+                "two",
+                "three"
+              ],
+              "stdinHex": "",
+              "stderrHex": "",
+              "observedText": "",
+              "expectedText": "",
+              "diagnostic": ""
+            }
+          ]
+        },
+        {
+          "seq": 15,
+          "time": "2027-01-01T22:32:19Z",
+          "kind": "packaging",
+          "data": {}
+        },
+        {
+          "seq": 16,
+          "time": "2027-01-01T22:32:19Z",
+          "kind": "release_observed",
+          "data": {
+            "plan": [
+              {
+                "case": "acceptance_and_rejection",
+                "step": 1,
+                "origin": "plan",
+                "phase": "release",
+                "ok": true,
+                "exit": 0,
+                "expectedExit": 0,
+                "stdoutHex": "622020610A",
+                "expectedHex": "622020610A",
+                "args": [
+                  "a",
+                  "b"
+                ],
+                "stdinHex": "",
+                "stderrHex": "",
+                "observedText": "b  a\n",
+                "expectedText": "b  a\n",
+                "diagnostic": ""
+              },
+              {
+                "case": "acceptance_and_rejection",
+                "step": 2,
+                "origin": "plan",
+                "phase": "release",
+                "ok": true,
+                "exit": 0,
+                "expectedExit": 0,
+                "stdoutHex": "7365636F6E64202066697273740A",
+                "expectedHex": "7365636F6E64202066697273740A",
+                "args": [
+                  "first",
+                  "second"
+                ],
+                "stdinHex": "",
+                "stderrHex": "",
+                "observedText": "second  first\n",
+                "expectedText": "second  first\n",
+                "diagnostic": ""
+              },
+              {
+                "case": "acceptance_and_rejection",
+                "step": 3,
+                "origin": "plan",
+                "phase": "release",
+                "ok": true,
+                "exit": 2,
+                "expectedExit": 2,
+                "stdoutHex": "",
+                "expectedHex": "",
+                "args": [
+                  "onlyone"
+                ],
+                "stdinHex": "",
+                "stderrHex": "",
+                "observedText": "",
+                "expectedText": "",
+                "diagnostic": ""
+              },
+              {
+                "case": "acceptance_and_rejection",
+                "step": 4,
+                "origin": "plan",
+                "phase": "release",
+                "ok": true,
+                "exit": 2,
+                "expectedExit": 2,
+                "stdoutHex": "",
+                "expectedHex": "",
+                "args": [],
+                "stdinHex": "",
+                "stderrHex": "",
+                "observedText": "",
+                "expectedText": "",
+                "diagnostic": ""
+              },
+              {
+                "case": "acceptance_and_rejection",
+                "step": 5,
+                "origin": "plan",
+                "phase": "release",
+                "ok": true,
+                "exit": 2,
+                "expectedExit": 2,
+                "stdoutHex": "",
+                "expectedHex": "",
+                "args": [
+                  "one",
+                  "two",
+                  "three"
+                ],
+                "stdinHex": "",
+                "stderrHex": "",
+                "observedText": "",
+                "expectedText": "",
+                "diagnostic": ""
+              }
+            ],
+            "oracle": []
+          }
+        },
+        {
+          "seq": 17,
+          "time": "2027-01-01T22:32:19Z",
+          "kind": "done",
+          "data": {
+            "status": "done",
+            "run": "0cc65c2b72f72f36275a1472",
+            "project": "lab",
+            "model": "gpt-5.4-mini-2026-03-17",
+            "title": "Deux arguments texte, impression inversée avec double espace",
+            "profile": "python",
+            "entry": "bin/app",
+            "archive": "/tmp/nfc27/bench/live_nimfactory2_openai_D1_pairs_3/registry/runs/0cc65c2b72f72f36275a1472/published/app.tar.gz",
+            "archiveSha256": "5db6fa7017717fe4535bdbdc3b9b16572dff8206f9c9d87d763d246ca2a3d0d4",
+            "content": [
+              {
+                "path": "README.md",
+                "sha256": "6a1d847bff21481994eba0d0dd03aa95b0bdfd1042ceeb86e1ef68df14b4e1a0",
+                "size": 414,
+                "executable": false
+              },
+              {
+                "path": "bin/app",
+                "sha256": "bd7aeec825df61b0136d5800d8505bc32690074bb10691934aa73dd2ae02bf9c",
+                "size": 113,
+                "executable": true
+              },
+              {
+                "path": "source/main.py",
+                "sha256": "e1fe391d24fd5a177a5dedc7c75e0647cde6247c5d1db128590ace8d610cc406",
+                "size": 226,
+                "executable": false
+              }
+            ],
+            "manifestSha256": "41b2d098a0e26210d0aebebe86d6086e41b401ac24ea3116eb4b7ce252e7417b",
+            "candidate": "a0d2365f717ec7b0f0aa6f78ececd6239086ac5547a4bb201b4dcdc5e810406f",
+            "baseSha256": "85d2442a9b7d72ae896fc0c53e587e4d63b56c8204f661d0ea74e3b89a841f6a",
+            "elapsedMs": 9189,
+            "target": "linux-amd64",
+            "proof": {
+              "generated": [
+                {
+                  "case": "acceptance_and_rejection",
+                  "step": 1,
+                  "origin": "plan",
+                  "phase": "release",
+                  "ok": true,
+                  "exit": 0,
+                  "expectedExit": 0,
+                  "stdoutHex": "622020610A",
+                  "expectedHex": "622020610A",
+                  "args": [
+                    "a",
+                    "b"
+                  ],
+                  "stdinHex": "",
+                  "stderrHex": "",
+                  "observedText": "b  a\n",
+                  "expectedText": "b  a\n",
+                  "diagnostic": ""
+                },
+                {
+                  "case": "acceptance_and_rejection",
+                  "step": 2,
+                  "origin": "plan",
+                  "phase": "release",
+                  "ok": true,
+                  "exit": 0,
+                  "expectedExit": 0,
+                  "stdoutHex": "7365636F6E64202066697273740A",
+                  "expectedHex": "7365636F6E64202066697273740A",
+                  "args": [
+                    "first",
+                    "second"
+                  ],
+                  "stdinHex": "",
+                  "stderrHex": "",
+                  "observedText": "second  first\n",
+                  "expectedText": "second  first\n",
+                  "diagnostic": ""
+                },
+                {
+                  "case": "acceptance_and_rejection",
+                  "step": 3,
+                  "origin": "plan",
+                  "phase": "release",
+                  "ok": true,
+                  "exit": 2,
+                  "expectedExit": 2,
+                  "stdoutHex": "",
+                  "expectedHex": "",
+                  "args": [
+                    "onlyone"
+                  ],
+                  "stdinHex": "",
+                  "stderrHex": "",
+                  "observedText": "",
+                  "expectedText": "",
+                  "diagnostic": ""
+                },
+                {
+                  "case": "acceptance_and_rejection",
+                  "step": 4,
+                  "origin": "plan",
+                  "phase": "release",
+                  "ok": true,
+                  "exit": 2,
+                  "expectedExit": 2,
+                  "stdoutHex": "",
+                  "expectedHex": "",
+                  "args": [],
+                  "stdinHex": "",
+                  "stderrHex": "",
+                  "observedText": "",
+                  "expectedText": "",
+                  "diagnostic": ""
+                },
+                {
+                  "case": "acceptance_and_rejection",
+                  "step": 5,
+                  "origin": "plan",
+                  "phase": "release",
+                  "ok": true,
+                  "exit": 2,
+                  "expectedExit": 2,
+                  "stdoutHex": "",
+                  "expectedHex": "",
+                  "args": [
+                    "one",
+                    "two",
+                    "three"
+                  ],
+                  "stdinHex": "",
+                  "stderrHex": "",
+                  "observedText": "",
+                  "expectedText": "",
+                  "diagnostic": ""
+                }
+              ],
+              "independent": []
+            }
+          }
+        }
+      ],
+      "usage": [
+        {
+          "effect": "plan-0",
+          "status": "settled",
+          "reserveMicroUsd": "324300",
+          "spentMicroUsd": "2595",
+          "input": 801,
+          "cached": 0,
+          "output": 443
+        },
+        {
+          "effect": "plan-review",
+          "status": "settled",
+          "reserveMicroUsd": "308100",
+          "spentMicroUsd": "1543",
+          "input": 695,
+          "cached": 0,
+          "output": 227
+        },
+        {
+          "effect": "code-main_cli",
+          "status": "settled",
+          "reserveMicroUsd": "349500",
+          "spentMicroUsd": "1013",
+          "input": 630,
+          "cached": 0,
+          "output": 120
+        }
+      ],
+      "plan": {
+        "title": "Deux arguments texte, impression inversée avec double espace",
+        "intent": "Créer un CLI Python 3 en bibliothèque standard qui exige exactement deux arguments texte, imprime le second puis deux espaces puis le premier et un saut de ligne, sans modifier les espaces internes.",
+        "question": "",
+        "profile": "python",
+        "entry": "main.py",
+        "obligations": [
+          "Utiliser Python 3 et uniquement la bibliothèque standard.",
+          "Le programme prend exactement deux arguments texte.",
+          "Si l'arité est correcte, écrire sur stdout le second argument, puis deux espaces, puis le premier, puis LF.",
+          "Ne pas modifier les espaces internes des arguments.",
+          "Conserver stderr vide dans le cas normal.",
+          "Si l'arité est incorrecte, sortir avec le code 2 et n'émettre aucun octet sur stdout ni stderr.",
+          "Respecter l'exemple donné : arguments a b => sortie b␠␠a puis LF, avec exit 0."
+        ],
+        "work": [
+          {
+            "name": "main_cli",
+            "paths": [
+              "main.py"
+            ],
+            "dependencies": [],
+            "objective": "Implémenter l'interface CLI et la validation d'arité dans un seul fichier."
+          }
+        ],
+        "probes": [
+          {
+            "name": "acceptance_and_rejection",
+            "steps": [
+              {
+                "args": [
+                  "a",
+                  "b"
+                ],
+                "stdinText": "",
+                "stdinHex": "",
+                "stdoutText": "b  a\n",
+                "stderrText": "",
+                "exit": 0
+              },
+              {
+                "args": [
+                  "first",
+                  "second"
+                ],
+                "stdinText": "",
+                "stdinHex": "",
+                "stdoutText": "second  first\n",
+                "stderrText": "",
+                "exit": 0
+              },
+              {
+                "args": [
+                  "onlyone"
+                ],
+                "stdinText": "",
+                "stdinHex": "",
+                "stdoutText": "",
+                "stderrText": "",
+                "exit": 2
+              },
+              {
+                "args": [],
+                "stdinText": "",
+                "stdinHex": "",
+                "stdoutText": "",
+                "stderrText": "",
+                "exit": 2
+              },
+              {
+                "args": [
+                  "one",
+                  "two",
+                  "three"
+                ],
+                "stdinText": "",
+                "stdinHex": "",
+                "stdoutText": "",
+                "stderrText": "",
+                "exit": 2
+              }
+            ]
+          }
+        ]
+      },
+      "receipt": {
+        "status": "done",
+        "run": "0cc65c2b72f72f36275a1472",
+        "project": "lab",
+        "model": "gpt-5.4-mini-2026-03-17",
+        "title": "Deux arguments texte, impression inversée avec double espace",
+        "profile": "python",
+        "entry": "bin/app",
+        "archive": "/tmp/nfc27/bench/live_nimfactory2_openai_D1_pairs_3/registry/runs/0cc65c2b72f72f36275a1472/published/app.tar.gz",
+        "archiveSha256": "5db6fa7017717fe4535bdbdc3b9b16572dff8206f9c9d87d763d246ca2a3d0d4",
+        "content": [
+          {
+            "path": "README.md",
+            "sha256": "6a1d847bff21481994eba0d0dd03aa95b0bdfd1042ceeb86e1ef68df14b4e1a0",
+            "size": 414,
+            "executable": false
+          },
+          {
+            "path": "bin/app",
+            "sha256": "bd7aeec825df61b0136d5800d8505bc32690074bb10691934aa73dd2ae02bf9c",
+            "size": 113,
+            "executable": true
+          },
+          {
+            "path": "source/main.py",
+            "sha256": "e1fe391d24fd5a177a5dedc7c75e0647cde6247c5d1db128590ace8d610cc406",
+            "size": 226,
+            "executable": false
+          }
+        ],
+        "manifestSha256": "41b2d098a0e26210d0aebebe86d6086e41b401ac24ea3116eb4b7ce252e7417b",
+        "candidate": "a0d2365f717ec7b0f0aa6f78ececd6239086ac5547a4bb201b4dcdc5e810406f",
+        "baseSha256": "85d2442a9b7d72ae896fc0c53e587e4d63b56c8204f661d0ea74e3b89a841f6a",
+        "elapsedMs": 9189,
+        "target": "linux-amd64",
+        "proof": {
+          "generated": [
+            {
+              "case": "acceptance_and_rejection",
+              "step": 1,
+              "origin": "plan",
+              "phase": "release",
+              "ok": true,
+              "exit": 0,
+              "expectedExit": 0,
+              "stdoutHex": "622020610A",
+              "expectedHex": "622020610A",
+              "args": [
+                "a",
+                "b"
+              ],
+              "stdinHex": "",
+              "stderrHex": "",
+              "observedText": "b  a\n",
+              "expectedText": "b  a\n",
+              "diagnostic": ""
+            },
+            {
+              "case": "acceptance_and_rejection",
+              "step": 2,
+              "origin": "plan",
+              "phase": "release",
+              "ok": true,
+              "exit": 0,
+              "expectedExit": 0,
+              "stdoutHex": "7365636F6E64202066697273740A",
+              "expectedHex": "7365636F6E64202066697273740A",
+              "args": [
+                "first",
+                "second"
+              ],
+              "stdinHex": "",
+              "stderrHex": "",
+              "observedText": "second  first\n",
+              "expectedText": "second  first\n",
+              "diagnostic": ""
+            },
+            {
+              "case": "acceptance_and_rejection",
+              "step": 3,
+              "origin": "plan",
+              "phase": "release",
+              "ok": true,
+              "exit": 2,
+              "expectedExit": 2,
+              "stdoutHex": "",
+              "expectedHex": "",
+              "args": [
+                "onlyone"
+              ],
+              "stdinHex": "",
+              "stderrHex": "",
+              "observedText": "",
+              "expectedText": "",
+              "diagnostic": ""
+            },
+            {
+              "case": "acceptance_and_rejection",
+              "step": 4,
+              "origin": "plan",
+              "phase": "release",
+              "ok": true,
+              "exit": 2,
+              "expectedExit": 2,
+              "stdoutHex": "",
+              "expectedHex": "",
+              "args": [],
+              "stdinHex": "",
+              "stderrHex": "",
+              "observedText": "",
+              "expectedText": "",
+              "diagnostic": ""
+            },
+            {
+              "case": "acceptance_and_rejection",
+              "step": 5,
+              "origin": "plan",
+              "phase": "release",
+              "ok": true,
+              "exit": 2,
+              "expectedExit": 2,
+              "stdoutHex": "",
+              "expectedHex": "",
+              "args": [
+                "one",
+                "two",
+                "three"
+              ],
+              "stdinHex": "",
+              "stderrHex": "",
+              "observedText": "",
+              "expectedText": "",
+              "diagnostic": ""
+            }
+          ],
+          "independent": []
+        }
+      }
+    }
+  },
+  "export": {
+    "rc": 0,
+    "timeout": false,
+    "seconds": 0.0396,
+    "rssKiB": 28072,
+    "cpu": 0.015,
+    "stderr": "",
+    "response": {
+      "status": "exported",
+      "run": "0cc65c2b72f72f36275a1472",
+      "destination": "/tmp/nfc27/bench/live_nimfactory2_openai_D1_pairs_3/output",
+      "archiveSha256": "5db6fa7017717fe4535bdbdc3b9b16572dff8206f9c9d87d763d246ca2a3d0d4"
+    }
+  },
+  "files": {
+    "contents.json": {
+      "bytes": 384,
+      "sha256": "ce15867d55c21da7cce9ce16e3f8b0b2e3066ab3350e4a44028b4cb3b99dddea"
+    },
+    "README.md": {
+      "bytes": 414,
+      "sha256": "6a1d847bff21481994eba0d0dd03aa95b0bdfd1042ceeb86e1ef68df14b4e1a0"
+    },
+    "source/main.py": {
+      "bytes": 226,
+      "sha256": "e1fe391d24fd5a177a5dedc7c75e0647cde6247c5d1db128590ace8d610cc406"
+    },
+    "bin/app": {
+      "bytes": 113,
+      "sha256": "bd7aeec825df61b0136d5800d8505bc32690074bb10691934aa73dd2ae02bf9c"
+    }
+  },
+  "oracle": {
+    "passed": true,
+    "observations": [
+      {
+        "ok": true,
+        "exit": 0,
+        "seconds": 0.059,
+        "stdout": "d0962020c3a974c3a920c3a00a",
+        "stderr": ""
+      },
+      {
+        "ok": true,
+        "exit": 0,
+        "seconds": 0.0375,
+        "stdout": "2020780a",
+        "stderr": ""
+      },
+      {
+        "ok": true,
+        "exit": 2,
+        "seconds": 0.0448,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "ok": true,
+        "exit": 2,
+        "seconds": 0.0384,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "ok": true,
+        "exit": 0,
+        "seconds": 0.0389,
+        "stdout": "2079202020250a",
+        "stderr": ""
+      }
+    ]
+  },
+  "events": [
+    {
+      "seq": 1,
+      "kind": "accepted",
+      "data": {
+        "project": "lab",
+        "prompt": "CLI avec exactement deux arguments texte. Imprimer le second, deux espaces, le premier et LF, sans modifier les espaces internes. Si arité incorrecte, sortir 2 sans aucun octet. Exemple a b donne \"b  a\" puis LF. Entrée du programme dans main.py. Respecter exactement stdout, stderr vide, sortie 0 sauf indication contraire. Python 3, bibliothèque standard."
+      }
+    },
+    {
+      "seq": 2,
+      "kind": "planning",
+      "data": {}
+    },
+    {
+      "seq": 3,
+      "kind": "model_dispatched",
+      "data": {
+        "effect": "plan-0",
+        "reservedMicroUsd": "324300"
+      }
+    },
+    {
+      "seq": 4,
+      "kind": "model_settled",
+      "data": {
+        "effect": "plan-0",
+        "input": 801,
+        "cached": 0,
+        "output": 443,
+        "microUsd": "2595"
+      }
+    },
+    {
+      "seq": 5,
+      "kind": "model_dispatched",
+      "data": {
+        "effect": "plan-review",
+        "reservedMicroUsd": "308100"
+      }
+    },
+    {
+      "seq": 6,
+      "kind": "model_settled",
+      "data": {
+        "effect": "plan-review",
+        "input": 695,
+        "cached": 0,
+        "output": 227,
+        "microUsd": "1543"
+      }
+    },
+    {
+      "seq": 7,
+      "kind": "plan_accepted",
+      "data": {
+        "profile": "python",
+        "work": 1,
+        "checks": 1
+      }
+    },
+    {
+      "seq": 8,
+      "kind": "coding",
+      "data": {
+        "title": "Deux arguments texte, impression inversée avec double espace"
+      }
+    },
+    {
+      "seq": 9,
+      "kind": "model_dispatched",
+      "data": {
+        "effect": "code-main_cli",
+        "reservedMicroUsd": "349500"
+      }
+    },
+    {
+      "seq": 10,
+      "kind": "model_settled",
+      "data": {
+        "effect": "code-main_cli",
+        "input": 630,
+        "cached": 0,
+        "output": 120,
+        "microUsd": "1013"
+      }
+    },
+    {
+      "seq": 11,
+      "kind": "work_written",
+      "data": {
+        "work": "main_cli",
+        "paths": [
+          "main.py"
+        ]
+      }
+    },
+    {
+      "seq": 12,
+      "kind": "verifying",
+      "data": {
+        "candidate": "a0d2365f717ec7b0f0aa6f78ececd6239086ac5547a4bb201b4dcdc5e810406f",
+        "attempt": 0
+      }
+    },
+    {
+      "seq": 13,
+      "kind": "build_observed",
+      "data": {
+        "exit": 0,
+        "candidate": "a0d2365f717ec7b0f0aa6f78ececd6239086ac5547a4bb201b4dcdc5e810406f"
+      }
+    },
+    {
+      "seq": 14,
+      "kind": "checks_observed",
+      "data": [
+        {
+          "case": "acceptance_and_rejection",
+          "step": 1,
+          "origin": "plan",
+          "phase": "candidate",
+          "ok": true,
+          "exit": 0,
+          "expectedExit": 0,
+          "stdoutHex": "622020610A",
+          "expectedHex": "622020610A",
+          "args": [
+            "a",
+            "b"
+          ],
+          "stdinHex": "",
+          "stderrHex": "",
+          "observedText": "b  a\n",
+          "expectedText": "b  a\n",
+          "diagnostic": ""
+        },
+        {
+          "case": "acceptance_and_rejection",
+          "step": 2,
+          "origin": "plan",
+          "phase": "candidate",
+          "ok": true,
+          "exit": 0,
+          "expectedExit": 0,
+          "stdoutHex": "7365636F6E64202066697273740A",
+          "expectedHex": "7365636F6E64202066697273740A",
+          "args": [
+            "first",
+            "second"
+          ],
+          "stdinHex": "",
+          "stderrHex": "",
+          "observedText": "second  first\n",
+          "expectedText": "second  first\n",
+          "diagnostic": ""
+        },
+        {
+          "case": "acceptance_and_rejection",
+          "step": 3,
+          "origin": "plan",
+          "phase": "candidate",
+          "ok": true,
+          "exit": 2,
+          "expectedExit": 2,
+          "stdoutHex": "",
+          "expectedHex": "",
+          "args": [
+            "onlyone"
+          ],
+          "stdinHex": "",
+          "stderrHex": "",
+          "observedText": "",
+          "expectedText": "",
+          "diagnostic": ""
+        },
+        {
+          "case": "acceptance_and_rejection",
+          "step": 4,
+          "origin": "plan",
+          "phase": "candidate",
+          "ok": true,
+          "exit": 2,
+          "expectedExit": 2,
+          "stdoutHex": "",
+          "expectedHex": "",
+          "args": [],
+          "stdinHex": "",
+          "stderrHex": "",
+          "observedText": "",
+          "expectedText": "",
+          "diagnostic": ""
+        },
+        {
+          "case": "acceptance_and_rejection",
+          "step": 5,
+          "origin": "plan",
+          "phase": "candidate",
+          "ok": true,
+          "exit": 2,
+          "expectedExit": 2,
+          "stdoutHex": "",
+          "expectedHex": "",
+          "args": [
+            "one",
+            "two",
+            "three"
+          ],
+          "stdinHex": "",
+          "stderrHex": "",
+          "observedText": "",
+          "expectedText": "",
+          "diagnostic": ""
+        }
+      ]
+    },
+    {
+      "seq": 15,
+      "kind": "packaging",
+      "data": {}
+    },
+    {
+      "seq": 16,
+      "kind": "release_observed",
+      "data": {
+        "plan": [
+          {
+            "case": "acceptance_and_rejection",
+            "step": 1,
+            "origin": "plan",
+            "phase": "release",
+            "ok": true,
+            "exit": 0,
+            "expectedExit": 0,
+            "stdoutHex": "622020610A",
+            "expectedHex": "622020610A",
+            "args": [
+              "a",
+              "b"
+            ],
+            "stdinHex": "",
+            "stderrHex": "",
+            "observedText": "b  a\n",
+            "expectedText": "b  a\n",
+            "diagnostic": ""
+          },
+          {
+            "case": "acceptance_and_rejection",
+            "step": 2,
+            "origin": "plan",
+            "phase": "release",
+            "ok": true,
+            "exit": 0,
+            "expectedExit": 0,
+            "stdoutHex": "7365636F6E64202066697273740A",
+            "expectedHex": "7365636F6E64202066697273740A",
+            "args": [
+              "first",
+              "second"
+            ],
+            "stdinHex": "",
+            "stderrHex": "",
+            "observedText": "second  first\n",
+            "expectedText": "second  first\n",
+            "diagnostic": ""
+          },
+          {
+            "case": "acceptance_and_rejection",
+            "step": 3,
+            "origin": "plan",
+            "phase": "release",
+            "ok": true,
+            "exit": 2,
+            "expectedExit": 2,
+            "stdoutHex": "",
+            "expectedHex": "",
+            "args": [
+              "onlyone"
+            ],
+            "stdinHex": "",
+            "stderrHex": "",
+            "observedText": "",
+            "expectedText": "",
+            "diagnostic": ""
+          },
+          {
+            "case": "acceptance_and_rejection",
+            "step": 4,
+            "origin": "plan",
+            "phase": "release",
+            "ok": true,
+            "exit": 2,
+            "expectedExit": 2,
+            "stdoutHex": "",
+            "expectedHex": "",
+            "args": [],
+            "stdinHex": "",
+            "stderrHex": "",
+            "observedText": "",
+            "expectedText": "",
+            "diagnostic": ""
+          },
+          {
+            "case": "acceptance_and_rejection",
+            "step": 5,
+            "origin": "plan",
+            "phase": "release",
+            "ok": true,
+            "exit": 2,
+            "expectedExit": 2,
+            "stdoutHex": "",
+            "expectedHex": "",
+            "args": [
+              "one",
+              "two",
+              "three"
+            ],
+            "stdinHex": "",
+            "stderrHex": "",
+            "observedText": "",
+            "expectedText": "",
+            "diagnostic": ""
+          }
+        ],
+        "oracle": []
+      }
+    },
+    {
+      "seq": 17,
+      "kind": "done",
+      "data": {
+        "status": "done",
+        "run": "0cc65c2b72f72f36275a1472",
+        "project": "lab",
+        "model": "gpt-5.4-mini-2026-03-17",
+        "title": "Deux arguments texte, impression inversée avec double espace",
+        "profile": "python",
+        "entry": "bin/app",
+        "archive": "/tmp/nfc27/bench/live_nimfactory2_openai_D1_pairs_3/registry/runs/0cc65c2b72f72f36275a1472/published/app.tar.gz",
+        "archiveSha256": "5db6fa7017717fe4535bdbdc3b9b16572dff8206f9c9d87d763d246ca2a3d0d4",
+        "content": [
+          {
+            "path": "README.md",
+            "sha256": "6a1d847bff21481994eba0d0dd03aa95b0bdfd1042ceeb86e1ef68df14b4e1a0",
+            "size": 414,
+            "executable": false
+          },
+          {
+            "path": "bin/app",
+            "sha256": "bd7aeec825df61b0136d5800d8505bc32690074bb10691934aa73dd2ae02bf9c",
+            "size": 113,
+            "executable": true
+          },
+          {
+            "path": "source/main.py",
+            "sha256": "e1fe391d24fd5a177a5dedc7c75e0647cde6247c5d1db128590ace8d610cc406",
+            "size": 226,
+            "executable": false
+          }
+        ],
+        "manifestSha256": "41b2d098a0e26210d0aebebe86d6086e41b401ac24ea3116eb4b7ce252e7417b",
+        "candidate": "a0d2365f717ec7b0f0aa6f78ececd6239086ac5547a4bb201b4dcdc5e810406f",
+        "baseSha256": "85d2442a9b7d72ae896fc0c53e587e4d63b56c8204f661d0ea74e3b89a841f6a",
+        "elapsedMs": 9189,
+        "target": "linux-amd64",
+        "proof": {
+          "generated": [
+            {
+              "case": "acceptance_and_rejection",
+              "step": 1,
+              "origin": "plan",
+              "phase": "release",
+              "ok": true,
+              "exit": 0,
+              "expectedExit": 0,
+              "stdoutHex": "622020610A",
+              "expectedHex": "622020610A",
+              "args": [
+                "a",
+                "b"
+              ],
+              "stdinHex": "",
+              "stderrHex": "",
+              "observedText": "b  a\n",
+              "expectedText": "b  a\n",
+              "diagnostic": ""
+            },
+            {
+              "case": "acceptance_and_rejection",
+              "step": 2,
+              "origin": "plan",
+              "phase": "release",
+              "ok": true,
+              "exit": 0,
+              "expectedExit": 0,
+              "stdoutHex": "7365636F6E64202066697273740A",
+              "expectedHex": "7365636F6E64202066697273740A",
+              "args": [
+                "first",
+                "second"
+              ],
+              "stdinHex": "",
+              "stderrHex": "",
+              "observedText": "second  first\n",
+              "expectedText": "second  first\n",
+              "diagnostic": ""
+            },
+            {
+              "case": "acceptance_and_rejection",
+              "step": 3,
+              "origin": "plan",
+              "phase": "release",
+              "ok": true,
+              "exit": 2,
+              "expectedExit": 2,
+              "stdoutHex": "",
+              "expectedHex": "",
+              "args": [
+                "onlyone"
+              ],
+              "stdinHex": "",
+              "stderrHex": "",
+              "observedText": "",
+              "expectedText": "",
+              "diagnostic": ""
+            },
+            {
+              "case": "acceptance_and_rejection",
+              "step": 4,
+              "origin": "plan",
+              "phase": "release",
+              "ok": true,
+              "exit": 2,
+              "expectedExit": 2,
+              "stdoutHex": "",
+              "expectedHex": "",
+              "args": [],
+              "stdinHex": "",
+              "stderrHex": "",
+              "observedText": "",
+              "expectedText": "",
+              "diagnostic": ""
+            },
+            {
+              "case": "acceptance_and_rejection",
+              "step": 5,
+              "origin": "plan",
+              "phase": "release",
+              "ok": true,
+              "exit": 2,
+              "expectedExit": 2,
+              "stdoutHex": "",
+              "expectedHex": "",
+              "args": [
+                "one",
+                "two",
+                "three"
+              ],
+              "stdinHex": "",
+              "stderrHex": "",
+              "observedText": "",
+              "expectedText": "",
+              "diagnostic": ""
+            }
+          ],
+          "independent": []
+        }
+      }
+    }
+  ],
+  "plan": {
+    "title": "Deux arguments texte, impression inversée avec double espace",
+    "intent": "Créer un CLI Python 3 en bibliothèque standard qui exige exactement deux arguments texte, imprime le second puis deux espaces puis le premier et un saut de ligne, sans modifier les espaces internes.",
+    "question": "",
+    "profile": "python",
+    "entry": "main.py",
+    "obligations": [
+      "Utiliser Python 3 et uniquement la bibliothèque standard.",
+      "Le programme prend exactement deux arguments texte.",
+      "Si l'arité est correcte, écrire sur stdout le second argument, puis deux espaces, puis le premier, puis LF.",
+      "Ne pas modifier les espaces internes des arguments.",
+      "Conserver stderr vide dans le cas normal.",
+      "Si l'arité est incorrecte, sortir avec le code 2 et n'émettre aucun octet sur stdout ni stderr.",
+      "Respecter l'exemple donné : arguments a b => sortie b␠␠a puis LF, avec exit 0."
+    ],
+    "work": [
+      {
+        "name": "main_cli",
+        "paths": [
+          "main.py"
+        ],
+        "dependencies": [],
+        "objective": "Implémenter l'interface CLI et la validation d'arité dans un seul fichier."
+      }
+    ],
+    "probes": [
+      {
+        "name": "acceptance_and_rejection",
+        "steps": [
+          {
+            "args": [
+              "a",
+              "b"
+            ],
+            "stdinText": "",
+            "stdinHex": "",
+            "stdoutText": "b  a\n",
+            "stderrText": "",
+            "exit": 0
+          },
+          {
+            "args": [
+              "first",
+              "second"
+            ],
+            "stdinText": "",
+            "stdinHex": "",
+            "stdoutText": "second  first\n",
+            "stderrText": "",
+            "exit": 0
+          },
+          {
+            "args": [
+              "onlyone"
+            ],
+            "stdinText": "",
+            "stdinHex": "",
+            "stdoutText": "",
+            "stderrText": "",
+            "exit": 2
+          },
+          {
+            "args": [],
+            "stdinText": "",
+            "stdinHex": "",
+            "stdoutText": "",
+            "stderrText": "",
+            "exit": 2
+          },
+          {
+            "args": [
+              "one",
+              "two",
+              "three"
+            ],
+            "stdinText": "",
+            "stdinHex": "",
+            "stdoutText": "",
+            "stderrText": "",
+            "exit": 2
+          }
+        ]
+      }
+    ]
+  },
+  "effects": [
+    {
+      "id": "code-main_cli",
+      "reserve": 349500,
+      "state": "settled",
+      "input": 630,
+      "cached": 0,
+      "output": 120,
+      "microUSD": 1013
+    },
+    {
+      "id": "plan-0",
+      "reserve": 324300,
+      "state": "settled",
+      "input": 801,
+      "cached": 0,
+      "output": 443,
+      "microUSD": 2595
+    },
+    {
+      "id": "plan-review",
+      "reserve": 308100,
+      "state": "settled",
+      "input": 695,
+      "cached": 0,
+      "output": 227,
+      "microUSD": 1543
+    }
+  ]
+}

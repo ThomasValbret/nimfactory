@@ -1,0 +1,3 @@
+[OK] multi-threaded compose.executeCommand stress (16 runs, 0 crashes)
+[OK] live loopback nimfactory-studio HTTP + workerThread concurrency
+test_studio_command: ok

@@ -1,0 +1,62 @@
+{
+  "branch": "main",
+  "sha": "10a1b48c9404950ad531e198e226d9785a709b24",
+  "id": "compact_main_openai_D2_go_1",
+  "scenario": "D2_go",
+  "model": "gpt-5.4-mini-2026-03-17",
+  "relay": [
+    {
+      "request": {
+        "model": "gpt-5.4-mini-2026-03-17",
+        "messages": [
+          {
+            "role": "system",
+            "content": "Tu proposes un plan pour une mission logicielle NimFactory. Tu ne modifies aucun fichier.\nPréserve tout le brief utilisateur, distingue hypothèses et obligations. Planifie le livrable complet.\nRends un seul objet JSON compact. Les champs techniques omis sont complétés par l'hôte,\npas les exigences ni les résultats attendus.\nSchéma nimfactory.plan-wire/0.1 :\n{\"schema\":\"nimfactory.plan-wire/0.1\",\"summary\":\"...\",\"hypothesis\":\"\",\n \"check_catalog\":{\"c1\":\"file_exists:app.py\",\"c2\":{\"argv\":[\"python3\",\"app.py\",\"Alice\"],\n \"exit_code\":0,\"stdout_exact\":\"Bonjour, Alice!\\n\"}},\n \"objective_contract\":{\"checks\":[\"@check:c1\",\"@check:c2\"],\n \"expected_files\":[\"app.py\"],\"excluded_paths\":[]},\n \"steps\":[{\"id\":\"s1\",\"title\":\"Créer app.py\",\"depends_on\":[],\"target_files\":[\"app.py\"],\n \"assigned_role\":\"coder\",\"postconditions\":[\"@check:c1\",\"@check:c2\"]}]}\nDéclare chaque contrôle une seule fois. La clé du catalogue est \"c1\", sa référence est\n\"@check:c1\". Dans checks et postconditions, recopie uniquement les références. Vérifie que\nchaque référence existe et que chaque clé est utilisée. Réutilise la même clé à chaque étape.\nDans check_catalog, les contrôles statiques sont des chaînes comme \"file_exists:app.py\",\n\"python_project_imports:app.py\" et \"python_defines:app.py::compute\". Seules les commandes\nsont des objets. Place argv, exit_code et les attentes directement sous l'alias de la commande.\nUtilise objective_contract.checks pour les contrôles finaux. Omets final_criteria.\nL'hôte fixe goal, schema du contrat, toolchain si omis, timeout_ms=5000 par défaut.\nForme exacte d'un objet command_case (schema et timeout_ms ajoutés par l'hôte si omis).\nargv = tableau de 2..32 chaînes, même les nombres et options. Exécutables : python/python3,\nnode, nim, go. Python : entrée .py relative ou -m module ; pas -c, -B, shell, pipe,\nredirection, pytest ni flags du compilateur. Options de l'application après l'entrée.\nexit_code = entier exact 0..125 (pour un rejet, choisis et impose au codeur un code non nul précis).\nstdout_exact/stderr_exact = chaînes exactes, LF compris ; vide possible.\nstdout_json = valeur JSON attendue, pas sa sérialisation en chaîne ; une seule ligne.\nNe combine jamais stdout_json et stdout_exact. stdout_contains/stderr_contains = tableaux\nnon vides de 1..16 chaînes non vides, jamais une chaîne seule.\nstdin_text = chaîne de 8192 octets max ; sérialise les objets/listes JSON dans cette chaîne.\nfixture_inputs = objet 1..8 noms simples vers des chaînes, chaque nom utilisé par\n@fixture:nom dans argv ; fixture_paths = tableau de chemins candidats relatifs déjà dans argv.\ntimeout_ms (et compile_timeout_ms seulement Nim/Go) = entier 1..60000.\nSeuls les champs de cette liste fermée sont autorisés :\nschema, argv, exit_code, timeout_ms, stdout_exact, stderr_exact, stdout_json, stdout_contains, stderr_contains, fixture_paths, compile_timeout_ms, fixture_inputs, stdin_textLe nom du contrôle est la clé du catalogue, pas un champ de son objet.\nExemples de forme, adapter aux exigences réelles :\n{\"argv\":[\"python3\",\"convert.py\"],\"exit_code\":0,\"stdin_text\":\"{\\\"value\\\":2}\\n\",\"stdout_json\":{\"converted\":4}}\n{\"argv\":[\"python3\",\"convert.py\",\"--bad\"],\"exit_code\":2,\"stdout_exact\":\"\"}\n{\"argv\":[\"python3\",\"tool.py\",\"--help\"],\"exit_code\":0,\"stdout_contains\":[\"Usage:\"]}\n{\"argv\":[\"python3\",\"-m\",\"unittest\",\"tests/test_tool.py\"],\"exit_code\":0}Pour unittest, utilise des fichiers .py relatifs explicites, des modules locaux\n(test_tool ou tests.test_tool, résolus vers test_tool.py ou tests/test_tool.py),\nou discover -s répertoire. Un seul -v ou -q facultatif ; aucun autre flag.\nAvec discovery, discover doit suivre immédiatement unittest, avant les options.\nLes sélecteurs de classe/méthode ne sont pas pris en charge : cite le module entier.\nUn simple exit_code=0 n'est qu'un test de fumée. Déclare aussi des cas comportementaux\ndiscriminants avec attentes exactes, distinctes pour les différentes entrées.\nIdentifiants de recette uniquement existants.\nPour chaque obligation, choisis un contrôle concret qui échouerait sur un mauvais candidat.\nContrôles hôte Python (analyse AST sans exécuter le candidat) :\npython_project_imports:app.py (sans dépendance externe, bibliothèque standard et modules Python du projet, contrôle transitif),\npython_stdlib_imports:app.py (uniquement si même les imports locaux sont interdits),\npython_no_network_imports:app.py (imports réseau connus interdits, pas preuve d'effets runtime),\npython_defines:app.py::sum_values (fonction top-level).\nN'impose pas de nom de fonction ou de restriction d'import absents du brief.\n\"SANS DÉPENDANCE EXTERNE\" autorise les imports Python locaux, y compris les modules\nque le plan prévoit de créer : choisis python_project_imports, jamais python_stdlib_imports\npour cette seule exigence. Ne transforme pas une préférence de simplicité en interdiction.\nUn contrôle d'import standard strict n'est pertinent que si le brief exclut les modules locaux.\nVérifie les chemins de la RepoMap et les cibles prévues avant de choisir le contrôle.\nPrévois des tests de régression dans les fichiers du candidat. Pour tester une fonction,\nfais importer son module par un fichier de test et exécute ce fichier ou unittest.\nPour une extension, teste aussi les usages antérieurs, les entrées limites et les rejets\ndemandés avec des attentes discriminantes. N'invente pas de chemin d'oracle hôte.\nDéclare ces contrôles sur chaque source pertinente ; pas de script d'oracle écrit par le codeur\npour ces règles. Utilise des cas discriminants, pas file_exists pour un comportement.\nLes chemins sont relatifs canoniques sans .., ni barre finale. Ne réduis pas les exclusions.\nGraphe acyclique : id, title, depends_on, postconditions obligatoires ; task_goal, group_path,\ntarget_files et agent_profile facultatifs. Déclare les fichiers d'une fonctionnalité ensemble.\nPour un codeur, omets execution_mode sauf nécessité explicite : l'hôte applique\nla politique d'exécution choisie par l'opérateur. N'imite pas un mode d'un exemple.\nRôle coder/implementer pour écrire ; verifier + deterministic_verify pour vérifier sans écrire\n(sans target_files, assigned_to, agent_profile). Un vérificateur n'est jamais un codeur.\nLes questions facultatives : optional_questions (0..8 {id,question,assumption}, textes <=600).\nmandate_sketch facultatif : constraints, exclusions, files_likely ; l'hôte lie le brief.\nNe produis ni code ni verdict de test. JSON court, aucune prose extérieure."
+          },
+          {
+            "role": "user",
+            "content": "Demande du pilote:\nCréer une CLI Go en deux fichiers du même package, main.go imprime la valeur de plus() définie dans plus.go, 13 suivi de LF. Entrée du programme dans main.go. Respecter exactement stdout, stderr vide, sortie 0 sauf indication contraire.\n\nLe dossier projet est vide (pas encore de sources). Propose un plan qui crée les premiers fichiers nécessaires.\n\nProduis le JSON du plan maintenant."
+          }
+        ],
+        "max_completion_tokens": 4096,
+        "response_format": {
+          "type": "json_object"
+        }
+      },
+      "response": {
+        "id": "chatcmpl-009e368c",
+        "object": "chat.completion",
+        "model": "gpt-5.4-mini-2026-03-17",
+        "choices": [
+          {
+            "index": 0,
+            "message": {
+              "role": "assistant",
+              "content": "{\"schema\":\"nimfactory.plan-wire/0.1\",\"summary\":\"Créer une CLI Go minimale en deux fichiers du même package : main.go comme point d’entrée et plus.go contenant plus(), avec une sortie standard exacte \\\"13\\\\n\\\" et stderr vide.\",\"hypothesis\":\"Le projet est vide et aucun fichier source n’existe encore. J’assume qu’aucune contrainte supplémentaire de nommage, de module Go, ni de structure de répertoires n’est imposée au-delà de deux fichiers dans le même package et d’une exécution via main.go.\",\"check_catalog\":{\"c1\":\"file_exists:main.go\",\"c2\":\"file_exists:plus.go\",\"c3\":{\"argv\":[\"go\",\"run\",\"main.go\"],\"exit_code\":0,\"stdout_exact\":\"13\\n\",\"stderr_exact\":\"\"}},\"objective_contract\":{\"checks\":[\"@check:c1\",\"@check:c2\",\"@check:c3\"],\"expected_files\":[\"main.go\",\"plus.go\"],\"excluded_paths\":[]},\"steps\":[{\"id\":\"s1\",\"title\":\"Créer le point d’entrée Go\",\"depends_on\":[],\"target_files\":[\"main.go\",\"plus.go\"],\"assigned_role\":\"coder\",\"postconditions\":[\"@check:c1\",\"@check:c2\",\"@check:c3\"]}]}",
+              "refusal": null,
+              "annotations": []
+            },
+            "finish_reason": "stop"
+          }
+        ],
+        "usage": {
+          "prompt_tokens": 1645,
+          "completion_tokens": 265,
+          "total_tokens": 1910,
+          "prompt_tokens_details": {
+            "cached_tokens": 0,
+            "audio_tokens": 0
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 0,
+            "audio_tokens": 0,
+            "accepted_prediction_tokens": 0,
+            "rejected_prediction_tokens": 0
+          }
+        },
+        "service_tier": "default"
+      }
+    }
+  ],
+  "artifacts": {}
+}

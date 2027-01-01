@@ -1,0 +1,869 @@
+{
+  "id": "clean_D1_nim",
+  "sha": "10a1b48c9404950ad531e198e226d9785a709b24",
+  "mode": "corrected",
+  "scenario": "D1_nim",
+  "status": "done",
+  "build": {
+    "rc": 0,
+    "timeout": false,
+    "seconds": 3.5293,
+    "rssKiB": 26280,
+    "cpu": 0.0033,
+    "stderr": "",
+    "response": {
+      "schema": "nimfactory.command-envelope/0.2",
+      "command": "run",
+      "command_id": "start",
+      "project_id": "lab",
+      "ok": true,
+      "verdict": "done",
+      "message": "project run complete; accepted tree ready",
+      "next_action": "done",
+      "current_plan_version": 1,
+      "last_verdict": "done",
+      "blocked_reason": "",
+      "pause_after_step": false,
+      "plan_delta": null,
+      "active_step": null,
+      "historical_provider_calls": 0,
+      "historical_api_calls": 0,
+      "new_provider_calls": 2,
+      "new_api_calls": 2,
+      "provider_calls": 2,
+      "api_calls": 2,
+      "replayed": false,
+      "usage_by_role": {
+        "planner": {
+          "prompt_tokens": 21,
+          "completion_tokens": 8,
+          "cached_tokens": 0,
+          "reasoning_tokens": 0,
+          "total_tokens": 29,
+          "calls": 1,
+          "estimated_usd": 0.0,
+          "cost_microusd": "unknown",
+          "known_subtotal_microusd": "0",
+          "accounting_kind": "unknown",
+          "model": "gpt-5.4-mini-2026-03-17",
+          "provider": "openai"
+        },
+        "implementer": {
+          "prompt_tokens": 21,
+          "completion_tokens": 8,
+          "cached_tokens": 0,
+          "reasoning_tokens": 0,
+          "total_tokens": 29,
+          "calls": 1,
+          "estimated_usd": 0.0,
+          "cost_microusd": "unknown",
+          "known_subtotal_microusd": "0",
+          "accounting_kind": "unknown",
+          "model": "gpt-5.4-mini-2026-03-17",
+          "provider": "openai"
+        },
+        "_total": {
+          "calls": 2,
+          "prompt_tokens": 42,
+          "completion_tokens": 16,
+          "cached_tokens": 0,
+          "reasoning_tokens": 0,
+          "total_tokens": 58,
+          "estimated_usd": 0.0,
+          "cost_microusd": "unknown",
+          "accounting_kind": "unknown"
+        }
+      },
+      "usage_by_task": {
+        "s1": {
+          "implementer": {
+            "prompt_tokens": 21,
+            "completion_tokens": 8,
+            "cached_tokens": 0,
+            "reasoning_tokens": 0,
+            "total_tokens": 29,
+            "calls": 1,
+            "estimated_usd": 0.0,
+            "cost_microusd": "unknown",
+            "known_subtotal_microusd": "0",
+            "accounting_kind": "unknown",
+            "model": "gpt-5.4-mini-2026-03-17",
+            "provider": "openai"
+          },
+          "_total": {
+            "calls": 1,
+            "prompt_tokens": 21,
+            "completion_tokens": 8,
+            "cached_tokens": 0,
+            "reasoning_tokens": 0,
+            "total_tokens": 29,
+            "estimated_usd": 0.0,
+            "cost_microusd": "unknown",
+            "accounting_kind": "unknown"
+          }
+        },
+        "ask_plan": {
+          "planner": {
+            "prompt_tokens": 21,
+            "completion_tokens": 8,
+            "cached_tokens": 0,
+            "reasoning_tokens": 0,
+            "total_tokens": 29,
+            "calls": 1,
+            "estimated_usd": 0.0,
+            "cost_microusd": "unknown",
+            "known_subtotal_microusd": "0",
+            "accounting_kind": "unknown",
+            "model": "gpt-5.4-mini-2026-03-17",
+            "provider": "openai"
+          },
+          "_total": {
+            "calls": 1,
+            "prompt_tokens": 21,
+            "completion_tokens": 8,
+            "cached_tokens": 0,
+            "reasoning_tokens": 0,
+            "total_tokens": 29,
+            "estimated_usd": 0.0,
+            "cost_microusd": "unknown",
+            "accounting_kind": "unknown"
+          }
+        }
+      },
+      "steps": [
+        {
+          "id": "s1",
+          "title": "Produire le programme complet",
+          "depends_on": [],
+          "status": "done",
+          "mandate_key": "mandate_v1",
+          "criteria": [
+            "file_exists:main.nim",
+            "command_case:{\"argv\":[\"nim\",\"main.nim\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stdin_text\":\"2 5\",\"stdout_exact\":\"7\\n\",\"timeout_ms\":5000}"
+          ],
+          "result": {
+            "verify": {
+              "ok": true,
+              "kind": "generic_program",
+              "message": "command_case executed with expected result",
+              "compile_exit": -1,
+              "tree_id": "tree-sha256-a78887f4b4c7920b747427147eab4800be6d1815702d5fb337f30b61f6032959",
+              "check_results": [
+                {
+                  "schema": "nimfactory.check-result/0.2",
+                  "check_id": "file_exists:main.nim",
+                  "kind": "structural",
+                  "status": "executed",
+                  "outcome": "pass",
+                  "tree_ref": "tree-sha256-a78887f4b4c7920b747427147eab4800be6d1815702d5fb337f30b61f6032959",
+                  "observation": "art-sha256-af545d7af93e4d5548d17fbb64474bbb359c863fc0e2d0038dbee5d613348e2a",
+                  "exit_code": 0,
+                  "ran_at": 1798842757652,
+                  "diagnostic": ""
+                },
+                {
+                  "schema": "nimfactory.check-result/0.2",
+                  "check_id": "command_case:{\"argv\":[\"nim\",\"main.nim\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stdin_text\":\"2 5\",\"stdout_exact\":\"7\\n\",\"timeout_ms\":5000}",
+                  "kind": "command",
+                  "status": "executed",
+                  "outcome": "pass",
+                  "tree_ref": "tree-sha256-a78887f4b4c7920b747427147eab4800be6d1815702d5fb337f30b61f6032959",
+                  "observation": "art-sha256-cf4c3a88022eb482eecaac7abd2bbfdd4acad6bddf64ddbbce0bc09a82b41dd5",
+                  "exit_code": 0,
+                  "ran_at": 1798842757653,
+                  "diagnostic": ""
+                }
+              ],
+              "details": {
+                "criteria": [
+                  "file_exists:main.nim",
+                  "command_case:{\"argv\":[\"nim\",\"main.nim\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stdin_text\":\"2 5\",\"stdout_exact\":\"7\\n\",\"timeout_ms\":5000}"
+                ],
+                "examined_tree": "/work/wt/nf_mission_dFhqnRMi",
+                "expected_path": "main.nim",
+                "observed_path": "main.nim",
+                "controls": [
+                  {
+                    "name": "file_exists:main.nim",
+                    "ok": true,
+                    "status": "passed",
+                    "observations": "target present: main.nim",
+                    "file_fingerprints": {
+                      "main.nim": "5ca804454e35bee163b04ece412f73fca2c1661a9cd86b046945157556c489ff"
+                    },
+                    "attempt": {
+                      "kind": "generic_program",
+                      "worktree": "/work/wt/nf_mission_dFhqnRMi",
+                      "examined_tree": "/work/wt/nf_mission_dFhqnRMi"
+                    },
+                    "expected_path": "main.nim",
+                    "observed_path": "main.nim",
+                    "examined_tree": "/work/wt/nf_mission_dFhqnRMi"
+                  },
+                  {
+                    "name": "command_case:{\"argv\":[\"nim\",\"main.nim\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stdin_text\":\"2 5\",\"stdout_exact\":\"7\\n\",\"timeout_ms\":5000}",
+                    "ok": true,
+                    "status": "passed",
+                    "observations": "command_case executed with expected result",
+                    "file_fingerprints": {
+                      "main.nim": "5ca804454e35bee163b04ece412f73fca2c1661a9cd86b046945157556c489ff"
+                    },
+                    "attempt": {
+                      "kind": "command_case",
+                      "examined_tree": "/work/wt/nf_mission_dFhqnRMi"
+                    },
+                    "examined_tree": "/work/wt/nf_mission_dFhqnRMi",
+                    "exit": 0,
+                    "observation_ref": "art-sha256-cf4c3a88022eb482eecaac7abd2bbfdd4acad6bddf64ddbbce0bc09a82b41dd5",
+                    "arguments": [
+                      "nim",
+                      "main.nim"
+                    ],
+                    "expected_exit": 0,
+                    "expected_stdout_exact": "7\n",
+                    "inputs": {
+                      "fixture_files": [],
+                      "stdin": {
+                        "path": "/tmp/nf-case-inputs-ToFRVp4e/stdin",
+                        "sha256": "46d63f68aec2021eab71c90f74987b283ae232f94f141568d654c63e932a463d",
+                        "bytes": 3
+                      }
+                    },
+                    "inputs_intact": true,
+                    "execution_cmd": [
+                      "/tmp/nf-case-build-Kubuxlfe/program"
+                    ],
+                    "compile": {
+                      "cmd": [
+                        "/opt/nim-2.4.2/bin/nim",
+                        "c",
+                        "--skipUserCfg:on",
+                        "--skipParentCfg:on",
+                        "--skipProjCfg:on",
+                        "--hints:off",
+                        "--warnings:off",
+                        "--nimcache:/tmp/nf-case-build-Kubuxlfe/nimcache",
+                        "--out:/tmp/nf-case-build-Kubuxlfe/program",
+                        "main.nim"
+                      ],
+                      "spawn_ok": true,
+                      "timed_out": false,
+                      "exit_code": 0,
+                      "stdout": "",
+                      "stderr": "",
+                      "error": "",
+                      "tree_id_after": "tree-sha256-a78887f4b4c7920b747427147eab4800be6d1815702d5fb337f30b61f6032959"
+                    },
+                    "binary_sha256": "cbcdfcba4e3856fed86767c931b5032d5de4225092a0718d90b1a36d18d40a9e",
+                    "observed_stdout": "7\n",
+                    "observed_stderr": ""
+                  }
+                ],
+                "tree_identity": {
+                  "before": "a78887f4b4c7920b747427147eab4800be6d1815702d5fb337f30b61f6032959",
+                  "after": "a78887f4b4c7920b747427147eab4800be6d1815702d5fb337f30b61f6032959",
+                  "reported_tree_id": "tree-sha256-a78887f4b4c7920b747427147eab4800be6d1815702d5fb337f30b61f6032959",
+                  "valid": true
+                }
+              },
+              "controls": [
+                {
+                  "name": "file_exists:main.nim",
+                  "ok": true,
+                  "status": "passed",
+                  "observations": "target present: main.nim",
+                  "file_fingerprints": {
+                    "main.nim": "5ca804454e35bee163b04ece412f73fca2c1661a9cd86b046945157556c489ff"
+                  },
+                  "attempt": {
+                    "kind": "generic_program",
+                    "worktree": "/work/wt/nf_mission_dFhqnRMi",
+                    "examined_tree": "/work/wt/nf_mission_dFhqnRMi"
+                  },
+                  "expected_path": "main.nim",
+                  "observed_path": "main.nim",
+                  "examined_tree": "/work/wt/nf_mission_dFhqnRMi"
+                },
+                {
+                  "name": "command_case:{\"argv\":[\"nim\",\"main.nim\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stdin_text\":\"2 5\",\"stdout_exact\":\"7\\n\",\"timeout_ms\":5000}",
+                  "ok": true,
+                  "status": "passed",
+                  "observations": "command_case executed with expected result",
+                  "file_fingerprints": {
+                    "main.nim": "5ca804454e35bee163b04ece412f73fca2c1661a9cd86b046945157556c489ff"
+                  },
+                  "attempt": {
+                    "kind": "command_case",
+                    "examined_tree": "/work/wt/nf_mission_dFhqnRMi"
+                  },
+                  "examined_tree": "/work/wt/nf_mission_dFhqnRMi",
+                  "exit": 0,
+                  "observation_ref": "art-sha256-cf4c3a88022eb482eecaac7abd2bbfdd4acad6bddf64ddbbce0bc09a82b41dd5",
+                  "arguments": [
+                    "nim",
+                    "main.nim"
+                  ],
+                  "expected_exit": 0,
+                  "expected_stdout_exact": "7\n",
+                  "inputs": {
+                    "fixture_files": [],
+                    "stdin": {
+                      "path": "/tmp/nf-case-inputs-ToFRVp4e/stdin",
+                      "sha256": "46d63f68aec2021eab71c90f74987b283ae232f94f141568d654c63e932a463d",
+                      "bytes": 3
+                    }
+                  },
+                  "inputs_intact": true,
+                  "execution_cmd": [
+                    "/tmp/nf-case-build-Kubuxlfe/program"
+                  ],
+                  "compile": {
+                    "cmd": [
+                      "/opt/nim-2.4.2/bin/nim",
+                      "c",
+                      "--skipUserCfg:on",
+                      "--skipParentCfg:on",
+                      "--skipProjCfg:on",
+                      "--hints:off",
+                      "--warnings:off",
+                      "--nimcache:/tmp/nf-case-build-Kubuxlfe/nimcache",
+                      "--out:/tmp/nf-case-build-Kubuxlfe/program",
+                      "main.nim"
+                    ],
+                    "spawn_ok": true,
+                    "timed_out": false,
+                    "exit_code": 0,
+                    "stdout": "",
+                    "stderr": "",
+                    "error": "",
+                    "tree_id_after": "tree-sha256-a78887f4b4c7920b747427147eab4800be6d1815702d5fb337f30b61f6032959"
+                  },
+                  "binary_sha256": "cbcdfcba4e3856fed86767c931b5032d5de4225092a0718d90b1a36d18d40a9e",
+                  "observed_stdout": "7\n",
+                  "observed_stderr": ""
+                }
+              ]
+            },
+            "apply": {
+              "ok": true,
+              "identical_to_original": false,
+              "worktree": "/work/wt/nf_mission_dFhqnRMi",
+              "target_file": "main.nim",
+              "changed_files": [
+                "main.nim"
+              ],
+              "applied_tree_id": "tree-sha256-a78887f4b4c7920b747427147eab4800be6d1815702d5fb337f30b61f6032959",
+              "decision": "Apply requested change",
+              "message": "applied changeset (1 file(s))",
+              "before_hash": "154DC572",
+              "after_hash": "765C9855",
+              "mode": "changeset",
+              "edits_applied": 1,
+              "edit_details": [
+                "op_1:create:main.nim"
+              ],
+              "refuse_code": "",
+              "ambiguous_edit_index": 0,
+              "ambiguous_match_count": 0,
+              "ambiguous_old_text": "",
+              "occurrence_contexts": []
+            },
+            "criteria": [
+              "file_exists:main.nim",
+              "command_case:{\"argv\":[\"nim\",\"main.nim\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stdin_text\":\"2 5\",\"stdout_exact\":\"7\\n\",\"timeout_ms\":5000}"
+            ],
+            "accepted_tree_ref": "/work/art/trees/tree-a78887f4b4c7920b747427147eab4800be6d1815702d5fb337f30b61f6032959",
+            "accepted_tree_hash": "a78887f4b4c7920b747427147eab4800be6d1815702d5fb337f30b61f6032959",
+            "accepted_diff_path": "/work/art/accepted_diff_s1.txt",
+            "readable_diff": "+++ b/main.nim\n(new file)\nimport std/strutils\nvar s = 0\nfor w in stdin.readAll.splitWhitespace:\n  try: s += parseInt(w)\n  except ValueError: quit(2)\necho s",
+            "source_tree": "/work/repo",
+            "via_recovery": false,
+            "via_compile_repair": false,
+            "local_repair": null,
+            "recovery_reason": "",
+            "provider_attempt": {
+              "status": "completed",
+              "started_at": "2027-01-01T22:32:37Z",
+              "route": "api",
+              "source_tree": "/work/repo",
+              "attempt_id": "att-1",
+              "epoch": 1,
+              "owner": "pid:2:step:s1:1798842757609:3"
+            }
+          },
+          "target_files": [
+            "main.nim"
+          ],
+          "execution_mode": "json_patch",
+          "assigned_role": "coder"
+        }
+      ],
+      "plan_versions": [
+        {
+          "version": 1,
+          "summary": "Livrer le programme demandé",
+          "hypothesis": "",
+          "steps": [
+            {
+              "id": "s1",
+              "title": "Produire le programme complet",
+              "depends_on": [],
+              "status": "pending",
+              "mandate_key": "mandate_v1",
+              "criteria": [
+                "file_exists:main.nim",
+                "command_case:{\"argv\":[\"nim\",\"main.nim\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stdin_text\":\"2 5\",\"stdout_exact\":\"7\\n\",\"timeout_ms\":5000}"
+              ],
+              "result": {},
+              "target_files": [
+                "main.nim"
+              ],
+              "execution_mode": "json_patch",
+              "assigned_role": "coder"
+            }
+          ],
+          "raw": {
+            "summary": "Livrer le programme demandé",
+            "hypothesis": "",
+            "optional_question": "",
+            "optional_questions": [],
+            "final_criteria": [
+              "file_exists:main.nim",
+              "command_case:{\"argv\":[\"nim\",\"main.nim\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stdin_text\":\"2 5\",\"stdout_exact\":\"7\\n\",\"timeout_ms\":5000}"
+            ],
+            "objective_contract": {
+              "schema": "nimfactory.objective/0.1",
+              "goal": "Créer une CLI Nim qui lit depuis stdin des entiers décimaux signés séparés par espaces, additionne et imprime le résultat suivi de LF. Vide donne 0 et LF. Tout mot non entier impose le code 2 sans aucune sortie. Exemple 2 5 donne 7 puis LF. Entrée du programme dans main.nim. Respecter exactement stdout, stderr vide, sortie 0 sauf indication contraire.",
+              "checks": [
+                "file_exists:main.nim",
+                "command_case:{\"argv\":[\"nim\",\"main.nim\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stdin_text\":\"2 5\",\"stdout_exact\":\"7\\n\",\"timeout_ms\":5000}"
+              ],
+              "expected_files": [
+                "main.nim"
+              ],
+              "excluded_paths": [],
+              "toolchain": "nim"
+            },
+            "steps": [
+              {
+                "id": "s1",
+                "title": "Produire le programme complet",
+                "depends_on": [],
+                "target_files": [
+                  "main.nim"
+                ],
+                "assigned_role": "coder",
+                "execution_mode": "json_patch",
+                "postconditions": [
+                  "file_exists:main.nim",
+                  "command_case:{\"argv\":[\"nim\",\"main.nim\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stdin_text\":\"2 5\",\"stdout_exact\":\"7\\n\",\"timeout_ms\":5000}"
+                ]
+              }
+            ],
+            "mandate_sketch": {
+              "goal": "Créer une CLI Nim qui lit depuis stdin des entiers décimaux signés séparés par espaces, additionne et imprime le résultat suivi de LF. Vide donne 0 et LF. Tout mot non entier impose le code 2 sans aucune sortie. Exemple 2 5 donne 7 puis LF. Entrée du programme dans main.nim. Respecter exactement stdout, stderr vide, sortie 0 sauf indication contraire.",
+              "constraints": [],
+              "exclusions": [],
+              "files_likely": [
+                "main.nim"
+              ]
+            }
+          }
+        }
+      ],
+      "refinements": [],
+      "optional_questions": [],
+      "interventions": [
+        {
+          "kind": "ask",
+          "ok": true,
+          "verdict": "plan_ready",
+          "message": "plan v1 persisted",
+          "api_calls": 1,
+          "provider_calls": 1,
+          "compile_repair_attempted": false,
+          "plan_format_repair_attempted": false,
+          "brief_gap_repair_attempted": false,
+          "initial_plan_rejection": "",
+          "diagnostic": {},
+          "command_case_diagnostic": {
+            "initial": "",
+            "last_observed": ""
+          },
+          "local_repair_attempted": false
+        },
+        {
+          "kind": "step:s1",
+          "ok": true,
+          "verdict": "pass",
+          "message": "command_case executed with expected result",
+          "api_calls": 1,
+          "provider_calls": 1,
+          "compile_repair_attempted": false,
+          "plan_format_repair_attempted": false,
+          "brief_gap_repair_attempted": false,
+          "initial_plan_rejection": "",
+          "diagnostic": {
+            "execution_selected": "json_patch",
+            "execution_entered": "json_patch"
+          },
+          "command_case_diagnostic": {
+            "initial": "",
+            "last_observed": ""
+          },
+          "local_repair_attempted": false
+        }
+      ],
+      "provider_calls_this_command": 2,
+      "api_calls_this_command": 2,
+      "diff_origin": "model",
+      "attempt": {
+        "kind": "run",
+        "plan_version": 1,
+        "source_tree": "/work/repo",
+        "accepted_tree_ref": "/work/art/trees/tree-a78887f4b4c7920b747427147eab4800be6d1815702d5fb337f30b61f6032959",
+        "accepted_tree_hash": "a78887f4b4c7920b747427147eab4800be6d1815702d5fb337f30b61f6032959"
+      },
+      "controls_requested": [
+        "file_exists:main.nim",
+        "command_case:{\"argv\":[\"nim\",\"main.nim\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stdin_text\":\"2 5\",\"stdout_exact\":\"7\\n\",\"timeout_ms\":5000}"
+      ],
+      "controls_executed": [
+        {
+          "name": "file_exists:main.nim",
+          "ok": true,
+          "status": "passed",
+          "observations": "target present: main.nim",
+          "file_fingerprints": {
+            "main.nim": "5ca804454e35bee163b04ece412f73fca2c1661a9cd86b046945157556c489ff"
+          },
+          "attempt": {
+            "status": "completed",
+            "started_at": "2027-01-01T22:32:37Z",
+            "route": "api",
+            "source_tree": "/work/repo",
+            "attempt_id": "att-1",
+            "epoch": 1,
+            "owner": "pid:2:step:s1:1798842757609:3"
+          },
+          "expected_path": "main.nim",
+          "observed_path": "main.nim",
+          "examined_tree": "/work/wt/nf_mission_dFhqnRMi",
+          "tree_ref": "/work/art/trees/tree-a78887f4b4c7920b747427147eab4800be6d1815702d5fb337f30b61f6032959",
+          "tree_hash": "a78887f4b4c7920b747427147eab4800be6d1815702d5fb337f30b61f6032959",
+          "step_id": "s1"
+        },
+        {
+          "name": "command_case:{\"argv\":[\"nim\",\"main.nim\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stdin_text\":\"2 5\",\"stdout_exact\":\"7\\n\",\"timeout_ms\":5000}",
+          "ok": true,
+          "status": "passed",
+          "observations": "command_case executed with expected result",
+          "file_fingerprints": {
+            "main.nim": "5ca804454e35bee163b04ece412f73fca2c1661a9cd86b046945157556c489ff"
+          },
+          "attempt": {
+            "status": "completed",
+            "started_at": "2027-01-01T22:32:37Z",
+            "route": "api",
+            "source_tree": "/work/repo",
+            "attempt_id": "att-1",
+            "epoch": 1,
+            "owner": "pid:2:step:s1:1798842757609:3"
+          },
+          "examined_tree": "/work/wt/nf_mission_dFhqnRMi",
+          "exit": 0,
+          "observation_ref": "art-sha256-cf4c3a88022eb482eecaac7abd2bbfdd4acad6bddf64ddbbce0bc09a82b41dd5",
+          "arguments": [
+            "nim",
+            "main.nim"
+          ],
+          "expected_exit": 0,
+          "expected_stdout_exact": "7\n",
+          "inputs": {
+            "fixture_files": [],
+            "stdin": {
+              "path": "/tmp/nf-case-inputs-ToFRVp4e/stdin",
+              "sha256": "46d63f68aec2021eab71c90f74987b283ae232f94f141568d654c63e932a463d",
+              "bytes": 3
+            }
+          },
+          "inputs_intact": true,
+          "execution_cmd": [
+            "/tmp/nf-case-build-Kubuxlfe/program"
+          ],
+          "compile": {
+            "cmd": [
+              "/opt/nim-2.4.2/bin/nim",
+              "c",
+              "--skipUserCfg:on",
+              "--skipParentCfg:on",
+              "--skipProjCfg:on",
+              "--hints:off",
+              "--warnings:off",
+              "--nimcache:/tmp/nf-case-build-Kubuxlfe/nimcache",
+              "--out:/tmp/nf-case-build-Kubuxlfe/program",
+              "main.nim"
+            ],
+            "spawn_ok": true,
+            "timed_out": false,
+            "exit_code": 0,
+            "stdout": "",
+            "stderr": "",
+            "error": "",
+            "tree_id_after": "tree-sha256-a78887f4b4c7920b747427147eab4800be6d1815702d5fb337f30b61f6032959"
+          },
+          "binary_sha256": "cbcdfcba4e3856fed86767c931b5032d5de4225092a0718d90b1a36d18d40a9e",
+          "observed_stdout": "7\n",
+          "observed_stderr": "",
+          "tree_ref": "/work/art/trees/tree-a78887f4b4c7920b747427147eab4800be6d1815702d5fb337f30b61f6032959",
+          "tree_hash": "a78887f4b4c7920b747427147eab4800be6d1815702d5fb337f30b61f6032959",
+          "step_id": "s1"
+        }
+      ],
+      "observations": "command_case executed with expected result",
+      "delivered_tree": "/work/art/trees/tree-a78887f4b4c7920b747427147eab4800be6d1815702d5fb337f30b61f6032959",
+      "delivered_hash": "a78887f4b4c7920b747427147eab4800be6d1815702d5fb337f30b61f6032959",
+      "delivered_tree_kind": "candidate_legacy_alias",
+      "proof_tree_ref": "/work/art/trees/tree-a78887f4b4c7920b747427147eab4800be6d1815702d5fb337f30b61f6032959",
+      "proof_tree_hash": "a78887f4b4c7920b747427147eab4800be6d1815702d5fb337f30b61f6032959",
+      "delivery_policy": "build_and_verify",
+      "delivery_status": "candidate_only",
+      "candidate_only": true,
+      "materialized_local": false,
+      "destination_tree": "",
+      "destination_hash": "",
+      "destination_verified": false,
+      "destination_preview_verified": false,
+      "destination_proof_scope": "none",
+      "delivery_verdict": {
+        "schema": "nimfactory.delivery-verdict/0.1",
+        "ok": true,
+        "decision": "seal",
+        "reason": "final obligations satisfied on frozen candidate",
+        "plan_version": 1,
+        "tree_id": "tree-sha256-a78887f4b4c7920b747427147eab4800be6d1815702d5fb337f30b61f6032959",
+        "tree_hash": "a78887f4b4c7920b747427147eab4800be6d1815702d5fb337f30b61f6032959",
+        "tree_ref": "/work/art/trees/tree-a78887f4b4c7920b747427147eab4800be6d1815702d5fb337f30b61f6032959",
+        "proof_freshness": "fresh",
+        "obligation_ids": [
+          "file_exists:main.nim",
+          "command_case:{\"argv\":[\"nim\",\"main.nim\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stdin_text\":\"2 5\",\"stdout_exact\":\"7\\n\",\"timeout_ms\":5000}"
+        ],
+        "missing": [],
+        "failed": [],
+        "unknown": [],
+        "candidate_only": false,
+        "evidence": {
+          "requirements": {
+            "schema": "nimfactory.active-requirements/0.1",
+            "revision_id": "plan_v1",
+            "requirements_revision": "requirements-649bb0a7c95900de8156aa6a81f6be75a748aa6e9e924f41055a5058a9f64560",
+            "objective_amendments": [],
+            "plan_version": 1,
+            "explicit_obligations": [
+              {
+                "id": "file_exists:main.nim",
+                "requirement_id": "req-440b3dc538ee46ad825c3deb2015dec1e535a1bb958182c6db009bcee0452618",
+                "kind": "expected_file",
+                "source": "expected_files",
+                "plan_version": 1
+              },
+              {
+                "id": "command_case:{\"argv\":[\"nim\",\"main.nim\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stdin_text\":\"2 5\",\"stdout_exact\":\"7\\n\",\"timeout_ms\":5000}",
+                "requirement_id": "req-729a1d9149794c3de989d309173173f7aee9c48025516663ab28e32afea803ca",
+                "kind": "final_check",
+                "source": "objective_contract",
+                "plan_version": 1
+              }
+            ],
+            "framing_assumptions": [],
+            "files_likely": [
+              "main.nim"
+            ],
+            "step_likely_files": [
+              "main.nim"
+            ]
+          },
+          "obligation_ids": [
+            "file_exists:main.nim",
+            "command_case:{\"argv\":[\"nim\",\"main.nim\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stdin_text\":\"2 5\",\"stdout_exact\":\"7\\n\",\"timeout_ms\":5000}"
+          ],
+          "obligations": [
+            {
+              "id": "file_exists:main.nim",
+              "kind": "expected_file",
+              "source": "expected_files",
+              "plan_version": 1
+            },
+            {
+              "id": "command_case:{\"argv\":[\"nim\",\"main.nim\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stdin_text\":\"2 5\",\"stdout_exact\":\"7\\n\",\"timeout_ms\":5000}",
+              "kind": "final_check",
+              "source": "objective_contract",
+              "plan_version": 1
+            }
+          ],
+          "files_likely": [
+            "main.nim"
+          ],
+          "framing_assumptions": [],
+          "proof_tree_hash": "a78887f4b4c7920b747427147eab4800be6d1815702d5fb337f30b61f6032959",
+          "files_current_hash": "a78887f4b4c7920b747427147eab4800be6d1815702d5fb337f30b61f6032959",
+          "proof_freshness": "fresh",
+          "plan_version": 1,
+          "revision_id": "plan_v1",
+          "files_hash_after_checks": "a78887f4b4c7920b747427147eab4800be6d1815702d5fb337f30b61f6032959",
+          "check_tree_identity": {
+            "before": "a78887f4b4c7920b747427147eab4800be6d1815702d5fb337f30b61f6032959",
+            "after": "a78887f4b4c7920b747427147eab4800be6d1815702d5fb337f30b61f6032959",
+            "reported_tree_id": "tree-sha256-a78887f4b4c7920b747427147eab4800be6d1815702d5fb337f30b61f6032959",
+            "valid": true
+          },
+          "verify_ok": true,
+          "verify_message": "command_case executed with expected result",
+          "missing": [],
+          "failed": [],
+          "unknown": [],
+          "causes": []
+        },
+        "current_verdict_valid": true,
+        "verdict_invalidated": false,
+        "causes": []
+      },
+      "max_workflow_steps": 6,
+      "max_agent_iterations": 12,
+      "candidate_history": {
+        "/work/art/trees/tree-a78887f4b4c7920b747427147eab4800be6d1815702d5fb337f30b61f6032959:a78887f4b4c7920b747427147eab4800be6d1815702d5fb337f30b61f6032959": {
+          "candidate_root": "/work/art/trees/tree-a78887f4b4c7920b747427147eab4800be6d1815702d5fb337f30b61f6032959",
+          "candidate_tree_hash": "a78887f4b4c7920b747427147eab4800be6d1815702d5fb337f30b61f6032959",
+          "step_id": "s1",
+          "plan_version": 1,
+          "observation": "historically_accepted"
+        }
+      },
+      "files_current_hash": "a78887f4b4c7920b747427147eab4800be6d1815702d5fb337f30b61f6032959",
+      "proof_matches_files": true,
+      "proof_freshness": "fresh",
+      "accepted_tree_ref": "/work/art/trees/tree-a78887f4b4c7920b747427147eab4800be6d1815702d5fb337f30b61f6032959",
+      "accepted_tree_hash": "a78887f4b4c7920b747427147eab4800be6d1815702d5fb337f30b61f6032959",
+      "accepted_step_id": "s1",
+      "last_diff": "+++ b/main.nim\n(new file)\nimport std/strutils\nvar s = 0\nfor w in stdin.readAll.splitWhitespace:\n  try: s += parseInt(w)\n  except ValueError: quit(2)\necho s",
+      "paused": false,
+      "pause_requested": false,
+      "aborted": false,
+      "abort_reason": "",
+      "confirmations": [],
+      "pending_confirmations": [],
+      "human_gates": [],
+      "pending_human_gates": [],
+      "cwd": "/work/repo",
+      "objective": "Créer une CLI Nim qui lit depuis stdin des entiers décimaux signés séparés par espaces, additionne et imprime le résultat suivi de LF. Vide donne 0 et LF. Tout mot non entier impose le code 2 sans aucune sortie. Exemple 2 5 donne 7 puis LF. Entrée du programme dans main.nim. Respecter exactement stdout, stderr vide, sortie 0 sauf indication contraire.",
+      "worktree": "/work/wt/nf_mission_dFhqnRMi",
+      "sub": "run",
+      "reflection_attempts": 0,
+      "identical_revise_count": 0,
+      "reflection_policy": {
+        "max_identical_revises": 1,
+        "max_attempts": 3,
+        "on_exhausted": "escalate_user"
+      },
+      "requirements": {
+        "schema": "nimfactory.active-requirements/0.1",
+        "revision_id": "plan_v1",
+        "requirements_revision": "requirements-649bb0a7c95900de8156aa6a81f6be75a748aa6e9e924f41055a5058a9f64560",
+        "objective_amendments": [],
+        "plan_version": 1,
+        "explicit_obligations": [
+          {
+            "id": "file_exists:main.nim",
+            "requirement_id": "req-440b3dc538ee46ad825c3deb2015dec1e535a1bb958182c6db009bcee0452618",
+            "kind": "expected_file",
+            "source": "expected_files",
+            "plan_version": 1
+          },
+          {
+            "id": "command_case:{\"argv\":[\"nim\",\"main.nim\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stdin_text\":\"2 5\",\"stdout_exact\":\"7\\n\",\"timeout_ms\":5000}",
+            "requirement_id": "req-729a1d9149794c3de989d309173173f7aee9c48025516663ab28e32afea803ca",
+            "kind": "final_check",
+            "source": "objective_contract",
+            "plan_version": 1
+          }
+        ],
+        "framing_assumptions": [],
+        "files_likely": [
+          "main.nim"
+        ],
+        "step_likely_files": [
+          "main.nim"
+        ]
+      },
+      "run_id": "project:lab"
+    }
+  },
+  "calls": [
+    {
+      "path": "/v1/chat/completions",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "bytes": 8153,
+      "fingerprint": "1d167aacae971b48f452c04a65b2f029794957f3c7ac9e921a9b9b28f99c4c2b",
+      "status": 200,
+      "usage": {
+        "prompt_tokens": 21,
+        "completion_tokens": 8,
+        "total_tokens": 29
+      }
+    },
+    {
+      "path": "/v1/chat/completions",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "bytes": 9919,
+      "fingerprint": "27c46eb3245d9c8d8b2199e3a9c3c9f219809bc87288c5608edfb798677e713a",
+      "status": 200,
+      "usage": {
+        "prompt_tokens": 21,
+        "completion_tokens": 8,
+        "total_tokens": 29
+      }
+    }
+  ],
+  "provider": "openai",
+  "files": {
+    "main.nim": {
+      "bytes": 129,
+      "sha256": "5ca804454e35bee163b04ece412f73fca2c1661a9cd86b046945157556c489ff"
+    }
+  },
+  "rebuild": 0,
+  "oracle": {
+    "passed": true,
+    "observations": [
+      {
+        "ok": true,
+        "exit": 0,
+        "seconds": 0.0088,
+        "stdout": "2d310a",
+        "stderr": ""
+      },
+      {
+        "ok": true,
+        "exit": 0,
+        "seconds": 0.0084,
+        "stdout": "300a",
+        "stderr": ""
+      },
+      {
+        "ok": true,
+        "exit": 2,
+        "seconds": 0.0079,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "ok": true,
+        "exit": 0,
+        "seconds": 0.0088,
+        "stdout": "35300a",
+        "stderr": ""
+      }
+    ]
+  }
+}

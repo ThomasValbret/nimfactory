@@ -1,0 +1,6 @@
+a54c7cf13c56aa3eb9f0dbe4d4bb3805f31b103f5c93efcbef4bfe4ee619f66c  tests/mission/test_noop_recovery.nim
+c40a5aeefa45c09beeb007b9e8471a1c31db79e6a552d0ce64942af442dc6464  build/outage.nim
+d798e8c2b4f4dd3ac86459f0eac48422a0d8bd2ad033eef34e9727013577b6c0  build/probe-outage
+{"calls":2,"verdict":"api_unavailable","available":false,"provider_code":"provider_error","ok":false}
+{"calls":2,"verdict":"api_unavailable","available":false,"provider_code":"provider_error","ok":false}
+{"calls":2,"verdict":"api_unavailable","available":false,"provider_code":"provider_error","ok":false}

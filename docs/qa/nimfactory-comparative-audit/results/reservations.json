@@ -1,0 +1,5606 @@
+{
+  "live_nimfactory2_openai_D1_pairs_1": {
+    "provider": "openai",
+    "calls": [
+      {
+        "reserve": 1400000,
+        "unknown": 0,
+        "settled": 4738,
+        "fingerprint": "b4dec5f1a19c9c51e4a909f8455185d38d6d213a327c7773ae21c52fc5eeaa23",
+        "input": 2139,
+        "cached": 0,
+        "output": 696,
+        "sends": 3
+      }
+    ],
+    "closed": true
+  },
+  "live_main_openai_D1_pairs_1": {
+    "provider": "openai",
+    "calls": [
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 5745,
+        "fingerprint": "d9ee680927b0c2e200c3ce7fcb6e516d5b1d843dc558e96a080c4fd8102f70ef",
+        "input": 1779,
+        "cached": 0,
+        "output": 980,
+        "seconds": 9.747264973993879
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 1314,
+        "fingerprint": "dcdd3c0c1c21aaf65f60e3b8673385acccf3e0f94de14c5df3812d6fd8cf93a4",
+        "input": 1643,
+        "cached": 0,
+        "output": 18,
+        "seconds": 0.8537999429972842
+      }
+    ],
+    "closed": true
+  },
+  "live_nimfactory2_openai_D1_pairs_2": {
+    "provider": "openai",
+    "calls": [
+      {
+        "reserve": 1400000,
+        "unknown": 0,
+        "settled": 4876,
+        "fingerprint": "b4dec5f1a19c9c51e4a909f8455185d38d6d213a327c7773ae21c52fc5eeaa23",
+        "input": 2061,
+        "cached": 0,
+        "output": 740,
+        "sends": 3
+      }
+    ],
+    "closed": true
+  },
+  "live_main_openai_D1_pairs_2": {
+    "provider": "openai",
+    "calls": [
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 4973,
+        "fingerprint": "d9ee680927b0c2e200c3ce7fcb6e516d5b1d843dc558e96a080c4fd8102f70ef",
+        "input": 1779,
+        "cached": 1664,
+        "output": 1058,
+        "seconds": 5.179479804995935
+      }
+    ],
+    "closed": true
+  },
+  "live_main_openai_D1_pairs_3": {
+    "provider": "openai",
+    "calls": [
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 5288,
+        "fingerprint": "d9ee680927b0c2e200c3ce7fcb6e516d5b1d843dc558e96a080c4fd8102f70ef",
+        "input": 1779,
+        "cached": 1664,
+        "output": 1128,
+        "seconds": 5.370775220013456
+      }
+    ],
+    "closed": true
+  },
+  "live_nimfactory2_openai_D1_pairs_3": {
+    "provider": "openai",
+    "calls": [
+      {
+        "reserve": 1400000,
+        "unknown": 0,
+        "settled": 5151,
+        "fingerprint": "b4dec5f1a19c9c51e4a909f8455185d38d6d213a327c7773ae21c52fc5eeaa23",
+        "input": 2126,
+        "cached": 0,
+        "output": 790,
+        "sends": 3
+      }
+    ],
+    "closed": true
+  },
+  "live_main_openai_D1_nim_1": {
+    "provider": "openai",
+    "calls": [
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 8389,
+        "fingerprint": "1d167aacae971b48f452c04a65b2f029794957f3c7ac9e921a9b9b28f99c4c2b",
+        "input": 1783,
+        "cached": 0,
+        "output": 1567,
+        "seconds": 6.8565012860053685
+      }
+    ],
+    "closed": true
+  },
+  "live_main_openai_D1_nim_2": {
+    "provider": "openai",
+    "calls": [
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 7923,
+        "fingerprint": "1d167aacae971b48f452c04a65b2f029794957f3c7ac9e921a9b9b28f99c4c2b",
+        "input": 1783,
+        "cached": 1664,
+        "output": 1713,
+        "seconds": 7.133956806996139
+      }
+    ],
+    "closed": true
+  },
+  "live_nimfactory2_openai_D1_nim_1": {
+    "provider": "openai",
+    "calls": [
+      {
+        "reserve": 1400000,
+        "unknown": 0,
+        "settled": 6964,
+        "fingerprint": "b1b2fa5717d527cfc2665e9bc276eb5a798943960b0b1cf7658cee2a0aac6d9a",
+        "input": 2197,
+        "cached": 0,
+        "output": 1181,
+        "sends": 3
+      }
+    ],
+    "closed": true
+  },
+  "live_main_openai_D1_nim_3": {
+    "provider": "openai",
+    "calls": [
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 4449,
+        "fingerprint": "1d167aacae971b48f452c04a65b2f029794957f3c7ac9e921a9b9b28f99c4c2b",
+        "input": 1783,
+        "cached": 1664,
+        "output": 941,
+        "seconds": 4.5272996310086455
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 1572,
+        "fingerprint": "9bd21f8184bdd3fa4687a02a4ef670f61c4f7bcbaad9fee05a98054801eb240f",
+        "input": 1711,
+        "cached": 0,
+        "output": 64,
+        "seconds": 1.0139433089934755
+      }
+    ],
+    "closed": true
+  },
+  "live_nimfactory2_openai_D1_nim_2": {
+    "provider": "openai",
+    "calls": [
+      {
+        "reserve": 1400000,
+        "unknown": 0,
+        "settled": 7159,
+        "fingerprint": "b1b2fa5717d527cfc2665e9bc276eb5a798943960b0b1cf7658cee2a0aac6d9a",
+        "input": 2303,
+        "cached": 0,
+        "output": 1207,
+        "sends": 3
+      }
+    ],
+    "closed": true
+  },
+  "live_main_openai_D3_stock_1": {
+    "provider": "openai",
+    "calls": [
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 7591,
+        "fingerprint": "c910ca8acd2af65ccec6c539a4f5283fb3916de151d51624cc4ac397a19c648c",
+        "input": 1799,
+        "cached": 0,
+        "output": 1387,
+        "seconds": 5.957945360016311
+      }
+    ],
+    "closed": true
+  },
+  "compact_main_openai_D1_pairs_1": {
+    "provider": "openai",
+    "calls": [
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 3024,
+        "fingerprint": "7829b0e78fbddb2ffb7569575fea87b700f4f028dfab725c4fcb412fa030a1c1",
+        "input": 1673,
+        "cached": 0,
+        "output": 393,
+        "seconds": 2.5692254140158184
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 1565,
+        "fingerprint": "de23628fcf47feefa09089d491caed747e90c2f81250a117357c2e1cd1e0bbf0",
+        "input": 1546,
+        "cached": 0,
+        "output": 90,
+        "seconds": 1.3799381400167476
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 1680,
+        "fingerprint": "021134c570051178d33cd5ccfeeec1817e80cfec77e866d8b646c6a5862e41b0",
+        "input": 1760,
+        "cached": 0,
+        "output": 80,
+        "seconds": 1.2089446759782732
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 1945,
+        "fingerprint": "b020cfdcdd3cbef0a0265766db5243bb68e741d2f23d9985fbe887ae6a3c69b9",
+        "input": 2011,
+        "cached": 0,
+        "output": 97,
+        "seconds": 1.1857657270156778
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 1936,
+        "fingerprint": "7197e82fa7968b8aa0c87ec0ba888ee22b7c3cb897409c1f7f92c62713966b4a",
+        "input": 2191,
+        "cached": 0,
+        "output": 65,
+        "seconds": 1.1403249799914192
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 2924,
+        "fingerprint": "ac0b0807773f7f31e3863ea4432380cb4e7cc6a77bbab94790a0d6a2dd9013a6",
+        "input": 2500,
+        "cached": 0,
+        "output": 233,
+        "seconds": 1.7991641509870533
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 1866,
+        "fingerprint": "0b45d15074d33c6044caecef39d506581b27f1e0bd98a8f491a4c72b351d1c63",
+        "input": 1996,
+        "cached": 0,
+        "output": 82,
+        "seconds": 1.1393066679884214
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 1780,
+        "fingerprint": "4088f101377fbb5cf6aae2c81ecd019e865c31a492fa69284113fae2c24cdb41",
+        "input": 2205,
+        "cached": 0,
+        "output": 28,
+        "seconds": 1.1061027200194076
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 2766,
+        "fingerprint": "f94011719a1f492ce757f9ef0b5a274e77241a1e778e5390ff776d17366bb229",
+        "input": 2397,
+        "cached": 0,
+        "output": 215,
+        "seconds": 1.9047149349935353
+      }
+    ],
+    "closed": true
+  },
+  "live_main_openai_D3_stock_2": {
+    "provider": "openai",
+    "calls": [
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 6320,
+        "fingerprint": "c910ca8acd2af65ccec6c539a4f5283fb3916de151d51624cc4ac397a19c648c",
+        "input": 1799,
+        "cached": 1664,
+        "output": 1354,
+        "seconds": 5.901659305993235
+      }
+    ],
+    "closed": true
+  },
+  "compact_main_ollama_D1_pairs_1": {
+    "provider": "ollama",
+    "calls": [
+      {
+        "reserve": 900000,
+        "unknown": 0,
+        "settled": 528,
+        "fingerprint": "0be1bec1a4ea8cc6ed654943fb9a9ae3ab7c1fe485f9964a81416b5d71be9cd2",
+        "input": 1843,
+        "cached": null,
+        "output": 963,
+        "seconds": 6.038599371997407
+      },
+      {
+        "reserve": 900000,
+        "unknown": 0,
+        "settled": 309,
+        "fingerprint": "a1f44f334aee32ce34fd0349d66553415185d6bacea05f76582976a072bbdf52",
+        "input": 2047,
+        "cached": null,
+        "output": 77,
+        "seconds": 0.8875220199988689
+      },
+      {
+        "reserve": 900000,
+        "unknown": 0,
+        "settled": 325,
+        "fingerprint": "29401b7a82fa3aef85247c8bb802a0a65bb6883bff9eba8f5432c4a7bfb04f7a",
+        "input": 2207,
+        "cached": null,
+        "output": 55,
+        "seconds": 1.989884467999218
+      },
+      {
+        "reserve": 900000,
+        "unknown": 0,
+        "settled": 357,
+        "fingerprint": "5e7663b3f43ee91fe31537735ce6c78b0c755ae07d25f2fe7d433b6a6ca85a63",
+        "input": 2331,
+        "cached": null,
+        "output": 108,
+        "seconds": 1.4547675200155936
+      },
+      {
+        "reserve": 900000,
+        "unknown": 0,
+        "settled": 400,
+        "fingerprint": "1bf740fc1ab75c456529195d066c5de647998bca053bcc5058b74169b5400b05",
+        "input": 2533,
+        "cached": null,
+        "output": 159,
+        "seconds": 1.496363394020591
+      },
+      {
+        "reserve": 900000,
+        "unknown": 0,
+        "settled": 529,
+        "fingerprint": "72479a7c6b8922dea83a834adc7ce225b848de9a2149a1cf7382c3c43c3183ec",
+        "input": 2890,
+        "cached": null,
+        "output": 443,
+        "seconds": 2.4787815999879967
+      }
+    ],
+    "closed": true
+  },
+  "live_nimfactory2_openai_D1_nim_3": {
+    "provider": "openai",
+    "calls": [
+      {
+        "reserve": 1400000,
+        "unknown": 0,
+        "settled": 14944,
+        "fingerprint": "b1b2fa5717d527cfc2665e9bc276eb5a798943960b0b1cf7658cee2a0aac6d9a",
+        "input": 3473,
+        "cached": 0,
+        "output": 2742,
+        "sends": 4
+      }
+    ],
+    "closed": true
+  },
+  "live_main_openai_D3_stock_3": {
+    "provider": "openai",
+    "calls": [
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 6032,
+        "fingerprint": "c910ca8acd2af65ccec6c539a4f5283fb3916de151d51624cc4ac397a19c648c",
+        "input": 1799,
+        "cached": 1664,
+        "output": 1290,
+        "seconds": 5.77163623800152
+      }
+    ],
+    "closed": true
+  },
+  "live_main_openai_D6_patch_1": {
+    "provider": "openai",
+    "calls": [
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 8229,
+        "fingerprint": "df60897cb7e6b2dfd9b874b71646aad43ba260ada106412800c23d9ff3914bd1",
+        "input": 1923,
+        "cached": 0,
+        "output": 1508,
+        "seconds": 6.912558356998488
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 1689,
+        "fingerprint": "42e746f39d391b3a7cc9b61d5eba6f32aa3e66c22a22379c443752e4399ab283",
+        "input": 1700,
+        "cached": 0,
+        "output": 92,
+        "seconds": 3.029525404010201
+      }
+    ],
+    "closed": true
+  },
+  "compact_main_openai_D3_stock_1": {
+    "provider": "openai",
+    "calls": [
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 3970,
+        "fingerprint": "e09afbd4a2644a33c3f5242900a84b556a55be98ef0074611f652f584d60357b",
+        "input": 1693,
+        "cached": 0,
+        "output": 600,
+        "seconds": 3.135487891995581
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 1757,
+        "fingerprint": "5c1c248ae543b2d88638719d207a440e4e021dad23d81d096f76bd2e21c78f74",
+        "input": 1988,
+        "cached": 0,
+        "output": 59,
+        "seconds": 1.0558337580005173
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 1728,
+        "fingerprint": "40b01bfb4c75fa2967e73b7d937f55a6f3d12c25b51d1177d41bf92b06ebd074",
+        "input": 2099,
+        "cached": 0,
+        "output": 34,
+        "seconds": 1.1019106119929347
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 3981,
+        "fingerprint": "d8746dd0b9828504d735200823ec318d5e756edceb745857e67f5e398897ea80",
+        "input": 2175,
+        "cached": 0,
+        "output": 522,
+        "seconds": 2.5571229989873245
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 2172,
+        "fingerprint": "b3a3fe59cd5a214d16b05bac2073fd3b295ff9fdbfadfb66e4942d6ff3098edd",
+        "input": 2788,
+        "cached": 0,
+        "output": 18,
+        "seconds": 0.9840323389798868
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 2373,
+        "fingerprint": "c76c85e6c7d761b83002b564508a5f207c7ee913763e120d62b0d063f7227c5d",
+        "input": 2864,
+        "cached": 0,
+        "output": 50,
+        "seconds": 1.0126546350074932
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 2154,
+        "fingerprint": "cc7974ec8419a95e4d6b8654cb5bbc4b582949857cfb70b772dcf53c8d023504",
+        "input": 3496,
+        "cached": 2560,
+        "output": 280,
+        "seconds": 2.003305074002128
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 5214,
+        "fingerprint": "c502116b0ab7da938f31f53b323da83266cc0ad362671c40da7f6b5bdf519cd5",
+        "input": 5619,
+        "cached": 0,
+        "output": 222,
+        "seconds": 1.7224788570019882
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 1935,
+        "fingerprint": "5edb08a4526a7a8803e96cacd9c51830cf7934fff283d3a9f76b21f0baa4503b",
+        "input": 2081,
+        "cached": 0,
+        "output": 83,
+        "seconds": 0.9886517520062625
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 1982,
+        "fingerprint": "bd683c58132cf70bf18166305115019f7b2c856b4a936c096cd7370f0e802f06",
+        "input": 2288,
+        "cached": 0,
+        "output": 59,
+        "seconds": 1.0639247189974412
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 3727,
+        "fingerprint": "ca2194399e6e8f8fd86a77f864a93b10fa174146eb36525fd8805e4c6ee45278",
+        "input": 2461,
+        "cached": 0,
+        "output": 418,
+        "seconds": 2.4999997040140443
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 2535,
+        "fingerprint": "12650f2f1e91af70ad8e6ce611f7bac86796e123f538602325143d100f406f9c",
+        "input": 2966,
+        "cached": 0,
+        "output": 69,
+        "seconds": 0.9993776299816091
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 4494,
+        "fingerprint": "f2ca83c100f6d50a8fb7bfac95486d984bccb863901458ab90952eaa2b667202",
+        "input": 4041,
+        "cached": 2560,
+        "output": 709,
+        "seconds": 3.3235720539814793
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 2211,
+        "fingerprint": "0c55a238694d0703636ab2de8df376f7b1d2f339fe81f2c55e8a645f373297a8",
+        "input": 5083,
+        "cached": 2560,
+        "output": 28,
+        "seconds": 1.4526854530267883
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 2503,
+        "fingerprint": "0bc97b0d500dba6ac9874940be58a9e83240b4a27a8b6432c46dec5aed20be3f",
+        "input": 5600,
+        "cached": 4608,
+        "output": 314,
+        "seconds": 2.4078460059827194
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 4274,
+        "fingerprint": "ede06f09b0e137ccec13aba5b38088c633f8af32f73701e49abad0f7d16bece0",
+        "input": 6647,
+        "cached": 2688,
+        "output": 245,
+        "seconds": 2.0870637990010437
+      }
+    ],
+    "closed": true
+  },
+  "live_main_openai_D6_patch_2": {
+    "provider": "openai",
+    "calls": [
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 6848,
+        "fingerprint": "df60897cb7e6b2dfd9b874b71646aad43ba260ada106412800c23d9ff3914bd1",
+        "input": 1923,
+        "cached": 1792,
+        "output": 1470,
+        "seconds": 5.846434451988898
+      }
+    ],
+    "closed": true
+  },
+  "compact_main_ollama_D3_stock_1": {
+    "provider": "ollama",
+    "calls": [
+      {
+        "reserve": 900000,
+        "unknown": 0,
+        "settled": 1409,
+        "fingerprint": "5b7f6ae5867a28f6023dec9945e39a3114c48bc9d326063978e1f1ed7ed43546",
+        "input": 1870,
+        "cached": null,
+        "output": 4096,
+        "seconds": 22.178292226977646
+      },
+      {
+        "reserve": 900000,
+        "unknown": 0,
+        "settled": 576,
+        "fingerprint": "19779901d7f273c9941b64018dc6fcc61d6336423401d81f71593674e1b9305a",
+        "input": 2528,
+        "cached": null,
+        "output": 793,
+        "seconds": 4.859160462016007
+      },
+      {
+        "reserve": 900000,
+        "unknown": 0,
+        "settled": 304,
+        "fingerprint": "34eb4a92087ae354c40be02aa3285afbb9c87b70e7868cfb4002eb0717a2829e",
+        "input": 2011,
+        "cached": null,
+        "output": 79,
+        "seconds": 0.8453003799950238
+      },
+      {
+        "reserve": 900000,
+        "unknown": 0,
+        "settled": 326,
+        "fingerprint": "c1c10b00fd750623c0c4d14b39176a4371c609c40ce7de666413fa4b628b34d6",
+        "input": 2170,
+        "cached": null,
+        "output": 79,
+        "seconds": 0.8228594009997323
+      },
+      {
+        "reserve": 900000,
+        "unknown": 0,
+        "settled": 414,
+        "fingerprint": "54bc71d1bce3923f1bf8d89af81e3416162c201824120a854e94e6c3d5ba68ff",
+        "input": 2294,
+        "cached": null,
+        "output": 331,
+        "seconds": 2.8493989770067856
+      },
+      {
+        "reserve": 900000,
+        "unknown": 0,
+        "settled": 411,
+        "fingerprint": "14eb46f88a23c3f378b97bdb70b90693d21223123e8e264e79c3829501f7d66c",
+        "input": 2726,
+        "cached": null,
+        "output": 103,
+        "seconds": 1.0600128060032148
+      },
+      {
+        "reserve": 900000,
+        "unknown": 0,
+        "settled": 632,
+        "fingerprint": "7b58703d7c44ee562f5299f08806ade0e036f5ffc2984efa461ce8f4ad33661f",
+        "input": 3363,
+        "cached": null,
+        "output": 574,
+        "seconds": 3.378980289999163
+      },
+      {
+        "reserve": 900000,
+        "unknown": 0,
+        "settled": 1308,
+        "fingerprint": "b435ce6dee188b221410c607f8ce9437a617c68dce709c94ebbad1acd9d1ac5a",
+        "input": 5052,
+        "cached": null,
+        "output": 2144,
+        "seconds": 11.08972558399546
+      }
+    ],
+    "closed": true
+  },
+  "live_nimfactory2_openai_D3_stock_1": {
+    "provider": "openai",
+    "calls": [
+      {
+        "reserve": 1400000,
+        "unknown": 0,
+        "settled": 10159,
+        "fingerprint": "70c0a48f985e760f4bfc50f423df345544fe42b2e3704e8dbf63535e455be167",
+        "input": 2377,
+        "cached": 0,
+        "output": 1861,
+        "sends": 3
+      }
+    ],
+    "closed": true
+  },
+  "live_main_openai_D6_patch_3": {
+    "provider": "openai",
+    "calls": [
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 6101,
+        "fingerprint": "df60897cb7e6b2dfd9b874b71646aad43ba260ada106412800c23d9ff3914bd1",
+        "input": 1923,
+        "cached": 1792,
+        "output": 1304,
+        "seconds": 5.907166799006518
+      }
+    ],
+    "closed": true
+  },
+  "live_main_openai_D1_json_1": {
+    "provider": "openai",
+    "calls": [
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 6487,
+        "fingerprint": "ade41b425ba4658feacd8f5dc6a53e54ca4247b6cbdc4f7d206db1d6d5f6f506",
+        "input": 1767,
+        "cached": 0,
+        "output": 1147,
+        "seconds": 5.3634654830093496
+      }
+    ],
+    "closed": true
+  },
+  "live_nimfactory2_openai_D3_stock_2": {
+    "provider": "openai",
+    "calls": [
+      {
+        "reserve": 1400000,
+        "unknown": 0,
+        "settled": 7781,
+        "fingerprint": "70c0a48f985e760f4bfc50f423df345544fe42b2e3704e8dbf63535e455be167",
+        "input": 2315,
+        "cached": 0,
+        "output": 1343,
+        "sends": 3
+      }
+    ],
+    "closed": true
+  },
+  "live_main_openai_D1_json_2": {
+    "provider": "openai",
+    "calls": [
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 9430,
+        "fingerprint": "ade41b425ba4658feacd8f5dc6a53e54ca4247b6cbdc4f7d206db1d6d5f6f506",
+        "input": 1767,
+        "cached": 0,
+        "output": 1801,
+        "seconds": 7.7656389540061355
+      }
+    ],
+    "closed": true
+  },
+  "compact_main_openai_D6_patch_1": {
+    "provider": "openai",
+    "calls": [
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 3312,
+        "fingerprint": "bb1c5d0106d67c9df63847a171cbd1239ab3a0638f4c46260acaf6d2b31f71ea",
+        "input": 1817,
+        "cached": 0,
+        "output": 433,
+        "seconds": 2.8888968200189993
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 1592,
+        "fingerprint": "43ee2bc3eb9117b82f43f074009f214c6784c3058c3b956eccb18bee535da0f0",
+        "input": 1570,
+        "cached": 0,
+        "output": 92,
+        "seconds": 1.0992317970085423
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 1760,
+        "fingerprint": "34d5091a66c73cab96de2b46c6505b703c4391c72bd2262687580e58085278a8",
+        "input": 2142,
+        "cached": 0,
+        "output": 34,
+        "seconds": 1.214373552997131
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 2251,
+        "fingerprint": "72f88954712f3bf1353524764416859f28b83cc3b186011117081486e39ba86c",
+        "input": 2293,
+        "cached": 0,
+        "output": 118,
+        "seconds": 0.9583929080108646
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 2121,
+        "fingerprint": "b490cf5cc25095280b63fd0231946bfba28b2cefc32c4d1c4af564837d7facb4",
+        "input": 2624,
+        "cached": 0,
+        "output": 34,
+        "seconds": 0.9573401329980697
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 2240,
+        "fingerprint": "b311398575da79984c7917df18bb4badcd6903259b083b9bdbb12541c0dfbcd6",
+        "input": 2782,
+        "cached": 0,
+        "output": 34,
+        "seconds": 0.9287536689953413
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 3613,
+        "fingerprint": "f9251176b8a889f00e0607548df20d3426d59bd8107b12cce2e0ea1a1c4cec89",
+        "input": 2867,
+        "cached": 0,
+        "output": 325,
+        "seconds": 2.2690526350052096
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 1863,
+        "fingerprint": "74a702120c267fdc8f449794a733d70b3441a29eee9f696fe83742af965ec6a0",
+        "input": 2022,
+        "cached": 0,
+        "output": 77,
+        "seconds": 1.1821162269916385
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 2130,
+        "fingerprint": "574e168390f5e77b8048ac5c8fdfd1debef88eaccac7341df5d2004c27bfdf24",
+        "input": 2353,
+        "cached": 0,
+        "output": 81,
+        "seconds": 0.8979803660186008
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 2440,
+        "fingerprint": "6ebe0aba2b8668e90dbfb45ef347133b8eb29b5efdf6909883a6e948bcb7e99e",
+        "input": 2617,
+        "cached": 0,
+        "output": 106,
+        "seconds": 0.8865899289958179
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 2278,
+        "fingerprint": "39fe8f86cff0bc7509ab5ec4cbafe72ffab437219c39a172cd8bc967e291cb35",
+        "input": 2929,
+        "cached": 0,
+        "output": 18,
+        "seconds": 0.6453187469742261
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 3515,
+        "fingerprint": "474afe3eecb9c73f9c4d6d04c1bc3f7e893b966d1314d6598b1c6c84e79db388",
+        "input": 3072,
+        "cached": 0,
+        "output": 269,
+        "seconds": 1.803727477992652
+      }
+    ],
+    "closed": true
+  },
+  "live_nimfactory2_openai_D3_stock_3": {
+    "provider": "openai",
+    "calls": [
+      {
+        "reserve": 1400000,
+        "unknown": 0,
+        "settled": 6979,
+        "fingerprint": "70c0a48f985e760f4bfc50f423df345544fe42b2e3704e8dbf63535e455be167",
+        "input": 2188,
+        "cached": 0,
+        "output": 1186,
+        "sends": 3
+      }
+    ],
+    "closed": true
+  },
+  "live_main_openai_D1_json_3": {
+    "provider": "openai",
+    "calls": [
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 5778,
+        "fingerprint": "ade41b425ba4658feacd8f5dc6a53e54ca4247b6cbdc4f7d206db1d6d5f6f506",
+        "input": 1767,
+        "cached": 1664,
+        "output": 1239,
+        "seconds": 6.324049973976798
+      }
+    ],
+    "closed": true
+  },
+  "live_main_openai_D2_python_1": {
+    "provider": "openai",
+    "calls": [
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 5536,
+        "fingerprint": "2756a609a01ab355935e274bf9c7cede8e88b8da269a8d3895ce446aac0c0f1a",
+        "input": 1759,
+        "cached": 0,
+        "output": 937,
+        "seconds": 4.491345457994612
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 1251,
+        "fingerprint": "f427dfb834997e596b9c2314073ded6c0e5cec9171303d1b9e803f597ed2c937",
+        "input": 1380,
+        "cached": 0,
+        "output": 48,
+        "seconds": 0.9362475420057308
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 1617,
+        "fingerprint": "ce0051e4f1f0d8325cd3bfea124bbef2160aec83868e416c67c40ac2b1609754",
+        "input": 1556,
+        "cached": 0,
+        "output": 100,
+        "seconds": 1.107935787003953
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 1752,
+        "fingerprint": "733f31150c897150620cae9cb90b910ff78009a10a4e2326fdfc97cedf92a08f",
+        "input": 1837,
+        "cached": 0,
+        "output": 83,
+        "seconds": 1.1252862060209736
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 1902,
+        "fingerprint": "bcd0129a24b83ad41e548327dec94f13bbe55822f5f5894981358f53d18a3785",
+        "input": 2091,
+        "cached": 0,
+        "output": 74,
+        "seconds": 1.0450237809855025
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 1907,
+        "fingerprint": "ab0b95fba2a0a0d40c6b10a533cff3385b0d8e61fc5d2132b1b1babd9a49261a",
+        "input": 2362,
+        "cached": 0,
+        "output": 30,
+        "seconds": 0.9570582790183835
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 2211,
+        "fingerprint": "6063a9dbd0da3137b2eae013d864bae67664249ac433a431a020695ae5deb2c2",
+        "input": 2497,
+        "cached": 0,
+        "output": 75,
+        "seconds": 1.0603880920098163
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 3192,
+        "fingerprint": "0025458cea0abc83380e6a77493ae102332fb88d4cc98246facfc85666e9628f",
+        "input": 2588,
+        "cached": 0,
+        "output": 278,
+        "seconds": 1.9484921629773453
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 1891,
+        "fingerprint": "d7fd6cc83abded356a51b053d134eb557a5b09cbc838185f8fc313fb10338e70",
+        "input": 1927,
+        "cached": 0,
+        "output": 99,
+        "seconds": 1.2461870409897529
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 2602,
+        "fingerprint": "eef58441b695d91ddbe5df4c24b8e98331f2061980e62e2a3dd33ddb2af77b61",
+        "input": 2293,
+        "cached": 0,
+        "output": 196,
+        "seconds": 1.1894548700074665
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 2349,
+        "fingerprint": "dc6a8be4d58d4adcea91be016528ea2a7766be41898c050aa6d9a4c840526013",
+        "input": 2706,
+        "cached": 0,
+        "output": 71,
+        "seconds": 1.1262886099866591
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 3786,
+        "fingerprint": "ed2be88d80360bb58101536795043fc6e8ba281f2698e791be97825f4ba524cf",
+        "input": 3134,
+        "cached": 0,
+        "output": 319,
+        "seconds": 2.4284063120139763
+      }
+    ],
+    "closed": true
+  },
+  "live_nimfactory2_openai_D6_patch_1": {
+    "provider": "openai",
+    "calls": [
+      {
+        "reserve": 1400000,
+        "unknown": 0,
+        "settled": 8336,
+        "fingerprint": "8774b502ee602b3bc3b4d546473def95013f9f9344bb34d9090857c86e307565",
+        "input": 2964,
+        "cached": 0,
+        "output": 1358,
+        "sends": 4
+      }
+    ],
+    "closed": true
+  },
+  "compact_main_openai_D1_nim_1": {
+    "provider": "openai",
+    "calls": [
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 3378,
+        "fingerprint": "a2c643e9dd8c7489319ff5e31a5a801c9c6028f740c02a8358f7cbffac306f03",
+        "input": 1677,
+        "cached": 0,
+        "output": 471,
+        "seconds": 2.912671258993214
+      }
+    ],
+    "closed": true
+  },
+  "compact_main_openai_D1_json_1": {
+    "provider": "openai",
+    "calls": [
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 3550,
+        "fingerprint": "cfc385d9c49205c6044764c0d2482f65b8194e049bbf8f0c8cb84d429b35c58b",
+        "input": 1661,
+        "cached": 0,
+        "output": 512,
+        "seconds": 3.2250670319772325
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 1465,
+        "fingerprint": "35d01d66857b8cf5668d64aeeabd7bce3e30047ef6ed383179c4e02b770ededa",
+        "input": 1749,
+        "cached": 0,
+        "output": 34,
+        "seconds": 0.9217849029810168
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 2094,
+        "fingerprint": "3d1a4fb07c60215f83dd276eb1ec0d1defae80b8bd0f9ba9640081a4fb888eaf",
+        "input": 1825,
+        "cached": 0,
+        "output": 161,
+        "seconds": 1.3044083040149417
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 1848,
+        "fingerprint": "1618f90ecebb87c812810da0943615780a24ce2818e498deb56757b6ee4a8350",
+        "input": 2074,
+        "cached": 0,
+        "output": 65,
+        "seconds": 1.301550532982219
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 2721,
+        "fingerprint": "055dadb5632dfc5e35a61ef169328b270d51c702a837ae39b84d1a415f117467",
+        "input": 2452,
+        "cached": 0,
+        "output": 196,
+        "seconds": 1.9571097220177762
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 2013,
+        "fingerprint": "78f0aefbb3e0aee68dca95ac286180e01ae397e544380512601738ea9eac43f0",
+        "input": 2191,
+        "cached": 0,
+        "output": 82,
+        "seconds": 1.0923240720003378
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 3564,
+        "fingerprint": "07d3cc613ad248f4648ad30ce100046557ab706a93b5bda35e8fe62d23689c04",
+        "input": 2400,
+        "cached": 0,
+        "output": 392,
+        "seconds": 2.383119057980366
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 2556,
+        "fingerprint": "eab787438405674d6ba0c4d4fec86fcb92e931690f60c14f3da09a7ed7b226da",
+        "input": 3138,
+        "cached": 0,
+        "output": 45,
+        "seconds": 0.9919011300080456
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 3657,
+        "fingerprint": "726ba16ba1063c82749a325d9c56fde0bcefec33997e2fefa475aaf7f0ab6ce0",
+        "input": 3592,
+        "cached": 0,
+        "output": 214,
+        "seconds": 1.9592493310046848
+      }
+    ],
+    "closed": true
+  },
+  "live_nimfactory2_openai_D6_patch_2": {
+    "provider": "openai",
+    "calls": [
+      {
+        "reserve": 1400000,
+        "unknown": 0,
+        "settled": 10613,
+        "fingerprint": "8774b502ee602b3bc3b4d546473def95013f9f9344bb34d9090857c86e307565",
+        "input": 4171,
+        "cached": 0,
+        "output": 1663,
+        "sends": 5
+      }
+    ],
+    "closed": true
+  },
+  "compact_main_ollama_D6_patch_1": {
+    "provider": "ollama",
+    "calls": [
+      {
+        "reserve": 900000,
+        "unknown": 0,
+        "settled": 530,
+        "fingerprint": "9f06019a3377aa96034a0d956cf7a6cf1e87f6c75427a62b99768484fc283153",
+        "input": 2011,
+        "cached": null,
+        "output": 885,
+        "seconds": 4.8527101180225145
+      },
+      {
+        "reserve": 900000,
+        "unknown": 0,
+        "settled": 317,
+        "fingerprint": "ebd45d94ba59b203e793153fddf6b6621769d70a59b48ced579f592672cdce70",
+        "input": 2136,
+        "cached": null,
+        "output": 64,
+        "seconds": 0.8240149590128567
+      },
+      {
+        "reserve": 900000,
+        "unknown": 0,
+        "settled": 476,
+        "fingerprint": "c1a50a9ad722b1fd98f13a0fccb381688ab6115c0bd4c09c51f349b05c22c830",
+        "input": 2588,
+        "cached": null,
+        "output": 404,
+        "seconds": 3.0295179009845015
+      },
+      {
+        "reserve": 900000,
+        "unknown": 0,
+        "settled": 477,
+        "fingerprint": "8b20e1edeb63c3112023ede1ea967c50beccc1eeae9b885f583acd9c0f478162",
+        "input": 3137,
+        "cached": null,
+        "output": 133,
+        "seconds": 1.1715068129997235
+      },
+      {
+        "reserve": 900000,
+        "unknown": 0,
+        "settled": 655,
+        "fingerprint": "c8f23272701a8cfc51e565fd4e4edfb3156456ffa6e65c19ed823f8b207df118",
+        "input": 3486,
+        "cached": null,
+        "output": 593,
+        "seconds": 3.6177071100100875
+      },
+      {
+        "reserve": 900000,
+        "unknown": 0,
+        "settled": 586,
+        "fingerprint": "8038128efa8981e078024f4b3653c5b37650d42037dbd453de939118462b6919",
+        "input": 4076,
+        "cached": null,
+        "output": 54,
+        "seconds": 1.0222111369948834
+      },
+      {
+        "reserve": 900000,
+        "unknown": 0,
+        "settled": 841,
+        "fingerprint": "cbdff6bca95e303e99df363620941d709c388bead32f61d89ea0f73c320abbc5",
+        "input": 4419,
+        "cached": null,
+        "output": 794,
+        "seconds": 4.26131999399513
+      }
+    ],
+    "closed": true
+  },
+  "live_main_openai_D2_python_2": {
+    "provider": "openai",
+    "calls": [
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 5935,
+        "fingerprint": "2756a609a01ab355935e274bf9c7cede8e88b8da269a8d3895ce446aac0c0f1a",
+        "input": 1759,
+        "cached": 1536,
+        "output": 1256,
+        "seconds": 5.761492273013573
+      }
+    ],
+    "closed": true
+  },
+  "live_nimfactory2_openai_D6_patch_3": {
+    "provider": "openai",
+    "calls": [
+      {
+        "reserve": 1400000,
+        "unknown": 0,
+        "settled": 9334,
+        "fingerprint": "8774b502ee602b3bc3b4d546473def95013f9f9344bb34d9090857c86e307565",
+        "input": 2981,
+        "cached": 0,
+        "output": 1577,
+        "sends": 4
+      }
+    ],
+    "closed": true
+  },
+  "live_main_openai_D2_python_3": {
+    "provider": "openai",
+    "calls": [
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 5732,
+        "fingerprint": "2756a609a01ab355935e274bf9c7cede8e88b8da269a8d3895ce446aac0c0f1a",
+        "input": 1759,
+        "cached": 1536,
+        "output": 1211,
+        "seconds": 5.601246156991692
+      }
+    ],
+    "closed": true
+  },
+  "compact_main_openai_D2_python_1": {
+    "provider": "openai",
+    "calls": [
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 2914,
+        "fingerprint": "9902a0d659a9cb74cf925972275d66aeee765c3d3d5cde27123e07be0d7e6e4f",
+        "input": 1653,
+        "cached": 0,
+        "output": 372,
+        "seconds": 2.6764916389947757
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 1250,
+        "fingerprint": "4120f2ee28095b961f2815a61717c71576eef3d6803bb074aab8ca6c75c9a54a",
+        "input": 1264,
+        "cached": 0,
+        "output": 67,
+        "seconds": 1.0552814019902144
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 1457,
+        "fingerprint": "1856eb11fafb11be42557fab8dbd60d52c836892ed19687894bc0aed87ddd50e",
+        "input": 1516,
+        "cached": 0,
+        "output": 71,
+        "seconds": 1.0309184259967878
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 1427,
+        "fingerprint": "f5dd4cef5f8cb3ec100820a4b38ab14b2eb7f4d5e3d0034bb1bec4ce8aa7cdeb",
+        "input": 1686,
+        "cached": 0,
+        "output": 36,
+        "seconds": 0.9683051250176504
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 1825,
+        "fingerprint": "2523d9f83fc9527ba8a991ae6c7e905edcbab7ee50b4e8806dd9dfd0aef51e28",
+        "input": 1809,
+        "cached": 0,
+        "output": 104,
+        "seconds": 1.0395741160027683
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 1590,
+        "fingerprint": "73d481c7a129c4dc0433bbb1d74ef0c72f60b22764a406efd8a33d8d9da07224",
+        "input": 1940,
+        "cached": 0,
+        "output": 30,
+        "seconds": 0.7961539140087552
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 2884,
+        "fingerprint": "d98b725e1bcb9933fd522c3f4b9146b7ca355ba3972342e54f1f966e67e1da2c",
+        "input": 2075,
+        "cached": 0,
+        "output": 295,
+        "seconds": 2.1047649960091803
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 1911,
+        "fingerprint": "0171dd5f3eabdd47ff7efbef39b977ead2ef3c3283fdd29c0ac4f153e13d4af7",
+        "input": 1761,
+        "cached": 0,
+        "output": 131,
+        "seconds": 1.282826776994625
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 1889,
+        "fingerprint": "02fb705d6fa672978131033ae6b1bb66c44ca077f9096e56c1999b282655efde",
+        "input": 2074,
+        "cached": 0,
+        "output": 74,
+        "seconds": 1.0351799160125665
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 1934,
+        "fingerprint": "401a36f553d812d28389bb1d0da96103b9b3d780ef64edfd536ee5c2a61dda32",
+        "input": 2410,
+        "cached": 0,
+        "output": 28,
+        "seconds": 0.908228467014851
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 2198,
+        "fingerprint": "cd4a306dd3e86b4484aaa7bce0f497e53506aa5df28d7c132e01f07e372e1aa2",
+        "input": 2480,
+        "cached": 0,
+        "output": 75,
+        "seconds": 1.059160877019167
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 2355,
+        "fingerprint": "2b8b75c7c320b9db66bd1dcf868861c9a14961b0bb8f13cfffa1c1c627b7a423",
+        "input": 2804,
+        "cached": 0,
+        "output": 56,
+        "seconds": 0.7904934670077637
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 2529,
+        "fingerprint": "63e887fa2cfe3cb8e856580dde1ea6b472cbf6762513e1d661f26d584541cd47",
+        "input": 2945,
+        "cached": 0,
+        "output": 71,
+        "seconds": 1.169596346997423
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 3588,
+        "fingerprint": "5d3f564b56d010f8137ab0d79f991e4a48565bb2d17175efc2a8e17bfa0db8b6",
+        "input": 3272,
+        "cached": 0,
+        "output": 252,
+        "seconds": 1.8309772060019895
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 3063,
+        "fingerprint": "eb87df67a801621761845462e50a571593bfb2616b1651367ea83a55d8990232",
+        "input": 2830,
+        "cached": 0,
+        "output": 209,
+        "seconds": 1.8987632500065956
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 1901,
+        "fingerprint": "ce9d9a6345307f37ce4e339f467246bd27c396369059e4bb867dc28a09a47ebe",
+        "input": 2012,
+        "cached": 0,
+        "output": 87,
+        "seconds": 1.014037635002751
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 2100,
+        "fingerprint": "68e49044e34577facb8bbc3b7a5c769820fcfb27b3a32b5557338edf78ca8bd5",
+        "input": 2391,
+        "cached": 0,
+        "output": 68,
+        "seconds": 1.0032636969990563
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 2231,
+        "fingerprint": "93132b74e03b42711ff0be76cf83cf7a145eca932be76484d32693dea69ecb6f",
+        "input": 2548,
+        "cached": 0,
+        "output": 71,
+        "seconds": 1.3390131519990973
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 3735,
+        "fingerprint": "eb80e2df5ff078ff600868946de6edfe5ba4c874229218a275409cee393c8ed2",
+        "input": 2891,
+        "cached": 0,
+        "output": 348,
+        "seconds": 2.173359161010012
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 3275,
+        "fingerprint": "daca207ade7f41e048b6aaeacb8d2141e79708b724eeb6a6e51e17553a752f3b",
+        "input": 3124,
+        "cached": 0,
+        "output": 207,
+        "seconds": 1.8224276689870749
+      }
+    ],
+    "closed": true
+  },
+  "live_main_openai_D1_binary_1": {
+    "provider": "openai",
+    "calls": [
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 7167,
+        "fingerprint": "b20494c6e143d7eb3646d80a63f8742e99202f84b55b078aca081b742509aa54",
+        "input": 1749,
+        "cached": 0,
+        "output": 1301,
+        "seconds": 4.340877320995787
+      }
+    ],
+    "closed": true
+  },
+  "live_nimfactory2_openai_D1_json_1": {
+    "provider": "openai",
+    "calls": [
+      {
+        "reserve": 1400000,
+        "unknown": 0,
+        "settled": 5422,
+        "fingerprint": "e23ecc302805c6af1b2cee7834a29a6f91b391b4020d29fb54b7e64f9135e40e",
+        "input": 2135,
+        "cached": 0,
+        "output": 849,
+        "sends": 3
+      }
+    ],
+    "closed": true
+  },
+  "live_main_openai_D1_csv_1": {
+    "provider": "openai",
+    "calls": [
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 5148,
+        "fingerprint": "7501cd51536c3f78556d34078df0e15bfe00df04a8f17b28137947d5cbcecd60",
+        "input": 1748,
+        "cached": 1536,
+        "output": 1083,
+        "seconds": 4.928631596005289
+      }
+    ],
+    "closed": true
+  },
+  "compact_main_ollama_D1_nim_1": {
+    "provider": "ollama",
+    "calls": [
+      {
+        "reserve": 900000,
+        "unknown": 0,
+        "settled": 675,
+        "fingerprint": "c3ebc5ae5e633d83ceaf9ba86b2a7e4e61dcc7d3c4719c15c0b3763ecfef3dac",
+        "input": 1847,
+        "cached": null,
+        "output": 1487,
+        "seconds": 8.005457840015879
+      }
+    ],
+    "closed": true
+  },
+  "live_main_openai_D1_algo_1": {
+    "provider": "openai",
+    "calls": [
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 8150,
+        "fingerprint": "6388b2b39442a9babd98f1d76700cd544d799850b860a3c50f296462374d03b7",
+        "input": 1773,
+        "cached": 1536,
+        "output": 1746,
+        "seconds": 8.342245998996077
+      }
+    ],
+    "closed": true
+  },
+  "live_nimfactory2_openai_D1_json_2": {
+    "provider": "openai",
+    "calls": [
+      {
+        "reserve": 1400000,
+        "unknown": 0,
+        "settled": 5872,
+        "fingerprint": "e23ecc302805c6af1b2cee7834a29a6f91b391b4020d29fb54b7e64f9135e40e",
+        "input": 2254,
+        "cached": 0,
+        "output": 929,
+        "sends": 3
+      }
+    ],
+    "closed": true
+  },
+  "compact_main_ollama_D1_json_1": {
+    "provider": "ollama",
+    "calls": [
+      {
+        "reserve": 900000,
+        "unknown": 0,
+        "settled": 603,
+        "fingerprint": "70409c8948ffd6ba2b5c56d5546f7f4abc707b7c12b90111c0f9cfae6da140a6",
+        "input": 1828,
+        "cached": null,
+        "output": 1238,
+        "seconds": 7.722076719015604
+      },
+      {
+        "reserve": 900000,
+        "unknown": 0,
+        "settled": 334,
+        "fingerprint": "f3d3ff5eabf99131572f3de67757c2904ad1135799024bdd662e2950ef9e0de9",
+        "input": 2286,
+        "cached": null,
+        "output": 48,
+        "seconds": 0.6728009060025215
+      },
+      {
+        "reserve": 900000,
+        "unknown": 0,
+        "settled": 381,
+        "fingerprint": "eb12297dfb1ac00e91051b42c0769bc95e38678f89786bb092e03f652ff6d7b7",
+        "input": 2410,
+        "cached": null,
+        "output": 155,
+        "seconds": 1.2313246179837734
+      },
+      {
+        "reserve": 900000,
+        "unknown": 0,
+        "settled": 410,
+        "fingerprint": "89a66bd1fda35df78db176700e8556b1955d365b62a9315a735bb2b2fbb41cc8",
+        "input": 2669,
+        "cached": null,
+        "output": 127,
+        "seconds": 0.9925902109825984
+      },
+      {
+        "reserve": 900000,
+        "unknown": 0,
+        "settled": 578,
+        "fingerprint": "a2d020b88ec409acd532c88bba0b34cbb0083e794e34fc50f613939753c82ab1",
+        "input": 3166,
+        "cached": null,
+        "output": 481,
+        "seconds": 3.7586953259888105
+      }
+    ],
+    "closed": true
+  },
+  "live_main_openai_D2_go_1": {
+    "provider": "openai",
+    "calls": [
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 5443,
+        "fingerprint": "f9b1f86e68a82463646774e8f434cd551fa7d609aa6cacd27c0ecddb69a34c80",
+        "input": 1751,
+        "cached": 1536,
+        "output": 1148,
+        "seconds": 5.341878148028627
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 3254,
+        "fingerprint": "40b20160e7c3b2b8d03e2f3ac57fcbbc0f1f731704b9e433876f0ac19d3834be",
+        "input": 3120,
+        "cached": 0,
+        "output": 203,
+        "seconds": 1.720481745986035
+      }
+    ],
+    "closed": true
+  },
+  "live_nimfactory2_openai_D1_json_3": {
+    "provider": "openai",
+    "calls": [
+      {
+        "reserve": 1400000,
+        "unknown": 0,
+        "settled": 6117,
+        "fingerprint": "e23ecc302805c6af1b2cee7834a29a6f91b391b4020d29fb54b7e64f9135e40e",
+        "input": 2195,
+        "cached": 0,
+        "output": 993,
+        "sends": 3
+      }
+    ],
+    "closed": true
+  },
+  "compact_main_openai_D1_pairs_2": {
+    "provider": "openai",
+    "calls": [
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 2614,
+        "fingerprint": "7829b0e78fbddb2ffb7569575fea87b700f4f028dfab725c4fcb412fa030a1c1",
+        "input": 1673,
+        "cached": 0,
+        "output": 302,
+        "seconds": 2.1303242610010784
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 1573,
+        "fingerprint": "05cef9bbdd44b898fcb5ffe0ae2092c333d45d12b5622f24f4208c12b7660951",
+        "input": 1557,
+        "cached": 0,
+        "output": 90,
+        "seconds": 1.2122939759865403
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 1689,
+        "fingerprint": "8d21bae39df28687f8a69bc69ca074fde5087e4c2867d96477b5104d2bae05a4",
+        "input": 1771,
+        "cached": 0,
+        "output": 80,
+        "seconds": 1.2350766099989414
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 1809,
+        "fingerprint": "74aa9d8398d624aaba831cc1cece198a9486dd052e1f123b80a2768a2d285ff0",
+        "input": 2022,
+        "cached": 0,
+        "output": 65,
+        "seconds": 1.1973284010018688
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 1923,
+        "fingerprint": "cdf58e8f653458ba5fad6e34050b84da4c8e035cb6ef92f0e8499ee7d0db3498",
+        "input": 2173,
+        "cached": 0,
+        "output": 65,
+        "seconds": 0.9508446769905277
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 2686,
+        "fingerprint": "244f0f51cee4607031f2a1e01872d2c083be52d9949535956f0160e4c0afa2fb",
+        "input": 2453,
+        "cached": 0,
+        "output": 188,
+        "seconds": 1.638768059987342
+      }
+    ],
+    "closed": true
+  },
+  "compact_main_ollama_D2_python_1": {
+    "provider": "ollama",
+    "calls": [
+      {
+        "reserve": 900000,
+        "unknown": 0,
+        "settled": 482,
+        "fingerprint": "43a122574dee1aad299ff51a80134b34c0714b08f8ebb033f0196125bd7c7c8e",
+        "input": 1821,
+        "cached": null,
+        "output": 810,
+        "seconds": 4.839888978021918
+      },
+      {
+        "reserve": 900000,
+        "unknown": 0,
+        "settled": 231,
+        "fingerprint": "38909b591dc9e051013790efd56a19522191073b049694e7b5b3a4b267c52a93",
+        "input": 1547,
+        "cached": null,
+        "output": 49,
+        "seconds": 1.047067679988686
+      },
+      {
+        "reserve": 900000,
+        "unknown": 0,
+        "settled": 294,
+        "fingerprint": "f17fb2240149bb00e9821ccb1d38e7f5c6427e362c0bf1e2bd0d2a7af338fe3a",
+        "input": 1685,
+        "cached": null,
+        "output": 205,
+        "seconds": 1.6773484910081606
+      },
+      {
+        "reserve": 900000,
+        "unknown": 0,
+        "settled": 333,
+        "fingerprint": "8501aed15ca209a3ecbbdd764951d4e6f6ce07646ed0c619c95b701ef4b5b112",
+        "input": 2082,
+        "cached": null,
+        "output": 146,
+        "seconds": 1.336763872008305
+      },
+      {
+        "reserve": 900000,
+        "unknown": 0,
+        "settled": 557,
+        "fingerprint": "fbb83e839df4e430548437e96d22695c1cd9ffa7de2843dac203548f0f78ab4c",
+        "input": 2547,
+        "cached": null,
+        "output": 713,
+        "seconds": 4.515502502996242
+      },
+      {
+        "reserve": 900000,
+        "unknown": 0,
+        "settled": 338,
+        "fingerprint": "1e463d87d05fb676b586bb7ff08b757652fc716f3d380fbf40d5a6d4d48d99fd",
+        "input": 2238,
+        "cached": null,
+        "output": 88,
+        "seconds": 1.0912141800217796
+      },
+      {
+        "reserve": 900000,
+        "unknown": 0,
+        "settled": 419,
+        "fingerprint": "d553e34dc0f77963a231a0a372ae5e05fa5ba994a4c9c317ae09fdcc7828edfa",
+        "input": 2755,
+        "cached": null,
+        "output": 117,
+        "seconds": 1.2176661719859112
+      },
+      {
+        "reserve": 900000,
+        "unknown": 0,
+        "settled": 437,
+        "fingerprint": "04b4712d34bd0eeb0ff8796af0f5b4b52971215f6f0f03f1e72d4344800ef4f3",
+        "input": 2969,
+        "cached": null,
+        "output": 76,
+        "seconds": 0.9514580539835151
+      },
+      {
+        "reserve": 900000,
+        "unknown": 0,
+        "settled": 599,
+        "fingerprint": "57124530e5fe2d1cba9ccfce844a0c201eca27d0f88343383d391cc33e8a8202",
+        "input": 3371,
+        "cached": null,
+        "output": 453,
+        "seconds": 3.0437205619818997
+      }
+    ],
+    "closed": true
+  },
+  "live_nimfactory2_openai_D2_python_1": {
+    "provider": "openai",
+    "calls": [
+      {
+        "reserve": 1400000,
+        "unknown": 0,
+        "settled": 7118,
+        "fingerprint": "b6264445281aaa4350703f9ee792b596e8b40e569196914f96bd0196c4389e8e",
+        "input": 2044,
+        "cached": 0,
+        "output": 1241,
+        "sends": 3
+      }
+    ],
+    "closed": true
+  },
+  "compact_main_openai_D3_stock_2": {
+    "provider": "openai",
+    "calls": [
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 2663,
+        "fingerprint": "e09afbd4a2644a33c3f5242900a84b556a55be98ef0074611f652f584d60357b",
+        "input": 1693,
+        "cached": 1536,
+        "output": 540,
+        "seconds": 2.8668732649821322
+      }
+    ],
+    "closed": true
+  },
+  "live_nimfactory2_openai_D2_python_2": {
+    "provider": "openai",
+    "calls": [
+      {
+        "reserve": 1400000,
+        "unknown": 0,
+        "settled": 5754,
+        "fingerprint": "b6264445281aaa4350703f9ee792b596e8b40e569196914f96bd0196c4389e8e",
+        "input": 1989,
+        "cached": 0,
+        "output": 947,
+        "sends": 3
+      }
+    ],
+    "closed": true
+  },
+  "compact_main_openai_D6_patch_2": {
+    "provider": "openai",
+    "calls": [
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 3253,
+        "fingerprint": "bb1c5d0106d67c9df63847a171cbd1239ab3a0638f4c46260acaf6d2b31f71ea",
+        "input": 1817,
+        "cached": 0,
+        "output": 420,
+        "seconds": 2.1080473750189412
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 1319,
+        "fingerprint": "6595b5e0a47ea403b1b89b6024b163595b9ad39da6723ccdd2f38b4f27e1bf75",
+        "input": 1290,
+        "cached": 0,
+        "output": 78,
+        "seconds": 1.2329257910023443
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 1432,
+        "fingerprint": "383fd5da568fd5c91f40ed4baa493b0f4a7645da0869c492a48cae4ca4b9d836",
+        "input": 1705,
+        "cached": 0,
+        "output": 34,
+        "seconds": 1.0757652259781025
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 1923,
+        "fingerprint": "abd04bc2cc17f95faf7754a4897f807fbea7415f5f14bdc67c1c9023746ee951",
+        "input": 1856,
+        "cached": 0,
+        "output": 118,
+        "seconds": 1.1772765149944462
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 1791,
+        "fingerprint": "9358f4dcd63e5752c3df96dab64f604a9fc0ca590225059eec7ba1f6bc7755bc",
+        "input": 2183,
+        "cached": 0,
+        "output": 34,
+        "seconds": 1.145117231993936
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 2755,
+        "fingerprint": "f889785e202aeeff83cc4708c273d2787c84df19195a80a5a0ffb4e0f5f58292",
+        "input": 2341,
+        "cached": 0,
+        "output": 222,
+        "seconds": 2.1974466549872886
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 2001,
+        "fingerprint": "062bcf25d235ea088c6f315ba25ae4fae09eca2a90c0cf0f2495666a59670611",
+        "input": 1912,
+        "cached": 0,
+        "output": 126,
+        "seconds": 1.2978831070067827
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 1695,
+        "fingerprint": "2d0ce24607b680c14cbe90c544418f668c6a4e896465753bbf8f030974defc90",
+        "input": 2158,
+        "cached": 0,
+        "output": 17,
+        "seconds": 0.9541251409973484
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 2040,
+        "fingerprint": "09777d6ebb46eeaab9db1808d043a3dcb691d90eccdd0dfc8ae5007cef235718",
+        "input": 2233,
+        "cached": 0,
+        "output": 81,
+        "seconds": 1.0818470710073598
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 2089,
+        "fingerprint": "c6ec5ab299aa26788f12065eb9c33d1986ce6faf92db8447761ea1f47be688a8",
+        "input": 2497,
+        "cached": 0,
+        "output": 48,
+        "seconds": 0.8975919930089731
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 2541,
+        "fingerprint": "614f95658616f546e9e7b9ccdb0ff6457f7496f2a55a386ec53f5bea0d513bc3",
+        "input": 2751,
+        "cached": 0,
+        "output": 106,
+        "seconds": 1.1991775170026813
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 2376,
+        "fingerprint": "b9c3f1bb1d02543445502f6931ce39200baaa8c713d5ffc9c777b0ef98d44a4e",
+        "input": 3060,
+        "cached": 0,
+        "output": 18,
+        "seconds": 1.111830773006659
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 3788,
+        "fingerprint": "cce2f72dcc6027b2d7508a17d27389e61a34f4e0da0db9f97b882113b3425688",
+        "input": 3136,
+        "cached": 0,
+        "output": 319,
+        "seconds": 2.317288987978827
+      }
+    ],
+    "closed": true
+  },
+  "live_nimfactory2_openai_D2_python_3": {
+    "provider": "openai",
+    "calls": [
+      {
+        "reserve": 1400000,
+        "unknown": 0,
+        "settled": 7785,
+        "fingerprint": "b6264445281aaa4350703f9ee792b596e8b40e569196914f96bd0196c4389e8e",
+        "input": 2734,
+        "cached": 0,
+        "output": 1274,
+        "sends": 4
+      }
+    ],
+    "closed": true
+  },
+  "compact_main_ollama_D1_pairs_2": {
+    "provider": "ollama",
+    "calls": [
+      {
+        "reserve": 900000,
+        "unknown": 0,
+        "settled": 733,
+        "fingerprint": "0be1bec1a4ea8cc6ed654943fb9a9ae3ab7c1fe485f9964a81416b5d71be9cd2",
+        "input": 1843,
+        "cached": null,
+        "output": 1694,
+        "seconds": 10.322896973986644
+      },
+      {
+        "reserve": 900000,
+        "unknown": 0,
+        "settled": 301,
+        "fingerprint": "ec092d90ba4929a5f2ae2cf82a65eabfa9bf1f5d1cf15cc020c6372356f4e9c4",
+        "input": 2041,
+        "cached": null,
+        "output": 51,
+        "seconds": 0.6958678750088438
+      },
+      {
+        "reserve": 900000,
+        "unknown": 0,
+        "settled": 332,
+        "fingerprint": "b322ef953f14f13ea7ace74a31839cc8fd5ed0dbde69382ff3ca97fc341e3d60",
+        "input": 2165,
+        "cached": null,
+        "output": 103,
+        "seconds": 1.1824304269975983
+      },
+      {
+        "reserve": 900000,
+        "unknown": 0,
+        "settled": 358,
+        "fingerprint": "e964f76f6995083d33d4f823544e290520315a61aadebff0b15225249c3e3a15",
+        "input": 2367,
+        "cached": null,
+        "output": 93,
+        "seconds": 1.0773643990105484
+      },
+      {
+        "reserve": 900000,
+        "unknown": 0,
+        "settled": 516,
+        "fingerprint": "d271461fd854a5c1b6412e8ee5c01712ee0586f3da2654bb1ef87f3f9ab55120",
+        "input": 2724,
+        "cached": null,
+        "output": 479,
+        "seconds": 3.452415451989509
+      },
+      {
+        "reserve": 900000,
+        "unknown": 0,
+        "settled": 391,
+        "fingerprint": "da1d61d6fb6c7f455ddace3eba8a2463a943c206e6b1ec1cf574879c2bc54bf2",
+        "input": 2697,
+        "cached": null,
+        "output": 47,
+        "seconds": 0.7023727449995931
+      },
+      {
+        "reserve": 900000,
+        "unknown": 0,
+        "settled": 435,
+        "fingerprint": "9ca188e804043ada9979804c74a4118148ed069e1ec9ec273103cc5821d12eea",
+        "input": 2983,
+        "cached": null,
+        "output": 59,
+        "seconds": 1.016068005003035
+      },
+      {
+        "reserve": 900000,
+        "unknown": 0,
+        "settled": 545,
+        "fingerprint": "a8f7e1d77bdb39c60df392ddfb42f57741785bafcc949ad359c1e4dd50a7d340",
+        "input": 3110,
+        "cached": null,
+        "output": 390,
+        "seconds": 2.7355933009821456
+      },
+      {
+        "reserve": 900000,
+        "unknown": 0,
+        "settled": 542,
+        "fingerprint": "3b193753f82656f74d57fdb67b2f79228908f195dcd39e50d0e835198168b3da",
+        "input": 3584,
+        "cached": null,
+        "output": 141,
+        "seconds": 1.2680309060087893
+      },
+      {
+        "reserve": 900000,
+        "unknown": 0,
+        "settled": 673,
+        "fingerprint": "8ecf6081d0b8a381d461806f0a0aa492030366cc1ccb7521383852d5217d4e1a",
+        "input": 4348,
+        "cached": null,
+        "output": 228,
+        "seconds": 1.6914348980062641
+      }
+    ],
+    "closed": true
+  },
+  "live_nimfactory2_openai_D1_binary_1": {
+    "provider": "openai",
+    "calls": [
+      {
+        "reserve": 1400000,
+        "unknown": 0,
+        "settled": 7539,
+        "fingerprint": "b88cd3bfca926cc517d5e69a1c6575150eb9f72abec88b767104c4caadc065a7",
+        "input": 1854,
+        "cached": 0,
+        "output": 1366,
+        "sends": 3
+      }
+    ],
+    "closed": true
+  },
+  "live_nimfactory2_openai_D1_csv_1": {
+    "provider": "openai",
+    "calls": [
+      {
+        "reserve": 1400000,
+        "unknown": 0,
+        "settled": 9343,
+        "fingerprint": "e4d8130e908c274f40f0a34b90f56cd00f969c250cf0247d442261a4ffa3c7d4",
+        "input": 2615,
+        "cached": 0,
+        "output": 1640,
+        "sends": 4
+      }
+    ],
+    "closed": true
+  },
+  "compact_main_openai_D1_nim_2": {
+    "provider": "openai",
+    "calls": [
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 2260,
+        "fingerprint": "a2c643e9dd8c7489319ff5e31a5a801c9c6028f740c02a8358f7cbffac306f03",
+        "input": 1677,
+        "cached": 1536,
+        "output": 453,
+        "seconds": 2.6833484009839594
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 1347,
+        "fingerprint": "fc7abc85fd5fe525b368906d2c099314d35b6d6a9ca19adde3708d5a59307137",
+        "input": 1585,
+        "cached": 0,
+        "output": 35,
+        "seconds": 0.7439497569866944
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 1818,
+        "fingerprint": "289b51f9b7ab44ade59b826d4588a3ce8fe9d13e7d92901e010ca81b55e678ff",
+        "input": 1662,
+        "cached": 0,
+        "output": 127,
+        "seconds": 1.6483585749811027
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 1638,
+        "fingerprint": "a1aa56cdf87c21a8cf9b32e063d10a57dfa0b4f3af04debf99f7625cc8827c01",
+        "input": 1878,
+        "cached": 0,
+        "output": 51,
+        "seconds": 1.2492847169924062
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 2885,
+        "fingerprint": "85394d919eed55c5dce809549af7ec9816d8e213d6e106893712345bbe1eac38",
+        "input": 2112,
+        "cached": 0,
+        "output": 289,
+        "seconds": 2.2664892190077808
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 1857,
+        "fingerprint": "c87c798967259e732c94254544cf3e50b6bb4f20354cf8900885a52df8485f9c",
+        "input": 2104,
+        "cached": 0,
+        "output": 62,
+        "seconds": 1.0187108230020385
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 4368,
+        "fingerprint": "5af2c0c328fc4ad5b9a5bc054148e4f3ca2890d740046d9e5528d580eb5d0490",
+        "input": 2446,
+        "cached": 0,
+        "output": 563,
+        "seconds": 2.6248676769901067
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 2667,
+        "fingerprint": "61f7ffa7d933f23495385d4166f1524c16c210c3c72d5033e68ffa41767ac6e4",
+        "input": 3124,
+        "cached": 0,
+        "output": 72,
+        "seconds": 1.0374665719864424
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 2673,
+        "fingerprint": "bac44903a84b8cda3203838584d76e8ef496193aa19965ad8b88ead948ed8385",
+        "input": 3779,
+        "cached": 2560,
+        "output": 348,
+        "seconds": 2.2790313640143722
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 3486,
+        "fingerprint": "9779e60069e6708095c5b822f45ea79f4e900b266e70d0e04d28fa5c95f33a34",
+        "input": 3429,
+        "cached": 0,
+        "output": 203,
+        "seconds": 2.3145556849776767
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 2138,
+        "fingerprint": "83b408fa3c40eeddf49f9e0c418af44d8e1fa5e00be13c59b22e127647676d4d",
+        "input": 2418,
+        "cached": 0,
+        "output": 72,
+        "seconds": 1.0181004840123933
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 2343,
+        "fingerprint": "94bbda5f2d67cbe0f54f9984c7d5f3171503e45e58a89559eb41e2367d1ff7e0",
+        "input": 2751,
+        "cached": 0,
+        "output": 62,
+        "seconds": 1.3344199530256446
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 2333,
+        "fingerprint": "554807873cdda2108f2ddf28f8145aa9aed5fe0a0264e1a4b64c732783f19fcd",
+        "input": 2930,
+        "cached": 0,
+        "output": 30,
+        "seconds": 0.8930431230110116
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 2485,
+        "fingerprint": "662dead395a123dc0acbe820707b9e832c39af5962bc16cd2f57045ebc7f66e4",
+        "input": 3001,
+        "cached": 0,
+        "output": 52,
+        "seconds": 0.8922105500241742
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 3409,
+        "fingerprint": "2c2341180afe82110bbea7d9247110a68f54bd33de900dbec054b5acf98a88ba",
+        "input": 3189,
+        "cached": 0,
+        "output": 226,
+        "seconds": 1.9163581400061958
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 3639,
+        "fingerprint": "34a43011ed46641729859f226782267e3a1c40c73192b50c523e66a347413548",
+        "input": 3526,
+        "cached": 0,
+        "output": 221,
+        "seconds": 1.8421320760098752
+      }
+    ],
+    "closed": true
+  },
+  "live_main_openai_D2_nim_1": {
+    "provider": "openai",
+    "calls": [
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 8492,
+        "fingerprint": "ea5087e52bc85410001c8a1b0bb7ed838b744a5844d8fe1b7fbf8f2509ff2822",
+        "input": 1760,
+        "cached": 1536,
+        "output": 1824,
+        "seconds": 7.934651901014149
+      }
+    ],
+    "closed": true
+  },
+  "special_nimfactory2_openai_E_wait_1": {
+    "provider": "openai",
+    "calls": [
+      {
+        "reserve": 1400000,
+        "unknown": 0,
+        "settled": 1362,
+        "fingerprint": "f62d2014d38660dff94dafd12faedc693280b22caf45b76383c8eab77bd89a80",
+        "input": 772,
+        "cached": 0,
+        "output": 174,
+        "sends": 1
+      }
+    ],
+    "closed": true
+  },
+  "special_nimfactory2_openai_E_conflict_1": {
+    "provider": "openai",
+    "calls": [
+      {
+        "reserve": 1400000,
+        "unknown": 0,
+        "settled": 1409,
+        "fingerprint": "1d5acc003ec5f2ef36717bdf00d6e33fd707595f1eddaaf6bdc85732edc5259f",
+        "input": 768,
+        "cached": 0,
+        "output": 185,
+        "sends": 1
+      }
+    ],
+    "closed": true
+  },
+  "live_main_openai_D2_node_1": {
+    "provider": "openai",
+    "calls": [
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 3820,
+        "fingerprint": "a2fe75c5d442e9e8937dab95a477ac1f5e039865ba3c43992dea7785547d8439",
+        "input": 1741,
+        "cached": 1536,
+        "output": 789,
+        "seconds": 4.306260236015078
+      }
+    ],
+    "closed": true
+  },
+  "special_nimfactory2_openai_D4_http_1": {
+    "provider": "openai",
+    "calls": [
+      {
+        "reserve": 1400000,
+        "unknown": 0,
+        "settled": 13572,
+        "fingerprint": "19bfb7a38a50d1df9ab36592a06c572318f014c9a5ee54cc35a97936741f3c7a",
+        "input": 2237,
+        "cached": 0,
+        "output": 2643,
+        "sends": 3
+      }
+    ],
+    "closed": true
+  },
+  "live_nimfactory2_openai_D1_algo_1": {
+    "provider": "openai",
+    "calls": [
+      {
+        "reserve": 1400000,
+        "unknown": 0,
+        "settled": 4671,
+        "fingerprint": "cda2f3425dd2a15f5c3b95541a1256dee7a8f1769c7467303bbffbbe0308b96e",
+        "input": 1972,
+        "cached": 0,
+        "output": 709,
+        "sends": 3
+      }
+    ],
+    "closed": true
+  },
+  "live_main_openai_D3_tasks_1": {
+    "provider": "openai",
+    "calls": [
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 6152,
+        "fingerprint": "bedfc114df9a2fbd4ed456bab38b73d1a2a2e45f192314c5dec1b1833ad89a10",
+        "input": 1784,
+        "cached": 1536,
+        "output": 1300,
+        "seconds": 5.951582609995967
+      }
+    ],
+    "closed": true
+  },
+  "live_nimfactory2_openai_D2_go_1": {
+    "provider": "openai",
+    "calls": [
+      {
+        "reserve": 1400000,
+        "unknown": 0,
+        "settled": 6006,
+        "fingerprint": "e91cb672e4010321ae2cce8bd3945ac28ffa32796c257a36bfa1b7429e83e728",
+        "input": 2708,
+        "cached": 0,
+        "output": 883,
+        "sends": 4
+      }
+    ],
+    "closed": true
+  },
+  "compact_main_ollama_D3_stock_2": {
+    "provider": "ollama",
+    "calls": [
+      {
+        "reserve": 900000,
+        "unknown": 0,
+        "settled": 832,
+        "fingerprint": "5b7f6ae5867a28f6023dec9945e39a3114c48bc9d326063978e1f1ed7ed43546",
+        "input": 1870,
+        "cached": null,
+        "output": 2036,
+        "seconds": 10.3187426069926
+      },
+      {
+        "reserve": 900000,
+        "unknown": 0,
+        "settled": 244,
+        "fingerprint": "0de8a49b4f67854e742407c163e3e0a8c22880120b874c17f6ecc682c9c96ad5",
+        "input": 1595,
+        "cached": null,
+        "output": 73,
+        "seconds": 0.859943754010601
+      },
+      {
+        "reserve": 900000,
+        "unknown": 0,
+        "settled": 259,
+        "fingerprint": "e1f04957677f5d419f7ddd2810ebffa79cbe07214ec601de88b4a65bb1d2f64a",
+        "input": 1753,
+        "cached": null,
+        "output": 47,
+        "seconds": 0.7528689510072581
+      },
+      {
+        "reserve": 900000,
+        "unknown": 0,
+        "settled": 280,
+        "fingerprint": "23dc761ba95ca4a56d10c3cfa2cfb6e7af27d30dd783472c20a572e270db51ed",
+        "input": 1876,
+        "cached": null,
+        "output": 60,
+        "seconds": 32.333579844009364
+      },
+      {
+        "reserve": 900000,
+        "unknown": 0,
+        "settled": 423,
+        "fingerprint": "7dac5c8ae6e652ebd37b3f8c3e824002029a29f8187e79798119fc7f746ccbf4",
+        "input": 2003,
+        "cached": null,
+        "output": 509,
+        "seconds": 7.008621588989627
+      },
+      {
+        "reserve": 900000,
+        "unknown": 0,
+        "settled": 385,
+        "fingerprint": "3beed169a6b4bf2843bc94c599b9cfec429f12a7ec6006b0098ccb64544675c6",
+        "input": 2592,
+        "cached": null,
+        "output": 78,
+        "seconds": 1.3876293459907174
+      },
+      {
+        "reserve": 900000,
+        "unknown": 0,
+        "settled": 619,
+        "fingerprint": "d9fff409187cf9e375b56b35d91b266ae51b8f79bd5c664576e547cf4f2e61a8",
+        "input": 3408,
+        "cached": null,
+        "output": 504,
+        "seconds": 7.284539562009741
+      }
+    ],
+    "closed": true
+  },
+  "special_nimfactory2_openai_D5_gtk_1": {
+    "provider": "openai",
+    "calls": [
+      {
+        "reserve": 1400000,
+        "unknown": 0,
+        "settled": 66336,
+        "fingerprint": "1d08ab398bdbe07f5d2d3f1fc8ab37426c95ceee83458f0a03695efa8a0a0004",
+        "input": 17069,
+        "cached": 0,
+        "output": 11896,
+        "sends": 8
+      }
+    ],
+    "closed": true
+  },
+  "live_nimfactory2_openai_D2_nim_1": {
+    "provider": "openai",
+    "calls": [
+      {
+        "reserve": 1400000,
+        "unknown": 0,
+        "settled": 5686,
+        "fingerprint": "087b6ed71f1f0f64148f230e765869c72ab1e1a761df1718c50cc18641a26219",
+        "input": 2053,
+        "cached": 0,
+        "output": 921,
+        "sends": 3
+      }
+    ],
+    "closed": true
+  },
+  "live_nimfactory2_openai_D2_node_1": {
+    "provider": "openai",
+    "calls": [
+      {
+        "reserve": 1400000,
+        "unknown": 0,
+        "settled": 6407,
+        "fingerprint": "a7a0309a91e849c949b8d187c52733ae289f4883c6848d77eebb9cf5ecd9274a",
+        "input": 2397,
+        "cached": 0,
+        "output": 1024,
+        "sends": 4
+      }
+    ],
+    "closed": true
+  },
+  "live_nimfactory2_openai_D3_tasks_1": {
+    "provider": "openai",
+    "calls": [
+      {
+        "reserve": 1400000,
+        "unknown": 0,
+        "settled": 14541,
+        "fingerprint": "47c63bd892a9b090c015bdfd1f1a8d2672687b2019eed5e0e6eb52361da0bc82",
+        "input": 3569,
+        "cached": 0,
+        "output": 2636,
+        "sends": 4
+      }
+    ],
+    "closed": true
+  },
+  "compact_main_openai_D1_json_2": {
+    "provider": "openai",
+    "calls": [
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 2108,
+        "fingerprint": "cfc385d9c49205c6044764c0d2482f65b8194e049bbf8f0c8cb84d429b35c58b",
+        "input": 1661,
+        "cached": 1536,
+        "output": 422,
+        "seconds": 2.615551933005918
+      }
+    ],
+    "closed": true
+  },
+  "compact_main_openai_D2_python_2": {
+    "provider": "openai",
+    "calls": [
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 2282,
+        "fingerprint": "9902a0d659a9cb74cf925972275d66aeee765c3d3d5cde27123e07be0d7e6e4f",
+        "input": 1653,
+        "cached": 1536,
+        "output": 462,
+        "seconds": 2.7803726120037027
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 1276,
+        "fingerprint": "d8ac3c3cebe98e3ad3b91d6d8b0b60c2993b0ee55325d48ecf7d2a14e3a3b3aa",
+        "input": 1287,
+        "cached": 0,
+        "output": 69,
+        "seconds": 2.906694573990535
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 1948,
+        "fingerprint": "70e8e3c7267e9321a4e5560ef74ac05b2878bd03eda4b9c2ff223c58f35f42c7",
+        "input": 1541,
+        "cached": 0,
+        "output": 176,
+        "seconds": 1.7773501850024331
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 1863,
+        "fingerprint": "542cc027a05f064ecaf5e19c4701a5f68c749e9972e1746b2e6eaccc16d5189e",
+        "input": 1890,
+        "cached": 0,
+        "output": 99,
+        "seconds": 1.220841358997859
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 1751,
+        "fingerprint": "7ccb5eacddc7077872c5c60f10be3f9124bcf45fd6df3c5e6c2e53e01d68f34b",
+        "input": 2130,
+        "cached": 0,
+        "output": 34,
+        "seconds": 1.1138208850170486
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 2029,
+        "fingerprint": "8ec6a491c6383f3194882df5102a773fcf7dfb9574e9308e1f043a1b9e4a8b0b",
+        "input": 2219,
+        "cached": 0,
+        "output": 81,
+        "seconds": 1.2133016459993087
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 2016,
+        "fingerprint": "19e74fb1dd86df47d3e7474c36eeee4f918f07bb885a79d07522335f015dda83",
+        "input": 2471,
+        "cached": 0,
+        "output": 36,
+        "seconds": 1.2761821010208223
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 2225,
+        "fingerprint": "52f3b4d075dc1e0d0ab1483dc936104f6f2dd5d92350ed5c2a7ecbd07df15713",
+        "input": 2594,
+        "cached": 0,
+        "output": 62,
+        "seconds": 1.3101335690007545
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 3210,
+        "fingerprint": "63f00d09d11165018248000554ce40e724eb20cfc0bbca3240f0e07b4143398b",
+        "input": 2905,
+        "cached": 0,
+        "output": 229,
+        "seconds": 2.027021933987271
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 1820,
+        "fingerprint": "c0ffa2fe052a2211f2b5c7f312240b73a645e9157366582ef3138f151fdd6fe2",
+        "input": 1928,
+        "cached": 0,
+        "output": 83,
+        "seconds": 1.1073112239828333
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 2022,
+        "fingerprint": "f341e54c03352f2a06674463b948ca70d347e2445e74f40e45d2f789db388dc0",
+        "input": 2179,
+        "cached": 0,
+        "output": 86,
+        "seconds": 1.1983932400180493
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 2071,
+        "fingerprint": "ca8f4007fd019600d0c6043f12ce16d6e1dcd726be85523a8afca1b4da489ecc",
+        "input": 2353,
+        "cached": 0,
+        "output": 68,
+        "seconds": 1.0649428610049654
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 3078,
+        "fingerprint": "10b84be9149ef802f58f3aea4ac614168c06320c316467a5351e564a2577c7ac",
+        "input": 2729,
+        "cached": 0,
+        "output": 229,
+        "seconds": 1.790442625992
+      }
+    ],
+    "closed": true
+  },
+  "compact_main_ollama_D6_patch_2": {
+    "provider": "ollama",
+    "calls": [
+      {
+        "reserve": 900000,
+        "unknown": 0,
+        "settled": 892,
+        "fingerprint": "9f06019a3377aa96034a0d956cf7a6cf1e87f6c75427a62b99768484fc283153",
+        "input": 2011,
+        "cached": null,
+        "output": 2179,
+        "seconds": 12.408727096975781
+      },
+      {
+        "reserve": 900000,
+        "unknown": 0,
+        "settled": 379,
+        "fingerprint": "004ec391a6838f0b7388b8c41765c318a582611b69c700ab2f82f3a9ebfef249",
+        "input": 2342,
+        "cached": null,
+        "output": 182,
+        "seconds": 1.2528758999833371
+      },
+      {
+        "reserve": 900000,
+        "unknown": 0,
+        "settled": 417,
+        "fingerprint": "903acf65fdbe63151a1e3c3c8b83487b327a4474a672746c3340eab1014180ea",
+        "input": 2835,
+        "cached": null,
+        "output": 71,
+        "seconds": 1.1438802589836996
+      },
+      {
+        "reserve": 900000,
+        "unknown": 0,
+        "settled": 496,
+        "fingerprint": "2c92ac5abbfafca541b04a6da7ac9d0148d11c59b5e26e8922268983ebbab157",
+        "input": 3128,
+        "cached": null,
+        "output": 207,
+        "seconds": 1.9007536449935287
+      },
+      {
+        "reserve": 900000,
+        "unknown": 0,
+        "settled": 533,
+        "fingerprint": "f9691aa42a6878da54f1e57bc72e4b578546b590b94c7c2a0a6db9ac2feda525",
+        "input": 3585,
+        "cached": null,
+        "output": 109,
+        "seconds": 0.9326073979900684
+      },
+      {
+        "reserve": 900000,
+        "unknown": 0,
+        "settled": 687,
+        "fingerprint": "d2a80a4d6155d164ebc67757172819f06d5363871be22f65466fe2f991414d36",
+        "input": 3922,
+        "cached": null,
+        "output": 491,
+        "seconds": 3.24644269500277
+      }
+    ],
+    "closed": true
+  },
+  "compact_main_openai_D1_pairs_3": {
+    "provider": "openai",
+    "calls": [
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 2605,
+        "fingerprint": "7829b0e78fbddb2ffb7569575fea87b700f4f028dfab725c4fcb412fa030a1c1",
+        "input": 1673,
+        "cached": 0,
+        "output": 300,
+        "seconds": 2.1370199419907294
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 1434,
+        "fingerprint": "1c9e8d484260bdb22c138240aaeddf7e39eb8d7810aac42e8b3f5384af0b9b1c",
+        "input": 1557,
+        "cached": 0,
+        "output": 59,
+        "seconds": 0.975649080995936
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 1544,
+        "fingerprint": "9add1a726d491a18bbfd6e6a3b829c7c20c1c31fe2942167ff6f127722acf8c9",
+        "input": 1668,
+        "cached": 0,
+        "output": 65,
+        "seconds": 1.1164659710193519
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 1674,
+        "fingerprint": "de12269629372c579a636374be3d61474e9ddbf1a7bbf0a9fa49614765f21a33",
+        "input": 1847,
+        "cached": 0,
+        "output": 64,
+        "seconds": 1.0964053350035101
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 1797,
+        "fingerprint": "fca704a12feeee2ead8da8632f9f38cb5211c20d5f35a649da17de66c293a1ff",
+        "input": 2005,
+        "cached": 0,
+        "output": 65,
+        "seconds": 1.0117270890041254
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 2359,
+        "fingerprint": "0cbf50ebd647714601261541f4eb41e977abc7c2c9bdec44bfea28dbe5d15d87",
+        "input": 2359,
+        "cached": 0,
+        "output": 131,
+        "seconds": 1.4218356689962093
+      }
+    ],
+    "closed": true
+  },
+  "compact_main_ollama_D1_nim_2": {
+    "provider": "ollama",
+    "calls": [
+      {
+        "reserve": 900000,
+        "unknown": 0,
+        "settled": 847,
+        "fingerprint": "c3ebc5ae5e633d83ceaf9ba86b2a7e4e61dcc7d3c4719c15c0b3763ecfef3dac",
+        "input": 1847,
+        "cached": null,
+        "output": 2101,
+        "seconds": 20.70839398901444
+      }
+    ],
+    "closed": true
+  },
+  "compact_main_openai_D3_stock_3": {
+    "provider": "openai",
+    "calls": [
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 2177,
+        "fingerprint": "e09afbd4a2644a33c3f5242900a84b556a55be98ef0074611f652f584d60357b",
+        "input": 1693,
+        "cached": 1536,
+        "output": 432,
+        "seconds": 2.335559356986778
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 1831,
+        "fingerprint": "231ccbcfa89be7b73948fc061e14d9f97c00f9d3aac2b75a853cb34168351d1f",
+        "input": 1811,
+        "cached": 0,
+        "output": 105,
+        "seconds": 1.0309193739958573
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 1933,
+        "fingerprint": "b06f5ae18603900057c65c00a51f2abef7ae49bc9a6a09bb9c35f4f8f5175187",
+        "input": 2097,
+        "cached": 0,
+        "output": 80,
+        "seconds": 1.2545376050111372
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 3530,
+        "fingerprint": "52fd1c558d34febcdbfaa37f394b955fa8cff95098d46e4c934e3ab89ee504af",
+        "input": 2348,
+        "cached": 0,
+        "output": 393,
+        "seconds": 2.6507313899928704
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 2486,
+        "fingerprint": "7e01fe47aab45e37f65481d1b4bb5e53f0f920bde360f4598e962c5367f777cf",
+        "input": 2828,
+        "cached": 0,
+        "output": 81,
+        "seconds": 1.2050636220083106
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 1252,
+        "fingerprint": "969ddf08b60fc8b5d6eef62368e1e73883cdeaa101f3afedb0e83a1ecf839569",
+        "input": 3865,
+        "cached": 2560,
+        "output": 18,
+        "seconds": 0.9413706389896106
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 2850,
+        "fingerprint": "a4eb63c50db8987b84a9492667489e6593e105e8bdbcb339176a90c2dbfa5fb6",
+        "input": 3998,
+        "cached": 2560,
+        "output": 351,
+        "seconds": 2.3392982189834584
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 5224,
+        "fingerprint": "dadf6d43fe354a8c9400088872cea03fe66aef2f1524078d4f8846f8c86b4e00",
+        "input": 4895,
+        "cached": 0,
+        "output": 345,
+        "seconds": 1.8805506189819425
+      }
+    ],
+    "closed": true
+  },
+  "compact_main_ollama_D1_json_2": {
+    "provider": "ollama",
+    "calls": [
+      {
+        "reserve": 900000,
+        "unknown": 0,
+        "settled": 475,
+        "fingerprint": "70409c8948ffd6ba2b5c56d5546f7f4abc707b7c12b90111c0f9cfae6da140a6",
+        "input": 1828,
+        "cached": null,
+        "output": 779,
+        "seconds": 8.760273673018673
+      },
+      {
+        "reserve": 900000,
+        "unknown": 0,
+        "settled": 372,
+        "fingerprint": "12674080fc7ab5fd9ba430e03d5f4254e703372d714fa243a03f1c81410cdd9d",
+        "input": 2501,
+        "cached": null,
+        "output": 76,
+        "seconds": 0.9629935869888868
+      },
+      {
+        "reserve": 900000,
+        "unknown": 0,
+        "settled": 417,
+        "fingerprint": "91cb6fbd150e85c0adfd98baa44f3a627c43f66974ccc58e28e492085fe29c50",
+        "input": 2661,
+        "cached": null,
+        "output": 157,
+        "seconds": 1.2331207800016273
+      },
+      {
+        "reserve": 900000,
+        "unknown": 0,
+        "settled": 425,
+        "fingerprint": "a9e598e6506c1753bbed6839ee9ea638d3fce74911763efba89cdf7d56bf14ed",
+        "input": 2921,
+        "cached": null,
+        "output": 57,
+        "seconds": 1.0230296550143976
+      },
+      {
+        "reserve": 900000,
+        "unknown": 0,
+        "settled": 583,
+        "fingerprint": "b3a8067bbae7fe97515f33ee957ddf163143abe4624a8a1ccb5f098d388640c7",
+        "input": 3201,
+        "cached": null,
+        "output": 479,
+        "seconds": 5.016592877014773
+      }
+    ],
+    "closed": true
+  },
+  "compact_main_openai_D6_patch_3": {
+    "provider": "openai",
+    "calls": [
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 3262,
+        "fingerprint": "bb1c5d0106d67c9df63847a171cbd1239ab3a0638f4c46260acaf6d2b31f71ea",
+        "input": 1817,
+        "cached": 0,
+        "output": 422,
+        "seconds": 4.794556086009834
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 1326,
+        "fingerprint": "26a1c190a7a76add6252fa0901744f9007737bdcc32b1ae2d41ac1b2241b461c",
+        "input": 1293,
+        "cached": 0,
+        "output": 79,
+        "seconds": 1.255499757011421
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 1373,
+        "fingerprint": "c6812da403697f7b7b018f5d262b0168c37e40f619d6908c36bd39f046595e32",
+        "input": 1626,
+        "cached": 0,
+        "output": 34,
+        "seconds": 0.9206143640039954
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 1864,
+        "fingerprint": "75bba7de5073f8475c2243312599bb66d3dff58c241105b2a6d0574c4821cfc8",
+        "input": 1777,
+        "cached": 0,
+        "output": 118,
+        "seconds": 1.0574911189905833
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 1860,
+        "fingerprint": "50625cb8eb889efe34074e3a02cd755c8b847ec144469c168bb58fe888f4334f",
+        "input": 2102,
+        "cached": 0,
+        "output": 63,
+        "seconds": 1.0595191669999622
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 3124,
+        "fingerprint": "f6d54deec702f4b448ca03b4fb0eafa3333b62e7e8995131f7f47902a673731f",
+        "input": 2449,
+        "cached": 0,
+        "output": 286,
+        "seconds": 2.2876038170070387
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 2129,
+        "fingerprint": "e051451a9cae28f0fcf9593f05751c78fbfb1fa3f7661271f1b764db820e0a93",
+        "input": 1998,
+        "cached": 0,
+        "output": 140,
+        "seconds": 1.1582283179741353
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 2104,
+        "fingerprint": "19bdb3756b856284648e8258feb47a30217cac35bd2d696aa90153b9ce054014",
+        "input": 2319,
+        "cached": 0,
+        "output": 81,
+        "seconds": 1.0760185649851337
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 2284,
+        "fingerprint": "553f348dcd2372c84512f5dabca85fa79eaff4478715ff618987aa022ed037d5",
+        "input": 2583,
+        "cached": 0,
+        "output": 77,
+        "seconds": 1.1287824719911441
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 2321,
+        "fingerprint": "143bcc0f34d2aa1405e470a54845ca9dc1e1d499b1f996fb5a22a54bd45ce7e7",
+        "input": 2986,
+        "cached": 0,
+        "output": 18,
+        "seconds": 1.0113220940111205
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 2841,
+        "fingerprint": "e75c4b0f06f6ff1ab252b251f0831ad8b7823cb48f94c612c5410ae3eb3729ab",
+        "input": 3062,
+        "cached": 0,
+        "output": 121,
+        "seconds": 1.4543490479991306
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 2688,
+        "fingerprint": "57e9e917f905f52ed0dda02ec3c0ac29b01bd4f9d998ad64fbccb77ff0b1575d",
+        "input": 3380,
+        "cached": 0,
+        "output": 34,
+        "seconds": 0.9044785110163502
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 2610,
+        "fingerprint": "90baaf6fe80b66e9852002e6fa3a12ee36ccfce475c134aeef7678f048676d2e",
+        "input": 3546,
+        "cached": 2560,
+        "output": 373,
+        "seconds": 2.6505890190019272
+      }
+    ],
+    "closed": true
+  },
+  "compact_main_openai_E_wait_1": {
+    "provider": "openai",
+    "calls": [
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 2430,
+        "fingerprint": "c38ea27647235c7e4fab6495ff6e7ea9d2119741b4936ccc32f4dc99cd8388ec",
+        "input": 1644,
+        "cached": 0,
+        "output": 266,
+        "seconds": 1.9092060639814008
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 1300,
+        "fingerprint": "b0f9598083d451e25a4972b4afdecdc8a8f43160d242d77716a97507e3a034c6",
+        "input": 1337,
+        "cached": 0,
+        "output": 66,
+        "seconds": 0.9429726130038034
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 1175,
+        "fingerprint": "a49cd2b4856f3344f46761e8854730189b05f2cff5e283ba609419be12200d8b",
+        "input": 1458,
+        "cached": 0,
+        "output": 18,
+        "seconds": 1.1647001570090652
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 3201,
+        "fingerprint": "06bf29c8dadad29d1bf8718e65640a0cc4de460fa6eaff316f9ba2e7119a6347",
+        "input": 3098,
+        "cached": 0,
+        "output": 195,
+        "seconds": 1.7596781350148376
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 1770,
+        "fingerprint": "e226904b6a23b3f41f2fa68265771d77b710a684cade30f0701a8db01c10e1a9",
+        "input": 1640,
+        "cached": 0,
+        "output": 120,
+        "seconds": 1.3037299829884432
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 2021,
+        "fingerprint": "3682b03750aa2013333178c397f0ddec3652a5b78f94324861fa451d6dacff58",
+        "input": 1884,
+        "cached": 0,
+        "output": 135,
+        "seconds": 1.17155108100269
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 1911,
+        "fingerprint": "21346d25e64463929223fcc16add6911be8990c3253ff5a17c749da0607821e6",
+        "input": 2133,
+        "cached": 0,
+        "output": 69,
+        "seconds": 1.4175613309780601
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 2115,
+        "fingerprint": "2871832a3ce08d66f78a324b653fc47596209eedf3f5d3d4e7c700d429d7db96",
+        "input": 2285,
+        "cached": 0,
+        "output": 89,
+        "seconds": 1.3153654529887717
+      }
+    ],
+    "closed": true
+  },
+  "compact_main_ollama_D2_python_2": {
+    "provider": "ollama",
+    "calls": [
+      {
+        "reserve": 900000,
+        "unknown": 0,
+        "settled": 1402,
+        "fingerprint": "43a122574dee1aad299ff51a80134b34c0714b08f8ebb033f0196125bd7c7c8e",
+        "input": 1821,
+        "cached": null,
+        "output": 4096,
+        "seconds": 52.40727446100209
+      },
+      {
+        "reserve": 900000,
+        "unknown": 0,
+        "settled": 655,
+        "fingerprint": "cb94c3b9ad9fd58e2c8a5153906c4046515217c8a747661e80d53c47b93929a7",
+        "input": 2013,
+        "cached": null,
+        "output": 1331,
+        "seconds": 14.156495741015533
+      },
+      {
+        "reserve": 900000,
+        "unknown": 0,
+        "settled": 250,
+        "fingerprint": "ec652b7fdc6137fefd79149d26e6084c2209c09ef2f373314d093795074e2688",
+        "input": 1544,
+        "cached": null,
+        "output": 118,
+        "seconds": 1.1366696519835386
+      },
+      {
+        "reserve": 900000,
+        "unknown": 0,
+        "settled": 282,
+        "fingerprint": "1e373063f144bd0eac0570943c0d11d16743821356efdc10cc8b5b1957f35c9b",
+        "input": 1840,
+        "cached": null,
+        "output": 86,
+        "seconds": 0.965067677985644
+      },
+      {
+        "reserve": 900000,
+        "unknown": 0,
+        "settled": 391,
+        "fingerprint": "89ac7ceac978f9ceb785e499d30be56a3374cc2265089501680527640eec4db4",
+        "input": 2070,
+        "cached": null,
+        "output": 358,
+        "seconds": 3.098746858013328
+      },
+      {
+        "reserve": 900000,
+        "unknown": 0,
+        "settled": 615,
+        "fingerprint": "5194bb27e40d946ab05906516b5449a7524bd05772a834abcfa6f692b49f568b",
+        "input": 3591,
+        "cached": null,
+        "output": 399,
+        "seconds": 3.818522044981364
+      },
+      {
+        "reserve": 900000,
+        "unknown": 0,
+        "settled": 295,
+        "fingerprint": "036c6aa2152e4b6aa2588fb9f22cd693c966ba8d16d76e53f7922672d882cc81",
+        "input": 1971,
+        "cached": null,
+        "output": 68,
+        "seconds": 0.995089142001234
+      },
+      {
+        "reserve": 900000,
+        "unknown": 0,
+        "settled": 320,
+        "fingerprint": "56b9e5cb1e5a47b04bf8c4020b5b87191d95e153faf7d8f218257d95b427067f",
+        "input": 2108,
+        "cached": null,
+        "output": 87,
+        "seconds": 1.1966091979993507
+      },
+      {
+        "reserve": 900000,
+        "unknown": 0,
+        "settled": 357,
+        "fingerprint": "807fdbcca0de6b0c2f014c718807496f2af76cd36cdb8e1be83dce00e5ba889b",
+        "input": 2401,
+        "cached": null,
+        "output": 72,
+        "seconds": 1.1257010110130068
+      },
+      {
+        "reserve": 900000,
+        "unknown": 0,
+        "settled": 543,
+        "fingerprint": "8ba523828394c5dc768780025a043045ef3d7ca5ab6823bd4a9d68ec860b7747",
+        "input": 2841,
+        "cached": null,
+        "output": 517,
+        "seconds": 4.579367992002517
+      },
+      {
+        "reserve": 900000,
+        "unknown": 0,
+        "settled": 349,
+        "fingerprint": "ffee2da132cf32b77b7646059f44e8808fcbeeaa614d526eacd7f15c70551ce3",
+        "input": 2255,
+        "cached": null,
+        "output": 118,
+        "seconds": 1.2602957560156938
+      },
+      {
+        "reserve": 900000,
+        "unknown": 0,
+        "settled": 415,
+        "fingerprint": "cb4d86bc85103f636871cfe98887091ee8add0508892b90645be4d9be637e863",
+        "input": 2823,
+        "cached": null,
+        "output": 69,
+        "seconds": 0.9815442840044852
+      },
+      {
+        "reserve": 900000,
+        "unknown": 0,
+        "settled": 451,
+        "fingerprint": "5057515615bc4479067679646e6b19213834faca41f6d0f757dc2b86e1e9f360",
+        "input": 2989,
+        "cached": null,
+        "output": 116,
+        "seconds": 1.2080143250059336
+      },
+      {
+        "reserve": 900000,
+        "unknown": 0,
+        "settled": 526,
+        "fingerprint": "b146951b903cc4d16dac7b4abe7ded67933ba0d5199b1f6cdd87b6749603f54b",
+        "input": 3401,
+        "cached": null,
+        "output": 177,
+        "seconds": 1.9012452680035494
+      },
+      {
+        "reserve": 900000,
+        "unknown": 0,
+        "settled": 694,
+        "fingerprint": "8c6be53dff42fb92a6c2323e5f32496a1dab84f1199d36292715f4c13e05e1bd",
+        "input": 3930,
+        "cached": null,
+        "output": 511,
+        "seconds": 5.070829414995387
+      },
+      {
+        "reserve": 900000,
+        "unknown": 0,
+        "settled": 365,
+        "fingerprint": "11ede3b452825f7b1518086f2bdb7880d762478dc2e82598b39dbe82e41596d6",
+        "input": 2512,
+        "cached": null,
+        "output": 47,
+        "seconds": 0.7781398920051288
+      },
+      {
+        "reserve": 900000,
+        "unknown": 0,
+        "settled": 410,
+        "fingerprint": "944a280d4c74bc51a3ac990e66d806ee51d0f45af365e3f40384c863cf9f86d8",
+        "input": 2750,
+        "cached": null,
+        "output": 89,
+        "seconds": 1.0416223040083423
+      },
+      {
+        "reserve": 900000,
+        "unknown": 0,
+        "settled": 509,
+        "fingerprint": "ecdffc34e2a0c25c84bac3e504c30b13a869aa55d188d81d2d6a6a473a3e1b89",
+        "input": 3290,
+        "cached": null,
+        "output": 172,
+        "seconds": 1.2877406640036497
+      },
+      {
+        "reserve": 900000,
+        "unknown": 0,
+        "settled": 535,
+        "fingerprint": "cacec3b5d55bca644aaa6bb949080c2b8f93ecedd3d4365455a5226142f80ae8",
+        "input": 3549,
+        "cached": null,
+        "output": 133,
+        "seconds": 1.0234415919985622
+      },
+      {
+        "reserve": 900000,
+        "unknown": 0,
+        "settled": 801,
+        "fingerprint": "ecedaf26062b7d33ccc0573e3b0f410d44d2b6f680d9cd7e77f41003af01c023",
+        "input": 4657,
+        "cached": null,
+        "output": 532,
+        "seconds": 4.053144340985455
+      }
+    ],
+    "closed": true
+  },
+  "compact_main_openai_E_conflict_1": {
+    "provider": "openai",
+    "calls": [
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 2895,
+        "fingerprint": "42a14c229a61b1f8c3fefc7740dbbfae27ecc5522cd84743d8f9409e2a1d3614",
+        "input": 1640,
+        "cached": 0,
+        "output": 370,
+        "seconds": 1.8181655099906493
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 1174,
+        "fingerprint": "db6ae385d232bd51f38b7d5a988c6c1d90d954f177b69225180ccdb013b4e1f1",
+        "input": 1211,
+        "cached": 0,
+        "output": 59,
+        "seconds": 1.1185433799983002
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 1284,
+        "fingerprint": "57998e46c98bb033caa75414bdf618249f7895a2989b184a7685ec1b9173dca0",
+        "input": 1322,
+        "cached": 0,
+        "output": 65,
+        "seconds": 1.162579427997116
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 1338,
+        "fingerprint": "7a9ce325885539940278dab5003900da944b546f551358944e9e0a406fc50b3d",
+        "input": 1501,
+        "cached": 0,
+        "output": 47,
+        "seconds": 1.0877495679887943
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 2134,
+        "fingerprint": "d4572ba553514226da005ab5d5f0041ffd4b9bb4eb8c3ad3244ece191304b166",
+        "input": 1633,
+        "cached": 0,
+        "output": 202,
+        "seconds": 2.1403922100143973
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 1738,
+        "fingerprint": "15c21fc9af1ef381a5bfe39c0c0d30d5c0309cefcc7fd348544ef937f403e5ae",
+        "input": 1705,
+        "cached": 0,
+        "output": 102,
+        "seconds": 1.3675731630064547
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 1892,
+        "fingerprint": "cd910c7b7667fb5522a837fb8b732eaf6c62d39e94c8e156d31b01c8da9cea2d",
+        "input": 1994,
+        "cached": 0,
+        "output": 88,
+        "seconds": 1.312460003013257
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 2325,
+        "fingerprint": "52be35400e36072a884183b34b481183671d03cba7addb45f005f770e26e73bf",
+        "input": 2463,
+        "cached": 0,
+        "output": 106,
+        "seconds": 1.1089760299946647
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 3140,
+        "fingerprint": "4264159455855444bae1ad328bda31413ba21bb56a5bfbe35508348cdcf15a39",
+        "input": 2680,
+        "cached": 0,
+        "output": 251,
+        "seconds": 2.4271966819942463
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 3435,
+        "fingerprint": "acd0b5bb64aa6bfa022507c26da74c3775c2fa8e3990ad4d91bc5fce40c70de7",
+        "input": 3373,
+        "cached": 0,
+        "output": 201,
+        "seconds": 1.430130665015895
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 1911,
+        "fingerprint": "3b37840221fd9656af492ba825ebf164da5ab77260eb60409fd8a3311b60ee52",
+        "input": 2062,
+        "cached": 0,
+        "output": 81,
+        "seconds": 1.0833921179873869
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 2173,
+        "fingerprint": "154663fe3c7aed949a26165e06f7618e6b5af00d676a030017671a8bc184901d",
+        "input": 2399,
+        "cached": 0,
+        "output": 83,
+        "seconds": 0.8903791480115615
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 2313,
+        "fingerprint": "0b44ace013147a36f3a90c9f8f7af8c5e9cb7e1dc7cda01031d3ccdd4bd99351",
+        "input": 2597,
+        "cached": 0,
+        "output": 81,
+        "seconds": 1.3513576999830548
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 3411,
+        "fingerprint": "494c37f8c79e475016338a97b64548633444f1ea87c0cd6f38e35275ae29aafb",
+        "input": 2958,
+        "cached": 0,
+        "output": 265,
+        "seconds": 1.4306948219891638
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 3693,
+        "fingerprint": "9689ad3e08cba64a33e0a63d44dc4f90dcf1cb9e1e840ffbbf49226d22a9e2d4",
+        "input": 3370,
+        "cached": 0,
+        "output": 259,
+        "seconds": 2.388823263987433
+      }
+    ],
+    "closed": true
+  },
+  "compact_main_openai_D1_nim_3": {
+    "provider": "openai",
+    "calls": [
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 1819,
+        "fingerprint": "a2c643e9dd8c7489319ff5e31a5a801c9c6028f740c02a8358f7cbffac306f03",
+        "input": 1677,
+        "cached": 1536,
+        "output": 355,
+        "seconds": 2.6177643370174337
+      }
+    ],
+    "closed": true
+  },
+  "compact_main_openai_D1_json_3": {
+    "provider": "openai",
+    "calls": [
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 2153,
+        "fingerprint": "cfc385d9c49205c6044764c0d2482f65b8194e049bbf8f0c8cb84d429b35c58b",
+        "input": 1661,
+        "cached": 1536,
+        "output": 432,
+        "seconds": 2.753555289003998
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 1706,
+        "fingerprint": "1332b74885e6020d8cf74fd62b9ad161e8b944fb75ee68a6b128555d4ab75e6c",
+        "input": 1734,
+        "cached": 0,
+        "output": 90,
+        "seconds": 1.5510713010153268
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 1754,
+        "fingerprint": "3d63c00da472d3f81a30153912ab677f45d31c24c83b5ad8fd82f0f09124892a",
+        "input": 1948,
+        "cached": 0,
+        "output": 65,
+        "seconds": 1.1198861300072167
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 2293,
+        "fingerprint": "7881cc09f6017f894d407afd2b803677abc2ded41dc2e38d16abf8d825072c53",
+        "input": 2127,
+        "cached": 0,
+        "output": 155,
+        "seconds": 1.4302099839842413
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 2068,
+        "fingerprint": "cd062a513e95b9f98a2e9ad715649a7a9907d2df2ace128513fdfe1f98768940",
+        "input": 2367,
+        "cached": 0,
+        "output": 65,
+        "seconds": 1.001295266993111
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 3060,
+        "fingerprint": "410a46de5e282b4f6dc8d80634734ce2f19c2dfac3dc8d5a8a5f6721b14da54b",
+        "input": 2736,
+        "cached": 0,
+        "output": 224,
+        "seconds": 1.884650877007516
+      }
+    ],
+    "closed": true
+  },
+  "compact_main_openai_D2_python_3": {
+    "provider": "openai",
+    "calls": [
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 1900,
+        "fingerprint": "9902a0d659a9cb74cf925972275d66aeee765c3d3d5cde27123e07be0d7e6e4f",
+        "input": 1653,
+        "cached": 1536,
+        "output": 377,
+        "seconds": 2.3038475219800603
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 1224,
+        "fingerprint": "e07973261e0fadb6c68b5dfa45be7b3c00ad2dda536fad5021e092b773492cb4",
+        "input": 1242,
+        "cached": 0,
+        "output": 65,
+        "seconds": 0.9564508780022152
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 1862,
+        "fingerprint": "282e5a6109234d0830b3dbab9b955dd8b695ee504351981fd6d6a1996f325f96",
+        "input": 1492,
+        "cached": 0,
+        "output": 165,
+        "seconds": 1.3598744169867132
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 1692,
+        "fingerprint": "c7c3549230be9a381bf0196f08717e6de2425416609d4c52973925a097502596",
+        "input": 1830,
+        "cached": 0,
+        "output": 71,
+        "seconds": 0.9283194409799762
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 2148,
+        "fingerprint": "3410bbf00d90892716d6638a0749dd10e2fdc99e074bdeb3fa6c8dedf528533a",
+        "input": 2000,
+        "cached": 0,
+        "output": 144,
+        "seconds": 1.3786922149884049
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 1832,
+        "fingerprint": "6bd01f485386b0dee494703919404345ad07c248bf0cf05132803ee8cd265394",
+        "input": 2262,
+        "cached": 0,
+        "output": 30,
+        "seconds": 1.01121316300123
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 1826,
+        "fingerprint": "16d893bbef70ccad8eee284f22cd23abb751a738dfc9f526b97c20820a659838",
+        "input": 2308,
+        "cached": 0,
+        "output": 21,
+        "seconds": 0.6894245390139986
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 3313,
+        "fingerprint": "a6307f8e105ab15da89858cd2e58a5234ed94ef0fba2df03b771b6f86491aae3",
+        "input": 2389,
+        "cached": 0,
+        "output": 338,
+        "seconds": 2.2486809629772324
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 1761,
+        "fingerprint": "e50bb882554111ee6e206986adc1d0b0c4a99eda042220d01b219f489c5847d2",
+        "input": 1760,
+        "cached": 0,
+        "output": 98,
+        "seconds": 1.1533942929818295
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 2027,
+        "fingerprint": "474448a846a0e46e5817112612169e2ffdd2b565d89fadff93d1d9b287afa4c4",
+        "input": 2150,
+        "cached": 0,
+        "output": 92,
+        "seconds": 1.2799794449820183
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 2122,
+        "fingerprint": "7096b0d857d3cc449cf2405d3e43ebb2714c624ddc648e04b18c3e288c1fe486",
+        "input": 2331,
+        "cached": 0,
+        "output": 83,
+        "seconds": 1.082550805003848
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 3293,
+        "fingerprint": "705d898f340fe2483a106b9138a485bad8589b500d3003aa0d56283171d8fbc0",
+        "input": 2710,
+        "cached": 0,
+        "output": 280,
+        "seconds": 1.5181092180137057
+      }
+    ],
+    "closed": true
+  },
+  "compact_main_openai_D4_http_1": {
+    "provider": "openai",
+    "calls": [
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 3102,
+        "fingerprint": "3f5839a31bb08f5b194405448fb370fcb7fb69b2f1657dd5131513f8ff700893",
+        "input": 1687,
+        "cached": 0,
+        "output": 408,
+        "seconds": 2.5503968709963374
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 1601,
+        "fingerprint": "903d82c1bb6bff5a361624cfc5900adf5daf09e4b1777b03f8745de754a2ea72",
+        "input": 1594,
+        "cached": 0,
+        "output": 90,
+        "seconds": 1.0640887609915808
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 1649,
+        "fingerprint": "2507a6005977f70d3f2cc8a85accdba269aaa6d5ab5e589733c57ef3bfeea57b",
+        "input": 1808,
+        "cached": 0,
+        "output": 65,
+        "seconds": 1.340876025002217
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 6081,
+        "fingerprint": "c5c44d590f6f2f61aead9559b3d6a2dfd8bb1e764b23a2bef277d4c2aa13e9ef",
+        "input": 1987,
+        "cached": 0,
+        "output": 1020,
+        "seconds": 3.4240181279892568
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 2664,
+        "fingerprint": "f14aeba781afa44fe560ab92d862cc3c97f726709e34a80202d3535468456ab6",
+        "input": 3095,
+        "cached": 0,
+        "output": 76,
+        "seconds": 0.9305999219941441
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 3924,
+        "fingerprint": "72bb1c7411a4479e7a4df8f32522f4b1a2c90d768c6b3696aec191918189ef71",
+        "input": 4044,
+        "cached": 0,
+        "output": 198,
+        "seconds": 1.4654187109845225
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 3561,
+        "fingerprint": "119736e47b639a492c9327776e6a63ea3da245ca3e4120a2a920fbd105ddd00a",
+        "input": 4358,
+        "cached": 0,
+        "output": 65,
+        "seconds": 1.0140304519736674
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 3900,
+        "fingerprint": "2e16fa29243495d7bfe5751bca45d244e85841b229b310d7612e38cefb7ded58",
+        "input": 5470,
+        "cached": 2560,
+        "output": 339,
+        "seconds": 1.489292680984363
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 2950,
+        "fingerprint": "3eba6ca2f5b0189e7055ead8fbebe17fcff96237be9d70a78b1ff802e904dc1b",
+        "input": 6033,
+        "cached": 2560,
+        "output": 34,
+        "seconds": 1.7394169270119164
+      }
+    ],
+    "closed": true
+  },
+  "compact_main_openai_D1_binary_1": {
+    "provider": "openai",
+    "calls": [
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 2911,
+        "fingerprint": "dd297520976f48d4c818bbbd9b1623975a93fb0d36ec0103574f42b48e4c2c8c",
+        "input": 1643,
+        "cached": 0,
+        "output": 373,
+        "seconds": 3.0260210190026555
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 1608,
+        "fingerprint": "14882e652efb93cafb2be2884c7c7a8a20c238860ab99d94dd6d22503e3c3263",
+        "input": 1603,
+        "cached": 0,
+        "output": 90,
+        "seconds": 1.1557197860092856
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 1656,
+        "fingerprint": "adf5ee2e8e8e05657983b64a5d935fefbbdc8b0a33a064f4ab6e35001991ee06",
+        "input": 1817,
+        "cached": 0,
+        "output": 65,
+        "seconds": 1.0460979859926738
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 1803,
+        "fingerprint": "69aafc0fb315fd2ea1d78ff7ee2d94e41b83595088dbbf20fd598e0fbd1c7246",
+        "input": 1996,
+        "cached": 0,
+        "output": 68,
+        "seconds": 1.12836175999837
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 2553,
+        "fingerprint": "f58d230f89f95cc1267454f5df1abf3619e355f4b7a638a4aaf8243f3ff71d85",
+        "input": 2150,
+        "cached": 0,
+        "output": 209,
+        "seconds": 1.7565576049964875
+      }
+    ],
+    "closed": true
+  },
+  "amend_nimfactory2_0": {
+    "provider": "openai",
+    "calls": [
+      {
+        "reserve": 1400000,
+        "unknown": 0,
+        "settled": 1394,
+        "fingerprint": "95efda86e06d1daa5035b2b4e8581323538fd51ea72a62d1a6ef81919bb57fe3",
+        "input": 790,
+        "cached": 0,
+        "output": 178,
+        "sends": 1
+      }
+    ],
+    "closed": true
+  },
+  "live_nimfactory2_openai_D2_go_2": {
+    "provider": "openai",
+    "calls": [
+      {
+        "reserve": 1400000,
+        "unknown": 0,
+        "settled": 6165,
+        "fingerprint": "e91cb672e4010321ae2cce8bd3945ac28ffa32796c257a36bfa1b7429e83e728",
+        "input": 2661,
+        "cached": 0,
+        "output": 926,
+        "sends": 4
+      }
+    ],
+    "closed": true
+  },
+  "compact_main_ollama_D1_pairs_3": {
+    "provider": "ollama",
+    "calls": [
+      {
+        "reserve": 900000,
+        "unknown": 0,
+        "settled": 551,
+        "fingerprint": "0be1bec1a4ea8cc6ed654943fb9a9ae3ab7c1fe485f9964a81416b5d71be9cd2",
+        "input": 1843,
+        "cached": null,
+        "output": 1045,
+        "seconds": 6.623123436002061
+      },
+      {
+        "reserve": 900000,
+        "unknown": 0,
+        "settled": 308,
+        "fingerprint": "ac4e1fb97bb80ebdc5d3c60085001ad317e64ea4e2c7635e1c487405d41a2cd9",
+        "input": 2039,
+        "cached": null,
+        "output": 77,
+        "seconds": 2.0129890399985015
+      },
+      {
+        "reserve": 900000,
+        "unknown": 0,
+        "settled": 322,
+        "fingerprint": "dd5bab068186ddcec312383aa968e72c7459af27575e3bb29fcf3623332b8a5a",
+        "input": 2199,
+        "cached": null,
+        "output": 49,
+        "seconds": 0.7346594840055332
+      },
+      {
+        "reserve": 900000,
+        "unknown": 0,
+        "settled": 354,
+        "fingerprint": "975995271aee954d4d578080f392a7e0e501e89b471dd92b08a23c5e816d80be",
+        "input": 2323,
+        "cached": null,
+        "output": 100,
+        "seconds": 0.8803556319908239
+      },
+      {
+        "reserve": 900000,
+        "unknown": 0,
+        "settled": 368,
+        "fingerprint": "336f540be7b60e023d9787cc32148cc3db4458aeb28c9b3a3b2d575eeb7ea136",
+        "input": 2520,
+        "cached": null,
+        "output": 54,
+        "seconds": 0.8044223850010894
+      },
+      {
+        "reserve": 900000,
+        "unknown": 0,
+        "settled": 515,
+        "fingerprint": "b02bc871b3e192d4da0002a7170f59bda7c1cd8e281fb84eeacc041ac11ac23c",
+        "input": 2731,
+        "cached": null,
+        "output": 471,
+        "seconds": 3.4756612150231376
+      },
+      {
+        "reserve": 900000,
+        "unknown": 0,
+        "settled": 395,
+        "fingerprint": "0cf6cbd450dc6d024434960e8a7aa9b1cc326161c7a22b3cec07519f3d4b86d8",
+        "input": 2667,
+        "cached": null,
+        "output": 76,
+        "seconds": 0.8555618209938984
+      },
+      {
+        "reserve": 900000,
+        "unknown": 0,
+        "settled": 527,
+        "fingerprint": "97d6a92c24493ba95f8e2c00e9e569026a44628f9a3d3ee02fed5f7dfbb8f214",
+        "input": 2998,
+        "cached": null,
+        "output": 383,
+        "seconds": 3.1851445529900957
+      },
+      {
+        "reserve": 900000,
+        "unknown": 0,
+        "settled": 523,
+        "fingerprint": "4692b7b788e3fd5f86e5d97eca15e4fc6c305e4269e95be2a8565d6538a52fdb",
+        "input": 3469,
+        "cached": null,
+        "output": 132,
+        "seconds": 1.5111291740031447
+      },
+      {
+        "reserve": 900000,
+        "unknown": 0,
+        "settled": 700,
+        "fingerprint": "0964b99523659c85aed125dafc584823054ef3f8e0c4519994b9a06ce32ccf97",
+        "input": 4216,
+        "cached": null,
+        "output": 392,
+        "seconds": 2.7152846479730215
+      }
+    ],
+    "closed": true
+  },
+  "amend_nimfactory2_1": {
+    "provider": "openai",
+    "calls": [
+      {
+        "reserve": 1400000,
+        "unknown": 0,
+        "settled": 14723,
+        "fingerprint": "f280082389a847fca415e96e4c3eef576fa158717285565c4e7ab724e19f6dbd",
+        "input": 4802,
+        "cached": 0,
+        "output": 2471,
+        "sends": 6
+      }
+    ],
+    "closed": true
+  },
+  "compact_main_openai_D1_csv_1": {
+    "provider": "openai",
+    "calls": [
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 2528,
+        "fingerprint": "a802d12e4ee98b7861efab37bcbec2a395efb7f644352024ac10787d9e99a4f3",
+        "input": 1642,
+        "cached": 0,
+        "output": 288,
+        "seconds": 2.086771134985611
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 1350,
+        "fingerprint": "56d954400cec0f70cd20caac707422a0d929a075cab9b2fb9d75227cdfd31877",
+        "input": 1445,
+        "cached": 0,
+        "output": 59,
+        "seconds": 0.9493618420092389
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 1446,
+        "fingerprint": "1b7d3c46af45799ffaaaec72d46a99aeba65341c20cc8af40ad712393367002f",
+        "input": 1556,
+        "cached": 0,
+        "output": 62,
+        "seconds": 1.441181169997435
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 1888,
+        "fingerprint": "56240e8bb8c65e455036188f407599b940da0da5358192ec44183553be5a5f19",
+        "input": 1803,
+        "cached": 0,
+        "output": 119,
+        "seconds": 1.3837870100105647
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 1664,
+        "fingerprint": "9d96942bcab47ee93580e67be953bd021c429c039b810cccde7508f5a55698d4",
+        "input": 2014,
+        "cached": 0,
+        "output": 34,
+        "seconds": 0.9779537559952587
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 2551,
+        "fingerprint": "81693c77c307a094baa694932e309da60f248d75d36c23c32d06e5f27307d2bf",
+        "input": 2243,
+        "cached": 0,
+        "output": 193,
+        "seconds": 1.6728129720140714
+      }
+    ],
+    "closed": true
+  },
+  "compact_main_openai_D1_algo_1": {
+    "provider": "openai",
+    "calls": [
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 3312,
+        "fingerprint": "03f2d1a70a9f6a133a920e1e41f0606629be15dd8e180c48cc842836794d48b9",
+        "input": 1667,
+        "cached": 0,
+        "output": 458,
+        "seconds": 2.6108899190148804
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 1175,
+        "fingerprint": "0b6108faef073e0b23506353a8f9eeda24ac32fa1f98c25c77635e6aa43ac748",
+        "input": 1362,
+        "cached": 0,
+        "output": 34,
+        "seconds": 0.9396293089957908
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 2055,
+        "fingerprint": "1ed4e6f7dc472643cdff53227d5d8041485345b8e7b8642ba8cb8084385503b0",
+        "input": 1438,
+        "cached": 0,
+        "output": 217,
+        "seconds": 1.2335960589989554
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 1456,
+        "fingerprint": "57fcf33248539ad1602603dcf7b510ffddab4577c59e20c6a4d2a0e8e2bed9d0",
+        "input": 1737,
+        "cached": 0,
+        "output": 34,
+        "seconds": 0.8501927859906573
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 2499,
+        "fingerprint": "649d155f9d86ba2fdee88d7c1567d82e2e683306fe9e1705742efd757150170f",
+        "input": 2054,
+        "cached": 0,
+        "output": 213,
+        "seconds": 1.8254150940047111
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 1849,
+        "fingerprint": "1e4e6708dc7085448484170c4c69889214788ff3487d48388475b2538c300a48",
+        "input": 2075,
+        "cached": 0,
+        "output": 65,
+        "seconds": 0.8865700580063276
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 2985,
+        "fingerprint": "06678c665c98951448ec184b8fcb30643b44488ccdba1df1f8c312cf15ce6d6d",
+        "input": 2503,
+        "cached": 0,
+        "output": 246,
+        "seconds": 1.6198430020012893
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 2259,
+        "fingerprint": "fe0c63db3ed5e16e741a19511e2b0b08300088cd848f736f8b15ea6b039eddbb",
+        "input": 2808,
+        "cached": 0,
+        "output": 34,
+        "seconds": 0.9006334110163152
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 3487,
+        "fingerprint": "3dc89fc8ca47ae043b4c7cf685971acd9d36c47cfa1b953f4dd03fd81bdbcabc",
+        "input": 3125,
+        "cached": 0,
+        "output": 254,
+        "seconds": 1.8492366240243427
+      }
+    ],
+    "closed": true
+  },
+  "compact_main_ollama_D3_stock_3": {
+    "provider": "ollama",
+    "calls": [
+      {
+        "reserve": 900000,
+        "unknown": 0,
+        "settled": 1409,
+        "fingerprint": "5b7f6ae5867a28f6023dec9945e39a3114c48bc9d326063978e1f1ed7ed43546",
+        "input": 1870,
+        "cached": null,
+        "output": 4096,
+        "seconds": 37.0737470210006
+      },
+      {
+        "reserve": 900000,
+        "unknown": 0,
+        "settled": 469,
+        "fingerprint": "cd65370e438124af16b6be7852c91ad1723809f92ee4f109e6591e6953f6dcd0",
+        "input": 1958,
+        "cached": null,
+        "output": 696,
+        "seconds": 5.283022946008714
+      },
+      {
+        "reserve": 900000,
+        "unknown": 0,
+        "settled": 302,
+        "fingerprint": "b4fc735852191ceb5be1530da45a6319c92eebc401ce209ba0d5c6ddb234bf19",
+        "input": 2008,
+        "cached": null,
+        "output": 73,
+        "seconds": 1.0824371869966853
+      },
+      {
+        "reserve": 900000,
+        "unknown": 0,
+        "settled": 317,
+        "fingerprint": "238aec0f876cdb86e2a2bb314bf283e3dcef65932c4ecb7c28101c0324b34707",
+        "input": 2166,
+        "cached": null,
+        "output": 47,
+        "seconds": 0.8328854390128981
+      },
+      {
+        "reserve": 900000,
+        "unknown": 0,
+        "settled": 440,
+        "fingerprint": "b6bd6944fbaa84d0546cf7ebb9f526dfa96754a129dca71d0b52da93e016d44e",
+        "input": 2289,
+        "cached": null,
+        "output": 426,
+        "seconds": 3.108298036007909
+      },
+      {
+        "reserve": 900000,
+        "unknown": 0,
+        "settled": 430,
+        "fingerprint": "1caeb52ba855d0bd8e822230336f77e259762050ccdac5c4e88f075c58ecdc38",
+        "input": 2809,
+        "cached": null,
+        "output": 130,
+        "seconds": 1.3754407450032886
+      },
+      {
+        "reserve": 900000,
+        "unknown": 0,
+        "settled": 645,
+        "fingerprint": "65816f657a9cba98b0423863da40637a757193349fba3465b48518df5535c5a9",
+        "input": 3557,
+        "cached": null,
+        "output": 525,
+        "seconds": 5.848398369009374
+      },
+      {
+        "reserve": 900000,
+        "unknown": 0,
+        "settled": 962,
+        "fingerprint": "a83c9ffde5a70e94cb18a9b5c722b9c1ad206d1967191cb5f06aac809a7544ea",
+        "input": 4795,
+        "cached": null,
+        "output": 1036,
+        "seconds": 7.415259971981868
+      },
+      {
+        "reserve": 900000,
+        "unknown": 0,
+        "settled": 340,
+        "fingerprint": "00edf0e10c70c18de6e9c7e5160af2fbb81e5baa87fee70c3b3591593b0c0175",
+        "input": 2262,
+        "cached": null,
+        "output": 83,
+        "seconds": 1.4460508989868686
+      },
+      {
+        "reserve": 900000,
+        "unknown": 0,
+        "settled": 356,
+        "fingerprint": "faec6bbb61cd27d333a36f79a948cc2eacde8ae1dbc18c5345ebaba29ecff6de",
+        "input": 2425,
+        "cached": null,
+        "output": 56,
+        "seconds": 0.869791646982776
+      },
+      {
+        "reserve": 900000,
+        "unknown": 0,
+        "settled": 474,
+        "fingerprint": "c1999ce4af3cecbbea12e366fa9f46c94bfa4282fb7407dcb5a29358170ec79a",
+        "input": 2549,
+        "cached": null,
+        "output": 417,
+        "seconds": 3.5609077349945437
+      },
+      {
+        "reserve": 900000,
+        "unknown": 0,
+        "settled": 460,
+        "fingerprint": "2b214f1a4a7f1c5edff962768d8f68dba258dd1066fd98eb7decf5b18dabacc9",
+        "input": 3058,
+        "cached": null,
+        "output": 111,
+        "seconds": 1.4320023560139816
+      },
+      {
+        "reserve": 900000,
+        "unknown": 0,
+        "settled": 737,
+        "fingerprint": "356e6df14247c28b5c60d63ceb9b490ceaddc4a06cde7cd76a3828a9e2d0022f",
+        "input": 3886,
+        "cached": null,
+        "output": 687,
+        "seconds": 5.074121688987361
+      },
+      {
+        "reserve": 900000,
+        "unknown": 0,
+        "settled": 1008,
+        "fingerprint": "5a1479a73d616bd6fe1ff6d8a0791f95d26799e9acacc0ecf687011be618993b",
+        "input": 5802,
+        "cached": null,
+        "output": 696,
+        "seconds": 4.793973389023449
+      }
+    ],
+    "closed": true
+  },
+  "live_nimfactory2_openai_D2_go_3": {
+    "provider": "openai",
+    "calls": [
+      {
+        "reserve": 1400000,
+        "unknown": 0,
+        "settled": 6451,
+        "fingerprint": "e91cb672e4010321ae2cce8bd3945ac28ffa32796c257a36bfa1b7429e83e728",
+        "input": 2755,
+        "cached": 0,
+        "output": 974,
+        "sends": 4
+      }
+    ],
+    "closed": true
+  },
+  "compact_main_openai_D2_go_1": {
+    "provider": "openai",
+    "calls": [
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 2427,
+        "fingerprint": "14efc9671dfd0a66dfb79a7d48f362a43a9b7d0a561ed0d5dc7866825674812d",
+        "input": 1645,
+        "cached": 0,
+        "output": 265,
+        "seconds": 2.0456456299871206
+      }
+    ],
+    "closed": true
+  },
+  "compact_main_openai_D2_nim_1": {
+    "provider": "openai",
+    "calls": [
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 3837,
+        "fingerprint": "9bde646da6c6320616eaa280c4b4dc5f403e7b3be55e8acb061f728895b00b92",
+        "input": 1654,
+        "cached": 0,
+        "output": 577,
+        "seconds": 3.24715583701618
+      }
+    ],
+    "closed": true
+  },
+  "compact_main_openai_D2_node_1": {
+    "provider": "openai",
+    "calls": [
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 2608,
+        "fingerprint": "6f04985fdfe4742a84fca0362ae2891667653465c0771e2ba234ea3dfbe91469",
+        "input": 1635,
+        "cached": 0,
+        "output": 307,
+        "seconds": 2.767930493981112
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 1119,
+        "fingerprint": "51c01a503a3bd65c8b567a6793efbb548c1a70b12816444d65b44f7d13fb6145",
+        "input": 1197,
+        "cached": 0,
+        "output": 49,
+        "seconds": 1.1579721080197487
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 1337,
+        "fingerprint": "a02317976ac7a526f2e903037c13be251aedf099c6c742a9302ee4cebc0271b7",
+        "input": 1374,
+        "cached": 0,
+        "output": 68,
+        "seconds": 1.0118126240267884
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 1283,
+        "fingerprint": "a2db242ead105477e9ac85f1a944b33b65c3d948ed3587fdb5b93d569a536dc4",
+        "input": 1458,
+        "cached": 0,
+        "output": 42,
+        "seconds": 1.0451052020071074
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 1385,
+        "fingerprint": "0ced4848e61acb3b4babe979093ed2a21f58e11210d61337d52d655db4fef1ee",
+        "input": 1552,
+        "cached": 0,
+        "output": 49,
+        "seconds": 0.8957272940024268
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 1450,
+        "fingerprint": "b77a1a0ba5c09cf41aa0ed79263711780ab4e4440f4517eeb59e2e649c7fa63f",
+        "input": 1729,
+        "cached": 0,
+        "output": 34,
+        "seconds": 1.0021166089863982
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 1553,
+        "fingerprint": "f9ee5b2df46762aeb694692ef13680c0f2d029d0799da28dda2de426d6516018",
+        "input": 1818,
+        "cached": 0,
+        "output": 42,
+        "seconds": 0.9428718140115961
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 1683,
+        "fingerprint": "8e420b1298d1e5b41ec8c1dac4cc863d306e1581a92eb846a6450845df541688",
+        "input": 1950,
+        "cached": 0,
+        "output": 49,
+        "seconds": 1.0966896540194284
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 2658,
+        "fingerprint": "25721d477ae51590b92a777014f506175afebd853898fcabc8741a32b16ccf88",
+        "input": 2133,
+        "cached": 0,
+        "output": 235,
+        "seconds": 2.095717271004105
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 1422,
+        "fingerprint": "37ea95342bde8c8ceb8b7da005e3d2749bd55996420a064a0c04a69b11f4436a",
+        "input": 1601,
+        "cached": 0,
+        "output": 49,
+        "seconds": 0.9654083840141539
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 1631,
+        "fingerprint": "c8ef2a2dac896eb8366120794aed3588e2afcb6f70aea67dd17c3f536bc4ba9a",
+        "input": 1784,
+        "cached": 0,
+        "output": 65,
+        "seconds": 1.055966462008655
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 1780,
+        "fingerprint": "c25aec9f9b46c6b30cab76880c6f4499dbf97bafe84dbf7f7ffd727814003224",
+        "input": 2115,
+        "cached": 0,
+        "output": 43,
+        "seconds": 1.1202011679997668
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 2048,
+        "fingerprint": "09a9071ff4e606331bb119a26cf946ff40145d60c180725493a6b575fc2a0756",
+        "input": 2244,
+        "cached": 0,
+        "output": 81,
+        "seconds": 1.0111301750002895
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 3096,
+        "fingerprint": "b7dc00f179005e89a406babd68426bd50b3558668a245753cd532b3ce6915c76",
+        "input": 2580,
+        "cached": 0,
+        "output": 258,
+        "seconds": 2.059514502005186
+      }
+    ],
+    "closed": true
+  },
+  "compact_main_openai_D3_tasks_1": {
+    "provider": "openai",
+    "calls": [
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 4400,
+        "fingerprint": "97d643ba23aee3131a3c896affe287bd47c679c4615361703afdf2ffc46dcb30",
+        "input": 1678,
+        "cached": 0,
+        "output": 698,
+        "seconds": 3.8034050049900543
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 1398,
+        "fingerprint": "40d819b030ae20166b9496594dac18c91bca3f1bb09bdc0b8f1e701cdbd79cd3",
+        "input": 1474,
+        "cached": 0,
+        "output": 65,
+        "seconds": 1.0055228080018423
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 3094,
+        "fingerprint": "2aca1dfbb0f5463b8e9338c9a595f6f3892742597939b5691d1128dad758bb4f",
+        "input": 1653,
+        "cached": 0,
+        "output": 412,
+        "seconds": 2.539887732011266
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 1913,
+        "fingerprint": "a67e08381010506d626e233d8d415cbe890eca16ec8826faab8d0139e9a5d5ec",
+        "input": 2154,
+        "cached": 0,
+        "output": 66,
+        "seconds": 1.0328873740218114
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 3550,
+        "fingerprint": "ea04b233b85b056701be705ef8e7764bf740d2e6a2f05c96f094dbb13a11fb27",
+        "input": 2849,
+        "cached": 0,
+        "output": 314,
+        "seconds": 2.1736822439997923
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 1917,
+        "fingerprint": "49b5f1bf3f012e52c6224adafac9045cc6a6d6f6173261ddac09062f98418ee6",
+        "input": 2166,
+        "cached": 0,
+        "output": 65,
+        "seconds": 1.2009147700155154
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 3544,
+        "fingerprint": "074c11fbf2ae1c3865ba2068f26f80d0a2d79195e309eb16740d2889deaf3a70",
+        "input": 2865,
+        "cached": 0,
+        "output": 310,
+        "seconds": 2.0361287819978315
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 2763,
+        "fingerprint": "3aa91cb7583d76f9937aef0d6b63d9c85bda667156cc936a2c73507d71f70411",
+        "input": 3383,
+        "cached": 0,
+        "output": 50,
+        "seconds": 1.0283014610176906
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 1481,
+        "fingerprint": "520b0fc99f6e13822333e2e1dc8444ce954927ad436b5b5012c41d5c129c146b",
+        "input": 3960,
+        "cached": 2560,
+        "output": 53,
+        "seconds": 1.0216118590033147
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 2213,
+        "fingerprint": "d979c0f91cc25c3b366f9a6279a2ac742794c93a058beb7f1da721b24cee9b6f",
+        "input": 4360,
+        "cached": 2560,
+        "output": 149,
+        "seconds": 1.3889516110066324
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 1958,
+        "fingerprint": "93d9352d3e5b2b31bcfd17acbf6f556f1ca505fabb9a82b0baa68034c2dd813e",
+        "input": 4710,
+        "cached": 2560,
+        "output": 34,
+        "seconds": 1.052124809997622
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 3252,
+        "fingerprint": "679f022e5954012c20707eedd9c52503cd58be51e05c3870ab8408db08e0fb9e",
+        "input": 5247,
+        "cached": 2560,
+        "output": 232,
+        "seconds": 2.1118406239838805
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 21942,
+        "fingerprint": "226243b25217a3fb775cb26097ec09a0b0e51cee1fc593010ecf68a210cbd636",
+        "input": 4679,
+        "cached": 0,
+        "output": 4096,
+        "seconds": 36.484062600007746
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 7633,
+        "fingerprint": "6c970755a9daa8754ced6df507296f95e5dd29d6ab513feb7a2d4aa509572a62",
+        "input": 5461,
+        "cached": 0,
+        "output": 786,
+        "seconds": 4.603386564005632
+      }
+    ],
+    "closed": true
+  },
+  "special_nimfactory2_openai_D6_migration_1": {
+    "provider": "openai",
+    "calls": [
+      {
+        "reserve": 1400000,
+        "unknown": 0,
+        "settled": 43696,
+        "fingerprint": "cf31395eef12d40998dc188a399928c628ed158455f952f0813c89bba8735e44",
+        "input": 9545,
+        "cached": 0,
+        "output": 8119,
+        "sends": 6
+      }
+    ],
+    "closed": true
+  },
+  "compact_main_ollama_D6_patch_3": {
+    "provider": "ollama",
+    "calls": [
+      {
+        "reserve": 900000,
+        "unknown": 0,
+        "settled": 1429,
+        "fingerprint": "9f06019a3377aa96034a0d956cf7a6cf1e87f6c75427a62b99768484fc283153",
+        "input": 2011,
+        "cached": null,
+        "output": 4096,
+        "seconds": 30.859184727014508
+      },
+      {
+        "reserve": 900000,
+        "unknown": 0,
+        "settled": 651,
+        "fingerprint": "b8bd4881eb001f672527cbf5b81dc24a75803cc823370b19470378bfb07fd760",
+        "input": 2098,
+        "cached": null,
+        "output": 1274,
+        "seconds": 9.516389326978242
+      }
+    ],
+    "closed": true
+  },
+  "compact_main_openai_D6_migration_1": {
+    "provider": "openai",
+    "calls": [
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 4226,
+        "fingerprint": "e614e8ad41f7881eb7ac0350d0ec9494622b24e1608632144984fada7506fbd7",
+        "input": 1878,
+        "cached": 0,
+        "output": 626,
+        "seconds": 3.318831748998491
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 1503,
+        "fingerprint": "3fad2f28a1cad44ba5f325df924beee886f700dc359ebdf9a880e480bc579132",
+        "input": 1649,
+        "cached": 0,
+        "output": 59,
+        "seconds": 0.8646134170121513
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 1608,
+        "fingerprint": "63ef692c3660d543ea9afad248f68241865d83360488098edea5ac087ff76a83",
+        "input": 1760,
+        "cached": 0,
+        "output": 64,
+        "seconds": 1.0512029259989504
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 1765,
+        "fingerprint": "307b221f16401ef03babe45badfd645d17045226b7382c71165ba5b76d5aa44d",
+        "input": 2149,
+        "cached": 0,
+        "output": 34,
+        "seconds": 0.9557487429992761
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 4045,
+        "fingerprint": "d7c72329536430e111a4a4ec92be69350af30f858dd63fea2f94185762cec9a6",
+        "input": 2327,
+        "cached": 0,
+        "output": 511,
+        "seconds": 2.567309063015273
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 2433,
+        "fingerprint": "dba40f55b1b141304af891bdd5cfe849c78786003371b6bb909f22040a70c1a1",
+        "input": 3040,
+        "cached": 0,
+        "output": 34,
+        "seconds": 0.8038297779858112
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 1248,
+        "fingerprint": "d94aecef0caa66d67a99ebf0add4454e663c86bcfa4dcd4fafd6af60b4ba5d14",
+        "input": 3560,
+        "cached": 2560,
+        "output": 68,
+        "seconds": 1.0875522780115716
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 3242,
+        "fingerprint": "060735c2fad1547f3063158c9c17f0f59b8c93603729910b80a3de036e43671a",
+        "input": 4256,
+        "cached": 2560,
+        "output": 395,
+        "seconds": 2.6719272249902133
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 4353,
+        "fingerprint": "31908e3bc099b3fbc39dd9255dfaceb45effbd8a7c77beaf597778c11906d135",
+        "input": 4213,
+        "cached": 0,
+        "output": 265,
+        "seconds": 2.1310662690084428
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 1778,
+        "fingerprint": "cbbd33ea540a41960cd327f2afe90597d101bdae6dcd27afebb622118ae03485",
+        "input": 1980,
+        "cached": 0,
+        "output": 65,
+        "seconds": 0.9712096349976491
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 3791,
+        "fingerprint": "62cc120d28ffa5bee18a0233888ec06908dec0675c2d198802ee086f98c80d80",
+        "input": 2336,
+        "cached": 0,
+        "output": 453,
+        "seconds": 2.59441158597474
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 2538,
+        "fingerprint": "4e04068c16679f7f9081b892a45523dace7ef6c9a47bbdbbafc19d95313944e8",
+        "input": 2994,
+        "cached": 0,
+        "output": 65,
+        "seconds": 0.9445782080001663
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 2122,
+        "fingerprint": "3a454e0e22ba784145d4bc043ecbac976a585f3c6d6614a4515413cff47fd362",
+        "input": 3567,
+        "cached": 2560,
+        "output": 261,
+        "seconds": 1.829911989014363
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 4801,
+        "fingerprint": "36fd5918d95d998058d9e22442c996f309d7c5b1037b955241bee0b238d5ddda",
+        "input": 4865,
+        "cached": 0,
+        "output": 256,
+        "seconds": 2.3373329330061097
+      }
+    ],
+    "closed": true
+  },
+  "compact_main_ollama_D1_nim_3": {
+    "provider": "ollama",
+    "calls": [
+      {
+        "reserve": 900000,
+        "unknown": 0,
+        "settled": 899,
+        "fingerprint": "c3ebc5ae5e633d83ceaf9ba86b2a7e4e61dcc7d3c4719c15c0b3763ecfef3dac",
+        "input": 1847,
+        "cached": null,
+        "output": 2285,
+        "seconds": 13.667049573996337
+      }
+    ],
+    "closed": true
+  },
+  "special_nimfactory2_openai_D6_repo_1": {
+    "provider": "openai",
+    "calls": [
+      {
+        "reserve": 1400000,
+        "unknown": 0,
+        "settled": 11706,
+        "fingerprint": "33f5dc6913cb08b5d6db96bea6c0cb6bf5661c75bc2529b27ab4819c88364f60",
+        "input": 7243,
+        "cached": 0,
+        "output": 1394,
+        "sends": 4
+      }
+    ],
+    "closed": true
+  },
+  "compact_main_openai_D6_repo_1": {
+    "provider": "openai",
+    "calls": [
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 5483,
+        "fingerprint": "849c1fd11507febafdb202ec0c6eba09286b45ca83da46568d12a10f183cf6ae",
+        "input": 3560,
+        "cached": 0,
+        "output": 625,
+        "seconds": 2.9898141259909607
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 1908,
+        "fingerprint": "172148ddf80d8191381195540edd1a029466864d68bb526109a81cb8b701e7bc",
+        "input": 1992,
+        "cached": 0,
+        "output": 92,
+        "seconds": 1.045940404990688
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 1870,
+        "fingerprint": "efee301de9d74041bb0e0eaeb1880c4a3ae86e5632838f83759f634445130b0b",
+        "input": 2277,
+        "cached": 0,
+        "output": 36,
+        "seconds": 1.0087386119994335
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 2308,
+        "fingerprint": "f7ee9c8ae1f711e1d3c1edf5075e868cc0ffb391ca2b14be0d0111ff70cd1d32",
+        "input": 2411,
+        "cached": 0,
+        "output": 111,
+        "seconds": 1.2525917140010279
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 2205,
+        "fingerprint": "2b8a29d3e101866420f217b20121ac41c2498587c2ac3f47e9eaa1fac9579363",
+        "input": 2723,
+        "cached": 0,
+        "output": 36,
+        "seconds": 1.0300534180132672
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 2755,
+        "fingerprint": "ec045813c6172d199101e32c15536b2a56d9029f7130fec5596b6475b50db1ee",
+        "input": 2893,
+        "cached": 0,
+        "output": 130,
+        "seconds": 1.2998581750143785
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 858,
+        "fingerprint": "e9e30483f65dd93d907dc7247f4bfe89d92a57f1987561454fa52d34f23bb695",
+        "input": 3232,
+        "cached": 2560,
+        "output": 36,
+        "seconds": 1.0912846999999601
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 1365,
+        "fingerprint": "25b0f14fd690f247108d3caf8261d2ed69ea95f4de83d181d1dea5f0693d6246",
+        "input": 3386,
+        "cached": 2560,
+        "output": 123,
+        "seconds": 1.3514834670058917
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 2955,
+        "fingerprint": "2da8d0708664deb165c66085daa2a56e936bc11086bb7b595f71f88e8ea9887d",
+        "input": 3724,
+        "cached": 0,
+        "output": 36,
+        "seconds": 0.7393769909976982
+      }
+    ],
+    "closed": true
+  },
+  "compact_main_ollama_D1_json_3": {
+    "provider": "ollama",
+    "calls": [
+      {
+        "reserve": 900000,
+        "unknown": 0,
+        "settled": 468,
+        "fingerprint": "70409c8948ffd6ba2b5c56d5546f7f4abc707b7c12b90111c0f9cfae6da140a6",
+        "input": 1828,
+        "cached": null,
+        "output": 757,
+        "seconds": 4.934671221009921
+      },
+      {
+        "reserve": 900000,
+        "unknown": 0,
+        "settled": 336,
+        "fingerprint": "307ea8c38492ad3baacc6d86d3a4d42c5bd009291536587c1014085b0561274a",
+        "input": 2294,
+        "cached": null,
+        "output": 52,
+        "seconds": 0.7157286540023051
+      },
+      {
+        "reserve": 900000,
+        "unknown": 0,
+        "settled": 380,
+        "fingerprint": "4004d10e3fc434047f399b30f6d90b7dcfa4e06a2be0d6eba1e52edcb6472393",
+        "input": 2418,
+        "cached": null,
+        "output": 148,
+        "seconds": 1.138640803983435
+      },
+      {
+        "reserve": 900000,
+        "unknown": 0,
+        "settled": 410,
+        "fingerprint": "b2f0c7a12b4ac42bc21f61be6bb08cee7e8f5940d07b41ada67139e253fc3ea9",
+        "input": 2669,
+        "cached": null,
+        "output": 129,
+        "seconds": 1.0019321599975228
+      },
+      {
+        "reserve": 900000,
+        "unknown": 0,
+        "settled": 553,
+        "fingerprint": "bdfd46a23553c509f9054001bb51e9814dfc78a789a44761daf04587fb312bb8",
+        "input": 3083,
+        "cached": null,
+        "output": 433,
+        "seconds": 2.4136686070123687
+      }
+    ],
+    "closed": true
+  },
+  "special_nimfactory2_openai_D6_migration_2": {
+    "provider": "openai",
+    "calls": [
+      {
+        "reserve": 1400000,
+        "unknown": 0,
+        "settled": 18477,
+        "fingerprint": "cf31395eef12d40998dc188a399928c628ed158455f952f0813c89bba8735e44",
+        "input": 4594,
+        "cached": 0,
+        "output": 3340,
+        "sends": 4
+      }
+    ],
+    "closed": true
+  },
+  "compact_main_ollama_D2_python_3": {
+    "provider": "ollama",
+    "calls": [
+      {
+        "reserve": 900000,
+        "unknown": 0,
+        "settled": 508,
+        "fingerprint": "43a122574dee1aad299ff51a80134b34c0714b08f8ebb033f0196125bd7c7c8e",
+        "input": 1821,
+        "cached": null,
+        "output": 902,
+        "seconds": 5.602989802981028
+      },
+      {
+        "reserve": 900000,
+        "unknown": 0,
+        "settled": 238,
+        "fingerprint": "c1cc534ec1e0ce35e48f52f8fd7569839ca2207df1afaa54614da3a3cbdbeb1a",
+        "input": 1549,
+        "cached": null,
+        "output": 72,
+        "seconds": 0.9083161679736804
+      },
+      {
+        "reserve": 900000,
+        "unknown": 0,
+        "settled": 252,
+        "fingerprint": "ee8f383a4520d50160ab3fb6a4e06198148c5aa3942ce7f53bcdc31b2993b3bd",
+        "input": 1706,
+        "cached": null,
+        "output": 47,
+        "seconds": 0.7131043190020137
+      },
+      {
+        "reserve": 900000,
+        "unknown": 0,
+        "settled": 345,
+        "fingerprint": "32c937c15c29c137f7ba9ba9b30c8190aa64cf542db7580f10052f46d011f54f",
+        "input": 1829,
+        "cached": null,
+        "output": 316,
+        "seconds": 2.701247510005487
+      },
+      {
+        "reserve": 900000,
+        "unknown": 0,
+        "settled": 349,
+        "fingerprint": "ec4fe01763f9163d0d3d9a5497a47ffdd89ace9d1fef9f69735649a60695476a",
+        "input": 2253,
+        "cached": null,
+        "output": 117,
+        "seconds": 1.1535992000135593
+      },
+      {
+        "reserve": 900000,
+        "unknown": 0,
+        "settled": 543,
+        "fingerprint": "6425ad6287b9159e37b286d63f3d377e93fac2a1619a4af00f7c6d2941f586fe",
+        "input": 2573,
+        "cached": null,
+        "output": 652,
+        "seconds": 4.762432388990419
+      },
+      {
+        "reserve": 900000,
+        "unknown": 0,
+        "settled": 340,
+        "fingerprint": "32f6f9ecbdb358c542af99c170a5a4c18550e226788b18fa7c85a1fb0391dc68",
+        "input": 2240,
+        "cached": null,
+        "output": 91,
+        "seconds": 0.9655999490059912
+      },
+      {
+        "reserve": 900000,
+        "unknown": 0,
+        "settled": 416,
+        "fingerprint": "f87aab153ffe98de5563fa52896c103909cee6c913e10d75b835517d55a1b2b5",
+        "input": 2774,
+        "cached": null,
+        "output": 97,
+        "seconds": 0.8423754010000266
+      },
+      {
+        "reserve": 900000,
+        "unknown": 0,
+        "settled": 437,
+        "fingerprint": "8fa41c1d9dd51f5332032081fe5990d8fa279729398da3e7513c9058b2df6748",
+        "input": 2969,
+        "cached": null,
+        "output": 75,
+        "seconds": 1.651546431996394
+      },
+      {
+        "reserve": 900000,
+        "unknown": 0,
+        "settled": 559,
+        "fingerprint": "193b28a9ed38b997ff47dd4d36d09546054be9a519a7a922a3f9dc36bfd93a6c",
+        "input": 3344,
+        "cached": null,
+        "output": 323,
+        "seconds": 2.0538492380001117
+      }
+    ],
+    "closed": true
+  },
+  "compact_main_openai_D6_migration_2": {
+    "provider": "openai",
+    "calls": [
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 4266,
+        "fingerprint": "e614e8ad41f7881eb7ac0350d0ec9494622b24e1608632144984fada7506fbd7",
+        "input": 1878,
+        "cached": 0,
+        "output": 635,
+        "seconds": 2.504703291982878
+      }
+    ],
+    "closed": true
+  },
+  "special_nimfactory2_openai_D6_repo_2": {
+    "provider": "openai",
+    "calls": [
+      {
+        "reserve": 1400000,
+        "unknown": 0,
+        "settled": 7192,
+        "fingerprint": "33f5dc6913cb08b5d6db96bea6c0cb6bf5661c75bc2529b27ab4819c88364f60",
+        "input": 4818,
+        "cached": 1920,
+        "output": 1083,
+        "sends": 3
+      }
+    ],
+    "closed": true
+  },
+  "compact_main_openai_D6_repo_2": {
+    "provider": "openai",
+    "calls": [
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 3510,
+        "fingerprint": "849c1fd11507febafdb202ec0c6eba09286b45ca83da46568d12a10f183cf6ae",
+        "input": 3560,
+        "cached": 3456,
+        "output": 705,
+        "seconds": 3.827670187019976
+      }
+    ],
+    "closed": true
+  },
+  "special_nimfactory2_openai_D6_migration_3": {
+    "provider": "openai",
+    "calls": [
+      {
+        "reserve": 1400000,
+        "unknown": 0,
+        "settled": 16993,
+        "fingerprint": "cf31395eef12d40998dc188a399928c628ed158455f952f0813c89bba8735e44",
+        "input": 4703,
+        "cached": 0,
+        "output": 2992,
+        "sends": 4
+      }
+    ],
+    "closed": true
+  },
+  "compact_main_openai_D6_migration_3": {
+    "provider": "openai",
+    "calls": [
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 3319,
+        "fingerprint": "e614e8ad41f7881eb7ac0350d0ec9494622b24e1608632144984fada7506fbd7",
+        "input": 1878,
+        "cached": 1664,
+        "output": 674,
+        "seconds": 2.816676662012469
+      }
+    ],
+    "closed": true
+  },
+  "special_nimfactory2_openai_D6_repo_3": {
+    "provider": "openai",
+    "calls": [
+      {
+        "reserve": 1400000,
+        "unknown": 0,
+        "settled": 10113,
+        "fingerprint": "33f5dc6913cb08b5d6db96bea6c0cb6bf5661c75bc2529b27ab4819c88364f60",
+        "input": 7560,
+        "cached": 1920,
+        "output": 1275,
+        "sends": 4
+      }
+    ],
+    "closed": true
+  },
+  "compact_main_openai_D6_repo_3": {
+    "provider": "openai",
+    "calls": [
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 2237,
+        "fingerprint": "849c1fd11507febafdb202ec0c6eba09286b45ca83da46568d12a10f183cf6ae",
+        "input": 3560,
+        "cached": 3456,
+        "output": 422,
+        "seconds": 2.6014039459987544
+      }
+    ],
+    "closed": true
+  },
+  "special_nimfactory2_openai_D1_order_1": {
+    "provider": "openai",
+    "calls": [
+      {
+        "reserve": 1400000,
+        "unknown": 0,
+        "settled": 6393,
+        "fingerprint": "e4245c4c0b9857c12c18b2378ee090c429959b3fb348e4e4f54b0ad3a30a82ba",
+        "input": 2463,
+        "cached": 0,
+        "output": 1010,
+        "sends": 3
+      }
+    ],
+    "closed": true
+  },
+  "compact_main_openai_D1_order_1": {
+    "provider": "openai",
+    "calls": [
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 2988,
+        "fingerprint": "a02bc34eb95d80ad181a2fc9bc5d5b4de1cbc6e4cec79f3a0a0484a990bc4d8f",
+        "input": 1667,
+        "cached": 0,
+        "output": 386,
+        "seconds": 2.6162071430007927
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 1251,
+        "fingerprint": "8d0d4c008fa6e26cb1f2f5816f85a6d6e7c22ba727cb647e661677bbc434857f",
+        "input": 1278,
+        "cached": 0,
+        "output": 65,
+        "seconds": 1.2986154409882147
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 1444,
+        "fingerprint": "aeaf865c8d8523ca7b5de8a795d7e736594d4c81791b380c9ceee34f1d8c49fb",
+        "input": 1457,
+        "cached": 0,
+        "output": 78,
+        "seconds": 1.0261807650094852
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 1574,
+        "fingerprint": "07ecd61d47fcbff3c6e563bfe6c7458cdd1ac67ca0200186049313e9578a7bfc",
+        "input": 1624,
+        "cached": 0,
+        "output": 79,
+        "seconds": 1.0941414129920304
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 2505,
+        "fingerprint": "3bb34db353a9c0457e131a92e1cca9d617cb2212194be80a606f4e626a4b6656",
+        "input": 2056,
+        "cached": 0,
+        "output": 214,
+        "seconds": 1.7292019469896331
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 1659,
+        "fingerprint": "950d62fcda4d9bd8bc3bdec9922b9b398d86a0748e2f966d4f9c3005a0f593b5",
+        "input": 1827,
+        "cached": 0,
+        "output": 64,
+        "seconds": 1.1821265750040766
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 2367,
+        "fingerprint": "a888ecbb0a6882918260a34edadcb416f026d73bc45fc47dcc5aa953f8981f3a",
+        "input": 2190,
+        "cached": 0,
+        "output": 161,
+        "seconds": 1.2604023329913616
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 3252,
+        "fingerprint": "b6f9742595a3bbbd2fefc8edd8e52d9549cee035c6b56304244fa54b72234824",
+        "input": 2746,
+        "cached": 0,
+        "output": 265,
+        "seconds": 2.023246619006386
+      },
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 3680,
+        "fingerprint": "ae248f7473f2af1940c0f11de8fabc10ddf3d9146001081603b12342e57ba367",
+        "input": 3202,
+        "cached": 0,
+        "output": 284,
+        "seconds": 2.3787637210043613
+      }
+    ],
+    "closed": true
+  },
+  "live_main_openai_D1_order_1": {
+    "provider": "openai",
+    "calls": [
+      {
+        "reserve": 1100000,
+        "unknown": 0,
+        "settled": 6150,
+        "fingerprint": "ad97f730156fd82304539755f951a6906f2982ac0adceb60a35cf68384b4ff09",
+        "input": 1773,
+        "cached": 0,
+        "output": 1071,
+        "seconds": 4.988510054012295
+      }
+    ],
+    "closed": true
+  }
+}

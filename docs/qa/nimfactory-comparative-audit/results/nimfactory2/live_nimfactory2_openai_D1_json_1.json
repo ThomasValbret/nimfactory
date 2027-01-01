@@ -1,0 +1,1196 @@
+{
+  "id": "live_nimfactory2_openai_D1_json_1",
+  "sha": "c61d726e381c71d4dfe236f7a147155abde94ab5",
+  "mode": "live",
+  "scenario": "D1_json",
+  "provider": "openai",
+  "status": "done",
+  "run": "0cc65c2b72f72f36275a1472",
+  "build": {
+    "rc": 0,
+    "timeout": false,
+    "seconds": 7.9332,
+    "rssKiB": 29972,
+    "cpu": 0.1221,
+    "stderr": "",
+    "response": {
+      "run": "0cc65c2b72f72f36275a1472",
+      "project": "lab",
+      "status": "done",
+      "stop": "",
+      "epoch": "1",
+      "events": [
+        {
+          "seq": 1,
+          "time": "2027-01-01T22:34:10Z",
+          "kind": "accepted",
+          "data": {
+            "project": "lab",
+            "prompt": "Lire un tableau JSON de nombres entiers sur stdin. Imprimer leur somme suivie de LF. JSON invalide, type incorrect ou booléen dans la liste donnent code 2 sans sortie. Entrée du programme dans main.py. Respecter exactement stdout, stderr vide, sortie 0 sauf indication contraire. Python 3, bibliothèque standard."
+          }
+        },
+        {
+          "seq": 2,
+          "time": "2027-01-01T22:34:10Z",
+          "kind": "planning",
+          "data": {}
+        },
+        {
+          "seq": 3,
+          "time": "2027-01-01T22:34:10Z",
+          "kind": "model_dispatched",
+          "data": {
+            "effect": "plan-0",
+            "reservedMicroUsd": "324300"
+          }
+        },
+        {
+          "seq": 4,
+          "time": "2027-01-01T22:34:13Z",
+          "kind": "model_settled",
+          "data": {
+            "effect": "plan-0",
+            "input": 789,
+            "cached": 0,
+            "output": 564,
+            "microUsd": "3130"
+          }
+        },
+        {
+          "seq": 5,
+          "time": "2027-01-01T22:34:13Z",
+          "kind": "model_dispatched",
+          "data": {
+            "effect": "plan-review",
+            "reservedMicroUsd": "308100"
+          }
+        },
+        {
+          "seq": 6,
+          "time": "2027-01-01T22:34:15Z",
+          "kind": "model_settled",
+          "data": {
+            "effect": "plan-review",
+            "input": 706,
+            "cached": 0,
+            "output": 119,
+            "microUsd": "1065"
+          }
+        },
+        {
+          "seq": 7,
+          "time": "2027-01-01T22:34:15Z",
+          "kind": "plan_accepted",
+          "data": {
+            "profile": "python",
+            "work": 1,
+            "checks": 3
+          }
+        },
+        {
+          "seq": 8,
+          "time": "2027-01-01T22:34:15Z",
+          "kind": "coding",
+          "data": {
+            "title": "Somme d'un tableau JSON d'entiers"
+          }
+        },
+        {
+          "seq": 9,
+          "time": "2027-01-01T22:34:15Z",
+          "kind": "model_dispatched",
+          "data": {
+            "effect": "code-main_py",
+            "reservedMicroUsd": "349500"
+          }
+        },
+        {
+          "seq": 10,
+          "time": "2027-01-01T22:34:16Z",
+          "kind": "model_settled",
+          "data": {
+            "effect": "code-main_py",
+            "input": 640,
+            "cached": 0,
+            "output": 166,
+            "microUsd": "1227"
+          }
+        },
+        {
+          "seq": 11,
+          "time": "2027-01-01T22:34:16Z",
+          "kind": "work_written",
+          "data": {
+            "work": "main_py",
+            "paths": [
+              "main.py"
+            ]
+          }
+        },
+        {
+          "seq": 12,
+          "time": "2027-01-01T22:34:16Z",
+          "kind": "verifying",
+          "data": {
+            "candidate": "e2377037fa59cf005dcce66d23bf8ca8580ce8e358146948f87e35a8d152d234",
+            "attempt": 0
+          }
+        },
+        {
+          "seq": 13,
+          "time": "2027-01-01T22:34:16Z",
+          "kind": "build_observed",
+          "data": {
+            "exit": 0,
+            "candidate": "e2377037fa59cf005dcce66d23bf8ca8580ce8e358146948f87e35a8d152d234"
+          }
+        },
+        {
+          "seq": 14,
+          "time": "2027-01-01T22:34:17Z",
+          "kind": "checks_observed",
+          "data": [
+            {
+              "case": "valid_sum",
+              "step": 1,
+              "origin": "plan",
+              "phase": "candidate",
+              "ok": true,
+              "exit": 0,
+              "expectedExit": 0,
+              "stdoutHex": "360A",
+              "expectedHex": "360A",
+              "args": [],
+              "stdinHex": "5B312C322C335D0A",
+              "stderrHex": "",
+              "observedText": "6\n",
+              "expectedText": "6\n",
+              "diagnostic": ""
+            },
+            {
+              "case": "invalid_json",
+              "step": 1,
+              "origin": "plan",
+              "phase": "candidate",
+              "ok": true,
+              "exit": 2,
+              "expectedExit": 2,
+              "stdoutHex": "",
+              "expectedHex": "",
+              "args": [],
+              "stdinHex": "5B312C320A",
+              "stderrHex": "",
+              "observedText": "",
+              "expectedText": "",
+              "diagnostic": ""
+            },
+            {
+              "case": "wrong_type_and_bool_rejection",
+              "step": 1,
+              "origin": "plan",
+              "phase": "candidate",
+              "ok": true,
+              "exit": 2,
+              "expectedExit": 2,
+              "stdoutHex": "",
+              "expectedHex": "",
+              "args": [],
+              "stdinHex": "747275650A",
+              "stderrHex": "",
+              "observedText": "",
+              "expectedText": "",
+              "diagnostic": ""
+            },
+            {
+              "case": "wrong_type_and_bool_rejection",
+              "step": 2,
+              "origin": "plan",
+              "phase": "candidate",
+              "ok": true,
+              "exit": 2,
+              "expectedExit": 2,
+              "stdoutHex": "",
+              "expectedHex": "",
+              "args": [],
+              "stdinHex": "5B312C747275652C335D0A",
+              "stderrHex": "",
+              "observedText": "",
+              "expectedText": "",
+              "diagnostic": ""
+            }
+          ]
+        },
+        {
+          "seq": 15,
+          "time": "2027-01-01T22:34:17Z",
+          "kind": "packaging",
+          "data": {}
+        },
+        {
+          "seq": 16,
+          "time": "2027-01-01T22:34:18Z",
+          "kind": "release_observed",
+          "data": {
+            "plan": [
+              {
+                "case": "valid_sum",
+                "step": 1,
+                "origin": "plan",
+                "phase": "release",
+                "ok": true,
+                "exit": 0,
+                "expectedExit": 0,
+                "stdoutHex": "360A",
+                "expectedHex": "360A",
+                "args": [],
+                "stdinHex": "5B312C322C335D0A",
+                "stderrHex": "",
+                "observedText": "6\n",
+                "expectedText": "6\n",
+                "diagnostic": ""
+              },
+              {
+                "case": "invalid_json",
+                "step": 1,
+                "origin": "plan",
+                "phase": "release",
+                "ok": true,
+                "exit": 2,
+                "expectedExit": 2,
+                "stdoutHex": "",
+                "expectedHex": "",
+                "args": [],
+                "stdinHex": "5B312C320A",
+                "stderrHex": "",
+                "observedText": "",
+                "expectedText": "",
+                "diagnostic": ""
+              },
+              {
+                "case": "wrong_type_and_bool_rejection",
+                "step": 1,
+                "origin": "plan",
+                "phase": "release",
+                "ok": true,
+                "exit": 2,
+                "expectedExit": 2,
+                "stdoutHex": "",
+                "expectedHex": "",
+                "args": [],
+                "stdinHex": "747275650A",
+                "stderrHex": "",
+                "observedText": "",
+                "expectedText": "",
+                "diagnostic": ""
+              },
+              {
+                "case": "wrong_type_and_bool_rejection",
+                "step": 2,
+                "origin": "plan",
+                "phase": "release",
+                "ok": true,
+                "exit": 2,
+                "expectedExit": 2,
+                "stdoutHex": "",
+                "expectedHex": "",
+                "args": [],
+                "stdinHex": "5B312C747275652C335D0A",
+                "stderrHex": "",
+                "observedText": "",
+                "expectedText": "",
+                "diagnostic": ""
+              }
+            ],
+            "oracle": []
+          }
+        },
+        {
+          "seq": 17,
+          "time": "2027-01-01T22:34:18Z",
+          "kind": "done",
+          "data": {
+            "status": "done",
+            "run": "0cc65c2b72f72f36275a1472",
+            "project": "lab",
+            "model": "gpt-5.4-mini-2026-03-17",
+            "title": "Somme d'un tableau JSON d'entiers",
+            "profile": "python",
+            "entry": "bin/app",
+            "archive": "/tmp/nfc27/bench/live_nimfactory2_openai_D1_json_1/registry/runs/0cc65c2b72f72f36275a1472/published/app.tar.gz",
+            "archiveSha256": "48e2434bd77bf11fbbd434b22d5ddb24f05153288484f5891c9bd573dca3422e",
+            "content": [
+              {
+                "path": "README.md",
+                "sha256": "dc61556eb861e84f139e3e1dcaede5fa7c725c33f2fc73a1712a6e176a84d186",
+                "size": 485,
+                "executable": false
+              },
+              {
+                "path": "bin/app",
+                "sha256": "bd7aeec825df61b0136d5800d8505bc32690074bb10691934aa73dd2ae02bf9c",
+                "size": 113,
+                "executable": true
+              },
+              {
+                "path": "source/main.py",
+                "sha256": "97c2d05153be6e322b9c8ea2ff351431f74c6d94fc30dca50ce9346f906df20c",
+                "size": 411,
+                "executable": false
+              }
+            ],
+            "manifestSha256": "2ae0c2ce711065a247f3020b48edc86653ea049ae82bcdab3545b8e9abb862e2",
+            "candidate": "e2377037fa59cf005dcce66d23bf8ca8580ce8e358146948f87e35a8d152d234",
+            "baseSha256": "85d2442a9b7d72ae896fc0c53e587e4d63b56c8204f661d0ea74e3b89a841f6a",
+            "elapsedMs": 7909,
+            "target": "linux-amd64",
+            "proof": {
+              "generated": [
+                {
+                  "case": "valid_sum",
+                  "step": 1,
+                  "origin": "plan",
+                  "phase": "release",
+                  "ok": true,
+                  "exit": 0,
+                  "expectedExit": 0,
+                  "stdoutHex": "360A",
+                  "expectedHex": "360A",
+                  "args": [],
+                  "stdinHex": "5B312C322C335D0A",
+                  "stderrHex": "",
+                  "observedText": "6\n",
+                  "expectedText": "6\n",
+                  "diagnostic": ""
+                },
+                {
+                  "case": "invalid_json",
+                  "step": 1,
+                  "origin": "plan",
+                  "phase": "release",
+                  "ok": true,
+                  "exit": 2,
+                  "expectedExit": 2,
+                  "stdoutHex": "",
+                  "expectedHex": "",
+                  "args": [],
+                  "stdinHex": "5B312C320A",
+                  "stderrHex": "",
+                  "observedText": "",
+                  "expectedText": "",
+                  "diagnostic": ""
+                },
+                {
+                  "case": "wrong_type_and_bool_rejection",
+                  "step": 1,
+                  "origin": "plan",
+                  "phase": "release",
+                  "ok": true,
+                  "exit": 2,
+                  "expectedExit": 2,
+                  "stdoutHex": "",
+                  "expectedHex": "",
+                  "args": [],
+                  "stdinHex": "747275650A",
+                  "stderrHex": "",
+                  "observedText": "",
+                  "expectedText": "",
+                  "diagnostic": ""
+                },
+                {
+                  "case": "wrong_type_and_bool_rejection",
+                  "step": 2,
+                  "origin": "plan",
+                  "phase": "release",
+                  "ok": true,
+                  "exit": 2,
+                  "expectedExit": 2,
+                  "stdoutHex": "",
+                  "expectedHex": "",
+                  "args": [],
+                  "stdinHex": "5B312C747275652C335D0A",
+                  "stderrHex": "",
+                  "observedText": "",
+                  "expectedText": "",
+                  "diagnostic": ""
+                }
+              ],
+              "independent": []
+            }
+          }
+        }
+      ],
+      "usage": [
+        {
+          "effect": "plan-0",
+          "status": "settled",
+          "reserveMicroUsd": "324300",
+          "spentMicroUsd": "3130",
+          "input": 789,
+          "cached": 0,
+          "output": 564
+        },
+        {
+          "effect": "plan-review",
+          "status": "settled",
+          "reserveMicroUsd": "308100",
+          "spentMicroUsd": "1065",
+          "input": 706,
+          "cached": 0,
+          "output": 119
+        },
+        {
+          "effect": "code-main_py",
+          "status": "settled",
+          "reserveMicroUsd": "349500",
+          "spentMicroUsd": "1227",
+          "input": 640,
+          "cached": 0,
+          "output": 166
+        }
+      ],
+      "plan": {
+        "title": "Somme d'un tableau JSON d'entiers",
+        "intent": "Lire un tableau JSON de nombres entiers sur stdin, calculer leur somme et l'imprimer suivie de LF. En cas de JSON invalide, de type incorrect ou de booléen dans la liste, sortir avec le code 2 sans aucune sortie. Utiliser Python 3 et la bibliothèque standard, avec le point d'entrée dans main.py.",
+        "question": "",
+        "profile": "python",
+        "entry": "main.py",
+        "obligations": [
+          "Lire uniquement stdin.",
+          "Accepter un tableau JSON contenant uniquement des entiers.",
+          "Refuser tout JSON invalide avec code de sortie 2 et sans sortie.",
+          "Refuser tout type racine incorrect avec code de sortie 2 et sans sortie.",
+          "Refuser toute valeur booléenne dans la liste avec code de sortie 2 et sans sortie.",
+          "Imprimer la somme suivie d'un saut de ligne LF pour une entrée valide.",
+          "Ne rien écrire sur stderr."
+        ],
+        "work": [
+          {
+            "name": "main_py",
+            "paths": [
+              "main.py"
+            ],
+            "dependencies": [],
+            "objective": "Implémenter le parsing JSON, la validation stricte du tableau d'entiers, le calcul de la somme et les codes de sortie demandés."
+          }
+        ],
+        "probes": [
+          {
+            "name": "valid_sum",
+            "steps": [
+              {
+                "args": [],
+                "stdinText": "[1,2,3]\n",
+                "stdinHex": "",
+                "stdoutText": "6\n",
+                "stderrText": "",
+                "exit": 0
+              }
+            ]
+          },
+          {
+            "name": "invalid_json",
+            "steps": [
+              {
+                "args": [],
+                "stdinText": "[1,2\n",
+                "stdinHex": "",
+                "stdoutText": "",
+                "stderrText": "",
+                "exit": 2
+              }
+            ]
+          },
+          {
+            "name": "wrong_type_and_bool_rejection",
+            "steps": [
+              {
+                "args": [],
+                "stdinText": "true\n",
+                "stdinHex": "",
+                "stdoutText": "",
+                "stderrText": "",
+                "exit": 2
+              },
+              {
+                "args": [],
+                "stdinText": "[1,true,3]\n",
+                "stdinHex": "",
+                "stdoutText": "",
+                "stderrText": "",
+                "exit": 2
+              }
+            ]
+          }
+        ]
+      },
+      "receipt": {
+        "status": "done",
+        "run": "0cc65c2b72f72f36275a1472",
+        "project": "lab",
+        "model": "gpt-5.4-mini-2026-03-17",
+        "title": "Somme d'un tableau JSON d'entiers",
+        "profile": "python",
+        "entry": "bin/app",
+        "archive": "/tmp/nfc27/bench/live_nimfactory2_openai_D1_json_1/registry/runs/0cc65c2b72f72f36275a1472/published/app.tar.gz",
+        "archiveSha256": "48e2434bd77bf11fbbd434b22d5ddb24f05153288484f5891c9bd573dca3422e",
+        "content": [
+          {
+            "path": "README.md",
+            "sha256": "dc61556eb861e84f139e3e1dcaede5fa7c725c33f2fc73a1712a6e176a84d186",
+            "size": 485,
+            "executable": false
+          },
+          {
+            "path": "bin/app",
+            "sha256": "bd7aeec825df61b0136d5800d8505bc32690074bb10691934aa73dd2ae02bf9c",
+            "size": 113,
+            "executable": true
+          },
+          {
+            "path": "source/main.py",
+            "sha256": "97c2d05153be6e322b9c8ea2ff351431f74c6d94fc30dca50ce9346f906df20c",
+            "size": 411,
+            "executable": false
+          }
+        ],
+        "manifestSha256": "2ae0c2ce711065a247f3020b48edc86653ea049ae82bcdab3545b8e9abb862e2",
+        "candidate": "e2377037fa59cf005dcce66d23bf8ca8580ce8e358146948f87e35a8d152d234",
+        "baseSha256": "85d2442a9b7d72ae896fc0c53e587e4d63b56c8204f661d0ea74e3b89a841f6a",
+        "elapsedMs": 7909,
+        "target": "linux-amd64",
+        "proof": {
+          "generated": [
+            {
+              "case": "valid_sum",
+              "step": 1,
+              "origin": "plan",
+              "phase": "release",
+              "ok": true,
+              "exit": 0,
+              "expectedExit": 0,
+              "stdoutHex": "360A",
+              "expectedHex": "360A",
+              "args": [],
+              "stdinHex": "5B312C322C335D0A",
+              "stderrHex": "",
+              "observedText": "6\n",
+              "expectedText": "6\n",
+              "diagnostic": ""
+            },
+            {
+              "case": "invalid_json",
+              "step": 1,
+              "origin": "plan",
+              "phase": "release",
+              "ok": true,
+              "exit": 2,
+              "expectedExit": 2,
+              "stdoutHex": "",
+              "expectedHex": "",
+              "args": [],
+              "stdinHex": "5B312C320A",
+              "stderrHex": "",
+              "observedText": "",
+              "expectedText": "",
+              "diagnostic": ""
+            },
+            {
+              "case": "wrong_type_and_bool_rejection",
+              "step": 1,
+              "origin": "plan",
+              "phase": "release",
+              "ok": true,
+              "exit": 2,
+              "expectedExit": 2,
+              "stdoutHex": "",
+              "expectedHex": "",
+              "args": [],
+              "stdinHex": "747275650A",
+              "stderrHex": "",
+              "observedText": "",
+              "expectedText": "",
+              "diagnostic": ""
+            },
+            {
+              "case": "wrong_type_and_bool_rejection",
+              "step": 2,
+              "origin": "plan",
+              "phase": "release",
+              "ok": true,
+              "exit": 2,
+              "expectedExit": 2,
+              "stdoutHex": "",
+              "expectedHex": "",
+              "args": [],
+              "stdinHex": "5B312C747275652C335D0A",
+              "stderrHex": "",
+              "observedText": "",
+              "expectedText": "",
+              "diagnostic": ""
+            }
+          ],
+          "independent": []
+        }
+      }
+    }
+  },
+  "export": {
+    "rc": 0,
+    "timeout": false,
+    "seconds": 0.0667,
+    "rssKiB": 29972,
+    "cpu": 0.016,
+    "stderr": "",
+    "response": {
+      "status": "exported",
+      "run": "0cc65c2b72f72f36275a1472",
+      "destination": "/tmp/nfc27/bench/live_nimfactory2_openai_D1_json_1/output",
+      "archiveSha256": "48e2434bd77bf11fbbd434b22d5ddb24f05153288484f5891c9bd573dca3422e"
+    }
+  },
+  "files": {
+    "contents.json": {
+      "bytes": 384,
+      "sha256": "59b5b222d4d564a67ae208c59155dfe3a9fa298fe583f4902e7aafb70ee2c35f"
+    },
+    "README.md": {
+      "bytes": 485,
+      "sha256": "dc61556eb861e84f139e3e1dcaede5fa7c725c33f2fc73a1712a6e176a84d186"
+    },
+    "source/main.py": {
+      "bytes": 411,
+      "sha256": "97c2d05153be6e322b9c8ea2ff351431f74c6d94fc30dca50ce9346f906df20c"
+    },
+    "bin/app": {
+      "bytes": 113,
+      "sha256": "bd7aeec825df61b0136d5800d8505bc32690074bb10691934aa73dd2ae02bf9c"
+    }
+  },
+  "oracle": {
+    "passed": true,
+    "observations": [
+      {
+        "ok": true,
+        "exit": 0,
+        "seconds": 0.292,
+        "stdout": "300a",
+        "stderr": ""
+      },
+      {
+        "ok": true,
+        "exit": 0,
+        "seconds": 0.229,
+        "stdout": "330a",
+        "stderr": ""
+      },
+      {
+        "ok": true,
+        "exit": 2,
+        "seconds": 0.1921,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "ok": true,
+        "exit": 2,
+        "seconds": 0.2273,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "ok": true,
+        "exit": 2,
+        "seconds": 0.2875,
+        "stdout": "",
+        "stderr": ""
+      }
+    ]
+  },
+  "events": [
+    {
+      "seq": 1,
+      "kind": "accepted",
+      "data": {
+        "project": "lab",
+        "prompt": "Lire un tableau JSON de nombres entiers sur stdin. Imprimer leur somme suivie de LF. JSON invalide, type incorrect ou booléen dans la liste donnent code 2 sans sortie. Entrée du programme dans main.py. Respecter exactement stdout, stderr vide, sortie 0 sauf indication contraire. Python 3, bibliothèque standard."
+      }
+    },
+    {
+      "seq": 2,
+      "kind": "planning",
+      "data": {}
+    },
+    {
+      "seq": 3,
+      "kind": "model_dispatched",
+      "data": {
+        "effect": "plan-0",
+        "reservedMicroUsd": "324300"
+      }
+    },
+    {
+      "seq": 4,
+      "kind": "model_settled",
+      "data": {
+        "effect": "plan-0",
+        "input": 789,
+        "cached": 0,
+        "output": 564,
+        "microUsd": "3130"
+      }
+    },
+    {
+      "seq": 5,
+      "kind": "model_dispatched",
+      "data": {
+        "effect": "plan-review",
+        "reservedMicroUsd": "308100"
+      }
+    },
+    {
+      "seq": 6,
+      "kind": "model_settled",
+      "data": {
+        "effect": "plan-review",
+        "input": 706,
+        "cached": 0,
+        "output": 119,
+        "microUsd": "1065"
+      }
+    },
+    {
+      "seq": 7,
+      "kind": "plan_accepted",
+      "data": {
+        "profile": "python",
+        "work": 1,
+        "checks": 3
+      }
+    },
+    {
+      "seq": 8,
+      "kind": "coding",
+      "data": {
+        "title": "Somme d'un tableau JSON d'entiers"
+      }
+    },
+    {
+      "seq": 9,
+      "kind": "model_dispatched",
+      "data": {
+        "effect": "code-main_py",
+        "reservedMicroUsd": "349500"
+      }
+    },
+    {
+      "seq": 10,
+      "kind": "model_settled",
+      "data": {
+        "effect": "code-main_py",
+        "input": 640,
+        "cached": 0,
+        "output": 166,
+        "microUsd": "1227"
+      }
+    },
+    {
+      "seq": 11,
+      "kind": "work_written",
+      "data": {
+        "work": "main_py",
+        "paths": [
+          "main.py"
+        ]
+      }
+    },
+    {
+      "seq": 12,
+      "kind": "verifying",
+      "data": {
+        "candidate": "e2377037fa59cf005dcce66d23bf8ca8580ce8e358146948f87e35a8d152d234",
+        "attempt": 0
+      }
+    },
+    {
+      "seq": 13,
+      "kind": "build_observed",
+      "data": {
+        "exit": 0,
+        "candidate": "e2377037fa59cf005dcce66d23bf8ca8580ce8e358146948f87e35a8d152d234"
+      }
+    },
+    {
+      "seq": 14,
+      "kind": "checks_observed",
+      "data": [
+        {
+          "case": "valid_sum",
+          "step": 1,
+          "origin": "plan",
+          "phase": "candidate",
+          "ok": true,
+          "exit": 0,
+          "expectedExit": 0,
+          "stdoutHex": "360A",
+          "expectedHex": "360A",
+          "args": [],
+          "stdinHex": "5B312C322C335D0A",
+          "stderrHex": "",
+          "observedText": "6\n",
+          "expectedText": "6\n",
+          "diagnostic": ""
+        },
+        {
+          "case": "invalid_json",
+          "step": 1,
+          "origin": "plan",
+          "phase": "candidate",
+          "ok": true,
+          "exit": 2,
+          "expectedExit": 2,
+          "stdoutHex": "",
+          "expectedHex": "",
+          "args": [],
+          "stdinHex": "5B312C320A",
+          "stderrHex": "",
+          "observedText": "",
+          "expectedText": "",
+          "diagnostic": ""
+        },
+        {
+          "case": "wrong_type_and_bool_rejection",
+          "step": 1,
+          "origin": "plan",
+          "phase": "candidate",
+          "ok": true,
+          "exit": 2,
+          "expectedExit": 2,
+          "stdoutHex": "",
+          "expectedHex": "",
+          "args": [],
+          "stdinHex": "747275650A",
+          "stderrHex": "",
+          "observedText": "",
+          "expectedText": "",
+          "diagnostic": ""
+        },
+        {
+          "case": "wrong_type_and_bool_rejection",
+          "step": 2,
+          "origin": "plan",
+          "phase": "candidate",
+          "ok": true,
+          "exit": 2,
+          "expectedExit": 2,
+          "stdoutHex": "",
+          "expectedHex": "",
+          "args": [],
+          "stdinHex": "5B312C747275652C335D0A",
+          "stderrHex": "",
+          "observedText": "",
+          "expectedText": "",
+          "diagnostic": ""
+        }
+      ]
+    },
+    {
+      "seq": 15,
+      "kind": "packaging",
+      "data": {}
+    },
+    {
+      "seq": 16,
+      "kind": "release_observed",
+      "data": {
+        "plan": [
+          {
+            "case": "valid_sum",
+            "step": 1,
+            "origin": "plan",
+            "phase": "release",
+            "ok": true,
+            "exit": 0,
+            "expectedExit": 0,
+            "stdoutHex": "360A",
+            "expectedHex": "360A",
+            "args": [],
+            "stdinHex": "5B312C322C335D0A",
+            "stderrHex": "",
+            "observedText": "6\n",
+            "expectedText": "6\n",
+            "diagnostic": ""
+          },
+          {
+            "case": "invalid_json",
+            "step": 1,
+            "origin": "plan",
+            "phase": "release",
+            "ok": true,
+            "exit": 2,
+            "expectedExit": 2,
+            "stdoutHex": "",
+            "expectedHex": "",
+            "args": [],
+            "stdinHex": "5B312C320A",
+            "stderrHex": "",
+            "observedText": "",
+            "expectedText": "",
+            "diagnostic": ""
+          },
+          {
+            "case": "wrong_type_and_bool_rejection",
+            "step": 1,
+            "origin": "plan",
+            "phase": "release",
+            "ok": true,
+            "exit": 2,
+            "expectedExit": 2,
+            "stdoutHex": "",
+            "expectedHex": "",
+            "args": [],
+            "stdinHex": "747275650A",
+            "stderrHex": "",
+            "observedText": "",
+            "expectedText": "",
+            "diagnostic": ""
+          },
+          {
+            "case": "wrong_type_and_bool_rejection",
+            "step": 2,
+            "origin": "plan",
+            "phase": "release",
+            "ok": true,
+            "exit": 2,
+            "expectedExit": 2,
+            "stdoutHex": "",
+            "expectedHex": "",
+            "args": [],
+            "stdinHex": "5B312C747275652C335D0A",
+            "stderrHex": "",
+            "observedText": "",
+            "expectedText": "",
+            "diagnostic": ""
+          }
+        ],
+        "oracle": []
+      }
+    },
+    {
+      "seq": 17,
+      "kind": "done",
+      "data": {
+        "status": "done",
+        "run": "0cc65c2b72f72f36275a1472",
+        "project": "lab",
+        "model": "gpt-5.4-mini-2026-03-17",
+        "title": "Somme d'un tableau JSON d'entiers",
+        "profile": "python",
+        "entry": "bin/app",
+        "archive": "/tmp/nfc27/bench/live_nimfactory2_openai_D1_json_1/registry/runs/0cc65c2b72f72f36275a1472/published/app.tar.gz",
+        "archiveSha256": "48e2434bd77bf11fbbd434b22d5ddb24f05153288484f5891c9bd573dca3422e",
+        "content": [
+          {
+            "path": "README.md",
+            "sha256": "dc61556eb861e84f139e3e1dcaede5fa7c725c33f2fc73a1712a6e176a84d186",
+            "size": 485,
+            "executable": false
+          },
+          {
+            "path": "bin/app",
+            "sha256": "bd7aeec825df61b0136d5800d8505bc32690074bb10691934aa73dd2ae02bf9c",
+            "size": 113,
+            "executable": true
+          },
+          {
+            "path": "source/main.py",
+            "sha256": "97c2d05153be6e322b9c8ea2ff351431f74c6d94fc30dca50ce9346f906df20c",
+            "size": 411,
+            "executable": false
+          }
+        ],
+        "manifestSha256": "2ae0c2ce711065a247f3020b48edc86653ea049ae82bcdab3545b8e9abb862e2",
+        "candidate": "e2377037fa59cf005dcce66d23bf8ca8580ce8e358146948f87e35a8d152d234",
+        "baseSha256": "85d2442a9b7d72ae896fc0c53e587e4d63b56c8204f661d0ea74e3b89a841f6a",
+        "elapsedMs": 7909,
+        "target": "linux-amd64",
+        "proof": {
+          "generated": [
+            {
+              "case": "valid_sum",
+              "step": 1,
+              "origin": "plan",
+              "phase": "release",
+              "ok": true,
+              "exit": 0,
+              "expectedExit": 0,
+              "stdoutHex": "360A",
+              "expectedHex": "360A",
+              "args": [],
+              "stdinHex": "5B312C322C335D0A",
+              "stderrHex": "",
+              "observedText": "6\n",
+              "expectedText": "6\n",
+              "diagnostic": ""
+            },
+            {
+              "case": "invalid_json",
+              "step": 1,
+              "origin": "plan",
+              "phase": "release",
+              "ok": true,
+              "exit": 2,
+              "expectedExit": 2,
+              "stdoutHex": "",
+              "expectedHex": "",
+              "args": [],
+              "stdinHex": "5B312C320A",
+              "stderrHex": "",
+              "observedText": "",
+              "expectedText": "",
+              "diagnostic": ""
+            },
+            {
+              "case": "wrong_type_and_bool_rejection",
+              "step": 1,
+              "origin": "plan",
+              "phase": "release",
+              "ok": true,
+              "exit": 2,
+              "expectedExit": 2,
+              "stdoutHex": "",
+              "expectedHex": "",
+              "args": [],
+              "stdinHex": "747275650A",
+              "stderrHex": "",
+              "observedText": "",
+              "expectedText": "",
+              "diagnostic": ""
+            },
+            {
+              "case": "wrong_type_and_bool_rejection",
+              "step": 2,
+              "origin": "plan",
+              "phase": "release",
+              "ok": true,
+              "exit": 2,
+              "expectedExit": 2,
+              "stdoutHex": "",
+              "expectedHex": "",
+              "args": [],
+              "stdinHex": "5B312C747275652C335D0A",
+              "stderrHex": "",
+              "observedText": "",
+              "expectedText": "",
+              "diagnostic": ""
+            }
+          ],
+          "independent": []
+        }
+      }
+    }
+  ],
+  "plan": {
+    "title": "Somme d'un tableau JSON d'entiers",
+    "intent": "Lire un tableau JSON de nombres entiers sur stdin, calculer leur somme et l'imprimer suivie de LF. En cas de JSON invalide, de type incorrect ou de booléen dans la liste, sortir avec le code 2 sans aucune sortie. Utiliser Python 3 et la bibliothèque standard, avec le point d'entrée dans main.py.",
+    "question": "",
+    "profile": "python",
+    "entry": "main.py",
+    "obligations": [
+      "Lire uniquement stdin.",
+      "Accepter un tableau JSON contenant uniquement des entiers.",
+      "Refuser tout JSON invalide avec code de sortie 2 et sans sortie.",
+      "Refuser tout type racine incorrect avec code de sortie 2 et sans sortie.",
+      "Refuser toute valeur booléenne dans la liste avec code de sortie 2 et sans sortie.",
+      "Imprimer la somme suivie d'un saut de ligne LF pour une entrée valide.",
+      "Ne rien écrire sur stderr."
+    ],
+    "work": [
+      {
+        "name": "main_py",
+        "paths": [
+          "main.py"
+        ],
+        "dependencies": [],
+        "objective": "Implémenter le parsing JSON, la validation stricte du tableau d'entiers, le calcul de la somme et les codes de sortie demandés."
+      }
+    ],
+    "probes": [
+      {
+        "name": "valid_sum",
+        "steps": [
+          {
+            "args": [],
+            "stdinText": "[1,2,3]\n",
+            "stdinHex": "",
+            "stdoutText": "6\n",
+            "stderrText": "",
+            "exit": 0
+          }
+        ]
+      },
+      {
+        "name": "invalid_json",
+        "steps": [
+          {
+            "args": [],
+            "stdinText": "[1,2\n",
+            "stdinHex": "",
+            "stdoutText": "",
+            "stderrText": "",
+            "exit": 2
+          }
+        ]
+      },
+      {
+        "name": "wrong_type_and_bool_rejection",
+        "steps": [
+          {
+            "args": [],
+            "stdinText": "true\n",
+            "stdinHex": "",
+            "stdoutText": "",
+            "stderrText": "",
+            "exit": 2
+          },
+          {
+            "args": [],
+            "stdinText": "[1,true,3]\n",
+            "stdinHex": "",
+            "stdoutText": "",
+            "stderrText": "",
+            "exit": 2
+          }
+        ]
+      }
+    ]
+  },
+  "effects": [
+    {
+      "id": "code-main_py",
+      "reserve": 349500,
+      "state": "settled",
+      "input": 640,
+      "cached": 0,
+      "output": 166,
+      "microUSD": 1227
+    },
+    {
+      "id": "plan-0",
+      "reserve": 324300,
+      "state": "settled",
+      "input": 789,
+      "cached": 0,
+      "output": 564,
+      "microUSD": 3130
+    },
+    {
+      "id": "plan-review",
+      "reserve": 308100,
+      "state": "settled",
+      "input": 706,
+      "cached": 0,
+      "output": 119,
+      "microUSD": 1065
+    }
+  ]
+}

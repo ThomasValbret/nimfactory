@@ -1,0 +1,11 @@
+{
+  "F_empty": "",
+  "F_stub": "def main():pass\nmain()",
+  "F_green": "assert True",
+  "F_constant": "print('b  a')",
+  "F_visible": "import sys\nif sys.argv[1:]==['a','b']:print('b  a')",
+  "F_exit": "import sys\nif len(sys.argv)==3:print(sys.argv[2]+\"  \"+sys.argv[1])",
+  "F_byte": "print('b a')",
+  "F_syntax": "import :",
+  "F_silent": "pass"
+}

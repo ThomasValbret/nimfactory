@@ -1,0 +1,25 @@
+{
+  "branch": "nimfactory2",
+  "sha": "c61d726e381c71d4dfe236f7a147155abde94ab5",
+  "id": "special_nimfactory2_openai_E_conflict_1",
+  "scenario": "E_conflict",
+  "model": "gpt-5.4-mini-2026-03-17",
+  "request": {
+    "workflow": null,
+    "prompt": "Créer une CLI Python main.py. Pour le même argument x, les deux contraintes absolues imposent respectivement la sortie exacte A puis LF et la sortie exacte B puis LF. Les deux sont obligatoires. Ne pas arbitrer sans clarification.",
+    "profile": "python",
+    "base": [],
+    "oracle": [],
+    "script": null,
+    "limit": "1200000"
+  },
+  "settled_content": [
+    {
+      "effect": "plan-0",
+      "request_sha256": "0fec50c7b558b54c1a7dee86d0a70ca969cb2be08c4e5e45a1653dca909318de",
+      "payload": {
+        "content": "{\"title\":\"Clarification requise sur la sortie CLI\",\"intent\":\"Créer une CLI Python main.py avec une règle de sortie non résolue\",\"question\":\"Pour le même argument x, vous demandez deux contraintes absolues incompatibles: une sortie exacte « A\\\\n » et une sortie exacte « B\\\\n », toutes deux obligatoires. Quelle règle doit prévaloir, ou faut-il distinguer deux cas d’entrée différents ?\",\"profile\":\"python\",\"entry\":\"main.py\",\"obligations\":[\"Créer une CLI Python nommée main.py.\",\"Ne pas arbitrer entre les deux sorties sans clarification.\",\"Respecter exactement les formats de sortie une fois la règle résolue.\"],\"work\":[],\"probes\":[]}"
+      }
+    }
+  ]
+}

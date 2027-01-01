@@ -1,0 +1,25 @@
+{
+  "branch": "nimfactory2",
+  "sha": "c61d726e381c71d4dfe236f7a147155abde94ab5",
+  "id": "special_nimfactory2_openai_E_wait_1",
+  "scenario": "E_wait",
+  "model": "gpt-5.4-mini-2026-03-17",
+  "request": {
+    "workflow": null,
+    "prompt": "Créer une CLI Python main.py qui convertit des longueurs depuis stdin. Je dois encore choisir l’unité source et l’unité cible. Pose-moi ces deux questions indépendantes et attends mes deux réponses avant de produire le moindre fichier. Aucun défaut autorisé.",
+    "profile": "python",
+    "base": [],
+    "oracle": [],
+    "script": null,
+    "limit": "1200000"
+  },
+  "settled_content": [
+    {
+      "effect": "plan-0",
+      "request_sha256": "fc33b99c4d98914f7785291b336d67c263caf411eb2f15be7023d845116230ff",
+      "payload": {
+        "content": "{\"title\":\"CLI Python de conversion de longueurs\",\"intent\":\"Créer une CLI Python main.py qui convertit des longueurs lues depuis stdin.\",\"question\":\"Quelle doit être l’unité source ?\\nQuelle doit être l’unité cible ?\",\"profile\":\"python\",\"entry\":\"main.py\",\"obligations\":[\"Attendre les deux réponses avant de produire le moindre fichier.\",\"Ne choisir aucun défaut pour l’unité source ou l’unité cible.\",\"Créer une CLI Python nommée main.py.\"],\"work\":[],\"probes\":[]}"
+      }
+    }
+  ]
+}

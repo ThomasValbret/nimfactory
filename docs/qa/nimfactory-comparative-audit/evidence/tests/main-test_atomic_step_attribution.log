@@ -1,0 +1,5 @@
+test_atomic_1_concurrent_step: ok
+test_atomic_2_stale_epoch_rejected: ok
+test_atomic_3_sigkill_ttl_recovery: ok
+test_atomic_4_plan_version_fencing: ok
+ALL atomic step attribution tests passed

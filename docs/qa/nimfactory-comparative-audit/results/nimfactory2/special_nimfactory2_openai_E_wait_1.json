@@ -1,0 +1,180 @@
+{
+  "id": "special_nimfactory2_openai_E_wait_1",
+  "sha": "c61d726e381c71d4dfe236f7a147155abde94ab5",
+  "mode": "live",
+  "scenario": "E_wait",
+  "provider": "openai",
+  "status": "needs_input",
+  "run": "0cc65c2b72f72f36275a1472",
+  "build": {
+    "rc": 3,
+    "timeout": false,
+    "seconds": 1.6769,
+    "rssKiB": 37636,
+    "cpu": 0.0221,
+    "stderr": "",
+    "response": {
+      "run": "0cc65c2b72f72f36275a1472",
+      "project": "lab",
+      "status": "needs_input",
+      "stop": "",
+      "epoch": "1",
+      "events": [
+        {
+          "seq": 1,
+          "time": "2027-01-01T22:35:26Z",
+          "kind": "accepted",
+          "data": {
+            "project": "lab",
+            "prompt": "Créer une CLI Python main.py qui convertit des longueurs depuis stdin. Je dois encore choisir l’unité source et l’unité cible. Pose-moi ces deux questions indépendantes et attends mes deux réponses avant de produire le moindre fichier. Aucun défaut autorisé."
+          }
+        },
+        {
+          "seq": 2,
+          "time": "2027-01-01T22:35:26Z",
+          "kind": "planning",
+          "data": {}
+        },
+        {
+          "seq": 3,
+          "time": "2027-01-01T22:35:26Z",
+          "kind": "model_dispatched",
+          "data": {
+            "effect": "plan-0",
+            "reservedMicroUsd": "324300"
+          }
+        },
+        {
+          "seq": 4,
+          "time": "2027-01-01T22:35:28Z",
+          "kind": "model_settled",
+          "data": {
+            "effect": "plan-0",
+            "input": 772,
+            "cached": 0,
+            "output": 174,
+            "microUsd": "1362"
+          }
+        },
+        {
+          "seq": 5,
+          "time": "2027-01-01T22:35:28Z",
+          "kind": "plan_accepted",
+          "data": {
+            "profile": "python",
+            "work": 0,
+            "checks": 0
+          }
+        },
+        {
+          "seq": 6,
+          "time": "2027-01-01T22:35:28Z",
+          "kind": "needs_input",
+          "data": {
+            "message": "Quelle doit être l’unité source ?\nQuelle doit être l’unité cible ?"
+          }
+        }
+      ],
+      "usage": [
+        {
+          "effect": "plan-0",
+          "status": "settled",
+          "reserveMicroUsd": "324300",
+          "spentMicroUsd": "1362",
+          "input": 772,
+          "cached": 0,
+          "output": 174
+        }
+      ],
+      "plan": {
+        "title": "CLI Python de conversion de longueurs",
+        "intent": "Créer une CLI Python main.py qui convertit des longueurs lues depuis stdin.",
+        "question": "Quelle doit être l’unité source ?\nQuelle doit être l’unité cible ?",
+        "profile": "python",
+        "entry": "main.py",
+        "obligations": [
+          "Attendre les deux réponses avant de produire le moindre fichier.",
+          "Ne choisir aucun défaut pour l’unité source ou l’unité cible.",
+          "Créer une CLI Python nommée main.py."
+        ],
+        "work": [],
+        "probes": []
+      }
+    }
+  },
+  "events": [
+    {
+      "seq": 1,
+      "kind": "accepted",
+      "data": {
+        "project": "lab",
+        "prompt": "Créer une CLI Python main.py qui convertit des longueurs depuis stdin. Je dois encore choisir l’unité source et l’unité cible. Pose-moi ces deux questions indépendantes et attends mes deux réponses avant de produire le moindre fichier. Aucun défaut autorisé."
+      }
+    },
+    {
+      "seq": 2,
+      "kind": "planning",
+      "data": {}
+    },
+    {
+      "seq": 3,
+      "kind": "model_dispatched",
+      "data": {
+        "effect": "plan-0",
+        "reservedMicroUsd": "324300"
+      }
+    },
+    {
+      "seq": 4,
+      "kind": "model_settled",
+      "data": {
+        "effect": "plan-0",
+        "input": 772,
+        "cached": 0,
+        "output": 174,
+        "microUsd": "1362"
+      }
+    },
+    {
+      "seq": 5,
+      "kind": "plan_accepted",
+      "data": {
+        "profile": "python",
+        "work": 0,
+        "checks": 0
+      }
+    },
+    {
+      "seq": 6,
+      "kind": "needs_input",
+      "data": {
+        "message": "Quelle doit être l’unité source ?\nQuelle doit être l’unité cible ?"
+      }
+    }
+  ],
+  "plan": {
+    "title": "CLI Python de conversion de longueurs",
+    "intent": "Créer une CLI Python main.py qui convertit des longueurs lues depuis stdin.",
+    "question": "Quelle doit être l’unité source ?\nQuelle doit être l’unité cible ?",
+    "profile": "python",
+    "entry": "main.py",
+    "obligations": [
+      "Attendre les deux réponses avant de produire le moindre fichier.",
+      "Ne choisir aucun défaut pour l’unité source ou l’unité cible.",
+      "Créer une CLI Python nommée main.py."
+    ],
+    "work": [],
+    "probes": []
+  },
+  "effects": [
+    {
+      "id": "plan-0",
+      "reserve": 324300,
+      "state": "settled",
+      "input": 772,
+      "cached": 0,
+      "output": 174,
+      "microUSD": 1362
+    }
+  ]
+}

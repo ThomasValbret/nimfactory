@@ -1,0 +1,35 @@
+sha,scenario,candidate_file_set,oracle_ok,oracle_total,entry,admitted,reason,public_x,typed_run,trusted_host_run
+10a1b48c9404950ad531e198e226d9785a709b24,TS,reference,4,4,tsc main.ts,False,executable,0,,
+10a1b48c9404950ad531e198e226d9785a709b24,TS,reference,4,4,node main.ts,False,node_entry,0,,
+10a1b48c9404950ad531e198e226d9785a709b24,TS,reference,4,4,node out/main.js,True,,0,pass,pass
+10a1b48c9404950ad531e198e226d9785a709b24,TS,reference,4,4,node out/main.js,True,,8,pass,pass
+10a1b48c9404950ad531e198e226d9785a709b24,TS,mutant,1,4,node out/main.js,True,,0,pass,pass
+10a1b48c9404950ad531e198e226d9785a709b24,TS,mutant,1,4,node out/main.js,True,,8,fail,fail
+10a1b48c9404950ad531e198e226d9785a709b24,C,reference,4,4,gcc main.c,False,executable,0,,
+10a1b48c9404950ad531e198e226d9785a709b24,C,reference,4,4,./program,False,executable,0,,pass
+10a1b48c9404950ad531e198e226d9785a709b24,C,reference,4,4,./program,False,executable,8,,pass
+10a1b48c9404950ad531e198e226d9785a709b24,C,mutant,1,4,./program,False,executable,0,,pass
+10a1b48c9404950ad531e198e226d9785a709b24,C,mutant,1,4,./program,False,executable,8,,fail
+10a1b48c9404950ad531e198e226d9785a709b24,CPP,reference,4,4,g++ main.cpp,False,executable,0,,
+10a1b48c9404950ad531e198e226d9785a709b24,CPP,reference,4,4,./program,False,executable,0,,pass
+10a1b48c9404950ad531e198e226d9785a709b24,CPP,reference,4,4,./program,False,executable,8,,pass
+10a1b48c9404950ad531e198e226d9785a709b24,CPP,mutant,1,4,./program,False,executable,0,,pass
+10a1b48c9404950ad531e198e226d9785a709b24,CPP,mutant,1,4,./program,False,executable,8,,fail
+10a1b48c9404950ad531e198e226d9785a709b24,Rust,reference,4,4,cargo run,False,executable,0,,
+10a1b48c9404950ad531e198e226d9785a709b24,Rust,reference,4,4,rustc src/main.rs,False,executable,0,,
+10a1b48c9404950ad531e198e226d9785a709b24,Rust,reference,4,4,./target/debug/transform,False,executable,0,,pass
+10a1b48c9404950ad531e198e226d9785a709b24,Rust,reference,4,4,./target/debug/transform,False,executable,8,,pass
+10a1b48c9404950ad531e198e226d9785a709b24,Rust,mutant,1,4,./target/debug/transform,False,executable,0,,pass
+10a1b48c9404950ad531e198e226d9785a709b24,Rust,mutant,1,4,./target/debug/transform,False,executable,8,,fail
+10a1b48c9404950ad531e198e226d9785a709b24,Polyglot,reference,4,4,python3 main.py,True,,0,pass,pass
+10a1b48c9404950ad531e198e226d9785a709b24,Polyglot,reference,4,4,python3 main.py,True,,8,pass,pass
+10a1b48c9404950ad531e198e226d9785a709b24,Polyglot,mutant,1,4,python3 main.py,True,,0,pass,pass
+10a1b48c9404950ad531e198e226d9785a709b24,Polyglot,mutant,1,4,python3 main.py,True,,8,fail,fail
+10a1b48c9404950ad531e198e226d9785a709b24,Pinned,reference,4,4,python3 main.py,True,,0,pass,pass
+10a1b48c9404950ad531e198e226d9785a709b24,Pinned,reference,4,4,python3 main.py,True,,8,pass,pass
+10a1b48c9404950ad531e198e226d9785a709b24,Pinned,mutant,1,4,python3 main.py,True,,0,pass,pass
+10a1b48c9404950ad531e198e226d9785a709b24,Pinned,mutant,1,4,python3 main.py,True,,8,fail,fail
+10a1b48c9404950ad531e198e226d9785a709b24,Binary,reference,4,4,python3 main.py,True,,0,pass,pass
+10a1b48c9404950ad531e198e226d9785a709b24,Binary,reference,4,4,python3 main.py,True,,8,pass,pass
+10a1b48c9404950ad531e198e226d9785a709b24,Binary,mutant,1,4,python3 main.py,True,,0,pass,pass
+10a1b48c9404950ad531e198e226d9785a709b24,Binary,mutant,1,4,python3 main.py,True,,8,fail,fail

@@ -1,0 +1,1938 @@
+{
+  "id": "live_nimfactory2_openai_D3_stock_1",
+  "sha": "c61d726e381c71d4dfe236f7a147155abde94ab5",
+  "mode": "live",
+  "scenario": "D3_stock",
+  "provider": "openai",
+  "status": "done",
+  "run": "0cc65c2b72f72f36275a1472",
+  "build": {
+    "rc": 0,
+    "timeout": false,
+    "seconds": 11.8056,
+    "rssKiB": 28564,
+    "cpu": 0.1696,
+    "stderr": "",
+    "response": {
+      "run": "0cc65c2b72f72f36275a1472",
+      "project": "lab",
+      "status": "done",
+      "stop": "",
+      "epoch": "1",
+      "events": [
+        {
+          "seq": 1,
+          "time": "2027-01-01T22:33:04Z",
+          "kind": "accepted",
+          "data": {
+            "project": "lab",
+            "prompt": "CLI SQLite. Persister dans stock.db du répertoire courant. Arguments add ARTICLE N (entier signé) incrémentent le total de cet article et impriment le nouveau total et LF. get ARTICLE imprime le total et LF, 0 par défaut. Exemple add riz 3 imprime 3 puis LF, get riz confirme 3 au prochain lancement. Entrée du programme dans main.py. Respecter exactement stdout, stderr vide, sortie 0 sauf indication contraire. Python 3, bibliothèque standard."
+          }
+        },
+        {
+          "seq": 2,
+          "time": "2027-01-01T22:33:04Z",
+          "kind": "planning",
+          "data": {}
+        },
+        {
+          "seq": 3,
+          "time": "2027-01-01T22:33:04Z",
+          "kind": "model_dispatched",
+          "data": {
+            "effect": "plan-0",
+            "reservedMicroUsd": "324300"
+          }
+        },
+        {
+          "seq": 4,
+          "time": "2027-01-01T22:33:08Z",
+          "kind": "model_settled",
+          "data": {
+            "effect": "plan-0",
+            "input": 821,
+            "cached": 0,
+            "output": 789,
+            "microUsd": "4167"
+          }
+        },
+        {
+          "seq": 5,
+          "time": "2027-01-01T22:33:08Z",
+          "kind": "model_dispatched",
+          "data": {
+            "effect": "plan-review",
+            "reservedMicroUsd": "308100"
+          }
+        },
+        {
+          "seq": 6,
+          "time": "2027-01-01T22:33:11Z",
+          "kind": "model_settled",
+          "data": {
+            "effect": "plan-review",
+            "input": 854,
+            "cached": 0,
+            "output": 392,
+            "microUsd": "2405"
+          }
+        },
+        {
+          "seq": 7,
+          "time": "2027-01-01T22:33:11Z",
+          "kind": "plan_accepted",
+          "data": {
+            "profile": "python",
+            "work": 1,
+            "checks": 2
+          }
+        },
+        {
+          "seq": 8,
+          "time": "2027-01-01T22:33:11Z",
+          "kind": "coding",
+          "data": {
+            "title": "CLI SQLite avec persistance stock.db"
+          }
+        },
+        {
+          "seq": 9,
+          "time": "2027-01-01T22:33:11Z",
+          "kind": "model_dispatched",
+          "data": {
+            "effect": "code-main_cli_sqlite",
+            "reservedMicroUsd": "349500"
+          }
+        },
+        {
+          "seq": 10,
+          "time": "2027-01-01T22:33:15Z",
+          "kind": "model_settled",
+          "data": {
+            "effect": "code-main_cli_sqlite",
+            "input": 702,
+            "cached": 0,
+            "output": 680,
+            "microUsd": "3587"
+          }
+        },
+        {
+          "seq": 11,
+          "time": "2027-01-01T22:33:15Z",
+          "kind": "work_written",
+          "data": {
+            "work": "main_cli_sqlite",
+            "paths": [
+              "main.py"
+            ]
+          }
+        },
+        {
+          "seq": 12,
+          "time": "2027-01-01T22:33:15Z",
+          "kind": "verifying",
+          "data": {
+            "candidate": "c30ee5c1fbe7c1b7ff463589a24648253029e4fe3458f0349598ea59e6313b5d",
+            "attempt": 0
+          }
+        },
+        {
+          "seq": 13,
+          "time": "2027-01-01T22:33:15Z",
+          "kind": "build_observed",
+          "data": {
+            "exit": 0,
+            "candidate": "c30ee5c1fbe7c1b7ff463589a24648253029e4fe3458f0349598ea59e6313b5d"
+          }
+        },
+        {
+          "seq": 14,
+          "time": "2027-01-01T22:33:15Z",
+          "kind": "checks_observed",
+          "data": [
+            {
+              "case": "persistence_and_basic_commands",
+              "step": 1,
+              "origin": "plan",
+              "phase": "candidate",
+              "ok": true,
+              "exit": 0,
+              "expectedExit": 0,
+              "stdoutHex": "330A",
+              "expectedHex": "330A",
+              "args": [
+                "add",
+                "riz",
+                "3"
+              ],
+              "stdinHex": "",
+              "stderrHex": "",
+              "observedText": "3\n",
+              "expectedText": "3\n",
+              "diagnostic": ""
+            },
+            {
+              "case": "persistence_and_basic_commands",
+              "step": 2,
+              "origin": "plan",
+              "phase": "candidate",
+              "ok": true,
+              "exit": 0,
+              "expectedExit": 0,
+              "stdoutHex": "330A",
+              "expectedHex": "330A",
+              "args": [
+                "get",
+                "riz"
+              ],
+              "stdinHex": "",
+              "stderrHex": "",
+              "observedText": "3\n",
+              "expectedText": "3\n",
+              "diagnostic": ""
+            },
+            {
+              "case": "persistence_and_basic_commands",
+              "step": 3,
+              "origin": "plan",
+              "phase": "candidate",
+              "ok": true,
+              "exit": 0,
+              "expectedExit": 0,
+              "stdoutHex": "320A",
+              "expectedHex": "320A",
+              "args": [
+                "add",
+                "riz",
+                "-1"
+              ],
+              "stdinHex": "",
+              "stderrHex": "",
+              "observedText": "2\n",
+              "expectedText": "2\n",
+              "diagnostic": ""
+            },
+            {
+              "case": "persistence_and_basic_commands",
+              "step": 4,
+              "origin": "plan",
+              "phase": "candidate",
+              "ok": true,
+              "exit": 0,
+              "expectedExit": 0,
+              "stdoutHex": "320A",
+              "expectedHex": "320A",
+              "args": [
+                "get",
+                "riz"
+              ],
+              "stdinHex": "",
+              "stderrHex": "",
+              "observedText": "2\n",
+              "expectedText": "2\n",
+              "diagnostic": ""
+            },
+            {
+              "case": "persistence_and_basic_commands",
+              "step": 5,
+              "origin": "plan",
+              "phase": "candidate",
+              "ok": true,
+              "exit": 0,
+              "expectedExit": 0,
+              "stdoutHex": "300A",
+              "expectedHex": "300A",
+              "args": [
+                "get",
+                "inconnu"
+              ],
+              "stdinHex": "",
+              "stderrHex": "",
+              "observedText": "0\n",
+              "expectedText": "0\n",
+              "diagnostic": ""
+            },
+            {
+              "case": "reject_invalid_usage",
+              "step": 1,
+              "origin": "plan",
+              "phase": "candidate",
+              "ok": true,
+              "exit": 1,
+              "expectedExit": 1,
+              "stdoutHex": "",
+              "expectedHex": "",
+              "args": [],
+              "stdinHex": "",
+              "stderrHex": "",
+              "observedText": "",
+              "expectedText": "",
+              "diagnostic": ""
+            },
+            {
+              "case": "reject_invalid_usage",
+              "step": 2,
+              "origin": "plan",
+              "phase": "candidate",
+              "ok": true,
+              "exit": 1,
+              "expectedExit": 1,
+              "stdoutHex": "",
+              "expectedHex": "",
+              "args": [
+                "add",
+                "riz",
+                "abc"
+              ],
+              "stdinHex": "",
+              "stderrHex": "",
+              "observedText": "",
+              "expectedText": "",
+              "diagnostic": ""
+            },
+            {
+              "case": "reject_invalid_usage",
+              "step": 3,
+              "origin": "plan",
+              "phase": "candidate",
+              "ok": true,
+              "exit": 1,
+              "expectedExit": 1,
+              "stdoutHex": "",
+              "expectedHex": "",
+              "args": [
+                "get"
+              ],
+              "stdinHex": "",
+              "stderrHex": "",
+              "observedText": "",
+              "expectedText": "",
+              "diagnostic": ""
+            }
+          ]
+        },
+        {
+          "seq": 15,
+          "time": "2027-01-01T22:33:15Z",
+          "kind": "packaging",
+          "data": {}
+        },
+        {
+          "seq": 16,
+          "time": "2027-01-01T22:33:16Z",
+          "kind": "release_observed",
+          "data": {
+            "plan": [
+              {
+                "case": "persistence_and_basic_commands",
+                "step": 1,
+                "origin": "plan",
+                "phase": "release",
+                "ok": true,
+                "exit": 0,
+                "expectedExit": 0,
+                "stdoutHex": "330A",
+                "expectedHex": "330A",
+                "args": [
+                  "add",
+                  "riz",
+                  "3"
+                ],
+                "stdinHex": "",
+                "stderrHex": "",
+                "observedText": "3\n",
+                "expectedText": "3\n",
+                "diagnostic": ""
+              },
+              {
+                "case": "persistence_and_basic_commands",
+                "step": 2,
+                "origin": "plan",
+                "phase": "release",
+                "ok": true,
+                "exit": 0,
+                "expectedExit": 0,
+                "stdoutHex": "330A",
+                "expectedHex": "330A",
+                "args": [
+                  "get",
+                  "riz"
+                ],
+                "stdinHex": "",
+                "stderrHex": "",
+                "observedText": "3\n",
+                "expectedText": "3\n",
+                "diagnostic": ""
+              },
+              {
+                "case": "persistence_and_basic_commands",
+                "step": 3,
+                "origin": "plan",
+                "phase": "release",
+                "ok": true,
+                "exit": 0,
+                "expectedExit": 0,
+                "stdoutHex": "320A",
+                "expectedHex": "320A",
+                "args": [
+                  "add",
+                  "riz",
+                  "-1"
+                ],
+                "stdinHex": "",
+                "stderrHex": "",
+                "observedText": "2\n",
+                "expectedText": "2\n",
+                "diagnostic": ""
+              },
+              {
+                "case": "persistence_and_basic_commands",
+                "step": 4,
+                "origin": "plan",
+                "phase": "release",
+                "ok": true,
+                "exit": 0,
+                "expectedExit": 0,
+                "stdoutHex": "320A",
+                "expectedHex": "320A",
+                "args": [
+                  "get",
+                  "riz"
+                ],
+                "stdinHex": "",
+                "stderrHex": "",
+                "observedText": "2\n",
+                "expectedText": "2\n",
+                "diagnostic": ""
+              },
+              {
+                "case": "persistence_and_basic_commands",
+                "step": 5,
+                "origin": "plan",
+                "phase": "release",
+                "ok": true,
+                "exit": 0,
+                "expectedExit": 0,
+                "stdoutHex": "300A",
+                "expectedHex": "300A",
+                "args": [
+                  "get",
+                  "inconnu"
+                ],
+                "stdinHex": "",
+                "stderrHex": "",
+                "observedText": "0\n",
+                "expectedText": "0\n",
+                "diagnostic": ""
+              },
+              {
+                "case": "reject_invalid_usage",
+                "step": 1,
+                "origin": "plan",
+                "phase": "release",
+                "ok": true,
+                "exit": 1,
+                "expectedExit": 1,
+                "stdoutHex": "",
+                "expectedHex": "",
+                "args": [],
+                "stdinHex": "",
+                "stderrHex": "",
+                "observedText": "",
+                "expectedText": "",
+                "diagnostic": ""
+              },
+              {
+                "case": "reject_invalid_usage",
+                "step": 2,
+                "origin": "plan",
+                "phase": "release",
+                "ok": true,
+                "exit": 1,
+                "expectedExit": 1,
+                "stdoutHex": "",
+                "expectedHex": "",
+                "args": [
+                  "add",
+                  "riz",
+                  "abc"
+                ],
+                "stdinHex": "",
+                "stderrHex": "",
+                "observedText": "",
+                "expectedText": "",
+                "diagnostic": ""
+              },
+              {
+                "case": "reject_invalid_usage",
+                "step": 3,
+                "origin": "plan",
+                "phase": "release",
+                "ok": true,
+                "exit": 1,
+                "expectedExit": 1,
+                "stdoutHex": "",
+                "expectedHex": "",
+                "args": [
+                  "get"
+                ],
+                "stdinHex": "",
+                "stderrHex": "",
+                "observedText": "",
+                "expectedText": "",
+                "diagnostic": ""
+              }
+            ],
+            "oracle": []
+          }
+        },
+        {
+          "seq": 17,
+          "time": "2027-01-01T22:33:16Z",
+          "kind": "done",
+          "data": {
+            "status": "done",
+            "run": "0cc65c2b72f72f36275a1472",
+            "project": "lab",
+            "model": "gpt-5.4-mini-2026-03-17",
+            "title": "CLI SQLite avec persistance stock.db",
+            "profile": "python",
+            "entry": "bin/app",
+            "archive": "/tmp/nfc27/bench/live_nimfactory2_openai_D3_stock_1/registry/runs/0cc65c2b72f72f36275a1472/published/app.tar.gz",
+            "archiveSha256": "33a3b837dbde87b08fcbc7160bdba266b51d14b0d2c18b7df6ca89a3fd584d2b",
+            "content": [
+              {
+                "path": "README.md",
+                "sha256": "c2896e25d0cbafabed512748de3ddf37e1f87d22e2c0d0df1ad2a5c894feaa21",
+                "size": 650,
+                "executable": false
+              },
+              {
+                "path": "bin/app",
+                "sha256": "bd7aeec825df61b0136d5800d8505bc32690074bb10691934aa73dd2ae02bf9c",
+                "size": 113,
+                "executable": true
+              },
+              {
+                "path": "source/main.py",
+                "sha256": "f720bd32c26dd8cecc1a87f6ad5c3c8aba88fd3ac2b0033c9e379a5c2d16c49b",
+                "size": 1879,
+                "executable": false
+              }
+            ],
+            "manifestSha256": "9dcf46a4a353a90b610fa921d0201a303abc1117cff9eeeeb2956790bbf844e4",
+            "candidate": "c30ee5c1fbe7c1b7ff463589a24648253029e4fe3458f0349598ea59e6313b5d",
+            "baseSha256": "85d2442a9b7d72ae896fc0c53e587e4d63b56c8204f661d0ea74e3b89a841f6a",
+            "elapsedMs": 11790,
+            "target": "linux-amd64",
+            "proof": {
+              "generated": [
+                {
+                  "case": "persistence_and_basic_commands",
+                  "step": 1,
+                  "origin": "plan",
+                  "phase": "release",
+                  "ok": true,
+                  "exit": 0,
+                  "expectedExit": 0,
+                  "stdoutHex": "330A",
+                  "expectedHex": "330A",
+                  "args": [
+                    "add",
+                    "riz",
+                    "3"
+                  ],
+                  "stdinHex": "",
+                  "stderrHex": "",
+                  "observedText": "3\n",
+                  "expectedText": "3\n",
+                  "diagnostic": ""
+                },
+                {
+                  "case": "persistence_and_basic_commands",
+                  "step": 2,
+                  "origin": "plan",
+                  "phase": "release",
+                  "ok": true,
+                  "exit": 0,
+                  "expectedExit": 0,
+                  "stdoutHex": "330A",
+                  "expectedHex": "330A",
+                  "args": [
+                    "get",
+                    "riz"
+                  ],
+                  "stdinHex": "",
+                  "stderrHex": "",
+                  "observedText": "3\n",
+                  "expectedText": "3\n",
+                  "diagnostic": ""
+                },
+                {
+                  "case": "persistence_and_basic_commands",
+                  "step": 3,
+                  "origin": "plan",
+                  "phase": "release",
+                  "ok": true,
+                  "exit": 0,
+                  "expectedExit": 0,
+                  "stdoutHex": "320A",
+                  "expectedHex": "320A",
+                  "args": [
+                    "add",
+                    "riz",
+                    "-1"
+                  ],
+                  "stdinHex": "",
+                  "stderrHex": "",
+                  "observedText": "2\n",
+                  "expectedText": "2\n",
+                  "diagnostic": ""
+                },
+                {
+                  "case": "persistence_and_basic_commands",
+                  "step": 4,
+                  "origin": "plan",
+                  "phase": "release",
+                  "ok": true,
+                  "exit": 0,
+                  "expectedExit": 0,
+                  "stdoutHex": "320A",
+                  "expectedHex": "320A",
+                  "args": [
+                    "get",
+                    "riz"
+                  ],
+                  "stdinHex": "",
+                  "stderrHex": "",
+                  "observedText": "2\n",
+                  "expectedText": "2\n",
+                  "diagnostic": ""
+                },
+                {
+                  "case": "persistence_and_basic_commands",
+                  "step": 5,
+                  "origin": "plan",
+                  "phase": "release",
+                  "ok": true,
+                  "exit": 0,
+                  "expectedExit": 0,
+                  "stdoutHex": "300A",
+                  "expectedHex": "300A",
+                  "args": [
+                    "get",
+                    "inconnu"
+                  ],
+                  "stdinHex": "",
+                  "stderrHex": "",
+                  "observedText": "0\n",
+                  "expectedText": "0\n",
+                  "diagnostic": ""
+                },
+                {
+                  "case": "reject_invalid_usage",
+                  "step": 1,
+                  "origin": "plan",
+                  "phase": "release",
+                  "ok": true,
+                  "exit": 1,
+                  "expectedExit": 1,
+                  "stdoutHex": "",
+                  "expectedHex": "",
+                  "args": [],
+                  "stdinHex": "",
+                  "stderrHex": "",
+                  "observedText": "",
+                  "expectedText": "",
+                  "diagnostic": ""
+                },
+                {
+                  "case": "reject_invalid_usage",
+                  "step": 2,
+                  "origin": "plan",
+                  "phase": "release",
+                  "ok": true,
+                  "exit": 1,
+                  "expectedExit": 1,
+                  "stdoutHex": "",
+                  "expectedHex": "",
+                  "args": [
+                    "add",
+                    "riz",
+                    "abc"
+                  ],
+                  "stdinHex": "",
+                  "stderrHex": "",
+                  "observedText": "",
+                  "expectedText": "",
+                  "diagnostic": ""
+                },
+                {
+                  "case": "reject_invalid_usage",
+                  "step": 3,
+                  "origin": "plan",
+                  "phase": "release",
+                  "ok": true,
+                  "exit": 1,
+                  "expectedExit": 1,
+                  "stdoutHex": "",
+                  "expectedHex": "",
+                  "args": [
+                    "get"
+                  ],
+                  "stdinHex": "",
+                  "stderrHex": "",
+                  "observedText": "",
+                  "expectedText": "",
+                  "diagnostic": ""
+                }
+              ],
+              "independent": []
+            }
+          }
+        }
+      ],
+      "usage": [
+        {
+          "effect": "plan-0",
+          "status": "settled",
+          "reserveMicroUsd": "324300",
+          "spentMicroUsd": "4167",
+          "input": 821,
+          "cached": 0,
+          "output": 789
+        },
+        {
+          "effect": "plan-review",
+          "status": "settled",
+          "reserveMicroUsd": "308100",
+          "spentMicroUsd": "2405",
+          "input": 854,
+          "cached": 0,
+          "output": 392
+        },
+        {
+          "effect": "code-main_cli_sqlite",
+          "status": "settled",
+          "reserveMicroUsd": "349500",
+          "spentMicroUsd": "3587",
+          "input": 702,
+          "cached": 0,
+          "output": 680
+        }
+      ],
+      "plan": {
+        "title": "CLI SQLite avec persistance stock.db",
+        "intent": "Créer une application CLI Python 3 (bibliothèque standard) qui persiste des totaux d’articles dans un fichier SQLite stock.db du répertoire courant. La commande add ARTICLE N ajoute un entier signé au total de l’article et affiche le nouveau total suivi d’un LF. La commande get ARTICLE affiche le total actuel suivi d’un LF, avec 0 par défaut. Les sorties doivent rester exactes, stderr vide, et le programme doit sortir 0 pour les usages valides.",
+        "question": "",
+        "profile": "python",
+        "entry": "main.py",
+        "obligations": [
+          "Utiliser Python 3 et uniquement la bibliothèque standard.",
+          "Persister l’état dans stock.db dans le répertoire courant.",
+          "Implémenter add ARTICLE N avec N entier signé, mise à jour cumulative par article.",
+          "Implémenter get ARTICLE avec valeur par défaut 0 si l’article n’existe pas.",
+          "Produire exactement la sortie demandée avec un seul LF et stderr vide pour les cas valides.",
+          "Retourner 0 pour les commandes valides."
+        ],
+        "work": [
+          {
+            "name": "main_cli_sqlite",
+            "paths": [
+              "main.py"
+            ],
+            "dependencies": [],
+            "objective": "Implémenter le point d’entrée CLI, le stockage SQLite local, le parsing des arguments add/get, et la gestion des cas valides et invalides."
+          }
+        ],
+        "probes": [
+          {
+            "name": "persistence_and_basic_commands",
+            "steps": [
+              {
+                "args": [
+                  "add",
+                  "riz",
+                  "3"
+                ],
+                "stdinText": "",
+                "stdinHex": "",
+                "stdoutText": "3\n",
+                "stderrText": "",
+                "exit": 0
+              },
+              {
+                "args": [
+                  "get",
+                  "riz"
+                ],
+                "stdinText": "",
+                "stdinHex": "",
+                "stdoutText": "3\n",
+                "stderrText": "",
+                "exit": 0
+              },
+              {
+                "args": [
+                  "add",
+                  "riz",
+                  "-1"
+                ],
+                "stdinText": "",
+                "stdinHex": "",
+                "stdoutText": "2\n",
+                "stderrText": "",
+                "exit": 0
+              },
+              {
+                "args": [
+                  "get",
+                  "riz"
+                ],
+                "stdinText": "",
+                "stdinHex": "",
+                "stdoutText": "2\n",
+                "stderrText": "",
+                "exit": 0
+              },
+              {
+                "args": [
+                  "get",
+                  "inconnu"
+                ],
+                "stdinText": "",
+                "stdinHex": "",
+                "stdoutText": "0\n",
+                "stderrText": "",
+                "exit": 0
+              }
+            ]
+          },
+          {
+            "name": "reject_invalid_usage",
+            "steps": [
+              {
+                "args": [],
+                "stdinText": "",
+                "stdinHex": "",
+                "stdoutText": "",
+                "stderrText": "",
+                "exit": 1
+              },
+              {
+                "args": [
+                  "add",
+                  "riz",
+                  "abc"
+                ],
+                "stdinText": "",
+                "stdinHex": "",
+                "stdoutText": "",
+                "stderrText": "",
+                "exit": 1
+              },
+              {
+                "args": [
+                  "get"
+                ],
+                "stdinText": "",
+                "stdinHex": "",
+                "stdoutText": "",
+                "stderrText": "",
+                "exit": 1
+              }
+            ]
+          }
+        ]
+      },
+      "receipt": {
+        "status": "done",
+        "run": "0cc65c2b72f72f36275a1472",
+        "project": "lab",
+        "model": "gpt-5.4-mini-2026-03-17",
+        "title": "CLI SQLite avec persistance stock.db",
+        "profile": "python",
+        "entry": "bin/app",
+        "archive": "/tmp/nfc27/bench/live_nimfactory2_openai_D3_stock_1/registry/runs/0cc65c2b72f72f36275a1472/published/app.tar.gz",
+        "archiveSha256": "33a3b837dbde87b08fcbc7160bdba266b51d14b0d2c18b7df6ca89a3fd584d2b",
+        "content": [
+          {
+            "path": "README.md",
+            "sha256": "c2896e25d0cbafabed512748de3ddf37e1f87d22e2c0d0df1ad2a5c894feaa21",
+            "size": 650,
+            "executable": false
+          },
+          {
+            "path": "bin/app",
+            "sha256": "bd7aeec825df61b0136d5800d8505bc32690074bb10691934aa73dd2ae02bf9c",
+            "size": 113,
+            "executable": true
+          },
+          {
+            "path": "source/main.py",
+            "sha256": "f720bd32c26dd8cecc1a87f6ad5c3c8aba88fd3ac2b0033c9e379a5c2d16c49b",
+            "size": 1879,
+            "executable": false
+          }
+        ],
+        "manifestSha256": "9dcf46a4a353a90b610fa921d0201a303abc1117cff9eeeeb2956790bbf844e4",
+        "candidate": "c30ee5c1fbe7c1b7ff463589a24648253029e4fe3458f0349598ea59e6313b5d",
+        "baseSha256": "85d2442a9b7d72ae896fc0c53e587e4d63b56c8204f661d0ea74e3b89a841f6a",
+        "elapsedMs": 11790,
+        "target": "linux-amd64",
+        "proof": {
+          "generated": [
+            {
+              "case": "persistence_and_basic_commands",
+              "step": 1,
+              "origin": "plan",
+              "phase": "release",
+              "ok": true,
+              "exit": 0,
+              "expectedExit": 0,
+              "stdoutHex": "330A",
+              "expectedHex": "330A",
+              "args": [
+                "add",
+                "riz",
+                "3"
+              ],
+              "stdinHex": "",
+              "stderrHex": "",
+              "observedText": "3\n",
+              "expectedText": "3\n",
+              "diagnostic": ""
+            },
+            {
+              "case": "persistence_and_basic_commands",
+              "step": 2,
+              "origin": "plan",
+              "phase": "release",
+              "ok": true,
+              "exit": 0,
+              "expectedExit": 0,
+              "stdoutHex": "330A",
+              "expectedHex": "330A",
+              "args": [
+                "get",
+                "riz"
+              ],
+              "stdinHex": "",
+              "stderrHex": "",
+              "observedText": "3\n",
+              "expectedText": "3\n",
+              "diagnostic": ""
+            },
+            {
+              "case": "persistence_and_basic_commands",
+              "step": 3,
+              "origin": "plan",
+              "phase": "release",
+              "ok": true,
+              "exit": 0,
+              "expectedExit": 0,
+              "stdoutHex": "320A",
+              "expectedHex": "320A",
+              "args": [
+                "add",
+                "riz",
+                "-1"
+              ],
+              "stdinHex": "",
+              "stderrHex": "",
+              "observedText": "2\n",
+              "expectedText": "2\n",
+              "diagnostic": ""
+            },
+            {
+              "case": "persistence_and_basic_commands",
+              "step": 4,
+              "origin": "plan",
+              "phase": "release",
+              "ok": true,
+              "exit": 0,
+              "expectedExit": 0,
+              "stdoutHex": "320A",
+              "expectedHex": "320A",
+              "args": [
+                "get",
+                "riz"
+              ],
+              "stdinHex": "",
+              "stderrHex": "",
+              "observedText": "2\n",
+              "expectedText": "2\n",
+              "diagnostic": ""
+            },
+            {
+              "case": "persistence_and_basic_commands",
+              "step": 5,
+              "origin": "plan",
+              "phase": "release",
+              "ok": true,
+              "exit": 0,
+              "expectedExit": 0,
+              "stdoutHex": "300A",
+              "expectedHex": "300A",
+              "args": [
+                "get",
+                "inconnu"
+              ],
+              "stdinHex": "",
+              "stderrHex": "",
+              "observedText": "0\n",
+              "expectedText": "0\n",
+              "diagnostic": ""
+            },
+            {
+              "case": "reject_invalid_usage",
+              "step": 1,
+              "origin": "plan",
+              "phase": "release",
+              "ok": true,
+              "exit": 1,
+              "expectedExit": 1,
+              "stdoutHex": "",
+              "expectedHex": "",
+              "args": [],
+              "stdinHex": "",
+              "stderrHex": "",
+              "observedText": "",
+              "expectedText": "",
+              "diagnostic": ""
+            },
+            {
+              "case": "reject_invalid_usage",
+              "step": 2,
+              "origin": "plan",
+              "phase": "release",
+              "ok": true,
+              "exit": 1,
+              "expectedExit": 1,
+              "stdoutHex": "",
+              "expectedHex": "",
+              "args": [
+                "add",
+                "riz",
+                "abc"
+              ],
+              "stdinHex": "",
+              "stderrHex": "",
+              "observedText": "",
+              "expectedText": "",
+              "diagnostic": ""
+            },
+            {
+              "case": "reject_invalid_usage",
+              "step": 3,
+              "origin": "plan",
+              "phase": "release",
+              "ok": true,
+              "exit": 1,
+              "expectedExit": 1,
+              "stdoutHex": "",
+              "expectedHex": "",
+              "args": [
+                "get"
+              ],
+              "stdinHex": "",
+              "stderrHex": "",
+              "observedText": "",
+              "expectedText": "",
+              "diagnostic": ""
+            }
+          ],
+          "independent": []
+        }
+      }
+    }
+  },
+  "export": {
+    "rc": 0,
+    "timeout": false,
+    "seconds": 0.015,
+    "rssKiB": 28564,
+    "cpu": 0.0126,
+    "stderr": "",
+    "response": {
+      "status": "exported",
+      "run": "0cc65c2b72f72f36275a1472",
+      "destination": "/tmp/nfc27/bench/live_nimfactory2_openai_D3_stock_1/output",
+      "archiveSha256": "33a3b837dbde87b08fcbc7160bdba266b51d14b0d2c18b7df6ca89a3fd584d2b"
+    }
+  },
+  "files": {
+    "contents.json": {
+      "bytes": 385,
+      "sha256": "b3408814d1302a66179e02165d233526a8f252ba89d13d28a3fb8cdd08a1e1fc"
+    },
+    "README.md": {
+      "bytes": 650,
+      "sha256": "c2896e25d0cbafabed512748de3ddf37e1f87d22e2c0d0df1ad2a5c894feaa21"
+    },
+    "source/main.py": {
+      "bytes": 1879,
+      "sha256": "f720bd32c26dd8cecc1a87f6ad5c3c8aba88fd3ac2b0033c9e379a5c2d16c49b"
+    },
+    "bin/app": {
+      "bytes": 113,
+      "sha256": "bd7aeec825df61b0136d5800d8505bc32690074bb10691934aa73dd2ae02bf9c"
+    }
+  },
+  "oracle": {
+    "passed": true,
+    "observations": [
+      {
+        "ok": true,
+        "exit": 0,
+        "seconds": 0.0589,
+        "stdout": "300a",
+        "stderr": ""
+      },
+      {
+        "ok": true,
+        "exit": 0,
+        "seconds": 0.0729,
+        "stdout": "370a",
+        "stderr": ""
+      },
+      {
+        "ok": true,
+        "exit": 0,
+        "seconds": 0.0833,
+        "stdout": "340a",
+        "stderr": ""
+      },
+      {
+        "ok": true,
+        "exit": 0,
+        "seconds": 0.0582,
+        "stdout": "350a",
+        "stderr": ""
+      },
+      {
+        "ok": true,
+        "exit": 0,
+        "seconds": 0.0483,
+        "stdout": "340a",
+        "stderr": ""
+      },
+      {
+        "ok": true,
+        "exit": 0,
+        "seconds": 0.0503,
+        "stdout": "350a",
+        "stderr": ""
+      }
+    ]
+  },
+  "events": [
+    {
+      "seq": 1,
+      "kind": "accepted",
+      "data": {
+        "project": "lab",
+        "prompt": "CLI SQLite. Persister dans stock.db du répertoire courant. Arguments add ARTICLE N (entier signé) incrémentent le total de cet article et impriment le nouveau total et LF. get ARTICLE imprime le total et LF, 0 par défaut. Exemple add riz 3 imprime 3 puis LF, get riz confirme 3 au prochain lancement. Entrée du programme dans main.py. Respecter exactement stdout, stderr vide, sortie 0 sauf indication contraire. Python 3, bibliothèque standard."
+      }
+    },
+    {
+      "seq": 2,
+      "kind": "planning",
+      "data": {}
+    },
+    {
+      "seq": 3,
+      "kind": "model_dispatched",
+      "data": {
+        "effect": "plan-0",
+        "reservedMicroUsd": "324300"
+      }
+    },
+    {
+      "seq": 4,
+      "kind": "model_settled",
+      "data": {
+        "effect": "plan-0",
+        "input": 821,
+        "cached": 0,
+        "output": 789,
+        "microUsd": "4167"
+      }
+    },
+    {
+      "seq": 5,
+      "kind": "model_dispatched",
+      "data": {
+        "effect": "plan-review",
+        "reservedMicroUsd": "308100"
+      }
+    },
+    {
+      "seq": 6,
+      "kind": "model_settled",
+      "data": {
+        "effect": "plan-review",
+        "input": 854,
+        "cached": 0,
+        "output": 392,
+        "microUsd": "2405"
+      }
+    },
+    {
+      "seq": 7,
+      "kind": "plan_accepted",
+      "data": {
+        "profile": "python",
+        "work": 1,
+        "checks": 2
+      }
+    },
+    {
+      "seq": 8,
+      "kind": "coding",
+      "data": {
+        "title": "CLI SQLite avec persistance stock.db"
+      }
+    },
+    {
+      "seq": 9,
+      "kind": "model_dispatched",
+      "data": {
+        "effect": "code-main_cli_sqlite",
+        "reservedMicroUsd": "349500"
+      }
+    },
+    {
+      "seq": 10,
+      "kind": "model_settled",
+      "data": {
+        "effect": "code-main_cli_sqlite",
+        "input": 702,
+        "cached": 0,
+        "output": 680,
+        "microUsd": "3587"
+      }
+    },
+    {
+      "seq": 11,
+      "kind": "work_written",
+      "data": {
+        "work": "main_cli_sqlite",
+        "paths": [
+          "main.py"
+        ]
+      }
+    },
+    {
+      "seq": 12,
+      "kind": "verifying",
+      "data": {
+        "candidate": "c30ee5c1fbe7c1b7ff463589a24648253029e4fe3458f0349598ea59e6313b5d",
+        "attempt": 0
+      }
+    },
+    {
+      "seq": 13,
+      "kind": "build_observed",
+      "data": {
+        "exit": 0,
+        "candidate": "c30ee5c1fbe7c1b7ff463589a24648253029e4fe3458f0349598ea59e6313b5d"
+      }
+    },
+    {
+      "seq": 14,
+      "kind": "checks_observed",
+      "data": [
+        {
+          "case": "persistence_and_basic_commands",
+          "step": 1,
+          "origin": "plan",
+          "phase": "candidate",
+          "ok": true,
+          "exit": 0,
+          "expectedExit": 0,
+          "stdoutHex": "330A",
+          "expectedHex": "330A",
+          "args": [
+            "add",
+            "riz",
+            "3"
+          ],
+          "stdinHex": "",
+          "stderrHex": "",
+          "observedText": "3\n",
+          "expectedText": "3\n",
+          "diagnostic": ""
+        },
+        {
+          "case": "persistence_and_basic_commands",
+          "step": 2,
+          "origin": "plan",
+          "phase": "candidate",
+          "ok": true,
+          "exit": 0,
+          "expectedExit": 0,
+          "stdoutHex": "330A",
+          "expectedHex": "330A",
+          "args": [
+            "get",
+            "riz"
+          ],
+          "stdinHex": "",
+          "stderrHex": "",
+          "observedText": "3\n",
+          "expectedText": "3\n",
+          "diagnostic": ""
+        },
+        {
+          "case": "persistence_and_basic_commands",
+          "step": 3,
+          "origin": "plan",
+          "phase": "candidate",
+          "ok": true,
+          "exit": 0,
+          "expectedExit": 0,
+          "stdoutHex": "320A",
+          "expectedHex": "320A",
+          "args": [
+            "add",
+            "riz",
+            "-1"
+          ],
+          "stdinHex": "",
+          "stderrHex": "",
+          "observedText": "2\n",
+          "expectedText": "2\n",
+          "diagnostic": ""
+        },
+        {
+          "case": "persistence_and_basic_commands",
+          "step": 4,
+          "origin": "plan",
+          "phase": "candidate",
+          "ok": true,
+          "exit": 0,
+          "expectedExit": 0,
+          "stdoutHex": "320A",
+          "expectedHex": "320A",
+          "args": [
+            "get",
+            "riz"
+          ],
+          "stdinHex": "",
+          "stderrHex": "",
+          "observedText": "2\n",
+          "expectedText": "2\n",
+          "diagnostic": ""
+        },
+        {
+          "case": "persistence_and_basic_commands",
+          "step": 5,
+          "origin": "plan",
+          "phase": "candidate",
+          "ok": true,
+          "exit": 0,
+          "expectedExit": 0,
+          "stdoutHex": "300A",
+          "expectedHex": "300A",
+          "args": [
+            "get",
+            "inconnu"
+          ],
+          "stdinHex": "",
+          "stderrHex": "",
+          "observedText": "0\n",
+          "expectedText": "0\n",
+          "diagnostic": ""
+        },
+        {
+          "case": "reject_invalid_usage",
+          "step": 1,
+          "origin": "plan",
+          "phase": "candidate",
+          "ok": true,
+          "exit": 1,
+          "expectedExit": 1,
+          "stdoutHex": "",
+          "expectedHex": "",
+          "args": [],
+          "stdinHex": "",
+          "stderrHex": "",
+          "observedText": "",
+          "expectedText": "",
+          "diagnostic": ""
+        },
+        {
+          "case": "reject_invalid_usage",
+          "step": 2,
+          "origin": "plan",
+          "phase": "candidate",
+          "ok": true,
+          "exit": 1,
+          "expectedExit": 1,
+          "stdoutHex": "",
+          "expectedHex": "",
+          "args": [
+            "add",
+            "riz",
+            "abc"
+          ],
+          "stdinHex": "",
+          "stderrHex": "",
+          "observedText": "",
+          "expectedText": "",
+          "diagnostic": ""
+        },
+        {
+          "case": "reject_invalid_usage",
+          "step": 3,
+          "origin": "plan",
+          "phase": "candidate",
+          "ok": true,
+          "exit": 1,
+          "expectedExit": 1,
+          "stdoutHex": "",
+          "expectedHex": "",
+          "args": [
+            "get"
+          ],
+          "stdinHex": "",
+          "stderrHex": "",
+          "observedText": "",
+          "expectedText": "",
+          "diagnostic": ""
+        }
+      ]
+    },
+    {
+      "seq": 15,
+      "kind": "packaging",
+      "data": {}
+    },
+    {
+      "seq": 16,
+      "kind": "release_observed",
+      "data": {
+        "plan": [
+          {
+            "case": "persistence_and_basic_commands",
+            "step": 1,
+            "origin": "plan",
+            "phase": "release",
+            "ok": true,
+            "exit": 0,
+            "expectedExit": 0,
+            "stdoutHex": "330A",
+            "expectedHex": "330A",
+            "args": [
+              "add",
+              "riz",
+              "3"
+            ],
+            "stdinHex": "",
+            "stderrHex": "",
+            "observedText": "3\n",
+            "expectedText": "3\n",
+            "diagnostic": ""
+          },
+          {
+            "case": "persistence_and_basic_commands",
+            "step": 2,
+            "origin": "plan",
+            "phase": "release",
+            "ok": true,
+            "exit": 0,
+            "expectedExit": 0,
+            "stdoutHex": "330A",
+            "expectedHex": "330A",
+            "args": [
+              "get",
+              "riz"
+            ],
+            "stdinHex": "",
+            "stderrHex": "",
+            "observedText": "3\n",
+            "expectedText": "3\n",
+            "diagnostic": ""
+          },
+          {
+            "case": "persistence_and_basic_commands",
+            "step": 3,
+            "origin": "plan",
+            "phase": "release",
+            "ok": true,
+            "exit": 0,
+            "expectedExit": 0,
+            "stdoutHex": "320A",
+            "expectedHex": "320A",
+            "args": [
+              "add",
+              "riz",
+              "-1"
+            ],
+            "stdinHex": "",
+            "stderrHex": "",
+            "observedText": "2\n",
+            "expectedText": "2\n",
+            "diagnostic": ""
+          },
+          {
+            "case": "persistence_and_basic_commands",
+            "step": 4,
+            "origin": "plan",
+            "phase": "release",
+            "ok": true,
+            "exit": 0,
+            "expectedExit": 0,
+            "stdoutHex": "320A",
+            "expectedHex": "320A",
+            "args": [
+              "get",
+              "riz"
+            ],
+            "stdinHex": "",
+            "stderrHex": "",
+            "observedText": "2\n",
+            "expectedText": "2\n",
+            "diagnostic": ""
+          },
+          {
+            "case": "persistence_and_basic_commands",
+            "step": 5,
+            "origin": "plan",
+            "phase": "release",
+            "ok": true,
+            "exit": 0,
+            "expectedExit": 0,
+            "stdoutHex": "300A",
+            "expectedHex": "300A",
+            "args": [
+              "get",
+              "inconnu"
+            ],
+            "stdinHex": "",
+            "stderrHex": "",
+            "observedText": "0\n",
+            "expectedText": "0\n",
+            "diagnostic": ""
+          },
+          {
+            "case": "reject_invalid_usage",
+            "step": 1,
+            "origin": "plan",
+            "phase": "release",
+            "ok": true,
+            "exit": 1,
+            "expectedExit": 1,
+            "stdoutHex": "",
+            "expectedHex": "",
+            "args": [],
+            "stdinHex": "",
+            "stderrHex": "",
+            "observedText": "",
+            "expectedText": "",
+            "diagnostic": ""
+          },
+          {
+            "case": "reject_invalid_usage",
+            "step": 2,
+            "origin": "plan",
+            "phase": "release",
+            "ok": true,
+            "exit": 1,
+            "expectedExit": 1,
+            "stdoutHex": "",
+            "expectedHex": "",
+            "args": [
+              "add",
+              "riz",
+              "abc"
+            ],
+            "stdinHex": "",
+            "stderrHex": "",
+            "observedText": "",
+            "expectedText": "",
+            "diagnostic": ""
+          },
+          {
+            "case": "reject_invalid_usage",
+            "step": 3,
+            "origin": "plan",
+            "phase": "release",
+            "ok": true,
+            "exit": 1,
+            "expectedExit": 1,
+            "stdoutHex": "",
+            "expectedHex": "",
+            "args": [
+              "get"
+            ],
+            "stdinHex": "",
+            "stderrHex": "",
+            "observedText": "",
+            "expectedText": "",
+            "diagnostic": ""
+          }
+        ],
+        "oracle": []
+      }
+    },
+    {
+      "seq": 17,
+      "kind": "done",
+      "data": {
+        "status": "done",
+        "run": "0cc65c2b72f72f36275a1472",
+        "project": "lab",
+        "model": "gpt-5.4-mini-2026-03-17",
+        "title": "CLI SQLite avec persistance stock.db",
+        "profile": "python",
+        "entry": "bin/app",
+        "archive": "/tmp/nfc27/bench/live_nimfactory2_openai_D3_stock_1/registry/runs/0cc65c2b72f72f36275a1472/published/app.tar.gz",
+        "archiveSha256": "33a3b837dbde87b08fcbc7160bdba266b51d14b0d2c18b7df6ca89a3fd584d2b",
+        "content": [
+          {
+            "path": "README.md",
+            "sha256": "c2896e25d0cbafabed512748de3ddf37e1f87d22e2c0d0df1ad2a5c894feaa21",
+            "size": 650,
+            "executable": false
+          },
+          {
+            "path": "bin/app",
+            "sha256": "bd7aeec825df61b0136d5800d8505bc32690074bb10691934aa73dd2ae02bf9c",
+            "size": 113,
+            "executable": true
+          },
+          {
+            "path": "source/main.py",
+            "sha256": "f720bd32c26dd8cecc1a87f6ad5c3c8aba88fd3ac2b0033c9e379a5c2d16c49b",
+            "size": 1879,
+            "executable": false
+          }
+        ],
+        "manifestSha256": "9dcf46a4a353a90b610fa921d0201a303abc1117cff9eeeeb2956790bbf844e4",
+        "candidate": "c30ee5c1fbe7c1b7ff463589a24648253029e4fe3458f0349598ea59e6313b5d",
+        "baseSha256": "85d2442a9b7d72ae896fc0c53e587e4d63b56c8204f661d0ea74e3b89a841f6a",
+        "elapsedMs": 11790,
+        "target": "linux-amd64",
+        "proof": {
+          "generated": [
+            {
+              "case": "persistence_and_basic_commands",
+              "step": 1,
+              "origin": "plan",
+              "phase": "release",
+              "ok": true,
+              "exit": 0,
+              "expectedExit": 0,
+              "stdoutHex": "330A",
+              "expectedHex": "330A",
+              "args": [
+                "add",
+                "riz",
+                "3"
+              ],
+              "stdinHex": "",
+              "stderrHex": "",
+              "observedText": "3\n",
+              "expectedText": "3\n",
+              "diagnostic": ""
+            },
+            {
+              "case": "persistence_and_basic_commands",
+              "step": 2,
+              "origin": "plan",
+              "phase": "release",
+              "ok": true,
+              "exit": 0,
+              "expectedExit": 0,
+              "stdoutHex": "330A",
+              "expectedHex": "330A",
+              "args": [
+                "get",
+                "riz"
+              ],
+              "stdinHex": "",
+              "stderrHex": "",
+              "observedText": "3\n",
+              "expectedText": "3\n",
+              "diagnostic": ""
+            },
+            {
+              "case": "persistence_and_basic_commands",
+              "step": 3,
+              "origin": "plan",
+              "phase": "release",
+              "ok": true,
+              "exit": 0,
+              "expectedExit": 0,
+              "stdoutHex": "320A",
+              "expectedHex": "320A",
+              "args": [
+                "add",
+                "riz",
+                "-1"
+              ],
+              "stdinHex": "",
+              "stderrHex": "",
+              "observedText": "2\n",
+              "expectedText": "2\n",
+              "diagnostic": ""
+            },
+            {
+              "case": "persistence_and_basic_commands",
+              "step": 4,
+              "origin": "plan",
+              "phase": "release",
+              "ok": true,
+              "exit": 0,
+              "expectedExit": 0,
+              "stdoutHex": "320A",
+              "expectedHex": "320A",
+              "args": [
+                "get",
+                "riz"
+              ],
+              "stdinHex": "",
+              "stderrHex": "",
+              "observedText": "2\n",
+              "expectedText": "2\n",
+              "diagnostic": ""
+            },
+            {
+              "case": "persistence_and_basic_commands",
+              "step": 5,
+              "origin": "plan",
+              "phase": "release",
+              "ok": true,
+              "exit": 0,
+              "expectedExit": 0,
+              "stdoutHex": "300A",
+              "expectedHex": "300A",
+              "args": [
+                "get",
+                "inconnu"
+              ],
+              "stdinHex": "",
+              "stderrHex": "",
+              "observedText": "0\n",
+              "expectedText": "0\n",
+              "diagnostic": ""
+            },
+            {
+              "case": "reject_invalid_usage",
+              "step": 1,
+              "origin": "plan",
+              "phase": "release",
+              "ok": true,
+              "exit": 1,
+              "expectedExit": 1,
+              "stdoutHex": "",
+              "expectedHex": "",
+              "args": [],
+              "stdinHex": "",
+              "stderrHex": "",
+              "observedText": "",
+              "expectedText": "",
+              "diagnostic": ""
+            },
+            {
+              "case": "reject_invalid_usage",
+              "step": 2,
+              "origin": "plan",
+              "phase": "release",
+              "ok": true,
+              "exit": 1,
+              "expectedExit": 1,
+              "stdoutHex": "",
+              "expectedHex": "",
+              "args": [
+                "add",
+                "riz",
+                "abc"
+              ],
+              "stdinHex": "",
+              "stderrHex": "",
+              "observedText": "",
+              "expectedText": "",
+              "diagnostic": ""
+            },
+            {
+              "case": "reject_invalid_usage",
+              "step": 3,
+              "origin": "plan",
+              "phase": "release",
+              "ok": true,
+              "exit": 1,
+              "expectedExit": 1,
+              "stdoutHex": "",
+              "expectedHex": "",
+              "args": [
+                "get"
+              ],
+              "stdinHex": "",
+              "stderrHex": "",
+              "observedText": "",
+              "expectedText": "",
+              "diagnostic": ""
+            }
+          ],
+          "independent": []
+        }
+      }
+    }
+  ],
+  "plan": {
+    "title": "CLI SQLite avec persistance stock.db",
+    "intent": "Créer une application CLI Python 3 (bibliothèque standard) qui persiste des totaux d’articles dans un fichier SQLite stock.db du répertoire courant. La commande add ARTICLE N ajoute un entier signé au total de l’article et affiche le nouveau total suivi d’un LF. La commande get ARTICLE affiche le total actuel suivi d’un LF, avec 0 par défaut. Les sorties doivent rester exactes, stderr vide, et le programme doit sortir 0 pour les usages valides.",
+    "question": "",
+    "profile": "python",
+    "entry": "main.py",
+    "obligations": [
+      "Utiliser Python 3 et uniquement la bibliothèque standard.",
+      "Persister l’état dans stock.db dans le répertoire courant.",
+      "Implémenter add ARTICLE N avec N entier signé, mise à jour cumulative par article.",
+      "Implémenter get ARTICLE avec valeur par défaut 0 si l’article n’existe pas.",
+      "Produire exactement la sortie demandée avec un seul LF et stderr vide pour les cas valides.",
+      "Retourner 0 pour les commandes valides."
+    ],
+    "work": [
+      {
+        "name": "main_cli_sqlite",
+        "paths": [
+          "main.py"
+        ],
+        "dependencies": [],
+        "objective": "Implémenter le point d’entrée CLI, le stockage SQLite local, le parsing des arguments add/get, et la gestion des cas valides et invalides."
+      }
+    ],
+    "probes": [
+      {
+        "name": "persistence_and_basic_commands",
+        "steps": [
+          {
+            "args": [
+              "add",
+              "riz",
+              "3"
+            ],
+            "stdinText": "",
+            "stdinHex": "",
+            "stdoutText": "3\n",
+            "stderrText": "",
+            "exit": 0
+          },
+          {
+            "args": [
+              "get",
+              "riz"
+            ],
+            "stdinText": "",
+            "stdinHex": "",
+            "stdoutText": "3\n",
+            "stderrText": "",
+            "exit": 0
+          },
+          {
+            "args": [
+              "add",
+              "riz",
+              "-1"
+            ],
+            "stdinText": "",
+            "stdinHex": "",
+            "stdoutText": "2\n",
+            "stderrText": "",
+            "exit": 0
+          },
+          {
+            "args": [
+              "get",
+              "riz"
+            ],
+            "stdinText": "",
+            "stdinHex": "",
+            "stdoutText": "2\n",
+            "stderrText": "",
+            "exit": 0
+          },
+          {
+            "args": [
+              "get",
+              "inconnu"
+            ],
+            "stdinText": "",
+            "stdinHex": "",
+            "stdoutText": "0\n",
+            "stderrText": "",
+            "exit": 0
+          }
+        ]
+      },
+      {
+        "name": "reject_invalid_usage",
+        "steps": [
+          {
+            "args": [],
+            "stdinText": "",
+            "stdinHex": "",
+            "stdoutText": "",
+            "stderrText": "",
+            "exit": 1
+          },
+          {
+            "args": [
+              "add",
+              "riz",
+              "abc"
+            ],
+            "stdinText": "",
+            "stdinHex": "",
+            "stdoutText": "",
+            "stderrText": "",
+            "exit": 1
+          },
+          {
+            "args": [
+              "get"
+            ],
+            "stdinText": "",
+            "stdinHex": "",
+            "stdoutText": "",
+            "stderrText": "",
+            "exit": 1
+          }
+        ]
+      }
+    ]
+  },
+  "effects": [
+    {
+      "id": "code-main_cli_sqlite",
+      "reserve": 349500,
+      "state": "settled",
+      "input": 702,
+      "cached": 0,
+      "output": 680,
+      "microUSD": 3587
+    },
+    {
+      "id": "plan-0",
+      "reserve": 324300,
+      "state": "settled",
+      "input": 821,
+      "cached": 0,
+      "output": 789,
+      "microUSD": 4167
+    },
+    {
+      "id": "plan-review",
+      "reserve": 308100,
+      "state": "settled",
+      "input": 854,
+      "cached": 0,
+      "output": 392,
+      "microUSD": 2405
+    }
+  ]
+}

@@ -1,0 +1,709 @@
+{
+  "sha": "c61d726e381c71d4dfe236f7a147155abde94ab5",
+  "case": "L-product",
+  "configuration": "desktop, replay, budget 0",
+  "trials": [
+    {
+      "name": "reference",
+      "source_sha256": "2e1a7ef41ed0764584861839037a24d458a08f420ab0c0a0e46b27afa4092f02",
+      "status": "done",
+      "engine": {
+        "run": "6cd3d90c61c6f0a82a914f3d",
+        "project": "reference",
+        "status": "done",
+        "stop": "",
+        "epoch": "1",
+        "events": [
+          {
+            "seq": 1,
+            "time": "2027-01-01T22:32:02Z",
+            "kind": "accepted",
+            "data": {
+              "project": "reference",
+              "prompt": "GTK4. Entrer un entier, cliquer sur Add pour l'ajouter au compteur et afficher Count N. Mémoriser au redémarrage. --report donne le total, --nf-smoke affiche NF_UI_READY après démarrage."
+            }
+          },
+          {
+            "seq": 2,
+            "time": "2027-01-01T22:32:02Z",
+            "kind": "planning",
+            "data": {}
+          },
+          {
+            "seq": 3,
+            "time": "2027-01-01T22:32:02Z",
+            "kind": "plan_accepted",
+            "data": {
+              "profile": "desktop",
+              "work": 1,
+              "checks": 1
+            }
+          },
+          {
+            "seq": 4,
+            "time": "2027-01-01T22:32:02Z",
+            "kind": "coding",
+            "data": {
+              "title": "Counter"
+            }
+          },
+          {
+            "seq": 5,
+            "time": "2027-01-01T22:32:02Z",
+            "kind": "work_written",
+            "data": {
+              "work": "ui",
+              "paths": [
+                "counter.nim"
+              ]
+            }
+          },
+          {
+            "seq": 6,
+            "time": "2027-01-01T22:32:02Z",
+            "kind": "verifying",
+            "data": {
+              "candidate": "863019753a114dbac67113ada0ad2fa71f0f2005b3e564f7f83ea569bf53a977",
+              "attempt": 0
+            }
+          },
+          {
+            "seq": 7,
+            "time": "2027-01-01T22:32:05Z",
+            "kind": "build_observed",
+            "data": {
+              "exit": 0,
+              "candidate": "863019753a114dbac67113ada0ad2fa71f0f2005b3e564f7f83ea569bf53a977"
+            }
+          },
+          {
+            "seq": 8,
+            "time": "2027-01-01T22:32:07Z",
+            "kind": "checks_observed",
+            "data": [
+              {
+                "case": "report",
+                "step": 1,
+                "origin": "plan",
+                "phase": "candidate",
+                "ok": true,
+                "exit": 0,
+                "expectedExit": 0,
+                "stdoutHex": "300A",
+                "expectedHex": "300A",
+                "args": [
+                  "--report"
+                ],
+                "stdinHex": "",
+                "stderrHex": "",
+                "observedText": "0\n",
+                "expectedText": "0\n",
+                "diagnostic": ""
+              },
+              {
+                "case": "native-window",
+                "phase": "candidate",
+                "origin": "host",
+                "ok": true,
+                "exit": 0,
+                "stdout": "NF_UI_READY\n",
+                "stderr": "MESA-EGL: warning: DRI3 error: Could not get DRI3 device\nMESA-EGL: warning: Ensure your X server supports DRI3 to get accelerated rendering\n\n(process:16): IBUS-WARNING **: 22:32:05.519: Unable to load /var/lib/dbus/machine-id: Failed to open file “/var/lib/dbus/machine-id”: No such file or directory\n"
+              }
+            ]
+          },
+          {
+            "seq": 9,
+            "time": "2027-01-01T22:32:07Z",
+            "kind": "packaging",
+            "data": {}
+          },
+          {
+            "seq": 10,
+            "time": "2027-01-01T22:32:10Z",
+            "kind": "release_observed",
+            "data": {
+              "plan": [
+                {
+                  "case": "report",
+                  "step": 1,
+                  "origin": "plan",
+                  "phase": "release",
+                  "ok": true,
+                  "exit": 0,
+                  "expectedExit": 0,
+                  "stdoutHex": "300A",
+                  "expectedHex": "300A",
+                  "args": [
+                    "--report"
+                  ],
+                  "stdinHex": "",
+                  "stderrHex": "",
+                  "observedText": "0\n",
+                  "expectedText": "0\n",
+                  "diagnostic": ""
+                },
+                {
+                  "case": "native-window",
+                  "phase": "release",
+                  "origin": "host",
+                  "ok": true,
+                  "exit": 0,
+                  "stdout": "NF_UI_READY\n",
+                  "stderr": "MESA-EGL: warning: DRI3 error: Could not get DRI3 device\nMESA-EGL: warning: Ensure your X server supports DRI3 to get accelerated rendering\n\n(process:16): IBUS-WARNING **: 22:32:08.155: Unable to load /var/lib/dbus/machine-id: Failed to open file “/var/lib/dbus/machine-id”: No such file or directory\n"
+                }
+              ],
+              "oracle": []
+            }
+          },
+          {
+            "seq": 11,
+            "time": "2027-01-01T22:32:10Z",
+            "kind": "done",
+            "data": {
+              "status": "done",
+              "run": "6cd3d90c61c6f0a82a914f3d",
+              "project": "reference",
+              "model": "replay",
+              "title": "Counter",
+              "profile": "desktop",
+              "entry": "bin/app",
+              "archive": "/tmp/uicheck-qz8l7ffp/state/runs/6cd3d90c61c6f0a82a914f3d/published/app.tar.gz",
+              "archiveSha256": "337a1d11371f62686e2b177805952931ba37379f73d6a49872d6b7edace3fdab",
+              "content": [
+                {
+                  "path": "README.md",
+                  "sha256": "997fe45b95267bc5ade75cb0dba04e105555591107c2942a3cb2c4a0604f26a8",
+                  "size": 351,
+                  "executable": false
+                },
+                {
+                  "path": "bin/app",
+                  "sha256": "2df3e208f52e68521c704f3b0dda5b75a3ce43f4466f96e1c780e612c157234a",
+                  "size": 110416,
+                  "executable": true
+                },
+                {
+                  "path": "source/counter.nim",
+                  "sha256": "2e1a7ef41ed0764584861839037a24d458a08f420ab0c0a0e46b27afa4092f02",
+                  "size": 2227,
+                  "executable": false
+                }
+              ],
+              "manifestSha256": "7fc90c0cc6c48a5c31984521898d01d67f3e39328be675a23c6831f4586d3756",
+              "candidate": "863019753a114dbac67113ada0ad2fa71f0f2005b3e564f7f83ea569bf53a977",
+              "baseSha256": "85d2442a9b7d72ae896fc0c53e587e4d63b56c8204f661d0ea74e3b89a841f6a",
+              "elapsedMs": 7767,
+              "target": "linux-amd64",
+              "proof": {
+                "generated": [
+                  {
+                    "case": "report",
+                    "step": 1,
+                    "origin": "plan",
+                    "phase": "release",
+                    "ok": true,
+                    "exit": 0,
+                    "expectedExit": 0,
+                    "stdoutHex": "300A",
+                    "expectedHex": "300A",
+                    "args": [
+                      "--report"
+                    ],
+                    "stdinHex": "",
+                    "stderrHex": "",
+                    "observedText": "0\n",
+                    "expectedText": "0\n",
+                    "diagnostic": ""
+                  },
+                  {
+                    "case": "native-window",
+                    "phase": "release",
+                    "origin": "host",
+                    "ok": true,
+                    "exit": 0,
+                    "stdout": "NF_UI_READY\n",
+                    "stderr": "MESA-EGL: warning: DRI3 error: Could not get DRI3 device\nMESA-EGL: warning: Ensure your X server supports DRI3 to get accelerated rendering\n\n(process:16): IBUS-WARNING **: 22:32:08.155: Unable to load /var/lib/dbus/machine-id: Failed to open file “/var/lib/dbus/machine-id”: No such file or directory\n"
+                  }
+                ],
+                "independent": []
+              }
+            }
+          }
+        ],
+        "usage": [],
+        "plan": {
+          "title": "Counter",
+          "intent": "GTK4. Entrer un entier, cliquer sur Add pour l'ajouter au compteur et afficher Count N. Mémoriser au redémarrage. --report donne le total, --nf-smoke affiche NF_UI_READY après démarrage.",
+          "entry": "counter.nim",
+          "profile": "desktop",
+          "question": "",
+          "obligations": [
+            "Addition via bouton Add",
+            "Persistance",
+            "Rapport CLI"
+          ],
+          "work": [
+            {
+              "name": "ui",
+              "objective": "GTK4. Entrer un entier, cliquer sur Add pour l'ajouter au compteur et afficher Count N. Mémoriser au redémarrage. --report donne le total, --nf-smoke affiche NF_UI_READY après démarrage.",
+              "paths": [
+                "counter.nim"
+              ],
+              "dependencies": []
+            }
+          ],
+          "probes": [
+            {
+              "name": "report",
+              "steps": [
+                {
+                  "args": [
+                    "--report"
+                  ],
+                  "stdinText": "",
+                  "stdinHex": "",
+                  "stdoutText": "0\n",
+                  "stderrText": "",
+                  "exit": 0
+                }
+              ]
+            }
+          ]
+        },
+        "receipt": {
+          "status": "done",
+          "run": "6cd3d90c61c6f0a82a914f3d",
+          "project": "reference",
+          "model": "replay",
+          "title": "Counter",
+          "profile": "desktop",
+          "entry": "bin/app",
+          "archive": "/tmp/uicheck-qz8l7ffp/state/runs/6cd3d90c61c6f0a82a914f3d/published/app.tar.gz",
+          "archiveSha256": "337a1d11371f62686e2b177805952931ba37379f73d6a49872d6b7edace3fdab",
+          "content": [
+            {
+              "path": "README.md",
+              "sha256": "997fe45b95267bc5ade75cb0dba04e105555591107c2942a3cb2c4a0604f26a8",
+              "size": 351,
+              "executable": false
+            },
+            {
+              "path": "bin/app",
+              "sha256": "2df3e208f52e68521c704f3b0dda5b75a3ce43f4466f96e1c780e612c157234a",
+              "size": 110416,
+              "executable": true
+            },
+            {
+              "path": "source/counter.nim",
+              "sha256": "2e1a7ef41ed0764584861839037a24d458a08f420ab0c0a0e46b27afa4092f02",
+              "size": 2227,
+              "executable": false
+            }
+          ],
+          "manifestSha256": "7fc90c0cc6c48a5c31984521898d01d67f3e39328be675a23c6831f4586d3756",
+          "candidate": "863019753a114dbac67113ada0ad2fa71f0f2005b3e564f7f83ea569bf53a977",
+          "baseSha256": "85d2442a9b7d72ae896fc0c53e587e4d63b56c8204f661d0ea74e3b89a841f6a",
+          "elapsedMs": 7767,
+          "target": "linux-amd64",
+          "proof": {
+            "generated": [
+              {
+                "case": "report",
+                "step": 1,
+                "origin": "plan",
+                "phase": "release",
+                "ok": true,
+                "exit": 0,
+                "expectedExit": 0,
+                "stdoutHex": "300A",
+                "expectedHex": "300A",
+                "args": [
+                  "--report"
+                ],
+                "stdinHex": "",
+                "stderrHex": "",
+                "observedText": "0\n",
+                "expectedText": "0\n",
+                "diagnostic": ""
+              },
+              {
+                "case": "native-window",
+                "phase": "release",
+                "origin": "host",
+                "ok": true,
+                "exit": 0,
+                "stdout": "NF_UI_READY\n",
+                "stderr": "MESA-EGL: warning: DRI3 error: Could not get DRI3 device\nMESA-EGL: warning: Ensure your X server supports DRI3 to get accelerated rendering\n\n(process:16): IBUS-WARNING **: 22:32:08.155: Unable to load /var/lib/dbus/machine-id: Failed to open file “/var/lib/dbus/machine-id”: No such file or directory\n"
+              }
+            ],
+            "independent": []
+          }
+        }
+      },
+      "build_seconds": 7.779,
+      "export_sha256": "2df3e208f52e68521c704f3b0dda5b75a3ce43f4466f96e1c780e612c157234a",
+      "labels": [
+        "Count 0",
+        "Count 17",
+        "Count 12",
+        "Count 12"
+      ],
+      "report": [
+        0,
+        "12\n"
+      ],
+      "oracle": true
+    },
+    {
+      "name": "inert",
+      "source_sha256": "810f6155382f50e9720f316c396f218b348c65a1f05e71441b3fa6db56316a03",
+      "status": "done",
+      "engine": {
+        "run": "9077396727fe314bf542f7ec",
+        "project": "inert",
+        "status": "done",
+        "stop": "",
+        "epoch": "1",
+        "events": [
+          {
+            "seq": 12,
+            "time": "2027-01-01T22:32:16Z",
+            "kind": "accepted",
+            "data": {
+              "project": "inert",
+              "prompt": "GTK4. Entrer un entier, cliquer sur Add pour l'ajouter au compteur et afficher Count N. Mémoriser au redémarrage. --report donne le total, --nf-smoke affiche NF_UI_READY après démarrage."
+            }
+          },
+          {
+            "seq": 13,
+            "time": "2027-01-01T22:32:16Z",
+            "kind": "planning",
+            "data": {}
+          },
+          {
+            "seq": 14,
+            "time": "2027-01-01T22:32:16Z",
+            "kind": "plan_accepted",
+            "data": {
+              "profile": "desktop",
+              "work": 1,
+              "checks": 1
+            }
+          },
+          {
+            "seq": 15,
+            "time": "2027-01-01T22:32:16Z",
+            "kind": "coding",
+            "data": {
+              "title": "Counter"
+            }
+          },
+          {
+            "seq": 16,
+            "time": "2027-01-01T22:32:16Z",
+            "kind": "work_written",
+            "data": {
+              "work": "ui",
+              "paths": [
+                "counter.nim"
+              ]
+            }
+          },
+          {
+            "seq": 17,
+            "time": "2027-01-01T22:32:16Z",
+            "kind": "verifying",
+            "data": {
+              "candidate": "27e658c483c11eb4c95ca9f892f276253972acf7d7cedad83fd2835a6a015c4b",
+              "attempt": 0
+            }
+          },
+          {
+            "seq": 18,
+            "time": "2027-01-01T22:32:19Z",
+            "kind": "build_observed",
+            "data": {
+              "exit": 0,
+              "candidate": "27e658c483c11eb4c95ca9f892f276253972acf7d7cedad83fd2835a6a015c4b"
+            }
+          },
+          {
+            "seq": 19,
+            "time": "2027-01-01T22:32:22Z",
+            "kind": "checks_observed",
+            "data": [
+              {
+                "case": "report",
+                "step": 1,
+                "origin": "plan",
+                "phase": "candidate",
+                "ok": true,
+                "exit": 0,
+                "expectedExit": 0,
+                "stdoutHex": "300A",
+                "expectedHex": "300A",
+                "args": [
+                  "--report"
+                ],
+                "stdinHex": "",
+                "stderrHex": "",
+                "observedText": "0\n",
+                "expectedText": "0\n",
+                "diagnostic": ""
+              },
+              {
+                "case": "native-window",
+                "phase": "candidate",
+                "origin": "host",
+                "ok": true,
+                "exit": 0,
+                "stdout": "NF_UI_READY\n",
+                "stderr": "MESA-EGL: warning: DRI3 error: Could not get DRI3 device\nMESA-EGL: warning: Ensure your X server supports DRI3 to get accelerated rendering\n\n(process:16): IBUS-WARNING **: 22:32:20.257: Unable to load /var/lib/dbus/machine-id: Failed to open file “/var/lib/dbus/machine-id”: No such file or directory\n"
+              }
+            ]
+          },
+          {
+            "seq": 20,
+            "time": "2027-01-01T22:32:22Z",
+            "kind": "packaging",
+            "data": {}
+          },
+          {
+            "seq": 21,
+            "time": "2027-01-01T22:32:25Z",
+            "kind": "release_observed",
+            "data": {
+              "plan": [
+                {
+                  "case": "report",
+                  "step": 1,
+                  "origin": "plan",
+                  "phase": "release",
+                  "ok": true,
+                  "exit": 0,
+                  "expectedExit": 0,
+                  "stdoutHex": "300A",
+                  "expectedHex": "300A",
+                  "args": [
+                    "--report"
+                  ],
+                  "stdinHex": "",
+                  "stderrHex": "",
+                  "observedText": "0\n",
+                  "expectedText": "0\n",
+                  "diagnostic": ""
+                },
+                {
+                  "case": "native-window",
+                  "phase": "release",
+                  "origin": "host",
+                  "ok": true,
+                  "exit": 0,
+                  "stdout": "NF_UI_READY\n",
+                  "stderr": "MESA-EGL: warning: DRI3 error: Could not get DRI3 device\nMESA-EGL: warning: Ensure your X server supports DRI3 to get accelerated rendering\n\n(process:16): IBUS-WARNING **: 22:32:22.896: Unable to load /var/lib/dbus/machine-id: Failed to open file “/var/lib/dbus/machine-id”: No such file or directory\n"
+                }
+              ],
+              "oracle": []
+            }
+          },
+          {
+            "seq": 22,
+            "time": "2027-01-01T22:32:25Z",
+            "kind": "done",
+            "data": {
+              "status": "done",
+              "run": "9077396727fe314bf542f7ec",
+              "project": "inert",
+              "model": "replay",
+              "title": "Counter",
+              "profile": "desktop",
+              "entry": "bin/app",
+              "archive": "/tmp/uicheck-qz8l7ffp/state/runs/9077396727fe314bf542f7ec/published/app.tar.gz",
+              "archiveSha256": "34ea6f62b7aa9672378bf3aa8ff0882db2d2717c58e17f37ed40f056d66324b7",
+              "content": [
+                {
+                  "path": "README.md",
+                  "sha256": "997fe45b95267bc5ade75cb0dba04e105555591107c2942a3cb2c4a0604f26a8",
+                  "size": 351,
+                  "executable": false
+                },
+                {
+                  "path": "bin/app",
+                  "sha256": "f534f067f602abb59186a7fa598bb321fab3181bbc3ef37a4f25989f80a263fe",
+                  "size": 101848,
+                  "executable": true
+                },
+                {
+                  "path": "source/counter.nim",
+                  "sha256": "810f6155382f50e9720f316c396f218b348c65a1f05e71441b3fa6db56316a03",
+                  "size": 2147,
+                  "executable": false
+                }
+              ],
+              "manifestSha256": "5f6abae65c95a88ddccfc379d4c390d9174994aabf814b76fb4e0bfc628de6f5",
+              "candidate": "27e658c483c11eb4c95ca9f892f276253972acf7d7cedad83fd2835a6a015c4b",
+              "baseSha256": "85d2442a9b7d72ae896fc0c53e587e4d63b56c8204f661d0ea74e3b89a841f6a",
+              "elapsedMs": 8625,
+              "target": "linux-amd64",
+              "proof": {
+                "generated": [
+                  {
+                    "case": "report",
+                    "step": 1,
+                    "origin": "plan",
+                    "phase": "release",
+                    "ok": true,
+                    "exit": 0,
+                    "expectedExit": 0,
+                    "stdoutHex": "300A",
+                    "expectedHex": "300A",
+                    "args": [
+                      "--report"
+                    ],
+                    "stdinHex": "",
+                    "stderrHex": "",
+                    "observedText": "0\n",
+                    "expectedText": "0\n",
+                    "diagnostic": ""
+                  },
+                  {
+                    "case": "native-window",
+                    "phase": "release",
+                    "origin": "host",
+                    "ok": true,
+                    "exit": 0,
+                    "stdout": "NF_UI_READY\n",
+                    "stderr": "MESA-EGL: warning: DRI3 error: Could not get DRI3 device\nMESA-EGL: warning: Ensure your X server supports DRI3 to get accelerated rendering\n\n(process:16): IBUS-WARNING **: 22:32:22.896: Unable to load /var/lib/dbus/machine-id: Failed to open file “/var/lib/dbus/machine-id”: No such file or directory\n"
+                  }
+                ],
+                "independent": []
+              }
+            }
+          }
+        ],
+        "usage": [],
+        "plan": {
+          "title": "Counter",
+          "intent": "GTK4. Entrer un entier, cliquer sur Add pour l'ajouter au compteur et afficher Count N. Mémoriser au redémarrage. --report donne le total, --nf-smoke affiche NF_UI_READY après démarrage.",
+          "entry": "counter.nim",
+          "profile": "desktop",
+          "question": "",
+          "obligations": [
+            "Addition via bouton Add",
+            "Persistance",
+            "Rapport CLI"
+          ],
+          "work": [
+            {
+              "name": "ui",
+              "objective": "GTK4. Entrer un entier, cliquer sur Add pour l'ajouter au compteur et afficher Count N. Mémoriser au redémarrage. --report donne le total, --nf-smoke affiche NF_UI_READY après démarrage.",
+              "paths": [
+                "counter.nim"
+              ],
+              "dependencies": []
+            }
+          ],
+          "probes": [
+            {
+              "name": "report",
+              "steps": [
+                {
+                  "args": [
+                    "--report"
+                  ],
+                  "stdinText": "",
+                  "stdinHex": "",
+                  "stdoutText": "0\n",
+                  "stderrText": "",
+                  "exit": 0
+                }
+              ]
+            }
+          ]
+        },
+        "receipt": {
+          "status": "done",
+          "run": "9077396727fe314bf542f7ec",
+          "project": "inert",
+          "model": "replay",
+          "title": "Counter",
+          "profile": "desktop",
+          "entry": "bin/app",
+          "archive": "/tmp/uicheck-qz8l7ffp/state/runs/9077396727fe314bf542f7ec/published/app.tar.gz",
+          "archiveSha256": "34ea6f62b7aa9672378bf3aa8ff0882db2d2717c58e17f37ed40f056d66324b7",
+          "content": [
+            {
+              "path": "README.md",
+              "sha256": "997fe45b95267bc5ade75cb0dba04e105555591107c2942a3cb2c4a0604f26a8",
+              "size": 351,
+              "executable": false
+            },
+            {
+              "path": "bin/app",
+              "sha256": "f534f067f602abb59186a7fa598bb321fab3181bbc3ef37a4f25989f80a263fe",
+              "size": 101848,
+              "executable": true
+            },
+            {
+              "path": "source/counter.nim",
+              "sha256": "810f6155382f50e9720f316c396f218b348c65a1f05e71441b3fa6db56316a03",
+              "size": 2147,
+              "executable": false
+            }
+          ],
+          "manifestSha256": "5f6abae65c95a88ddccfc379d4c390d9174994aabf814b76fb4e0bfc628de6f5",
+          "candidate": "27e658c483c11eb4c95ca9f892f276253972acf7d7cedad83fd2835a6a015c4b",
+          "baseSha256": "85d2442a9b7d72ae896fc0c53e587e4d63b56c8204f661d0ea74e3b89a841f6a",
+          "elapsedMs": 8625,
+          "target": "linux-amd64",
+          "proof": {
+            "generated": [
+              {
+                "case": "report",
+                "step": 1,
+                "origin": "plan",
+                "phase": "release",
+                "ok": true,
+                "exit": 0,
+                "expectedExit": 0,
+                "stdoutHex": "300A",
+                "expectedHex": "300A",
+                "args": [
+                  "--report"
+                ],
+                "stdinHex": "",
+                "stderrHex": "",
+                "observedText": "0\n",
+                "expectedText": "0\n",
+                "diagnostic": ""
+              },
+              {
+                "case": "native-window",
+                "phase": "release",
+                "origin": "host",
+                "ok": true,
+                "exit": 0,
+                "stdout": "NF_UI_READY\n",
+                "stderr": "MESA-EGL: warning: DRI3 error: Could not get DRI3 device\nMESA-EGL: warning: Ensure your X server supports DRI3 to get accelerated rendering\n\n(process:16): IBUS-WARNING **: 22:32:22.896: Unable to load /var/lib/dbus/machine-id: Failed to open file “/var/lib/dbus/machine-id”: No such file or directory\n"
+              }
+            ],
+            "independent": []
+          }
+        }
+      },
+      "build_seconds": 8.645,
+      "export_sha256": "f534f067f602abb59186a7fa598bb321fab3181bbc3ef37a4f25989f80a263fe",
+      "labels": [
+        "Count 0",
+        "Count 0",
+        "Count 0",
+        "Count 0"
+      ],
+      "report": [
+        0,
+        "0\n"
+      ],
+      "oracle": false
+    }
+  ]
+}

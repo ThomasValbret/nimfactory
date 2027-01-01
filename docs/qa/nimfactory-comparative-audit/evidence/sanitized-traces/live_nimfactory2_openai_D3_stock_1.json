@@ -1,0 +1,39 @@
+{
+  "branch": "nimfactory2",
+  "sha": "c61d726e381c71d4dfe236f7a147155abde94ab5",
+  "id": "live_nimfactory2_openai_D3_stock_1",
+  "scenario": "D3_stock",
+  "model": "gpt-5.4-mini-2026-03-17",
+  "request": {
+    "workflow": null,
+    "prompt": "CLI SQLite. Persister dans stock.db du répertoire courant. Arguments add ARTICLE N (entier signé) incrémentent le total de cet article et impriment le nouveau total et LF. get ARTICLE imprime le total et LF, 0 par défaut. Exemple add riz 3 imprime 3 puis LF, get riz confirme 3 au prochain lancement. Entrée du programme dans main.py. Respecter exactement stdout, stderr vide, sortie 0 sauf indication contraire. Python 3, bibliothèque standard.",
+    "profile": "python",
+    "base": [],
+    "oracle": [],
+    "script": null,
+    "limit": "1200000"
+  },
+  "settled_content": [
+    {
+      "effect": "plan-0",
+      "request_sha256": "29ff92ea7bfbda53c8ca7fe8ec44bcfb5d3611088d31919037e29fb0b7c117d5",
+      "payload": {
+        "content": "{\"title\":\"CLI SQLite avec persistance stock.db\",\"intent\":\"Créer une application CLI Python 3 (bibliothèque standard) qui persiste des totaux d’articles dans un fichier SQLite stock.db du répertoire courant. La commande add ARTICLE N ajoute un entier signé au total de l’article et affiche le nouveau total suivi d’un LF. La commande get ARTICLE affiche le total actuel suivi d’un LF, avec 0 par défaut. Les sorties doivent rester exactes, stderr vide, et le programme doit sortir 0 pour les usages valides.\",\"question\":\"\",\"profile\":\"python\",\"entry\":\"main.py\",\"obligations\":[\"Utiliser Python 3 et uniquement la bibliothèque standard.\",\"Persister l’état dans stock.db dans le répertoire courant.\",\"Implémenter add ARTICLE N avec N entier signé, mise à jour cumulative par article.\",\"Implémenter get ARTICLE avec valeur par défaut 0 si l’article n’existe pas.\",\"Produire exactement la sortie demandée avec un seul LF et stderr vide pour les cas valides.\",\"Retourner 0 pour les commandes valides.\"],\"work\":[{\"name\":\"main_cli_sqlite\",\"paths\":[\"main.py\"],\"dependencies\":[],\"objective\":\"Implémenter le point d’entrée CLI, le stockage SQLite local, le parsing des arguments add/get, et la gestion des cas valides et invalides.\"}],\"probes\":[{\"name\":\"persistence_and_basic_commands\",\"steps\":[{\"args\":[\"add\",\"riz\",\"3\"],\"stdinText\":\"\",\"stdinHex\":\"\",\"stdoutText\":\"3\\n\",\"stderrText\":\"\",\"exit\":0},{\"args\":[\"get\",\"riz\"],\"stdinText\":\"\",\"stdinHex\":\"\",\"stdoutText\":\"3\\n\",\"stderrText\":\"\",\"exit\":0},{\"args\":[\"add\",\"riz\",\"-1\"],\"stdinText\":\"\",\"stdinHex\":\"\",\"stdoutText\":\"2\\n\",\"stderrText\":\"\",\"exit\":0},{\"args\":[\"get\",\"riz\"],\"stdinText\":\"\",\"stdinHex\":\"\",\"stdoutText\":\"2\\n\",\"stderrText\":\"\",\"exit\":0},{\"args\":[\"get\",\"inconnu\"],\"stdinText\":\"\",\"stdinHex\":\"\",\"stdoutText\":\"0\\n\",\"stderrText\":\"\",\"exit\":0}]},{\"name\":\"reject_invalid_usage\",\"steps\":[{\"args\":[],\"stdinText\":\"\",\"stdinHex\":\"\",\"stdoutText\":\"\",\"stderrText\":\"\",\"exit\":1},{\"args\":[\"add\",\"riz\",\"abc\"],\"stdinText\":\"\",\"stdinHex\":\"\",\"stdoutText\":\"\",\"stderrText\":\"\",\"exit\":1},{\"args\":[\"get\"],\"stdinText\":\"\",\"stdinHex\":\"\",\"stdoutText\":\"\",\"stderrText\":\"\",\"exit\":1}]}]}"
+      }
+    },
+    {
+      "effect": "plan-review",
+      "request_sha256": "e5658c8750ea600eec5fe0e6c0e282d060bbc0f5372f5dd99f608421aa08f10a",
+      "payload": {
+        "content": "{\"issues\":[]}"
+      }
+    },
+    {
+      "effect": "code-main_cli_sqlite",
+      "request_sha256": "72ab93c436d4e812645e71a7d4cfc942323889ae73740d4bacafed7556d95b02",
+      "payload": {
+        "content": "{\"files\":[{\"path\":\"main.py\",\"content\":\"#!/usr/bin/env python3\\n\\\"\\\"\\\"CLI SQLite persisting per-article stock totals in stock.db.\\\"\\\"\\\"\\n\\nfrom __future__ import annotations\\n\\nimport sqlite3\\nimport sys\\nfrom pathlib import Path\\n\\nDB_PATH = Path.cwd() / \\\"stock.db\\\"\\n\\n\\ndef ensure_db(conn: sqlite3.Connection) -> None:\\n    conn.execute(\\n        \\\"\\\"\\\"\\n        CREATE TABLE IF NOT EXISTS stock (\\n            article TEXT PRIMARY KEY,\\n            total INTEGER NOT NULL\\n        )\\n        \\\"\\\"\\\"\\n    )\\n    conn.commit()\\n\\n\\ndef get_total(conn: sqlite3.Connection, article: str) -> int:\\n    cur = conn.execute(\\\"SELECT total FROM stock WHERE article = ?\\\", (article,))\\n    row = cur.fetchone()\\n    return 0 if row is None else int(row[0])\\n\\n\\ndef set_total(conn: sqlite3.Connection, article: str, total: int) -> None:\\n    conn.execute(\\n        \\\"\\\"\\\"\\n        INSERT INTO stock(article, total)\\n        VALUES(?, ?)\\n        ON CONFLICT(article) DO UPDATE SET total = excluded.total\\n        \\\"\\\"\\\",\\n        (article, total),\\n    )\\n    conn.commit()\\n\\n\\ndef main(argv: list[str]) -> int:\\n    if len(argv) < 2:\\n        return 1\\n\\n    cmd = argv[1]\\n    if cmd not in {\\\"add\\\", \\\"get\\\"}:\\n        return 1\\n\\n    try:\\n        conn = sqlite3.connect(DB_PATH)\\n    except sqlite3.Error:\\n        return 1\\n\\n    try:\\n        ensure_db(conn)\\n\\n        if cmd == \\\"get\\\":\\n            if len(argv) != 3:\\n                return 1\\n            article = argv[2]\\n            total = get_total(conn, article)\\n            sys.stdout.write(f\\\"{total}\\\\n\\\")\\n            return 0\\n\\n        if len(argv) != 4:\\n            return 1\\n        article = argv[2]\\n        try:\\n            delta = int(argv[3], 10)\\n        except ValueError:\\n            return 1\\n        total = get_total(conn, article) + delta\\n        set_total(conn, article, total)\\n        sys.stdout.write(f\\\"{total}\\\\n\\\")\\n        return 0\\n    finally:\\n        conn.close()\\n\\n\\nif __name__ == \\\"__main__\\\":\\n    raise SystemExit(main(sys.argv))\\n\"}]}"
+      }
+    }
+  ]
+}

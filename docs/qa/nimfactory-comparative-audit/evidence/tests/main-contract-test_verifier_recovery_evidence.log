@@ -1,0 +1,19 @@
+
+[Suite] deterministic verifier recovery evidence
+  [OK] executed behavior failure is reviewable but never authorizes a retry
+  [OK] success remains success and creates no recovery authorization
+  [OK] a stale accepted source is an integrity hold before any check
+  [OK] both directions of source and scratch overlap are refused before copying
+  [OK] missing source and invalid definitions do not become code repair signals
+  [OK] source links cannot produce a recovery candidate
+  [OK] post-check mutations and invalid proof bindings keep the original receipt
+
+[Suite] recovery evidence fail-closed projection
+  [OK] missing duplicate extra and nonexecuted receipts never qualify
+  [OK] configuration timeout integrity and compile failures are not behavioral repair candidates
+  [OK] accepted identity and completed integrity validation are required
+  [OK] fingerprint is stable and bound to plan controls observations and source
+NF_DETERMINISTIC_RECOVERY_EVIDENCE_OK automatic_retries=0 inference_spend=0
+
+[Suite] bounded verifier source cone
+  [OK] completed transitive writers are visible but protected files are not writable

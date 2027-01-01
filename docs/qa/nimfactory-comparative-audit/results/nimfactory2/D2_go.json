@@ -1,0 +1,250 @@
+{
+  "id": "D2_go",
+  "sha": "c61d726e381c71d4dfe236f7a147155abde94ab5",
+  "mode": "replay",
+  "scenario": "D2_go",
+  "status": "blocked",
+  "run": "0cc65c2b72f72f36275a1472",
+  "build": {
+    "rc": 3,
+    "timeout": false,
+    "seconds": 5.2416,
+    "rssKiB": 27720,
+    "cpu": 0.0156,
+    "stderr": "",
+    "response": {
+      "run": "0cc65c2b72f72f36275a1472",
+      "project": "lab",
+      "status": "blocked",
+      "stop": "",
+      "epoch": "1",
+      "events": [
+        {
+          "seq": 1,
+          "time": "2027-01-01T22:27:38Z",
+          "kind": "accepted",
+          "data": {
+            "project": "lab",
+            "prompt": "Créer une CLI Go en deux fichiers du même package, main.go imprime la valeur de plus() définie dans plus.go, 13 suivi de LF. Entrée du programme dans main.go. Respecter exactement stdout, stderr vide, sortie 0 sauf indication contraire. "
+          }
+        },
+        {
+          "seq": 2,
+          "time": "2027-01-01T22:27:38Z",
+          "kind": "planning",
+          "data": {}
+        },
+        {
+          "seq": 3,
+          "time": "2027-01-01T22:27:38Z",
+          "kind": "plan_accepted",
+          "data": {
+            "profile": "go",
+            "work": 1,
+            "checks": 1
+          }
+        },
+        {
+          "seq": 4,
+          "time": "2027-01-01T22:27:38Z",
+          "kind": "coding",
+          "data": {
+            "title": "Atelier"
+          }
+        },
+        {
+          "seq": 5,
+          "time": "2027-01-01T22:27:38Z",
+          "kind": "work_written",
+          "data": {
+            "work": "core",
+            "paths": [
+              "main.go",
+              "plus.go"
+            ]
+          }
+        },
+        {
+          "seq": 6,
+          "time": "2027-01-01T22:27:38Z",
+          "kind": "verifying",
+          "data": {
+            "candidate": "c27ef728480c06b1c51ab41256139b6fd940299e2462cc7d1b10aeae7d534a16",
+            "attempt": 0
+          }
+        },
+        {
+          "seq": 7,
+          "time": "2027-01-01T22:27:43Z",
+          "kind": "build_observed",
+          "data": {
+            "exit": 1,
+            "candidate": "c27ef728480c06b1c51ab41256139b6fd940299e2462cc7d1b10aeae7d534a16"
+          }
+        },
+        {
+          "seq": 8,
+          "time": "2027-01-01T22:27:43Z",
+          "kind": "repairing",
+          "data": {
+            "attempt": 1,
+            "diagnostic": "Compilation (1)\n# command-line-arguments\n/src/main.go:3:25: undefined: plus\n"
+          }
+        },
+        {
+          "seq": 9,
+          "time": "2027-01-01T22:27:43Z",
+          "kind": "blocked",
+          "data": {
+            "message": "Rejeu absent : repair-1"
+          }
+        }
+      ],
+      "usage": [],
+      "plan": {
+        "title": "Atelier",
+        "intent": "Créer une CLI Go en deux fichiers du même package, main.go imprime la valeur de plus() définie dans plus.go, 13 suivi de LF. Entrée du programme dans main.go. Respecter exactement stdout, stderr vide, sortie 0 sauf indication contraire. ",
+        "question": "",
+        "profile": "go",
+        "entry": "main.go",
+        "obligations": [
+          "Créer une CLI Go en deux fichiers du même package, main.go imprime la valeur de plus() définie dans plus.go, 13 suivi de LF. Entrée du programme dans main.go. Respecter exactement stdout, stderr vide, sortie 0 sauf indication contraire. "
+        ],
+        "work": [
+          {
+            "name": "core",
+            "paths": [
+              "main.go",
+              "plus.go"
+            ],
+            "dependencies": [],
+            "objective": "Implement"
+          }
+        ],
+        "probes": [
+          {
+            "name": "public",
+            "steps": [
+              {
+                "args": [],
+                "stdinHex": "",
+                "stdoutHex": "31330a",
+                "stderrHex": "",
+                "exit": 0
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "events": [
+    {
+      "seq": 1,
+      "kind": "accepted",
+      "data": {
+        "project": "lab",
+        "prompt": "Créer une CLI Go en deux fichiers du même package, main.go imprime la valeur de plus() définie dans plus.go, 13 suivi de LF. Entrée du programme dans main.go. Respecter exactement stdout, stderr vide, sortie 0 sauf indication contraire. "
+      }
+    },
+    {
+      "seq": 2,
+      "kind": "planning",
+      "data": {}
+    },
+    {
+      "seq": 3,
+      "kind": "plan_accepted",
+      "data": {
+        "profile": "go",
+        "work": 1,
+        "checks": 1
+      }
+    },
+    {
+      "seq": 4,
+      "kind": "coding",
+      "data": {
+        "title": "Atelier"
+      }
+    },
+    {
+      "seq": 5,
+      "kind": "work_written",
+      "data": {
+        "work": "core",
+        "paths": [
+          "main.go",
+          "plus.go"
+        ]
+      }
+    },
+    {
+      "seq": 6,
+      "kind": "verifying",
+      "data": {
+        "candidate": "c27ef728480c06b1c51ab41256139b6fd940299e2462cc7d1b10aeae7d534a16",
+        "attempt": 0
+      }
+    },
+    {
+      "seq": 7,
+      "kind": "build_observed",
+      "data": {
+        "exit": 1,
+        "candidate": "c27ef728480c06b1c51ab41256139b6fd940299e2462cc7d1b10aeae7d534a16"
+      }
+    },
+    {
+      "seq": 8,
+      "kind": "repairing",
+      "data": {
+        "attempt": 1,
+        "diagnostic": "Compilation (1)\n# command-line-arguments\n/src/main.go:3:25: undefined: plus\n"
+      }
+    },
+    {
+      "seq": 9,
+      "kind": "blocked",
+      "data": {
+        "message": "Rejeu absent : repair-1"
+      }
+    }
+  ],
+  "plan": {
+    "title": "Atelier",
+    "intent": "Créer une CLI Go en deux fichiers du même package, main.go imprime la valeur de plus() définie dans plus.go, 13 suivi de LF. Entrée du programme dans main.go. Respecter exactement stdout, stderr vide, sortie 0 sauf indication contraire. ",
+    "question": "",
+    "profile": "go",
+    "entry": "main.go",
+    "obligations": [
+      "Créer une CLI Go en deux fichiers du même package, main.go imprime la valeur de plus() définie dans plus.go, 13 suivi de LF. Entrée du programme dans main.go. Respecter exactement stdout, stderr vide, sortie 0 sauf indication contraire. "
+    ],
+    "work": [
+      {
+        "name": "core",
+        "paths": [
+          "main.go",
+          "plus.go"
+        ],
+        "dependencies": [],
+        "objective": "Implement"
+      }
+    ],
+    "probes": [
+      {
+        "name": "public",
+        "steps": [
+          {
+            "args": [],
+            "stdinHex": "",
+            "stdoutHex": "31330a",
+            "stderrHex": "",
+            "exit": 0
+          }
+        ]
+      }
+    ]
+  },
+  "effects": []
+}

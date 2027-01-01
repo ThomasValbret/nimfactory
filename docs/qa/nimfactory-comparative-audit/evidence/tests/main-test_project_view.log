@@ -1,0 +1,10 @@
+
+[Suite] Studio project observation
+  [OK] unknown store cannot create a database
+  [OK] a running step, an unknown provider outcome and the durable cursor survive repeat reads
+  [OK] a branched plan retains its IDs, dependencies and optional artifacts
+  [OK] generic, structured and historical verification results can be reopened
+  [OK] only matching accepted file bytes can be opened
+  [OK] content addressed source is scoped to the recorded tree and refuses stale proof
+  [OK] IDE resolves project roots and reads only bounded text files
+  [OK] IDE search is bounded and scoped; lexical decoration escapes markup

@@ -1,0 +1,909 @@
+{
+  "id": "compact_main_ollama_D6_patch_3",
+  "sha": "10a1b48c9404950ad531e198e226d9785a709b24",
+  "mode": "live",
+  "scenario": "D6_patch",
+  "status": "plan_failed",
+  "build": {
+    "rc": 3,
+    "timeout": false,
+    "seconds": 40.7434,
+    "rssKiB": 34340,
+    "cpu": 0.0046,
+    "stderr": "",
+    "response": {
+      "schema": "nimfactory.command-envelope/0.2",
+      "command": "run",
+      "command_id": "start",
+      "project_id": "lab",
+      "ok": false,
+      "verdict": "plan_failed",
+      "message": "s2: deterministic_verify requires verifier role, no assigned agent, write scope or agent profile",
+      "next_action": "ask",
+      "current_plan_version": 0,
+      "last_verdict": "",
+      "blocked_reason": "",
+      "pause_after_step": false,
+      "plan_delta": null,
+      "active_step": null,
+      "historical_provider_calls": 0,
+      "historical_api_calls": 0,
+      "new_provider_calls": 2,
+      "new_api_calls": 2,
+      "provider_calls": 2,
+      "api_calls": 2,
+      "replayed": false,
+      "provider": {
+        "ok": false,
+        "available": true,
+        "route": "api",
+        "model": "mimo-v2.6-flash",
+        "provider_kind": "ollama-cloud",
+        "provider_protocol": "ollama",
+        "structured_output_mode": "consumer_json",
+        "status": "partial",
+        "code": "output_truncated",
+        "message": "Provider output truncated",
+        "raw_text": "",
+        "normalized_text": "",
+        "provider_execution": {
+          "schema": "nimfactory.provider-execution/0.1",
+          "requested": {
+            "selection": {
+              "provider": "ollama-cloud",
+              "base_url": "http://127.0.0.1:18587",
+              "model": "mimo-v2.6-flash"
+            },
+            "options": {
+              "max_output_tokens": 4096,
+              "timeout_ms": 120000,
+              "max_retries": 0,
+              "force_json": true
+            }
+          },
+          "effective": {
+            "selection": {
+              "provider": "ollama-cloud",
+              "base_url": "http://127.0.0.1:18587",
+              "model": "mimo-v2.6-flash"
+            },
+            "protocol": "ollama",
+            "route": "api",
+            "options": {
+              "temperature": 0.1,
+              "max_output_tokens": 4096,
+              "timeout_ms": 120000,
+              "max_retries": 0,
+              "context_window": 8192,
+              "force_json": false,
+              "use_max_completion_tokens": false,
+              "final_normalization_profile": "off"
+            },
+            "output_mode": "consumer_json",
+            "output_token_parameter": "num_predict"
+          },
+          "capabilities": [
+            {
+              "id": "transport.generation_options",
+              "required": true,
+              "support": "supported",
+              "resolution": "native",
+              "evidence_ref": "sdk:7c8ce9233034fec7aa9743d30cd2a341a764c23a:ollama"
+            },
+            {
+              "id": "model.runtime_behavior",
+              "required": false,
+              "support": "unknown",
+              "resolution": "unverified",
+              "evidence_ref": "no_live_qualification_claim"
+            },
+            {
+              "id": "consumer.structured_result",
+              "required": true,
+              "support": "supported",
+              "resolution": "adapted",
+              "evidence_ref": "nimfactory.generation/0.1:strict_json_and_schema_validation"
+            }
+          ],
+          "adaptations": [
+            {
+              "id": "generation.resolve",
+              "version": "1",
+              "field": "options.temperature",
+              "requested": null,
+              "effective": 0.1,
+              "reason": "explicit host/SDK default or protocol translation; no model support inferred"
+            },
+            {
+              "id": "generation.resolve",
+              "version": "1",
+              "field": "options.context_window",
+              "requested": null,
+              "effective": 8192,
+              "reason": "explicit host/SDK default or protocol translation; no model support inferred"
+            },
+            {
+              "id": "generation.resolve",
+              "version": "1",
+              "field": "options.force_json",
+              "requested": true,
+              "effective": false,
+              "reason": "explicit host/SDK default or protocol translation; no model support inferred"
+            },
+            {
+              "id": "generation.resolve",
+              "version": "1",
+              "field": "options.use_max_completion_tokens",
+              "requested": null,
+              "effective": false,
+              "reason": "explicit host/SDK default or protocol translation; no model support inferred"
+            },
+            {
+              "id": "generation.resolve",
+              "version": "1",
+              "field": "options.final_normalization_profile",
+              "requested": null,
+              "effective": "off",
+              "reason": "explicit host/SDK default or protocol translation; no model support inferred"
+            },
+            {
+              "id": "json.consumer_validation",
+              "version": "1",
+              "field": "output_mode",
+              "requested": "structured_json",
+              "effective": "consumer_json",
+              "reason": "the pinned transport does not constrain JSON natively here; consumer validates"
+            },
+            {
+              "id": "generation.output_parameter",
+              "version": "1",
+              "field": "output_token_parameter",
+              "requested": "max_output_tokens",
+              "effective": "num_predict",
+              "reason": "exact parameter emitted by the selected SDK protocol"
+            }
+          ],
+          "admitted": true,
+          "reason": "configuration_resolved_not_live_qualified",
+          "fingerprint": "02017efb75710900ea151f7d41b87cbf125ff0534f9dcb6b1de346e2b3c1ac3f"
+        },
+        "normalization": null,
+        "provider_usage": {
+          "schema": "nimfactory.provider-usage/0.1",
+          "reported": true,
+          "counter_presence": [
+            "input_tokens",
+            "output_tokens"
+          ],
+          "counters": {
+            "input_tokens": 2011,
+            "output_tokens": 4096
+          },
+          "complete_for_token_quote": true
+        },
+        "prompt_tokens": 2011,
+        "completion_tokens": 4096,
+        "cached_tokens": 0,
+        "reasoning_tokens": 0,
+        "usage_reported": true,
+        "cost_known": false,
+        "cost_microusd": "unknown",
+        "accounting_kind": "unknown",
+        "cost_note": "no_fresh_endpoint_price",
+        "direct_profile_admission": {
+          "schema": "nimfactory.direct-profile-admission/1.0",
+          "admitted": true,
+          "homologated": false,
+          "broker_invoked": true,
+          "input_estimate": 1882,
+          "input_accounting": "estimated",
+          "profile_id": "planner",
+          "profile_version": "1.1.0",
+          "composition": {
+            "schema": "nimfactory.agent-composition/1.0",
+            "profile_id": "planner",
+            "profile_version": "1.1.0",
+            "instance_id": "start:planner:1:1798843292196741",
+            "mandate_ref": "project/lab/planner",
+            "budget_scope": "default/lab",
+            "execution_mode": "direct",
+            "lifecycle": "fresh",
+            "result_schema": "nimfactory.plan/target-v1",
+            "capabilities": [
+              {
+                "id": "model.structured",
+                "version": "1",
+                "required": true
+              }
+            ],
+            "allowed_effects": [],
+            "limits": {
+              "max_inferences": 1,
+              "max_tool_calls": 0,
+              "max_input_tokens": 128000,
+              "max_output_tokens": 4096,
+              "max_child_depth": 0,
+              "max_children": 0,
+              "max_messages": 0,
+              "max_reflection_rounds": 0,
+              "max_transitions": 0,
+              "timeout_ms": 120000
+            }
+          },
+          "catalog_fingerprint": "49c7aadfe0f2ef649bf34ecd1d7cc754d066d8e30ca769e7142938f5abe29b57",
+          "profile_fingerprint": "047b73db9700d49f91c64dc874ae7e1e4833bc6e8d9815f1af44b7d015a44934",
+          "compatibility_lock": {
+            "schema": "nimfactory.profile-lock-admission/1.0",
+            "mode": "candidate",
+            "matched": false,
+            "homologated": false,
+            "reason": "candidate_unlocked"
+          },
+          "reason": "direct_envelope_admitted_pending_qualification",
+          "result_validation": "downstream_domain_parser",
+          "attempt_id": "start:planner:1:1798843292196741",
+          "provider_protocol": "ollama",
+          "structured_output_mode": "consumer_json",
+          "provider_execution": {
+            "schema": "nimfactory.provider-execution/0.1",
+            "requested": {
+              "selection": {
+                "provider": "ollama-cloud",
+                "base_url": "http://127.0.0.1:18587",
+                "model": "mimo-v2.6-flash"
+              },
+              "options": {
+                "max_output_tokens": 4096,
+                "timeout_ms": 120000,
+                "max_retries": 0,
+                "force_json": true
+              }
+            },
+            "effective": {
+              "selection": {
+                "provider": "ollama-cloud",
+                "base_url": "http://127.0.0.1:18587",
+                "model": "mimo-v2.6-flash"
+              },
+              "protocol": "ollama",
+              "route": "api",
+              "options": {
+                "temperature": 0.1,
+                "max_output_tokens": 4096,
+                "timeout_ms": 120000,
+                "max_retries": 0,
+                "context_window": 8192,
+                "force_json": false,
+                "use_max_completion_tokens": false,
+                "final_normalization_profile": "off"
+              },
+              "output_mode": "consumer_json",
+              "output_token_parameter": "num_predict"
+            },
+            "capabilities": [
+              {
+                "id": "transport.generation_options",
+                "required": true,
+                "support": "supported",
+                "resolution": "native",
+                "evidence_ref": "sdk:7c8ce9233034fec7aa9743d30cd2a341a764c23a:ollama"
+              },
+              {
+                "id": "model.runtime_behavior",
+                "required": false,
+                "support": "unknown",
+                "resolution": "unverified",
+                "evidence_ref": "no_live_qualification_claim"
+              },
+              {
+                "id": "consumer.structured_result",
+                "required": true,
+                "support": "supported",
+                "resolution": "adapted",
+                "evidence_ref": "nimfactory.generation/0.1:strict_json_and_schema_validation"
+              }
+            ],
+            "adaptations": [
+              {
+                "id": "generation.resolve",
+                "version": "1",
+                "field": "options.temperature",
+                "requested": null,
+                "effective": 0.1,
+                "reason": "explicit host/SDK default or protocol translation; no model support inferred"
+              },
+              {
+                "id": "generation.resolve",
+                "version": "1",
+                "field": "options.context_window",
+                "requested": null,
+                "effective": 8192,
+                "reason": "explicit host/SDK default or protocol translation; no model support inferred"
+              },
+              {
+                "id": "generation.resolve",
+                "version": "1",
+                "field": "options.force_json",
+                "requested": true,
+                "effective": false,
+                "reason": "explicit host/SDK default or protocol translation; no model support inferred"
+              },
+              {
+                "id": "generation.resolve",
+                "version": "1",
+                "field": "options.use_max_completion_tokens",
+                "requested": null,
+                "effective": false,
+                "reason": "explicit host/SDK default or protocol translation; no model support inferred"
+              },
+              {
+                "id": "generation.resolve",
+                "version": "1",
+                "field": "options.final_normalization_profile",
+                "requested": null,
+                "effective": "off",
+                "reason": "explicit host/SDK default or protocol translation; no model support inferred"
+              },
+              {
+                "id": "json.consumer_validation",
+                "version": "1",
+                "field": "output_mode",
+                "requested": "structured_json",
+                "effective": "consumer_json",
+                "reason": "the pinned transport does not constrain JSON natively here; consumer validates"
+              },
+              {
+                "id": "generation.output_parameter",
+                "version": "1",
+                "field": "output_token_parameter",
+                "requested": "max_output_tokens",
+                "effective": "num_predict",
+                "reason": "exact parameter emitted by the selected SDK protocol"
+              }
+            ],
+            "admitted": true,
+            "reason": "configuration_resolved_not_live_qualified",
+            "fingerprint": "02017efb75710900ea151f7d41b87cbf125ff0534f9dcb6b1de346e2b3c1ac3f"
+          }
+        }
+      },
+      "usage_by_role": {
+        "planner": {
+          "prompt_tokens": 2011,
+          "completion_tokens": 4096,
+          "cached_tokens": 0,
+          "reasoning_tokens": 0,
+          "total_tokens": 6107,
+          "calls": 1,
+          "estimated_usd": 0.0,
+          "cost_microusd": "unknown",
+          "known_subtotal_microusd": "0",
+          "accounting_kind": "unknown",
+          "model": "mimo-v2.6-flash",
+          "provider": "ollama-cloud"
+        },
+        "planner_truncation_recovery": {
+          "prompt_tokens": 2098,
+          "completion_tokens": 1274,
+          "cached_tokens": 0,
+          "reasoning_tokens": 0,
+          "total_tokens": 3372,
+          "calls": 1,
+          "estimated_usd": 0.0,
+          "cost_microusd": "unknown",
+          "known_subtotal_microusd": "0",
+          "accounting_kind": "unknown",
+          "model": "mimo-v2.6-flash",
+          "provider": "ollama-cloud"
+        },
+        "_total": {
+          "calls": 2,
+          "prompt_tokens": 4109,
+          "completion_tokens": 5370,
+          "cached_tokens": 0,
+          "reasoning_tokens": 0,
+          "total_tokens": 9479,
+          "estimated_usd": 0.0,
+          "cost_microusd": "unknown",
+          "accounting_kind": "unknown"
+        }
+      },
+      "usage_by_task": {
+        "ask_plan": {
+          "planner": {
+            "prompt_tokens": 2011,
+            "completion_tokens": 4096,
+            "cached_tokens": 0,
+            "reasoning_tokens": 0,
+            "total_tokens": 6107,
+            "calls": 1,
+            "estimated_usd": 0.0,
+            "cost_microusd": "unknown",
+            "known_subtotal_microusd": "0",
+            "accounting_kind": "unknown",
+            "model": "mimo-v2.6-flash",
+            "provider": "ollama-cloud"
+          },
+          "planner_truncation_recovery": {
+            "prompt_tokens": 2098,
+            "completion_tokens": 1274,
+            "cached_tokens": 0,
+            "reasoning_tokens": 0,
+            "total_tokens": 3372,
+            "calls": 1,
+            "estimated_usd": 0.0,
+            "cost_microusd": "unknown",
+            "known_subtotal_microusd": "0",
+            "accounting_kind": "unknown",
+            "model": "mimo-v2.6-flash",
+            "provider": "ollama-cloud"
+          },
+          "_total": {
+            "calls": 2,
+            "prompt_tokens": 4109,
+            "completion_tokens": 5370,
+            "cached_tokens": 0,
+            "reasoning_tokens": 0,
+            "total_tokens": 9479,
+            "estimated_usd": 0.0,
+            "cost_microusd": "unknown",
+            "accounting_kind": "unknown"
+          }
+        }
+      },
+      "steps": [],
+      "plan_versions": [],
+      "refinements": [],
+      "optional_questions": [],
+      "interventions": [
+        {
+          "kind": "ask",
+          "ok": false,
+          "verdict": "plan_failed",
+          "message": "s2: deterministic_verify requires verifier role, no assigned agent, write scope or agent profile",
+          "api_calls": 2,
+          "provider_calls": 2,
+          "compile_repair_attempted": false,
+          "plan_format_repair_attempted": false,
+          "brief_gap_repair_attempted": false,
+          "initial_plan_rejection": "domain_validation",
+          "diagnostic": {
+            "initial_plan_rejection": "domain_validation",
+            "initial_plan_detail": "invalid_verifier",
+            "plan_format_repair_attempted": false,
+            "stage": "plan_validation",
+            "code": "invalid_verifier"
+          },
+          "command_case_diagnostic": {
+            "initial": "",
+            "last_observed": ""
+          },
+          "local_repair_attempted": false
+        }
+      ],
+      "provider_calls_this_command": 2,
+      "api_calls_this_command": 2,
+      "diff_origin": "model",
+      "attempt": {
+        "kind": "ask",
+        "plan_version": 0,
+        "source_tree": "/work/repo",
+        "accepted_tree_ref": "",
+        "accepted_tree_hash": ""
+      },
+      "controls_requested": [],
+      "controls_executed": [],
+      "observations": "",
+      "delivery_policy": "build_and_verify",
+      "delivery_status": "not_ready",
+      "candidate_only": false,
+      "materialized_local": false,
+      "destination_tree": "",
+      "destination_hash": "",
+      "destination_verified": false,
+      "destination_preview_verified": false,
+      "destination_proof_scope": "none",
+      "accepted_tree_ref": "",
+      "accepted_tree_hash": "",
+      "accepted_step_id": "",
+      "last_diff": "",
+      "recovery_provider": {
+        "ok": true,
+        "available": true,
+        "route": "api",
+        "model": "mimo-v2.6-flash",
+        "provider_kind": "ollama-cloud",
+        "provider_protocol": "ollama",
+        "structured_output_mode": "consumer_json",
+        "status": "rsCompleted",
+        "code": "",
+        "message": "",
+        "raw_text": "{\"schema\":\"nimfactory.plan-wire/0.1\",\"summary\":\"Corriger double (x*2 au lieu de x+2), ajouter triple et refactoriser ops.py, en conservant half et l'entrée main.py (opération puis entier, entier + LF, stderr vide, exit 0).\",\"hypothesis\":\"ops.py calcule double comme x+2 (bug) et ne connaît pas triple ; main.py inchangé suffit si ops.calc reste la porte d'entrée.\",\"check_catalog\":{\"c1\":\"file_exists:ops.py\",\"c2\":\"file_exists:main.py\",\"c3\":\"python_project_imports:main.py\",\"c4\":{\"argv\":[\"python3\",\"main.py\",\"double\",\"5\"],\"exit_code\":0,\"stdout_exact\":\"10\\n\",\"stderr_exact\":\"\"},\"c5\":{\"argv\":[\"python3\",\"main.py\",\"half\",\"5\"],\"exit_code\":0,\"stdout_exact\":\"2\\n\",\"stderr_exact\":\"\"},\"c6\":{\"argv\":[\"python3\",\"main.py\",\"triple\",\"5\"],\"exit_code\":0,\"stdout_exact\":\"15\\n\",\"stderr_exact\":\"\"},\"c7\":{\"argv\":[\"python3\",\"main.py\",\"double\",\"-3\"],\"exit_code\":0,\"stdout_exact\":\"-6\\n\",\"stderr_exact\":\"\"},\"c8\":{\"argv\":[\"python3\",\"main.py\",\"half\",\"7\"],\"exit_code\":0,\"stdout_exact\":\"3\\n\",\"stderr_exact\":\"\"}},\"objective_contract\":{\"checks\":[\"@check:c1\",\"@check:c2\",\"@check:c3\",\"@check:c4\",\"@check:c5\",\"@check:c6\",\"@check:c7\",\"@check:c8\"],\"expected_files\":[\"ops.py\",\"main.py\"],\"excluded_paths\":[]},\"steps\":[{\"id\":\"s1\",\"title\":\"Corriger double, ajouter triple et refactoriser ops.py\",\"depends_on\":[],\"target_files\":[\"ops.py\",\"main.py\"],\"assigned_role\":\"coder\",\"postconditions\":[\"@check:c1\",\"@check:c2\",\"@check:c3\",\"@check:c4\",\"@check:c5\",\"@check:c6\",\"@check:c7\",\"@check:c8\"]},{\"id\":\"s2\",\"title\":\"Vérifier les comportements de la CLI sans écrire\",\"depends_on\":[\"s1\"],\"assigned_role\":\"verifier\",\"agent_profile\":\"deterministic_verify\",\"postconditions\":[\"@check:c4\",\"@check:c5\",\"@check:c6\",\"@check:c7\",\"@check:c8\"]}],\"optional_questions\":[{\"id\":\"q1\",\"question\":\"Que doit faire la CLI pour une opération inconnue (ex: quadruple) ?\",\"assumption\":\"Aucun comportement de rejet n'est imposé par le brief ; le plan ne vérifie que double, half et triple.\"}]}",
+        "normalized_text": "{\"schema\":\"nimfactory.plan-wire/0.1\",\"summary\":\"Corriger double (x*2 au lieu de x+2), ajouter triple et refactoriser ops.py, en conservant half et l'entrée main.py (opération puis entier, entier + LF, stderr vide, exit 0).\",\"hypothesis\":\"ops.py calcule double comme x+2 (bug) et ne connaît pas triple ; main.py inchangé suffit si ops.calc reste la porte d'entrée.\",\"check_catalog\":{\"c1\":\"file_exists:ops.py\",\"c2\":\"file_exists:main.py\",\"c3\":\"python_project_imports:main.py\",\"c4\":{\"argv\":[\"python3\",\"main.py\",\"double\",\"5\"],\"exit_code\":0,\"stdout_exact\":\"10\\n\",\"stderr_exact\":\"\"},\"c5\":{\"argv\":[\"python3\",\"main.py\",\"half\",\"5\"],\"exit_code\":0,\"stdout_exact\":\"2\\n\",\"stderr_exact\":\"\"},\"c6\":{\"argv\":[\"python3\",\"main.py\",\"triple\",\"5\"],\"exit_code\":0,\"stdout_exact\":\"15\\n\",\"stderr_exact\":\"\"},\"c7\":{\"argv\":[\"python3\",\"main.py\",\"double\",\"-3\"],\"exit_code\":0,\"stdout_exact\":\"-6\\n\",\"stderr_exact\":\"\"},\"c8\":{\"argv\":[\"python3\",\"main.py\",\"half\",\"7\"],\"exit_code\":0,\"stdout_exact\":\"3\\n\",\"stderr_exact\":\"\"}},\"objective_contract\":{\"checks\":[\"@check:c1\",\"@check:c2\",\"@check:c3\",\"@check:c4\",\"@check:c5\",\"@check:c6\",\"@check:c7\",\"@check:c8\"],\"expected_files\":[\"ops.py\",\"main.py\"],\"excluded_paths\":[]},\"steps\":[{\"id\":\"s1\",\"title\":\"Corriger double, ajouter triple et refactoriser ops.py\",\"depends_on\":[],\"target_files\":[\"ops.py\",\"main.py\"],\"assigned_role\":\"coder\",\"postconditions\":[\"@check:c1\",\"@check:c2\",\"@check:c3\",\"@check:c4\",\"@check:c5\",\"@check:c6\",\"@check:c7\",\"@check:c8\"]},{\"id\":\"s2\",\"title\":\"Vérifier les comportements de la CLI sans écrire\",\"depends_on\":[\"s1\"],\"assigned_role\":\"verifier\",\"agent_profile\":\"deterministic_verify\",\"postconditions\":[\"@check:c4\",\"@check:c5\",\"@check:c6\",\"@check:c7\",\"@check:c8\"]}],\"optional_questions\":[{\"id\":\"q1\",\"question\":\"Que doit faire la CLI pour une opération inconnue (ex: quadruple) ?\",\"assumption\":\"Aucun comportement de rejet n'est imposé par le brief ; le plan ne vérifie que double, half et triple.\"}]}",
+        "provider_execution": {
+          "schema": "nimfactory.provider-execution/0.1",
+          "requested": {
+            "selection": {
+              "provider": "ollama-cloud",
+              "base_url": "http://127.0.0.1:18587",
+              "model": "mimo-v2.6-flash"
+            },
+            "options": {
+              "max_output_tokens": 4096,
+              "timeout_ms": 120000,
+              "max_retries": 0,
+              "force_json": true
+            }
+          },
+          "effective": {
+            "selection": {
+              "provider": "ollama-cloud",
+              "base_url": "http://127.0.0.1:18587",
+              "model": "mimo-v2.6-flash"
+            },
+            "protocol": "ollama",
+            "route": "api",
+            "options": {
+              "temperature": 0.1,
+              "max_output_tokens": 4096,
+              "timeout_ms": 120000,
+              "max_retries": 0,
+              "context_window": 8192,
+              "force_json": false,
+              "use_max_completion_tokens": false,
+              "final_normalization_profile": "off"
+            },
+            "output_mode": "consumer_json",
+            "output_token_parameter": "num_predict"
+          },
+          "capabilities": [
+            {
+              "id": "transport.generation_options",
+              "required": true,
+              "support": "supported",
+              "resolution": "native",
+              "evidence_ref": "sdk:7c8ce9233034fec7aa9743d30cd2a341a764c23a:ollama"
+            },
+            {
+              "id": "model.runtime_behavior",
+              "required": false,
+              "support": "unknown",
+              "resolution": "unverified",
+              "evidence_ref": "no_live_qualification_claim"
+            },
+            {
+              "id": "consumer.structured_result",
+              "required": true,
+              "support": "supported",
+              "resolution": "adapted",
+              "evidence_ref": "nimfactory.generation/0.1:strict_json_and_schema_validation"
+            }
+          ],
+          "adaptations": [
+            {
+              "id": "generation.resolve",
+              "version": "1",
+              "field": "options.temperature",
+              "requested": null,
+              "effective": 0.1,
+              "reason": "explicit host/SDK default or protocol translation; no model support inferred"
+            },
+            {
+              "id": "generation.resolve",
+              "version": "1",
+              "field": "options.context_window",
+              "requested": null,
+              "effective": 8192,
+              "reason": "explicit host/SDK default or protocol translation; no model support inferred"
+            },
+            {
+              "id": "generation.resolve",
+              "version": "1",
+              "field": "options.force_json",
+              "requested": true,
+              "effective": false,
+              "reason": "explicit host/SDK default or protocol translation; no model support inferred"
+            },
+            {
+              "id": "generation.resolve",
+              "version": "1",
+              "field": "options.use_max_completion_tokens",
+              "requested": null,
+              "effective": false,
+              "reason": "explicit host/SDK default or protocol translation; no model support inferred"
+            },
+            {
+              "id": "generation.resolve",
+              "version": "1",
+              "field": "options.final_normalization_profile",
+              "requested": null,
+              "effective": "off",
+              "reason": "explicit host/SDK default or protocol translation; no model support inferred"
+            },
+            {
+              "id": "json.consumer_validation",
+              "version": "1",
+              "field": "output_mode",
+              "requested": "structured_json",
+              "effective": "consumer_json",
+              "reason": "the pinned transport does not constrain JSON natively here; consumer validates"
+            },
+            {
+              "id": "generation.output_parameter",
+              "version": "1",
+              "field": "output_token_parameter",
+              "requested": "max_output_tokens",
+              "effective": "num_predict",
+              "reason": "exact parameter emitted by the selected SDK protocol"
+            }
+          ],
+          "admitted": true,
+          "reason": "configuration_resolved_not_live_qualified",
+          "fingerprint": "02017efb75710900ea151f7d41b87cbf125ff0534f9dcb6b1de346e2b3c1ac3f"
+        },
+        "normalization": {
+          "schema": "nimfactory.provider-normalization/0.1",
+          "profile": "off",
+          "rules": [],
+          "changed": false,
+          "accepted": true,
+          "reason": "",
+          "input_bytes": 1930,
+          "output_bytes": 1930,
+          "raw_sha256": "c6fc0d431fba0c939c1a90b889c30ab05a5d048126ed2d9d56499e9ee80d881f",
+          "normalized_sha256": "c6fc0d431fba0c939c1a90b889c30ab05a5d048126ed2d9d56499e9ee80d881f"
+        },
+        "provider_usage": {
+          "schema": "nimfactory.provider-usage/0.1",
+          "reported": true,
+          "counter_presence": [
+            "input_tokens",
+            "output_tokens"
+          ],
+          "counters": {
+            "input_tokens": 2098,
+            "output_tokens": 1274
+          },
+          "complete_for_token_quote": true
+        },
+        "prompt_tokens": 2098,
+        "completion_tokens": 1274,
+        "cached_tokens": 0,
+        "reasoning_tokens": 0,
+        "usage_reported": true,
+        "cost_known": false,
+        "cost_microusd": "unknown",
+        "accounting_kind": "unknown",
+        "cost_note": "no_fresh_endpoint_price",
+        "direct_profile_admission": {
+          "schema": "nimfactory.direct-profile-admission/1.0",
+          "admitted": true,
+          "homologated": false,
+          "broker_invoked": true,
+          "input_estimate": 1958,
+          "input_accounting": "estimated",
+          "profile_id": "planner",
+          "profile_version": "1.1.0",
+          "composition": {
+            "schema": "nimfactory.agent-composition/1.0",
+            "profile_id": "planner",
+            "profile_version": "1.1.0",
+            "instance_id": "start:planner:2:1798843323173090",
+            "mandate_ref": "project/lab/planner",
+            "budget_scope": "default/lab",
+            "execution_mode": "direct",
+            "lifecycle": "fresh",
+            "result_schema": "nimfactory.plan/target-v1",
+            "capabilities": [
+              {
+                "id": "model.structured",
+                "version": "1",
+                "required": true
+              }
+            ],
+            "allowed_effects": [],
+            "limits": {
+              "max_inferences": 1,
+              "max_tool_calls": 0,
+              "max_input_tokens": 128000,
+              "max_output_tokens": 4096,
+              "max_child_depth": 0,
+              "max_children": 0,
+              "max_messages": 0,
+              "max_reflection_rounds": 0,
+              "max_transitions": 0,
+              "timeout_ms": 120000
+            }
+          },
+          "catalog_fingerprint": "49c7aadfe0f2ef649bf34ecd1d7cc754d066d8e30ca769e7142938f5abe29b57",
+          "profile_fingerprint": "047b73db9700d49f91c64dc874ae7e1e4833bc6e8d9815f1af44b7d015a44934",
+          "compatibility_lock": {
+            "schema": "nimfactory.profile-lock-admission/1.0",
+            "mode": "candidate",
+            "matched": false,
+            "homologated": false,
+            "reason": "candidate_unlocked"
+          },
+          "reason": "direct_envelope_admitted_pending_qualification",
+          "result_validation": "downstream_domain_parser",
+          "attempt_id": "start:planner:2:1798843323173090",
+          "provider_protocol": "ollama",
+          "structured_output_mode": "consumer_json",
+          "provider_execution": {
+            "schema": "nimfactory.provider-execution/0.1",
+            "requested": {
+              "selection": {
+                "provider": "ollama-cloud",
+                "base_url": "http://127.0.0.1:18587",
+                "model": "mimo-v2.6-flash"
+              },
+              "options": {
+                "max_output_tokens": 4096,
+                "timeout_ms": 120000,
+                "max_retries": 0,
+                "force_json": true
+              }
+            },
+            "effective": {
+              "selection": {
+                "provider": "ollama-cloud",
+                "base_url": "http://127.0.0.1:18587",
+                "model": "mimo-v2.6-flash"
+              },
+              "protocol": "ollama",
+              "route": "api",
+              "options": {
+                "temperature": 0.1,
+                "max_output_tokens": 4096,
+                "timeout_ms": 120000,
+                "max_retries": 0,
+                "context_window": 8192,
+                "force_json": false,
+                "use_max_completion_tokens": false,
+                "final_normalization_profile": "off"
+              },
+              "output_mode": "consumer_json",
+              "output_token_parameter": "num_predict"
+            },
+            "capabilities": [
+              {
+                "id": "transport.generation_options",
+                "required": true,
+                "support": "supported",
+                "resolution": "native",
+                "evidence_ref": "sdk:7c8ce9233034fec7aa9743d30cd2a341a764c23a:ollama"
+              },
+              {
+                "id": "model.runtime_behavior",
+                "required": false,
+                "support": "unknown",
+                "resolution": "unverified",
+                "evidence_ref": "no_live_qualification_claim"
+              },
+              {
+                "id": "consumer.structured_result",
+                "required": true,
+                "support": "supported",
+                "resolution": "adapted",
+                "evidence_ref": "nimfactory.generation/0.1:strict_json_and_schema_validation"
+              }
+            ],
+            "adaptations": [
+              {
+                "id": "generation.resolve",
+                "version": "1",
+                "field": "options.temperature",
+                "requested": null,
+                "effective": 0.1,
+                "reason": "explicit host/SDK default or protocol translation; no model support inferred"
+              },
+              {
+                "id": "generation.resolve",
+                "version": "1",
+                "field": "options.context_window",
+                "requested": null,
+                "effective": 8192,
+                "reason": "explicit host/SDK default or protocol translation; no model support inferred"
+              },
+              {
+                "id": "generation.resolve",
+                "version": "1",
+                "field": "options.force_json",
+                "requested": true,
+                "effective": false,
+                "reason": "explicit host/SDK default or protocol translation; no model support inferred"
+              },
+              {
+                "id": "generation.resolve",
+                "version": "1",
+                "field": "options.use_max_completion_tokens",
+                "requested": null,
+                "effective": false,
+                "reason": "explicit host/SDK default or protocol translation; no model support inferred"
+              },
+              {
+                "id": "generation.resolve",
+                "version": "1",
+                "field": "options.final_normalization_profile",
+                "requested": null,
+                "effective": "off",
+                "reason": "explicit host/SDK default or protocol translation; no model support inferred"
+              },
+              {
+                "id": "json.consumer_validation",
+                "version": "1",
+                "field": "output_mode",
+                "requested": "structured_json",
+                "effective": "consumer_json",
+                "reason": "the pinned transport does not constrain JSON natively here; consumer validates"
+              },
+              {
+                "id": "generation.output_parameter",
+                "version": "1",
+                "field": "output_token_parameter",
+                "requested": "max_output_tokens",
+                "effective": "num_predict",
+                "reason": "exact parameter emitted by the selected SDK protocol"
+              }
+            ],
+            "admitted": true,
+            "reason": "configuration_resolved_not_live_qualified",
+            "fingerprint": "02017efb75710900ea151f7d41b87cbf125ff0534f9dcb6b1de346e2b3c1ac3f"
+          }
+        }
+      },
+      "paused": false,
+      "pause_requested": false,
+      "aborted": false,
+      "abort_reason": "",
+      "confirmations": [],
+      "pending_confirmations": [],
+      "human_gates": [],
+      "pending_human_gates": [],
+      "cwd": "/work/repo",
+      "objective": "Corriger le calcul du double dans ops.py en conservant la commande half de la CLI existante. Ajouter triple, refactoriser les calculs dans ops.py. Arguments opération puis entier, résultat entier suivi de LF. Entrée du programme dans main.py. Respecter exactement stdout, stderr vide, sortie 0 sauf indication contraire. Python 3, bibliothèque standard.",
+      "worktree": "",
+      "sub": "run",
+      "reflection_attempts": 0,
+      "identical_revise_count": 0,
+      "reflection_policy": {
+        "max_identical_revises": 1,
+        "max_attempts": 3,
+        "on_exhausted": "escalate_user"
+      },
+      "requirements": {
+        "schema": "nimfactory.active-requirements/0.1",
+        "revision_id": "plan_v0",
+        "requirements_revision": "",
+        "objective_amendments": [],
+        "plan_version": 0,
+        "explicit_obligations": [],
+        "framing_assumptions": [],
+        "files_likely": [],
+        "step_likely_files": []
+      },
+      "run_id": "project:lab"
+    }
+  },
+  "calls": [
+    {
+      "path": "/api/chat",
+      "model": "mimo-v2.6-flash",
+      "bytes": 7824,
+      "fingerprint": "9f06019a3377aa96034a0d956cf7a6cf1e87f6c75427a62b99768484fc283153",
+      "status": 200,
+      "input": 2011,
+      "output": 4096
+    },
+    {
+      "path": "/api/chat",
+      "model": "mimo-v2.6-flash",
+      "bytes": 8143,
+      "fingerprint": "b8bd4881eb001f672527cbf5b81dc24a75803cc823370b19470378bfb07fd760",
+      "status": 200,
+      "input": 2098,
+      "output": 1274
+    }
+  ],
+  "provider": "ollama"
+}

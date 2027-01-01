@@ -1,0 +1,8 @@
+{
+  "sha": "10a1b48c9404950ad531e198e226d9785a709b24",
+  "id": "test_frugal_context_bench",
+  "command": "nim c --hints:off --warnings:off --path:src --path:vendor/NimAgentLibrary/src --path:vendor/nimgraph/src -r --parallelBuild:2 --nimcache:build/nimcache-extra -o:build/direct-test_frugal_context_bench tests/context/test_frugal_context_bench.nim",
+  "rc": 0,
+  "seconds": 20.186,
+  "log": "evidence/tests/main-test_frugal_context_bench.log"
+}

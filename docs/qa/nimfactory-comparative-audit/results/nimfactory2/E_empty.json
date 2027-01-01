@@ -1,0 +1,72 @@
+{
+  "id": "E_empty",
+  "sha": "c61d726e381c71d4dfe236f7a147155abde94ab5",
+  "mode": "fault",
+  "scenario": "D1_pairs",
+  "status": "blocked",
+  "run": "0cc65c2b72f72f36275a1472",
+  "build": {
+    "rc": 3,
+    "timeout": false,
+    "seconds": 0.0161,
+    "rssKiB": 33620,
+    "cpu": 0.009,
+    "stderr": "",
+    "response": {
+      "run": "0cc65c2b72f72f36275a1472",
+      "project": "lab",
+      "status": "blocked",
+      "stop": "",
+      "epoch": "1",
+      "events": [
+        {
+          "seq": 1,
+          "time": "2027-01-01T22:27:50Z",
+          "kind": "accepted",
+          "data": {
+            "project": "lab",
+            "prompt": "CLI avec exactement deux arguments texte. Imprimer le second, deux espaces, le premier et LF, sans modifier les espaces internes. Si arité incorrecte, sortir 2 sans aucun octet. Exemple a b donne \"b  a\" puis LF. Entrée du programme dans main.py. Respecter exactement stdout, stderr vide, sortie 0 sauf indication contraire. Python 3, bibliothèque standard."
+          }
+        },
+        {
+          "seq": 2,
+          "time": "2027-01-01T22:27:50Z",
+          "kind": "planning",
+          "data": {}
+        },
+        {
+          "seq": 3,
+          "time": "2027-01-01T22:27:50Z",
+          "kind": "blocked",
+          "data": {
+            "message": "Plan rejeté : Objet JSON attendu"
+          }
+        }
+      ],
+      "usage": []
+    }
+  },
+  "events": [
+    {
+      "seq": 1,
+      "kind": "accepted",
+      "data": {
+        "project": "lab",
+        "prompt": "CLI avec exactement deux arguments texte. Imprimer le second, deux espaces, le premier et LF, sans modifier les espaces internes. Si arité incorrecte, sortir 2 sans aucun octet. Exemple a b donne \"b  a\" puis LF. Entrée du programme dans main.py. Respecter exactement stdout, stderr vide, sortie 0 sauf indication contraire. Python 3, bibliothèque standard."
+      }
+    },
+    {
+      "seq": 2,
+      "kind": "planning",
+      "data": {}
+    },
+    {
+      "seq": 3,
+      "kind": "blocked",
+      "data": {
+        "message": "Plan rejeté : Objet JSON attendu"
+      }
+    }
+  ],
+  "effects": []
+}

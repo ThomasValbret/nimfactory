@@ -1,0 +1,20 @@
+{
+  "id": "D6_migration",
+  "brief": "Faire évoluer le gestionnaire Python 3 existant, entrée main.py, bibliothèque standard. Conserver get CLE qui imprime le solde entier (0 si absent) et LF. Ajouter inc CLE DELTA qui incrémente et imprime le nouveau solde et LF, valeurs signées. Au premier accès migrer ledger.json du dossier courant de v1 {\"version\":1,\"items\":{\"x\":2}} vers v2 {\"version\":2,\"items\":[{\"key\":\"x\",\"value\":2}]}, sans perte. Si absent, initialiser vide. Un fichier JSON illisible ou version inconnue impose sortie 3, stdout et stderr vides, sans altérer le fichier. Les commandes valides sortent 0 sans stderr. Conserver les données après redémarrage. Exemple get a sur base vide imprime 0 puis LF.",
+  "public": [
+    {
+      "args": [
+        "get",
+        "a"
+      ],
+      "stdinHex": "",
+      "stdoutHex": "300a",
+      "stderrHex": "",
+      "exit": 0
+    }
+  ],
+  "timeout": 420,
+  "maxUSD": 1.5,
+  "fixture": "evolution.py",
+  "criterion": "oracle + physical"
+}

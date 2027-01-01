@@ -1,0 +1,6 @@
+
+[Suite] campaign shared budget authority
+  [OK] snapshot exposes actual reservation states across reopen
+  [OK] two project scopes cannot each spend the shared parent ceiling
+  [OK] opening a project ledger cannot silently restore default ceilings
+  [OK] failed release rolls back its state projection with the balances

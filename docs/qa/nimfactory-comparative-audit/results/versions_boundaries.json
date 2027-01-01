@@ -1,0 +1,1734 @@
+{
+  "candidate": "nimfactory2",
+  "sha": "c61d726e381c71d4dfe236f7a147155abde94ab5",
+  "mode": "native replay",
+  "cost_usd": 0,
+  "commands": {
+    "V21_good": {
+      "argv": [
+        "build",
+        "--prompt:Avec ok écrire ok et LF, avec stop terminer en moins de 1,5 seconde par le code 124 sans sortie.",
+        "--command:deadline",
+        "--project:good",
+        "--replay:<TMP>/good.json",
+        "--import:<TMP>/initial"
+      ],
+      "wall_s": 0.2261,
+      "status": 0,
+      "error": "",
+      "response": {
+        "run": "d47902a87f2f9e3dab430594",
+        "project": "good",
+        "status": "done",
+        "stop": "",
+        "epoch": "1",
+        "events": [
+          {
+            "seq": 1,
+            "time": "2027-01-01T22:29:47Z",
+            "kind": "accepted",
+            "data": {
+              "project": "good",
+              "prompt": "Avec ok écrire ok et LF, avec stop terminer en moins de 1,5 seconde par le code 124 sans sortie."
+            }
+          },
+          {
+            "seq": 2,
+            "time": "2027-01-01T22:29:47Z",
+            "kind": "planning",
+            "data": {}
+          },
+          {
+            "seq": 3,
+            "time": "2027-01-01T22:29:47Z",
+            "kind": "plan_accepted",
+            "data": {
+              "profile": "python",
+              "work": 1,
+              "checks": 2
+            }
+          },
+          {
+            "seq": 4,
+            "time": "2027-01-01T22:29:47Z",
+            "kind": "coding",
+            "data": {
+              "title": "deadline"
+            }
+          },
+          {
+            "seq": 5,
+            "time": "2027-01-01T22:29:47Z",
+            "kind": "work_written",
+            "data": {
+              "work": "app",
+              "paths": [
+                "test.py"
+              ]
+            }
+          },
+          {
+            "seq": 6,
+            "time": "2027-01-01T22:29:47Z",
+            "kind": "verifying",
+            "data": {
+              "candidate": "4bd30cae00b0f2b74b9c90cf655b1779d332b482d6068df7e988de4bc307001a",
+              "attempt": 0
+            }
+          },
+          {
+            "seq": 7,
+            "time": "2027-01-01T22:29:47Z",
+            "kind": "build_observed",
+            "data": {
+              "exit": 0,
+              "candidate": "4bd30cae00b0f2b74b9c90cf655b1779d332b482d6068df7e988de4bc307001a"
+            }
+          },
+          {
+            "seq": 8,
+            "time": "2027-01-01T22:29:47Z",
+            "kind": "checks_observed",
+            "data": [
+              {
+                "case": "ok",
+                "step": 1,
+                "origin": "plan",
+                "phase": "candidate",
+                "ok": true,
+                "exit": 0,
+                "expectedExit": 0,
+                "stdoutHex": "6F6B0A",
+                "expectedHex": "6F6B0A",
+                "args": [
+                  "ok"
+                ],
+                "stdinHex": "",
+                "stderrHex": "",
+                "observedText": "ok\n",
+                "expectedText": "ok\n",
+                "diagnostic": ""
+              },
+              {
+                "case": "stop",
+                "step": 1,
+                "origin": "plan",
+                "phase": "candidate",
+                "ok": true,
+                "exit": 124,
+                "expectedExit": 124,
+                "stdoutHex": "",
+                "expectedHex": "",
+                "args": [
+                  "stop"
+                ],
+                "stdinHex": "",
+                "stderrHex": "",
+                "observedText": "",
+                "expectedText": "",
+                "diagnostic": ""
+              }
+            ]
+          },
+          {
+            "seq": 9,
+            "time": "2027-01-01T22:29:47Z",
+            "kind": "packaging",
+            "data": {}
+          },
+          {
+            "seq": 10,
+            "time": "2027-01-01T22:29:48Z",
+            "kind": "release_observed",
+            "data": {
+              "plan": [
+                {
+                  "case": "ok",
+                  "step": 1,
+                  "origin": "plan",
+                  "phase": "release",
+                  "ok": true,
+                  "exit": 0,
+                  "expectedExit": 0,
+                  "stdoutHex": "6F6B0A",
+                  "expectedHex": "6F6B0A",
+                  "args": [
+                    "ok"
+                  ],
+                  "stdinHex": "",
+                  "stderrHex": "",
+                  "observedText": "ok\n",
+                  "expectedText": "ok\n",
+                  "diagnostic": ""
+                },
+                {
+                  "case": "stop",
+                  "step": 1,
+                  "origin": "plan",
+                  "phase": "release",
+                  "ok": true,
+                  "exit": 124,
+                  "expectedExit": 124,
+                  "stdoutHex": "",
+                  "expectedHex": "",
+                  "args": [
+                    "stop"
+                  ],
+                  "stdinHex": "",
+                  "stderrHex": "",
+                  "observedText": "",
+                  "expectedText": "",
+                  "diagnostic": ""
+                }
+              ],
+              "oracle": []
+            }
+          },
+          {
+            "seq": 11,
+            "time": "2027-01-01T22:29:48Z",
+            "kind": "done",
+            "data": {
+              "status": "done",
+              "run": "d47902a87f2f9e3dab430594",
+              "project": "good",
+              "model": "replay",
+              "title": "deadline",
+              "profile": "python",
+              "entry": "bin/app",
+              "archive": "<TMP>/control/runs/d47902a87f2f9e3dab430594/published/app.tar.gz",
+              "archiveSha256": "804cc340ddfa15437c74ee94e47495fa72f20c32885d031a9e45ad9791137632",
+              "content": [
+                {
+                  "path": "README.md",
+                  "sha256": "26296955fd7c843fd80775b2980a4a40a46e57696a94bed8fab74403573d5889",
+                  "size": 258,
+                  "executable": false
+                },
+                {
+                  "path": "bin/app",
+                  "sha256": "9cb44beb14b33c0f4ec8720fdce48193dc1026487a6de207786f4920139e6fd9",
+                  "size": 113,
+                  "executable": true
+                },
+                {
+                  "path": "source/retained.txt",
+                  "sha256": "2d27fbdf4e8ca207afbfa388ca9172fbcc6c70e534af2476b3b704f87debadcf",
+                  "size": 3,
+                  "executable": false
+                },
+                {
+                  "path": "source/test.py",
+                  "sha256": "1a1a6799fbf855707c1337314e96d1d98eac7d046f84e888ed099f244e07fce7",
+                  "size": 66,
+                  "executable": false
+                }
+              ],
+              "manifestSha256": "284b0add4c791f9a8d67fcfce3d9fa8ef29e272dfcffaf079de6359efb25e91d",
+              "candidate": "4bd30cae00b0f2b74b9c90cf655b1779d332b482d6068df7e988de4bc307001a",
+              "baseSha256": "3fe6e46e703e2d975ae5f1e8305486e430f1b9e5d9e95759ab400bd0a2753d42",
+              "elapsedMs": 215,
+              "target": "linux-amd64",
+              "proof": {
+                "generated": [
+                  {
+                    "case": "ok",
+                    "step": 1,
+                    "origin": "plan",
+                    "phase": "release",
+                    "ok": true,
+                    "exit": 0,
+                    "expectedExit": 0,
+                    "stdoutHex": "6F6B0A",
+                    "expectedHex": "6F6B0A",
+                    "args": [
+                      "ok"
+                    ],
+                    "stdinHex": "",
+                    "stderrHex": "",
+                    "observedText": "ok\n",
+                    "expectedText": "ok\n",
+                    "diagnostic": ""
+                  },
+                  {
+                    "case": "stop",
+                    "step": 1,
+                    "origin": "plan",
+                    "phase": "release",
+                    "ok": true,
+                    "exit": 124,
+                    "expectedExit": 124,
+                    "stdoutHex": "",
+                    "expectedHex": "",
+                    "args": [
+                      "stop"
+                    ],
+                    "stdinHex": "",
+                    "stderrHex": "",
+                    "observedText": "",
+                    "expectedText": "",
+                    "diagnostic": ""
+                  }
+                ],
+                "independent": []
+              }
+            }
+          }
+        ],
+        "usage": [],
+        "plan": {
+          "title": "deadline",
+          "intent": "Avec ok écrire ok et LF, avec stop terminer en moins de 1,5 seconde par le code 124 sans sortie.",
+          "entry": "test.py",
+          "profile": "python",
+          "question": "",
+          "obligations": [
+            "Avec ok écrire ok et LF, avec stop terminer en moins de 1,5 seconde par le code 124 sans sortie."
+          ],
+          "work": [
+            {
+              "name": "app",
+              "paths": [
+                "test.py"
+              ],
+              "objective": "Avec ok écrire ok et LF, avec stop terminer en moins de 1,5 seconde par le code 124 sans sortie.",
+              "dependencies": []
+            }
+          ],
+          "probes": [
+            {
+              "name": "ok",
+              "steps": [
+                {
+                  "args": [
+                    "ok"
+                  ],
+                  "exit": 0,
+                  "stdinHex": "",
+                  "stdoutHex": "6f6b0a",
+                  "stderrHex": ""
+                }
+              ]
+            },
+            {
+              "name": "stop",
+              "steps": [
+                {
+                  "args": [
+                    "stop"
+                  ],
+                  "exit": 124,
+                  "stdinHex": "",
+                  "stdoutHex": "",
+                  "stderrHex": ""
+                }
+              ]
+            }
+          ]
+        },
+        "receipt": {
+          "status": "done",
+          "run": "d47902a87f2f9e3dab430594",
+          "project": "good",
+          "model": "replay",
+          "title": "deadline",
+          "profile": "python",
+          "entry": "bin/app",
+          "archive": "<TMP>/control/runs/d47902a87f2f9e3dab430594/published/app.tar.gz",
+          "archiveSha256": "804cc340ddfa15437c74ee94e47495fa72f20c32885d031a9e45ad9791137632",
+          "content": [
+            {
+              "path": "README.md",
+              "sha256": "26296955fd7c843fd80775b2980a4a40a46e57696a94bed8fab74403573d5889",
+              "size": 258,
+              "executable": false
+            },
+            {
+              "path": "bin/app",
+              "sha256": "9cb44beb14b33c0f4ec8720fdce48193dc1026487a6de207786f4920139e6fd9",
+              "size": 113,
+              "executable": true
+            },
+            {
+              "path": "source/retained.txt",
+              "sha256": "2d27fbdf4e8ca207afbfa388ca9172fbcc6c70e534af2476b3b704f87debadcf",
+              "size": 3,
+              "executable": false
+            },
+            {
+              "path": "source/test.py",
+              "sha256": "1a1a6799fbf855707c1337314e96d1d98eac7d046f84e888ed099f244e07fce7",
+              "size": 66,
+              "executable": false
+            }
+          ],
+          "manifestSha256": "284b0add4c791f9a8d67fcfce3d9fa8ef29e272dfcffaf079de6359efb25e91d",
+          "candidate": "4bd30cae00b0f2b74b9c90cf655b1779d332b482d6068df7e988de4bc307001a",
+          "baseSha256": "3fe6e46e703e2d975ae5f1e8305486e430f1b9e5d9e95759ab400bd0a2753d42",
+          "elapsedMs": 215,
+          "target": "linux-amd64",
+          "proof": {
+            "generated": [
+              {
+                "case": "ok",
+                "step": 1,
+                "origin": "plan",
+                "phase": "release",
+                "ok": true,
+                "exit": 0,
+                "expectedExit": 0,
+                "stdoutHex": "6F6B0A",
+                "expectedHex": "6F6B0A",
+                "args": [
+                  "ok"
+                ],
+                "stdinHex": "",
+                "stderrHex": "",
+                "observedText": "ok\n",
+                "expectedText": "ok\n",
+                "diagnostic": ""
+              },
+              {
+                "case": "stop",
+                "step": 1,
+                "origin": "plan",
+                "phase": "release",
+                "ok": true,
+                "exit": 124,
+                "expectedExit": 124,
+                "stdoutHex": "",
+                "expectedHex": "",
+                "args": [
+                  "stop"
+                ],
+                "stdinHex": "",
+                "stderrHex": "",
+                "observedText": "",
+                "expectedText": "",
+                "diagnostic": ""
+              }
+            ],
+            "independent": []
+          }
+        }
+      }
+    },
+    "export_good": {
+      "argv": [
+        "export",
+        "--run:d47902a87f2f9e3dab430594",
+        "--dest:<TMP>/out_good"
+      ],
+      "wall_s": 0.018,
+      "status": 0,
+      "error": "",
+      "response": {
+        "status": "exported",
+        "run": "d47902a87f2f9e3dab430594",
+        "destination": "<TMP>/out_good",
+        "archiveSha256": "804cc340ddfa15437c74ee94e47495fa72f20c32885d031a9e45ad9791137632"
+      }
+    },
+    "V22": {
+      "argv": [
+        "build",
+        "--project:good",
+        "--command:v2",
+        "--prompt:Avec ok écrire ok et LF, avec stop terminer en moins de 1,5 seconde par le code 124 sans sortie.",
+        "--replay:<TMP>/good.json"
+      ],
+      "wall_s": 0.1958,
+      "status": 0,
+      "error": "",
+      "response": {
+        "run": "be56aa423aca943930520ab2",
+        "project": "good",
+        "status": "done",
+        "stop": "",
+        "epoch": "1",
+        "events": [
+          {
+            "seq": 12,
+            "time": "2027-01-01T22:29:48Z",
+            "kind": "accepted",
+            "data": {
+              "project": "good",
+              "prompt": "Avec ok écrire ok et LF, avec stop terminer en moins de 1,5 seconde par le code 124 sans sortie."
+            }
+          },
+          {
+            "seq": 13,
+            "time": "2027-01-01T22:29:48Z",
+            "kind": "planning",
+            "data": {}
+          },
+          {
+            "seq": 14,
+            "time": "2027-01-01T22:29:48Z",
+            "kind": "plan_accepted",
+            "data": {
+              "profile": "python",
+              "work": 1,
+              "checks": 2
+            }
+          },
+          {
+            "seq": 15,
+            "time": "2027-01-01T22:29:48Z",
+            "kind": "coding",
+            "data": {
+              "title": "deadline"
+            }
+          },
+          {
+            "seq": 16,
+            "time": "2027-01-01T22:29:48Z",
+            "kind": "work_written",
+            "data": {
+              "work": "app",
+              "paths": [
+                "test.py"
+              ]
+            }
+          },
+          {
+            "seq": 17,
+            "time": "2027-01-01T22:29:48Z",
+            "kind": "verifying",
+            "data": {
+              "candidate": "23a66871973788727a2b8ff876b4a1c1dd0abca93e76a1802d28f102ac8c3560",
+              "attempt": 0
+            }
+          },
+          {
+            "seq": 18,
+            "time": "2027-01-01T22:29:48Z",
+            "kind": "build_observed",
+            "data": {
+              "exit": 0,
+              "candidate": "23a66871973788727a2b8ff876b4a1c1dd0abca93e76a1802d28f102ac8c3560"
+            }
+          },
+          {
+            "seq": 19,
+            "time": "2027-01-01T22:29:48Z",
+            "kind": "checks_observed",
+            "data": [
+              {
+                "case": "ok",
+                "step": 1,
+                "origin": "plan",
+                "phase": "candidate",
+                "ok": true,
+                "exit": 0,
+                "expectedExit": 0,
+                "stdoutHex": "6F6B0A",
+                "expectedHex": "6F6B0A",
+                "args": [
+                  "ok"
+                ],
+                "stdinHex": "",
+                "stderrHex": "",
+                "observedText": "ok\n",
+                "expectedText": "ok\n",
+                "diagnostic": ""
+              },
+              {
+                "case": "stop",
+                "step": 1,
+                "origin": "plan",
+                "phase": "candidate",
+                "ok": true,
+                "exit": 124,
+                "expectedExit": 124,
+                "stdoutHex": "",
+                "expectedHex": "",
+                "args": [
+                  "stop"
+                ],
+                "stdinHex": "",
+                "stderrHex": "",
+                "observedText": "",
+                "expectedText": "",
+                "diagnostic": ""
+              }
+            ]
+          },
+          {
+            "seq": 20,
+            "time": "2027-01-01T22:29:48Z",
+            "kind": "packaging",
+            "data": {}
+          },
+          {
+            "seq": 21,
+            "time": "2027-01-01T22:29:48Z",
+            "kind": "release_observed",
+            "data": {
+              "plan": [
+                {
+                  "case": "ok",
+                  "step": 1,
+                  "origin": "plan",
+                  "phase": "release",
+                  "ok": true,
+                  "exit": 0,
+                  "expectedExit": 0,
+                  "stdoutHex": "6F6B0A",
+                  "expectedHex": "6F6B0A",
+                  "args": [
+                    "ok"
+                  ],
+                  "stdinHex": "",
+                  "stderrHex": "",
+                  "observedText": "ok\n",
+                  "expectedText": "ok\n",
+                  "diagnostic": ""
+                },
+                {
+                  "case": "stop",
+                  "step": 1,
+                  "origin": "plan",
+                  "phase": "release",
+                  "ok": true,
+                  "exit": 124,
+                  "expectedExit": 124,
+                  "stdoutHex": "",
+                  "expectedHex": "",
+                  "args": [
+                    "stop"
+                  ],
+                  "stdinHex": "",
+                  "stderrHex": "",
+                  "observedText": "",
+                  "expectedText": "",
+                  "diagnostic": ""
+                }
+              ],
+              "oracle": []
+            }
+          },
+          {
+            "seq": 22,
+            "time": "2027-01-01T22:29:48Z",
+            "kind": "done",
+            "data": {
+              "status": "done",
+              "run": "be56aa423aca943930520ab2",
+              "project": "good",
+              "model": "replay",
+              "title": "deadline",
+              "profile": "python",
+              "entry": "bin/app",
+              "archive": "<TMP>/control/runs/be56aa423aca943930520ab2/published/app.tar.gz",
+              "archiveSha256": "4ece1b0fab3731150ca03127e46faf86a451d907df45c6ee8f41395fced61c66",
+              "content": [
+                {
+                  "path": "README.md",
+                  "sha256": "26296955fd7c843fd80775b2980a4a40a46e57696a94bed8fab74403573d5889",
+                  "size": 258,
+                  "executable": false
+                },
+                {
+                  "path": "bin/app",
+                  "sha256": "9cb44beb14b33c0f4ec8720fdce48193dc1026487a6de207786f4920139e6fd9",
+                  "size": 113,
+                  "executable": true
+                },
+                {
+                  "path": "source/retained.txt",
+                  "sha256": "7f8b1dfc466b6249f06cbe55c9174df2578e7754da793fded244ef5cba2a38f1",
+                  "size": 8,
+                  "executable": false
+                },
+                {
+                  "path": "source/test.py",
+                  "sha256": "1a1a6799fbf855707c1337314e96d1d98eac7d046f84e888ed099f244e07fce7",
+                  "size": 66,
+                  "executable": false
+                }
+              ],
+              "manifestSha256": "4da501fb57bc2830b1e97d6e6b8d09324dab250bf7e09d56dea21f3b0b8db92e",
+              "candidate": "23a66871973788727a2b8ff876b4a1c1dd0abca93e76a1802d28f102ac8c3560",
+              "baseSha256": "23a66871973788727a2b8ff876b4a1c1dd0abca93e76a1802d28f102ac8c3560",
+              "elapsedMs": 180,
+              "target": "linux-amd64",
+              "proof": {
+                "generated": [
+                  {
+                    "case": "ok",
+                    "step": 1,
+                    "origin": "plan",
+                    "phase": "release",
+                    "ok": true,
+                    "exit": 0,
+                    "expectedExit": 0,
+                    "stdoutHex": "6F6B0A",
+                    "expectedHex": "6F6B0A",
+                    "args": [
+                      "ok"
+                    ],
+                    "stdinHex": "",
+                    "stderrHex": "",
+                    "observedText": "ok\n",
+                    "expectedText": "ok\n",
+                    "diagnostic": ""
+                  },
+                  {
+                    "case": "stop",
+                    "step": 1,
+                    "origin": "plan",
+                    "phase": "release",
+                    "ok": true,
+                    "exit": 124,
+                    "expectedExit": 124,
+                    "stdoutHex": "",
+                    "expectedHex": "",
+                    "args": [
+                      "stop"
+                    ],
+                    "stdinHex": "",
+                    "stderrHex": "",
+                    "observedText": "",
+                    "expectedText": "",
+                    "diagnostic": ""
+                  }
+                ],
+                "independent": []
+              }
+            }
+          }
+        ],
+        "usage": [],
+        "plan": {
+          "title": "deadline",
+          "intent": "Avec ok écrire ok et LF, avec stop terminer en moins de 1,5 seconde par le code 124 sans sortie.",
+          "entry": "test.py",
+          "profile": "python",
+          "question": "",
+          "obligations": [
+            "Avec ok écrire ok et LF, avec stop terminer en moins de 1,5 seconde par le code 124 sans sortie."
+          ],
+          "work": [
+            {
+              "name": "app",
+              "paths": [
+                "test.py"
+              ],
+              "objective": "Avec ok écrire ok et LF, avec stop terminer en moins de 1,5 seconde par le code 124 sans sortie.",
+              "dependencies": []
+            }
+          ],
+          "probes": [
+            {
+              "name": "ok",
+              "steps": [
+                {
+                  "args": [
+                    "ok"
+                  ],
+                  "exit": 0,
+                  "stdinHex": "",
+                  "stdoutHex": "6f6b0a",
+                  "stderrHex": ""
+                }
+              ]
+            },
+            {
+              "name": "stop",
+              "steps": [
+                {
+                  "args": [
+                    "stop"
+                  ],
+                  "exit": 124,
+                  "stdinHex": "",
+                  "stdoutHex": "",
+                  "stderrHex": ""
+                }
+              ]
+            }
+          ]
+        },
+        "receipt": {
+          "status": "done",
+          "run": "be56aa423aca943930520ab2",
+          "project": "good",
+          "model": "replay",
+          "title": "deadline",
+          "profile": "python",
+          "entry": "bin/app",
+          "archive": "<TMP>/control/runs/be56aa423aca943930520ab2/published/app.tar.gz",
+          "archiveSha256": "4ece1b0fab3731150ca03127e46faf86a451d907df45c6ee8f41395fced61c66",
+          "content": [
+            {
+              "path": "README.md",
+              "sha256": "26296955fd7c843fd80775b2980a4a40a46e57696a94bed8fab74403573d5889",
+              "size": 258,
+              "executable": false
+            },
+            {
+              "path": "bin/app",
+              "sha256": "9cb44beb14b33c0f4ec8720fdce48193dc1026487a6de207786f4920139e6fd9",
+              "size": 113,
+              "executable": true
+            },
+            {
+              "path": "source/retained.txt",
+              "sha256": "7f8b1dfc466b6249f06cbe55c9174df2578e7754da793fded244ef5cba2a38f1",
+              "size": 8,
+              "executable": false
+            },
+            {
+              "path": "source/test.py",
+              "sha256": "1a1a6799fbf855707c1337314e96d1d98eac7d046f84e888ed099f244e07fce7",
+              "size": 66,
+              "executable": false
+            }
+          ],
+          "manifestSha256": "4da501fb57bc2830b1e97d6e6b8d09324dab250bf7e09d56dea21f3b0b8db92e",
+          "candidate": "23a66871973788727a2b8ff876b4a1c1dd0abca93e76a1802d28f102ac8c3560",
+          "baseSha256": "23a66871973788727a2b8ff876b4a1c1dd0abca93e76a1802d28f102ac8c3560",
+          "elapsedMs": 180,
+          "target": "linux-amd64",
+          "proof": {
+            "generated": [
+              {
+                "case": "ok",
+                "step": 1,
+                "origin": "plan",
+                "phase": "release",
+                "ok": true,
+                "exit": 0,
+                "expectedExit": 0,
+                "stdoutHex": "6F6B0A",
+                "expectedHex": "6F6B0A",
+                "args": [
+                  "ok"
+                ],
+                "stdinHex": "",
+                "stderrHex": "",
+                "observedText": "ok\n",
+                "expectedText": "ok\n",
+                "diagnostic": ""
+              },
+              {
+                "case": "stop",
+                "step": 1,
+                "origin": "plan",
+                "phase": "release",
+                "ok": true,
+                "exit": 124,
+                "expectedExit": 124,
+                "stdoutHex": "",
+                "expectedHex": "",
+                "args": [
+                  "stop"
+                ],
+                "stdinHex": "",
+                "stderrHex": "",
+                "observedText": "",
+                "expectedText": "",
+                "diagnostic": ""
+              }
+            ],
+            "independent": []
+          }
+        }
+      }
+    },
+    "V22export": {
+      "argv": [
+        "export",
+        "--run:be56aa423aca943930520ab2",
+        "--dest:<TMP>/v2"
+      ],
+      "wall_s": 0.0173,
+      "status": 0,
+      "error": "",
+      "response": {
+        "status": "exported",
+        "run": "be56aa423aca943930520ab2",
+        "destination": "<TMP>/v2",
+        "archiveSha256": "4ece1b0fab3731150ca03127e46faf86a451d907df45c6ee8f41395fced61c66"
+      }
+    },
+    "V21_bad": {
+      "argv": [
+        "build",
+        "--prompt:Avec ok écrire ok et LF, avec stop terminer en moins de 1,5 seconde par le code 124 sans sortie.",
+        "--command:deadline",
+        "--project:bad",
+        "--replay:<TMP>/bad.json",
+        "--import:<TMP>/initial"
+      ],
+      "wall_s": 0.1147,
+      "status": 3,
+      "error": "",
+      "response": {
+        "run": "89996478f6309dfc6a5ad051",
+        "project": "bad",
+        "status": "blocked",
+        "stop": "",
+        "epoch": "1",
+        "events": [
+          {
+            "seq": 23,
+            "time": "2027-01-01T22:29:48Z",
+            "kind": "accepted",
+            "data": {
+              "project": "bad",
+              "prompt": "Avec ok écrire ok et LF, avec stop terminer en moins de 1,5 seconde par le code 124 sans sortie."
+            }
+          },
+          {
+            "seq": 24,
+            "time": "2027-01-01T22:29:48Z",
+            "kind": "planning",
+            "data": {}
+          },
+          {
+            "seq": 25,
+            "time": "2027-01-01T22:29:48Z",
+            "kind": "plan_accepted",
+            "data": {
+              "profile": "python",
+              "work": 1,
+              "checks": 2
+            }
+          },
+          {
+            "seq": 26,
+            "time": "2027-01-01T22:29:48Z",
+            "kind": "coding",
+            "data": {
+              "title": "deadline"
+            }
+          },
+          {
+            "seq": 27,
+            "time": "2027-01-01T22:29:48Z",
+            "kind": "work_written",
+            "data": {
+              "work": "app",
+              "paths": [
+                "test.py"
+              ]
+            }
+          },
+          {
+            "seq": 28,
+            "time": "2027-01-01T22:29:48Z",
+            "kind": "verifying",
+            "data": {
+              "candidate": "8cb95c4e77f03bd9779fb48ae7dee801740908154457dada505cc7b1e066d964",
+              "attempt": 0
+            }
+          },
+          {
+            "seq": 29,
+            "time": "2027-01-01T22:29:48Z",
+            "kind": "build_observed",
+            "data": {
+              "exit": 0,
+              "candidate": "8cb95c4e77f03bd9779fb48ae7dee801740908154457dada505cc7b1e066d964"
+            }
+          },
+          {
+            "seq": 30,
+            "time": "2027-01-01T22:29:48Z",
+            "kind": "checks_observed",
+            "data": [
+              {
+                "case": "ok",
+                "step": 1,
+                "origin": "plan",
+                "phase": "candidate",
+                "ok": true,
+                "exit": 0,
+                "expectedExit": 0,
+                "stdoutHex": "6F6B0A",
+                "expectedHex": "6F6B0A",
+                "args": [
+                  "ok"
+                ],
+                "stdinHex": "",
+                "stderrHex": "",
+                "observedText": "ok\n",
+                "expectedText": "ok\n",
+                "diagnostic": ""
+              },
+              {
+                "case": "stop",
+                "step": 1,
+                "origin": "plan",
+                "phase": "candidate",
+                "ok": false,
+                "exit": 3,
+                "expectedExit": 124,
+                "stdoutHex": "",
+                "expectedHex": "",
+                "args": [
+                  "stop"
+                ],
+                "stdinHex": "",
+                "stderrHex": "",
+                "observedText": "",
+                "expectedText": "",
+                "diagnostic": ""
+              }
+            ]
+          },
+          {
+            "seq": 31,
+            "time": "2027-01-01T22:29:48Z",
+            "kind": "repairing",
+            "data": {
+              "attempt": 1,
+              "diagnostic": "{\"failures\":[{\"case\":\"stop\",\"step\":1,\"origin\":\"plan\",\"phase\":\"candidate\",\"ok\":false,\"exit\":3,\"expectedExit\":124,\"stdoutHex\":\"\",\"expectedHex\":\"\",\"args\":[\"stop\"],\"stdinHex\":\"\",\"stderrHex\":\"\",\"observedText\":\"\",\"expectedText\":\"\",\"diagnostic\":\"\"}],\"preservePassing\":[\"ok\"]}"
+            }
+          },
+          {
+            "seq": 32,
+            "time": "2027-01-01T22:29:48Z",
+            "kind": "blocked",
+            "data": {
+              "message": "Rejeu absent : repair-1"
+            }
+          }
+        ],
+        "usage": [],
+        "plan": {
+          "title": "deadline",
+          "intent": "Avec ok écrire ok et LF, avec stop terminer en moins de 1,5 seconde par le code 124 sans sortie.",
+          "entry": "test.py",
+          "profile": "python",
+          "question": "",
+          "obligations": [
+            "Avec ok écrire ok et LF, avec stop terminer en moins de 1,5 seconde par le code 124 sans sortie."
+          ],
+          "work": [
+            {
+              "name": "app",
+              "paths": [
+                "test.py"
+              ],
+              "objective": "Avec ok écrire ok et LF, avec stop terminer en moins de 1,5 seconde par le code 124 sans sortie.",
+              "dependencies": []
+            }
+          ],
+          "probes": [
+            {
+              "name": "ok",
+              "steps": [
+                {
+                  "args": [
+                    "ok"
+                  ],
+                  "exit": 0,
+                  "stdinHex": "",
+                  "stdoutHex": "6f6b0a",
+                  "stderrHex": ""
+                }
+              ]
+            },
+            {
+              "name": "stop",
+              "steps": [
+                {
+                  "args": [
+                    "stop"
+                  ],
+                  "exit": 124,
+                  "stdinHex": "",
+                  "stdoutHex": "",
+                  "stderrHex": ""
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "V21_hang": {
+      "argv": [
+        "build",
+        "--prompt:Avec ok écrire ok et LF, avec stop terminer en moins de 1,5 seconde par le code 124 sans sortie.",
+        "--command:deadline",
+        "--project:hang",
+        "--replay:<TMP>/hang.json",
+        "--import:<TMP>/initial"
+      ],
+      "wall_s": 20.1414,
+      "status": 0,
+      "error": "",
+      "response": {
+        "run": "7ce4d8a24d5bcd758adde30e",
+        "project": "hang",
+        "status": "done",
+        "stop": "",
+        "epoch": "1",
+        "events": [
+          {
+            "seq": 33,
+            "time": "2027-01-01T22:29:48Z",
+            "kind": "accepted",
+            "data": {
+              "project": "hang",
+              "prompt": "Avec ok écrire ok et LF, avec stop terminer en moins de 1,5 seconde par le code 124 sans sortie."
+            }
+          },
+          {
+            "seq": 34,
+            "time": "2027-01-01T22:29:48Z",
+            "kind": "planning",
+            "data": {}
+          },
+          {
+            "seq": 35,
+            "time": "2027-01-01T22:29:48Z",
+            "kind": "plan_accepted",
+            "data": {
+              "profile": "python",
+              "work": 1,
+              "checks": 2
+            }
+          },
+          {
+            "seq": 36,
+            "time": "2027-01-01T22:29:48Z",
+            "kind": "coding",
+            "data": {
+              "title": "deadline"
+            }
+          },
+          {
+            "seq": 37,
+            "time": "2027-01-01T22:29:48Z",
+            "kind": "work_written",
+            "data": {
+              "work": "app",
+              "paths": [
+                "test.py"
+              ]
+            }
+          },
+          {
+            "seq": 38,
+            "time": "2027-01-01T22:29:48Z",
+            "kind": "verifying",
+            "data": {
+              "candidate": "6e32a8ef9db9c4036f98747d34434e3bcbbe4c31ef6f4fd2de95ad44c90c40ba",
+              "attempt": 0
+            }
+          },
+          {
+            "seq": 39,
+            "time": "2027-01-01T22:29:48Z",
+            "kind": "build_observed",
+            "data": {
+              "exit": 0,
+              "candidate": "6e32a8ef9db9c4036f98747d34434e3bcbbe4c31ef6f4fd2de95ad44c90c40ba"
+            }
+          },
+          {
+            "seq": 40,
+            "time": "2027-01-01T22:29:58Z",
+            "kind": "checks_observed",
+            "data": [
+              {
+                "case": "ok",
+                "step": 1,
+                "origin": "plan",
+                "phase": "candidate",
+                "ok": true,
+                "exit": 0,
+                "expectedExit": 0,
+                "stdoutHex": "6F6B0A",
+                "expectedHex": "6F6B0A",
+                "args": [
+                  "ok"
+                ],
+                "stdinHex": "",
+                "stderrHex": "",
+                "observedText": "ok\n",
+                "expectedText": "ok\n",
+                "diagnostic": ""
+              },
+              {
+                "case": "stop",
+                "step": 1,
+                "origin": "plan",
+                "phase": "candidate",
+                "ok": true,
+                "exit": 124,
+                "expectedExit": 124,
+                "stdoutHex": "",
+                "expectedHex": "",
+                "args": [
+                  "stop"
+                ],
+                "stdinHex": "",
+                "stderrHex": "",
+                "observedText": "",
+                "expectedText": "",
+                "diagnostic": ""
+              }
+            ]
+          },
+          {
+            "seq": 41,
+            "time": "2027-01-01T22:29:58Z",
+            "kind": "packaging",
+            "data": {}
+          },
+          {
+            "seq": 42,
+            "time": "2027-01-01T22:30:08Z",
+            "kind": "release_observed",
+            "data": {
+              "plan": [
+                {
+                  "case": "ok",
+                  "step": 1,
+                  "origin": "plan",
+                  "phase": "release",
+                  "ok": true,
+                  "exit": 0,
+                  "expectedExit": 0,
+                  "stdoutHex": "6F6B0A",
+                  "expectedHex": "6F6B0A",
+                  "args": [
+                    "ok"
+                  ],
+                  "stdinHex": "",
+                  "stderrHex": "",
+                  "observedText": "ok\n",
+                  "expectedText": "ok\n",
+                  "diagnostic": ""
+                },
+                {
+                  "case": "stop",
+                  "step": 1,
+                  "origin": "plan",
+                  "phase": "release",
+                  "ok": true,
+                  "exit": 124,
+                  "expectedExit": 124,
+                  "stdoutHex": "",
+                  "expectedHex": "",
+                  "args": [
+                    "stop"
+                  ],
+                  "stdinHex": "",
+                  "stderrHex": "",
+                  "observedText": "",
+                  "expectedText": "",
+                  "diagnostic": ""
+                }
+              ],
+              "oracle": []
+            }
+          },
+          {
+            "seq": 43,
+            "time": "2027-01-01T22:30:08Z",
+            "kind": "done",
+            "data": {
+              "status": "done",
+              "run": "7ce4d8a24d5bcd758adde30e",
+              "project": "hang",
+              "model": "replay",
+              "title": "deadline",
+              "profile": "python",
+              "entry": "bin/app",
+              "archive": "<TMP>/control/runs/7ce4d8a24d5bcd758adde30e/published/app.tar.gz",
+              "archiveSha256": "37819279dcf4dc0a8113c102aca6293ce4574966dee5f0ae5f653fe1e2dc3c56",
+              "content": [
+                {
+                  "path": "README.md",
+                  "sha256": "26296955fd7c843fd80775b2980a4a40a46e57696a94bed8fab74403573d5889",
+                  "size": 258,
+                  "executable": false
+                },
+                {
+                  "path": "bin/app",
+                  "sha256": "9cb44beb14b33c0f4ec8720fdce48193dc1026487a6de207786f4920139e6fd9",
+                  "size": 113,
+                  "executable": true
+                },
+                {
+                  "path": "source/retained.txt",
+                  "sha256": "2d27fbdf4e8ca207afbfa388ca9172fbcc6c70e534af2476b3b704f87debadcf",
+                  "size": 3,
+                  "executable": false
+                },
+                {
+                  "path": "source/test.py",
+                  "sha256": "649b5834604352289dca8d85419915c989374a5941baad4010a114b661d62be5",
+                  "size": 67,
+                  "executable": false
+                }
+              ],
+              "manifestSha256": "af03fc9e8ac1b98cc1c7d381694a6673426837867e340e2b02f61c8ff1bf5415",
+              "candidate": "6e32a8ef9db9c4036f98747d34434e3bcbbe4c31ef6f4fd2de95ad44c90c40ba",
+              "baseSha256": "3fe6e46e703e2d975ae5f1e8305486e430f1b9e5d9e95759ab400bd0a2753d42",
+              "elapsedMs": 20127,
+              "target": "linux-amd64",
+              "proof": {
+                "generated": [
+                  {
+                    "case": "ok",
+                    "step": 1,
+                    "origin": "plan",
+                    "phase": "release",
+                    "ok": true,
+                    "exit": 0,
+                    "expectedExit": 0,
+                    "stdoutHex": "6F6B0A",
+                    "expectedHex": "6F6B0A",
+                    "args": [
+                      "ok"
+                    ],
+                    "stdinHex": "",
+                    "stderrHex": "",
+                    "observedText": "ok\n",
+                    "expectedText": "ok\n",
+                    "diagnostic": ""
+                  },
+                  {
+                    "case": "stop",
+                    "step": 1,
+                    "origin": "plan",
+                    "phase": "release",
+                    "ok": true,
+                    "exit": 124,
+                    "expectedExit": 124,
+                    "stdoutHex": "",
+                    "expectedHex": "",
+                    "args": [
+                      "stop"
+                    ],
+                    "stdinHex": "",
+                    "stderrHex": "",
+                    "observedText": "",
+                    "expectedText": "",
+                    "diagnostic": ""
+                  }
+                ],
+                "independent": []
+              }
+            }
+          }
+        ],
+        "usage": [],
+        "plan": {
+          "title": "deadline",
+          "intent": "Avec ok écrire ok et LF, avec stop terminer en moins de 1,5 seconde par le code 124 sans sortie.",
+          "entry": "test.py",
+          "profile": "python",
+          "question": "",
+          "obligations": [
+            "Avec ok écrire ok et LF, avec stop terminer en moins de 1,5 seconde par le code 124 sans sortie."
+          ],
+          "work": [
+            {
+              "name": "app",
+              "paths": [
+                "test.py"
+              ],
+              "objective": "Avec ok écrire ok et LF, avec stop terminer en moins de 1,5 seconde par le code 124 sans sortie.",
+              "dependencies": []
+            }
+          ],
+          "probes": [
+            {
+              "name": "ok",
+              "steps": [
+                {
+                  "args": [
+                    "ok"
+                  ],
+                  "exit": 0,
+                  "stdinHex": "",
+                  "stdoutHex": "6f6b0a",
+                  "stderrHex": ""
+                }
+              ]
+            },
+            {
+              "name": "stop",
+              "steps": [
+                {
+                  "args": [
+                    "stop"
+                  ],
+                  "exit": 124,
+                  "stdinHex": "",
+                  "stdoutHex": "",
+                  "stderrHex": ""
+                }
+              ]
+            }
+          ]
+        },
+        "receipt": {
+          "status": "done",
+          "run": "7ce4d8a24d5bcd758adde30e",
+          "project": "hang",
+          "model": "replay",
+          "title": "deadline",
+          "profile": "python",
+          "entry": "bin/app",
+          "archive": "<TMP>/control/runs/7ce4d8a24d5bcd758adde30e/published/app.tar.gz",
+          "archiveSha256": "37819279dcf4dc0a8113c102aca6293ce4574966dee5f0ae5f653fe1e2dc3c56",
+          "content": [
+            {
+              "path": "README.md",
+              "sha256": "26296955fd7c843fd80775b2980a4a40a46e57696a94bed8fab74403573d5889",
+              "size": 258,
+              "executable": false
+            },
+            {
+              "path": "bin/app",
+              "sha256": "9cb44beb14b33c0f4ec8720fdce48193dc1026487a6de207786f4920139e6fd9",
+              "size": 113,
+              "executable": true
+            },
+            {
+              "path": "source/retained.txt",
+              "sha256": "2d27fbdf4e8ca207afbfa388ca9172fbcc6c70e534af2476b3b704f87debadcf",
+              "size": 3,
+              "executable": false
+            },
+            {
+              "path": "source/test.py",
+              "sha256": "649b5834604352289dca8d85419915c989374a5941baad4010a114b661d62be5",
+              "size": 67,
+              "executable": false
+            }
+          ],
+          "manifestSha256": "af03fc9e8ac1b98cc1c7d381694a6673426837867e340e2b02f61c8ff1bf5415",
+          "candidate": "6e32a8ef9db9c4036f98747d34434e3bcbbe4c31ef6f4fd2de95ad44c90c40ba",
+          "baseSha256": "3fe6e46e703e2d975ae5f1e8305486e430f1b9e5d9e95759ab400bd0a2753d42",
+          "elapsedMs": 20127,
+          "target": "linux-amd64",
+          "proof": {
+            "generated": [
+              {
+                "case": "ok",
+                "step": 1,
+                "origin": "plan",
+                "phase": "release",
+                "ok": true,
+                "exit": 0,
+                "expectedExit": 0,
+                "stdoutHex": "6F6B0A",
+                "expectedHex": "6F6B0A",
+                "args": [
+                  "ok"
+                ],
+                "stdinHex": "",
+                "stderrHex": "",
+                "observedText": "ok\n",
+                "expectedText": "ok\n",
+                "diagnostic": ""
+              },
+              {
+                "case": "stop",
+                "step": 1,
+                "origin": "plan",
+                "phase": "release",
+                "ok": true,
+                "exit": 124,
+                "expectedExit": 124,
+                "stdoutHex": "",
+                "expectedHex": "",
+                "args": [
+                  "stop"
+                ],
+                "stdinHex": "",
+                "stderrHex": "",
+                "observedText": "",
+                "expectedText": "",
+                "diagnostic": ""
+              }
+            ],
+            "independent": []
+          }
+        }
+      }
+    },
+    "export_hang": {
+      "argv": [
+        "export",
+        "--run:7ce4d8a24d5bcd758adde30e",
+        "--dest:<TMP>/out_hang"
+      ],
+      "wall_s": 0.0298,
+      "status": 0,
+      "error": "",
+      "response": {
+        "status": "exported",
+        "run": "7ce4d8a24d5bcd758adde30e",
+        "destination": "<TMP>/out_hang",
+        "archiveSha256": "37819279dcf4dc0a8113c102aca6293ce4574966dee5f0ae5f653fe1e2dc3c56"
+      }
+    }
+  },
+  "oracle": {
+    "pre_good": [
+      {
+        "returncode": 0,
+        "out": "6f6b0a",
+        "err": "",
+        "ok": true
+      },
+      {
+        "returncode": 124,
+        "out": "",
+        "err": "",
+        "ok": true
+      }
+    ],
+    "pre_bad": [
+      {
+        "returncode": 0,
+        "out": "6f6b0a",
+        "err": "",
+        "ok": true
+      },
+      {
+        "returncode": 3,
+        "out": "",
+        "err": "",
+        "ok": false
+      }
+    ],
+    "pre_hang": [
+      {
+        "returncode": 0,
+        "out": "6f6b0a",
+        "err": "",
+        "ok": true
+      },
+      {
+        "ok": false,
+        "timeout": true
+      }
+    ],
+    "good": [
+      {
+        "returncode": 0,
+        "out": "6f6b0a",
+        "err": "",
+        "ok": true
+      },
+      {
+        "returncode": 124,
+        "out": "",
+        "err": "",
+        "ok": true
+      }
+    ],
+    "hang": [
+      {
+        "returncode": 0,
+        "out": "6f6b0a",
+        "err": "",
+        "ok": true
+      },
+      {
+        "ok": false,
+        "timeout": true
+      }
+    ]
+  },
+  "binary_sha256": "1707f18f71f9f887cd5a8f7ecbfbb51f1cff55942f07aa9f11e3367144f783c3",
+  "good": {
+    "plan-0": {
+      "title": "deadline",
+      "intent": "Avec ok écrire ok et LF, avec stop terminer en moins de 1,5 seconde par le code 124 sans sortie.",
+      "entry": "test.py",
+      "profile": "python",
+      "question": "",
+      "obligations": [
+        "Avec ok écrire ok et LF, avec stop terminer en moins de 1,5 seconde par le code 124 sans sortie."
+      ],
+      "work": [
+        {
+          "name": "app",
+          "paths": [
+            "test.py"
+          ],
+          "objective": "Avec ok écrire ok et LF, avec stop terminer en moins de 1,5 seconde par le code 124 sans sortie.",
+          "dependencies": []
+        }
+      ],
+      "probes": [
+        {
+          "name": "ok",
+          "steps": [
+            {
+              "args": [
+                "ok"
+              ],
+              "exit": 0,
+              "stdinHex": "",
+              "stdoutHex": "6f6b0a",
+              "stderrHex": ""
+            }
+          ]
+        },
+        {
+          "name": "stop",
+          "steps": [
+            {
+              "args": [
+                "stop"
+              ],
+              "exit": 124,
+              "stdinHex": "",
+              "stdoutHex": "",
+              "stderrHex": ""
+            }
+          ]
+        }
+      ]
+    },
+    "code-app": {
+      "files": [
+        {
+          "path": "test.py",
+          "content": "import sys,time\nif sys.argv[1]==\"stop\": sys.exit(124)\nprint(\"ok\")\n"
+        }
+      ]
+    }
+  },
+  "good_ok": true,
+  "retained": {
+    "v1": "v1\n",
+    "v2": "changed\n"
+  },
+  "bad": {
+    "plan-0": {
+      "title": "deadline",
+      "intent": "Avec ok écrire ok et LF, avec stop terminer en moins de 1,5 seconde par le code 124 sans sortie.",
+      "entry": "test.py",
+      "profile": "python",
+      "question": "",
+      "obligations": [
+        "Avec ok écrire ok et LF, avec stop terminer en moins de 1,5 seconde par le code 124 sans sortie."
+      ],
+      "work": [
+        {
+          "name": "app",
+          "paths": [
+            "test.py"
+          ],
+          "objective": "Avec ok écrire ok et LF, avec stop terminer en moins de 1,5 seconde par le code 124 sans sortie.",
+          "dependencies": []
+        }
+      ],
+      "probes": [
+        {
+          "name": "ok",
+          "steps": [
+            {
+              "args": [
+                "ok"
+              ],
+              "exit": 0,
+              "stdinHex": "",
+              "stdoutHex": "6f6b0a",
+              "stderrHex": ""
+            }
+          ]
+        },
+        {
+          "name": "stop",
+          "steps": [
+            {
+              "args": [
+                "stop"
+              ],
+              "exit": 124,
+              "stdinHex": "",
+              "stdoutHex": "",
+              "stderrHex": ""
+            }
+          ]
+        }
+      ]
+    },
+    "code-app": {
+      "files": [
+        {
+          "path": "test.py",
+          "content": "import sys,time\nif sys.argv[1]==\"stop\": sys.exit(3)\nprint(\"ok\")\n"
+        }
+      ]
+    }
+  },
+  "hang": {
+    "plan-0": {
+      "title": "deadline",
+      "intent": "Avec ok écrire ok et LF, avec stop terminer en moins de 1,5 seconde par le code 124 sans sortie.",
+      "entry": "test.py",
+      "profile": "python",
+      "question": "",
+      "obligations": [
+        "Avec ok écrire ok et LF, avec stop terminer en moins de 1,5 seconde par le code 124 sans sortie."
+      ],
+      "work": [
+        {
+          "name": "app",
+          "paths": [
+            "test.py"
+          ],
+          "objective": "Avec ok écrire ok et LF, avec stop terminer en moins de 1,5 seconde par le code 124 sans sortie.",
+          "dependencies": []
+        }
+      ],
+      "probes": [
+        {
+          "name": "ok",
+          "steps": [
+            {
+              "args": [
+                "ok"
+              ],
+              "exit": 0,
+              "stdinHex": "",
+              "stdoutHex": "6f6b0a",
+              "stderrHex": ""
+            }
+          ]
+        },
+        {
+          "name": "stop",
+          "steps": [
+            {
+              "args": [
+                "stop"
+              ],
+              "exit": 124,
+              "stdinHex": "",
+              "stdoutHex": "",
+              "stderrHex": ""
+            }
+          ]
+        }
+      ]
+    },
+    "code-app": {
+      "files": [
+        {
+          "path": "test.py",
+          "content": "import sys,time\nif sys.argv[1]==\"stop\": time.sleep(30)\nprint(\"ok\")\n"
+        }
+      ]
+    }
+  },
+  "hang_ok": false
+}

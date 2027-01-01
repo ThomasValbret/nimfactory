@@ -1,0 +1,8 @@
+{
+  "sha": "10a1b48c9404950ad531e198e226d9785a709b24",
+  "id": "version-ci",
+  "command": "build/nimfactory_cli campaign version",
+  "rc": 0,
+  "seconds": 0.019,
+  "log": "evidence/builds/main-version-ci.log"
+}

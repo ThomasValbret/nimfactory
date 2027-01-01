@@ -1,0 +1,11 @@
+
+[Suite] compact verifier route completion
+  [OK] an exact verifier role completes only an absent mode
+  [OK] an explicit deterministic mode completes only an absent role
+  [OK] explicit modes including null and empty are preserved and refused
+  [OK] explicit roles are never replaced by the compiler
+  [OK] completing a route never removes a write scope or agent profile
+  [OK] all controls and graph obligations remain mandatory
+  [OK] prose alone does not classify an unspecified or writing step
+  [OK] legacy plans and revision deltas do not acquire implicit defaults
+NF_COMPACT_VERIFIER_ROUTES_OK inference_spend=0

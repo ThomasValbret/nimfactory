@@ -1,0 +1,8 @@
+{
+  "sha": "10a1b48c9404950ad531e198e226d9785a709b24",
+  "id": "profiles-ca",
+  "command": "python3 scripts/qualify_agent_profiles.py",
+  "rc": 0,
+  "seconds": 122.397,
+  "log": "evidence/tests/main-profiles-ca.log"
+}

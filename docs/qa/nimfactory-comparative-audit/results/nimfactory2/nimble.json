@@ -1,0 +1,20 @@
+[
+  {
+    "sha": "c61d726e381c71d4dfe236f7a147155abde94ab5",
+    "action": "build",
+    "rc": 0,
+    "timeout": false,
+    "seconds": 11.2919,
+    "rssKiB": 173216,
+    "cpu": 29.3903
+  },
+  {
+    "sha": "c61d726e381c71d4dfe236f7a147155abde94ab5",
+    "action": "test",
+    "rc": 0,
+    "timeout": false,
+    "seconds": 29.9321,
+    "rssKiB": 173216,
+    "cpu": 24.5401
+  }
+]

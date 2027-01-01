@@ -1,0 +1,8 @@
+{
+  "sha": "10a1b48c9404950ad531e198e226d9785a709b24",
+  "id": "f0-b3",
+  "command": "nim c --hints:off --warnings:off --path:src --path:vendor/NimAgentLibrary/src --path:vendor/nimgraph/src -r -o:build/probe-b3 tests/f0/sondes/b3_formal_probe.nim",
+  "rc": 1,
+  "seconds": 2.095,
+  "log": "evidence/tests/main-f0-b3.log"
+}

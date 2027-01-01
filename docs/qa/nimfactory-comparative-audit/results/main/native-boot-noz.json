@@ -1,0 +1,117 @@
+[
+  {
+    "sha": "10a1b48c9404950ad531e198e226d9785a709b24",
+    "id": "nimfactory_cli-all",
+    "libs": [
+      "libssl.so.3",
+      "libcrypto.so.3",
+      "libsqlite3.so.0"
+    ],
+    "args": [
+      "nimfactory_cli",
+      "--help"
+    ],
+    "rc": 1,
+    "log": "evidence/builds/main-boot-nimfactory_cli-all-noz.log",
+    "seconds": 0.018
+  },
+  {
+    "sha": "10a1b48c9404950ad531e198e226d9785a709b24",
+    "id": "nimfactory_cli-noSSL",
+    "libs": [
+      "libsqlite3.so.0"
+    ],
+    "args": [
+      "nimfactory_cli",
+      "--help"
+    ],
+    "rc": 1,
+    "log": "evidence/builds/main-boot-nimfactory_cli-noSSL-noz.log",
+    "seconds": 0.036
+  },
+  {
+    "sha": "10a1b48c9404950ad531e198e226d9785a709b24",
+    "id": "nimfactory_cli-noSQLite",
+    "libs": [
+      "libssl.so.3",
+      "libcrypto.so.3"
+    ],
+    "args": [
+      "nimfactory_cli",
+      "--help"
+    ],
+    "rc": 1,
+    "log": "evidence/builds/main-boot-nimfactory_cli-noSQLite-noz.log",
+    "seconds": 0.035
+  },
+  {
+    "sha": "10a1b48c9404950ad531e198e226d9785a709b24",
+    "id": "nimfactory-studio-all",
+    "libs": [
+      "libssl.so.3",
+      "libcrypto.so.3",
+      "libsqlite3.so.0"
+    ],
+    "args": [
+      "nimfactory-studio",
+      "--help"
+    ],
+    "rc": 1,
+    "log": "evidence/builds/main-boot-nimfactory-studio-all-noz.log",
+    "seconds": 0.038
+  },
+  {
+    "sha": "10a1b48c9404950ad531e198e226d9785a709b24",
+    "id": "nimfactory-studio-noSSL",
+    "libs": [
+      "libsqlite3.so.0"
+    ],
+    "args": [
+      "nimfactory-studio",
+      "--help"
+    ],
+    "rc": 1,
+    "log": "evidence/builds/main-boot-nimfactory-studio-noSSL-noz.log",
+    "seconds": 0.023
+  },
+  {
+    "sha": "10a1b48c9404950ad531e198e226d9785a709b24",
+    "id": "nimfactory-studio-noSQLite",
+    "libs": [
+      "libssl.so.3",
+      "libcrypto.so.3"
+    ],
+    "args": [
+      "nimfactory-studio",
+      "--help"
+    ],
+    "rc": 1,
+    "log": "evidence/builds/main-boot-nimfactory-studio-noSQLite-noz.log",
+    "seconds": 0.02
+  },
+  {
+    "sha": "10a1b48c9404950ad531e198e226d9785a709b24",
+    "id": "create",
+    "libs": [
+      "libssl.so.3",
+      "libcrypto.so.3",
+      "libsqlite3.so.0"
+    ],
+    "args": [
+      "nimfactory_cli",
+      "project",
+      "create",
+      "--store",
+      "/tmp/db",
+      "--cwd",
+      "/tmp",
+      "--project-id",
+      "bare",
+      "--objective",
+      "Count users"
+    ],
+    "rc": 1,
+    "log": "evidence/builds/main-boot-create-noz.log",
+    "seconds": 0.019
+  }
+]

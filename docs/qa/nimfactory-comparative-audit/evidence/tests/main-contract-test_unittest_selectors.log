@@ -1,0 +1,6 @@
+
+[Suite] local unittest selectors
+  [OK] explicit local module and verbosity retain exact argv
+  [OK] nested modules, files and discover remain local
+  [OK] discovery preserves Python subcommand and directory positions
+  [OK] ambiguous or unsafe targets still fail closed

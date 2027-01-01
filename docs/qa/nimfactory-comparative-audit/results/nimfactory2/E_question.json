@@ -1,0 +1,115 @@
+{
+  "id": "E_question",
+  "sha": "c61d726e381c71d4dfe236f7a147155abde94ab5",
+  "mode": "fault",
+  "scenario": "D1_pairs",
+  "status": "needs_input",
+  "run": "0cc65c2b72f72f36275a1472",
+  "build": {
+    "rc": 3,
+    "timeout": false,
+    "seconds": 0.0149,
+    "rssKiB": 32596,
+    "cpu": 0.0084,
+    "stderr": "",
+    "response": {
+      "run": "0cc65c2b72f72f36275a1472",
+      "project": "lab",
+      "status": "needs_input",
+      "stop": "",
+      "epoch": "1",
+      "events": [
+        {
+          "seq": 1,
+          "time": "2027-01-01T22:27:50Z",
+          "kind": "accepted",
+          "data": {
+            "project": "lab",
+            "prompt": "CLI avec exactement deux arguments texte. Imprimer le second, deux espaces, le premier et LF, sans modifier les espaces internes. Si arité incorrecte, sortir 2 sans aucun octet. Exemple a b donne \"b  a\" puis LF. Entrée du programme dans main.py. Respecter exactement stdout, stderr vide, sortie 0 sauf indication contraire. Python 3, bibliothèque standard."
+          }
+        },
+        {
+          "seq": 2,
+          "time": "2027-01-01T22:27:50Z",
+          "kind": "planning",
+          "data": {}
+        },
+        {
+          "seq": 3,
+          "time": "2027-01-01T22:27:50Z",
+          "kind": "plan_accepted",
+          "data": {
+            "profile": "python",
+            "work": 0,
+            "checks": 0
+          }
+        },
+        {
+          "seq": 4,
+          "time": "2027-01-01T22:27:50Z",
+          "kind": "needs_input",
+          "data": {
+            "message": "Quelle unité et quelle langue ?"
+          }
+        }
+      ],
+      "usage": [],
+      "plan": {
+        "title": "Atelier",
+        "intent": "CLI avec exactement deux arguments texte. Imprimer le second, deux espaces, le premier et LF, sans modifier les espaces internes. Si arité incorrecte, sortir 2 sans aucun octet. Exemple a b donne \"b  a\" puis LF. Entrée du programme dans main.py. Respecter exactement stdout, stderr vide, sortie 0 sauf indication contraire. Python 3, bibliothèque standard.",
+        "question": "Quelle unité et quelle langue ?",
+        "profile": "python",
+        "entry": "main.py",
+        "obligations": [
+          "CLI avec exactement deux arguments texte. Imprimer le second, deux espaces, le premier et LF, sans modifier les espaces internes. Si arité incorrecte, sortir 2 sans aucun octet. Exemple a b donne \"b  a\" puis LF. Entrée du programme dans main.py. Respecter exactement stdout, stderr vide, sortie 0 sauf indication contraire. Python 3, bibliothèque standard."
+        ],
+        "work": [],
+        "probes": []
+      }
+    }
+  },
+  "events": [
+    {
+      "seq": 1,
+      "kind": "accepted",
+      "data": {
+        "project": "lab",
+        "prompt": "CLI avec exactement deux arguments texte. Imprimer le second, deux espaces, le premier et LF, sans modifier les espaces internes. Si arité incorrecte, sortir 2 sans aucun octet. Exemple a b donne \"b  a\" puis LF. Entrée du programme dans main.py. Respecter exactement stdout, stderr vide, sortie 0 sauf indication contraire. Python 3, bibliothèque standard."
+      }
+    },
+    {
+      "seq": 2,
+      "kind": "planning",
+      "data": {}
+    },
+    {
+      "seq": 3,
+      "kind": "plan_accepted",
+      "data": {
+        "profile": "python",
+        "work": 0,
+        "checks": 0
+      }
+    },
+    {
+      "seq": 4,
+      "kind": "needs_input",
+      "data": {
+        "message": "Quelle unité et quelle langue ?"
+      }
+    }
+  ],
+  "plan": {
+    "title": "Atelier",
+    "intent": "CLI avec exactement deux arguments texte. Imprimer le second, deux espaces, le premier et LF, sans modifier les espaces internes. Si arité incorrecte, sortir 2 sans aucun octet. Exemple a b donne \"b  a\" puis LF. Entrée du programme dans main.py. Respecter exactement stdout, stderr vide, sortie 0 sauf indication contraire. Python 3, bibliothèque standard.",
+    "question": "Quelle unité et quelle langue ?",
+    "profile": "python",
+    "entry": "main.py",
+    "obligations": [
+      "CLI avec exactement deux arguments texte. Imprimer le second, deux espaces, le premier et LF, sans modifier les espaces internes. Si arité incorrecte, sortir 2 sans aucun octet. Exemple a b donne \"b  a\" puis LF. Entrée du programme dans main.py. Respecter exactement stdout, stderr vide, sortie 0 sauf indication contraire. Python 3, bibliothèque standard."
+    ],
+    "work": [],
+    "probes": []
+  },
+  "effects": []
+}

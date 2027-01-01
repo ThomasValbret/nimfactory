@@ -1,0 +1,8 @@
+{
+  "sha": "10a1b48c9404950ad531e198e226d9785a709b24",
+  "id": "test_lot4_protocol",
+  "command": "python3 -B tests/service/test_lot4_protocol.py",
+  "rc": 0,
+  "seconds": 0.095,
+  "log": "evidence/tests/main-test_lot4_protocol.log"
+}

@@ -1,0 +1,72 @@
+
+[Suite] TestTypesAndTelemetry
+  [OK] 1. status helpers and telemetry validation
+  [OK] 2. parseMicroUsd and Stopwatch
+  [OK] 3. extract and aggregate telemetry and sorted write
+  [OK] 4. extract telemetry unknown cost strings and nonfinite floats
+  [OK] 4b. usage_by_role _total is never double-counted and verifyUsageByRoleTotal checks consistency
+
+[Suite] TestDiscoveryAndCoverage
+  [OK] 5. empty and missing suites dir returns empty
+  [OK] 6. validation errors and duplicate ids
+  [OK] 7. nim_case and json discovery and coverage math
+
+[Suite] TestMockLlmServer
+  [OK] 8. openai and ollama endpoints and role routing
+  [OK] 9. fault modes
+  [OK] 10. role map invalid regex metacharacters fallback
+  [OK] 10b. mock_llm envOverrides isolates offline runs and sanitizeHeaders redacts x-goog-api-key
+
+[Suite] TestBudgetGuard
+  [OK] 11. double lock and key loading without leak
+  [OK] 12. micro usd budget cap settle and unknown
+  [OK] 13. key file comment stripping and redaction
+  [OK] 14. budget guard rejects nan inf and invalid rates
+  [OK] 14b. gemini .keys loading, AIza/x-goog-api-key redaction, and gemini pricing/cap
+
+[Suite] TestSecurityChecks
+  [OK] 15. synthetic git repo pass and fail
+  [OK] 16. live repo keys and oss baseline
+  [OK] 17. dual license skip tree names bypass and keys slash
+
+[Suite] TestCliDriver
+  [OK] 18. exit classification and ndjson parsing
+  [OK] 19. stub cli execution crash timeout and missing
+  [OK] 19b. cli_driver redacts GEMINI_API_KEY/ANTHROPIC_API_KEY and sets NIMFACTORY_DISABLE_KEYS_FILE=1 by default
+
+[Suite] TestStudioDriver
+  [OK] 20. studio http contract and segfault detection
+  [OK] 21. mid request segfault raises studio crash error
+
+[Suite] TestRunE2ECli
+  [OK] 22. runner cli flags and synthetic cases
+  [OK] 23. real api end to end env settle unknown release and exhaustion
+  [OK] 24. multistep declarative cli nim_case strict binaries and studio steps
+  [OK] 25. gate2 regressions c2_1 through c2_4
+  [OK] 26. caveat 1 fix: cfgFloat rejects non-finite and non-positive numbers as ERROR
+  [OK] 27. caveat 2 fix: declarative_cli validates step.timeout_sec and expected.exit_code/exit_codes strictly as ERROR
+  [OK] 28. caveat 3 fix: failed real_api with total_tokens > 0 and 0/0/estimated marks unknown
+  [OK] 28b. real_api forwards GEMINI_API_KEY from .keys, settles Gemini pricing, and redacts AIza secrets
+
+[Suite] TestIteration2Regressions
+  [OK] 29. cli_driver timeout kills detached grandchild holding stdio
+  [OK] 30. studio_driver detects mid-body sigsegv, truncated chunked, and drains stdout
+  [OK] 31. budget_guard parses spaced equals, export tab, and outside-quote inline comments
+  [OK] 32. mock_llm rejects stacked quantifiers and falls back to literal match
+  [OK] 33. budget_guard secondary AIza/sk- isolation, case-insensitive env key redaction, and bearer [REDACTED] delimiter redaction
+  [OK] 34. telemetry decoupled _total fallback preserves cost and tokens on partial top-level events
+  [OK] 35. run_e2e real_api partial-unknown retains markUnknown and dual-key NIMFACTORY_PROVIDER selects model
+
+[Suite] TestM3ExitSyncAndHarnessRegressions
+  [OK] 36. studio_driver stop exit codes and StudioSession.start NIMFACTORY_DISABLE_KEYS_FILE default
+  [OK] 37. verifyClientNoVerdictLogic adversarial JS and Nim-JS vectors
+  [OK] 38. budget_guard [REDACTED] idempotence and Bearer [REDACTED] handling
+  [OK] 39. telemetry cost[accounting_kind] merge when top-level accounting_kind is absent
+  [OK] 40. budget_guard nested JSON fuzzing keeps valid JSON, 0 leaks, and 3-pass idempotence
+  [OK] 41. offline nim_case isolates ledgerPath from pre-existing real-API ledger and catches shared mutation
+
+{
+  "ok": true,
+  "returncode": 0,
+  "schema": "nimfactory.e2e-selftest/0.1"
+}

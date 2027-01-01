@@ -1,0 +1,39 @@
+{
+  "branch": "nimfactory2",
+  "sha": "c61d726e381c71d4dfe236f7a147155abde94ab5",
+  "id": "live_nimfactory2_openai_D2_nim_1",
+  "scenario": "D2_nim",
+  "model": "gpt-5.4-mini-2026-03-17",
+  "request": {
+    "workflow": null,
+    "prompt": "CLI Nim, bibliothèque plus.nim qui exporte plus, test tests/t.nim et paquet projet.nimble. main.nim doit imprimer 13 puis LF via plus(11). Entrée du programme dans main.nim. Respecter exactement stdout, stderr vide, sortie 0 sauf indication contraire. ",
+    "profile": "nim",
+    "base": [],
+    "oracle": [],
+    "script": null,
+    "limit": "1200000"
+  },
+  "settled_content": [
+    {
+      "effect": "plan-0",
+      "request_sha256": "c3e5686429da50ff7b2757752944109c7a3db4a126eb40fce28f57a7ed9b204f",
+      "payload": {
+        "content": "{\"title\":\"CLI Nim plus library\",\"intent\":\"Créer une application CLI Nim avec une bibliothèque `plus.nim` exportant `plus`, un point d’entrée `main.nim`, un test `tests/t.nim`, et le paquet `projet.nimble`; le programme doit afficher `13` suivi de LF en appelant `plus(11)`, sans stderr, et sortir avec code 0.\",\"question\":\"\",\"profile\":\"nim\",\"entry\":\"main.nim\",\"obligations\":[\"`main.nim` doit être le point d’entrée du programme.\",\"`main.nim` doit imprimer exactement `13` suivi d’un saut de ligne via `plus(11)`.\",\"`plus.nim` doit exporter `plus`.\",\"`tests/t.nim` doit couvrir le comportement attendu.\",\"`projet.nimble` doit décrire le paquet du projet.\",\"Respecter exactement stdout, stderr vide, et code de sortie 0 sauf indication contraire.\"],\"work\":[{\"name\":\"core\",\"paths\":[\"main.nim\",\"plus.nim\",\"tests/t.nim\",\"projet.nimble\"],\"dependencies\":[],\"objective\":\"Implémenter la bibliothèque `plus`, le CLI Nim, le test, et le fichier de paquetage.\"}],\"probes\":[{\"name\":\"main-output\",\"steps\":[{\"args\":[],\"stdinText\":\"\",\"stdinHex\":\"\",\"stdoutText\":\"13\\n\",\"stderrText\":\"\",\"exit\":0}]}]}"
+      }
+    },
+    {
+      "effect": "plan-review",
+      "request_sha256": "7a758ea57177103478cae2c531a1bc77475076811eb8df37917c0b6bd97ffc35",
+      "payload": {
+        "content": "{\"issues\":[]}"
+      }
+    },
+    {
+      "effect": "code-core",
+      "request_sha256": "eab1b4969dd09101930b50187c68768da4619320c4779be13d9f2dd52cd3bfef",
+      "payload": {
+        "content": "{\"files\":[{\"path\":\"main.nim\",\"content\":\"import plus\\n\\nwhen isMainModule:\\n  echo plus(11)\\n\"},{\"path\":\"plus.nim\",\"content\":\"proc plus*(x: int): int =\\n  x + 2\\n\"},{\"path\":\"tests/t.nim\",\"content\":\"import std/unittest\\nimport plus\\n\\ntest \\\"plus adds two\\\":\\n  check plus(11) == 13\\n\"},{\"path\":\"projet.nimble\",\"content\":\"version       = \\\"0.1.0\\\"\\nauthor        = \\\"\\\"\\ndescription   = \\\"CLI Nim example with plus\\\"\\nlicense       = \\\"MIT\\\"\\nsrcDir        = \\\".\\\"\\n\\npackageName   = \\\"projet\\\"\\n\\ntask test, \\\"Run tests\\\":\\n  exec \\\"nim c -r tests/t.nim\\\"\\n\"}]}"
+      }
+    }
+  ]
+}

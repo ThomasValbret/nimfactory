@@ -1,0 +1,8 @@
+{
+  "sha": "10a1b48c9404950ad531e198e226d9785a709b24",
+  "id": "isolated-pure-0",
+  "command": "export HOME=/tmp NIMBLE_DIR=/tmp/.nimble; python3 scripts/m12_campaign.py --self-test",
+  "rc": 0,
+  "seconds": 0.928,
+  "log": "evidence/tests/main-isolated-pure-0.log"
+}

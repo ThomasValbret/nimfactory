@@ -1,0 +1,4 @@
+    Prompt: No local packages.json found, download it from internet? -> [forced no]
+      Info: using /opt/nim-2.4.2/bin/nim for compilation
+   Building nimfactory2/nf using c backend
+   Building nimfactory2/nfstudio using c backend

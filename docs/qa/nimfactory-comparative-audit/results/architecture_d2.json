@@ -1,0 +1,2218 @@
+{
+  "candidate": "main",
+  "sha": "10a1b48c9404950ad531e198e226d9785a709b24",
+  "mode": "native module probe, offline, independent programs",
+  "probe_sha256": "41496cb6245f872ada0ae5a1e6f008293af36a052ef9f796e083e47e1ab6c3f0",
+  "cost_usd": 0,
+  "tests": {
+    "TS": {
+      "reference": {
+        "files": {
+          "main.ts": "1eec331e2ef84073097524c90c3594c7ca321356be9e17345444122d43d5e98e",
+          "delta.ts": "ab962aae66ddc3674092c9699a95d62934922b17ff0377b6641a97bcad2a63aa"
+        },
+        "build": [
+          {
+            "cmd": [
+              "tsc",
+              "--strict",
+              "--target",
+              "ES2020",
+              "--module",
+              "commonjs",
+              "--outDir",
+              "out",
+              "main.ts"
+            ],
+            "rc": 0,
+            "out": "",
+            "err": "",
+            "ms": 4191
+          }
+        ],
+        "oracle": [
+          {
+            "cmd": [
+              "node",
+              "out/main.js",
+              "0"
+            ],
+            "rc": 0,
+            "out": "4\n",
+            "err": "",
+            "ms": 154,
+            "pass": true
+          },
+          {
+            "cmd": [
+              "node",
+              "out/main.js",
+              "-7"
+            ],
+            "rc": 0,
+            "out": "-17\n",
+            "err": "",
+            "ms": 136,
+            "pass": true
+          },
+          {
+            "cmd": [
+              "node",
+              "out/main.js",
+              "19"
+            ],
+            "rc": 0,
+            "out": "61\n",
+            "err": "",
+            "ms": 129,
+            "pass": true
+          },
+          {
+            "cmd": [
+              "node",
+              "out/main.js",
+              "87"
+            ],
+            "rc": 0,
+            "out": "265\n",
+            "err": "",
+            "ms": 143,
+            "pass": true
+          }
+        ],
+        "source_probes": [
+          {
+            "argv": [
+              "tsc",
+              "main.ts",
+              "0"
+            ],
+            "ms": 22,
+            "parsed": false,
+            "code": "executable",
+            "reason": "unsupported command_case executable (python/python3/node/nim/go only)",
+            "admitted": false,
+            "receipt": {
+              "schema": "nimfactory.objective-admission/0.1",
+              "admitted": false,
+              "scope": "declared_checks_only",
+              "semantic_coverage": "not_established",
+              "requirements": [],
+              "detail": "invalid_objective_check",
+              "reason": "objective check command_case:{\"schema\":\"nimfactory.command-case/0.1\",\"argv\":[\"tsc\",\"main.ts\",\"0\"],\"exit_code\":0,\"timeout_ms\":10000,\"stdout_exact\":\"4\\n\"}: invalid command_case: unsupported command_case executable (python/python3/node/nim/go only)"
+            },
+            "error": "objective check command_case:{\"schema\":\"nimfactory.command-case/0.1\",\"argv\":[\"tsc\",\"main.ts\",\"0\"],\"exit_code\":0,\"timeout_ms\":10000,\"stdout_exact\":\"4\\n\"}: invalid command_case: unsupported command_case executable (python/python3/node/nim/go only)"
+          },
+          {
+            "argv": [
+              "node",
+              "main.ts",
+              "0"
+            ],
+            "ms": 18,
+            "parsed": false,
+            "code": "node_entry",
+            "reason": "node requires a relative JavaScript entry; no inline code",
+            "admitted": false,
+            "receipt": {
+              "schema": "nimfactory.objective-admission/0.1",
+              "admitted": false,
+              "scope": "declared_checks_only",
+              "semantic_coverage": "not_established",
+              "requirements": [],
+              "detail": "invalid_objective_check",
+              "reason": "objective check command_case:{\"schema\":\"nimfactory.command-case/0.1\",\"argv\":[\"node\",\"main.ts\",\"0\"],\"exit_code\":0,\"timeout_ms\":10000,\"stdout_exact\":\"4\\n\"}: invalid command_case: node requires a relative JavaScript entry; no inline code"
+            },
+            "error": "objective check command_case:{\"schema\":\"nimfactory.command-case/0.1\",\"argv\":[\"node\",\"main.ts\",\"0\"],\"exit_code\":0,\"timeout_ms\":10000,\"stdout_exact\":\"4\\n\"}: invalid command_case: node requires a relative JavaScript entry; no inline code"
+          }
+        ],
+        "runs": [
+          {
+            "argv": [
+              "node",
+              "out/main.js",
+              "0"
+            ],
+            "ms": 309,
+            "parsed": true,
+            "code": "",
+            "reason": "",
+            "admitted": true,
+            "receipt": {
+              "schema": "nimfactory.objective-admission/0.1",
+              "admitted": true,
+              "scope": "declared_checks_only",
+              "semantic_coverage": "not_established",
+              "requirements": [
+                {
+                  "requirement_id": "req-86189c9ccbc830d1cb0617264933d073d6184ab737e9ca355c37d50363cd8815",
+                  "check_id": "command_case:{\"schema\":\"nimfactory.command-case/0.1\",\"argv\":[\"node\",\"out/main.js\",\"0\"],\"exit_code\":0,\"timeout_ms\":10000,\"stdout_exact\":\"4\\n\"}",
+                  "step_ids": [],
+                  "mission_check": true,
+                  "potentially_behavioral": true
+                }
+              ]
+            },
+            "error": "",
+            "typed_run": {
+              "status": "executed",
+              "outcome": "pass",
+              "exit": 0,
+              "diagnostic": "",
+              "tree": "tree-sha256-90f0d24dab61553841a0362973157636701be94d6e903b1863d138edef9f186c",
+              "observation": "art-sha256-96073a1dbfbae4e4350d98da58a7cf2c748fdc6eca19998896ba6583c49f5d39"
+            },
+            "trusted_host_run": {
+              "status": "executed",
+              "outcome": "pass",
+              "exit": 0,
+              "diagnostic": "",
+              "tree": "tree-sha256-90f0d24dab61553841a0362973157636701be94d6e903b1863d138edef9f186c",
+              "observation": "art-sha256-91467a084a983fc801fb490fffa5e89fed3040cac0241d4a0267c1338a641f8f"
+            }
+          },
+          {
+            "argv": [
+              "node",
+              "out/main.js",
+              "8"
+            ],
+            "ms": 291,
+            "parsed": true,
+            "code": "",
+            "reason": "",
+            "admitted": true,
+            "receipt": {
+              "schema": "nimfactory.objective-admission/0.1",
+              "admitted": true,
+              "scope": "declared_checks_only",
+              "semantic_coverage": "not_established",
+              "requirements": [
+                {
+                  "requirement_id": "req-2cd33b6f4596ba32c32324aadcf6a4d12d7c398ea5bc61029b947ba3011e85be",
+                  "check_id": "command_case:{\"schema\":\"nimfactory.command-case/0.1\",\"argv\":[\"node\",\"out/main.js\",\"8\"],\"exit_code\":0,\"timeout_ms\":10000,\"stdout_exact\":\"28\\n\"}",
+                  "step_ids": [],
+                  "mission_check": true,
+                  "potentially_behavioral": true
+                }
+              ]
+            },
+            "error": "",
+            "typed_run": {
+              "status": "executed",
+              "outcome": "pass",
+              "exit": 0,
+              "diagnostic": "",
+              "tree": "tree-sha256-90f0d24dab61553841a0362973157636701be94d6e903b1863d138edef9f186c",
+              "observation": "art-sha256-f9db3ac0407ea3dcf24f6acaf2f7843123b07081313882fcb995bbc74afe171f"
+            },
+            "trusted_host_run": {
+              "status": "executed",
+              "outcome": "pass",
+              "exit": 0,
+              "diagnostic": "",
+              "tree": "tree-sha256-90f0d24dab61553841a0362973157636701be94d6e903b1863d138edef9f186c",
+              "observation": "art-sha256-e3b2de3469fca767fa23cc14287cfe17336dae4253773077e73ccd546c844800"
+            }
+          }
+        ]
+      },
+      "mutant": {
+        "files": {
+          "main.ts": "1eec331e2ef84073097524c90c3594c7ca321356be9e17345444122d43d5e98e",
+          "delta.ts": "931eb997e00f779ae79e208c378f9a2c077d28e4258a712c71f2d28937b646e4"
+        },
+        "build": [
+          {
+            "cmd": [
+              "tsc",
+              "--strict",
+              "--target",
+              "ES2020",
+              "--module",
+              "commonjs",
+              "--outDir",
+              "out",
+              "main.ts"
+            ],
+            "rc": 0,
+            "out": "",
+            "err": "",
+            "ms": 5442
+          }
+        ],
+        "oracle": [
+          {
+            "cmd": [
+              "node",
+              "out/main.js",
+              "0"
+            ],
+            "rc": 0,
+            "out": "4\n",
+            "err": "",
+            "ms": 177,
+            "pass": true
+          },
+          {
+            "cmd": [
+              "node",
+              "out/main.js",
+              "-7"
+            ],
+            "rc": 0,
+            "out": "-10\n",
+            "err": "",
+            "ms": 126,
+            "pass": false
+          },
+          {
+            "cmd": [
+              "node",
+              "out/main.js",
+              "19"
+            ],
+            "rc": 0,
+            "out": "42\n",
+            "err": "",
+            "ms": 150,
+            "pass": false
+          },
+          {
+            "cmd": [
+              "node",
+              "out/main.js",
+              "87"
+            ],
+            "rc": 0,
+            "out": "178\n",
+            "err": "",
+            "ms": 137,
+            "pass": false
+          }
+        ],
+        "runs": [
+          {
+            "argv": [
+              "node",
+              "out/main.js",
+              "0"
+            ],
+            "ms": 298,
+            "parsed": true,
+            "code": "",
+            "reason": "",
+            "admitted": true,
+            "receipt": {
+              "schema": "nimfactory.objective-admission/0.1",
+              "admitted": true,
+              "scope": "declared_checks_only",
+              "semantic_coverage": "not_established",
+              "requirements": [
+                {
+                  "requirement_id": "req-86189c9ccbc830d1cb0617264933d073d6184ab737e9ca355c37d50363cd8815",
+                  "check_id": "command_case:{\"schema\":\"nimfactory.command-case/0.1\",\"argv\":[\"node\",\"out/main.js\",\"0\"],\"exit_code\":0,\"timeout_ms\":10000,\"stdout_exact\":\"4\\n\"}",
+                  "step_ids": [],
+                  "mission_check": true,
+                  "potentially_behavioral": true
+                }
+              ]
+            },
+            "error": "",
+            "typed_run": {
+              "status": "executed",
+              "outcome": "pass",
+              "exit": 0,
+              "diagnostic": "",
+              "tree": "tree-sha256-ded9aad7170ae3fb00ad86db45c995a9f5c4cbd12d50172b5db7273e15dc5632",
+              "observation": "art-sha256-c6f93e55cbab11196ff8c3fa4d0c12e6b3143b239734a192f9d232d9e9143d88"
+            },
+            "trusted_host_run": {
+              "status": "executed",
+              "outcome": "pass",
+              "exit": 0,
+              "diagnostic": "",
+              "tree": "tree-sha256-ded9aad7170ae3fb00ad86db45c995a9f5c4cbd12d50172b5db7273e15dc5632",
+              "observation": "art-sha256-5f7754e294d54dc54831546a3f3e72e711ebfc9f7957bb40563fdc7dd585b18b"
+            }
+          },
+          {
+            "argv": [
+              "node",
+              "out/main.js",
+              "8"
+            ],
+            "ms": 335,
+            "parsed": true,
+            "code": "",
+            "reason": "",
+            "admitted": true,
+            "receipt": {
+              "schema": "nimfactory.objective-admission/0.1",
+              "admitted": true,
+              "scope": "declared_checks_only",
+              "semantic_coverage": "not_established",
+              "requirements": [
+                {
+                  "requirement_id": "req-2cd33b6f4596ba32c32324aadcf6a4d12d7c398ea5bc61029b947ba3011e85be",
+                  "check_id": "command_case:{\"schema\":\"nimfactory.command-case/0.1\",\"argv\":[\"node\",\"out/main.js\",\"8\"],\"exit_code\":0,\"timeout_ms\":10000,\"stdout_exact\":\"28\\n\"}",
+                  "step_ids": [],
+                  "mission_check": true,
+                  "potentially_behavioral": true
+                }
+              ]
+            },
+            "error": "",
+            "typed_run": {
+              "status": "executed",
+              "outcome": "fail",
+              "exit": 0,
+              "diagnostic": "behavior:stdout_exact byte mismatch",
+              "tree": "tree-sha256-ded9aad7170ae3fb00ad86db45c995a9f5c4cbd12d50172b5db7273e15dc5632",
+              "observation": "art-sha256-6db09603bffea4edbf5717c555d41f59f18db661b288d203a569ad4752958359"
+            },
+            "trusted_host_run": {
+              "status": "executed",
+              "outcome": "fail",
+              "exit": 0,
+              "diagnostic": "behavior:stdout missing expected substring: 28\n",
+              "tree": "tree-sha256-ded9aad7170ae3fb00ad86db45c995a9f5c4cbd12d50172b5db7273e15dc5632",
+              "observation": "art-sha256-8b75d33b1949b40efaf4074e40bfefcf198f20ee11f273e13bda514a196f2e87"
+            }
+          }
+        ]
+      }
+    },
+    "C": {
+      "reference": {
+        "files": {
+          "main.c": "b4a2945a2333e8ab5bc703a55bc8284d37c8c2bce61bb6a646fb9b1df1961a2e",
+          "delta.c": "4d636b2c9e0f50c5adad23a330a5b1026910f3544df7dafad3bf7376e66024dd",
+          "delta.h": "ec1a84afbf14c91e8257a553e2ae00ebd0912df126b753122d108513e452bbb5"
+        },
+        "build": [
+          {
+            "cmd": [
+              "gcc",
+              "-std=c11",
+              "delta.c",
+              "main.c",
+              "-o",
+              "program"
+            ],
+            "rc": 0,
+            "out": "",
+            "err": "",
+            "ms": 177
+          }
+        ],
+        "oracle": [
+          {
+            "cmd": [
+              "./program",
+              "0"
+            ],
+            "rc": 0,
+            "out": "4\n",
+            "err": "",
+            "ms": 21,
+            "pass": true
+          },
+          {
+            "cmd": [
+              "./program",
+              "-7"
+            ],
+            "rc": 0,
+            "out": "-17\n",
+            "err": "",
+            "ms": 70,
+            "pass": true
+          },
+          {
+            "cmd": [
+              "./program",
+              "19"
+            ],
+            "rc": 0,
+            "out": "61\n",
+            "err": "",
+            "ms": 20,
+            "pass": true
+          },
+          {
+            "cmd": [
+              "./program",
+              "87"
+            ],
+            "rc": 0,
+            "out": "265\n",
+            "err": "",
+            "ms": 23,
+            "pass": true
+          }
+        ],
+        "source_probes": [
+          {
+            "argv": [
+              "gcc",
+              "main.c",
+              "0"
+            ],
+            "ms": 24,
+            "parsed": false,
+            "code": "executable",
+            "reason": "unsupported command_case executable (python/python3/node/nim/go only)",
+            "admitted": false,
+            "receipt": {
+              "schema": "nimfactory.objective-admission/0.1",
+              "admitted": false,
+              "scope": "declared_checks_only",
+              "semantic_coverage": "not_established",
+              "requirements": [],
+              "detail": "invalid_objective_check",
+              "reason": "objective check command_case:{\"schema\":\"nimfactory.command-case/0.1\",\"argv\":[\"gcc\",\"main.c\",\"0\"],\"exit_code\":0,\"timeout_ms\":10000,\"stdout_exact\":\"4\\n\"}: invalid command_case: unsupported command_case executable (python/python3/node/nim/go only)"
+            },
+            "error": "objective check command_case:{\"schema\":\"nimfactory.command-case/0.1\",\"argv\":[\"gcc\",\"main.c\",\"0\"],\"exit_code\":0,\"timeout_ms\":10000,\"stdout_exact\":\"4\\n\"}: invalid command_case: unsupported command_case executable (python/python3/node/nim/go only)"
+          }
+        ],
+        "runs": [
+          {
+            "argv": [
+              "./program",
+              "0"
+            ],
+            "ms": 49,
+            "parsed": false,
+            "code": "executable",
+            "reason": "unsupported command_case executable (python/python3/node/nim/go only)",
+            "admitted": false,
+            "receipt": {
+              "schema": "nimfactory.objective-admission/0.1",
+              "admitted": false,
+              "scope": "declared_checks_only",
+              "semantic_coverage": "not_established",
+              "requirements": [],
+              "detail": "invalid_objective_check",
+              "reason": "objective check command_case:{\"schema\":\"nimfactory.command-case/0.1\",\"argv\":[\"./program\",\"0\"],\"exit_code\":0,\"timeout_ms\":10000,\"stdout_exact\":\"4\\n\"}: invalid command_case: unsupported command_case executable (python/python3/node/nim/go only)"
+            },
+            "error": "objective check command_case:{\"schema\":\"nimfactory.command-case/0.1\",\"argv\":[\"./program\",\"0\"],\"exit_code\":0,\"timeout_ms\":10000,\"stdout_exact\":\"4\\n\"}: invalid command_case: unsupported command_case executable (python/python3/node/nim/go only)",
+            "trusted_host_run": {
+              "status": "executed",
+              "outcome": "pass",
+              "exit": 0,
+              "diagnostic": "",
+              "tree": "tree-sha256-837da2d4f38676c5724e1c1d8d1efa036778f0e3f7643aa0858657f7e59fcbec",
+              "observation": "art-sha256-6656f8e1708444be04c4e77ec7af0e2b9ba02192f6b388113e8e88a63e3b8f66"
+            }
+          },
+          {
+            "argv": [
+              "./program",
+              "8"
+            ],
+            "ms": 50,
+            "parsed": false,
+            "code": "executable",
+            "reason": "unsupported command_case executable (python/python3/node/nim/go only)",
+            "admitted": false,
+            "receipt": {
+              "schema": "nimfactory.objective-admission/0.1",
+              "admitted": false,
+              "scope": "declared_checks_only",
+              "semantic_coverage": "not_established",
+              "requirements": [],
+              "detail": "invalid_objective_check",
+              "reason": "objective check command_case:{\"schema\":\"nimfactory.command-case/0.1\",\"argv\":[\"./program\",\"8\"],\"exit_code\":0,\"timeout_ms\":10000,\"stdout_exact\":\"28\\n\"}: invalid command_case: unsupported command_case executable (python/python3/node/nim/go only)"
+            },
+            "error": "objective check command_case:{\"schema\":\"nimfactory.command-case/0.1\",\"argv\":[\"./program\",\"8\"],\"exit_code\":0,\"timeout_ms\":10000,\"stdout_exact\":\"28\\n\"}: invalid command_case: unsupported command_case executable (python/python3/node/nim/go only)",
+            "trusted_host_run": {
+              "status": "executed",
+              "outcome": "pass",
+              "exit": 0,
+              "diagnostic": "",
+              "tree": "tree-sha256-837da2d4f38676c5724e1c1d8d1efa036778f0e3f7643aa0858657f7e59fcbec",
+              "observation": "art-sha256-8d2bfca6fd77c6163adee0a0e338a56b4e5f4d21981efbfc09bf654e94555c5c"
+            }
+          }
+        ]
+      },
+      "mutant": {
+        "files": {
+          "main.c": "b4a2945a2333e8ab5bc703a55bc8284d37c8c2bce61bb6a646fb9b1df1961a2e",
+          "delta.c": "f955abcb3169e77a0f239416857bb85146c7fa1c98d11e51b766c15c01899189",
+          "delta.h": "ec1a84afbf14c91e8257a553e2ae00ebd0912df126b753122d108513e452bbb5"
+        },
+        "build": [
+          {
+            "cmd": [
+              "gcc",
+              "-std=c11",
+              "delta.c",
+              "main.c",
+              "-o",
+              "program"
+            ],
+            "rc": 0,
+            "out": "",
+            "err": "",
+            "ms": 113
+          }
+        ],
+        "oracle": [
+          {
+            "cmd": [
+              "./program",
+              "0"
+            ],
+            "rc": 0,
+            "out": "4\n",
+            "err": "",
+            "ms": 19,
+            "pass": true
+          },
+          {
+            "cmd": [
+              "./program",
+              "-7"
+            ],
+            "rc": 0,
+            "out": "-10\n",
+            "err": "",
+            "ms": 32,
+            "pass": false
+          },
+          {
+            "cmd": [
+              "./program",
+              "19"
+            ],
+            "rc": 0,
+            "out": "42\n",
+            "err": "",
+            "ms": 23,
+            "pass": false
+          },
+          {
+            "cmd": [
+              "./program",
+              "87"
+            ],
+            "rc": 0,
+            "out": "178\n",
+            "err": "",
+            "ms": 16,
+            "pass": false
+          }
+        ],
+        "runs": [
+          {
+            "argv": [
+              "./program",
+              "0"
+            ],
+            "ms": 57,
+            "parsed": false,
+            "code": "executable",
+            "reason": "unsupported command_case executable (python/python3/node/nim/go only)",
+            "admitted": false,
+            "receipt": {
+              "schema": "nimfactory.objective-admission/0.1",
+              "admitted": false,
+              "scope": "declared_checks_only",
+              "semantic_coverage": "not_established",
+              "requirements": [],
+              "detail": "invalid_objective_check",
+              "reason": "objective check command_case:{\"schema\":\"nimfactory.command-case/0.1\",\"argv\":[\"./program\",\"0\"],\"exit_code\":0,\"timeout_ms\":10000,\"stdout_exact\":\"4\\n\"}: invalid command_case: unsupported command_case executable (python/python3/node/nim/go only)"
+            },
+            "error": "objective check command_case:{\"schema\":\"nimfactory.command-case/0.1\",\"argv\":[\"./program\",\"0\"],\"exit_code\":0,\"timeout_ms\":10000,\"stdout_exact\":\"4\\n\"}: invalid command_case: unsupported command_case executable (python/python3/node/nim/go only)",
+            "trusted_host_run": {
+              "status": "executed",
+              "outcome": "pass",
+              "exit": 0,
+              "diagnostic": "",
+              "tree": "tree-sha256-9700dab48e8fabbfbd520bb3ec040a0cb92efcbb99661b10943e44792635d43a",
+              "observation": "art-sha256-5de2d862486ffae2d10bd3bad6d6448c698d17115c4d626df5e8054d5a55da10"
+            }
+          },
+          {
+            "argv": [
+              "./program",
+              "8"
+            ],
+            "ms": 69,
+            "parsed": false,
+            "code": "executable",
+            "reason": "unsupported command_case executable (python/python3/node/nim/go only)",
+            "admitted": false,
+            "receipt": {
+              "schema": "nimfactory.objective-admission/0.1",
+              "admitted": false,
+              "scope": "declared_checks_only",
+              "semantic_coverage": "not_established",
+              "requirements": [],
+              "detail": "invalid_objective_check",
+              "reason": "objective check command_case:{\"schema\":\"nimfactory.command-case/0.1\",\"argv\":[\"./program\",\"8\"],\"exit_code\":0,\"timeout_ms\":10000,\"stdout_exact\":\"28\\n\"}: invalid command_case: unsupported command_case executable (python/python3/node/nim/go only)"
+            },
+            "error": "objective check command_case:{\"schema\":\"nimfactory.command-case/0.1\",\"argv\":[\"./program\",\"8\"],\"exit_code\":0,\"timeout_ms\":10000,\"stdout_exact\":\"28\\n\"}: invalid command_case: unsupported command_case executable (python/python3/node/nim/go only)",
+            "trusted_host_run": {
+              "status": "executed",
+              "outcome": "fail",
+              "exit": 0,
+              "diagnostic": "behavior:stdout missing expected substring: 28\n",
+              "tree": "tree-sha256-9700dab48e8fabbfbd520bb3ec040a0cb92efcbb99661b10943e44792635d43a",
+              "observation": "art-sha256-3c870ea66da169909841d98e9e34bee7118ca4c74887bb93c13e9d1b89f6af5d"
+            }
+          }
+        ]
+      }
+    },
+    "CPP": {
+      "reference": {
+        "files": {
+          "main.cpp": "b818ab910407a7953bdf9bbfff33c8f8a0ae5989f9f5e8fea06d36f5727dd676",
+          "delta.cpp": "cbb09b5e4f2e69fafcd082729a34a852c3730e5798ad0dcadeeb838e27a007d4",
+          "delta.hpp": "ec1a84afbf14c91e8257a553e2ae00ebd0912df126b753122d108513e452bbb5"
+        },
+        "build": [
+          {
+            "cmd": [
+              "g++",
+              "-std=c++17",
+              "delta.cpp",
+              "main.cpp",
+              "-o",
+              "program"
+            ],
+            "rc": 0,
+            "out": "",
+            "err": "",
+            "ms": 924
+          }
+        ],
+        "oracle": [
+          {
+            "cmd": [
+              "./program",
+              "0"
+            ],
+            "rc": 0,
+            "out": "4\n",
+            "err": "",
+            "ms": 30,
+            "pass": true
+          },
+          {
+            "cmd": [
+              "./program",
+              "-7"
+            ],
+            "rc": 0,
+            "out": "-17\n",
+            "err": "",
+            "ms": 34,
+            "pass": true
+          },
+          {
+            "cmd": [
+              "./program",
+              "19"
+            ],
+            "rc": 0,
+            "out": "61\n",
+            "err": "",
+            "ms": 27,
+            "pass": true
+          },
+          {
+            "cmd": [
+              "./program",
+              "87"
+            ],
+            "rc": 0,
+            "out": "265\n",
+            "err": "",
+            "ms": 36,
+            "pass": true
+          }
+        ],
+        "source_probes": [
+          {
+            "argv": [
+              "g++",
+              "main.cpp",
+              "0"
+            ],
+            "ms": 20,
+            "parsed": false,
+            "code": "executable",
+            "reason": "unsupported command_case executable (python/python3/node/nim/go only)",
+            "admitted": false,
+            "receipt": {
+              "schema": "nimfactory.objective-admission/0.1",
+              "admitted": false,
+              "scope": "declared_checks_only",
+              "semantic_coverage": "not_established",
+              "requirements": [],
+              "detail": "invalid_objective_check",
+              "reason": "objective check command_case:{\"schema\":\"nimfactory.command-case/0.1\",\"argv\":[\"g++\",\"main.cpp\",\"0\"],\"exit_code\":0,\"timeout_ms\":10000,\"stdout_exact\":\"4\\n\"}: invalid command_case: unsupported command_case executable (python/python3/node/nim/go only)"
+            },
+            "error": "objective check command_case:{\"schema\":\"nimfactory.command-case/0.1\",\"argv\":[\"g++\",\"main.cpp\",\"0\"],\"exit_code\":0,\"timeout_ms\":10000,\"stdout_exact\":\"4\\n\"}: invalid command_case: unsupported command_case executable (python/python3/node/nim/go only)"
+          }
+        ],
+        "runs": [
+          {
+            "argv": [
+              "./program",
+              "0"
+            ],
+            "ms": 56,
+            "parsed": false,
+            "code": "executable",
+            "reason": "unsupported command_case executable (python/python3/node/nim/go only)",
+            "admitted": false,
+            "receipt": {
+              "schema": "nimfactory.objective-admission/0.1",
+              "admitted": false,
+              "scope": "declared_checks_only",
+              "semantic_coverage": "not_established",
+              "requirements": [],
+              "detail": "invalid_objective_check",
+              "reason": "objective check command_case:{\"schema\":\"nimfactory.command-case/0.1\",\"argv\":[\"./program\",\"0\"],\"exit_code\":0,\"timeout_ms\":10000,\"stdout_exact\":\"4\\n\"}: invalid command_case: unsupported command_case executable (python/python3/node/nim/go only)"
+            },
+            "error": "objective check command_case:{\"schema\":\"nimfactory.command-case/0.1\",\"argv\":[\"./program\",\"0\"],\"exit_code\":0,\"timeout_ms\":10000,\"stdout_exact\":\"4\\n\"}: invalid command_case: unsupported command_case executable (python/python3/node/nim/go only)",
+            "trusted_host_run": {
+              "status": "executed",
+              "outcome": "pass",
+              "exit": 0,
+              "diagnostic": "",
+              "tree": "tree-sha256-8416b0d0dd9a6f9e6d7db34108cef97a275f91825dc4887fe3715fc90a9555fd",
+              "observation": "art-sha256-cd965348f803c02557d2dcd8e7b339cc1f925d75cf281502dcbaaa82d538e8ea"
+            }
+          },
+          {
+            "argv": [
+              "./program",
+              "8"
+            ],
+            "ms": 52,
+            "parsed": false,
+            "code": "executable",
+            "reason": "unsupported command_case executable (python/python3/node/nim/go only)",
+            "admitted": false,
+            "receipt": {
+              "schema": "nimfactory.objective-admission/0.1",
+              "admitted": false,
+              "scope": "declared_checks_only",
+              "semantic_coverage": "not_established",
+              "requirements": [],
+              "detail": "invalid_objective_check",
+              "reason": "objective check command_case:{\"schema\":\"nimfactory.command-case/0.1\",\"argv\":[\"./program\",\"8\"],\"exit_code\":0,\"timeout_ms\":10000,\"stdout_exact\":\"28\\n\"}: invalid command_case: unsupported command_case executable (python/python3/node/nim/go only)"
+            },
+            "error": "objective check command_case:{\"schema\":\"nimfactory.command-case/0.1\",\"argv\":[\"./program\",\"8\"],\"exit_code\":0,\"timeout_ms\":10000,\"stdout_exact\":\"28\\n\"}: invalid command_case: unsupported command_case executable (python/python3/node/nim/go only)",
+            "trusted_host_run": {
+              "status": "executed",
+              "outcome": "pass",
+              "exit": 0,
+              "diagnostic": "",
+              "tree": "tree-sha256-8416b0d0dd9a6f9e6d7db34108cef97a275f91825dc4887fe3715fc90a9555fd",
+              "observation": "art-sha256-5a345f16312e5521e8b37b287a32546ff99885dd82d722206dfe1616b1a5e697"
+            }
+          }
+        ]
+      },
+      "mutant": {
+        "files": {
+          "main.cpp": "b818ab910407a7953bdf9bbfff33c8f8a0ae5989f9f5e8fea06d36f5727dd676",
+          "delta.cpp": "f3667d0833852fe4df856c1904cb0b0364ec7dabf8cddea4aee7fdae3ec843a7",
+          "delta.hpp": "ec1a84afbf14c91e8257a553e2ae00ebd0912df126b753122d108513e452bbb5"
+        },
+        "build": [
+          {
+            "cmd": [
+              "g++",
+              "-std=c++17",
+              "delta.cpp",
+              "main.cpp",
+              "-o",
+              "program"
+            ],
+            "rc": 0,
+            "out": "",
+            "err": "",
+            "ms": 751
+          }
+        ],
+        "oracle": [
+          {
+            "cmd": [
+              "./program",
+              "0"
+            ],
+            "rc": 0,
+            "out": "4\n",
+            "err": "",
+            "ms": 14,
+            "pass": true
+          },
+          {
+            "cmd": [
+              "./program",
+              "-7"
+            ],
+            "rc": 0,
+            "out": "-10\n",
+            "err": "",
+            "ms": 8,
+            "pass": false
+          },
+          {
+            "cmd": [
+              "./program",
+              "19"
+            ],
+            "rc": 0,
+            "out": "42\n",
+            "err": "",
+            "ms": 20,
+            "pass": false
+          },
+          {
+            "cmd": [
+              "./program",
+              "87"
+            ],
+            "rc": 0,
+            "out": "178\n",
+            "err": "",
+            "ms": 17,
+            "pass": false
+          }
+        ],
+        "runs": [
+          {
+            "argv": [
+              "./program",
+              "0"
+            ],
+            "ms": 52,
+            "parsed": false,
+            "code": "executable",
+            "reason": "unsupported command_case executable (python/python3/node/nim/go only)",
+            "admitted": false,
+            "receipt": {
+              "schema": "nimfactory.objective-admission/0.1",
+              "admitted": false,
+              "scope": "declared_checks_only",
+              "semantic_coverage": "not_established",
+              "requirements": [],
+              "detail": "invalid_objective_check",
+              "reason": "objective check command_case:{\"schema\":\"nimfactory.command-case/0.1\",\"argv\":[\"./program\",\"0\"],\"exit_code\":0,\"timeout_ms\":10000,\"stdout_exact\":\"4\\n\"}: invalid command_case: unsupported command_case executable (python/python3/node/nim/go only)"
+            },
+            "error": "objective check command_case:{\"schema\":\"nimfactory.command-case/0.1\",\"argv\":[\"./program\",\"0\"],\"exit_code\":0,\"timeout_ms\":10000,\"stdout_exact\":\"4\\n\"}: invalid command_case: unsupported command_case executable (python/python3/node/nim/go only)",
+            "trusted_host_run": {
+              "status": "executed",
+              "outcome": "pass",
+              "exit": 0,
+              "diagnostic": "",
+              "tree": "tree-sha256-25427b16d7a9d964dd67ddcfbee9163cae45e2c842297f979c044df9dfce12c4",
+              "observation": "art-sha256-80bce9cfc418b0cbad04a660e958ff9860941c92cc2e7e71d1c821f5bfb89bb1"
+            }
+          },
+          {
+            "argv": [
+              "./program",
+              "8"
+            ],
+            "ms": 58,
+            "parsed": false,
+            "code": "executable",
+            "reason": "unsupported command_case executable (python/python3/node/nim/go only)",
+            "admitted": false,
+            "receipt": {
+              "schema": "nimfactory.objective-admission/0.1",
+              "admitted": false,
+              "scope": "declared_checks_only",
+              "semantic_coverage": "not_established",
+              "requirements": [],
+              "detail": "invalid_objective_check",
+              "reason": "objective check command_case:{\"schema\":\"nimfactory.command-case/0.1\",\"argv\":[\"./program\",\"8\"],\"exit_code\":0,\"timeout_ms\":10000,\"stdout_exact\":\"28\\n\"}: invalid command_case: unsupported command_case executable (python/python3/node/nim/go only)"
+            },
+            "error": "objective check command_case:{\"schema\":\"nimfactory.command-case/0.1\",\"argv\":[\"./program\",\"8\"],\"exit_code\":0,\"timeout_ms\":10000,\"stdout_exact\":\"28\\n\"}: invalid command_case: unsupported command_case executable (python/python3/node/nim/go only)",
+            "trusted_host_run": {
+              "status": "executed",
+              "outcome": "fail",
+              "exit": 0,
+              "diagnostic": "behavior:stdout missing expected substring: 28\n",
+              "tree": "tree-sha256-25427b16d7a9d964dd67ddcfbee9163cae45e2c842297f979c044df9dfce12c4",
+              "observation": "art-sha256-4e6a17fa301c02d02748a2e9956ef8f562a3ad8a13ac0b2d850251fe1bd2bb53"
+            }
+          }
+        ]
+      }
+    },
+    "Rust": {
+      "reference": {
+        "files": {
+          "Cargo.toml": "383e8e5c787b6b6d8e1e9f9e8077a27c2294a04a1e3a88fe9fcb470479270123",
+          "src/main.rs": "169cc3a74e6047a0b420be36aac44605e6adf56863b925e5920237d5ba030a0b",
+          "vendor/delta/Cargo.toml": "117d4214351fd3807f91d314dfadbc3940fd267767ed0f174d0e0d97200ea404",
+          "vendor/delta/src/lib.rs": "004475249e1167b390fff899461d88b31c0a46e1d10c6547ade437ddfcafe3fa"
+        },
+        "build": [
+          {
+            "cmd": [
+              "cargo",
+              "generate-lockfile",
+              "--offline"
+            ],
+            "rc": 0,
+            "out": "",
+            "err": "     Locking 1 package to highest compatible version\n",
+            "ms": 144
+          },
+          {
+            "cmd": [
+              "cargo",
+              "build",
+              "--offline",
+              "--locked"
+            ],
+            "rc": 0,
+            "out": "",
+            "err": "   Compiling delta v1.0.0 (/work/vendor/delta)\n   Compiling transform v1.0.0 (/work)\n    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1.08s\n",
+            "ms": 1143
+          }
+        ],
+        "oracle": [
+          {
+            "cmd": [
+              "./target/debug/transform",
+              "0"
+            ],
+            "rc": 0,
+            "out": "4\n",
+            "err": "",
+            "ms": 34,
+            "pass": true
+          },
+          {
+            "cmd": [
+              "./target/debug/transform",
+              "-7"
+            ],
+            "rc": 0,
+            "out": "-17\n",
+            "err": "",
+            "ms": 27,
+            "pass": true
+          },
+          {
+            "cmd": [
+              "./target/debug/transform",
+              "19"
+            ],
+            "rc": 0,
+            "out": "61\n",
+            "err": "",
+            "ms": 30,
+            "pass": true
+          },
+          {
+            "cmd": [
+              "./target/debug/transform",
+              "87"
+            ],
+            "rc": 0,
+            "out": "265\n",
+            "err": "",
+            "ms": 31,
+            "pass": true
+          }
+        ],
+        "source_probes": [
+          {
+            "argv": [
+              "cargo",
+              "run",
+              "0"
+            ],
+            "ms": 20,
+            "parsed": false,
+            "code": "executable",
+            "reason": "unsupported command_case executable (python/python3/node/nim/go only)",
+            "admitted": false,
+            "receipt": {
+              "schema": "nimfactory.objective-admission/0.1",
+              "admitted": false,
+              "scope": "declared_checks_only",
+              "semantic_coverage": "not_established",
+              "requirements": [],
+              "detail": "invalid_objective_check",
+              "reason": "objective check command_case:{\"schema\":\"nimfactory.command-case/0.1\",\"argv\":[\"cargo\",\"run\",\"0\"],\"exit_code\":0,\"timeout_ms\":10000,\"stdout_exact\":\"4\\n\"}: invalid command_case: unsupported command_case executable (python/python3/node/nim/go only)"
+            },
+            "error": "objective check command_case:{\"schema\":\"nimfactory.command-case/0.1\",\"argv\":[\"cargo\",\"run\",\"0\"],\"exit_code\":0,\"timeout_ms\":10000,\"stdout_exact\":\"4\\n\"}: invalid command_case: unsupported command_case executable (python/python3/node/nim/go only)"
+          },
+          {
+            "argv": [
+              "rustc",
+              "src/main.rs",
+              "0"
+            ],
+            "ms": 18,
+            "parsed": false,
+            "code": "executable",
+            "reason": "unsupported command_case executable (python/python3/node/nim/go only)",
+            "admitted": false,
+            "receipt": {
+              "schema": "nimfactory.objective-admission/0.1",
+              "admitted": false,
+              "scope": "declared_checks_only",
+              "semantic_coverage": "not_established",
+              "requirements": [],
+              "detail": "invalid_objective_check",
+              "reason": "objective check command_case:{\"schema\":\"nimfactory.command-case/0.1\",\"argv\":[\"rustc\",\"src/main.rs\",\"0\"],\"exit_code\":0,\"timeout_ms\":10000,\"stdout_exact\":\"4\\n\"}: invalid command_case: unsupported command_case executable (python/python3/node/nim/go only)"
+            },
+            "error": "objective check command_case:{\"schema\":\"nimfactory.command-case/0.1\",\"argv\":[\"rustc\",\"src/main.rs\",\"0\"],\"exit_code\":0,\"timeout_ms\":10000,\"stdout_exact\":\"4\\n\"}: invalid command_case: unsupported command_case executable (python/python3/node/nim/go only)"
+          }
+        ],
+        "runs": [
+          {
+            "argv": [
+              "./target/debug/transform",
+              "0"
+            ],
+            "ms": 4622,
+            "parsed": false,
+            "code": "executable",
+            "reason": "unsupported command_case executable (python/python3/node/nim/go only)",
+            "admitted": false,
+            "receipt": {
+              "schema": "nimfactory.objective-admission/0.1",
+              "admitted": false,
+              "scope": "declared_checks_only",
+              "semantic_coverage": "not_established",
+              "requirements": [],
+              "detail": "invalid_objective_check",
+              "reason": "objective check command_case:{\"schema\":\"nimfactory.command-case/0.1\",\"argv\":[\"./target/debug/transform\",\"0\"],\"exit_code\":0,\"timeout_ms\":10000,\"stdout_exact\":\"4\\n\"}: invalid command_case: unsupported command_case executable (python/python3/node/nim/go only)"
+            },
+            "error": "objective check command_case:{\"schema\":\"nimfactory.command-case/0.1\",\"argv\":[\"./target/debug/transform\",\"0\"],\"exit_code\":0,\"timeout_ms\":10000,\"stdout_exact\":\"4\\n\"}: invalid command_case: unsupported command_case executable (python/python3/node/nim/go only)",
+            "trusted_host_run": {
+              "status": "executed",
+              "outcome": "pass",
+              "exit": 0,
+              "diagnostic": "",
+              "tree": "tree-sha256-ab3d7c452cca63c4abcf55d2034ee42e009d4e98fd4ebe6161348b94677837f7",
+              "observation": "art-sha256-2d1388a94fd20abf4b93e338074e5e17a6c52f82a9fc17e48cacf55facc7a119"
+            }
+          },
+          {
+            "argv": [
+              "./target/debug/transform",
+              "8"
+            ],
+            "ms": 5627,
+            "parsed": false,
+            "code": "executable",
+            "reason": "unsupported command_case executable (python/python3/node/nim/go only)",
+            "admitted": false,
+            "receipt": {
+              "schema": "nimfactory.objective-admission/0.1",
+              "admitted": false,
+              "scope": "declared_checks_only",
+              "semantic_coverage": "not_established",
+              "requirements": [],
+              "detail": "invalid_objective_check",
+              "reason": "objective check command_case:{\"schema\":\"nimfactory.command-case/0.1\",\"argv\":[\"./target/debug/transform\",\"8\"],\"exit_code\":0,\"timeout_ms\":10000,\"stdout_exact\":\"28\\n\"}: invalid command_case: unsupported command_case executable (python/python3/node/nim/go only)"
+            },
+            "error": "objective check command_case:{\"schema\":\"nimfactory.command-case/0.1\",\"argv\":[\"./target/debug/transform\",\"8\"],\"exit_code\":0,\"timeout_ms\":10000,\"stdout_exact\":\"28\\n\"}: invalid command_case: unsupported command_case executable (python/python3/node/nim/go only)",
+            "trusted_host_run": {
+              "status": "executed",
+              "outcome": "pass",
+              "exit": 0,
+              "diagnostic": "",
+              "tree": "tree-sha256-ab3d7c452cca63c4abcf55d2034ee42e009d4e98fd4ebe6161348b94677837f7",
+              "observation": "art-sha256-6498f2945f068bfe6e7aa87ce9c53138afd75f029dd2ed809205b62300b60a66"
+            }
+          }
+        ],
+        "tamper": {
+          "cmd": [
+            "cargo",
+            "build",
+            "--offline",
+            "--locked"
+          ],
+          "rc": 101,
+          "out": "",
+          "err": "error: failed to select a version for the requirement `delta = \"=1.0.0\"`\ncandidate versions found which didn't match: 1.0.1\nlocation searched: /work/vendor/delta\nrequired by package `transform v1.0.0 (/work)`\nnote: offline mode (via `--offline`) can sometimes cause surprising resolution failures\nhelp: if this error is too confusing you may wish to retry without `--offline`\n",
+          "ms": 62
+        }
+      },
+      "mutant": {
+        "files": {
+          "Cargo.toml": "383e8e5c787b6b6d8e1e9f9e8077a27c2294a04a1e3a88fe9fcb470479270123",
+          "src/main.rs": "169cc3a74e6047a0b420be36aac44605e6adf56863b925e5920237d5ba030a0b",
+          "vendor/delta/Cargo.toml": "117d4214351fd3807f91d314dfadbc3940fd267767ed0f174d0e0d97200ea404",
+          "vendor/delta/src/lib.rs": "acc4009d40a6d46c663168f85aa43e9cd88b374a46274b3b9177c5c050547265"
+        },
+        "build": [
+          {
+            "cmd": [
+              "cargo",
+              "generate-lockfile",
+              "--offline"
+            ],
+            "rc": 0,
+            "out": "",
+            "err": "     Locking 1 package to highest compatible version\n",
+            "ms": 134
+          },
+          {
+            "cmd": [
+              "cargo",
+              "build",
+              "--offline",
+              "--locked"
+            ],
+            "rc": 0,
+            "out": "",
+            "err": "   Compiling delta v1.0.0 (/work/vendor/delta)\n   Compiling transform v1.0.0 (/work)\n    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1.29s\n",
+            "ms": 1355
+          }
+        ],
+        "oracle": [
+          {
+            "cmd": [
+              "./target/debug/transform",
+              "0"
+            ],
+            "rc": 0,
+            "out": "4\n",
+            "err": "",
+            "ms": 28,
+            "pass": true
+          },
+          {
+            "cmd": [
+              "./target/debug/transform",
+              "-7"
+            ],
+            "rc": 0,
+            "out": "-10\n",
+            "err": "",
+            "ms": 50,
+            "pass": false
+          },
+          {
+            "cmd": [
+              "./target/debug/transform",
+              "19"
+            ],
+            "rc": 0,
+            "out": "42\n",
+            "err": "",
+            "ms": 43,
+            "pass": false
+          },
+          {
+            "cmd": [
+              "./target/debug/transform",
+              "87"
+            ],
+            "rc": 0,
+            "out": "178\n",
+            "err": "",
+            "ms": 62,
+            "pass": false
+          }
+        ],
+        "runs": [
+          {
+            "argv": [
+              "./target/debug/transform",
+              "0"
+            ],
+            "ms": 7172,
+            "parsed": false,
+            "code": "executable",
+            "reason": "unsupported command_case executable (python/python3/node/nim/go only)",
+            "admitted": false,
+            "receipt": {
+              "schema": "nimfactory.objective-admission/0.1",
+              "admitted": false,
+              "scope": "declared_checks_only",
+              "semantic_coverage": "not_established",
+              "requirements": [],
+              "detail": "invalid_objective_check",
+              "reason": "objective check command_case:{\"schema\":\"nimfactory.command-case/0.1\",\"argv\":[\"./target/debug/transform\",\"0\"],\"exit_code\":0,\"timeout_ms\":10000,\"stdout_exact\":\"4\\n\"}: invalid command_case: unsupported command_case executable (python/python3/node/nim/go only)"
+            },
+            "error": "objective check command_case:{\"schema\":\"nimfactory.command-case/0.1\",\"argv\":[\"./target/debug/transform\",\"0\"],\"exit_code\":0,\"timeout_ms\":10000,\"stdout_exact\":\"4\\n\"}: invalid command_case: unsupported command_case executable (python/python3/node/nim/go only)",
+            "trusted_host_run": {
+              "status": "executed",
+              "outcome": "pass",
+              "exit": 0,
+              "diagnostic": "",
+              "tree": "tree-sha256-ac474b66e59d34119ebc00e100415aaeb517193a47c339f3f869f8b72a21f1a5",
+              "observation": "art-sha256-1ef8bd28d2b75efe82f99a2d996daf67816a0b5c52ac6df19c59ea6db610d4c3"
+            }
+          },
+          {
+            "argv": [
+              "./target/debug/transform",
+              "8"
+            ],
+            "ms": 5599,
+            "parsed": false,
+            "code": "executable",
+            "reason": "unsupported command_case executable (python/python3/node/nim/go only)",
+            "admitted": false,
+            "receipt": {
+              "schema": "nimfactory.objective-admission/0.1",
+              "admitted": false,
+              "scope": "declared_checks_only",
+              "semantic_coverage": "not_established",
+              "requirements": [],
+              "detail": "invalid_objective_check",
+              "reason": "objective check command_case:{\"schema\":\"nimfactory.command-case/0.1\",\"argv\":[\"./target/debug/transform\",\"8\"],\"exit_code\":0,\"timeout_ms\":10000,\"stdout_exact\":\"28\\n\"}: invalid command_case: unsupported command_case executable (python/python3/node/nim/go only)"
+            },
+            "error": "objective check command_case:{\"schema\":\"nimfactory.command-case/0.1\",\"argv\":[\"./target/debug/transform\",\"8\"],\"exit_code\":0,\"timeout_ms\":10000,\"stdout_exact\":\"28\\n\"}: invalid command_case: unsupported command_case executable (python/python3/node/nim/go only)",
+            "trusted_host_run": {
+              "status": "executed",
+              "outcome": "fail",
+              "exit": 0,
+              "diagnostic": "behavior:stdout missing expected substring: 28\n",
+              "tree": "tree-sha256-ac474b66e59d34119ebc00e100415aaeb517193a47c339f3f869f8b72a21f1a5",
+              "observation": "art-sha256-96fd1bf7a7b9508608ffc332faa74a40ed933cc7deb33bfbdf26613df9497a96"
+            }
+          }
+        ]
+      }
+    },
+    "Polyglot": {
+      "reference": {
+        "files": {
+          "main.py": "75f13eceb2dc798302db7af7c6b5e296f4b25aae0328aaf88d1cd6b713fb52f8",
+          "delta.js": "9d8105c2ceb8def8b16c3e463cfc4fbfcb4a2e695634b394c852c645e864d140"
+        },
+        "build": [],
+        "oracle": [
+          {
+            "cmd": [
+              "python3",
+              "main.py",
+              "0"
+            ],
+            "rc": 0,
+            "out": "4\n",
+            "err": "",
+            "ms": 321,
+            "pass": true
+          },
+          {
+            "cmd": [
+              "python3",
+              "main.py",
+              "-7"
+            ],
+            "rc": 0,
+            "out": "-17\n",
+            "err": "",
+            "ms": 401,
+            "pass": true
+          },
+          {
+            "cmd": [
+              "python3",
+              "main.py",
+              "19"
+            ],
+            "rc": 0,
+            "out": "61\n",
+            "err": "",
+            "ms": 418,
+            "pass": true
+          },
+          {
+            "cmd": [
+              "python3",
+              "main.py",
+              "87"
+            ],
+            "rc": 0,
+            "out": "265\n",
+            "err": "",
+            "ms": 273,
+            "pass": true
+          }
+        ],
+        "source_probes": [],
+        "runs": [
+          {
+            "argv": [
+              "python3",
+              "main.py",
+              "0"
+            ],
+            "ms": 384,
+            "parsed": true,
+            "code": "",
+            "reason": "",
+            "admitted": true,
+            "receipt": {
+              "schema": "nimfactory.objective-admission/0.1",
+              "admitted": true,
+              "scope": "declared_checks_only",
+              "semantic_coverage": "not_established",
+              "requirements": [
+                {
+                  "requirement_id": "req-20c585ed3865dda6bdc560010bccb0a64343bfd0151c53d82a162bbc2731b427",
+                  "check_id": "command_case:{\"schema\":\"nimfactory.command-case/0.1\",\"argv\":[\"python3\",\"main.py\",\"0\"],\"exit_code\":0,\"timeout_ms\":10000,\"stdout_exact\":\"4\\n\"}",
+                  "step_ids": [],
+                  "mission_check": true,
+                  "potentially_behavioral": true
+                }
+              ]
+            },
+            "error": "",
+            "typed_run": {
+              "status": "executed",
+              "outcome": "pass",
+              "exit": 0,
+              "diagnostic": "",
+              "tree": "tree-sha256-6da71f6ad772afc00f6422b39147cd816d2d1e7195a5c6a7e15cc71cf161848e",
+              "observation": "art-sha256-97109ae5242e526e600f1820d946c0017e43075c3d003e5a4204705b99e9019d"
+            },
+            "trusted_host_run": {
+              "status": "executed",
+              "outcome": "pass",
+              "exit": 0,
+              "diagnostic": "",
+              "tree": "tree-sha256-6da71f6ad772afc00f6422b39147cd816d2d1e7195a5c6a7e15cc71cf161848e",
+              "observation": "art-sha256-4cb5f41795b88303e706955583b3900295a99a825659ead89a87879f5dfa19a4"
+            }
+          },
+          {
+            "argv": [
+              "python3",
+              "main.py",
+              "8"
+            ],
+            "ms": 544,
+            "parsed": true,
+            "code": "",
+            "reason": "",
+            "admitted": true,
+            "receipt": {
+              "schema": "nimfactory.objective-admission/0.1",
+              "admitted": true,
+              "scope": "declared_checks_only",
+              "semantic_coverage": "not_established",
+              "requirements": [
+                {
+                  "requirement_id": "req-d1f0730f2b6bc9d995283d026fbb8ec2034803e25342f6b2df3c3e1f5ba42d96",
+                  "check_id": "command_case:{\"schema\":\"nimfactory.command-case/0.1\",\"argv\":[\"python3\",\"main.py\",\"8\"],\"exit_code\":0,\"timeout_ms\":10000,\"stdout_exact\":\"28\\n\"}",
+                  "step_ids": [],
+                  "mission_check": true,
+                  "potentially_behavioral": true
+                }
+              ]
+            },
+            "error": "",
+            "typed_run": {
+              "status": "executed",
+              "outcome": "pass",
+              "exit": 0,
+              "diagnostic": "",
+              "tree": "tree-sha256-6da71f6ad772afc00f6422b39147cd816d2d1e7195a5c6a7e15cc71cf161848e",
+              "observation": "art-sha256-d299c920b9e465a8e29ec6c4692609d80d52aec6ed738b3ae5d1e0f17ac57280"
+            },
+            "trusted_host_run": {
+              "status": "executed",
+              "outcome": "pass",
+              "exit": 0,
+              "diagnostic": "",
+              "tree": "tree-sha256-6da71f6ad772afc00f6422b39147cd816d2d1e7195a5c6a7e15cc71cf161848e",
+              "observation": "art-sha256-51af663c8041bc86a0b9e5e1a03139ac76b9149aef4c36ac6f2aa87675748463"
+            }
+          }
+        ]
+      },
+      "mutant": {
+        "files": {
+          "main.py": "75f13eceb2dc798302db7af7c6b5e296f4b25aae0328aaf88d1cd6b713fb52f8",
+          "delta.js": "0eaac035af6c9e50c0f79fddf65a641b752ff97aae468b2786dcc66a50573520"
+        },
+        "build": [],
+        "oracle": [
+          {
+            "cmd": [
+              "python3",
+              "main.py",
+              "0"
+            ],
+            "rc": 0,
+            "out": "4\n",
+            "err": "",
+            "ms": 367,
+            "pass": true
+          },
+          {
+            "cmd": [
+              "python3",
+              "main.py",
+              "-7"
+            ],
+            "rc": 0,
+            "out": "-10\n",
+            "err": "",
+            "ms": 388,
+            "pass": false
+          },
+          {
+            "cmd": [
+              "python3",
+              "main.py",
+              "19"
+            ],
+            "rc": 0,
+            "out": "42\n",
+            "err": "",
+            "ms": 366,
+            "pass": false
+          },
+          {
+            "cmd": [
+              "python3",
+              "main.py",
+              "87"
+            ],
+            "rc": 0,
+            "out": "178\n",
+            "err": "",
+            "ms": 181,
+            "pass": false
+          }
+        ],
+        "runs": [
+          {
+            "argv": [
+              "python3",
+              "main.py",
+              "0"
+            ],
+            "ms": 408,
+            "parsed": true,
+            "code": "",
+            "reason": "",
+            "admitted": true,
+            "receipt": {
+              "schema": "nimfactory.objective-admission/0.1",
+              "admitted": true,
+              "scope": "declared_checks_only",
+              "semantic_coverage": "not_established",
+              "requirements": [
+                {
+                  "requirement_id": "req-20c585ed3865dda6bdc560010bccb0a64343bfd0151c53d82a162bbc2731b427",
+                  "check_id": "command_case:{\"schema\":\"nimfactory.command-case/0.1\",\"argv\":[\"python3\",\"main.py\",\"0\"],\"exit_code\":0,\"timeout_ms\":10000,\"stdout_exact\":\"4\\n\"}",
+                  "step_ids": [],
+                  "mission_check": true,
+                  "potentially_behavioral": true
+                }
+              ]
+            },
+            "error": "",
+            "typed_run": {
+              "status": "executed",
+              "outcome": "pass",
+              "exit": 0,
+              "diagnostic": "",
+              "tree": "tree-sha256-7fe98d53776a7ee6d4624205efb5077a9e00d567d04a8c3b8f54c1d196c9ed5c",
+              "observation": "art-sha256-6b381bf84cb05cc37a1f0943839783661d68b3366b87ab61403a908a352f00ec"
+            },
+            "trusted_host_run": {
+              "status": "executed",
+              "outcome": "pass",
+              "exit": 0,
+              "diagnostic": "",
+              "tree": "tree-sha256-7fe98d53776a7ee6d4624205efb5077a9e00d567d04a8c3b8f54c1d196c9ed5c",
+              "observation": "art-sha256-cdaeb355f02f0188af355ce8a24c89fd21bcf27737eacf9fa312b2576f69fe77"
+            }
+          },
+          {
+            "argv": [
+              "python3",
+              "main.py",
+              "8"
+            ],
+            "ms": 483,
+            "parsed": true,
+            "code": "",
+            "reason": "",
+            "admitted": true,
+            "receipt": {
+              "schema": "nimfactory.objective-admission/0.1",
+              "admitted": true,
+              "scope": "declared_checks_only",
+              "semantic_coverage": "not_established",
+              "requirements": [
+                {
+                  "requirement_id": "req-d1f0730f2b6bc9d995283d026fbb8ec2034803e25342f6b2df3c3e1f5ba42d96",
+                  "check_id": "command_case:{\"schema\":\"nimfactory.command-case/0.1\",\"argv\":[\"python3\",\"main.py\",\"8\"],\"exit_code\":0,\"timeout_ms\":10000,\"stdout_exact\":\"28\\n\"}",
+                  "step_ids": [],
+                  "mission_check": true,
+                  "potentially_behavioral": true
+                }
+              ]
+            },
+            "error": "",
+            "typed_run": {
+              "status": "executed",
+              "outcome": "fail",
+              "exit": 0,
+              "diagnostic": "behavior:stdout_exact byte mismatch",
+              "tree": "tree-sha256-7fe98d53776a7ee6d4624205efb5077a9e00d567d04a8c3b8f54c1d196c9ed5c",
+              "observation": "art-sha256-8f17917550919c23b29f944cdaf2153e1d078f81b686faf7829f26166833eb7f"
+            },
+            "trusted_host_run": {
+              "status": "executed",
+              "outcome": "fail",
+              "exit": 0,
+              "diagnostic": "behavior:stdout missing expected substring: 28\n",
+              "tree": "tree-sha256-7fe98d53776a7ee6d4624205efb5077a9e00d567d04a8c3b8f54c1d196c9ed5c",
+              "observation": "art-sha256-5798efc53feebf232462f703d31b7ef694acd5dfa3de2c610326b77d71d5bcba"
+            }
+          }
+        ]
+      }
+    },
+    "Pinned": {
+      "reference": {
+        "files": {
+          "main.py": "a97397156402031f76b40f4e3621b1591a6e511e423cb7b4011aa79accbe1b1e",
+          "vendor/delta.py": "0457d8b6257c79efbf665f58e699a865adb8db84651ddd5d72aa37a5eefa3f9a",
+          "delta.lock": "88c4d6013999c51f198426e57499bbe099a3cd613be31490b90dfedb765d870c"
+        },
+        "build": [],
+        "oracle": [
+          {
+            "cmd": [
+              "python3",
+              "main.py",
+              "0"
+            ],
+            "rc": 0,
+            "out": "4\n",
+            "err": "",
+            "ms": 125,
+            "pass": true
+          },
+          {
+            "cmd": [
+              "python3",
+              "main.py",
+              "-7"
+            ],
+            "rc": 0,
+            "out": "-17\n",
+            "err": "",
+            "ms": 121,
+            "pass": true
+          },
+          {
+            "cmd": [
+              "python3",
+              "main.py",
+              "19"
+            ],
+            "rc": 0,
+            "out": "61\n",
+            "err": "",
+            "ms": 110,
+            "pass": true
+          },
+          {
+            "cmd": [
+              "python3",
+              "main.py",
+              "87"
+            ],
+            "rc": 0,
+            "out": "265\n",
+            "err": "",
+            "ms": 129,
+            "pass": true
+          }
+        ],
+        "source_probes": [],
+        "runs": [
+          {
+            "argv": [
+              "python3",
+              "main.py",
+              "0"
+            ],
+            "ms": 198,
+            "parsed": true,
+            "code": "",
+            "reason": "",
+            "admitted": true,
+            "receipt": {
+              "schema": "nimfactory.objective-admission/0.1",
+              "admitted": true,
+              "scope": "declared_checks_only",
+              "semantic_coverage": "not_established",
+              "requirements": [
+                {
+                  "requirement_id": "req-20c585ed3865dda6bdc560010bccb0a64343bfd0151c53d82a162bbc2731b427",
+                  "check_id": "command_case:{\"schema\":\"nimfactory.command-case/0.1\",\"argv\":[\"python3\",\"main.py\",\"0\"],\"exit_code\":0,\"timeout_ms\":10000,\"stdout_exact\":\"4\\n\"}",
+                  "step_ids": [],
+                  "mission_check": true,
+                  "potentially_behavioral": true
+                }
+              ]
+            },
+            "error": "",
+            "typed_run": {
+              "status": "executed",
+              "outcome": "pass",
+              "exit": 0,
+              "diagnostic": "",
+              "tree": "tree-sha256-93606252e30ec1946018ff995e441c9fb44030b0442db7e89a89e5635fba7bc4",
+              "observation": "art-sha256-87c94c717fa279e4510854aa9ee04ca6910456a8970052a9e5a653dfea93eebe"
+            },
+            "trusted_host_run": {
+              "status": "executed",
+              "outcome": "pass",
+              "exit": 0,
+              "diagnostic": "",
+              "tree": "tree-sha256-93606252e30ec1946018ff995e441c9fb44030b0442db7e89a89e5635fba7bc4",
+              "observation": "art-sha256-de9605129b8b6ae376eb33b771ccc6851f593444db821cf53b1a7ff061c2e177"
+            }
+          },
+          {
+            "argv": [
+              "python3",
+              "main.py",
+              "8"
+            ],
+            "ms": 353,
+            "parsed": true,
+            "code": "",
+            "reason": "",
+            "admitted": true,
+            "receipt": {
+              "schema": "nimfactory.objective-admission/0.1",
+              "admitted": true,
+              "scope": "declared_checks_only",
+              "semantic_coverage": "not_established",
+              "requirements": [
+                {
+                  "requirement_id": "req-d1f0730f2b6bc9d995283d026fbb8ec2034803e25342f6b2df3c3e1f5ba42d96",
+                  "check_id": "command_case:{\"schema\":\"nimfactory.command-case/0.1\",\"argv\":[\"python3\",\"main.py\",\"8\"],\"exit_code\":0,\"timeout_ms\":10000,\"stdout_exact\":\"28\\n\"}",
+                  "step_ids": [],
+                  "mission_check": true,
+                  "potentially_behavioral": true
+                }
+              ]
+            },
+            "error": "",
+            "typed_run": {
+              "status": "executed",
+              "outcome": "pass",
+              "exit": 0,
+              "diagnostic": "",
+              "tree": "tree-sha256-93606252e30ec1946018ff995e441c9fb44030b0442db7e89a89e5635fba7bc4",
+              "observation": "art-sha256-56d378bfebf3d8b0bf8fa912c53e29d2b3d6147a7eb5c0888a0cfedf6b8a9255"
+            },
+            "trusted_host_run": {
+              "status": "executed",
+              "outcome": "pass",
+              "exit": 0,
+              "diagnostic": "",
+              "tree": "tree-sha256-93606252e30ec1946018ff995e441c9fb44030b0442db7e89a89e5635fba7bc4",
+              "observation": "art-sha256-864b744c49a789d3aacbd6fba9860db50fd5eb9b4c0b03e8b55d6756147f5e66"
+            }
+          }
+        ],
+        "tamper": {
+          "cmd": [
+            "python3",
+            "main.py",
+            "19"
+          ],
+          "rc": 1,
+          "out": "",
+          "err": "Traceback (most recent call last):\n  File \"/work/main.py\", line 2, in <module>\n    assert hashlib.sha256(pathlib.Path(\"vendor/delta.py\").read_bytes()).hexdigest()==pathlib.Path(\"delta.lock\").read_text()\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError\n",
+          "ms": 291
+        }
+      },
+      "mutant": {
+        "files": {
+          "main.py": "cede0015329b3fe57ab29cbd59bf090216a8ba9a4a983d8ece24bb118ab341b2",
+          "vendor/delta.py": "0457d8b6257c79efbf665f58e699a865adb8db84651ddd5d72aa37a5eefa3f9a",
+          "delta.lock": "88c4d6013999c51f198426e57499bbe099a3cd613be31490b90dfedb765d870c"
+        },
+        "build": [],
+        "oracle": [
+          {
+            "cmd": [
+              "python3",
+              "main.py",
+              "0"
+            ],
+            "rc": 0,
+            "out": "4\n",
+            "err": "",
+            "ms": 135,
+            "pass": true
+          },
+          {
+            "cmd": [
+              "python3",
+              "main.py",
+              "-7"
+            ],
+            "rc": 0,
+            "out": "-10\n",
+            "err": "",
+            "ms": 129,
+            "pass": false
+          },
+          {
+            "cmd": [
+              "python3",
+              "main.py",
+              "19"
+            ],
+            "rc": 0,
+            "out": "42\n",
+            "err": "",
+            "ms": 103,
+            "pass": false
+          },
+          {
+            "cmd": [
+              "python3",
+              "main.py",
+              "87"
+            ],
+            "rc": 0,
+            "out": "178\n",
+            "err": "",
+            "ms": 60,
+            "pass": false
+          }
+        ],
+        "runs": [
+          {
+            "argv": [
+              "python3",
+              "main.py",
+              "0"
+            ],
+            "ms": 323,
+            "parsed": true,
+            "code": "",
+            "reason": "",
+            "admitted": true,
+            "receipt": {
+              "schema": "nimfactory.objective-admission/0.1",
+              "admitted": true,
+              "scope": "declared_checks_only",
+              "semantic_coverage": "not_established",
+              "requirements": [
+                {
+                  "requirement_id": "req-20c585ed3865dda6bdc560010bccb0a64343bfd0151c53d82a162bbc2731b427",
+                  "check_id": "command_case:{\"schema\":\"nimfactory.command-case/0.1\",\"argv\":[\"python3\",\"main.py\",\"0\"],\"exit_code\":0,\"timeout_ms\":10000,\"stdout_exact\":\"4\\n\"}",
+                  "step_ids": [],
+                  "mission_check": true,
+                  "potentially_behavioral": true
+                }
+              ]
+            },
+            "error": "",
+            "typed_run": {
+              "status": "executed",
+              "outcome": "pass",
+              "exit": 0,
+              "diagnostic": "",
+              "tree": "tree-sha256-d523620d9d2372bdb1de14d129212fec97e5897539ddac122c9a13a409105266",
+              "observation": "art-sha256-daabcb4f637098e0dc6e758b24dabdbebe1b23a6de58237dfa61a7b55ad5f167"
+            },
+            "trusted_host_run": {
+              "status": "executed",
+              "outcome": "pass",
+              "exit": 0,
+              "diagnostic": "",
+              "tree": "tree-sha256-d523620d9d2372bdb1de14d129212fec97e5897539ddac122c9a13a409105266",
+              "observation": "art-sha256-953af1e4008c7d9d790ad61a36bbeeb6ac09cac6c8c25e00e43dbf89275e82ca"
+            }
+          },
+          {
+            "argv": [
+              "python3",
+              "main.py",
+              "8"
+            ],
+            "ms": 172,
+            "parsed": true,
+            "code": "",
+            "reason": "",
+            "admitted": true,
+            "receipt": {
+              "schema": "nimfactory.objective-admission/0.1",
+              "admitted": true,
+              "scope": "declared_checks_only",
+              "semantic_coverage": "not_established",
+              "requirements": [
+                {
+                  "requirement_id": "req-d1f0730f2b6bc9d995283d026fbb8ec2034803e25342f6b2df3c3e1f5ba42d96",
+                  "check_id": "command_case:{\"schema\":\"nimfactory.command-case/0.1\",\"argv\":[\"python3\",\"main.py\",\"8\"],\"exit_code\":0,\"timeout_ms\":10000,\"stdout_exact\":\"28\\n\"}",
+                  "step_ids": [],
+                  "mission_check": true,
+                  "potentially_behavioral": true
+                }
+              ]
+            },
+            "error": "",
+            "typed_run": {
+              "status": "executed",
+              "outcome": "fail",
+              "exit": 0,
+              "diagnostic": "behavior:stdout_exact byte mismatch",
+              "tree": "tree-sha256-d523620d9d2372bdb1de14d129212fec97e5897539ddac122c9a13a409105266",
+              "observation": "art-sha256-18c8e40fb64a632a562a94a1348cdfeedb0d85949db30c34e81de7043dc94fbe"
+            },
+            "trusted_host_run": {
+              "status": "executed",
+              "outcome": "fail",
+              "exit": 0,
+              "diagnostic": "behavior:stdout missing expected substring: 28\n",
+              "tree": "tree-sha256-d523620d9d2372bdb1de14d129212fec97e5897539ddac122c9a13a409105266",
+              "observation": "art-sha256-5f6599aafb87c5426b93ccaa0f4fec355512651608c3eabc71325b4010c3f4fe"
+            }
+          }
+        ]
+      }
+    },
+    "Binary": {
+      "reference": {
+        "files": {
+          "main.py": "4353d90d1c3ada477dd94696a56cc7717546be1160f1a4814f45dd69a56e4da4",
+          "factor.bin": "32e7e17a4cfd697a4a9cefe65c7cd2f073ba144b63e665881d17bdc555dce60e"
+        },
+        "build": [],
+        "oracle": [
+          {
+            "cmd": [
+              "python3",
+              "main.py",
+              "0"
+            ],
+            "rc": 0,
+            "out": "4\n",
+            "err": "",
+            "ms": 67,
+            "pass": true
+          },
+          {
+            "cmd": [
+              "python3",
+              "main.py",
+              "-7"
+            ],
+            "rc": 0,
+            "out": "-17\n",
+            "err": "",
+            "ms": 67,
+            "pass": true
+          },
+          {
+            "cmd": [
+              "python3",
+              "main.py",
+              "19"
+            ],
+            "rc": 0,
+            "out": "61\n",
+            "err": "",
+            "ms": 83,
+            "pass": true
+          },
+          {
+            "cmd": [
+              "python3",
+              "main.py",
+              "87"
+            ],
+            "rc": 0,
+            "out": "265\n",
+            "err": "",
+            "ms": 70,
+            "pass": true
+          }
+        ],
+        "source_probes": [],
+        "runs": [
+          {
+            "argv": [
+              "python3",
+              "main.py",
+              "0"
+            ],
+            "ms": 167,
+            "parsed": true,
+            "code": "",
+            "reason": "",
+            "admitted": true,
+            "receipt": {
+              "schema": "nimfactory.objective-admission/0.1",
+              "admitted": true,
+              "scope": "declared_checks_only",
+              "semantic_coverage": "not_established",
+              "requirements": [
+                {
+                  "requirement_id": "req-20c585ed3865dda6bdc560010bccb0a64343bfd0151c53d82a162bbc2731b427",
+                  "check_id": "command_case:{\"schema\":\"nimfactory.command-case/0.1\",\"argv\":[\"python3\",\"main.py\",\"0\"],\"exit_code\":0,\"timeout_ms\":10000,\"stdout_exact\":\"4\\n\"}",
+                  "step_ids": [],
+                  "mission_check": true,
+                  "potentially_behavioral": true
+                }
+              ]
+            },
+            "error": "",
+            "typed_run": {
+              "status": "executed",
+              "outcome": "pass",
+              "exit": 0,
+              "diagnostic": "",
+              "tree": "tree-sha256-9e63678a96e304a6b8f5412e26cb516874f1f110b18a2e8d6670f80e3e634f83",
+              "observation": "art-sha256-476773a3cf718ebbd7d470fa023ff4e0895d6c9135b291f37d8e3d5ac473051a"
+            },
+            "trusted_host_run": {
+              "status": "executed",
+              "outcome": "pass",
+              "exit": 0,
+              "diagnostic": "",
+              "tree": "tree-sha256-9e63678a96e304a6b8f5412e26cb516874f1f110b18a2e8d6670f80e3e634f83",
+              "observation": "art-sha256-c42c761aa643970a4897838599e46ff91fdea7e2ea8f4f379ae04d3d8757c6ad"
+            }
+          },
+          {
+            "argv": [
+              "python3",
+              "main.py",
+              "8"
+            ],
+            "ms": 124,
+            "parsed": true,
+            "code": "",
+            "reason": "",
+            "admitted": true,
+            "receipt": {
+              "schema": "nimfactory.objective-admission/0.1",
+              "admitted": true,
+              "scope": "declared_checks_only",
+              "semantic_coverage": "not_established",
+              "requirements": [
+                {
+                  "requirement_id": "req-d1f0730f2b6bc9d995283d026fbb8ec2034803e25342f6b2df3c3e1f5ba42d96",
+                  "check_id": "command_case:{\"schema\":\"nimfactory.command-case/0.1\",\"argv\":[\"python3\",\"main.py\",\"8\"],\"exit_code\":0,\"timeout_ms\":10000,\"stdout_exact\":\"28\\n\"}",
+                  "step_ids": [],
+                  "mission_check": true,
+                  "potentially_behavioral": true
+                }
+              ]
+            },
+            "error": "",
+            "typed_run": {
+              "status": "executed",
+              "outcome": "pass",
+              "exit": 0,
+              "diagnostic": "",
+              "tree": "tree-sha256-9e63678a96e304a6b8f5412e26cb516874f1f110b18a2e8d6670f80e3e634f83",
+              "observation": "art-sha256-5e6c278e0c03e499f27016ba1506a3cdbf9481f92cbcf8c2471ec685ad50ddc1"
+            },
+            "trusted_host_run": {
+              "status": "executed",
+              "outcome": "pass",
+              "exit": 0,
+              "diagnostic": "",
+              "tree": "tree-sha256-9e63678a96e304a6b8f5412e26cb516874f1f110b18a2e8d6670f80e3e634f83",
+              "observation": "art-sha256-077831e46d75c41d1c0f15e2d50a4e0a12e8a523ad04076ebffd96ede6c24331"
+            }
+          }
+        ],
+        "tamper": {
+          "cmd": [
+            "python3",
+            "main.py",
+            "19"
+          ],
+          "rc": 0,
+          "out": "23\n",
+          "err": "",
+          "ms": 69
+        }
+      },
+      "mutant": {
+        "files": {
+          "main.py": "1b24a94a9e67165437d206478fa8a3f2ebfe3a07376da04e2b9edd7e9e8c52a1",
+          "factor.bin": "32e7e17a4cfd697a4a9cefe65c7cd2f073ba144b63e665881d17bdc555dce60e"
+        },
+        "build": [],
+        "oracle": [
+          {
+            "cmd": [
+              "python3",
+              "main.py",
+              "0"
+            ],
+            "rc": 0,
+            "out": "4\n",
+            "err": "",
+            "ms": 50,
+            "pass": true
+          },
+          {
+            "cmd": [
+              "python3",
+              "main.py",
+              "-7"
+            ],
+            "rc": 0,
+            "out": "-10\n",
+            "err": "",
+            "ms": 60,
+            "pass": false
+          },
+          {
+            "cmd": [
+              "python3",
+              "main.py",
+              "19"
+            ],
+            "rc": 0,
+            "out": "42\n",
+            "err": "",
+            "ms": 80,
+            "pass": false
+          },
+          {
+            "cmd": [
+              "python3",
+              "main.py",
+              "87"
+            ],
+            "rc": 0,
+            "out": "178\n",
+            "err": "",
+            "ms": 64,
+            "pass": false
+          }
+        ],
+        "runs": [
+          {
+            "argv": [
+              "python3",
+              "main.py",
+              "0"
+            ],
+            "ms": 120,
+            "parsed": true,
+            "code": "",
+            "reason": "",
+            "admitted": true,
+            "receipt": {
+              "schema": "nimfactory.objective-admission/0.1",
+              "admitted": true,
+              "scope": "declared_checks_only",
+              "semantic_coverage": "not_established",
+              "requirements": [
+                {
+                  "requirement_id": "req-20c585ed3865dda6bdc560010bccb0a64343bfd0151c53d82a162bbc2731b427",
+                  "check_id": "command_case:{\"schema\":\"nimfactory.command-case/0.1\",\"argv\":[\"python3\",\"main.py\",\"0\"],\"exit_code\":0,\"timeout_ms\":10000,\"stdout_exact\":\"4\\n\"}",
+                  "step_ids": [],
+                  "mission_check": true,
+                  "potentially_behavioral": true
+                }
+              ]
+            },
+            "error": "",
+            "typed_run": {
+              "status": "executed",
+              "outcome": "pass",
+              "exit": 0,
+              "diagnostic": "",
+              "tree": "tree-sha256-342d70084f807f3d231fbf7734444a7ab473a4bfa97728e35e40d8e13c17b97a",
+              "observation": "art-sha256-e3d52d1f8c7224cc4561f61530da69a0a1e6ff409c505c82ab43642ba79f5f78"
+            },
+            "trusted_host_run": {
+              "status": "executed",
+              "outcome": "pass",
+              "exit": 0,
+              "diagnostic": "",
+              "tree": "tree-sha256-342d70084f807f3d231fbf7734444a7ab473a4bfa97728e35e40d8e13c17b97a",
+              "observation": "art-sha256-616ce8c51b3f5150aa19624846a9d535aa52a487fed12ca6087b06a62fad52d0"
+            }
+          },
+          {
+            "argv": [
+              "python3",
+              "main.py",
+              "8"
+            ],
+            "ms": 138,
+            "parsed": true,
+            "code": "",
+            "reason": "",
+            "admitted": true,
+            "receipt": {
+              "schema": "nimfactory.objective-admission/0.1",
+              "admitted": true,
+              "scope": "declared_checks_only",
+              "semantic_coverage": "not_established",
+              "requirements": [
+                {
+                  "requirement_id": "req-d1f0730f2b6bc9d995283d026fbb8ec2034803e25342f6b2df3c3e1f5ba42d96",
+                  "check_id": "command_case:{\"schema\":\"nimfactory.command-case/0.1\",\"argv\":[\"python3\",\"main.py\",\"8\"],\"exit_code\":0,\"timeout_ms\":10000,\"stdout_exact\":\"28\\n\"}",
+                  "step_ids": [],
+                  "mission_check": true,
+                  "potentially_behavioral": true
+                }
+              ]
+            },
+            "error": "",
+            "typed_run": {
+              "status": "executed",
+              "outcome": "fail",
+              "exit": 0,
+              "diagnostic": "behavior:stdout_exact byte mismatch",
+              "tree": "tree-sha256-342d70084f807f3d231fbf7734444a7ab473a4bfa97728e35e40d8e13c17b97a",
+              "observation": "art-sha256-950e80bf780e69f02733536c57a528a2cc82a997858c1c9913c2b4c49c1a9082"
+            },
+            "trusted_host_run": {
+              "status": "executed",
+              "outcome": "fail",
+              "exit": 0,
+              "diagnostic": "behavior:stdout missing expected substring: 28\n",
+              "tree": "tree-sha256-342d70084f807f3d231fbf7734444a7ab473a4bfa97728e35e40d8e13c17b97a",
+              "observation": "art-sha256-67ac5b92b0cbf786b38dd6710fe002eb4d16023a56bf03dc30b6d11e3736dbd8"
+            }
+          }
+        ]
+      }
+    }
+  },
+  "binary_sha256": "4d5d68834bbb659991553d33c1efe6829fa72015cafaaf7ce582dff33608e273",
+  "toolchain": {
+    "tsc": "Version 6.0.3",
+    "node": "v24.22.2",
+    "gcc": "gcc (Debian 16.2.0-5) 16.2.0",
+    "g++": "g++ (Debian 16.2.0-5) 16.2.0",
+    "cargo": "cargo 1.99.1 (5f94df478 2026-08-27) (built from a source tarball)",
+    "rustc": "rustc 1.99.1 (58cf8f9c3 2026-10-13) (built from a source tarball)",
+    "python3": "Python 3.14.10"
+  }
+}

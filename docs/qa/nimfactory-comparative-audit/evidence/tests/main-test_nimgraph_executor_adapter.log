@@ -1,0 +1,5 @@
+nimgraph_adapter_valid_dag: ok
+nimgraph_adapter_cycle_rejected: ok
+nimgraph_adapter_step_dag: ok
+nimgraph_adapter_boundary: ok
+test_nimgraph_executor_adapter: ok

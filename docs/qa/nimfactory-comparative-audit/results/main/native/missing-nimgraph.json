@@ -1,0 +1,8 @@
+{
+  "sha": "10a1b48c9404950ad531e198e226d9785a709b24",
+  "id": "missing-nimgraph",
+  "command": "nim c --compileOnly --noNimblePath --hints:off --warnings:off -d:nimgraphSrc=/nonexistent --nimcache:build/nimcache-no-graph src/nimfactory_cli.nim",
+  "rc": 1,
+  "seconds": 9.238,
+  "log": "evidence/builds/main-missing-nimgraph.log"
+}

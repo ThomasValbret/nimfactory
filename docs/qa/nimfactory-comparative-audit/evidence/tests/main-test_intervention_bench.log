@@ -1,0 +1,12 @@
+oracleMissing: ok
+oracleFalseFails: ok
+oracleSatisfied: ok
+worktreeRefuseOccupied: ok
+contextNoDefaultSpec: ok
+originalsFail: ok
+referenceFixesPass: ok
+crossFixesFail: ok
+wrongTargetFails: ok
+localRequiresEstablishedTarget: ok
+apiUnavailableWithoutKey: ok
+ALL intervention bench tests passed

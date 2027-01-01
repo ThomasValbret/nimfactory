@@ -1,0 +1,8 @@
+{
+  "sha": "10a1b48c9404950ad531e198e226d9785a709b24",
+  "id": "test_context_and_inject",
+  "command": "nim c --hints:off --warnings:off --path:src --path:vendor/NimAgentLibrary/src --path:vendor/nimgraph/src -r --parallelBuild:2 --nimcache:build/nimcache-extra -o:build/direct-test_context_and_inject tests/mission/test_context_and_inject.nim",
+  "rc": 0,
+  "seconds": 9.343,
+  "log": "evidence/tests/main-test_context_and_inject.log"
+}

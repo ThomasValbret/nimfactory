@@ -1,0 +1,35 @@
+{
+  "cases": [
+    {
+      "args": [
+        "double",
+        "-2"
+      ],
+      "stdinHex": "",
+      "stdoutHex": "2d340a",
+      "stderrHex": "",
+      "exit": 0
+    },
+    {
+      "args": [
+        "half",
+        "7"
+      ],
+      "stdinHex": "",
+      "stdoutHex": "330a",
+      "stderrHex": "",
+      "exit": 0
+    },
+    {
+      "args": [
+        "triple",
+        "5"
+      ],
+      "stdinHex": "",
+      "stdoutHex": "31350a",
+      "stderrHex": "",
+      "exit": 0
+    }
+  ],
+  "seed": null
+}

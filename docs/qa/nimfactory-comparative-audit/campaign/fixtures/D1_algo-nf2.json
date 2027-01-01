@@ -1,0 +1,50 @@
+{
+  "replay": {
+    "plan-0": {
+      "title": "Atelier",
+      "intent": "Calculer la longueur de la plus longue sous-séquence strictement croissante des entiers séparés par des espaces sur stdin, non nécessairement contiguë. Imprimer un entier et LF, 0 pour vide. Entrée du programme dans main.py. Respecter exactement stdout, stderr vide, sortie 0 sauf indication contraire. Python 3, bibliothèque standard.",
+      "question": "",
+      "profile": "python",
+      "entry": "main.py",
+      "obligations": [
+        "Calculer la longueur de la plus longue sous-séquence strictement croissante des entiers séparés par des espaces sur stdin, non nécessairement contiguë. Imprimer un entier et LF, 0 pour vide. Entrée du programme dans main.py. Respecter exactement stdout, stderr vide, sortie 0 sauf indication contraire. Python 3, bibliothèque standard."
+      ],
+      "work": [
+        {
+          "name": "core",
+          "paths": [
+            "main.py"
+          ],
+          "dependencies": [],
+          "objective": "Implement"
+        }
+      ],
+      "probes": [
+        {
+          "name": "public",
+          "steps": [
+            {
+              "args": [],
+              "stdinHex": "3120322033",
+              "stdoutHex": "330a",
+              "stderrHex": "",
+              "exit": 0
+            }
+          ]
+        }
+      ]
+    },
+    "code-core": {
+      "files": [
+        {
+          "path": "main.py",
+          "content": "import bisect,sys\na=[]\nfor x in map(int,sys.stdin.read().split()):\n i=bisect.bisect_left(a,x)\n a[i:i+1]=[x]\nprint(len(a))"
+        }
+      ]
+    }
+  },
+  "workflow": null,
+  "oracle": null,
+  "prompt": "Calculer la longueur de la plus longue sous-séquence strictement croissante des entiers séparés par des espaces sur stdin, non nécessairement contiguë. Imprimer un entier et LF, 0 pour vide. Entrée du programme dans main.py. Respecter exactement stdout, stderr vide, sortie 0 sauf indication contraire. Python 3, bibliothèque standard.",
+  "profile": "python"
+}

@@ -1,0 +1,8 @@
+{
+  "sha": "10a1b48c9404950ad531e198e226d9785a709b24",
+  "id": "cli",
+  "command": "nim c --hints:off --warnings:off --path:src --path:vendor/NimAgentLibrary/src --path:vendor/nimgraph/src -d:release -d:ssl -o:build/nimfactory_cli src/nimfactory_cli.nim",
+  "rc": 0,
+  "seconds": 366.653,
+  "log": "evidence/builds/main-cli.log"
+}

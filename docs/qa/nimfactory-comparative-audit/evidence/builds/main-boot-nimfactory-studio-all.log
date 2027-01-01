@@ -1,0 +1,1 @@
+nimfactory-studio --store PATH --project-id ID [--trees DIR] [--port N] [--cwd DIR] [--route api|local] [--artifact-dir DIR] [--objective TEXT] [--refinement TEXT]

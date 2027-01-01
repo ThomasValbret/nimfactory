@@ -1,0 +1,61 @@
+{
+  "replay": {
+    "plan-0": {
+      "title": "Atelier",
+      "intent": "CLI avec exactement deux arguments texte. Imprimer le second, deux espaces, le premier et LF, sans modifier les espaces internes. Si arité incorrecte, sortir 2 sans aucun octet. Exemple a b donne \"b  a\" puis LF. Entrée du programme dans main.py. Respecter exactement stdout, stderr vide, sortie 0 sauf indication contraire. Python 3, bibliothèque standard.",
+      "question": "",
+      "profile": "python",
+      "entry": "main.py",
+      "obligations": [
+        "CLI avec exactement deux arguments texte. Imprimer le second, deux espaces, le premier et LF, sans modifier les espaces internes. Si arité incorrecte, sortir 2 sans aucun octet. Exemple a b donne \"b  a\" puis LF. Entrée du programme dans main.py. Respecter exactement stdout, stderr vide, sortie 0 sauf indication contraire. Python 3, bibliothèque standard."
+      ],
+      "work": [
+        {
+          "name": "core",
+          "paths": [
+            "main.py"
+          ],
+          "dependencies": [],
+          "objective": "Implement"
+        }
+      ],
+      "probes": [
+        {
+          "name": "public",
+          "steps": [
+            {
+              "args": [
+                "a",
+                "b"
+              ],
+              "stdinHex": "",
+              "stdoutHex": "7a0a",
+              "stderrHex": "",
+              "exit": 0
+            }
+          ]
+        }
+      ]
+    },
+    "code-core": {
+      "files": [
+        {
+          "path": "main.py",
+          "content": "import sys\nif len(sys.argv)!=3:sys.exit(2)\nprint(sys.argv[2]+'  '+sys.argv[1])"
+        }
+      ]
+    },
+    "repair-1": {
+      "files": [
+        {
+          "path": "main.py",
+          "content": "import sys\nif len(sys.argv)!=3:sys.exit(2)\nprint(sys.argv[2]+'  '+sys.argv[1])"
+        }
+      ]
+    }
+  },
+  "workflow": null,
+  "oracle": null,
+  "prompt": "CLI avec exactement deux arguments texte. Imprimer le second, deux espaces, le premier et LF, sans modifier les espaces internes. Si arité incorrecte, sortir 2 sans aucun octet. Exemple a b donne \"b  a\" puis LF. Entrée du programme dans main.py. Respecter exactement stdout, stderr vide, sortie 0 sauf indication contraire. Python 3, bibliothèque standard.",
+  "profile": "python"
+}

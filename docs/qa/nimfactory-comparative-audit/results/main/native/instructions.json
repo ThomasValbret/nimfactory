@@ -1,0 +1,8 @@
+{
+  "sha": "10a1b48c9404950ad531e198e226d9785a709b24",
+  "id": "instructions",
+  "command": "mkdir -p build/guide/{z,other}; echo 'indent 2' > build/guide/AGENTS.md; echo 'indent 4' > build/guide/z/AGENTS.md; echo 'unrelated' > build/guide/other/AGENTS.md; build/probe-repomap build/guide 'change z/ledger.py'",
+  "rc": 0,
+  "seconds": 0.032,
+  "log": "evidence/tests/main-instructions.log"
+}

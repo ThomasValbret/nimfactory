@@ -1,0 +1,208 @@
+{
+  "special_nimfactory2_openai_D6_migration_1": [
+    {
+      "effect": "code-main_py",
+      "files": {
+        "main.py": {
+          "bytes": 3009,
+          "sha256": "7d18c73e2cc96a4637e5464d39d09a696f826dc11b3f6061cc7164b34dacf3d5"
+        }
+      },
+      "behavior": {
+        "passed": true,
+        "observations": [
+          {
+            "ok": true,
+            "exit": 0,
+            "seconds": 0.1085,
+            "stdout": "360a",
+            "stderr": ""
+          },
+          {
+            "ok": true,
+            "exit": 0,
+            "seconds": 0.1364,
+            "stdout": "2d310a",
+            "stderr": ""
+          },
+          {
+            "ok": true,
+            "exit": 0,
+            "seconds": 0.0684,
+            "stdout": "31330a",
+            "stderr": ""
+          },
+          {
+            "ok": true,
+            "exit": 0,
+            "seconds": 0.0867,
+            "stdout": "2d310a",
+            "stderr": ""
+          },
+          {
+            "ok": true,
+            "exit": 0,
+            "seconds": 0.0729,
+            "stdout": "300a",
+            "stderr": ""
+          }
+        ]
+      },
+      "physical": true,
+      "external": true
+    },
+    {
+      "effect": "repair-1",
+      "files": {
+        "main.py": {
+          "bytes": 3181,
+          "sha256": "19eae416d83dbc0c52a4260f4e5e707d9094688d6f4f708febc8799a2e5c3f0e"
+        }
+      },
+      "behavior": {
+        "passed": true,
+        "observations": [
+          {
+            "ok": true,
+            "exit": 0,
+            "seconds": 0.1012,
+            "stdout": "360a",
+            "stderr": ""
+          },
+          {
+            "ok": true,
+            "exit": 0,
+            "seconds": 0.0993,
+            "stdout": "2d310a",
+            "stderr": ""
+          },
+          {
+            "ok": true,
+            "exit": 0,
+            "seconds": 0.0652,
+            "stdout": "31330a",
+            "stderr": ""
+          },
+          {
+            "ok": true,
+            "exit": 0,
+            "seconds": 0.1459,
+            "stdout": "2d310a",
+            "stderr": ""
+          },
+          {
+            "ok": true,
+            "exit": 0,
+            "seconds": 0.1099,
+            "stdout": "300a",
+            "stderr": ""
+          }
+        ]
+      },
+      "physical": true,
+      "external": true
+    },
+    {
+      "effect": "repair-2",
+      "files": {
+        "main.py": {
+          "bytes": 2955,
+          "sha256": "586fd8d0475b74a87b93f05907a80bc4795ea5369ab1b11733b4b8e3e475c642"
+        }
+      },
+      "behavior": {
+        "passed": true,
+        "observations": [
+          {
+            "ok": true,
+            "exit": 0,
+            "seconds": 0.1464,
+            "stdout": "360a",
+            "stderr": ""
+          },
+          {
+            "ok": true,
+            "exit": 0,
+            "seconds": 0.131,
+            "stdout": "2d310a",
+            "stderr": ""
+          },
+          {
+            "ok": true,
+            "exit": 0,
+            "seconds": 0.0957,
+            "stdout": "31330a",
+            "stderr": ""
+          },
+          {
+            "ok": true,
+            "exit": 0,
+            "seconds": 0.0615,
+            "stdout": "2d310a",
+            "stderr": ""
+          },
+          {
+            "ok": true,
+            "exit": 0,
+            "seconds": 0.0652,
+            "stdout": "300a",
+            "stderr": ""
+          }
+        ]
+      },
+      "physical": true,
+      "external": true
+    },
+    {
+      "effect": "repair-3",
+      "files": {
+        "main.py": {
+          "bytes": 3171,
+          "sha256": "fa71509b37e06674003f376691fb4d758acec5695e8a8a9483616f39f53fd476"
+        }
+      },
+      "behavior": {
+        "passed": true,
+        "observations": [
+          {
+            "ok": true,
+            "exit": 0,
+            "seconds": 0.0975,
+            "stdout": "360a",
+            "stderr": ""
+          },
+          {
+            "ok": true,
+            "exit": 0,
+            "seconds": 0.1141,
+            "stdout": "2d310a",
+            "stderr": ""
+          },
+          {
+            "ok": true,
+            "exit": 0,
+            "seconds": 0.1078,
+            "stdout": "31330a",
+            "stderr": ""
+          },
+          {
+            "ok": true,
+            "exit": 0,
+            "seconds": 0.1417,
+            "stdout": "2d310a",
+            "stderr": ""
+          },
+          {
+            "ok": true,
+            "exit": 0,
+            "seconds": 0.1059,
+            "stdout": "300a",
+            "stderr": ""
+          }
+        ]
+      },
+      "physical": true,
+      "external": true
+    }
+  ]
+}

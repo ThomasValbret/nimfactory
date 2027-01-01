@@ -1,0 +1,21 @@
+{
+  "sha": "c61d726e381c71d4dfe236f7a147155abde94ab5",
+  "case": "D5_gtk",
+  "sha256": "e07ad696f49fed0156a99d4f3d17ca657dd48cbbda2b16850bb25f29b7cfdfd4",
+  "status": "OBSERVÉ",
+  "labels": [
+    "Count 0",
+    "Count 17",
+    "Count 12",
+    "Count 12"
+  ],
+  "returns": [
+    0,
+    0,
+    0
+  ],
+  "phase": "rapport",
+  "report_ok": true,
+  "state_files": 1,
+  "oracle": true
+}

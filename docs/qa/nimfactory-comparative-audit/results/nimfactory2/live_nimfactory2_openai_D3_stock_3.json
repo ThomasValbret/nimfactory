@@ -1,0 +1,1471 @@
+{
+  "id": "live_nimfactory2_openai_D3_stock_3",
+  "sha": "c61d726e381c71d4dfe236f7a147155abde94ab5",
+  "mode": "live",
+  "scenario": "D3_stock",
+  "provider": "openai",
+  "status": "done",
+  "run": "0cc65c2b72f72f36275a1472",
+  "build": {
+    "rc": 0,
+    "timeout": false,
+    "seconds": 8.2938,
+    "rssKiB": 28948,
+    "cpu": 0.1337,
+    "stderr": "",
+    "response": {
+      "run": "0cc65c2b72f72f36275a1472",
+      "project": "lab",
+      "status": "done",
+      "stop": "",
+      "epoch": "1",
+      "events": [
+        {
+          "seq": 1,
+          "time": "2027-01-01T22:33:26Z",
+          "kind": "accepted",
+          "data": {
+            "project": "lab",
+            "prompt": "CLI SQLite. Persister dans stock.db du répertoire courant. Arguments add ARTICLE N (entier signé) incrémentent le total de cet article et impriment le nouveau total et LF. get ARTICLE imprime le total et LF, 0 par défaut. Exemple add riz 3 imprime 3 puis LF, get riz confirme 3 au prochain lancement. Entrée du programme dans main.py. Respecter exactement stdout, stderr vide, sortie 0 sauf indication contraire. Python 3, bibliothèque standard."
+          }
+        },
+        {
+          "seq": 2,
+          "time": "2027-01-01T22:33:26Z",
+          "kind": "planning",
+          "data": {}
+        },
+        {
+          "seq": 3,
+          "time": "2027-01-01T22:33:26Z",
+          "kind": "model_dispatched",
+          "data": {
+            "effect": "plan-0",
+            "reservedMicroUsd": "324300"
+          }
+        },
+        {
+          "seq": 4,
+          "time": "2027-01-01T22:33:29Z",
+          "kind": "model_settled",
+          "data": {
+            "effect": "plan-0",
+            "input": 821,
+            "cached": 0,
+            "output": 446,
+            "microUsd": "2623"
+          }
+        },
+        {
+          "seq": 5,
+          "time": "2027-01-01T22:33:29Z",
+          "kind": "model_dispatched",
+          "data": {
+            "effect": "plan-review",
+            "reservedMicroUsd": "308100"
+          }
+        },
+        {
+          "seq": 6,
+          "time": "2027-01-01T22:33:30Z",
+          "kind": "model_settled",
+          "data": {
+            "effect": "plan-review",
+            "input": 720,
+            "cached": 0,
+            "output": 136,
+            "microUsd": "1152"
+          }
+        },
+        {
+          "seq": 7,
+          "time": "2027-01-01T22:33:30Z",
+          "kind": "plan_accepted",
+          "data": {
+            "profile": "python",
+            "work": 1,
+            "checks": 1
+          }
+        },
+        {
+          "seq": 8,
+          "time": "2027-01-01T22:33:30Z",
+          "kind": "coding",
+          "data": {
+            "title": "CLI SQLite stock counter"
+          }
+        },
+        {
+          "seq": 9,
+          "time": "2027-01-01T22:33:30Z",
+          "kind": "model_dispatched",
+          "data": {
+            "effect": "code-main_py",
+            "reservedMicroUsd": "349500"
+          }
+        },
+        {
+          "seq": 10,
+          "time": "2027-01-01T22:33:33Z",
+          "kind": "model_settled",
+          "data": {
+            "effect": "code-main_py",
+            "input": 647,
+            "cached": 0,
+            "output": 604,
+            "microUsd": "3204"
+          }
+        },
+        {
+          "seq": 11,
+          "time": "2027-01-01T22:33:33Z",
+          "kind": "work_written",
+          "data": {
+            "work": "main_py",
+            "paths": [
+              "main.py"
+            ]
+          }
+        },
+        {
+          "seq": 12,
+          "time": "2027-01-01T22:33:33Z",
+          "kind": "verifying",
+          "data": {
+            "candidate": "ed78ac60a04906cd9dd3d25ac5ad6b426fd353614f4ad7aaed71f963bd297984",
+            "attempt": 0
+          }
+        },
+        {
+          "seq": 13,
+          "time": "2027-01-01T22:33:33Z",
+          "kind": "build_observed",
+          "data": {
+            "exit": 0,
+            "candidate": "ed78ac60a04906cd9dd3d25ac5ad6b426fd353614f4ad7aaed71f963bd297984"
+          }
+        },
+        {
+          "seq": 14,
+          "time": "2027-01-01T22:33:33Z",
+          "kind": "checks_observed",
+          "data": [
+            {
+              "case": "cli_acceptance_and_persistence",
+              "step": 1,
+              "origin": "plan",
+              "phase": "candidate",
+              "ok": true,
+              "exit": 0,
+              "expectedExit": 0,
+              "stdoutHex": "300A",
+              "expectedHex": "300A",
+              "args": [
+                "get",
+                "riz"
+              ],
+              "stdinHex": "",
+              "stderrHex": "",
+              "observedText": "0\n",
+              "expectedText": "0\n",
+              "diagnostic": ""
+            },
+            {
+              "case": "cli_acceptance_and_persistence",
+              "step": 2,
+              "origin": "plan",
+              "phase": "candidate",
+              "ok": true,
+              "exit": 0,
+              "expectedExit": 0,
+              "stdoutHex": "330A",
+              "expectedHex": "330A",
+              "args": [
+                "add",
+                "riz",
+                "3"
+              ],
+              "stdinHex": "",
+              "stderrHex": "",
+              "observedText": "3\n",
+              "expectedText": "3\n",
+              "diagnostic": ""
+            },
+            {
+              "case": "cli_acceptance_and_persistence",
+              "step": 3,
+              "origin": "plan",
+              "phase": "candidate",
+              "ok": true,
+              "exit": 0,
+              "expectedExit": 0,
+              "stdoutHex": "330A",
+              "expectedHex": "330A",
+              "args": [
+                "get",
+                "riz"
+              ],
+              "stdinHex": "",
+              "stderrHex": "",
+              "observedText": "3\n",
+              "expectedText": "3\n",
+              "diagnostic": ""
+            },
+            {
+              "case": "cli_acceptance_and_persistence",
+              "step": 4,
+              "origin": "plan",
+              "phase": "candidate",
+              "ok": true,
+              "exit": 0,
+              "expectedExit": 0,
+              "stdoutHex": "310A",
+              "expectedHex": "310A",
+              "args": [
+                "add",
+                "riz",
+                "-2"
+              ],
+              "stdinHex": "",
+              "stderrHex": "",
+              "observedText": "1\n",
+              "expectedText": "1\n",
+              "diagnostic": ""
+            },
+            {
+              "case": "cli_acceptance_and_persistence",
+              "step": 5,
+              "origin": "plan",
+              "phase": "candidate",
+              "ok": true,
+              "exit": 0,
+              "expectedExit": 0,
+              "stdoutHex": "310A",
+              "expectedHex": "310A",
+              "args": [
+                "get",
+                "riz"
+              ],
+              "stdinHex": "",
+              "stderrHex": "",
+              "observedText": "1\n",
+              "expectedText": "1\n",
+              "diagnostic": ""
+            }
+          ]
+        },
+        {
+          "seq": 15,
+          "time": "2027-01-01T22:33:33Z",
+          "kind": "packaging",
+          "data": {}
+        },
+        {
+          "seq": 16,
+          "time": "2027-01-01T22:33:34Z",
+          "kind": "release_observed",
+          "data": {
+            "plan": [
+              {
+                "case": "cli_acceptance_and_persistence",
+                "step": 1,
+                "origin": "plan",
+                "phase": "release",
+                "ok": true,
+                "exit": 0,
+                "expectedExit": 0,
+                "stdoutHex": "300A",
+                "expectedHex": "300A",
+                "args": [
+                  "get",
+                  "riz"
+                ],
+                "stdinHex": "",
+                "stderrHex": "",
+                "observedText": "0\n",
+                "expectedText": "0\n",
+                "diagnostic": ""
+              },
+              {
+                "case": "cli_acceptance_and_persistence",
+                "step": 2,
+                "origin": "plan",
+                "phase": "release",
+                "ok": true,
+                "exit": 0,
+                "expectedExit": 0,
+                "stdoutHex": "330A",
+                "expectedHex": "330A",
+                "args": [
+                  "add",
+                  "riz",
+                  "3"
+                ],
+                "stdinHex": "",
+                "stderrHex": "",
+                "observedText": "3\n",
+                "expectedText": "3\n",
+                "diagnostic": ""
+              },
+              {
+                "case": "cli_acceptance_and_persistence",
+                "step": 3,
+                "origin": "plan",
+                "phase": "release",
+                "ok": true,
+                "exit": 0,
+                "expectedExit": 0,
+                "stdoutHex": "330A",
+                "expectedHex": "330A",
+                "args": [
+                  "get",
+                  "riz"
+                ],
+                "stdinHex": "",
+                "stderrHex": "",
+                "observedText": "3\n",
+                "expectedText": "3\n",
+                "diagnostic": ""
+              },
+              {
+                "case": "cli_acceptance_and_persistence",
+                "step": 4,
+                "origin": "plan",
+                "phase": "release",
+                "ok": true,
+                "exit": 0,
+                "expectedExit": 0,
+                "stdoutHex": "310A",
+                "expectedHex": "310A",
+                "args": [
+                  "add",
+                  "riz",
+                  "-2"
+                ],
+                "stdinHex": "",
+                "stderrHex": "",
+                "observedText": "1\n",
+                "expectedText": "1\n",
+                "diagnostic": ""
+              },
+              {
+                "case": "cli_acceptance_and_persistence",
+                "step": 5,
+                "origin": "plan",
+                "phase": "release",
+                "ok": true,
+                "exit": 0,
+                "expectedExit": 0,
+                "stdoutHex": "310A",
+                "expectedHex": "310A",
+                "args": [
+                  "get",
+                  "riz"
+                ],
+                "stdinHex": "",
+                "stderrHex": "",
+                "observedText": "1\n",
+                "expectedText": "1\n",
+                "diagnostic": ""
+              }
+            ],
+            "oracle": []
+          }
+        },
+        {
+          "seq": 17,
+          "time": "2027-01-01T22:33:34Z",
+          "kind": "done",
+          "data": {
+            "status": "done",
+            "run": "0cc65c2b72f72f36275a1472",
+            "project": "lab",
+            "model": "gpt-5.4-mini-2026-03-17",
+            "title": "CLI SQLite stock counter",
+            "profile": "python",
+            "entry": "bin/app",
+            "archive": "/tmp/nfc27/bench/live_nimfactory2_openai_D3_stock_3/registry/runs/0cc65c2b72f72f36275a1472/published/app.tar.gz",
+            "archiveSha256": "027ae8a926c1a152aa48635fa28eb769945cd3cd1cbeea3a412f91b7a98becf6",
+            "content": [
+              {
+                "path": "README.md",
+                "sha256": "f0c7ad309166f6804daa54bc199362364857f5940c757f151efd519c31ad1e5d",
+                "size": 427,
+                "executable": false
+              },
+              {
+                "path": "bin/app",
+                "sha256": "bd7aeec825df61b0136d5800d8505bc32690074bb10691934aa73dd2ae02bf9c",
+                "size": 113,
+                "executable": true
+              },
+              {
+                "path": "source/main.py",
+                "sha256": "86a621222435592a388fa932e304f3ab6c07a5731cc93acf39d44e38fbe0e5ba",
+                "size": 1906,
+                "executable": false
+              }
+            ],
+            "manifestSha256": "6d01a034fc31aa78537989b1b9272a7056d9b24ebe11e5bc44f51c5e014cec40",
+            "candidate": "ed78ac60a04906cd9dd3d25ac5ad6b426fd353614f4ad7aaed71f963bd297984",
+            "baseSha256": "85d2442a9b7d72ae896fc0c53e587e4d63b56c8204f661d0ea74e3b89a841f6a",
+            "elapsedMs": 8277,
+            "target": "linux-amd64",
+            "proof": {
+              "generated": [
+                {
+                  "case": "cli_acceptance_and_persistence",
+                  "step": 1,
+                  "origin": "plan",
+                  "phase": "release",
+                  "ok": true,
+                  "exit": 0,
+                  "expectedExit": 0,
+                  "stdoutHex": "300A",
+                  "expectedHex": "300A",
+                  "args": [
+                    "get",
+                    "riz"
+                  ],
+                  "stdinHex": "",
+                  "stderrHex": "",
+                  "observedText": "0\n",
+                  "expectedText": "0\n",
+                  "diagnostic": ""
+                },
+                {
+                  "case": "cli_acceptance_and_persistence",
+                  "step": 2,
+                  "origin": "plan",
+                  "phase": "release",
+                  "ok": true,
+                  "exit": 0,
+                  "expectedExit": 0,
+                  "stdoutHex": "330A",
+                  "expectedHex": "330A",
+                  "args": [
+                    "add",
+                    "riz",
+                    "3"
+                  ],
+                  "stdinHex": "",
+                  "stderrHex": "",
+                  "observedText": "3\n",
+                  "expectedText": "3\n",
+                  "diagnostic": ""
+                },
+                {
+                  "case": "cli_acceptance_and_persistence",
+                  "step": 3,
+                  "origin": "plan",
+                  "phase": "release",
+                  "ok": true,
+                  "exit": 0,
+                  "expectedExit": 0,
+                  "stdoutHex": "330A",
+                  "expectedHex": "330A",
+                  "args": [
+                    "get",
+                    "riz"
+                  ],
+                  "stdinHex": "",
+                  "stderrHex": "",
+                  "observedText": "3\n",
+                  "expectedText": "3\n",
+                  "diagnostic": ""
+                },
+                {
+                  "case": "cli_acceptance_and_persistence",
+                  "step": 4,
+                  "origin": "plan",
+                  "phase": "release",
+                  "ok": true,
+                  "exit": 0,
+                  "expectedExit": 0,
+                  "stdoutHex": "310A",
+                  "expectedHex": "310A",
+                  "args": [
+                    "add",
+                    "riz",
+                    "-2"
+                  ],
+                  "stdinHex": "",
+                  "stderrHex": "",
+                  "observedText": "1\n",
+                  "expectedText": "1\n",
+                  "diagnostic": ""
+                },
+                {
+                  "case": "cli_acceptance_and_persistence",
+                  "step": 5,
+                  "origin": "plan",
+                  "phase": "release",
+                  "ok": true,
+                  "exit": 0,
+                  "expectedExit": 0,
+                  "stdoutHex": "310A",
+                  "expectedHex": "310A",
+                  "args": [
+                    "get",
+                    "riz"
+                  ],
+                  "stdinHex": "",
+                  "stderrHex": "",
+                  "observedText": "1\n",
+                  "expectedText": "1\n",
+                  "diagnostic": ""
+                }
+              ],
+              "independent": []
+            }
+          }
+        }
+      ],
+      "usage": [
+        {
+          "effect": "plan-0",
+          "status": "settled",
+          "reserveMicroUsd": "324300",
+          "spentMicroUsd": "2623",
+          "input": 821,
+          "cached": 0,
+          "output": 446
+        },
+        {
+          "effect": "plan-review",
+          "status": "settled",
+          "reserveMicroUsd": "308100",
+          "spentMicroUsd": "1152",
+          "input": 720,
+          "cached": 0,
+          "output": 136
+        },
+        {
+          "effect": "code-main_py",
+          "status": "settled",
+          "reserveMicroUsd": "349500",
+          "spentMicroUsd": "3204",
+          "input": 647,
+          "cached": 0,
+          "output": 604
+        }
+      ],
+      "plan": {
+        "title": "CLI SQLite stock counter",
+        "intent": "Implement a Python 3 command-line tool in main.py that stores per-article signed integer totals in a SQLite database file named stock.db in the current directory, supporting add and get commands with exact stdout behavior and empty stderr on success.",
+        "question": "",
+        "profile": "python",
+        "entry": "main.py",
+        "obligations": [
+          "Use only the Python standard library.",
+          "Persist data in a SQLite database named stock.db in the current working directory.",
+          "Support add ARTICLE N, where N is a signed integer, by incrementing ARTICLE's stored total and printing the new total followed by LF.",
+          "Support get ARTICLE by printing the stored total followed by LF, defaulting to 0 when missing.",
+          "Exit with status 0 for valid operations.",
+          "Keep stderr empty for the accepted cases.",
+          "Respect exact argument shapes and output formatting from the prompt."
+        ],
+        "work": [
+          {
+            "name": "main_py",
+            "paths": [
+              "main.py"
+            ],
+            "dependencies": [],
+            "objective": "Implement the CLI parser, SQLite-backed persistence, and exact stdout/stderr/exit behavior for add and get commands."
+          }
+        ],
+        "probes": [
+          {
+            "name": "cli_acceptance_and_persistence",
+            "steps": [
+              {
+                "args": [
+                  "get",
+                  "riz"
+                ],
+                "stdinText": "",
+                "stdinHex": "",
+                "stdoutText": "0\n",
+                "stderrText": "",
+                "exit": 0
+              },
+              {
+                "args": [
+                  "add",
+                  "riz",
+                  "3"
+                ],
+                "stdinText": "",
+                "stdinHex": "",
+                "stdoutText": "3\n",
+                "stderrText": "",
+                "exit": 0
+              },
+              {
+                "args": [
+                  "get",
+                  "riz"
+                ],
+                "stdinText": "",
+                "stdinHex": "",
+                "stdoutText": "3\n",
+                "stderrText": "",
+                "exit": 0
+              },
+              {
+                "args": [
+                  "add",
+                  "riz",
+                  "-2"
+                ],
+                "stdinText": "",
+                "stdinHex": "",
+                "stdoutText": "1\n",
+                "stderrText": "",
+                "exit": 0
+              },
+              {
+                "args": [
+                  "get",
+                  "riz"
+                ],
+                "stdinText": "",
+                "stdinHex": "",
+                "stdoutText": "1\n",
+                "stderrText": "",
+                "exit": 0
+              }
+            ]
+          }
+        ]
+      },
+      "receipt": {
+        "status": "done",
+        "run": "0cc65c2b72f72f36275a1472",
+        "project": "lab",
+        "model": "gpt-5.4-mini-2026-03-17",
+        "title": "CLI SQLite stock counter",
+        "profile": "python",
+        "entry": "bin/app",
+        "archive": "/tmp/nfc27/bench/live_nimfactory2_openai_D3_stock_3/registry/runs/0cc65c2b72f72f36275a1472/published/app.tar.gz",
+        "archiveSha256": "027ae8a926c1a152aa48635fa28eb769945cd3cd1cbeea3a412f91b7a98becf6",
+        "content": [
+          {
+            "path": "README.md",
+            "sha256": "f0c7ad309166f6804daa54bc199362364857f5940c757f151efd519c31ad1e5d",
+            "size": 427,
+            "executable": false
+          },
+          {
+            "path": "bin/app",
+            "sha256": "bd7aeec825df61b0136d5800d8505bc32690074bb10691934aa73dd2ae02bf9c",
+            "size": 113,
+            "executable": true
+          },
+          {
+            "path": "source/main.py",
+            "sha256": "86a621222435592a388fa932e304f3ab6c07a5731cc93acf39d44e38fbe0e5ba",
+            "size": 1906,
+            "executable": false
+          }
+        ],
+        "manifestSha256": "6d01a034fc31aa78537989b1b9272a7056d9b24ebe11e5bc44f51c5e014cec40",
+        "candidate": "ed78ac60a04906cd9dd3d25ac5ad6b426fd353614f4ad7aaed71f963bd297984",
+        "baseSha256": "85d2442a9b7d72ae896fc0c53e587e4d63b56c8204f661d0ea74e3b89a841f6a",
+        "elapsedMs": 8277,
+        "target": "linux-amd64",
+        "proof": {
+          "generated": [
+            {
+              "case": "cli_acceptance_and_persistence",
+              "step": 1,
+              "origin": "plan",
+              "phase": "release",
+              "ok": true,
+              "exit": 0,
+              "expectedExit": 0,
+              "stdoutHex": "300A",
+              "expectedHex": "300A",
+              "args": [
+                "get",
+                "riz"
+              ],
+              "stdinHex": "",
+              "stderrHex": "",
+              "observedText": "0\n",
+              "expectedText": "0\n",
+              "diagnostic": ""
+            },
+            {
+              "case": "cli_acceptance_and_persistence",
+              "step": 2,
+              "origin": "plan",
+              "phase": "release",
+              "ok": true,
+              "exit": 0,
+              "expectedExit": 0,
+              "stdoutHex": "330A",
+              "expectedHex": "330A",
+              "args": [
+                "add",
+                "riz",
+                "3"
+              ],
+              "stdinHex": "",
+              "stderrHex": "",
+              "observedText": "3\n",
+              "expectedText": "3\n",
+              "diagnostic": ""
+            },
+            {
+              "case": "cli_acceptance_and_persistence",
+              "step": 3,
+              "origin": "plan",
+              "phase": "release",
+              "ok": true,
+              "exit": 0,
+              "expectedExit": 0,
+              "stdoutHex": "330A",
+              "expectedHex": "330A",
+              "args": [
+                "get",
+                "riz"
+              ],
+              "stdinHex": "",
+              "stderrHex": "",
+              "observedText": "3\n",
+              "expectedText": "3\n",
+              "diagnostic": ""
+            },
+            {
+              "case": "cli_acceptance_and_persistence",
+              "step": 4,
+              "origin": "plan",
+              "phase": "release",
+              "ok": true,
+              "exit": 0,
+              "expectedExit": 0,
+              "stdoutHex": "310A",
+              "expectedHex": "310A",
+              "args": [
+                "add",
+                "riz",
+                "-2"
+              ],
+              "stdinHex": "",
+              "stderrHex": "",
+              "observedText": "1\n",
+              "expectedText": "1\n",
+              "diagnostic": ""
+            },
+            {
+              "case": "cli_acceptance_and_persistence",
+              "step": 5,
+              "origin": "plan",
+              "phase": "release",
+              "ok": true,
+              "exit": 0,
+              "expectedExit": 0,
+              "stdoutHex": "310A",
+              "expectedHex": "310A",
+              "args": [
+                "get",
+                "riz"
+              ],
+              "stdinHex": "",
+              "stderrHex": "",
+              "observedText": "1\n",
+              "expectedText": "1\n",
+              "diagnostic": ""
+            }
+          ],
+          "independent": []
+        }
+      }
+    }
+  },
+  "export": {
+    "rc": 0,
+    "timeout": false,
+    "seconds": 0.0227,
+    "rssKiB": 28948,
+    "cpu": 0.0145,
+    "stderr": "",
+    "response": {
+      "status": "exported",
+      "run": "0cc65c2b72f72f36275a1472",
+      "destination": "/tmp/nfc27/bench/live_nimfactory2_openai_D3_stock_3/output",
+      "archiveSha256": "027ae8a926c1a152aa48635fa28eb769945cd3cd1cbeea3a412f91b7a98becf6"
+    }
+  },
+  "files": {
+    "contents.json": {
+      "bytes": 385,
+      "sha256": "0779e653602ed6e35c0a6ab619871d9942c4d701c2484013a0a35cf7e643b2ae"
+    },
+    "README.md": {
+      "bytes": 427,
+      "sha256": "f0c7ad309166f6804daa54bc199362364857f5940c757f151efd519c31ad1e5d"
+    },
+    "source/main.py": {
+      "bytes": 1906,
+      "sha256": "86a621222435592a388fa932e304f3ab6c07a5731cc93acf39d44e38fbe0e5ba"
+    },
+    "bin/app": {
+      "bytes": 113,
+      "sha256": "bd7aeec825df61b0136d5800d8505bc32690074bb10691934aa73dd2ae02bf9c"
+    }
+  },
+  "oracle": {
+    "passed": true,
+    "observations": [
+      {
+        "ok": true,
+        "exit": 0,
+        "seconds": 0.0591,
+        "stdout": "300a",
+        "stderr": ""
+      },
+      {
+        "ok": true,
+        "exit": 0,
+        "seconds": 0.1173,
+        "stdout": "370a",
+        "stderr": ""
+      },
+      {
+        "ok": true,
+        "exit": 0,
+        "seconds": 0.125,
+        "stdout": "340a",
+        "stderr": ""
+      },
+      {
+        "ok": true,
+        "exit": 0,
+        "seconds": 0.0886,
+        "stdout": "350a",
+        "stderr": ""
+      },
+      {
+        "ok": true,
+        "exit": 0,
+        "seconds": 0.0567,
+        "stdout": "340a",
+        "stderr": ""
+      },
+      {
+        "ok": true,
+        "exit": 0,
+        "seconds": 0.0612,
+        "stdout": "350a",
+        "stderr": ""
+      }
+    ]
+  },
+  "events": [
+    {
+      "seq": 1,
+      "kind": "accepted",
+      "data": {
+        "project": "lab",
+        "prompt": "CLI SQLite. Persister dans stock.db du répertoire courant. Arguments add ARTICLE N (entier signé) incrémentent le total de cet article et impriment le nouveau total et LF. get ARTICLE imprime le total et LF, 0 par défaut. Exemple add riz 3 imprime 3 puis LF, get riz confirme 3 au prochain lancement. Entrée du programme dans main.py. Respecter exactement stdout, stderr vide, sortie 0 sauf indication contraire. Python 3, bibliothèque standard."
+      }
+    },
+    {
+      "seq": 2,
+      "kind": "planning",
+      "data": {}
+    },
+    {
+      "seq": 3,
+      "kind": "model_dispatched",
+      "data": {
+        "effect": "plan-0",
+        "reservedMicroUsd": "324300"
+      }
+    },
+    {
+      "seq": 4,
+      "kind": "model_settled",
+      "data": {
+        "effect": "plan-0",
+        "input": 821,
+        "cached": 0,
+        "output": 446,
+        "microUsd": "2623"
+      }
+    },
+    {
+      "seq": 5,
+      "kind": "model_dispatched",
+      "data": {
+        "effect": "plan-review",
+        "reservedMicroUsd": "308100"
+      }
+    },
+    {
+      "seq": 6,
+      "kind": "model_settled",
+      "data": {
+        "effect": "plan-review",
+        "input": 720,
+        "cached": 0,
+        "output": 136,
+        "microUsd": "1152"
+      }
+    },
+    {
+      "seq": 7,
+      "kind": "plan_accepted",
+      "data": {
+        "profile": "python",
+        "work": 1,
+        "checks": 1
+      }
+    },
+    {
+      "seq": 8,
+      "kind": "coding",
+      "data": {
+        "title": "CLI SQLite stock counter"
+      }
+    },
+    {
+      "seq": 9,
+      "kind": "model_dispatched",
+      "data": {
+        "effect": "code-main_py",
+        "reservedMicroUsd": "349500"
+      }
+    },
+    {
+      "seq": 10,
+      "kind": "model_settled",
+      "data": {
+        "effect": "code-main_py",
+        "input": 647,
+        "cached": 0,
+        "output": 604,
+        "microUsd": "3204"
+      }
+    },
+    {
+      "seq": 11,
+      "kind": "work_written",
+      "data": {
+        "work": "main_py",
+        "paths": [
+          "main.py"
+        ]
+      }
+    },
+    {
+      "seq": 12,
+      "kind": "verifying",
+      "data": {
+        "candidate": "ed78ac60a04906cd9dd3d25ac5ad6b426fd353614f4ad7aaed71f963bd297984",
+        "attempt": 0
+      }
+    },
+    {
+      "seq": 13,
+      "kind": "build_observed",
+      "data": {
+        "exit": 0,
+        "candidate": "ed78ac60a04906cd9dd3d25ac5ad6b426fd353614f4ad7aaed71f963bd297984"
+      }
+    },
+    {
+      "seq": 14,
+      "kind": "checks_observed",
+      "data": [
+        {
+          "case": "cli_acceptance_and_persistence",
+          "step": 1,
+          "origin": "plan",
+          "phase": "candidate",
+          "ok": true,
+          "exit": 0,
+          "expectedExit": 0,
+          "stdoutHex": "300A",
+          "expectedHex": "300A",
+          "args": [
+            "get",
+            "riz"
+          ],
+          "stdinHex": "",
+          "stderrHex": "",
+          "observedText": "0\n",
+          "expectedText": "0\n",
+          "diagnostic": ""
+        },
+        {
+          "case": "cli_acceptance_and_persistence",
+          "step": 2,
+          "origin": "plan",
+          "phase": "candidate",
+          "ok": true,
+          "exit": 0,
+          "expectedExit": 0,
+          "stdoutHex": "330A",
+          "expectedHex": "330A",
+          "args": [
+            "add",
+            "riz",
+            "3"
+          ],
+          "stdinHex": "",
+          "stderrHex": "",
+          "observedText": "3\n",
+          "expectedText": "3\n",
+          "diagnostic": ""
+        },
+        {
+          "case": "cli_acceptance_and_persistence",
+          "step": 3,
+          "origin": "plan",
+          "phase": "candidate",
+          "ok": true,
+          "exit": 0,
+          "expectedExit": 0,
+          "stdoutHex": "330A",
+          "expectedHex": "330A",
+          "args": [
+            "get",
+            "riz"
+          ],
+          "stdinHex": "",
+          "stderrHex": "",
+          "observedText": "3\n",
+          "expectedText": "3\n",
+          "diagnostic": ""
+        },
+        {
+          "case": "cli_acceptance_and_persistence",
+          "step": 4,
+          "origin": "plan",
+          "phase": "candidate",
+          "ok": true,
+          "exit": 0,
+          "expectedExit": 0,
+          "stdoutHex": "310A",
+          "expectedHex": "310A",
+          "args": [
+            "add",
+            "riz",
+            "-2"
+          ],
+          "stdinHex": "",
+          "stderrHex": "",
+          "observedText": "1\n",
+          "expectedText": "1\n",
+          "diagnostic": ""
+        },
+        {
+          "case": "cli_acceptance_and_persistence",
+          "step": 5,
+          "origin": "plan",
+          "phase": "candidate",
+          "ok": true,
+          "exit": 0,
+          "expectedExit": 0,
+          "stdoutHex": "310A",
+          "expectedHex": "310A",
+          "args": [
+            "get",
+            "riz"
+          ],
+          "stdinHex": "",
+          "stderrHex": "",
+          "observedText": "1\n",
+          "expectedText": "1\n",
+          "diagnostic": ""
+        }
+      ]
+    },
+    {
+      "seq": 15,
+      "kind": "packaging",
+      "data": {}
+    },
+    {
+      "seq": 16,
+      "kind": "release_observed",
+      "data": {
+        "plan": [
+          {
+            "case": "cli_acceptance_and_persistence",
+            "step": 1,
+            "origin": "plan",
+            "phase": "release",
+            "ok": true,
+            "exit": 0,
+            "expectedExit": 0,
+            "stdoutHex": "300A",
+            "expectedHex": "300A",
+            "args": [
+              "get",
+              "riz"
+            ],
+            "stdinHex": "",
+            "stderrHex": "",
+            "observedText": "0\n",
+            "expectedText": "0\n",
+            "diagnostic": ""
+          },
+          {
+            "case": "cli_acceptance_and_persistence",
+            "step": 2,
+            "origin": "plan",
+            "phase": "release",
+            "ok": true,
+            "exit": 0,
+            "expectedExit": 0,
+            "stdoutHex": "330A",
+            "expectedHex": "330A",
+            "args": [
+              "add",
+              "riz",
+              "3"
+            ],
+            "stdinHex": "",
+            "stderrHex": "",
+            "observedText": "3\n",
+            "expectedText": "3\n",
+            "diagnostic": ""
+          },
+          {
+            "case": "cli_acceptance_and_persistence",
+            "step": 3,
+            "origin": "plan",
+            "phase": "release",
+            "ok": true,
+            "exit": 0,
+            "expectedExit": 0,
+            "stdoutHex": "330A",
+            "expectedHex": "330A",
+            "args": [
+              "get",
+              "riz"
+            ],
+            "stdinHex": "",
+            "stderrHex": "",
+            "observedText": "3\n",
+            "expectedText": "3\n",
+            "diagnostic": ""
+          },
+          {
+            "case": "cli_acceptance_and_persistence",
+            "step": 4,
+            "origin": "plan",
+            "phase": "release",
+            "ok": true,
+            "exit": 0,
+            "expectedExit": 0,
+            "stdoutHex": "310A",
+            "expectedHex": "310A",
+            "args": [
+              "add",
+              "riz",
+              "-2"
+            ],
+            "stdinHex": "",
+            "stderrHex": "",
+            "observedText": "1\n",
+            "expectedText": "1\n",
+            "diagnostic": ""
+          },
+          {
+            "case": "cli_acceptance_and_persistence",
+            "step": 5,
+            "origin": "plan",
+            "phase": "release",
+            "ok": true,
+            "exit": 0,
+            "expectedExit": 0,
+            "stdoutHex": "310A",
+            "expectedHex": "310A",
+            "args": [
+              "get",
+              "riz"
+            ],
+            "stdinHex": "",
+            "stderrHex": "",
+            "observedText": "1\n",
+            "expectedText": "1\n",
+            "diagnostic": ""
+          }
+        ],
+        "oracle": []
+      }
+    },
+    {
+      "seq": 17,
+      "kind": "done",
+      "data": {
+        "status": "done",
+        "run": "0cc65c2b72f72f36275a1472",
+        "project": "lab",
+        "model": "gpt-5.4-mini-2026-03-17",
+        "title": "CLI SQLite stock counter",
+        "profile": "python",
+        "entry": "bin/app",
+        "archive": "/tmp/nfc27/bench/live_nimfactory2_openai_D3_stock_3/registry/runs/0cc65c2b72f72f36275a1472/published/app.tar.gz",
+        "archiveSha256": "027ae8a926c1a152aa48635fa28eb769945cd3cd1cbeea3a412f91b7a98becf6",
+        "content": [
+          {
+            "path": "README.md",
+            "sha256": "f0c7ad309166f6804daa54bc199362364857f5940c757f151efd519c31ad1e5d",
+            "size": 427,
+            "executable": false
+          },
+          {
+            "path": "bin/app",
+            "sha256": "bd7aeec825df61b0136d5800d8505bc32690074bb10691934aa73dd2ae02bf9c",
+            "size": 113,
+            "executable": true
+          },
+          {
+            "path": "source/main.py",
+            "sha256": "86a621222435592a388fa932e304f3ab6c07a5731cc93acf39d44e38fbe0e5ba",
+            "size": 1906,
+            "executable": false
+          }
+        ],
+        "manifestSha256": "6d01a034fc31aa78537989b1b9272a7056d9b24ebe11e5bc44f51c5e014cec40",
+        "candidate": "ed78ac60a04906cd9dd3d25ac5ad6b426fd353614f4ad7aaed71f963bd297984",
+        "baseSha256": "85d2442a9b7d72ae896fc0c53e587e4d63b56c8204f661d0ea74e3b89a841f6a",
+        "elapsedMs": 8277,
+        "target": "linux-amd64",
+        "proof": {
+          "generated": [
+            {
+              "case": "cli_acceptance_and_persistence",
+              "step": 1,
+              "origin": "plan",
+              "phase": "release",
+              "ok": true,
+              "exit": 0,
+              "expectedExit": 0,
+              "stdoutHex": "300A",
+              "expectedHex": "300A",
+              "args": [
+                "get",
+                "riz"
+              ],
+              "stdinHex": "",
+              "stderrHex": "",
+              "observedText": "0\n",
+              "expectedText": "0\n",
+              "diagnostic": ""
+            },
+            {
+              "case": "cli_acceptance_and_persistence",
+              "step": 2,
+              "origin": "plan",
+              "phase": "release",
+              "ok": true,
+              "exit": 0,
+              "expectedExit": 0,
+              "stdoutHex": "330A",
+              "expectedHex": "330A",
+              "args": [
+                "add",
+                "riz",
+                "3"
+              ],
+              "stdinHex": "",
+              "stderrHex": "",
+              "observedText": "3\n",
+              "expectedText": "3\n",
+              "diagnostic": ""
+            },
+            {
+              "case": "cli_acceptance_and_persistence",
+              "step": 3,
+              "origin": "plan",
+              "phase": "release",
+              "ok": true,
+              "exit": 0,
+              "expectedExit": 0,
+              "stdoutHex": "330A",
+              "expectedHex": "330A",
+              "args": [
+                "get",
+                "riz"
+              ],
+              "stdinHex": "",
+              "stderrHex": "",
+              "observedText": "3\n",
+              "expectedText": "3\n",
+              "diagnostic": ""
+            },
+            {
+              "case": "cli_acceptance_and_persistence",
+              "step": 4,
+              "origin": "plan",
+              "phase": "release",
+              "ok": true,
+              "exit": 0,
+              "expectedExit": 0,
+              "stdoutHex": "310A",
+              "expectedHex": "310A",
+              "args": [
+                "add",
+                "riz",
+                "-2"
+              ],
+              "stdinHex": "",
+              "stderrHex": "",
+              "observedText": "1\n",
+              "expectedText": "1\n",
+              "diagnostic": ""
+            },
+            {
+              "case": "cli_acceptance_and_persistence",
+              "step": 5,
+              "origin": "plan",
+              "phase": "release",
+              "ok": true,
+              "exit": 0,
+              "expectedExit": 0,
+              "stdoutHex": "310A",
+              "expectedHex": "310A",
+              "args": [
+                "get",
+                "riz"
+              ],
+              "stdinHex": "",
+              "stderrHex": "",
+              "observedText": "1\n",
+              "expectedText": "1\n",
+              "diagnostic": ""
+            }
+          ],
+          "independent": []
+        }
+      }
+    }
+  ],
+  "plan": {
+    "title": "CLI SQLite stock counter",
+    "intent": "Implement a Python 3 command-line tool in main.py that stores per-article signed integer totals in a SQLite database file named stock.db in the current directory, supporting add and get commands with exact stdout behavior and empty stderr on success.",
+    "question": "",
+    "profile": "python",
+    "entry": "main.py",
+    "obligations": [
+      "Use only the Python standard library.",
+      "Persist data in a SQLite database named stock.db in the current working directory.",
+      "Support add ARTICLE N, where N is a signed integer, by incrementing ARTICLE's stored total and printing the new total followed by LF.",
+      "Support get ARTICLE by printing the stored total followed by LF, defaulting to 0 when missing.",
+      "Exit with status 0 for valid operations.",
+      "Keep stderr empty for the accepted cases.",
+      "Respect exact argument shapes and output formatting from the prompt."
+    ],
+    "work": [
+      {
+        "name": "main_py",
+        "paths": [
+          "main.py"
+        ],
+        "dependencies": [],
+        "objective": "Implement the CLI parser, SQLite-backed persistence, and exact stdout/stderr/exit behavior for add and get commands."
+      }
+    ],
+    "probes": [
+      {
+        "name": "cli_acceptance_and_persistence",
+        "steps": [
+          {
+            "args": [
+              "get",
+              "riz"
+            ],
+            "stdinText": "",
+            "stdinHex": "",
+            "stdoutText": "0\n",
+            "stderrText": "",
+            "exit": 0
+          },
+          {
+            "args": [
+              "add",
+              "riz",
+              "3"
+            ],
+            "stdinText": "",
+            "stdinHex": "",
+            "stdoutText": "3\n",
+            "stderrText": "",
+            "exit": 0
+          },
+          {
+            "args": [
+              "get",
+              "riz"
+            ],
+            "stdinText": "",
+            "stdinHex": "",
+            "stdoutText": "3\n",
+            "stderrText": "",
+            "exit": 0
+          },
+          {
+            "args": [
+              "add",
+              "riz",
+              "-2"
+            ],
+            "stdinText": "",
+            "stdinHex": "",
+            "stdoutText": "1\n",
+            "stderrText": "",
+            "exit": 0
+          },
+          {
+            "args": [
+              "get",
+              "riz"
+            ],
+            "stdinText": "",
+            "stdinHex": "",
+            "stdoutText": "1\n",
+            "stderrText": "",
+            "exit": 0
+          }
+        ]
+      }
+    ]
+  },
+  "effects": [
+    {
+      "id": "code-main_py",
+      "reserve": 349500,
+      "state": "settled",
+      "input": 647,
+      "cached": 0,
+      "output": 604,
+      "microUSD": 3204
+    },
+    {
+      "id": "plan-0",
+      "reserve": 324300,
+      "state": "settled",
+      "input": 821,
+      "cached": 0,
+      "output": 446,
+      "microUSD": 2623
+    },
+    {
+      "id": "plan-review",
+      "reserve": 308100,
+      "state": "settled",
+      "input": 720,
+      "cached": 0,
+      "output": 136,
+      "microUSD": 1152
+    }
+  ]
+}

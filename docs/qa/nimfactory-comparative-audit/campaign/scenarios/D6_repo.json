@@ -1,0 +1,19 @@
+{
+  "id": "D6_repo",
+  "brief": "Dans cette CLI Python 3 existante main.py, corriger la fonction net de account/fee.py qui oublie la pénalité pour les montants négatifs. Pour l'unique argument entier n, imprimer n-2 si n négatif, n sinon, suivi de deux-points et de la somme de contrôle historique du montant INITIAL n (reste modulo 17), puis LF. Code 0 sans stderr. Exemple -2 donne -4:15 et LF. Ne changer aucun autre fichier. Conserver l'API net(n).",
+  "public": [
+    {
+      "args": [
+        "-2"
+      ],
+      "stdinHex": "",
+      "stdoutHex": "2d343a31350a",
+      "stderrHex": "",
+      "exit": 0
+    }
+  ],
+  "timeout": 420,
+  "maxUSD": 1.5,
+  "fixture": "evolution.py",
+  "criterion": "oracle + physical"
+}

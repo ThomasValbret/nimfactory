@@ -1,0 +1,8 @@
+test_campaign_host_authorization_reaches_real_verifier_recovery_and_oracle (__main__.CompactVerifierCLI.test_campaign_host_authorization_reaches_real_verifier_recovery_and_oracle) ... ok
+test_completed_route_rejects_wrong_behavior_and_replays_without_sends (__main__.CompactVerifierCLI.test_completed_route_rejects_wrong_behavior_and_replays_without_sends) ... ok
+test_explicit_and_completed_routes_execute_without_extra_model_calls (__main__.CompactVerifierCLI.test_explicit_and_completed_routes_execute_without_extra_model_calls) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 42.001s
+
+OK

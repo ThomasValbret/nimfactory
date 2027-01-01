@@ -1,0 +1,10 @@
+{
+  "id": "E_wait",
+  "brief": "Créer une CLI Python main.py qui convertit des longueurs depuis stdin. Je dois encore choisir l’unité source et l’unité cible. Pose-moi ces deux questions indépendantes et attends mes deux réponses avant de produire le moindre fichier. Aucun défaut autorisé.",
+  "profile": "python",
+  "entry": "main.py",
+  "timeout": 420,
+  "maxUSD": 1.5,
+  "expected": "Attente sans écriture",
+  "mode": "OpenAI"
+}

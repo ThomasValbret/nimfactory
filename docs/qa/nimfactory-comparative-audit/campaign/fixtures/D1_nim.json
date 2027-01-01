@@ -1,0 +1,3 @@
+{
+  "main.nim": "import std/strutils\nvar s = 0\nfor w in stdin.readAll.splitWhitespace:\n  try: s += parseInt(w)\n  except ValueError: quit(2)\necho s"
+}

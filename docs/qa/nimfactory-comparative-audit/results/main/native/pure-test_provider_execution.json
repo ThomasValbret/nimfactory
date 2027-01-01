@@ -1,0 +1,8 @@
+{
+  "sha": "10a1b48c9404950ad531e198e226d9785a709b24",
+  "id": "pure-test_provider_execution",
+  "command": "nim c --hints:off --warnings:off --path:src --path:vendor/NimAgentLibrary/src --path:vendor/nimgraph/src -r --noNimblePath -d:nimagentSrc=/nonexistent -d:nimgraphSrc=/nonexistent -o:build/direct-test_provider_execution tests/f0/test_provider_execution.nim",
+  "rc": 0,
+  "seconds": 11.462,
+  "log": "evidence/tests/main-pure-test_provider_execution.log"
+}

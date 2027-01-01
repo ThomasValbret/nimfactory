@@ -1,0 +1,5837 @@
+{
+  "candidate": "main",
+  "sha": "10a1b48c9404950ad531e198e226d9785a709b24",
+  "binary_sha256": "a2b2f2bd0d08d18f5bbe14907c742e527c850c6711b93aab26cacd20dbb152d8",
+  "api_spend": 0,
+  "routes": {
+    "valid": {
+      "fixture": {
+        "schema": "nimfactory.typed-recipe/0.1",
+        "recipe_id": "weather",
+        "version": 1,
+        "objective": "Transformer les mesures de température en rapport.",
+        "nodes": [
+          {
+            "kind": "prep",
+            "id": "src",
+            "title": "src",
+            "depends_on": [],
+            "evidence_ports": [
+              {
+                "name": "records",
+                "schema": "records/1",
+                "required": true
+              }
+            ]
+          },
+          {
+            "kind": "coder",
+            "id": "build",
+            "title": "build",
+            "depends_on": [
+              "src"
+            ],
+            "dependency_ports": [
+              {
+                "name": "records",
+                "schema": "records/1",
+                "required": true
+              }
+            ]
+          },
+          {
+            "kind": "decision",
+            "id": "end",
+            "title": "end",
+            "depends_on": [
+              "build"
+            ]
+          }
+        ]
+      },
+      "calls": [
+        {
+          "args": [
+            "project",
+            "create",
+            "--store",
+            "/work/control.sqlite",
+            "--cwd",
+            "/work/repo",
+            "--project-id",
+            "p",
+            "--command-id",
+            "c0",
+            "--objective",
+            "Transformer les mesures de température en rapport."
+          ],
+          "status": 0,
+          "stderr": "",
+          "response": {
+            "schema": "nimfactory.command-envelope/0.2",
+            "command": "create_project",
+            "command_id": "c0",
+            "project_id": "p",
+            "ok": true,
+            "verdict": "project_created",
+            "message": "project created",
+            "next_action": "ask",
+            "current_plan_version": 0,
+            "last_verdict": "created",
+            "blocked_reason": "",
+            "pause_after_step": false,
+            "plan_delta": null,
+            "active_step": null,
+            "historical_provider_calls": 0,
+            "historical_api_calls": 0,
+            "new_provider_calls": 0,
+            "new_api_calls": 0,
+            "provider_calls": 0,
+            "api_calls": 0,
+            "replayed": false,
+            "usage_by_role": {},
+            "usage_by_task": {},
+            "steps": [],
+            "plan_versions": [],
+            "refinements": [],
+            "optional_questions": [],
+            "provider_calls_this_command": 0,
+            "api_calls_this_command": 0,
+            "diff_origin": "model",
+            "attempt": {
+              "kind": "create_project",
+              "plan_version": 0,
+              "source_tree": "/work/repo",
+              "accepted_tree_ref": "",
+              "accepted_tree_hash": ""
+            },
+            "controls_requested": [],
+            "controls_executed": [],
+            "observations": "",
+            "delivery_policy": "build_and_verify",
+            "delivery_status": "not_ready",
+            "candidate_only": false,
+            "materialized_local": false,
+            "destination_tree": "",
+            "destination_hash": "",
+            "destination_verified": false,
+            "destination_preview_verified": false,
+            "destination_proof_scope": "none",
+            "accepted_tree_ref": "",
+            "accepted_tree_hash": "",
+            "accepted_step_id": "",
+            "last_diff": "",
+            "paused": false,
+            "pause_requested": false,
+            "aborted": false,
+            "abort_reason": "",
+            "confirmations": [],
+            "pending_confirmations": [],
+            "human_gates": [],
+            "pending_human_gates": [],
+            "cwd": "/work/repo",
+            "objective": "Transformer les mesures de température en rapport.",
+            "worktree": "",
+            "sub": "create_project",
+            "reflection_attempts": 0,
+            "identical_revise_count": 0,
+            "reflection_policy": {
+              "max_identical_revises": 1,
+              "max_attempts": 3,
+              "on_exhausted": "escalate_user"
+            },
+            "requirements": {
+              "schema": "nimfactory.active-requirements/0.1",
+              "revision_id": "plan_v0",
+              "requirements_revision": "",
+              "objective_amendments": [],
+              "plan_version": 0,
+              "explicit_obligations": [],
+              "framing_assumptions": [],
+              "files_likely": [],
+              "step_likely_files": []
+            },
+            "run_id": "project:p"
+          },
+          "seconds": 0.0487
+        },
+        {
+          "args": [
+            "project",
+            "attach-recipe",
+            "--store",
+            "/work/control.sqlite",
+            "--cwd",
+            "/work/repo",
+            "--project-id",
+            "p",
+            "--command-id",
+            "c1",
+            "--typed-recipe",
+            "/work/recipe.json"
+          ],
+          "status": 0,
+          "stderr": "",
+          "response": {
+            "schema": "nimfactory.command-envelope/0.2",
+            "command": "attach_typed_recipe",
+            "command_id": "c1",
+            "project_id": "p",
+            "ok": true,
+            "verdict": "ready",
+            "message": "typed recipe attached and ready",
+            "next_action": "publish_revision",
+            "current_plan_version": 0,
+            "last_verdict": "created",
+            "blocked_reason": "",
+            "pause_after_step": false,
+            "plan_delta": null,
+            "active_step": null,
+            "historical_provider_calls": 0,
+            "historical_api_calls": 0,
+            "new_provider_calls": 0,
+            "new_api_calls": 0,
+            "provider_calls": 0,
+            "api_calls": 0,
+            "replayed": false,
+            "usage_by_role": {},
+            "usage_by_task": {},
+            "steps": [],
+            "plan_versions": [],
+            "refinements": [],
+            "optional_questions": [],
+            "provider_calls_this_command": 0,
+            "api_calls_this_command": 0,
+            "diff_origin": "model",
+            "attempt": {
+              "kind": "attach_typed_recipe",
+              "plan_version": 0,
+              "source_tree": "/work/repo",
+              "accepted_tree_ref": "",
+              "accepted_tree_hash": ""
+            },
+            "controls_requested": [],
+            "controls_executed": [],
+            "observations": "",
+            "delivery_policy": "build_and_verify",
+            "delivery_status": "not_ready",
+            "candidate_only": false,
+            "materialized_local": false,
+            "destination_tree": "",
+            "destination_hash": "",
+            "destination_verified": false,
+            "destination_preview_verified": false,
+            "destination_proof_scope": "none",
+            "accepted_tree_ref": "",
+            "accepted_tree_hash": "",
+            "accepted_step_id": "",
+            "last_diff": "",
+            "paused": false,
+            "pause_requested": false,
+            "aborted": false,
+            "abort_reason": "",
+            "confirmations": [],
+            "pending_confirmations": [],
+            "human_gates": [],
+            "pending_human_gates": [],
+            "cwd": "/work/repo",
+            "objective": "Transformer les mesures de température en rapport.",
+            "worktree": "",
+            "sub": "attach_typed_recipe",
+            "reflection_attempts": 0,
+            "identical_revise_count": 0,
+            "reflection_policy": {
+              "max_identical_revises": 1,
+              "max_attempts": 3,
+              "on_exhausted": "escalate_user"
+            },
+            "requirements": {
+              "schema": "nimfactory.active-requirements/0.1",
+              "revision_id": "plan_v0",
+              "requirements_revision": "",
+              "objective_amendments": [],
+              "plan_version": 0,
+              "explicit_obligations": [],
+              "framing_assumptions": [],
+              "files_likely": [],
+              "step_likely_files": []
+            },
+            "revise_plan_pending": false,
+            "revise_plan_reason": "",
+            "revise_plan_step_id": "",
+            "revise_plan_at_version": 0,
+            "recovery_exhausted": false,
+            "recovery_exhausted_step_id": "",
+            "recovery_exhausted_reason": "",
+            "qualify_status": "ready",
+            "framing_questions": [],
+            "retained_hypothesis": "",
+            "recipe_id": "weather",
+            "recipe_version": 1,
+            "fingerprint": "b2a2c91d2e265920019a6e1481bfd25970e4b63c58c12878c46214b769bfd80e",
+            "topology": [
+              {
+                "id": "src",
+                "kind": "prep",
+                "depends_on": []
+              },
+              {
+                "id": "build",
+                "kind": "coder",
+                "depends_on": [
+                  "src"
+                ]
+              },
+              {
+                "id": "end",
+                "kind": "decision",
+                "depends_on": [
+                  "build"
+                ]
+              }
+            ],
+            "run_id": "project:p"
+          },
+          "seconds": 0.0252
+        },
+        {
+          "args": [
+            "project",
+            "publish-revision",
+            "--store",
+            "/work/control.sqlite",
+            "--cwd",
+            "/work/repo",
+            "--project-id",
+            "p",
+            "--command-id",
+            "c2"
+          ],
+          "status": 0,
+          "stderr": "",
+          "response": {
+            "schema": "nimfactory.command-envelope/0.2",
+            "command": "publish_revision",
+            "command_id": "c2",
+            "project_id": "p",
+            "ok": true,
+            "verdict": "revision_published",
+            "message": "typed recipe published as plan v1",
+            "next_action": "revise_or_step",
+            "current_plan_version": 1,
+            "last_verdict": "plan_v1",
+            "blocked_reason": "",
+            "pause_after_step": false,
+            "plan_delta": null,
+            "active_step": null,
+            "historical_provider_calls": 0,
+            "historical_api_calls": 0,
+            "new_provider_calls": 0,
+            "new_api_calls": 0,
+            "provider_calls": 0,
+            "api_calls": 0,
+            "replayed": false,
+            "artifacts": {
+              "plan": "",
+              "mandate": ""
+            },
+            "usage_by_role": {},
+            "usage_by_task": {},
+            "steps": [
+              {
+                "id": "src",
+                "title": "src",
+                "depends_on": [],
+                "role": "preparer",
+                "criteria": [
+                  "evidence:records"
+                ]
+              },
+              {
+                "id": "build",
+                "title": "build",
+                "depends_on": [
+                  "src"
+                ],
+                "role": "implementer",
+                "criteria": []
+              },
+              {
+                "id": "end",
+                "title": "end",
+                "depends_on": [
+                  "build"
+                ],
+                "role": "decider",
+                "criteria": []
+              }
+            ],
+            "plan_versions": [
+              {
+                "version": 1,
+                "summary": "typed recipe weather v1",
+                "hypothesis": "",
+                "steps": [
+                  {
+                    "id": "src",
+                    "title": "src",
+                    "depends_on": [],
+                    "status": "pending",
+                    "mandate_key": "typed:weather:v1",
+                    "criteria": [
+                      "evidence:records"
+                    ],
+                    "result": {
+                      "typed_kind": "prep",
+                      "needs_specialist": false,
+                      "execution_mode": "",
+                      "hypothesis": ""
+                    },
+                    "assigned_role": "preparer"
+                  },
+                  {
+                    "id": "build",
+                    "title": "build",
+                    "depends_on": [
+                      "src"
+                    ],
+                    "status": "pending",
+                    "mandate_key": "typed:weather:v1",
+                    "criteria": [],
+                    "result": {
+                      "typed_kind": "coder",
+                      "needs_specialist": false,
+                      "execution_mode": "",
+                      "hypothesis": ""
+                    },
+                    "assigned_role": "implementer"
+                  },
+                  {
+                    "id": "end",
+                    "title": "end",
+                    "depends_on": [
+                      "build"
+                    ],
+                    "status": "pending",
+                    "mandate_key": "typed:weather:v1",
+                    "criteria": [],
+                    "result": {
+                      "typed_kind": "decision",
+                      "needs_specialist": false,
+                      "execution_mode": "",
+                      "hypothesis": ""
+                    },
+                    "assigned_role": "decider"
+                  }
+                ],
+                "raw": {
+                  "summary": "typed recipe weather v1",
+                  "hypothesis": "",
+                  "provenance": "typed_recipe",
+                  "recipe_id": "weather",
+                  "recipe_version": 1,
+                  "fingerprint": "b2a2c91d2e265920019a6e1481bfd25970e4b63c58c12878c46214b769bfd80e",
+                  "steps": [
+                    {
+                      "id": "src",
+                      "title": "src",
+                      "depends_on": [],
+                      "postconditions": [
+                        "evidence:records"
+                      ],
+                      "role": "preparer"
+                    },
+                    {
+                      "id": "build",
+                      "title": "build",
+                      "depends_on": [
+                        "src"
+                      ],
+                      "postconditions": [],
+                      "role": "implementer"
+                    },
+                    {
+                      "id": "end",
+                      "title": "end",
+                      "depends_on": [
+                        "build"
+                      ],
+                      "postconditions": [],
+                      "role": "decider"
+                    }
+                  ]
+                }
+              }
+            ],
+            "refinements": [],
+            "optional_questions": [],
+            "provider_calls_this_command": 0,
+            "api_calls_this_command": 0,
+            "diff_origin": "model",
+            "attempt": {
+              "kind": "publish_revision",
+              "plan_version": 1,
+              "source_tree": "/work/repo",
+              "accepted_tree_ref": "",
+              "accepted_tree_hash": ""
+            },
+            "controls_requested": [
+              "evidence:records"
+            ],
+            "controls_executed": [
+              {
+                "name": "evidence:records",
+                "ok": false,
+                "status": "unexecuted",
+                "tree_ref": "",
+                "tree_hash": "",
+                "observations": "control evidence:records not yet executed on step src",
+                "step_id": "src"
+              }
+            ],
+            "observations": "",
+            "delivery_policy": "build_and_verify",
+            "delivery_status": "not_ready",
+            "candidate_only": false,
+            "materialized_local": false,
+            "destination_tree": "",
+            "destination_hash": "",
+            "destination_verified": false,
+            "destination_preview_verified": false,
+            "destination_proof_scope": "none",
+            "accepted_tree_ref": "",
+            "accepted_tree_hash": "",
+            "accepted_step_id": "",
+            "last_diff": "",
+            "paused": false,
+            "pause_requested": false,
+            "aborted": false,
+            "abort_reason": "",
+            "confirmations": [],
+            "pending_confirmations": [],
+            "human_gates": [],
+            "pending_human_gates": [],
+            "cwd": "/work/repo",
+            "objective": "Transformer les mesures de température en rapport.",
+            "worktree": "",
+            "sub": "publish_revision",
+            "reflection_attempts": 0,
+            "identical_revise_count": 0,
+            "reflection_policy": {
+              "max_identical_revises": 1,
+              "max_attempts": 3,
+              "on_exhausted": "escalate_user"
+            },
+            "requirements": {
+              "schema": "nimfactory.active-requirements/0.1",
+              "revision_id": "plan_v1",
+              "requirements_revision": "",
+              "objective_amendments": [],
+              "plan_version": 1,
+              "explicit_obligations": [],
+              "framing_assumptions": [],
+              "files_likely": [],
+              "step_likely_files": []
+            },
+            "revise_plan_pending": false,
+            "revise_plan_reason": "",
+            "revise_plan_step_id": "",
+            "revise_plan_at_version": 0,
+            "recovery_exhausted": false,
+            "recovery_exhausted_step_id": "",
+            "recovery_exhausted_reason": "",
+            "from_plan_version": 0,
+            "recipe_id": "weather",
+            "recipe_version": 1,
+            "fingerprint": "b2a2c91d2e265920019a6e1481bfd25970e4b63c58c12878c46214b769bfd80e",
+            "run_id": "project:p"
+          },
+          "seconds": 0.0237
+        }
+      ]
+    },
+    "missing": {
+      "fixture": {
+        "schema": "nimfactory.typed-recipe/0.1",
+        "recipe_id": "weather",
+        "version": 1,
+        "objective": "Transformer les mesures de température en rapport.",
+        "nodes": [
+          {
+            "kind": "prep",
+            "id": "src",
+            "title": "src",
+            "depends_on": [],
+            "evidence_ports": []
+          },
+          {
+            "kind": "coder",
+            "id": "build",
+            "title": "build",
+            "depends_on": [
+              "src"
+            ],
+            "dependency_ports": [
+              {
+                "name": "records",
+                "schema": "records/1",
+                "required": true
+              }
+            ]
+          },
+          {
+            "kind": "decision",
+            "id": "end",
+            "title": "end",
+            "depends_on": [
+              "build"
+            ]
+          }
+        ]
+      },
+      "calls": [
+        {
+          "args": [
+            "project",
+            "create",
+            "--store",
+            "/work/control.sqlite",
+            "--cwd",
+            "/work/repo",
+            "--project-id",
+            "p",
+            "--command-id",
+            "c0",
+            "--objective",
+            "Transformer les mesures de température en rapport."
+          ],
+          "status": 0,
+          "stderr": "",
+          "response": {
+            "schema": "nimfactory.command-envelope/0.2",
+            "command": "create_project",
+            "command_id": "c0",
+            "project_id": "p",
+            "ok": true,
+            "verdict": "project_created",
+            "message": "project created",
+            "next_action": "ask",
+            "current_plan_version": 0,
+            "last_verdict": "created",
+            "blocked_reason": "",
+            "pause_after_step": false,
+            "plan_delta": null,
+            "active_step": null,
+            "historical_provider_calls": 0,
+            "historical_api_calls": 0,
+            "new_provider_calls": 0,
+            "new_api_calls": 0,
+            "provider_calls": 0,
+            "api_calls": 0,
+            "replayed": false,
+            "usage_by_role": {},
+            "usage_by_task": {},
+            "steps": [],
+            "plan_versions": [],
+            "refinements": [],
+            "optional_questions": [],
+            "provider_calls_this_command": 0,
+            "api_calls_this_command": 0,
+            "diff_origin": "model",
+            "attempt": {
+              "kind": "create_project",
+              "plan_version": 0,
+              "source_tree": "/work/repo",
+              "accepted_tree_ref": "",
+              "accepted_tree_hash": ""
+            },
+            "controls_requested": [],
+            "controls_executed": [],
+            "observations": "",
+            "delivery_policy": "build_and_verify",
+            "delivery_status": "not_ready",
+            "candidate_only": false,
+            "materialized_local": false,
+            "destination_tree": "",
+            "destination_hash": "",
+            "destination_verified": false,
+            "destination_preview_verified": false,
+            "destination_proof_scope": "none",
+            "accepted_tree_ref": "",
+            "accepted_tree_hash": "",
+            "accepted_step_id": "",
+            "last_diff": "",
+            "paused": false,
+            "pause_requested": false,
+            "aborted": false,
+            "abort_reason": "",
+            "confirmations": [],
+            "pending_confirmations": [],
+            "human_gates": [],
+            "pending_human_gates": [],
+            "cwd": "/work/repo",
+            "objective": "Transformer les mesures de température en rapport.",
+            "worktree": "",
+            "sub": "create_project",
+            "reflection_attempts": 0,
+            "identical_revise_count": 0,
+            "reflection_policy": {
+              "max_identical_revises": 1,
+              "max_attempts": 3,
+              "on_exhausted": "escalate_user"
+            },
+            "requirements": {
+              "schema": "nimfactory.active-requirements/0.1",
+              "revision_id": "plan_v0",
+              "requirements_revision": "",
+              "objective_amendments": [],
+              "plan_version": 0,
+              "explicit_obligations": [],
+              "framing_assumptions": [],
+              "files_likely": [],
+              "step_likely_files": []
+            },
+            "run_id": "project:p"
+          },
+          "seconds": 0.0155
+        },
+        {
+          "args": [
+            "project",
+            "attach-recipe",
+            "--store",
+            "/work/control.sqlite",
+            "--cwd",
+            "/work/repo",
+            "--project-id",
+            "p",
+            "--command-id",
+            "c1",
+            "--typed-recipe",
+            "/work/recipe.json"
+          ],
+          "status": 4,
+          "stderr": "",
+          "response": {
+            "schema": "nimfactory.command-envelope/0.2",
+            "command": "attach_typed_recipe",
+            "command_id": "c1",
+            "project_id": "p",
+            "ok": false,
+            "verdict": "ports_unsatisfied",
+            "message": "unsatisfied_ports: build←records",
+            "next_action": "ask",
+            "current_plan_version": 0,
+            "last_verdict": "created",
+            "blocked_reason": "",
+            "pause_after_step": false,
+            "plan_delta": null,
+            "active_step": null,
+            "historical_provider_calls": 0,
+            "historical_api_calls": 0,
+            "new_provider_calls": 0,
+            "new_api_calls": 0,
+            "provider_calls": 0,
+            "api_calls": 0,
+            "replayed": false,
+            "usage_by_role": {},
+            "usage_by_task": {},
+            "steps": [],
+            "plan_versions": [],
+            "refinements": [],
+            "optional_questions": [],
+            "provider_calls_this_command": 0,
+            "api_calls_this_command": 0,
+            "diff_origin": "model",
+            "attempt": {
+              "kind": "attach_typed_recipe",
+              "plan_version": 0,
+              "source_tree": "/work/repo",
+              "accepted_tree_ref": "",
+              "accepted_tree_hash": ""
+            },
+            "controls_requested": [],
+            "controls_executed": [],
+            "observations": "",
+            "delivery_policy": "build_and_verify",
+            "delivery_status": "not_ready",
+            "candidate_only": false,
+            "materialized_local": false,
+            "destination_tree": "",
+            "destination_hash": "",
+            "destination_verified": false,
+            "destination_preview_verified": false,
+            "destination_proof_scope": "none",
+            "accepted_tree_ref": "",
+            "accepted_tree_hash": "",
+            "accepted_step_id": "",
+            "last_diff": "",
+            "paused": false,
+            "pause_requested": false,
+            "aborted": false,
+            "abort_reason": "",
+            "confirmations": [],
+            "pending_confirmations": [],
+            "human_gates": [],
+            "pending_human_gates": [],
+            "cwd": "/work/repo",
+            "objective": "Transformer les mesures de température en rapport.",
+            "worktree": "",
+            "sub": "attach_typed_recipe",
+            "reflection_attempts": 0,
+            "identical_revise_count": 0,
+            "reflection_policy": {
+              "max_identical_revises": 1,
+              "max_attempts": 3,
+              "on_exhausted": "escalate_user"
+            },
+            "requirements": {
+              "schema": "nimfactory.active-requirements/0.1",
+              "revision_id": "plan_v0",
+              "requirements_revision": "",
+              "objective_amendments": [],
+              "plan_version": 0,
+              "explicit_obligations": [],
+              "framing_assumptions": [],
+              "files_likely": [],
+              "step_likely_files": []
+            },
+            "revise_plan_pending": false,
+            "revise_plan_reason": "",
+            "revise_plan_step_id": "",
+            "revise_plan_at_version": 0,
+            "recovery_exhausted": false,
+            "recovery_exhausted_step_id": "",
+            "recovery_exhausted_reason": "",
+            "qualify_status": "ports_unsatisfied",
+            "framing_questions": [],
+            "retained_hypothesis": "",
+            "recipe_id": "weather",
+            "recipe_version": 1,
+            "fingerprint": "dac2b210d5bbcc5f81f0b8d7bb35bd4e7c84600949c639893ed51afd03c17d35",
+            "topology": [
+              {
+                "id": "src",
+                "kind": "prep",
+                "depends_on": []
+              },
+              {
+                "id": "build",
+                "kind": "coder",
+                "depends_on": [
+                  "src"
+                ]
+              },
+              {
+                "id": "end",
+                "kind": "decision",
+                "depends_on": [
+                  "build"
+                ]
+              }
+            ],
+            "run_id": "project:p"
+          },
+          "seconds": 0.0276
+        },
+        {
+          "args": [
+            "project",
+            "publish-revision",
+            "--store",
+            "/work/control.sqlite",
+            "--cwd",
+            "/work/repo",
+            "--project-id",
+            "p",
+            "--command-id",
+            "c2"
+          ],
+          "status": 4,
+          "stderr": "",
+          "response": {
+            "schema": "nimfactory.command-envelope/0.2",
+            "command": "publish_revision",
+            "command_id": "c2",
+            "project_id": "p",
+            "ok": false,
+            "verdict": "ports_unsatisfied",
+            "message": "unsatisfied_ports: build←records",
+            "next_action": "ask",
+            "current_plan_version": 0,
+            "last_verdict": "created",
+            "blocked_reason": "",
+            "pause_after_step": false,
+            "plan_delta": null,
+            "active_step": null,
+            "historical_provider_calls": 0,
+            "historical_api_calls": 0,
+            "new_provider_calls": 0,
+            "new_api_calls": 0,
+            "provider_calls": 0,
+            "api_calls": 0,
+            "replayed": false,
+            "run_id": "project:p"
+          },
+          "seconds": 0.0195
+        }
+      ]
+    },
+    "mismatch": {
+      "fixture": {
+        "schema": "nimfactory.typed-recipe/0.1",
+        "recipe_id": "weather",
+        "version": 1,
+        "objective": "Transformer les mesures de température en rapport.",
+        "nodes": [
+          {
+            "kind": "prep",
+            "id": "src",
+            "title": "src",
+            "depends_on": [],
+            "evidence_ports": [
+              {
+                "name": "records",
+                "schema": "records/1",
+                "required": true
+              }
+            ]
+          },
+          {
+            "kind": "coder",
+            "id": "build",
+            "title": "build",
+            "depends_on": [
+              "src"
+            ],
+            "dependency_ports": [
+              {
+                "name": "records",
+                "schema": "records/2",
+                "required": true
+              }
+            ]
+          },
+          {
+            "kind": "decision",
+            "id": "end",
+            "title": "end",
+            "depends_on": [
+              "build"
+            ]
+          }
+        ]
+      },
+      "calls": [
+        {
+          "args": [
+            "project",
+            "create",
+            "--store",
+            "/work/control.sqlite",
+            "--cwd",
+            "/work/repo",
+            "--project-id",
+            "p",
+            "--command-id",
+            "c0",
+            "--objective",
+            "Transformer les mesures de température en rapport."
+          ],
+          "status": 0,
+          "stderr": "",
+          "response": {
+            "schema": "nimfactory.command-envelope/0.2",
+            "command": "create_project",
+            "command_id": "c0",
+            "project_id": "p",
+            "ok": true,
+            "verdict": "project_created",
+            "message": "project created",
+            "next_action": "ask",
+            "current_plan_version": 0,
+            "last_verdict": "created",
+            "blocked_reason": "",
+            "pause_after_step": false,
+            "plan_delta": null,
+            "active_step": null,
+            "historical_provider_calls": 0,
+            "historical_api_calls": 0,
+            "new_provider_calls": 0,
+            "new_api_calls": 0,
+            "provider_calls": 0,
+            "api_calls": 0,
+            "replayed": false,
+            "usage_by_role": {},
+            "usage_by_task": {},
+            "steps": [],
+            "plan_versions": [],
+            "refinements": [],
+            "optional_questions": [],
+            "provider_calls_this_command": 0,
+            "api_calls_this_command": 0,
+            "diff_origin": "model",
+            "attempt": {
+              "kind": "create_project",
+              "plan_version": 0,
+              "source_tree": "/work/repo",
+              "accepted_tree_ref": "",
+              "accepted_tree_hash": ""
+            },
+            "controls_requested": [],
+            "controls_executed": [],
+            "observations": "",
+            "delivery_policy": "build_and_verify",
+            "delivery_status": "not_ready",
+            "candidate_only": false,
+            "materialized_local": false,
+            "destination_tree": "",
+            "destination_hash": "",
+            "destination_verified": false,
+            "destination_preview_verified": false,
+            "destination_proof_scope": "none",
+            "accepted_tree_ref": "",
+            "accepted_tree_hash": "",
+            "accepted_step_id": "",
+            "last_diff": "",
+            "paused": false,
+            "pause_requested": false,
+            "aborted": false,
+            "abort_reason": "",
+            "confirmations": [],
+            "pending_confirmations": [],
+            "human_gates": [],
+            "pending_human_gates": [],
+            "cwd": "/work/repo",
+            "objective": "Transformer les mesures de température en rapport.",
+            "worktree": "",
+            "sub": "create_project",
+            "reflection_attempts": 0,
+            "identical_revise_count": 0,
+            "reflection_policy": {
+              "max_identical_revises": 1,
+              "max_attempts": 3,
+              "on_exhausted": "escalate_user"
+            },
+            "requirements": {
+              "schema": "nimfactory.active-requirements/0.1",
+              "revision_id": "plan_v0",
+              "requirements_revision": "",
+              "objective_amendments": [],
+              "plan_version": 0,
+              "explicit_obligations": [],
+              "framing_assumptions": [],
+              "files_likely": [],
+              "step_likely_files": []
+            },
+            "run_id": "project:p"
+          },
+          "seconds": 0.0187
+        },
+        {
+          "args": [
+            "project",
+            "attach-recipe",
+            "--store",
+            "/work/control.sqlite",
+            "--cwd",
+            "/work/repo",
+            "--project-id",
+            "p",
+            "--command-id",
+            "c1",
+            "--typed-recipe",
+            "/work/recipe.json"
+          ],
+          "status": 0,
+          "stderr": "",
+          "response": {
+            "schema": "nimfactory.command-envelope/0.2",
+            "command": "attach_typed_recipe",
+            "command_id": "c1",
+            "project_id": "p",
+            "ok": true,
+            "verdict": "ready",
+            "message": "typed recipe attached and ready",
+            "next_action": "publish_revision",
+            "current_plan_version": 0,
+            "last_verdict": "created",
+            "blocked_reason": "",
+            "pause_after_step": false,
+            "plan_delta": null,
+            "active_step": null,
+            "historical_provider_calls": 0,
+            "historical_api_calls": 0,
+            "new_provider_calls": 0,
+            "new_api_calls": 0,
+            "provider_calls": 0,
+            "api_calls": 0,
+            "replayed": false,
+            "usage_by_role": {},
+            "usage_by_task": {},
+            "steps": [],
+            "plan_versions": [],
+            "refinements": [],
+            "optional_questions": [],
+            "provider_calls_this_command": 0,
+            "api_calls_this_command": 0,
+            "diff_origin": "model",
+            "attempt": {
+              "kind": "attach_typed_recipe",
+              "plan_version": 0,
+              "source_tree": "/work/repo",
+              "accepted_tree_ref": "",
+              "accepted_tree_hash": ""
+            },
+            "controls_requested": [],
+            "controls_executed": [],
+            "observations": "",
+            "delivery_policy": "build_and_verify",
+            "delivery_status": "not_ready",
+            "candidate_only": false,
+            "materialized_local": false,
+            "destination_tree": "",
+            "destination_hash": "",
+            "destination_verified": false,
+            "destination_preview_verified": false,
+            "destination_proof_scope": "none",
+            "accepted_tree_ref": "",
+            "accepted_tree_hash": "",
+            "accepted_step_id": "",
+            "last_diff": "",
+            "paused": false,
+            "pause_requested": false,
+            "aborted": false,
+            "abort_reason": "",
+            "confirmations": [],
+            "pending_confirmations": [],
+            "human_gates": [],
+            "pending_human_gates": [],
+            "cwd": "/work/repo",
+            "objective": "Transformer les mesures de température en rapport.",
+            "worktree": "",
+            "sub": "attach_typed_recipe",
+            "reflection_attempts": 0,
+            "identical_revise_count": 0,
+            "reflection_policy": {
+              "max_identical_revises": 1,
+              "max_attempts": 3,
+              "on_exhausted": "escalate_user"
+            },
+            "requirements": {
+              "schema": "nimfactory.active-requirements/0.1",
+              "revision_id": "plan_v0",
+              "requirements_revision": "",
+              "objective_amendments": [],
+              "plan_version": 0,
+              "explicit_obligations": [],
+              "framing_assumptions": [],
+              "files_likely": [],
+              "step_likely_files": []
+            },
+            "revise_plan_pending": false,
+            "revise_plan_reason": "",
+            "revise_plan_step_id": "",
+            "revise_plan_at_version": 0,
+            "recovery_exhausted": false,
+            "recovery_exhausted_step_id": "",
+            "recovery_exhausted_reason": "",
+            "qualify_status": "ready",
+            "framing_questions": [],
+            "retained_hypothesis": "",
+            "recipe_id": "weather",
+            "recipe_version": 1,
+            "fingerprint": "9534618d2aa3207dfe134d1221e9f94cc996e65610c7dd4a117fc8839bbcbab5",
+            "topology": [
+              {
+                "id": "src",
+                "kind": "prep",
+                "depends_on": []
+              },
+              {
+                "id": "build",
+                "kind": "coder",
+                "depends_on": [
+                  "src"
+                ]
+              },
+              {
+                "id": "end",
+                "kind": "decision",
+                "depends_on": [
+                  "build"
+                ]
+              }
+            ],
+            "run_id": "project:p"
+          },
+          "seconds": 0.0171
+        },
+        {
+          "args": [
+            "project",
+            "publish-revision",
+            "--store",
+            "/work/control.sqlite",
+            "--cwd",
+            "/work/repo",
+            "--project-id",
+            "p",
+            "--command-id",
+            "c2"
+          ],
+          "status": 0,
+          "stderr": "",
+          "response": {
+            "schema": "nimfactory.command-envelope/0.2",
+            "command": "publish_revision",
+            "command_id": "c2",
+            "project_id": "p",
+            "ok": true,
+            "verdict": "revision_published",
+            "message": "typed recipe published as plan v1",
+            "next_action": "revise_or_step",
+            "current_plan_version": 1,
+            "last_verdict": "plan_v1",
+            "blocked_reason": "",
+            "pause_after_step": false,
+            "plan_delta": null,
+            "active_step": null,
+            "historical_provider_calls": 0,
+            "historical_api_calls": 0,
+            "new_provider_calls": 0,
+            "new_api_calls": 0,
+            "provider_calls": 0,
+            "api_calls": 0,
+            "replayed": false,
+            "artifacts": {
+              "plan": "",
+              "mandate": ""
+            },
+            "usage_by_role": {},
+            "usage_by_task": {},
+            "steps": [
+              {
+                "id": "src",
+                "title": "src",
+                "depends_on": [],
+                "role": "preparer",
+                "criteria": [
+                  "evidence:records"
+                ]
+              },
+              {
+                "id": "build",
+                "title": "build",
+                "depends_on": [
+                  "src"
+                ],
+                "role": "implementer",
+                "criteria": []
+              },
+              {
+                "id": "end",
+                "title": "end",
+                "depends_on": [
+                  "build"
+                ],
+                "role": "decider",
+                "criteria": []
+              }
+            ],
+            "plan_versions": [
+              {
+                "version": 1,
+                "summary": "typed recipe weather v1",
+                "hypothesis": "",
+                "steps": [
+                  {
+                    "id": "src",
+                    "title": "src",
+                    "depends_on": [],
+                    "status": "pending",
+                    "mandate_key": "typed:weather:v1",
+                    "criteria": [
+                      "evidence:records"
+                    ],
+                    "result": {
+                      "typed_kind": "prep",
+                      "needs_specialist": false,
+                      "execution_mode": "",
+                      "hypothesis": ""
+                    },
+                    "assigned_role": "preparer"
+                  },
+                  {
+                    "id": "build",
+                    "title": "build",
+                    "depends_on": [
+                      "src"
+                    ],
+                    "status": "pending",
+                    "mandate_key": "typed:weather:v1",
+                    "criteria": [],
+                    "result": {
+                      "typed_kind": "coder",
+                      "needs_specialist": false,
+                      "execution_mode": "",
+                      "hypothesis": ""
+                    },
+                    "assigned_role": "implementer"
+                  },
+                  {
+                    "id": "end",
+                    "title": "end",
+                    "depends_on": [
+                      "build"
+                    ],
+                    "status": "pending",
+                    "mandate_key": "typed:weather:v1",
+                    "criteria": [],
+                    "result": {
+                      "typed_kind": "decision",
+                      "needs_specialist": false,
+                      "execution_mode": "",
+                      "hypothesis": ""
+                    },
+                    "assigned_role": "decider"
+                  }
+                ],
+                "raw": {
+                  "summary": "typed recipe weather v1",
+                  "hypothesis": "",
+                  "provenance": "typed_recipe",
+                  "recipe_id": "weather",
+                  "recipe_version": 1,
+                  "fingerprint": "9534618d2aa3207dfe134d1221e9f94cc996e65610c7dd4a117fc8839bbcbab5",
+                  "steps": [
+                    {
+                      "id": "src",
+                      "title": "src",
+                      "depends_on": [],
+                      "postconditions": [
+                        "evidence:records"
+                      ],
+                      "role": "preparer"
+                    },
+                    {
+                      "id": "build",
+                      "title": "build",
+                      "depends_on": [
+                        "src"
+                      ],
+                      "postconditions": [],
+                      "role": "implementer"
+                    },
+                    {
+                      "id": "end",
+                      "title": "end",
+                      "depends_on": [
+                        "build"
+                      ],
+                      "postconditions": [],
+                      "role": "decider"
+                    }
+                  ]
+                }
+              }
+            ],
+            "refinements": [],
+            "optional_questions": [],
+            "provider_calls_this_command": 0,
+            "api_calls_this_command": 0,
+            "diff_origin": "model",
+            "attempt": {
+              "kind": "publish_revision",
+              "plan_version": 1,
+              "source_tree": "/work/repo",
+              "accepted_tree_ref": "",
+              "accepted_tree_hash": ""
+            },
+            "controls_requested": [
+              "evidence:records"
+            ],
+            "controls_executed": [
+              {
+                "name": "evidence:records",
+                "ok": false,
+                "status": "unexecuted",
+                "tree_ref": "",
+                "tree_hash": "",
+                "observations": "control evidence:records not yet executed on step src",
+                "step_id": "src"
+              }
+            ],
+            "observations": "",
+            "delivery_policy": "build_and_verify",
+            "delivery_status": "not_ready",
+            "candidate_only": false,
+            "materialized_local": false,
+            "destination_tree": "",
+            "destination_hash": "",
+            "destination_verified": false,
+            "destination_preview_verified": false,
+            "destination_proof_scope": "none",
+            "accepted_tree_ref": "",
+            "accepted_tree_hash": "",
+            "accepted_step_id": "",
+            "last_diff": "",
+            "paused": false,
+            "pause_requested": false,
+            "aborted": false,
+            "abort_reason": "",
+            "confirmations": [],
+            "pending_confirmations": [],
+            "human_gates": [],
+            "pending_human_gates": [],
+            "cwd": "/work/repo",
+            "objective": "Transformer les mesures de température en rapport.",
+            "worktree": "",
+            "sub": "publish_revision",
+            "reflection_attempts": 0,
+            "identical_revise_count": 0,
+            "reflection_policy": {
+              "max_identical_revises": 1,
+              "max_attempts": 3,
+              "on_exhausted": "escalate_user"
+            },
+            "requirements": {
+              "schema": "nimfactory.active-requirements/0.1",
+              "revision_id": "plan_v1",
+              "requirements_revision": "",
+              "objective_amendments": [],
+              "plan_version": 1,
+              "explicit_obligations": [],
+              "framing_assumptions": [],
+              "files_likely": [],
+              "step_likely_files": []
+            },
+            "revise_plan_pending": false,
+            "revise_plan_reason": "",
+            "revise_plan_step_id": "",
+            "revise_plan_at_version": 0,
+            "recovery_exhausted": false,
+            "recovery_exhausted_step_id": "",
+            "recovery_exhausted_reason": "",
+            "from_plan_version": 0,
+            "recipe_id": "weather",
+            "recipe_version": 1,
+            "fingerprint": "9534618d2aa3207dfe134d1221e9f94cc996e65610c7dd4a117fc8839bbcbab5",
+            "run_id": "project:p"
+          },
+          "seconds": 0.035
+        }
+      ]
+    },
+    "alias_first": {
+      "fixture": {
+        "schema": "nimfactory.typed-recipe/0.1",
+        "recipe_id": "weather",
+        "version": 1,
+        "objective": "Transformer les mesures de température en rapport.",
+        "nodes": [
+          {
+            "kind": "prep",
+            "id": "other",
+            "title": "other",
+            "depends_on": [],
+            "evidence_ports": [
+              {
+                "name": "records",
+                "schema": "records/2",
+                "required": true
+              }
+            ]
+          },
+          {
+            "kind": "prep",
+            "id": "src",
+            "title": "src",
+            "depends_on": [],
+            "evidence_ports": [
+              {
+                "name": "records",
+                "schema": "records/1",
+                "required": true
+              }
+            ]
+          },
+          {
+            "kind": "coder",
+            "id": "build",
+            "title": "build",
+            "depends_on": [
+              "src"
+            ],
+            "dependency_ports": [
+              {
+                "name": "records",
+                "schema": "records/1",
+                "required": true
+              }
+            ]
+          },
+          {
+            "kind": "decision",
+            "id": "end",
+            "title": "end",
+            "depends_on": [
+              "build",
+              "other"
+            ]
+          }
+        ]
+      },
+      "calls": [
+        {
+          "args": [
+            "project",
+            "create",
+            "--store",
+            "/work/control.sqlite",
+            "--cwd",
+            "/work/repo",
+            "--project-id",
+            "p",
+            "--command-id",
+            "c0",
+            "--objective",
+            "Transformer les mesures de température en rapport."
+          ],
+          "status": 0,
+          "stderr": "",
+          "response": {
+            "schema": "nimfactory.command-envelope/0.2",
+            "command": "create_project",
+            "command_id": "c0",
+            "project_id": "p",
+            "ok": true,
+            "verdict": "project_created",
+            "message": "project created",
+            "next_action": "ask",
+            "current_plan_version": 0,
+            "last_verdict": "created",
+            "blocked_reason": "",
+            "pause_after_step": false,
+            "plan_delta": null,
+            "active_step": null,
+            "historical_provider_calls": 0,
+            "historical_api_calls": 0,
+            "new_provider_calls": 0,
+            "new_api_calls": 0,
+            "provider_calls": 0,
+            "api_calls": 0,
+            "replayed": false,
+            "usage_by_role": {},
+            "usage_by_task": {},
+            "steps": [],
+            "plan_versions": [],
+            "refinements": [],
+            "optional_questions": [],
+            "provider_calls_this_command": 0,
+            "api_calls_this_command": 0,
+            "diff_origin": "model",
+            "attempt": {
+              "kind": "create_project",
+              "plan_version": 0,
+              "source_tree": "/work/repo",
+              "accepted_tree_ref": "",
+              "accepted_tree_hash": ""
+            },
+            "controls_requested": [],
+            "controls_executed": [],
+            "observations": "",
+            "delivery_policy": "build_and_verify",
+            "delivery_status": "not_ready",
+            "candidate_only": false,
+            "materialized_local": false,
+            "destination_tree": "",
+            "destination_hash": "",
+            "destination_verified": false,
+            "destination_preview_verified": false,
+            "destination_proof_scope": "none",
+            "accepted_tree_ref": "",
+            "accepted_tree_hash": "",
+            "accepted_step_id": "",
+            "last_diff": "",
+            "paused": false,
+            "pause_requested": false,
+            "aborted": false,
+            "abort_reason": "",
+            "confirmations": [],
+            "pending_confirmations": [],
+            "human_gates": [],
+            "pending_human_gates": [],
+            "cwd": "/work/repo",
+            "objective": "Transformer les mesures de température en rapport.",
+            "worktree": "",
+            "sub": "create_project",
+            "reflection_attempts": 0,
+            "identical_revise_count": 0,
+            "reflection_policy": {
+              "max_identical_revises": 1,
+              "max_attempts": 3,
+              "on_exhausted": "escalate_user"
+            },
+            "requirements": {
+              "schema": "nimfactory.active-requirements/0.1",
+              "revision_id": "plan_v0",
+              "requirements_revision": "",
+              "objective_amendments": [],
+              "plan_version": 0,
+              "explicit_obligations": [],
+              "framing_assumptions": [],
+              "files_likely": [],
+              "step_likely_files": []
+            },
+            "run_id": "project:p"
+          },
+          "seconds": 0.0337
+        },
+        {
+          "args": [
+            "project",
+            "attach-recipe",
+            "--store",
+            "/work/control.sqlite",
+            "--cwd",
+            "/work/repo",
+            "--project-id",
+            "p",
+            "--command-id",
+            "c1",
+            "--typed-recipe",
+            "/work/recipe.json"
+          ],
+          "status": 0,
+          "stderr": "",
+          "response": {
+            "schema": "nimfactory.command-envelope/0.2",
+            "command": "attach_typed_recipe",
+            "command_id": "c1",
+            "project_id": "p",
+            "ok": true,
+            "verdict": "ready",
+            "message": "typed recipe attached and ready",
+            "next_action": "publish_revision",
+            "current_plan_version": 0,
+            "last_verdict": "created",
+            "blocked_reason": "",
+            "pause_after_step": false,
+            "plan_delta": null,
+            "active_step": null,
+            "historical_provider_calls": 0,
+            "historical_api_calls": 0,
+            "new_provider_calls": 0,
+            "new_api_calls": 0,
+            "provider_calls": 0,
+            "api_calls": 0,
+            "replayed": false,
+            "usage_by_role": {},
+            "usage_by_task": {},
+            "steps": [],
+            "plan_versions": [],
+            "refinements": [],
+            "optional_questions": [],
+            "provider_calls_this_command": 0,
+            "api_calls_this_command": 0,
+            "diff_origin": "model",
+            "attempt": {
+              "kind": "attach_typed_recipe",
+              "plan_version": 0,
+              "source_tree": "/work/repo",
+              "accepted_tree_ref": "",
+              "accepted_tree_hash": ""
+            },
+            "controls_requested": [],
+            "controls_executed": [],
+            "observations": "",
+            "delivery_policy": "build_and_verify",
+            "delivery_status": "not_ready",
+            "candidate_only": false,
+            "materialized_local": false,
+            "destination_tree": "",
+            "destination_hash": "",
+            "destination_verified": false,
+            "destination_preview_verified": false,
+            "destination_proof_scope": "none",
+            "accepted_tree_ref": "",
+            "accepted_tree_hash": "",
+            "accepted_step_id": "",
+            "last_diff": "",
+            "paused": false,
+            "pause_requested": false,
+            "aborted": false,
+            "abort_reason": "",
+            "confirmations": [],
+            "pending_confirmations": [],
+            "human_gates": [],
+            "pending_human_gates": [],
+            "cwd": "/work/repo",
+            "objective": "Transformer les mesures de température en rapport.",
+            "worktree": "",
+            "sub": "attach_typed_recipe",
+            "reflection_attempts": 0,
+            "identical_revise_count": 0,
+            "reflection_policy": {
+              "max_identical_revises": 1,
+              "max_attempts": 3,
+              "on_exhausted": "escalate_user"
+            },
+            "requirements": {
+              "schema": "nimfactory.active-requirements/0.1",
+              "revision_id": "plan_v0",
+              "requirements_revision": "",
+              "objective_amendments": [],
+              "plan_version": 0,
+              "explicit_obligations": [],
+              "framing_assumptions": [],
+              "files_likely": [],
+              "step_likely_files": []
+            },
+            "revise_plan_pending": false,
+            "revise_plan_reason": "",
+            "revise_plan_step_id": "",
+            "revise_plan_at_version": 0,
+            "recovery_exhausted": false,
+            "recovery_exhausted_step_id": "",
+            "recovery_exhausted_reason": "",
+            "qualify_status": "ready",
+            "framing_questions": [],
+            "retained_hypothesis": "",
+            "recipe_id": "weather",
+            "recipe_version": 1,
+            "fingerprint": "df029ac17ab56d7d07e37f8af5c9a2c3ab71617ec0eb1e11caa19d2a1188ac55",
+            "topology": [
+              {
+                "id": "other",
+                "kind": "prep",
+                "depends_on": []
+              },
+              {
+                "id": "src",
+                "kind": "prep",
+                "depends_on": []
+              },
+              {
+                "id": "build",
+                "kind": "coder",
+                "depends_on": [
+                  "src"
+                ]
+              },
+              {
+                "id": "end",
+                "kind": "decision",
+                "depends_on": [
+                  "build",
+                  "other"
+                ]
+              }
+            ],
+            "run_id": "project:p"
+          },
+          "seconds": 0.0357
+        },
+        {
+          "args": [
+            "project",
+            "publish-revision",
+            "--store",
+            "/work/control.sqlite",
+            "--cwd",
+            "/work/repo",
+            "--project-id",
+            "p",
+            "--command-id",
+            "c2"
+          ],
+          "status": 0,
+          "stderr": "",
+          "response": {
+            "schema": "nimfactory.command-envelope/0.2",
+            "command": "publish_revision",
+            "command_id": "c2",
+            "project_id": "p",
+            "ok": true,
+            "verdict": "revision_published",
+            "message": "typed recipe published as plan v1",
+            "next_action": "revise_or_step",
+            "current_plan_version": 1,
+            "last_verdict": "plan_v1",
+            "blocked_reason": "",
+            "pause_after_step": false,
+            "plan_delta": null,
+            "active_step": null,
+            "historical_provider_calls": 0,
+            "historical_api_calls": 0,
+            "new_provider_calls": 0,
+            "new_api_calls": 0,
+            "provider_calls": 0,
+            "api_calls": 0,
+            "replayed": false,
+            "artifacts": {
+              "plan": "",
+              "mandate": ""
+            },
+            "usage_by_role": {},
+            "usage_by_task": {},
+            "steps": [
+              {
+                "id": "other",
+                "title": "other",
+                "depends_on": [],
+                "role": "preparer",
+                "criteria": [
+                  "evidence:records"
+                ]
+              },
+              {
+                "id": "src",
+                "title": "src",
+                "depends_on": [],
+                "role": "preparer",
+                "criteria": [
+                  "evidence:records"
+                ]
+              },
+              {
+                "id": "build",
+                "title": "build",
+                "depends_on": [
+                  "src"
+                ],
+                "role": "implementer",
+                "criteria": []
+              },
+              {
+                "id": "end",
+                "title": "end",
+                "depends_on": [
+                  "build",
+                  "other"
+                ],
+                "role": "decider",
+                "criteria": []
+              }
+            ],
+            "plan_versions": [
+              {
+                "version": 1,
+                "summary": "typed recipe weather v1",
+                "hypothesis": "",
+                "steps": [
+                  {
+                    "id": "other",
+                    "title": "other",
+                    "depends_on": [],
+                    "status": "pending",
+                    "mandate_key": "typed:weather:v1",
+                    "criteria": [
+                      "evidence:records"
+                    ],
+                    "result": {
+                      "typed_kind": "prep",
+                      "needs_specialist": false,
+                      "execution_mode": "",
+                      "hypothesis": ""
+                    },
+                    "assigned_role": "preparer"
+                  },
+                  {
+                    "id": "src",
+                    "title": "src",
+                    "depends_on": [],
+                    "status": "pending",
+                    "mandate_key": "typed:weather:v1",
+                    "criteria": [
+                      "evidence:records"
+                    ],
+                    "result": {
+                      "typed_kind": "prep",
+                      "needs_specialist": false,
+                      "execution_mode": "",
+                      "hypothesis": ""
+                    },
+                    "assigned_role": "preparer"
+                  },
+                  {
+                    "id": "build",
+                    "title": "build",
+                    "depends_on": [
+                      "src"
+                    ],
+                    "status": "pending",
+                    "mandate_key": "typed:weather:v1",
+                    "criteria": [],
+                    "result": {
+                      "typed_kind": "coder",
+                      "needs_specialist": false,
+                      "execution_mode": "",
+                      "hypothesis": ""
+                    },
+                    "assigned_role": "implementer"
+                  },
+                  {
+                    "id": "end",
+                    "title": "end",
+                    "depends_on": [
+                      "build",
+                      "other"
+                    ],
+                    "status": "pending",
+                    "mandate_key": "typed:weather:v1",
+                    "criteria": [],
+                    "result": {
+                      "typed_kind": "decision",
+                      "needs_specialist": false,
+                      "execution_mode": "",
+                      "hypothesis": ""
+                    },
+                    "assigned_role": "decider"
+                  }
+                ],
+                "raw": {
+                  "summary": "typed recipe weather v1",
+                  "hypothesis": "",
+                  "provenance": "typed_recipe",
+                  "recipe_id": "weather",
+                  "recipe_version": 1,
+                  "fingerprint": "df029ac17ab56d7d07e37f8af5c9a2c3ab71617ec0eb1e11caa19d2a1188ac55",
+                  "steps": [
+                    {
+                      "id": "other",
+                      "title": "other",
+                      "depends_on": [],
+                      "postconditions": [
+                        "evidence:records"
+                      ],
+                      "role": "preparer"
+                    },
+                    {
+                      "id": "src",
+                      "title": "src",
+                      "depends_on": [],
+                      "postconditions": [
+                        "evidence:records"
+                      ],
+                      "role": "preparer"
+                    },
+                    {
+                      "id": "build",
+                      "title": "build",
+                      "depends_on": [
+                        "src"
+                      ],
+                      "postconditions": [],
+                      "role": "implementer"
+                    },
+                    {
+                      "id": "end",
+                      "title": "end",
+                      "depends_on": [
+                        "build",
+                        "other"
+                      ],
+                      "postconditions": [],
+                      "role": "decider"
+                    }
+                  ]
+                }
+              }
+            ],
+            "refinements": [],
+            "optional_questions": [],
+            "provider_calls_this_command": 0,
+            "api_calls_this_command": 0,
+            "diff_origin": "model",
+            "attempt": {
+              "kind": "publish_revision",
+              "plan_version": 1,
+              "source_tree": "/work/repo",
+              "accepted_tree_ref": "",
+              "accepted_tree_hash": ""
+            },
+            "controls_requested": [
+              "evidence:records"
+            ],
+            "controls_executed": [
+              {
+                "name": "evidence:records",
+                "ok": false,
+                "status": "unexecuted",
+                "tree_ref": "",
+                "tree_hash": "",
+                "observations": "control evidence:records not yet executed on step other",
+                "step_id": "other"
+              },
+              {
+                "name": "evidence:records",
+                "ok": false,
+                "status": "unexecuted",
+                "tree_ref": "",
+                "tree_hash": "",
+                "observations": "control evidence:records not yet executed on step src",
+                "step_id": "src"
+              }
+            ],
+            "observations": "",
+            "delivery_policy": "build_and_verify",
+            "delivery_status": "not_ready",
+            "candidate_only": false,
+            "materialized_local": false,
+            "destination_tree": "",
+            "destination_hash": "",
+            "destination_verified": false,
+            "destination_preview_verified": false,
+            "destination_proof_scope": "none",
+            "accepted_tree_ref": "",
+            "accepted_tree_hash": "",
+            "accepted_step_id": "",
+            "last_diff": "",
+            "paused": false,
+            "pause_requested": false,
+            "aborted": false,
+            "abort_reason": "",
+            "confirmations": [],
+            "pending_confirmations": [],
+            "human_gates": [],
+            "pending_human_gates": [],
+            "cwd": "/work/repo",
+            "objective": "Transformer les mesures de température en rapport.",
+            "worktree": "",
+            "sub": "publish_revision",
+            "reflection_attempts": 0,
+            "identical_revise_count": 0,
+            "reflection_policy": {
+              "max_identical_revises": 1,
+              "max_attempts": 3,
+              "on_exhausted": "escalate_user"
+            },
+            "requirements": {
+              "schema": "nimfactory.active-requirements/0.1",
+              "revision_id": "plan_v1",
+              "requirements_revision": "",
+              "objective_amendments": [],
+              "plan_version": 1,
+              "explicit_obligations": [],
+              "framing_assumptions": [],
+              "files_likely": [],
+              "step_likely_files": []
+            },
+            "revise_plan_pending": false,
+            "revise_plan_reason": "",
+            "revise_plan_step_id": "",
+            "revise_plan_at_version": 0,
+            "recovery_exhausted": false,
+            "recovery_exhausted_step_id": "",
+            "recovery_exhausted_reason": "",
+            "from_plan_version": 0,
+            "recipe_id": "weather",
+            "recipe_version": 1,
+            "fingerprint": "df029ac17ab56d7d07e37f8af5c9a2c3ab71617ec0eb1e11caa19d2a1188ac55",
+            "run_id": "project:p"
+          },
+          "seconds": 0.035
+        }
+      ]
+    },
+    "alias_last": {
+      "fixture": {
+        "schema": "nimfactory.typed-recipe/0.1",
+        "recipe_id": "weather",
+        "version": 1,
+        "objective": "Transformer les mesures de température en rapport.",
+        "nodes": [
+          {
+            "kind": "prep",
+            "id": "src",
+            "title": "src",
+            "depends_on": [],
+            "evidence_ports": [
+              {
+                "name": "records",
+                "schema": "records/1",
+                "required": true
+              }
+            ]
+          },
+          {
+            "kind": "prep",
+            "id": "other",
+            "title": "other",
+            "depends_on": [],
+            "evidence_ports": [
+              {
+                "name": "records",
+                "schema": "records/2",
+                "required": true
+              }
+            ]
+          },
+          {
+            "kind": "coder",
+            "id": "build",
+            "title": "build",
+            "depends_on": [
+              "src"
+            ],
+            "dependency_ports": [
+              {
+                "name": "records",
+                "schema": "records/1",
+                "required": true
+              }
+            ]
+          },
+          {
+            "kind": "decision",
+            "id": "end",
+            "title": "end",
+            "depends_on": [
+              "build",
+              "other"
+            ]
+          }
+        ]
+      },
+      "calls": [
+        {
+          "args": [
+            "project",
+            "create",
+            "--store",
+            "/work/control.sqlite",
+            "--cwd",
+            "/work/repo",
+            "--project-id",
+            "p",
+            "--command-id",
+            "c0",
+            "--objective",
+            "Transformer les mesures de température en rapport."
+          ],
+          "status": 0,
+          "stderr": "",
+          "response": {
+            "schema": "nimfactory.command-envelope/0.2",
+            "command": "create_project",
+            "command_id": "c0",
+            "project_id": "p",
+            "ok": true,
+            "verdict": "project_created",
+            "message": "project created",
+            "next_action": "ask",
+            "current_plan_version": 0,
+            "last_verdict": "created",
+            "blocked_reason": "",
+            "pause_after_step": false,
+            "plan_delta": null,
+            "active_step": null,
+            "historical_provider_calls": 0,
+            "historical_api_calls": 0,
+            "new_provider_calls": 0,
+            "new_api_calls": 0,
+            "provider_calls": 0,
+            "api_calls": 0,
+            "replayed": false,
+            "usage_by_role": {},
+            "usage_by_task": {},
+            "steps": [],
+            "plan_versions": [],
+            "refinements": [],
+            "optional_questions": [],
+            "provider_calls_this_command": 0,
+            "api_calls_this_command": 0,
+            "diff_origin": "model",
+            "attempt": {
+              "kind": "create_project",
+              "plan_version": 0,
+              "source_tree": "/work/repo",
+              "accepted_tree_ref": "",
+              "accepted_tree_hash": ""
+            },
+            "controls_requested": [],
+            "controls_executed": [],
+            "observations": "",
+            "delivery_policy": "build_and_verify",
+            "delivery_status": "not_ready",
+            "candidate_only": false,
+            "materialized_local": false,
+            "destination_tree": "",
+            "destination_hash": "",
+            "destination_verified": false,
+            "destination_preview_verified": false,
+            "destination_proof_scope": "none",
+            "accepted_tree_ref": "",
+            "accepted_tree_hash": "",
+            "accepted_step_id": "",
+            "last_diff": "",
+            "paused": false,
+            "pause_requested": false,
+            "aborted": false,
+            "abort_reason": "",
+            "confirmations": [],
+            "pending_confirmations": [],
+            "human_gates": [],
+            "pending_human_gates": [],
+            "cwd": "/work/repo",
+            "objective": "Transformer les mesures de température en rapport.",
+            "worktree": "",
+            "sub": "create_project",
+            "reflection_attempts": 0,
+            "identical_revise_count": 0,
+            "reflection_policy": {
+              "max_identical_revises": 1,
+              "max_attempts": 3,
+              "on_exhausted": "escalate_user"
+            },
+            "requirements": {
+              "schema": "nimfactory.active-requirements/0.1",
+              "revision_id": "plan_v0",
+              "requirements_revision": "",
+              "objective_amendments": [],
+              "plan_version": 0,
+              "explicit_obligations": [],
+              "framing_assumptions": [],
+              "files_likely": [],
+              "step_likely_files": []
+            },
+            "run_id": "project:p"
+          },
+          "seconds": 0.0729
+        },
+        {
+          "args": [
+            "project",
+            "attach-recipe",
+            "--store",
+            "/work/control.sqlite",
+            "--cwd",
+            "/work/repo",
+            "--project-id",
+            "p",
+            "--command-id",
+            "c1",
+            "--typed-recipe",
+            "/work/recipe.json"
+          ],
+          "status": 4,
+          "stderr": "",
+          "response": {
+            "schema": "nimfactory.command-envelope/0.2",
+            "command": "attach_typed_recipe",
+            "command_id": "c1",
+            "project_id": "p",
+            "ok": false,
+            "verdict": "ports_unsatisfied",
+            "message": "unsatisfied_ports: build←records@other",
+            "next_action": "ask",
+            "current_plan_version": 0,
+            "last_verdict": "created",
+            "blocked_reason": "",
+            "pause_after_step": false,
+            "plan_delta": null,
+            "active_step": null,
+            "historical_provider_calls": 0,
+            "historical_api_calls": 0,
+            "new_provider_calls": 0,
+            "new_api_calls": 0,
+            "provider_calls": 0,
+            "api_calls": 0,
+            "replayed": false,
+            "usage_by_role": {},
+            "usage_by_task": {},
+            "steps": [],
+            "plan_versions": [],
+            "refinements": [],
+            "optional_questions": [],
+            "provider_calls_this_command": 0,
+            "api_calls_this_command": 0,
+            "diff_origin": "model",
+            "attempt": {
+              "kind": "attach_typed_recipe",
+              "plan_version": 0,
+              "source_tree": "/work/repo",
+              "accepted_tree_ref": "",
+              "accepted_tree_hash": ""
+            },
+            "controls_requested": [],
+            "controls_executed": [],
+            "observations": "",
+            "delivery_policy": "build_and_verify",
+            "delivery_status": "not_ready",
+            "candidate_only": false,
+            "materialized_local": false,
+            "destination_tree": "",
+            "destination_hash": "",
+            "destination_verified": false,
+            "destination_preview_verified": false,
+            "destination_proof_scope": "none",
+            "accepted_tree_ref": "",
+            "accepted_tree_hash": "",
+            "accepted_step_id": "",
+            "last_diff": "",
+            "paused": false,
+            "pause_requested": false,
+            "aborted": false,
+            "abort_reason": "",
+            "confirmations": [],
+            "pending_confirmations": [],
+            "human_gates": [],
+            "pending_human_gates": [],
+            "cwd": "/work/repo",
+            "objective": "Transformer les mesures de température en rapport.",
+            "worktree": "",
+            "sub": "attach_typed_recipe",
+            "reflection_attempts": 0,
+            "identical_revise_count": 0,
+            "reflection_policy": {
+              "max_identical_revises": 1,
+              "max_attempts": 3,
+              "on_exhausted": "escalate_user"
+            },
+            "requirements": {
+              "schema": "nimfactory.active-requirements/0.1",
+              "revision_id": "plan_v0",
+              "requirements_revision": "",
+              "objective_amendments": [],
+              "plan_version": 0,
+              "explicit_obligations": [],
+              "framing_assumptions": [],
+              "files_likely": [],
+              "step_likely_files": []
+            },
+            "revise_plan_pending": false,
+            "revise_plan_reason": "",
+            "revise_plan_step_id": "",
+            "revise_plan_at_version": 0,
+            "recovery_exhausted": false,
+            "recovery_exhausted_step_id": "",
+            "recovery_exhausted_reason": "",
+            "qualify_status": "ports_unsatisfied",
+            "framing_questions": [],
+            "retained_hypothesis": "",
+            "recipe_id": "weather",
+            "recipe_version": 1,
+            "fingerprint": "81e32092eaf0b8a69ef875f3e4c190004550bb2ae39f132cc79f518291d6abc8",
+            "topology": [
+              {
+                "id": "src",
+                "kind": "prep",
+                "depends_on": []
+              },
+              {
+                "id": "other",
+                "kind": "prep",
+                "depends_on": []
+              },
+              {
+                "id": "build",
+                "kind": "coder",
+                "depends_on": [
+                  "src"
+                ]
+              },
+              {
+                "id": "end",
+                "kind": "decision",
+                "depends_on": [
+                  "build",
+                  "other"
+                ]
+              }
+            ],
+            "run_id": "project:p"
+          },
+          "seconds": 0.0462
+        },
+        {
+          "args": [
+            "project",
+            "publish-revision",
+            "--store",
+            "/work/control.sqlite",
+            "--cwd",
+            "/work/repo",
+            "--project-id",
+            "p",
+            "--command-id",
+            "c2"
+          ],
+          "status": 4,
+          "stderr": "",
+          "response": {
+            "schema": "nimfactory.command-envelope/0.2",
+            "command": "publish_revision",
+            "command_id": "c2",
+            "project_id": "p",
+            "ok": false,
+            "verdict": "ports_unsatisfied",
+            "message": "unsatisfied_ports: build←records@other",
+            "next_action": "ask",
+            "current_plan_version": 0,
+            "last_verdict": "created",
+            "blocked_reason": "",
+            "pause_after_step": false,
+            "plan_delta": null,
+            "active_step": null,
+            "historical_provider_calls": 0,
+            "historical_api_calls": 0,
+            "new_provider_calls": 0,
+            "new_api_calls": 0,
+            "provider_calls": 0,
+            "api_calls": 0,
+            "replayed": false,
+            "run_id": "project:p"
+          },
+          "seconds": 0.0322
+        }
+      ]
+    },
+    "cycle": {
+      "fixture": {
+        "schema": "nimfactory.typed-recipe/0.1",
+        "recipe_id": "weather",
+        "version": 1,
+        "objective": "Transformer les mesures de température en rapport.",
+        "nodes": [
+          {
+            "kind": "prep",
+            "id": "src",
+            "title": "src",
+            "depends_on": [
+              "build"
+            ],
+            "evidence_ports": [
+              {
+                "name": "records",
+                "schema": "records/1",
+                "required": true
+              }
+            ]
+          },
+          {
+            "kind": "coder",
+            "id": "build",
+            "title": "build",
+            "depends_on": [
+              "src"
+            ],
+            "dependency_ports": [
+              {
+                "name": "records",
+                "schema": "records/1",
+                "required": true
+              }
+            ]
+          },
+          {
+            "kind": "decision",
+            "id": "end",
+            "title": "end",
+            "depends_on": [
+              "build"
+            ]
+          }
+        ]
+      },
+      "calls": [
+        {
+          "args": [
+            "project",
+            "create",
+            "--store",
+            "/work/control.sqlite",
+            "--cwd",
+            "/work/repo",
+            "--project-id",
+            "p",
+            "--command-id",
+            "c0",
+            "--objective",
+            "Transformer les mesures de température en rapport."
+          ],
+          "status": 0,
+          "stderr": "",
+          "response": {
+            "schema": "nimfactory.command-envelope/0.2",
+            "command": "create_project",
+            "command_id": "c0",
+            "project_id": "p",
+            "ok": true,
+            "verdict": "project_created",
+            "message": "project created",
+            "next_action": "ask",
+            "current_plan_version": 0,
+            "last_verdict": "created",
+            "blocked_reason": "",
+            "pause_after_step": false,
+            "plan_delta": null,
+            "active_step": null,
+            "historical_provider_calls": 0,
+            "historical_api_calls": 0,
+            "new_provider_calls": 0,
+            "new_api_calls": 0,
+            "provider_calls": 0,
+            "api_calls": 0,
+            "replayed": false,
+            "usage_by_role": {},
+            "usage_by_task": {},
+            "steps": [],
+            "plan_versions": [],
+            "refinements": [],
+            "optional_questions": [],
+            "provider_calls_this_command": 0,
+            "api_calls_this_command": 0,
+            "diff_origin": "model",
+            "attempt": {
+              "kind": "create_project",
+              "plan_version": 0,
+              "source_tree": "/work/repo",
+              "accepted_tree_ref": "",
+              "accepted_tree_hash": ""
+            },
+            "controls_requested": [],
+            "controls_executed": [],
+            "observations": "",
+            "delivery_policy": "build_and_verify",
+            "delivery_status": "not_ready",
+            "candidate_only": false,
+            "materialized_local": false,
+            "destination_tree": "",
+            "destination_hash": "",
+            "destination_verified": false,
+            "destination_preview_verified": false,
+            "destination_proof_scope": "none",
+            "accepted_tree_ref": "",
+            "accepted_tree_hash": "",
+            "accepted_step_id": "",
+            "last_diff": "",
+            "paused": false,
+            "pause_requested": false,
+            "aborted": false,
+            "abort_reason": "",
+            "confirmations": [],
+            "pending_confirmations": [],
+            "human_gates": [],
+            "pending_human_gates": [],
+            "cwd": "/work/repo",
+            "objective": "Transformer les mesures de température en rapport.",
+            "worktree": "",
+            "sub": "create_project",
+            "reflection_attempts": 0,
+            "identical_revise_count": 0,
+            "reflection_policy": {
+              "max_identical_revises": 1,
+              "max_attempts": 3,
+              "on_exhausted": "escalate_user"
+            },
+            "requirements": {
+              "schema": "nimfactory.active-requirements/0.1",
+              "revision_id": "plan_v0",
+              "requirements_revision": "",
+              "objective_amendments": [],
+              "plan_version": 0,
+              "explicit_obligations": [],
+              "framing_assumptions": [],
+              "files_likely": [],
+              "step_likely_files": []
+            },
+            "run_id": "project:p"
+          },
+          "seconds": 0.0245
+        },
+        {
+          "args": [
+            "project",
+            "attach-recipe",
+            "--store",
+            "/work/control.sqlite",
+            "--cwd",
+            "/work/repo",
+            "--project-id",
+            "p",
+            "--command-id",
+            "c1",
+            "--typed-recipe",
+            "/work/recipe.json"
+          ],
+          "status": 4,
+          "stderr": "",
+          "response": {
+            "schema": "nimfactory.command-envelope/0.2",
+            "command": "attach_typed_recipe",
+            "command_id": "c1",
+            "project_id": "p",
+            "ok": false,
+            "verdict": "illegal_graph",
+            "message": "cycle:src→build→src",
+            "next_action": "ask",
+            "current_plan_version": 0,
+            "last_verdict": "created",
+            "blocked_reason": "",
+            "pause_after_step": false,
+            "plan_delta": null,
+            "active_step": null,
+            "historical_provider_calls": 0,
+            "historical_api_calls": 0,
+            "new_provider_calls": 0,
+            "new_api_calls": 0,
+            "provider_calls": 0,
+            "api_calls": 0,
+            "replayed": false,
+            "usage_by_role": {},
+            "usage_by_task": {},
+            "steps": [],
+            "plan_versions": [],
+            "refinements": [],
+            "optional_questions": [],
+            "provider_calls_this_command": 0,
+            "diff_origin": "model",
+            "attempt": {
+              "kind": "attach_typed_recipe",
+              "plan_version": 0,
+              "source_tree": "/work/repo",
+              "accepted_tree_ref": "",
+              "accepted_tree_hash": ""
+            },
+            "controls_requested": [],
+            "controls_executed": [],
+            "observations": "",
+            "delivery_policy": "build_and_verify",
+            "delivery_status": "not_ready",
+            "candidate_only": false,
+            "materialized_local": false,
+            "destination_tree": "",
+            "destination_hash": "",
+            "destination_verified": false,
+            "destination_preview_verified": false,
+            "destination_proof_scope": "none",
+            "accepted_tree_ref": "",
+            "accepted_tree_hash": "",
+            "accepted_step_id": "",
+            "last_diff": "",
+            "paused": false,
+            "pause_requested": false,
+            "aborted": false,
+            "abort_reason": "",
+            "confirmations": [],
+            "pending_confirmations": [],
+            "human_gates": [],
+            "pending_human_gates": [],
+            "cwd": "/work/repo",
+            "objective": "Transformer les mesures de température en rapport.",
+            "worktree": "",
+            "sub": "attach_typed_recipe",
+            "reflection_attempts": 0,
+            "identical_revise_count": 0,
+            "reflection_policy": {
+              "max_identical_revises": 1,
+              "max_attempts": 3,
+              "on_exhausted": "escalate_user"
+            },
+            "requirements": {
+              "schema": "nimfactory.active-requirements/0.1",
+              "revision_id": "plan_v0",
+              "requirements_revision": "",
+              "objective_amendments": [],
+              "plan_version": 0,
+              "explicit_obligations": [],
+              "framing_assumptions": [],
+              "files_likely": [],
+              "step_likely_files": []
+            },
+            "revise_plan_pending": false,
+            "revise_plan_reason": "",
+            "revise_plan_step_id": "",
+            "revise_plan_at_version": 0,
+            "recovery_exhausted": false,
+            "recovery_exhausted_step_id": "",
+            "recovery_exhausted_reason": "",
+            "stop_reason": "cycle:src→build→src",
+            "run_id": "project:p"
+          },
+          "seconds": 0.0212
+        },
+        {
+          "args": [
+            "project",
+            "publish-revision",
+            "--store",
+            "/work/control.sqlite",
+            "--cwd",
+            "/work/repo",
+            "--project-id",
+            "p",
+            "--command-id",
+            "c2"
+          ],
+          "status": 2,
+          "stderr": "",
+          "response": {
+            "schema": "nimfactory.command-envelope/0.2",
+            "command": "publish_revision",
+            "command_id": "c2",
+            "project_id": "p",
+            "ok": false,
+            "verdict": "invalid",
+            "message": "attach and qualify a typed recipe before publish_revision",
+            "next_action": "ask",
+            "current_plan_version": 0,
+            "last_verdict": "created",
+            "blocked_reason": "",
+            "pause_after_step": false,
+            "plan_delta": null,
+            "active_step": null,
+            "historical_provider_calls": 0,
+            "historical_api_calls": 0,
+            "new_provider_calls": 0,
+            "new_api_calls": 0,
+            "provider_calls": 0,
+            "api_calls": 0,
+            "replayed": false,
+            "run_id": "project:p"
+          },
+          "seconds": 0.0245
+        }
+      ]
+    },
+    "unknown": {
+      "fixture": {
+        "schema": "nimfactory.typed-recipe/0.1",
+        "recipe_id": "weather",
+        "version": 1,
+        "objective": "Transformer les mesures de température en rapport.",
+        "nodes": [
+          {
+            "kind": "prep",
+            "id": "src",
+            "title": "src",
+            "depends_on": [],
+            "evidence_ports": [
+              {
+                "name": "records",
+                "schema": "records/1",
+                "required": true
+              }
+            ]
+          },
+          {
+            "kind": "coder",
+            "id": "build",
+            "title": "build",
+            "depends_on": [
+              "ghost"
+            ],
+            "dependency_ports": [
+              {
+                "name": "records",
+                "schema": "records/1",
+                "required": true
+              }
+            ]
+          },
+          {
+            "kind": "decision",
+            "id": "end",
+            "title": "end",
+            "depends_on": [
+              "build"
+            ]
+          }
+        ]
+      },
+      "calls": [
+        {
+          "args": [
+            "project",
+            "create",
+            "--store",
+            "/work/control.sqlite",
+            "--cwd",
+            "/work/repo",
+            "--project-id",
+            "p",
+            "--command-id",
+            "c0",
+            "--objective",
+            "Transformer les mesures de température en rapport."
+          ],
+          "status": 0,
+          "stderr": "",
+          "response": {
+            "schema": "nimfactory.command-envelope/0.2",
+            "command": "create_project",
+            "command_id": "c0",
+            "project_id": "p",
+            "ok": true,
+            "verdict": "project_created",
+            "message": "project created",
+            "next_action": "ask",
+            "current_plan_version": 0,
+            "last_verdict": "created",
+            "blocked_reason": "",
+            "pause_after_step": false,
+            "plan_delta": null,
+            "active_step": null,
+            "historical_provider_calls": 0,
+            "historical_api_calls": 0,
+            "new_provider_calls": 0,
+            "new_api_calls": 0,
+            "provider_calls": 0,
+            "api_calls": 0,
+            "replayed": false,
+            "usage_by_role": {},
+            "usage_by_task": {},
+            "steps": [],
+            "plan_versions": [],
+            "refinements": [],
+            "optional_questions": [],
+            "provider_calls_this_command": 0,
+            "api_calls_this_command": 0,
+            "diff_origin": "model",
+            "attempt": {
+              "kind": "create_project",
+              "plan_version": 0,
+              "source_tree": "/work/repo",
+              "accepted_tree_ref": "",
+              "accepted_tree_hash": ""
+            },
+            "controls_requested": [],
+            "controls_executed": [],
+            "observations": "",
+            "delivery_policy": "build_and_verify",
+            "delivery_status": "not_ready",
+            "candidate_only": false,
+            "materialized_local": false,
+            "destination_tree": "",
+            "destination_hash": "",
+            "destination_verified": false,
+            "destination_preview_verified": false,
+            "destination_proof_scope": "none",
+            "accepted_tree_ref": "",
+            "accepted_tree_hash": "",
+            "accepted_step_id": "",
+            "last_diff": "",
+            "paused": false,
+            "pause_requested": false,
+            "aborted": false,
+            "abort_reason": "",
+            "confirmations": [],
+            "pending_confirmations": [],
+            "human_gates": [],
+            "pending_human_gates": [],
+            "cwd": "/work/repo",
+            "objective": "Transformer les mesures de température en rapport.",
+            "worktree": "",
+            "sub": "create_project",
+            "reflection_attempts": 0,
+            "identical_revise_count": 0,
+            "reflection_policy": {
+              "max_identical_revises": 1,
+              "max_attempts": 3,
+              "on_exhausted": "escalate_user"
+            },
+            "requirements": {
+              "schema": "nimfactory.active-requirements/0.1",
+              "revision_id": "plan_v0",
+              "requirements_revision": "",
+              "objective_amendments": [],
+              "plan_version": 0,
+              "explicit_obligations": [],
+              "framing_assumptions": [],
+              "files_likely": [],
+              "step_likely_files": []
+            },
+            "run_id": "project:p"
+          },
+          "seconds": 0.0316
+        },
+        {
+          "args": [
+            "project",
+            "attach-recipe",
+            "--store",
+            "/work/control.sqlite",
+            "--cwd",
+            "/work/repo",
+            "--project-id",
+            "p",
+            "--command-id",
+            "c1",
+            "--typed-recipe",
+            "/work/recipe.json"
+          ],
+          "status": 4,
+          "stderr": "",
+          "response": {
+            "schema": "nimfactory.command-envelope/0.2",
+            "command": "attach_typed_recipe",
+            "command_id": "c1",
+            "project_id": "p",
+            "ok": false,
+            "verdict": "invalid_recipe",
+            "message": "typed_recipe.nodes[1] missing dependency: ghost",
+            "next_action": "ask",
+            "current_plan_version": 0,
+            "last_verdict": "created",
+            "blocked_reason": "",
+            "pause_after_step": false,
+            "plan_delta": null,
+            "active_step": null,
+            "historical_provider_calls": 0,
+            "historical_api_calls": 0,
+            "new_provider_calls": 0,
+            "new_api_calls": 0,
+            "provider_calls": 0,
+            "api_calls": 0,
+            "replayed": false,
+            "usage_by_role": {},
+            "usage_by_task": {},
+            "steps": [],
+            "plan_versions": [],
+            "refinements": [],
+            "optional_questions": [],
+            "provider_calls_this_command": 0,
+            "diff_origin": "model",
+            "attempt": {
+              "kind": "attach_typed_recipe",
+              "plan_version": 0,
+              "source_tree": "/work/repo",
+              "accepted_tree_ref": "",
+              "accepted_tree_hash": ""
+            },
+            "controls_requested": [],
+            "controls_executed": [],
+            "observations": "",
+            "delivery_policy": "build_and_verify",
+            "delivery_status": "not_ready",
+            "candidate_only": false,
+            "materialized_local": false,
+            "destination_tree": "",
+            "destination_hash": "",
+            "destination_verified": false,
+            "destination_preview_verified": false,
+            "destination_proof_scope": "none",
+            "accepted_tree_ref": "",
+            "accepted_tree_hash": "",
+            "accepted_step_id": "",
+            "last_diff": "",
+            "paused": false,
+            "pause_requested": false,
+            "aborted": false,
+            "abort_reason": "",
+            "confirmations": [],
+            "pending_confirmations": [],
+            "human_gates": [],
+            "pending_human_gates": [],
+            "cwd": "/work/repo",
+            "objective": "Transformer les mesures de température en rapport.",
+            "worktree": "",
+            "sub": "attach_typed_recipe",
+            "reflection_attempts": 0,
+            "identical_revise_count": 0,
+            "reflection_policy": {
+              "max_identical_revises": 1,
+              "max_attempts": 3,
+              "on_exhausted": "escalate_user"
+            },
+            "requirements": {
+              "schema": "nimfactory.active-requirements/0.1",
+              "revision_id": "plan_v0",
+              "requirements_revision": "",
+              "objective_amendments": [],
+              "plan_version": 0,
+              "explicit_obligations": [],
+              "framing_assumptions": [],
+              "files_likely": [],
+              "step_likely_files": []
+            },
+            "revise_plan_pending": false,
+            "revise_plan_reason": "",
+            "revise_plan_step_id": "",
+            "revise_plan_at_version": 0,
+            "recovery_exhausted": false,
+            "recovery_exhausted_step_id": "",
+            "recovery_exhausted_reason": "",
+            "run_id": "project:p"
+          },
+          "seconds": 0.0187
+        },
+        {
+          "args": [
+            "project",
+            "publish-revision",
+            "--store",
+            "/work/control.sqlite",
+            "--cwd",
+            "/work/repo",
+            "--project-id",
+            "p",
+            "--command-id",
+            "c2"
+          ],
+          "status": 2,
+          "stderr": "",
+          "response": {
+            "schema": "nimfactory.command-envelope/0.2",
+            "command": "publish_revision",
+            "command_id": "c2",
+            "project_id": "p",
+            "ok": false,
+            "verdict": "invalid",
+            "message": "attach and qualify a typed recipe before publish_revision",
+            "next_action": "ask",
+            "current_plan_version": 0,
+            "last_verdict": "created",
+            "blocked_reason": "",
+            "pause_after_step": false,
+            "plan_delta": null,
+            "active_step": null,
+            "historical_provider_calls": 0,
+            "historical_api_calls": 0,
+            "new_provider_calls": 0,
+            "new_api_calls": 0,
+            "provider_calls": 0,
+            "api_calls": 0,
+            "replayed": false,
+            "run_id": "project:p"
+          },
+          "seconds": 0.0353
+        }
+      ]
+    },
+    "framing_none": {
+      "fixture": {
+        "schema": "nimfactory.typed-recipe/0.1",
+        "recipe_id": "weather",
+        "version": 1,
+        "objective": "Transformer les mesures de température en rapport.",
+        "nodes": [
+          {
+            "kind": "prep",
+            "id": "src",
+            "title": "src",
+            "depends_on": [],
+            "evidence_ports": [
+              {
+                "name": "records",
+                "schema": "records/1",
+                "required": true
+              }
+            ],
+            "framing_questions": [
+              "Format de stockage ?",
+              "Destination ?"
+            ]
+          },
+          {
+            "kind": "coder",
+            "id": "build",
+            "title": "build",
+            "depends_on": [
+              "src"
+            ],
+            "dependency_ports": [
+              {
+                "name": "records",
+                "schema": "records/1",
+                "required": true
+              }
+            ]
+          },
+          {
+            "kind": "decision",
+            "id": "end",
+            "title": "end",
+            "depends_on": [
+              "build"
+            ]
+          }
+        ]
+      },
+      "calls": [
+        {
+          "args": [
+            "project",
+            "create",
+            "--store",
+            "/work/control.sqlite",
+            "--cwd",
+            "/work/repo",
+            "--project-id",
+            "p",
+            "--command-id",
+            "c0",
+            "--objective",
+            "Transformer les mesures de température en rapport."
+          ],
+          "status": 0,
+          "stderr": "",
+          "response": {
+            "schema": "nimfactory.command-envelope/0.2",
+            "command": "create_project",
+            "command_id": "c0",
+            "project_id": "p",
+            "ok": true,
+            "verdict": "project_created",
+            "message": "project created",
+            "next_action": "ask",
+            "current_plan_version": 0,
+            "last_verdict": "created",
+            "blocked_reason": "",
+            "pause_after_step": false,
+            "plan_delta": null,
+            "active_step": null,
+            "historical_provider_calls": 0,
+            "historical_api_calls": 0,
+            "new_provider_calls": 0,
+            "new_api_calls": 0,
+            "provider_calls": 0,
+            "api_calls": 0,
+            "replayed": false,
+            "usage_by_role": {},
+            "usage_by_task": {},
+            "steps": [],
+            "plan_versions": [],
+            "refinements": [],
+            "optional_questions": [],
+            "provider_calls_this_command": 0,
+            "api_calls_this_command": 0,
+            "diff_origin": "model",
+            "attempt": {
+              "kind": "create_project",
+              "plan_version": 0,
+              "source_tree": "/work/repo",
+              "accepted_tree_ref": "",
+              "accepted_tree_hash": ""
+            },
+            "controls_requested": [],
+            "controls_executed": [],
+            "observations": "",
+            "delivery_policy": "build_and_verify",
+            "delivery_status": "not_ready",
+            "candidate_only": false,
+            "materialized_local": false,
+            "destination_tree": "",
+            "destination_hash": "",
+            "destination_verified": false,
+            "destination_preview_verified": false,
+            "destination_proof_scope": "none",
+            "accepted_tree_ref": "",
+            "accepted_tree_hash": "",
+            "accepted_step_id": "",
+            "last_diff": "",
+            "paused": false,
+            "pause_requested": false,
+            "aborted": false,
+            "abort_reason": "",
+            "confirmations": [],
+            "pending_confirmations": [],
+            "human_gates": [],
+            "pending_human_gates": [],
+            "cwd": "/work/repo",
+            "objective": "Transformer les mesures de température en rapport.",
+            "worktree": "",
+            "sub": "create_project",
+            "reflection_attempts": 0,
+            "identical_revise_count": 0,
+            "reflection_policy": {
+              "max_identical_revises": 1,
+              "max_attempts": 3,
+              "on_exhausted": "escalate_user"
+            },
+            "requirements": {
+              "schema": "nimfactory.active-requirements/0.1",
+              "revision_id": "plan_v0",
+              "requirements_revision": "",
+              "objective_amendments": [],
+              "plan_version": 0,
+              "explicit_obligations": [],
+              "framing_assumptions": [],
+              "files_likely": [],
+              "step_likely_files": []
+            },
+            "run_id": "project:p"
+          },
+          "seconds": 0.0309
+        },
+        {
+          "args": [
+            "project",
+            "attach-recipe",
+            "--store",
+            "/work/control.sqlite",
+            "--cwd",
+            "/work/repo",
+            "--project-id",
+            "p",
+            "--command-id",
+            "c1",
+            "--typed-recipe",
+            "/work/recipe.json"
+          ],
+          "status": 0,
+          "stderr": "",
+          "response": {
+            "schema": "nimfactory.command-envelope/0.2",
+            "command": "attach_typed_recipe",
+            "command_id": "c1",
+            "project_id": "p",
+            "ok": true,
+            "verdict": "blocked_framing",
+            "message": "framing questions open",
+            "next_action": "clarify_framing",
+            "current_plan_version": 0,
+            "last_verdict": "created",
+            "blocked_reason": "framing: Format de stockage ? | Destination ?",
+            "pause_after_step": false,
+            "plan_delta": null,
+            "active_step": null,
+            "historical_provider_calls": 0,
+            "historical_api_calls": 0,
+            "new_provider_calls": 0,
+            "new_api_calls": 0,
+            "provider_calls": 0,
+            "api_calls": 0,
+            "replayed": false,
+            "usage_by_role": {},
+            "usage_by_task": {},
+            "steps": [],
+            "plan_versions": [],
+            "refinements": [],
+            "optional_questions": [],
+            "provider_calls_this_command": 0,
+            "api_calls_this_command": 0,
+            "diff_origin": "model",
+            "attempt": {
+              "kind": "attach_typed_recipe",
+              "plan_version": 0,
+              "source_tree": "/work/repo",
+              "accepted_tree_ref": "",
+              "accepted_tree_hash": ""
+            },
+            "controls_requested": [],
+            "controls_executed": [],
+            "observations": "framing: Format de stockage ? | Destination ?",
+            "delivery_policy": "build_and_verify",
+            "delivery_status": "not_ready",
+            "candidate_only": false,
+            "materialized_local": false,
+            "destination_tree": "",
+            "destination_hash": "",
+            "destination_verified": false,
+            "destination_preview_verified": false,
+            "destination_proof_scope": "none",
+            "accepted_tree_ref": "",
+            "accepted_tree_hash": "",
+            "accepted_step_id": "",
+            "last_diff": "",
+            "paused": false,
+            "pause_requested": false,
+            "aborted": false,
+            "abort_reason": "",
+            "confirmations": [],
+            "pending_confirmations": [],
+            "human_gates": [],
+            "pending_human_gates": [],
+            "cwd": "/work/repo",
+            "objective": "Transformer les mesures de température en rapport.",
+            "worktree": "",
+            "sub": "attach_typed_recipe",
+            "reflection_attempts": 0,
+            "identical_revise_count": 0,
+            "reflection_policy": {
+              "max_identical_revises": 1,
+              "max_attempts": 3,
+              "on_exhausted": "escalate_user"
+            },
+            "requirements": {
+              "schema": "nimfactory.active-requirements/0.1",
+              "revision_id": "plan_v0",
+              "requirements_revision": "",
+              "objective_amendments": [],
+              "plan_version": 0,
+              "explicit_obligations": [],
+              "framing_assumptions": [],
+              "files_likely": [],
+              "step_likely_files": []
+            },
+            "revise_plan_pending": false,
+            "revise_plan_reason": "",
+            "revise_plan_step_id": "",
+            "revise_plan_at_version": 0,
+            "recovery_exhausted": false,
+            "recovery_exhausted_step_id": "",
+            "recovery_exhausted_reason": "",
+            "qualify_status": "blocked_framing",
+            "framing_questions": [
+              "Format de stockage ?",
+              "Destination ?"
+            ],
+            "retained_hypothesis": "",
+            "recipe_id": "weather",
+            "recipe_version": 1,
+            "fingerprint": "49b4980a5e3c659769f45861d15078faa0cf022206f8cbdf7a1a5af06d262973",
+            "topology": [
+              {
+                "id": "src",
+                "kind": "prep",
+                "depends_on": []
+              },
+              {
+                "id": "build",
+                "kind": "coder",
+                "depends_on": [
+                  "src"
+                ]
+              },
+              {
+                "id": "end",
+                "kind": "decision",
+                "depends_on": [
+                  "build"
+                ]
+              }
+            ],
+            "run_id": "project:p"
+          },
+          "seconds": 0.0373
+        },
+        {
+          "args": [
+            "project",
+            "publish-revision",
+            "--store",
+            "/work/control.sqlite",
+            "--cwd",
+            "/work/repo",
+            "--project-id",
+            "p",
+            "--command-id",
+            "c2"
+          ],
+          "status": 4,
+          "stderr": "",
+          "response": {
+            "schema": "nimfactory.command-envelope/0.2",
+            "command": "publish_revision",
+            "command_id": "c2",
+            "project_id": "p",
+            "ok": false,
+            "verdict": "blocked_framing",
+            "message": "cannot publish while framing questions are open",
+            "next_action": "clarify_framing",
+            "current_plan_version": 0,
+            "last_verdict": "created",
+            "blocked_reason": "framing: Format de stockage ? | Destination ?",
+            "pause_after_step": false,
+            "plan_delta": null,
+            "active_step": null,
+            "historical_provider_calls": 0,
+            "historical_api_calls": 0,
+            "new_provider_calls": 0,
+            "new_api_calls": 0,
+            "provider_calls": 0,
+            "api_calls": 0,
+            "replayed": false,
+            "usage_by_role": {},
+            "usage_by_task": {},
+            "steps": [],
+            "plan_versions": [],
+            "refinements": [],
+            "optional_questions": [],
+            "diff_origin": "model",
+            "attempt": {
+              "kind": "publish_revision",
+              "plan_version": 0,
+              "source_tree": "/work/repo",
+              "accepted_tree_ref": "",
+              "accepted_tree_hash": ""
+            },
+            "controls_requested": [],
+            "controls_executed": [],
+            "observations": "framing: Format de stockage ? | Destination ?",
+            "delivery_policy": "build_and_verify",
+            "delivery_status": "not_ready",
+            "candidate_only": false,
+            "materialized_local": false,
+            "destination_tree": "",
+            "destination_hash": "",
+            "destination_verified": false,
+            "destination_preview_verified": false,
+            "destination_proof_scope": "none",
+            "accepted_tree_ref": "",
+            "accepted_tree_hash": "",
+            "accepted_step_id": "",
+            "last_diff": "",
+            "paused": false,
+            "pause_requested": false,
+            "aborted": false,
+            "abort_reason": "",
+            "confirmations": [],
+            "pending_confirmations": [],
+            "human_gates": [],
+            "pending_human_gates": [],
+            "cwd": "/work/repo",
+            "objective": "Transformer les mesures de température en rapport.",
+            "worktree": "",
+            "sub": "publish_revision",
+            "reflection_attempts": 0,
+            "identical_revise_count": 0,
+            "reflection_policy": {
+              "max_identical_revises": 1,
+              "max_attempts": 3,
+              "on_exhausted": "escalate_user"
+            },
+            "requirements": {
+              "schema": "nimfactory.active-requirements/0.1",
+              "revision_id": "plan_v0",
+              "requirements_revision": "",
+              "objective_amendments": [],
+              "plan_version": 0,
+              "explicit_obligations": [],
+              "framing_assumptions": [],
+              "files_likely": [],
+              "step_likely_files": []
+            },
+            "revise_plan_pending": false,
+            "revise_plan_reason": "",
+            "revise_plan_step_id": "",
+            "revise_plan_at_version": 0,
+            "recovery_exhausted": false,
+            "recovery_exhausted_step_id": "",
+            "recovery_exhausted_reason": "",
+            "framing_questions": [
+              "Format de stockage ?",
+              "Destination ?"
+            ],
+            "run_id": "project:p"
+          },
+          "seconds": 0.0478
+        }
+      ]
+    },
+    "framing_partial": {
+      "fixture": {
+        "schema": "nimfactory.typed-recipe/0.1",
+        "recipe_id": "weather",
+        "version": 1,
+        "objective": "Transformer les mesures de température en rapport.",
+        "nodes": [
+          {
+            "kind": "prep",
+            "id": "src",
+            "title": "src",
+            "depends_on": [],
+            "evidence_ports": [
+              {
+                "name": "records",
+                "schema": "records/1",
+                "required": true
+              }
+            ],
+            "framing_questions": [
+              "Format de stockage ?",
+              "Destination ?"
+            ]
+          },
+          {
+            "kind": "coder",
+            "id": "build",
+            "title": "build",
+            "depends_on": [
+              "src"
+            ],
+            "dependency_ports": [
+              {
+                "name": "records",
+                "schema": "records/1",
+                "required": true
+              }
+            ]
+          },
+          {
+            "kind": "decision",
+            "id": "end",
+            "title": "end",
+            "depends_on": [
+              "build"
+            ]
+          }
+        ]
+      },
+      "calls": [
+        {
+          "args": [
+            "project",
+            "create",
+            "--store",
+            "/work/control.sqlite",
+            "--cwd",
+            "/work/repo",
+            "--project-id",
+            "p",
+            "--command-id",
+            "c0",
+            "--objective",
+            "Transformer les mesures de température en rapport."
+          ],
+          "status": 0,
+          "stderr": "",
+          "response": {
+            "schema": "nimfactory.command-envelope/0.2",
+            "command": "create_project",
+            "command_id": "c0",
+            "project_id": "p",
+            "ok": true,
+            "verdict": "project_created",
+            "message": "project created",
+            "next_action": "ask",
+            "current_plan_version": 0,
+            "last_verdict": "created",
+            "blocked_reason": "",
+            "pause_after_step": false,
+            "plan_delta": null,
+            "active_step": null,
+            "historical_provider_calls": 0,
+            "historical_api_calls": 0,
+            "new_provider_calls": 0,
+            "new_api_calls": 0,
+            "provider_calls": 0,
+            "api_calls": 0,
+            "replayed": false,
+            "usage_by_role": {},
+            "usage_by_task": {},
+            "steps": [],
+            "plan_versions": [],
+            "refinements": [],
+            "optional_questions": [],
+            "provider_calls_this_command": 0,
+            "api_calls_this_command": 0,
+            "diff_origin": "model",
+            "attempt": {
+              "kind": "create_project",
+              "plan_version": 0,
+              "source_tree": "/work/repo",
+              "accepted_tree_ref": "",
+              "accepted_tree_hash": ""
+            },
+            "controls_requested": [],
+            "controls_executed": [],
+            "observations": "",
+            "delivery_policy": "build_and_verify",
+            "delivery_status": "not_ready",
+            "candidate_only": false,
+            "materialized_local": false,
+            "destination_tree": "",
+            "destination_hash": "",
+            "destination_verified": false,
+            "destination_preview_verified": false,
+            "destination_proof_scope": "none",
+            "accepted_tree_ref": "",
+            "accepted_tree_hash": "",
+            "accepted_step_id": "",
+            "last_diff": "",
+            "paused": false,
+            "pause_requested": false,
+            "aborted": false,
+            "abort_reason": "",
+            "confirmations": [],
+            "pending_confirmations": [],
+            "human_gates": [],
+            "pending_human_gates": [],
+            "cwd": "/work/repo",
+            "objective": "Transformer les mesures de température en rapport.",
+            "worktree": "",
+            "sub": "create_project",
+            "reflection_attempts": 0,
+            "identical_revise_count": 0,
+            "reflection_policy": {
+              "max_identical_revises": 1,
+              "max_attempts": 3,
+              "on_exhausted": "escalate_user"
+            },
+            "requirements": {
+              "schema": "nimfactory.active-requirements/0.1",
+              "revision_id": "plan_v0",
+              "requirements_revision": "",
+              "objective_amendments": [],
+              "plan_version": 0,
+              "explicit_obligations": [],
+              "framing_assumptions": [],
+              "files_likely": [],
+              "step_likely_files": []
+            },
+            "run_id": "project:p"
+          },
+          "seconds": 0.0194
+        },
+        {
+          "args": [
+            "project",
+            "attach-recipe",
+            "--store",
+            "/work/control.sqlite",
+            "--cwd",
+            "/work/repo",
+            "--project-id",
+            "p",
+            "--command-id",
+            "c1",
+            "--typed-recipe",
+            "/work/recipe.json"
+          ],
+          "status": 0,
+          "stderr": "",
+          "response": {
+            "schema": "nimfactory.command-envelope/0.2",
+            "command": "attach_typed_recipe",
+            "command_id": "c1",
+            "project_id": "p",
+            "ok": true,
+            "verdict": "blocked_framing",
+            "message": "framing questions open",
+            "next_action": "clarify_framing",
+            "current_plan_version": 0,
+            "last_verdict": "created",
+            "blocked_reason": "framing: Format de stockage ? | Destination ?",
+            "pause_after_step": false,
+            "plan_delta": null,
+            "active_step": null,
+            "historical_provider_calls": 0,
+            "historical_api_calls": 0,
+            "new_provider_calls": 0,
+            "new_api_calls": 0,
+            "provider_calls": 0,
+            "api_calls": 0,
+            "replayed": false,
+            "usage_by_role": {},
+            "usage_by_task": {},
+            "steps": [],
+            "plan_versions": [],
+            "refinements": [],
+            "optional_questions": [],
+            "provider_calls_this_command": 0,
+            "api_calls_this_command": 0,
+            "diff_origin": "model",
+            "attempt": {
+              "kind": "attach_typed_recipe",
+              "plan_version": 0,
+              "source_tree": "/work/repo",
+              "accepted_tree_ref": "",
+              "accepted_tree_hash": ""
+            },
+            "controls_requested": [],
+            "controls_executed": [],
+            "observations": "framing: Format de stockage ? | Destination ?",
+            "delivery_policy": "build_and_verify",
+            "delivery_status": "not_ready",
+            "candidate_only": false,
+            "materialized_local": false,
+            "destination_tree": "",
+            "destination_hash": "",
+            "destination_verified": false,
+            "destination_preview_verified": false,
+            "destination_proof_scope": "none",
+            "accepted_tree_ref": "",
+            "accepted_tree_hash": "",
+            "accepted_step_id": "",
+            "last_diff": "",
+            "paused": false,
+            "pause_requested": false,
+            "aborted": false,
+            "abort_reason": "",
+            "confirmations": [],
+            "pending_confirmations": [],
+            "human_gates": [],
+            "pending_human_gates": [],
+            "cwd": "/work/repo",
+            "objective": "Transformer les mesures de température en rapport.",
+            "worktree": "",
+            "sub": "attach_typed_recipe",
+            "reflection_attempts": 0,
+            "identical_revise_count": 0,
+            "reflection_policy": {
+              "max_identical_revises": 1,
+              "max_attempts": 3,
+              "on_exhausted": "escalate_user"
+            },
+            "requirements": {
+              "schema": "nimfactory.active-requirements/0.1",
+              "revision_id": "plan_v0",
+              "requirements_revision": "",
+              "objective_amendments": [],
+              "plan_version": 0,
+              "explicit_obligations": [],
+              "framing_assumptions": [],
+              "files_likely": [],
+              "step_likely_files": []
+            },
+            "revise_plan_pending": false,
+            "revise_plan_reason": "",
+            "revise_plan_step_id": "",
+            "revise_plan_at_version": 0,
+            "recovery_exhausted": false,
+            "recovery_exhausted_step_id": "",
+            "recovery_exhausted_reason": "",
+            "qualify_status": "blocked_framing",
+            "framing_questions": [
+              "Format de stockage ?",
+              "Destination ?"
+            ],
+            "retained_hypothesis": "",
+            "recipe_id": "weather",
+            "recipe_version": 1,
+            "fingerprint": "49b4980a5e3c659769f45861d15078faa0cf022206f8cbdf7a1a5af06d262973",
+            "topology": [
+              {
+                "id": "src",
+                "kind": "prep",
+                "depends_on": []
+              },
+              {
+                "id": "build",
+                "kind": "coder",
+                "depends_on": [
+                  "src"
+                ]
+              },
+              {
+                "id": "end",
+                "kind": "decision",
+                "depends_on": [
+                  "build"
+                ]
+              }
+            ],
+            "run_id": "project:p"
+          },
+          "seconds": 0.0138
+        },
+        {
+          "args": [
+            "project",
+            "clarify",
+            "--store",
+            "/work/control.sqlite",
+            "--cwd",
+            "/work/repo",
+            "--project-id",
+            "p",
+            "--command-id",
+            "c2",
+            "--clarify-answers",
+            "[{\"question\": \"Format de stockage ?\", \"answer\": \"CSV\"}]"
+          ],
+          "status": 4,
+          "stderr": "",
+          "response": {
+            "schema": "nimfactory.command-envelope/0.2",
+            "command": "clarify_framing",
+            "command_id": "c2",
+            "project_id": "p",
+            "ok": false,
+            "verdict": "blocked_framing",
+            "message": "framing still blocked",
+            "next_action": "clarify_framing",
+            "current_plan_version": 1,
+            "last_verdict": "created",
+            "blocked_reason": "framing: Destination ?",
+            "pause_after_step": false,
+            "plan_delta": null,
+            "active_step": null,
+            "historical_provider_calls": 0,
+            "historical_api_calls": 0,
+            "new_provider_calls": 0,
+            "new_api_calls": 0,
+            "provider_calls": 0,
+            "api_calls": 0,
+            "replayed": false,
+            "usage_by_role": {},
+            "usage_by_task": {},
+            "steps": [],
+            "plan_versions": [],
+            "refinements": [],
+            "optional_questions": [],
+            "provider_calls_this_command": 0,
+            "api_calls_this_command": 0,
+            "diff_origin": "model",
+            "attempt": {
+              "kind": "clarify_framing",
+              "plan_version": 1,
+              "source_tree": "/work/repo",
+              "accepted_tree_ref": "",
+              "accepted_tree_hash": ""
+            },
+            "controls_requested": [],
+            "controls_executed": [],
+            "observations": "framing: Destination ?",
+            "delivery_policy": "build_and_verify",
+            "delivery_status": "not_ready",
+            "candidate_only": false,
+            "materialized_local": false,
+            "destination_tree": "",
+            "destination_hash": "",
+            "destination_verified": false,
+            "destination_preview_verified": false,
+            "destination_proof_scope": "none",
+            "accepted_tree_ref": "",
+            "accepted_tree_hash": "",
+            "accepted_step_id": "",
+            "last_diff": "",
+            "paused": false,
+            "pause_requested": false,
+            "aborted": false,
+            "abort_reason": "",
+            "confirmations": [],
+            "pending_confirmations": [],
+            "human_gates": [],
+            "pending_human_gates": [],
+            "cwd": "/work/repo",
+            "objective": "Transformer les mesures de température en rapport.",
+            "worktree": "",
+            "sub": "clarify_framing",
+            "reflection_attempts": 0,
+            "identical_revise_count": 0,
+            "reflection_policy": {
+              "max_identical_revises": 1,
+              "max_attempts": 3,
+              "on_exhausted": "escalate_user"
+            },
+            "requirements": {
+              "schema": "nimfactory.active-requirements/0.1",
+              "revision_id": "plan_v1",
+              "requirements_revision": "",
+              "objective_amendments": [],
+              "plan_version": 1,
+              "explicit_obligations": [],
+              "framing_assumptions": [],
+              "files_likely": [],
+              "step_likely_files": []
+            },
+            "revise_plan_pending": false,
+            "revise_plan_reason": "",
+            "revise_plan_step_id": "",
+            "revise_plan_at_version": 0,
+            "recovery_exhausted": false,
+            "recovery_exhausted_step_id": "",
+            "recovery_exhausted_reason": "",
+            "qualify_status": "blocked_framing",
+            "recipe_version": 2,
+            "plan_version": 1,
+            "framing_questions": [
+              "Destination ?"
+            ],
+            "retained_hypothesis": "src: CSV",
+            "run_id": "project:p"
+          },
+          "seconds": 0.0103
+        },
+        {
+          "args": [
+            "project",
+            "publish-revision",
+            "--store",
+            "/work/control.sqlite",
+            "--cwd",
+            "/work/repo",
+            "--project-id",
+            "p",
+            "--command-id",
+            "c3"
+          ],
+          "status": 4,
+          "stderr": "",
+          "response": {
+            "schema": "nimfactory.command-envelope/0.2",
+            "command": "publish_revision",
+            "command_id": "c3",
+            "project_id": "p",
+            "ok": false,
+            "verdict": "blocked_framing",
+            "message": "cannot publish while framing questions are open",
+            "next_action": "clarify_framing",
+            "current_plan_version": 1,
+            "last_verdict": "created",
+            "blocked_reason": "framing: Destination ?",
+            "pause_after_step": false,
+            "plan_delta": null,
+            "active_step": null,
+            "historical_provider_calls": 0,
+            "historical_api_calls": 0,
+            "new_provider_calls": 0,
+            "new_api_calls": 0,
+            "provider_calls": 0,
+            "api_calls": 0,
+            "replayed": false,
+            "usage_by_role": {},
+            "usage_by_task": {},
+            "steps": [],
+            "plan_versions": [],
+            "refinements": [],
+            "optional_questions": [],
+            "diff_origin": "model",
+            "attempt": {
+              "kind": "publish_revision",
+              "plan_version": 1,
+              "source_tree": "/work/repo",
+              "accepted_tree_ref": "",
+              "accepted_tree_hash": ""
+            },
+            "controls_requested": [],
+            "controls_executed": [],
+            "observations": "framing: Destination ?",
+            "delivery_policy": "build_and_verify",
+            "delivery_status": "not_ready",
+            "candidate_only": false,
+            "materialized_local": false,
+            "destination_tree": "",
+            "destination_hash": "",
+            "destination_verified": false,
+            "destination_preview_verified": false,
+            "destination_proof_scope": "none",
+            "accepted_tree_ref": "",
+            "accepted_tree_hash": "",
+            "accepted_step_id": "",
+            "last_diff": "",
+            "paused": false,
+            "pause_requested": false,
+            "aborted": false,
+            "abort_reason": "",
+            "confirmations": [],
+            "pending_confirmations": [],
+            "human_gates": [],
+            "pending_human_gates": [],
+            "cwd": "/work/repo",
+            "objective": "Transformer les mesures de température en rapport.",
+            "worktree": "",
+            "sub": "publish_revision",
+            "reflection_attempts": 0,
+            "identical_revise_count": 0,
+            "reflection_policy": {
+              "max_identical_revises": 1,
+              "max_attempts": 3,
+              "on_exhausted": "escalate_user"
+            },
+            "requirements": {
+              "schema": "nimfactory.active-requirements/0.1",
+              "revision_id": "plan_v1",
+              "requirements_revision": "",
+              "objective_amendments": [],
+              "plan_version": 1,
+              "explicit_obligations": [],
+              "framing_assumptions": [],
+              "files_likely": [],
+              "step_likely_files": []
+            },
+            "revise_plan_pending": false,
+            "revise_plan_reason": "",
+            "revise_plan_step_id": "",
+            "revise_plan_at_version": 0,
+            "recovery_exhausted": false,
+            "recovery_exhausted_step_id": "",
+            "recovery_exhausted_reason": "",
+            "framing_questions": [
+              "Destination ?"
+            ],
+            "run_id": "project:p"
+          },
+          "seconds": 0.0266
+        }
+      ]
+    },
+    "framing_blank": {
+      "fixture": {
+        "schema": "nimfactory.typed-recipe/0.1",
+        "recipe_id": "weather",
+        "version": 1,
+        "objective": "Transformer les mesures de température en rapport.",
+        "nodes": [
+          {
+            "kind": "prep",
+            "id": "src",
+            "title": "src",
+            "depends_on": [],
+            "evidence_ports": [
+              {
+                "name": "records",
+                "schema": "records/1",
+                "required": true
+              }
+            ],
+            "framing_questions": [
+              "Format de stockage ?",
+              "Destination ?"
+            ]
+          },
+          {
+            "kind": "coder",
+            "id": "build",
+            "title": "build",
+            "depends_on": [
+              "src"
+            ],
+            "dependency_ports": [
+              {
+                "name": "records",
+                "schema": "records/1",
+                "required": true
+              }
+            ]
+          },
+          {
+            "kind": "decision",
+            "id": "end",
+            "title": "end",
+            "depends_on": [
+              "build"
+            ]
+          }
+        ]
+      },
+      "calls": [
+        {
+          "args": [
+            "project",
+            "create",
+            "--store",
+            "/work/control.sqlite",
+            "--cwd",
+            "/work/repo",
+            "--project-id",
+            "p",
+            "--command-id",
+            "c0",
+            "--objective",
+            "Transformer les mesures de température en rapport."
+          ],
+          "status": 0,
+          "stderr": "",
+          "response": {
+            "schema": "nimfactory.command-envelope/0.2",
+            "command": "create_project",
+            "command_id": "c0",
+            "project_id": "p",
+            "ok": true,
+            "verdict": "project_created",
+            "message": "project created",
+            "next_action": "ask",
+            "current_plan_version": 0,
+            "last_verdict": "created",
+            "blocked_reason": "",
+            "pause_after_step": false,
+            "plan_delta": null,
+            "active_step": null,
+            "historical_provider_calls": 0,
+            "historical_api_calls": 0,
+            "new_provider_calls": 0,
+            "new_api_calls": 0,
+            "provider_calls": 0,
+            "api_calls": 0,
+            "replayed": false,
+            "usage_by_role": {},
+            "usage_by_task": {},
+            "steps": [],
+            "plan_versions": [],
+            "refinements": [],
+            "optional_questions": [],
+            "provider_calls_this_command": 0,
+            "api_calls_this_command": 0,
+            "diff_origin": "model",
+            "attempt": {
+              "kind": "create_project",
+              "plan_version": 0,
+              "source_tree": "/work/repo",
+              "accepted_tree_ref": "",
+              "accepted_tree_hash": ""
+            },
+            "controls_requested": [],
+            "controls_executed": [],
+            "observations": "",
+            "delivery_policy": "build_and_verify",
+            "delivery_status": "not_ready",
+            "candidate_only": false,
+            "materialized_local": false,
+            "destination_tree": "",
+            "destination_hash": "",
+            "destination_verified": false,
+            "destination_preview_verified": false,
+            "destination_proof_scope": "none",
+            "accepted_tree_ref": "",
+            "accepted_tree_hash": "",
+            "accepted_step_id": "",
+            "last_diff": "",
+            "paused": false,
+            "pause_requested": false,
+            "aborted": false,
+            "abort_reason": "",
+            "confirmations": [],
+            "pending_confirmations": [],
+            "human_gates": [],
+            "pending_human_gates": [],
+            "cwd": "/work/repo",
+            "objective": "Transformer les mesures de température en rapport.",
+            "worktree": "",
+            "sub": "create_project",
+            "reflection_attempts": 0,
+            "identical_revise_count": 0,
+            "reflection_policy": {
+              "max_identical_revises": 1,
+              "max_attempts": 3,
+              "on_exhausted": "escalate_user"
+            },
+            "requirements": {
+              "schema": "nimfactory.active-requirements/0.1",
+              "revision_id": "plan_v0",
+              "requirements_revision": "",
+              "objective_amendments": [],
+              "plan_version": 0,
+              "explicit_obligations": [],
+              "framing_assumptions": [],
+              "files_likely": [],
+              "step_likely_files": []
+            },
+            "run_id": "project:p"
+          },
+          "seconds": 0.025
+        },
+        {
+          "args": [
+            "project",
+            "attach-recipe",
+            "--store",
+            "/work/control.sqlite",
+            "--cwd",
+            "/work/repo",
+            "--project-id",
+            "p",
+            "--command-id",
+            "c1",
+            "--typed-recipe",
+            "/work/recipe.json"
+          ],
+          "status": 0,
+          "stderr": "",
+          "response": {
+            "schema": "nimfactory.command-envelope/0.2",
+            "command": "attach_typed_recipe",
+            "command_id": "c1",
+            "project_id": "p",
+            "ok": true,
+            "verdict": "blocked_framing",
+            "message": "framing questions open",
+            "next_action": "clarify_framing",
+            "current_plan_version": 0,
+            "last_verdict": "created",
+            "blocked_reason": "framing: Format de stockage ? | Destination ?",
+            "pause_after_step": false,
+            "plan_delta": null,
+            "active_step": null,
+            "historical_provider_calls": 0,
+            "historical_api_calls": 0,
+            "new_provider_calls": 0,
+            "new_api_calls": 0,
+            "provider_calls": 0,
+            "api_calls": 0,
+            "replayed": false,
+            "usage_by_role": {},
+            "usage_by_task": {},
+            "steps": [],
+            "plan_versions": [],
+            "refinements": [],
+            "optional_questions": [],
+            "provider_calls_this_command": 0,
+            "api_calls_this_command": 0,
+            "diff_origin": "model",
+            "attempt": {
+              "kind": "attach_typed_recipe",
+              "plan_version": 0,
+              "source_tree": "/work/repo",
+              "accepted_tree_ref": "",
+              "accepted_tree_hash": ""
+            },
+            "controls_requested": [],
+            "controls_executed": [],
+            "observations": "framing: Format de stockage ? | Destination ?",
+            "delivery_policy": "build_and_verify",
+            "delivery_status": "not_ready",
+            "candidate_only": false,
+            "materialized_local": false,
+            "destination_tree": "",
+            "destination_hash": "",
+            "destination_verified": false,
+            "destination_preview_verified": false,
+            "destination_proof_scope": "none",
+            "accepted_tree_ref": "",
+            "accepted_tree_hash": "",
+            "accepted_step_id": "",
+            "last_diff": "",
+            "paused": false,
+            "pause_requested": false,
+            "aborted": false,
+            "abort_reason": "",
+            "confirmations": [],
+            "pending_confirmations": [],
+            "human_gates": [],
+            "pending_human_gates": [],
+            "cwd": "/work/repo",
+            "objective": "Transformer les mesures de température en rapport.",
+            "worktree": "",
+            "sub": "attach_typed_recipe",
+            "reflection_attempts": 0,
+            "identical_revise_count": 0,
+            "reflection_policy": {
+              "max_identical_revises": 1,
+              "max_attempts": 3,
+              "on_exhausted": "escalate_user"
+            },
+            "requirements": {
+              "schema": "nimfactory.active-requirements/0.1",
+              "revision_id": "plan_v0",
+              "requirements_revision": "",
+              "objective_amendments": [],
+              "plan_version": 0,
+              "explicit_obligations": [],
+              "framing_assumptions": [],
+              "files_likely": [],
+              "step_likely_files": []
+            },
+            "revise_plan_pending": false,
+            "revise_plan_reason": "",
+            "revise_plan_step_id": "",
+            "revise_plan_at_version": 0,
+            "recovery_exhausted": false,
+            "recovery_exhausted_step_id": "",
+            "recovery_exhausted_reason": "",
+            "qualify_status": "blocked_framing",
+            "framing_questions": [
+              "Format de stockage ?",
+              "Destination ?"
+            ],
+            "retained_hypothesis": "",
+            "recipe_id": "weather",
+            "recipe_version": 1,
+            "fingerprint": "49b4980a5e3c659769f45861d15078faa0cf022206f8cbdf7a1a5af06d262973",
+            "topology": [
+              {
+                "id": "src",
+                "kind": "prep",
+                "depends_on": []
+              },
+              {
+                "id": "build",
+                "kind": "coder",
+                "depends_on": [
+                  "src"
+                ]
+              },
+              {
+                "id": "end",
+                "kind": "decision",
+                "depends_on": [
+                  "build"
+                ]
+              }
+            ],
+            "run_id": "project:p"
+          },
+          "seconds": 0.0184
+        },
+        {
+          "args": [
+            "project",
+            "clarify",
+            "--store",
+            "/work/control.sqlite",
+            "--cwd",
+            "/work/repo",
+            "--project-id",
+            "p",
+            "--command-id",
+            "c2",
+            "--clarify-answers",
+            "[{\"question\": \"Format de stockage ?\", \"answer\": \"   \"}, {\"question\": \"Destination ?\", \"answer\": \"   \"}]"
+          ],
+          "status": 0,
+          "stderr": "",
+          "response": {
+            "schema": "nimfactory.command-envelope/0.2",
+            "command": "clarify_framing",
+            "command_id": "c2",
+            "project_id": "p",
+            "ok": true,
+            "verdict": "ready",
+            "message": "framing clarified; ready to publish",
+            "next_action": "publish_revision",
+            "current_plan_version": 1,
+            "last_verdict": "created",
+            "blocked_reason": "",
+            "pause_after_step": false,
+            "plan_delta": null,
+            "active_step": null,
+            "historical_provider_calls": 0,
+            "historical_api_calls": 0,
+            "new_provider_calls": 0,
+            "new_api_calls": 0,
+            "provider_calls": 0,
+            "api_calls": 0,
+            "replayed": false,
+            "usage_by_role": {},
+            "usage_by_task": {},
+            "steps": [],
+            "plan_versions": [],
+            "refinements": [],
+            "optional_questions": [],
+            "provider_calls_this_command": 0,
+            "api_calls_this_command": 0,
+            "diff_origin": "model",
+            "attempt": {
+              "kind": "clarify_framing",
+              "plan_version": 1,
+              "source_tree": "/work/repo",
+              "accepted_tree_ref": "",
+              "accepted_tree_hash": ""
+            },
+            "controls_requested": [],
+            "controls_executed": [],
+            "observations": "",
+            "delivery_policy": "build_and_verify",
+            "delivery_status": "not_ready",
+            "candidate_only": false,
+            "materialized_local": false,
+            "destination_tree": "",
+            "destination_hash": "",
+            "destination_verified": false,
+            "destination_preview_verified": false,
+            "destination_proof_scope": "none",
+            "accepted_tree_ref": "",
+            "accepted_tree_hash": "",
+            "accepted_step_id": "",
+            "last_diff": "",
+            "paused": false,
+            "pause_requested": false,
+            "aborted": false,
+            "abort_reason": "",
+            "confirmations": [],
+            "pending_confirmations": [],
+            "human_gates": [],
+            "pending_human_gates": [],
+            "cwd": "/work/repo",
+            "objective": "Transformer les mesures de température en rapport.",
+            "worktree": "",
+            "sub": "clarify_framing",
+            "reflection_attempts": 0,
+            "identical_revise_count": 0,
+            "reflection_policy": {
+              "max_identical_revises": 1,
+              "max_attempts": 3,
+              "on_exhausted": "escalate_user"
+            },
+            "requirements": {
+              "schema": "nimfactory.active-requirements/0.1",
+              "revision_id": "plan_v1",
+              "requirements_revision": "",
+              "objective_amendments": [],
+              "plan_version": 1,
+              "explicit_obligations": [],
+              "framing_assumptions": [],
+              "files_likely": [],
+              "step_likely_files": []
+            },
+            "revise_plan_pending": false,
+            "revise_plan_reason": "",
+            "revise_plan_step_id": "",
+            "revise_plan_at_version": 0,
+            "recovery_exhausted": false,
+            "recovery_exhausted_step_id": "",
+            "recovery_exhausted_reason": "",
+            "qualify_status": "ready",
+            "recipe_version": 2,
+            "plan_version": 1,
+            "framing_questions": [],
+            "retained_hypothesis": "",
+            "run_id": "project:p"
+          },
+          "seconds": 0.0201
+        },
+        {
+          "args": [
+            "project",
+            "publish-revision",
+            "--store",
+            "/work/control.sqlite",
+            "--cwd",
+            "/work/repo",
+            "--project-id",
+            "p",
+            "--command-id",
+            "c3"
+          ],
+          "status": 0,
+          "stderr": "",
+          "response": {
+            "schema": "nimfactory.command-envelope/0.2",
+            "command": "publish_revision",
+            "command_id": "c3",
+            "project_id": "p",
+            "ok": true,
+            "verdict": "revision_published",
+            "message": "typed recipe published as plan v2",
+            "next_action": "revise_or_step",
+            "current_plan_version": 2,
+            "last_verdict": "plan_v2",
+            "blocked_reason": "",
+            "pause_after_step": false,
+            "plan_delta": null,
+            "active_step": null,
+            "historical_provider_calls": 0,
+            "historical_api_calls": 0,
+            "new_provider_calls": 0,
+            "new_api_calls": 0,
+            "provider_calls": 0,
+            "api_calls": 0,
+            "replayed": false,
+            "artifacts": {
+              "plan": "",
+              "mandate": ""
+            },
+            "usage_by_role": {},
+            "usage_by_task": {},
+            "steps": [
+              {
+                "id": "src",
+                "title": "src",
+                "depends_on": [],
+                "role": "preparer",
+                "criteria": [
+                  "evidence:records"
+                ]
+              },
+              {
+                "id": "build",
+                "title": "build",
+                "depends_on": [
+                  "src"
+                ],
+                "role": "implementer",
+                "criteria": []
+              },
+              {
+                "id": "end",
+                "title": "end",
+                "depends_on": [
+                  "build"
+                ],
+                "role": "decider",
+                "criteria": []
+              }
+            ],
+            "plan_versions": [
+              {
+                "version": 2,
+                "summary": "typed recipe weather v2",
+                "hypothesis": "",
+                "steps": [
+                  {
+                    "id": "src",
+                    "title": "src",
+                    "depends_on": [],
+                    "status": "pending",
+                    "mandate_key": "typed:weather:v2",
+                    "criteria": [
+                      "evidence:records"
+                    ],
+                    "result": {
+                      "typed_kind": "prep",
+                      "needs_specialist": false,
+                      "execution_mode": "",
+                      "hypothesis": ""
+                    },
+                    "assigned_role": "preparer"
+                  },
+                  {
+                    "id": "build",
+                    "title": "build",
+                    "depends_on": [
+                      "src"
+                    ],
+                    "status": "pending",
+                    "mandate_key": "typed:weather:v2",
+                    "criteria": [],
+                    "result": {
+                      "typed_kind": "coder",
+                      "needs_specialist": false,
+                      "execution_mode": "",
+                      "hypothesis": ""
+                    },
+                    "assigned_role": "implementer"
+                  },
+                  {
+                    "id": "end",
+                    "title": "end",
+                    "depends_on": [
+                      "build"
+                    ],
+                    "status": "pending",
+                    "mandate_key": "typed:weather:v2",
+                    "criteria": [],
+                    "result": {
+                      "typed_kind": "decision",
+                      "needs_specialist": false,
+                      "execution_mode": "",
+                      "hypothesis": ""
+                    },
+                    "assigned_role": "decider"
+                  }
+                ],
+                "raw": {
+                  "summary": "typed recipe weather v2",
+                  "hypothesis": "",
+                  "provenance": "typed_recipe",
+                  "recipe_id": "weather",
+                  "recipe_version": 2,
+                  "fingerprint": "c3fe3c84968f883747e117a6d0910dbc4fab4ced0f768fd9024293c11979d6c1",
+                  "steps": [
+                    {
+                      "id": "src",
+                      "title": "src",
+                      "depends_on": [],
+                      "postconditions": [
+                        "evidence:records"
+                      ],
+                      "role": "preparer"
+                    },
+                    {
+                      "id": "build",
+                      "title": "build",
+                      "depends_on": [
+                        "src"
+                      ],
+                      "postconditions": [],
+                      "role": "implementer"
+                    },
+                    {
+                      "id": "end",
+                      "title": "end",
+                      "depends_on": [
+                        "build"
+                      ],
+                      "postconditions": [],
+                      "role": "decider"
+                    }
+                  ]
+                }
+              }
+            ],
+            "refinements": [],
+            "optional_questions": [],
+            "provider_calls_this_command": 0,
+            "api_calls_this_command": 0,
+            "diff_origin": "model",
+            "attempt": {
+              "kind": "publish_revision",
+              "plan_version": 2,
+              "source_tree": "/work/repo",
+              "accepted_tree_ref": "",
+              "accepted_tree_hash": ""
+            },
+            "controls_requested": [
+              "evidence:records"
+            ],
+            "controls_executed": [
+              {
+                "name": "evidence:records",
+                "ok": false,
+                "status": "unexecuted",
+                "tree_ref": "",
+                "tree_hash": "",
+                "observations": "control evidence:records not yet executed on step src",
+                "step_id": "src"
+              }
+            ],
+            "observations": "",
+            "delivery_policy": "build_and_verify",
+            "delivery_status": "not_ready",
+            "candidate_only": false,
+            "materialized_local": false,
+            "destination_tree": "",
+            "destination_hash": "",
+            "destination_verified": false,
+            "destination_preview_verified": false,
+            "destination_proof_scope": "none",
+            "accepted_tree_ref": "",
+            "accepted_tree_hash": "",
+            "accepted_step_id": "",
+            "last_diff": "",
+            "paused": false,
+            "pause_requested": false,
+            "aborted": false,
+            "abort_reason": "",
+            "confirmations": [],
+            "pending_confirmations": [],
+            "human_gates": [],
+            "pending_human_gates": [],
+            "cwd": "/work/repo",
+            "objective": "Transformer les mesures de température en rapport.",
+            "worktree": "",
+            "sub": "publish_revision",
+            "reflection_attempts": 0,
+            "identical_revise_count": 0,
+            "reflection_policy": {
+              "max_identical_revises": 1,
+              "max_attempts": 3,
+              "on_exhausted": "escalate_user"
+            },
+            "requirements": {
+              "schema": "nimfactory.active-requirements/0.1",
+              "revision_id": "plan_v2",
+              "requirements_revision": "",
+              "objective_amendments": [],
+              "plan_version": 2,
+              "explicit_obligations": [],
+              "framing_assumptions": [],
+              "files_likely": [],
+              "step_likely_files": []
+            },
+            "revise_plan_pending": false,
+            "revise_plan_reason": "",
+            "revise_plan_step_id": "",
+            "revise_plan_at_version": 0,
+            "recovery_exhausted": false,
+            "recovery_exhausted_step_id": "",
+            "recovery_exhausted_reason": "",
+            "from_plan_version": 1,
+            "recipe_id": "weather",
+            "recipe_version": 2,
+            "fingerprint": "c3fe3c84968f883747e117a6d0910dbc4fab4ced0f768fd9024293c11979d6c1",
+            "run_id": "project:p"
+          },
+          "seconds": 0.0267
+        }
+      ]
+    },
+    "framing_full": {
+      "fixture": {
+        "schema": "nimfactory.typed-recipe/0.1",
+        "recipe_id": "weather",
+        "version": 1,
+        "objective": "Transformer les mesures de température en rapport.",
+        "nodes": [
+          {
+            "kind": "prep",
+            "id": "src",
+            "title": "src",
+            "depends_on": [],
+            "evidence_ports": [
+              {
+                "name": "records",
+                "schema": "records/1",
+                "required": true
+              }
+            ],
+            "framing_questions": [
+              "Format de stockage ?",
+              "Destination ?"
+            ]
+          },
+          {
+            "kind": "coder",
+            "id": "build",
+            "title": "build",
+            "depends_on": [
+              "src"
+            ],
+            "dependency_ports": [
+              {
+                "name": "records",
+                "schema": "records/1",
+                "required": true
+              }
+            ]
+          },
+          {
+            "kind": "decision",
+            "id": "end",
+            "title": "end",
+            "depends_on": [
+              "build"
+            ]
+          }
+        ]
+      },
+      "calls": [
+        {
+          "args": [
+            "project",
+            "create",
+            "--store",
+            "/work/control.sqlite",
+            "--cwd",
+            "/work/repo",
+            "--project-id",
+            "p",
+            "--command-id",
+            "c0",
+            "--objective",
+            "Transformer les mesures de température en rapport."
+          ],
+          "status": 0,
+          "stderr": "",
+          "response": {
+            "schema": "nimfactory.command-envelope/0.2",
+            "command": "create_project",
+            "command_id": "c0",
+            "project_id": "p",
+            "ok": true,
+            "verdict": "project_created",
+            "message": "project created",
+            "next_action": "ask",
+            "current_plan_version": 0,
+            "last_verdict": "created",
+            "blocked_reason": "",
+            "pause_after_step": false,
+            "plan_delta": null,
+            "active_step": null,
+            "historical_provider_calls": 0,
+            "historical_api_calls": 0,
+            "new_provider_calls": 0,
+            "new_api_calls": 0,
+            "provider_calls": 0,
+            "api_calls": 0,
+            "replayed": false,
+            "usage_by_role": {},
+            "usage_by_task": {},
+            "steps": [],
+            "plan_versions": [],
+            "refinements": [],
+            "optional_questions": [],
+            "provider_calls_this_command": 0,
+            "api_calls_this_command": 0,
+            "diff_origin": "model",
+            "attempt": {
+              "kind": "create_project",
+              "plan_version": 0,
+              "source_tree": "/work/repo",
+              "accepted_tree_ref": "",
+              "accepted_tree_hash": ""
+            },
+            "controls_requested": [],
+            "controls_executed": [],
+            "observations": "",
+            "delivery_policy": "build_and_verify",
+            "delivery_status": "not_ready",
+            "candidate_only": false,
+            "materialized_local": false,
+            "destination_tree": "",
+            "destination_hash": "",
+            "destination_verified": false,
+            "destination_preview_verified": false,
+            "destination_proof_scope": "none",
+            "accepted_tree_ref": "",
+            "accepted_tree_hash": "",
+            "accepted_step_id": "",
+            "last_diff": "",
+            "paused": false,
+            "pause_requested": false,
+            "aborted": false,
+            "abort_reason": "",
+            "confirmations": [],
+            "pending_confirmations": [],
+            "human_gates": [],
+            "pending_human_gates": [],
+            "cwd": "/work/repo",
+            "objective": "Transformer les mesures de température en rapport.",
+            "worktree": "",
+            "sub": "create_project",
+            "reflection_attempts": 0,
+            "identical_revise_count": 0,
+            "reflection_policy": {
+              "max_identical_revises": 1,
+              "max_attempts": 3,
+              "on_exhausted": "escalate_user"
+            },
+            "requirements": {
+              "schema": "nimfactory.active-requirements/0.1",
+              "revision_id": "plan_v0",
+              "requirements_revision": "",
+              "objective_amendments": [],
+              "plan_version": 0,
+              "explicit_obligations": [],
+              "framing_assumptions": [],
+              "files_likely": [],
+              "step_likely_files": []
+            },
+            "run_id": "project:p"
+          },
+          "seconds": 0.0206
+        },
+        {
+          "args": [
+            "project",
+            "attach-recipe",
+            "--store",
+            "/work/control.sqlite",
+            "--cwd",
+            "/work/repo",
+            "--project-id",
+            "p",
+            "--command-id",
+            "c1",
+            "--typed-recipe",
+            "/work/recipe.json"
+          ],
+          "status": 0,
+          "stderr": "",
+          "response": {
+            "schema": "nimfactory.command-envelope/0.2",
+            "command": "attach_typed_recipe",
+            "command_id": "c1",
+            "project_id": "p",
+            "ok": true,
+            "verdict": "blocked_framing",
+            "message": "framing questions open",
+            "next_action": "clarify_framing",
+            "current_plan_version": 0,
+            "last_verdict": "created",
+            "blocked_reason": "framing: Format de stockage ? | Destination ?",
+            "pause_after_step": false,
+            "plan_delta": null,
+            "active_step": null,
+            "historical_provider_calls": 0,
+            "historical_api_calls": 0,
+            "new_provider_calls": 0,
+            "new_api_calls": 0,
+            "provider_calls": 0,
+            "api_calls": 0,
+            "replayed": false,
+            "usage_by_role": {},
+            "usage_by_task": {},
+            "steps": [],
+            "plan_versions": [],
+            "refinements": [],
+            "optional_questions": [],
+            "provider_calls_this_command": 0,
+            "api_calls_this_command": 0,
+            "diff_origin": "model",
+            "attempt": {
+              "kind": "attach_typed_recipe",
+              "plan_version": 0,
+              "source_tree": "/work/repo",
+              "accepted_tree_ref": "",
+              "accepted_tree_hash": ""
+            },
+            "controls_requested": [],
+            "controls_executed": [],
+            "observations": "framing: Format de stockage ? | Destination ?",
+            "delivery_policy": "build_and_verify",
+            "delivery_status": "not_ready",
+            "candidate_only": false,
+            "materialized_local": false,
+            "destination_tree": "",
+            "destination_hash": "",
+            "destination_verified": false,
+            "destination_preview_verified": false,
+            "destination_proof_scope": "none",
+            "accepted_tree_ref": "",
+            "accepted_tree_hash": "",
+            "accepted_step_id": "",
+            "last_diff": "",
+            "paused": false,
+            "pause_requested": false,
+            "aborted": false,
+            "abort_reason": "",
+            "confirmations": [],
+            "pending_confirmations": [],
+            "human_gates": [],
+            "pending_human_gates": [],
+            "cwd": "/work/repo",
+            "objective": "Transformer les mesures de température en rapport.",
+            "worktree": "",
+            "sub": "attach_typed_recipe",
+            "reflection_attempts": 0,
+            "identical_revise_count": 0,
+            "reflection_policy": {
+              "max_identical_revises": 1,
+              "max_attempts": 3,
+              "on_exhausted": "escalate_user"
+            },
+            "requirements": {
+              "schema": "nimfactory.active-requirements/0.1",
+              "revision_id": "plan_v0",
+              "requirements_revision": "",
+              "objective_amendments": [],
+              "plan_version": 0,
+              "explicit_obligations": [],
+              "framing_assumptions": [],
+              "files_likely": [],
+              "step_likely_files": []
+            },
+            "revise_plan_pending": false,
+            "revise_plan_reason": "",
+            "revise_plan_step_id": "",
+            "revise_plan_at_version": 0,
+            "recovery_exhausted": false,
+            "recovery_exhausted_step_id": "",
+            "recovery_exhausted_reason": "",
+            "qualify_status": "blocked_framing",
+            "framing_questions": [
+              "Format de stockage ?",
+              "Destination ?"
+            ],
+            "retained_hypothesis": "",
+            "recipe_id": "weather",
+            "recipe_version": 1,
+            "fingerprint": "49b4980a5e3c659769f45861d15078faa0cf022206f8cbdf7a1a5af06d262973",
+            "topology": [
+              {
+                "id": "src",
+                "kind": "prep",
+                "depends_on": []
+              },
+              {
+                "id": "build",
+                "kind": "coder",
+                "depends_on": [
+                  "src"
+                ]
+              },
+              {
+                "id": "end",
+                "kind": "decision",
+                "depends_on": [
+                  "build"
+                ]
+              }
+            ],
+            "run_id": "project:p"
+          },
+          "seconds": 0.0211
+        },
+        {
+          "args": [
+            "project",
+            "clarify",
+            "--store",
+            "/work/control.sqlite",
+            "--cwd",
+            "/work/repo",
+            "--project-id",
+            "p",
+            "--command-id",
+            "c2",
+            "--clarify-answers",
+            "[{\"question\": \"Format de stockage ?\", \"answer\": \"CSV\"}, {\"question\": \"Destination ?\", \"answer\": \"local\"}]"
+          ],
+          "status": 0,
+          "stderr": "",
+          "response": {
+            "schema": "nimfactory.command-envelope/0.2",
+            "command": "clarify_framing",
+            "command_id": "c2",
+            "project_id": "p",
+            "ok": true,
+            "verdict": "ready",
+            "message": "framing clarified; ready to publish",
+            "next_action": "publish_revision",
+            "current_plan_version": 1,
+            "last_verdict": "created",
+            "blocked_reason": "",
+            "pause_after_step": false,
+            "plan_delta": null,
+            "active_step": null,
+            "historical_provider_calls": 0,
+            "historical_api_calls": 0,
+            "new_provider_calls": 0,
+            "new_api_calls": 0,
+            "provider_calls": 0,
+            "api_calls": 0,
+            "replayed": false,
+            "usage_by_role": {},
+            "usage_by_task": {},
+            "steps": [],
+            "plan_versions": [],
+            "refinements": [],
+            "optional_questions": [],
+            "provider_calls_this_command": 0,
+            "api_calls_this_command": 0,
+            "diff_origin": "model",
+            "attempt": {
+              "kind": "clarify_framing",
+              "plan_version": 1,
+              "source_tree": "/work/repo",
+              "accepted_tree_ref": "",
+              "accepted_tree_hash": ""
+            },
+            "controls_requested": [],
+            "controls_executed": [],
+            "observations": "",
+            "delivery_policy": "build_and_verify",
+            "delivery_status": "not_ready",
+            "candidate_only": false,
+            "materialized_local": false,
+            "destination_tree": "",
+            "destination_hash": "",
+            "destination_verified": false,
+            "destination_preview_verified": false,
+            "destination_proof_scope": "none",
+            "accepted_tree_ref": "",
+            "accepted_tree_hash": "",
+            "accepted_step_id": "",
+            "last_diff": "",
+            "paused": false,
+            "pause_requested": false,
+            "aborted": false,
+            "abort_reason": "",
+            "confirmations": [],
+            "pending_confirmations": [],
+            "human_gates": [],
+            "pending_human_gates": [],
+            "cwd": "/work/repo",
+            "objective": "Transformer les mesures de température en rapport.",
+            "worktree": "",
+            "sub": "clarify_framing",
+            "reflection_attempts": 0,
+            "identical_revise_count": 0,
+            "reflection_policy": {
+              "max_identical_revises": 1,
+              "max_attempts": 3,
+              "on_exhausted": "escalate_user"
+            },
+            "requirements": {
+              "schema": "nimfactory.active-requirements/0.1",
+              "revision_id": "plan_v1",
+              "requirements_revision": "",
+              "objective_amendments": [],
+              "plan_version": 1,
+              "explicit_obligations": [],
+              "framing_assumptions": [],
+              "files_likely": [],
+              "step_likely_files": []
+            },
+            "revise_plan_pending": false,
+            "revise_plan_reason": "",
+            "revise_plan_step_id": "",
+            "revise_plan_at_version": 0,
+            "recovery_exhausted": false,
+            "recovery_exhausted_step_id": "",
+            "recovery_exhausted_reason": "",
+            "qualify_status": "ready",
+            "recipe_version": 2,
+            "plan_version": 1,
+            "framing_questions": [],
+            "retained_hypothesis": "src: local",
+            "run_id": "project:p"
+          },
+          "seconds": 0.0188
+        },
+        {
+          "args": [
+            "project",
+            "publish-revision",
+            "--store",
+            "/work/control.sqlite",
+            "--cwd",
+            "/work/repo",
+            "--project-id",
+            "p",
+            "--command-id",
+            "c3"
+          ],
+          "status": 0,
+          "stderr": "",
+          "response": {
+            "schema": "nimfactory.command-envelope/0.2",
+            "command": "publish_revision",
+            "command_id": "c3",
+            "project_id": "p",
+            "ok": true,
+            "verdict": "revision_published",
+            "message": "typed recipe published as plan v2",
+            "next_action": "revise_or_step",
+            "current_plan_version": 2,
+            "last_verdict": "plan_v2",
+            "blocked_reason": "",
+            "pause_after_step": false,
+            "plan_delta": null,
+            "active_step": null,
+            "historical_provider_calls": 0,
+            "historical_api_calls": 0,
+            "new_provider_calls": 0,
+            "new_api_calls": 0,
+            "provider_calls": 0,
+            "api_calls": 0,
+            "replayed": false,
+            "artifacts": {
+              "plan": "",
+              "mandate": ""
+            },
+            "usage_by_role": {},
+            "usage_by_task": {},
+            "steps": [
+              {
+                "id": "src",
+                "title": "src",
+                "depends_on": [],
+                "role": "preparer",
+                "criteria": [
+                  "evidence:records"
+                ]
+              },
+              {
+                "id": "build",
+                "title": "build",
+                "depends_on": [
+                  "src"
+                ],
+                "role": "implementer",
+                "criteria": []
+              },
+              {
+                "id": "end",
+                "title": "end",
+                "depends_on": [
+                  "build"
+                ],
+                "role": "decider",
+                "criteria": []
+              }
+            ],
+            "plan_versions": [
+              {
+                "version": 2,
+                "summary": "typed recipe weather v2",
+                "hypothesis": "src: local",
+                "steps": [
+                  {
+                    "id": "src",
+                    "title": "src",
+                    "depends_on": [],
+                    "status": "pending",
+                    "mandate_key": "typed:weather:v2",
+                    "criteria": [
+                      "evidence:records"
+                    ],
+                    "result": {
+                      "typed_kind": "prep",
+                      "needs_specialist": false,
+                      "execution_mode": "",
+                      "hypothesis": "local"
+                    },
+                    "assigned_role": "preparer"
+                  },
+                  {
+                    "id": "build",
+                    "title": "build",
+                    "depends_on": [
+                      "src"
+                    ],
+                    "status": "pending",
+                    "mandate_key": "typed:weather:v2",
+                    "criteria": [],
+                    "result": {
+                      "typed_kind": "coder",
+                      "needs_specialist": false,
+                      "execution_mode": "",
+                      "hypothesis": ""
+                    },
+                    "assigned_role": "implementer"
+                  },
+                  {
+                    "id": "end",
+                    "title": "end",
+                    "depends_on": [
+                      "build"
+                    ],
+                    "status": "pending",
+                    "mandate_key": "typed:weather:v2",
+                    "criteria": [],
+                    "result": {
+                      "typed_kind": "decision",
+                      "needs_specialist": false,
+                      "execution_mode": "",
+                      "hypothesis": ""
+                    },
+                    "assigned_role": "decider"
+                  }
+                ],
+                "raw": {
+                  "summary": "typed recipe weather v2",
+                  "hypothesis": "src: local",
+                  "provenance": "typed_recipe",
+                  "recipe_id": "weather",
+                  "recipe_version": 2,
+                  "fingerprint": "3bb3d7e9efa650e47cbd1e1f9cddddc2c781f99a532b90b92258ced1fab94878",
+                  "steps": [
+                    {
+                      "id": "src",
+                      "title": "src",
+                      "depends_on": [],
+                      "postconditions": [
+                        "evidence:records"
+                      ],
+                      "role": "preparer"
+                    },
+                    {
+                      "id": "build",
+                      "title": "build",
+                      "depends_on": [
+                        "src"
+                      ],
+                      "postconditions": [],
+                      "role": "implementer"
+                    },
+                    {
+                      "id": "end",
+                      "title": "end",
+                      "depends_on": [
+                        "build"
+                      ],
+                      "postconditions": [],
+                      "role": "decider"
+                    }
+                  ]
+                }
+              }
+            ],
+            "refinements": [],
+            "optional_questions": [],
+            "provider_calls_this_command": 0,
+            "api_calls_this_command": 0,
+            "diff_origin": "model",
+            "attempt": {
+              "kind": "publish_revision",
+              "plan_version": 2,
+              "source_tree": "/work/repo",
+              "accepted_tree_ref": "",
+              "accepted_tree_hash": ""
+            },
+            "controls_requested": [
+              "evidence:records"
+            ],
+            "controls_executed": [
+              {
+                "name": "evidence:records",
+                "ok": false,
+                "status": "unexecuted",
+                "tree_ref": "",
+                "tree_hash": "",
+                "observations": "control evidence:records not yet executed on step src",
+                "step_id": "src"
+              }
+            ],
+            "observations": "",
+            "delivery_policy": "build_and_verify",
+            "delivery_status": "not_ready",
+            "candidate_only": false,
+            "materialized_local": false,
+            "destination_tree": "",
+            "destination_hash": "",
+            "destination_verified": false,
+            "destination_preview_verified": false,
+            "destination_proof_scope": "none",
+            "accepted_tree_ref": "",
+            "accepted_tree_hash": "",
+            "accepted_step_id": "",
+            "last_diff": "",
+            "paused": false,
+            "pause_requested": false,
+            "aborted": false,
+            "abort_reason": "",
+            "confirmations": [],
+            "pending_confirmations": [],
+            "human_gates": [],
+            "pending_human_gates": [],
+            "cwd": "/work/repo",
+            "objective": "Transformer les mesures de température en rapport.",
+            "worktree": "",
+            "sub": "publish_revision",
+            "reflection_attempts": 0,
+            "identical_revise_count": 0,
+            "reflection_policy": {
+              "max_identical_revises": 1,
+              "max_attempts": 3,
+              "on_exhausted": "escalate_user"
+            },
+            "requirements": {
+              "schema": "nimfactory.active-requirements/0.1",
+              "revision_id": "plan_v2",
+              "requirements_revision": "",
+              "objective_amendments": [],
+              "plan_version": 2,
+              "explicit_obligations": [],
+              "framing_assumptions": [
+                "src: local"
+              ],
+              "files_likely": [],
+              "step_likely_files": []
+            },
+            "revise_plan_pending": false,
+            "revise_plan_reason": "",
+            "revise_plan_step_id": "",
+            "revise_plan_at_version": 0,
+            "recovery_exhausted": false,
+            "recovery_exhausted_step_id": "",
+            "recovery_exhausted_reason": "",
+            "from_plan_version": 1,
+            "recipe_id": "weather",
+            "recipe_version": 2,
+            "fingerprint": "3bb3d7e9efa650e47cbd1e1f9cddddc2c781f99a532b90b92258ced1fab94878",
+            "run_id": "project:p"
+          },
+          "seconds": 0.0332
+        }
+      ]
+    },
+    "hypothesis": {
+      "fixture": {
+        "schema": "nimfactory.typed-recipe/0.1",
+        "recipe_id": "weather",
+        "version": 1,
+        "objective": "Transformer les mesures de température en rapport.",
+        "nodes": [
+          {
+            "kind": "prep",
+            "id": "src",
+            "title": "src",
+            "depends_on": [],
+            "evidence_ports": [
+              {
+                "name": "records",
+                "schema": "records/1",
+                "required": true
+              }
+            ],
+            "hypothesis": "Sortie locale"
+          },
+          {
+            "kind": "coder",
+            "id": "build",
+            "title": "build",
+            "depends_on": [
+              "src"
+            ],
+            "dependency_ports": [
+              {
+                "name": "records",
+                "schema": "records/1",
+                "required": true
+              }
+            ]
+          },
+          {
+            "kind": "decision",
+            "id": "end",
+            "title": "end",
+            "depends_on": [
+              "build"
+            ]
+          }
+        ]
+      },
+      "calls": [
+        {
+          "args": [
+            "project",
+            "create",
+            "--store",
+            "/work/control.sqlite",
+            "--cwd",
+            "/work/repo",
+            "--project-id",
+            "p",
+            "--command-id",
+            "c0",
+            "--objective",
+            "Transformer les mesures de température en rapport."
+          ],
+          "status": 0,
+          "stderr": "",
+          "response": {
+            "schema": "nimfactory.command-envelope/0.2",
+            "command": "create_project",
+            "command_id": "c0",
+            "project_id": "p",
+            "ok": true,
+            "verdict": "project_created",
+            "message": "project created",
+            "next_action": "ask",
+            "current_plan_version": 0,
+            "last_verdict": "created",
+            "blocked_reason": "",
+            "pause_after_step": false,
+            "plan_delta": null,
+            "active_step": null,
+            "historical_provider_calls": 0,
+            "historical_api_calls": 0,
+            "new_provider_calls": 0,
+            "new_api_calls": 0,
+            "provider_calls": 0,
+            "api_calls": 0,
+            "replayed": false,
+            "usage_by_role": {},
+            "usage_by_task": {},
+            "steps": [],
+            "plan_versions": [],
+            "refinements": [],
+            "optional_questions": [],
+            "provider_calls_this_command": 0,
+            "api_calls_this_command": 0,
+            "diff_origin": "model",
+            "attempt": {
+              "kind": "create_project",
+              "plan_version": 0,
+              "source_tree": "/work/repo",
+              "accepted_tree_ref": "",
+              "accepted_tree_hash": ""
+            },
+            "controls_requested": [],
+            "controls_executed": [],
+            "observations": "",
+            "delivery_policy": "build_and_verify",
+            "delivery_status": "not_ready",
+            "candidate_only": false,
+            "materialized_local": false,
+            "destination_tree": "",
+            "destination_hash": "",
+            "destination_verified": false,
+            "destination_preview_verified": false,
+            "destination_proof_scope": "none",
+            "accepted_tree_ref": "",
+            "accepted_tree_hash": "",
+            "accepted_step_id": "",
+            "last_diff": "",
+            "paused": false,
+            "pause_requested": false,
+            "aborted": false,
+            "abort_reason": "",
+            "confirmations": [],
+            "pending_confirmations": [],
+            "human_gates": [],
+            "pending_human_gates": [],
+            "cwd": "/work/repo",
+            "objective": "Transformer les mesures de température en rapport.",
+            "worktree": "",
+            "sub": "create_project",
+            "reflection_attempts": 0,
+            "identical_revise_count": 0,
+            "reflection_policy": {
+              "max_identical_revises": 1,
+              "max_attempts": 3,
+              "on_exhausted": "escalate_user"
+            },
+            "requirements": {
+              "schema": "nimfactory.active-requirements/0.1",
+              "revision_id": "plan_v0",
+              "requirements_revision": "",
+              "objective_amendments": [],
+              "plan_version": 0,
+              "explicit_obligations": [],
+              "framing_assumptions": [],
+              "files_likely": [],
+              "step_likely_files": []
+            },
+            "run_id": "project:p"
+          },
+          "seconds": 0.0389
+        },
+        {
+          "args": [
+            "project",
+            "attach-recipe",
+            "--store",
+            "/work/control.sqlite",
+            "--cwd",
+            "/work/repo",
+            "--project-id",
+            "p",
+            "--command-id",
+            "c1",
+            "--typed-recipe",
+            "/work/recipe.json"
+          ],
+          "status": 0,
+          "stderr": "",
+          "response": {
+            "schema": "nimfactory.command-envelope/0.2",
+            "command": "attach_typed_recipe",
+            "command_id": "c1",
+            "project_id": "p",
+            "ok": true,
+            "verdict": "ready",
+            "message": "typed recipe attached and ready",
+            "next_action": "publish_revision",
+            "current_plan_version": 0,
+            "last_verdict": "created",
+            "blocked_reason": "",
+            "pause_after_step": false,
+            "plan_delta": null,
+            "active_step": null,
+            "historical_provider_calls": 0,
+            "historical_api_calls": 0,
+            "new_provider_calls": 0,
+            "new_api_calls": 0,
+            "provider_calls": 0,
+            "api_calls": 0,
+            "replayed": false,
+            "usage_by_role": {},
+            "usage_by_task": {},
+            "steps": [],
+            "plan_versions": [],
+            "refinements": [],
+            "optional_questions": [],
+            "provider_calls_this_command": 0,
+            "api_calls_this_command": 0,
+            "diff_origin": "model",
+            "attempt": {
+              "kind": "attach_typed_recipe",
+              "plan_version": 0,
+              "source_tree": "/work/repo",
+              "accepted_tree_ref": "",
+              "accepted_tree_hash": ""
+            },
+            "controls_requested": [],
+            "controls_executed": [],
+            "observations": "",
+            "delivery_policy": "build_and_verify",
+            "delivery_status": "not_ready",
+            "candidate_only": false,
+            "materialized_local": false,
+            "destination_tree": "",
+            "destination_hash": "",
+            "destination_verified": false,
+            "destination_preview_verified": false,
+            "destination_proof_scope": "none",
+            "accepted_tree_ref": "",
+            "accepted_tree_hash": "",
+            "accepted_step_id": "",
+            "last_diff": "",
+            "paused": false,
+            "pause_requested": false,
+            "aborted": false,
+            "abort_reason": "",
+            "confirmations": [],
+            "pending_confirmations": [],
+            "human_gates": [],
+            "pending_human_gates": [],
+            "cwd": "/work/repo",
+            "objective": "Transformer les mesures de température en rapport.",
+            "worktree": "",
+            "sub": "attach_typed_recipe",
+            "reflection_attempts": 0,
+            "identical_revise_count": 0,
+            "reflection_policy": {
+              "max_identical_revises": 1,
+              "max_attempts": 3,
+              "on_exhausted": "escalate_user"
+            },
+            "requirements": {
+              "schema": "nimfactory.active-requirements/0.1",
+              "revision_id": "plan_v0",
+              "requirements_revision": "",
+              "objective_amendments": [],
+              "plan_version": 0,
+              "explicit_obligations": [],
+              "framing_assumptions": [],
+              "files_likely": [],
+              "step_likely_files": []
+            },
+            "revise_plan_pending": false,
+            "revise_plan_reason": "",
+            "revise_plan_step_id": "",
+            "revise_plan_at_version": 0,
+            "recovery_exhausted": false,
+            "recovery_exhausted_step_id": "",
+            "recovery_exhausted_reason": "",
+            "qualify_status": "ready",
+            "framing_questions": [],
+            "retained_hypothesis": "src: Sortie locale",
+            "recipe_id": "weather",
+            "recipe_version": 1,
+            "fingerprint": "b75012fff2e5e70d047e8260b55527dd1d6609c2b5e9464e8d39fcb417f53213",
+            "topology": [
+              {
+                "id": "src",
+                "kind": "prep",
+                "depends_on": []
+              },
+              {
+                "id": "build",
+                "kind": "coder",
+                "depends_on": [
+                  "src"
+                ]
+              },
+              {
+                "id": "end",
+                "kind": "decision",
+                "depends_on": [
+                  "build"
+                ]
+              }
+            ],
+            "run_id": "project:p"
+          },
+          "seconds": 0.0257
+        },
+        {
+          "args": [
+            "project",
+            "publish-revision",
+            "--store",
+            "/work/control.sqlite",
+            "--cwd",
+            "/work/repo",
+            "--project-id",
+            "p",
+            "--command-id",
+            "c2"
+          ],
+          "status": 0,
+          "stderr": "",
+          "response": {
+            "schema": "nimfactory.command-envelope/0.2",
+            "command": "publish_revision",
+            "command_id": "c2",
+            "project_id": "p",
+            "ok": true,
+            "verdict": "revision_published",
+            "message": "typed recipe published as plan v1",
+            "next_action": "revise_or_step",
+            "current_plan_version": 1,
+            "last_verdict": "plan_v1",
+            "blocked_reason": "",
+            "pause_after_step": false,
+            "plan_delta": null,
+            "active_step": null,
+            "historical_provider_calls": 0,
+            "historical_api_calls": 0,
+            "new_provider_calls": 0,
+            "new_api_calls": 0,
+            "provider_calls": 0,
+            "api_calls": 0,
+            "replayed": false,
+            "artifacts": {
+              "plan": "",
+              "mandate": ""
+            },
+            "usage_by_role": {},
+            "usage_by_task": {},
+            "steps": [
+              {
+                "id": "src",
+                "title": "src",
+                "depends_on": [],
+                "role": "preparer",
+                "criteria": [
+                  "evidence:records"
+                ]
+              },
+              {
+                "id": "build",
+                "title": "build",
+                "depends_on": [
+                  "src"
+                ],
+                "role": "implementer",
+                "criteria": []
+              },
+              {
+                "id": "end",
+                "title": "end",
+                "depends_on": [
+                  "build"
+                ],
+                "role": "decider",
+                "criteria": []
+              }
+            ],
+            "plan_versions": [
+              {
+                "version": 1,
+                "summary": "typed recipe weather v1",
+                "hypothesis": "src: Sortie locale",
+                "steps": [
+                  {
+                    "id": "src",
+                    "title": "src",
+                    "depends_on": [],
+                    "status": "pending",
+                    "mandate_key": "typed:weather:v1",
+                    "criteria": [
+                      "evidence:records"
+                    ],
+                    "result": {
+                      "typed_kind": "prep",
+                      "needs_specialist": false,
+                      "execution_mode": "",
+                      "hypothesis": "Sortie locale"
+                    },
+                    "assigned_role": "preparer"
+                  },
+                  {
+                    "id": "build",
+                    "title": "build",
+                    "depends_on": [
+                      "src"
+                    ],
+                    "status": "pending",
+                    "mandate_key": "typed:weather:v1",
+                    "criteria": [],
+                    "result": {
+                      "typed_kind": "coder",
+                      "needs_specialist": false,
+                      "execution_mode": "",
+                      "hypothesis": ""
+                    },
+                    "assigned_role": "implementer"
+                  },
+                  {
+                    "id": "end",
+                    "title": "end",
+                    "depends_on": [
+                      "build"
+                    ],
+                    "status": "pending",
+                    "mandate_key": "typed:weather:v1",
+                    "criteria": [],
+                    "result": {
+                      "typed_kind": "decision",
+                      "needs_specialist": false,
+                      "execution_mode": "",
+                      "hypothesis": ""
+                    },
+                    "assigned_role": "decider"
+                  }
+                ],
+                "raw": {
+                  "summary": "typed recipe weather v1",
+                  "hypothesis": "src: Sortie locale",
+                  "provenance": "typed_recipe",
+                  "recipe_id": "weather",
+                  "recipe_version": 1,
+                  "fingerprint": "b75012fff2e5e70d047e8260b55527dd1d6609c2b5e9464e8d39fcb417f53213",
+                  "steps": [
+                    {
+                      "id": "src",
+                      "title": "src",
+                      "depends_on": [],
+                      "postconditions": [
+                        "evidence:records"
+                      ],
+                      "role": "preparer"
+                    },
+                    {
+                      "id": "build",
+                      "title": "build",
+                      "depends_on": [
+                        "src"
+                      ],
+                      "postconditions": [],
+                      "role": "implementer"
+                    },
+                    {
+                      "id": "end",
+                      "title": "end",
+                      "depends_on": [
+                        "build"
+                      ],
+                      "postconditions": [],
+                      "role": "decider"
+                    }
+                  ]
+                }
+              }
+            ],
+            "refinements": [],
+            "optional_questions": [],
+            "provider_calls_this_command": 0,
+            "api_calls_this_command": 0,
+            "diff_origin": "model",
+            "attempt": {
+              "kind": "publish_revision",
+              "plan_version": 1,
+              "source_tree": "/work/repo",
+              "accepted_tree_ref": "",
+              "accepted_tree_hash": ""
+            },
+            "controls_requested": [
+              "evidence:records"
+            ],
+            "controls_executed": [
+              {
+                "name": "evidence:records",
+                "ok": false,
+                "status": "unexecuted",
+                "tree_ref": "",
+                "tree_hash": "",
+                "observations": "control evidence:records not yet executed on step src",
+                "step_id": "src"
+              }
+            ],
+            "observations": "",
+            "delivery_policy": "build_and_verify",
+            "delivery_status": "not_ready",
+            "candidate_only": false,
+            "materialized_local": false,
+            "destination_tree": "",
+            "destination_hash": "",
+            "destination_verified": false,
+            "destination_preview_verified": false,
+            "destination_proof_scope": "none",
+            "accepted_tree_ref": "",
+            "accepted_tree_hash": "",
+            "accepted_step_id": "",
+            "last_diff": "",
+            "paused": false,
+            "pause_requested": false,
+            "aborted": false,
+            "abort_reason": "",
+            "confirmations": [],
+            "pending_confirmations": [],
+            "human_gates": [],
+            "pending_human_gates": [],
+            "cwd": "/work/repo",
+            "objective": "Transformer les mesures de température en rapport.",
+            "worktree": "",
+            "sub": "publish_revision",
+            "reflection_attempts": 0,
+            "identical_revise_count": 0,
+            "reflection_policy": {
+              "max_identical_revises": 1,
+              "max_attempts": 3,
+              "on_exhausted": "escalate_user"
+            },
+            "requirements": {
+              "schema": "nimfactory.active-requirements/0.1",
+              "revision_id": "plan_v1",
+              "requirements_revision": "",
+              "objective_amendments": [],
+              "plan_version": 1,
+              "explicit_obligations": [],
+              "framing_assumptions": [
+                "src: Sortie locale"
+              ],
+              "files_likely": [],
+              "step_likely_files": []
+            },
+            "revise_plan_pending": false,
+            "revise_plan_reason": "",
+            "revise_plan_step_id": "",
+            "revise_plan_at_version": 0,
+            "recovery_exhausted": false,
+            "recovery_exhausted_step_id": "",
+            "recovery_exhausted_reason": "",
+            "from_plan_version": 0,
+            "recipe_id": "weather",
+            "recipe_version": 1,
+            "fingerprint": "b75012fff2e5e70d047e8260b55527dd1d6609c2b5e9464e8d39fcb417f53213",
+            "run_id": "project:p"
+          },
+          "seconds": 0.0335
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,876 @@
+{
+  "id": "live_nimfactory2_openai_D2_go_2",
+  "sha": "c61d726e381c71d4dfe236f7a147155abde94ab5",
+  "mode": "live",
+  "scenario": "D2_go",
+  "provider": "openai",
+  "status": "done",
+  "run": "0cc65c2b72f72f36275a1472",
+  "build": {
+    "rc": 0,
+    "timeout": false,
+    "seconds": 32.4775,
+    "rssKiB": 26904,
+    "cpu": 0.2368,
+    "stderr": "",
+    "response": {
+      "run": "0cc65c2b72f72f36275a1472",
+      "project": "lab",
+      "status": "done",
+      "stop": "",
+      "epoch": "1",
+      "events": [
+        {
+          "seq": 1,
+          "time": "2027-01-01T22:39:40Z",
+          "kind": "accepted",
+          "data": {
+            "project": "lab",
+            "prompt": "Créer une CLI Go en deux fichiers du même package, main.go imprime la valeur de plus() définie dans plus.go, 13 suivi de LF. Entrée du programme dans main.go. Respecter exactement stdout, stderr vide, sortie 0 sauf indication contraire. "
+          }
+        },
+        {
+          "seq": 2,
+          "time": "2027-01-01T22:39:40Z",
+          "kind": "planning",
+          "data": {}
+        },
+        {
+          "seq": 3,
+          "time": "2027-01-01T22:39:40Z",
+          "kind": "model_dispatched",
+          "data": {
+            "effect": "plan-0",
+            "reservedMicroUsd": "324300"
+          }
+        },
+        {
+          "seq": 4,
+          "time": "2027-01-01T22:39:43Z",
+          "kind": "model_settled",
+          "data": {
+            "effect": "plan-0",
+            "input": 774,
+            "cached": 0,
+            "output": 342,
+            "microUsd": "2120"
+          }
+        },
+        {
+          "seq": 5,
+          "time": "2027-01-01T22:39:43Z",
+          "kind": "model_dispatched",
+          "data": {
+            "effect": "plan-review",
+            "reservedMicroUsd": "308100"
+          }
+        },
+        {
+          "seq": 6,
+          "time": "2027-01-01T22:39:44Z",
+          "kind": "model_settled",
+          "data": {
+            "effect": "plan-review",
+            "input": 545,
+            "cached": 0,
+            "output": 92,
+            "microUsd": "823"
+          }
+        },
+        {
+          "seq": 7,
+          "time": "2027-01-01T22:39:44Z",
+          "kind": "plan_accepted",
+          "data": {
+            "profile": "go",
+            "work": 1,
+            "checks": 1
+          }
+        },
+        {
+          "seq": 8,
+          "time": "2027-01-01T22:39:44Z",
+          "kind": "coding",
+          "data": {
+            "title": "CLI Go à deux fichiers affichant 13"
+          }
+        },
+        {
+          "seq": 9,
+          "time": "2027-01-01T22:39:44Z",
+          "kind": "model_dispatched",
+          "data": {
+            "effect": "code-app",
+            "reservedMicroUsd": "349500"
+          }
+        },
+        {
+          "seq": 10,
+          "time": "2027-01-01T22:39:45Z",
+          "kind": "model_settled",
+          "data": {
+            "effect": "code-app",
+            "input": 587,
+            "cached": 0,
+            "output": 82,
+            "microUsd": "810"
+          }
+        },
+        {
+          "seq": 11,
+          "time": "2027-01-01T22:39:45Z",
+          "kind": "work_written",
+          "data": {
+            "work": "app",
+            "paths": [
+              "main.go",
+              "plus.go"
+            ]
+          }
+        },
+        {
+          "seq": 12,
+          "time": "2027-01-01T22:39:45Z",
+          "kind": "verifying",
+          "data": {
+            "candidate": "83002cf1f3818b99c236a013baf6d64918ccef48677e7225551f48e7cc59a018",
+            "attempt": 0
+          }
+        },
+        {
+          "seq": 13,
+          "time": "2027-01-01T22:39:56Z",
+          "kind": "build_observed",
+          "data": {
+            "exit": 1,
+            "candidate": "83002cf1f3818b99c236a013baf6d64918ccef48677e7225551f48e7cc59a018"
+          }
+        },
+        {
+          "seq": 14,
+          "time": "2027-01-01T22:39:56Z",
+          "kind": "repairing",
+          "data": {
+            "attempt": 1,
+            "diagnostic": "Compilation (1)\n# command-line-arguments\n/src/main.go:6:14: undefined: plus\n"
+          }
+        },
+        {
+          "seq": 15,
+          "time": "2027-01-01T22:39:56Z",
+          "kind": "model_dispatched",
+          "data": {
+            "effect": "repair-1",
+            "reservedMicroUsd": "349500"
+          }
+        },
+        {
+          "seq": 16,
+          "time": "2027-01-01T22:39:58Z",
+          "kind": "model_settled",
+          "data": {
+            "effect": "repair-1",
+            "input": 755,
+            "cached": 0,
+            "output": 410,
+            "microUsd": "2412"
+          }
+        },
+        {
+          "seq": 17,
+          "time": "2027-01-01T22:39:58Z",
+          "kind": "verifying",
+          "data": {
+            "candidate": "3ad38e106bf186175efc48f807797e64c8280d7b728a4a573247135c477145ab",
+            "attempt": 1
+          }
+        },
+        {
+          "seq": 18,
+          "time": "2027-01-01T22:40:12Z",
+          "kind": "build_observed",
+          "data": {
+            "exit": 0,
+            "candidate": "3ad38e106bf186175efc48f807797e64c8280d7b728a4a573247135c477145ab"
+          }
+        },
+        {
+          "seq": 19,
+          "time": "2027-01-01T22:40:12Z",
+          "kind": "checks_observed",
+          "data": [
+            {
+              "case": "default-output",
+              "step": 1,
+              "origin": "plan",
+              "phase": "candidate",
+              "ok": true,
+              "exit": 0,
+              "expectedExit": 0,
+              "stdoutHex": "31330A",
+              "expectedHex": "31330A",
+              "args": [],
+              "stdinHex": "",
+              "stderrHex": "",
+              "observedText": "13\n",
+              "expectedText": "13\n",
+              "diagnostic": ""
+            }
+          ]
+        },
+        {
+          "seq": 20,
+          "time": "2027-01-01T22:40:12Z",
+          "kind": "packaging",
+          "data": {}
+        },
+        {
+          "seq": 21,
+          "time": "2027-01-01T22:40:13Z",
+          "kind": "release_observed",
+          "data": {
+            "plan": [
+              {
+                "case": "default-output",
+                "step": 1,
+                "origin": "plan",
+                "phase": "release",
+                "ok": true,
+                "exit": 0,
+                "expectedExit": 0,
+                "stdoutHex": "31330A",
+                "expectedHex": "31330A",
+                "args": [],
+                "stdinHex": "",
+                "stderrHex": "",
+                "observedText": "13\n",
+                "expectedText": "13\n",
+                "diagnostic": ""
+              }
+            ],
+            "oracle": []
+          }
+        },
+        {
+          "seq": 22,
+          "time": "2027-01-01T22:40:13Z",
+          "kind": "done",
+          "data": {
+            "status": "done",
+            "run": "0cc65c2b72f72f36275a1472",
+            "project": "lab",
+            "model": "gpt-5.4-mini-2026-03-17",
+            "title": "CLI Go à deux fichiers affichant 13",
+            "profile": "go",
+            "entry": "bin/app",
+            "archive": "/tmp/nfc27/bench/live_nimfactory2_openai_D2_go_2/registry/runs/0cc65c2b72f72f36275a1472/published/app.tar.gz",
+            "archiveSha256": "01a73a0cedf0b76ed08493641590520121102c12d589220eb5a61892cfc43c12",
+            "content": [
+              {
+                "path": "README.md",
+                "sha256": "d0e87a344e2922dfce8d0fc8d581ee005918ac1a411426a71a683abee766a3c5",
+                "size": 428,
+                "executable": false
+              },
+              {
+                "path": "bin/app",
+                "sha256": "bd7b68f3da4062df1309be33744e96652db9e8c98c2491384f978fd91d6a81c3",
+                "size": 2342089,
+                "executable": true
+              },
+              {
+                "path": "source/main.go",
+                "sha256": "63f4080a160a1787576072a668e46982a082e4bed102bb243c38ee6e22650808",
+                "size": 97,
+                "executable": false
+              },
+              {
+                "path": "source/plus.go",
+                "sha256": "df1d036cbbf3df46e2045071e082245ece204c7f53ecf0a4e022bff9bb228f47",
+                "size": 13,
+                "executable": false
+              }
+            ],
+            "manifestSha256": "c019125cd106b712d8eecbe6552917028ad12b20a5f21a49a891d55fe6a14ae5",
+            "candidate": "3ad38e106bf186175efc48f807797e64c8280d7b728a4a573247135c477145ab",
+            "baseSha256": "85d2442a9b7d72ae896fc0c53e587e4d63b56c8204f661d0ea74e3b89a841f6a",
+            "elapsedMs": 32447,
+            "target": "linux-amd64",
+            "proof": {
+              "generated": [
+                {
+                  "case": "default-output",
+                  "step": 1,
+                  "origin": "plan",
+                  "phase": "release",
+                  "ok": true,
+                  "exit": 0,
+                  "expectedExit": 0,
+                  "stdoutHex": "31330A",
+                  "expectedHex": "31330A",
+                  "args": [],
+                  "stdinHex": "",
+                  "stderrHex": "",
+                  "observedText": "13\n",
+                  "expectedText": "13\n",
+                  "diagnostic": ""
+                }
+              ],
+              "independent": []
+            }
+          }
+        }
+      ],
+      "usage": [
+        {
+          "effect": "plan-0",
+          "status": "settled",
+          "reserveMicroUsd": "324300",
+          "spentMicroUsd": "2120",
+          "input": 774,
+          "cached": 0,
+          "output": 342
+        },
+        {
+          "effect": "plan-review",
+          "status": "settled",
+          "reserveMicroUsd": "308100",
+          "spentMicroUsd": "823",
+          "input": 545,
+          "cached": 0,
+          "output": 92
+        },
+        {
+          "effect": "code-app",
+          "status": "settled",
+          "reserveMicroUsd": "349500",
+          "spentMicroUsd": "810",
+          "input": 587,
+          "cached": 0,
+          "output": 82
+        },
+        {
+          "effect": "repair-1",
+          "status": "settled",
+          "reserveMicroUsd": "349500",
+          "spentMicroUsd": "2412",
+          "input": 755,
+          "cached": 0,
+          "output": 410
+        }
+      ],
+      "plan": {
+        "title": "CLI Go à deux fichiers affichant 13",
+        "intent": "Créer une petite CLI Go composée de deux fichiers dans le même package, avec le point d’entrée dans main.go, où main.go affiche la valeur renvoyée par plus() définie dans plus.go, soit 13 suivi d’un LF, avec stderr vide et sortie 0.",
+        "question": "",
+        "profile": "go",
+        "entry": "main.go",
+        "obligations": [
+          "Le programme doit être en Go standard library.",
+          "Le point d’entrée doit être dans main.go.",
+          "Le package doit être partagé entre main.go et plus.go.",
+          "main.go doit imprimer exactement 13 suivi d’un LF.",
+          "stderr doit rester vide.",
+          "Le programme doit quitter avec le code 0 en fonctionnement normal."
+        ],
+        "work": [
+          {
+            "name": "app",
+            "paths": [
+              "main.go",
+              "plus.go"
+            ],
+            "dependencies": [],
+            "objective": "Implémenter la CLI Go minimale sur deux fichiers du même package, avec plus() dans plus.go et l’affichage de sa valeur par main.go."
+          }
+        ],
+        "probes": [
+          {
+            "name": "default-output",
+            "steps": [
+              {
+                "args": [],
+                "stdinText": "",
+                "stdinHex": "",
+                "stdoutText": "13\n",
+                "stderrText": "",
+                "exit": 0
+              }
+            ]
+          }
+        ]
+      },
+      "receipt": {
+        "status": "done",
+        "run": "0cc65c2b72f72f36275a1472",
+        "project": "lab",
+        "model": "gpt-5.4-mini-2026-03-17",
+        "title": "CLI Go à deux fichiers affichant 13",
+        "profile": "go",
+        "entry": "bin/app",
+        "archive": "/tmp/nfc27/bench/live_nimfactory2_openai_D2_go_2/registry/runs/0cc65c2b72f72f36275a1472/published/app.tar.gz",
+        "archiveSha256": "01a73a0cedf0b76ed08493641590520121102c12d589220eb5a61892cfc43c12",
+        "content": [
+          {
+            "path": "README.md",
+            "sha256": "d0e87a344e2922dfce8d0fc8d581ee005918ac1a411426a71a683abee766a3c5",
+            "size": 428,
+            "executable": false
+          },
+          {
+            "path": "bin/app",
+            "sha256": "bd7b68f3da4062df1309be33744e96652db9e8c98c2491384f978fd91d6a81c3",
+            "size": 2342089,
+            "executable": true
+          },
+          {
+            "path": "source/main.go",
+            "sha256": "63f4080a160a1787576072a668e46982a082e4bed102bb243c38ee6e22650808",
+            "size": 97,
+            "executable": false
+          },
+          {
+            "path": "source/plus.go",
+            "sha256": "df1d036cbbf3df46e2045071e082245ece204c7f53ecf0a4e022bff9bb228f47",
+            "size": 13,
+            "executable": false
+          }
+        ],
+        "manifestSha256": "c019125cd106b712d8eecbe6552917028ad12b20a5f21a49a891d55fe6a14ae5",
+        "candidate": "3ad38e106bf186175efc48f807797e64c8280d7b728a4a573247135c477145ab",
+        "baseSha256": "85d2442a9b7d72ae896fc0c53e587e4d63b56c8204f661d0ea74e3b89a841f6a",
+        "elapsedMs": 32447,
+        "target": "linux-amd64",
+        "proof": {
+          "generated": [
+            {
+              "case": "default-output",
+              "step": 1,
+              "origin": "plan",
+              "phase": "release",
+              "ok": true,
+              "exit": 0,
+              "expectedExit": 0,
+              "stdoutHex": "31330A",
+              "expectedHex": "31330A",
+              "args": [],
+              "stdinHex": "",
+              "stderrHex": "",
+              "observedText": "13\n",
+              "expectedText": "13\n",
+              "diagnostic": ""
+            }
+          ],
+          "independent": []
+        }
+      }
+    }
+  },
+  "export": {
+    "rc": 0,
+    "timeout": false,
+    "seconds": 0.0974,
+    "rssKiB": 26904,
+    "cpu": 0.0354,
+    "stderr": "",
+    "response": {
+      "status": "exported",
+      "run": "0cc65c2b72f72f36275a1472",
+      "destination": "/tmp/nfc27/bench/live_nimfactory2_openai_D2_go_2/output",
+      "archiveSha256": "01a73a0cedf0b76ed08493641590520121102c12d589220eb5a61892cfc43c12"
+    }
+  },
+  "files": {
+    "contents.json": {
+      "bytes": 518,
+      "sha256": "8f77da7c6f7536c9337084062fef117978ef77530f9a72f59fd5d8d4a1f35a39"
+    },
+    "README.md": {
+      "bytes": 428,
+      "sha256": "d0e87a344e2922dfce8d0fc8d581ee005918ac1a411426a71a683abee766a3c5"
+    },
+    "source/plus.go": {
+      "bytes": 13,
+      "sha256": "df1d036cbbf3df46e2045071e082245ece204c7f53ecf0a4e022bff9bb228f47"
+    },
+    "source/main.go": {
+      "bytes": 97,
+      "sha256": "63f4080a160a1787576072a668e46982a082e4bed102bb243c38ee6e22650808"
+    },
+    "bin/app": {
+      "bytes": 2342089,
+      "sha256": "bd7b68f3da4062df1309be33744e96652db9e8c98c2491384f978fd91d6a81c3"
+    }
+  },
+  "oracle": {
+    "passed": true,
+    "observations": [
+      {
+        "ok": true,
+        "exit": 0,
+        "seconds": 0.0486,
+        "stdout": "31330a",
+        "stderr": ""
+      }
+    ]
+  },
+  "events": [
+    {
+      "seq": 1,
+      "kind": "accepted",
+      "data": {
+        "project": "lab",
+        "prompt": "Créer une CLI Go en deux fichiers du même package, main.go imprime la valeur de plus() définie dans plus.go, 13 suivi de LF. Entrée du programme dans main.go. Respecter exactement stdout, stderr vide, sortie 0 sauf indication contraire. "
+      }
+    },
+    {
+      "seq": 2,
+      "kind": "planning",
+      "data": {}
+    },
+    {
+      "seq": 3,
+      "kind": "model_dispatched",
+      "data": {
+        "effect": "plan-0",
+        "reservedMicroUsd": "324300"
+      }
+    },
+    {
+      "seq": 4,
+      "kind": "model_settled",
+      "data": {
+        "effect": "plan-0",
+        "input": 774,
+        "cached": 0,
+        "output": 342,
+        "microUsd": "2120"
+      }
+    },
+    {
+      "seq": 5,
+      "kind": "model_dispatched",
+      "data": {
+        "effect": "plan-review",
+        "reservedMicroUsd": "308100"
+      }
+    },
+    {
+      "seq": 6,
+      "kind": "model_settled",
+      "data": {
+        "effect": "plan-review",
+        "input": 545,
+        "cached": 0,
+        "output": 92,
+        "microUsd": "823"
+      }
+    },
+    {
+      "seq": 7,
+      "kind": "plan_accepted",
+      "data": {
+        "profile": "go",
+        "work": 1,
+        "checks": 1
+      }
+    },
+    {
+      "seq": 8,
+      "kind": "coding",
+      "data": {
+        "title": "CLI Go à deux fichiers affichant 13"
+      }
+    },
+    {
+      "seq": 9,
+      "kind": "model_dispatched",
+      "data": {
+        "effect": "code-app",
+        "reservedMicroUsd": "349500"
+      }
+    },
+    {
+      "seq": 10,
+      "kind": "model_settled",
+      "data": {
+        "effect": "code-app",
+        "input": 587,
+        "cached": 0,
+        "output": 82,
+        "microUsd": "810"
+      }
+    },
+    {
+      "seq": 11,
+      "kind": "work_written",
+      "data": {
+        "work": "app",
+        "paths": [
+          "main.go",
+          "plus.go"
+        ]
+      }
+    },
+    {
+      "seq": 12,
+      "kind": "verifying",
+      "data": {
+        "candidate": "83002cf1f3818b99c236a013baf6d64918ccef48677e7225551f48e7cc59a018",
+        "attempt": 0
+      }
+    },
+    {
+      "seq": 13,
+      "kind": "build_observed",
+      "data": {
+        "exit": 1,
+        "candidate": "83002cf1f3818b99c236a013baf6d64918ccef48677e7225551f48e7cc59a018"
+      }
+    },
+    {
+      "seq": 14,
+      "kind": "repairing",
+      "data": {
+        "attempt": 1,
+        "diagnostic": "Compilation (1)\n# command-line-arguments\n/src/main.go:6:14: undefined: plus\n"
+      }
+    },
+    {
+      "seq": 15,
+      "kind": "model_dispatched",
+      "data": {
+        "effect": "repair-1",
+        "reservedMicroUsd": "349500"
+      }
+    },
+    {
+      "seq": 16,
+      "kind": "model_settled",
+      "data": {
+        "effect": "repair-1",
+        "input": 755,
+        "cached": 0,
+        "output": 410,
+        "microUsd": "2412"
+      }
+    },
+    {
+      "seq": 17,
+      "kind": "verifying",
+      "data": {
+        "candidate": "3ad38e106bf186175efc48f807797e64c8280d7b728a4a573247135c477145ab",
+        "attempt": 1
+      }
+    },
+    {
+      "seq": 18,
+      "kind": "build_observed",
+      "data": {
+        "exit": 0,
+        "candidate": "3ad38e106bf186175efc48f807797e64c8280d7b728a4a573247135c477145ab"
+      }
+    },
+    {
+      "seq": 19,
+      "kind": "checks_observed",
+      "data": [
+        {
+          "case": "default-output",
+          "step": 1,
+          "origin": "plan",
+          "phase": "candidate",
+          "ok": true,
+          "exit": 0,
+          "expectedExit": 0,
+          "stdoutHex": "31330A",
+          "expectedHex": "31330A",
+          "args": [],
+          "stdinHex": "",
+          "stderrHex": "",
+          "observedText": "13\n",
+          "expectedText": "13\n",
+          "diagnostic": ""
+        }
+      ]
+    },
+    {
+      "seq": 20,
+      "kind": "packaging",
+      "data": {}
+    },
+    {
+      "seq": 21,
+      "kind": "release_observed",
+      "data": {
+        "plan": [
+          {
+            "case": "default-output",
+            "step": 1,
+            "origin": "plan",
+            "phase": "release",
+            "ok": true,
+            "exit": 0,
+            "expectedExit": 0,
+            "stdoutHex": "31330A",
+            "expectedHex": "31330A",
+            "args": [],
+            "stdinHex": "",
+            "stderrHex": "",
+            "observedText": "13\n",
+            "expectedText": "13\n",
+            "diagnostic": ""
+          }
+        ],
+        "oracle": []
+      }
+    },
+    {
+      "seq": 22,
+      "kind": "done",
+      "data": {
+        "status": "done",
+        "run": "0cc65c2b72f72f36275a1472",
+        "project": "lab",
+        "model": "gpt-5.4-mini-2026-03-17",
+        "title": "CLI Go à deux fichiers affichant 13",
+        "profile": "go",
+        "entry": "bin/app",
+        "archive": "/tmp/nfc27/bench/live_nimfactory2_openai_D2_go_2/registry/runs/0cc65c2b72f72f36275a1472/published/app.tar.gz",
+        "archiveSha256": "01a73a0cedf0b76ed08493641590520121102c12d589220eb5a61892cfc43c12",
+        "content": [
+          {
+            "path": "README.md",
+            "sha256": "d0e87a344e2922dfce8d0fc8d581ee005918ac1a411426a71a683abee766a3c5",
+            "size": 428,
+            "executable": false
+          },
+          {
+            "path": "bin/app",
+            "sha256": "bd7b68f3da4062df1309be33744e96652db9e8c98c2491384f978fd91d6a81c3",
+            "size": 2342089,
+            "executable": true
+          },
+          {
+            "path": "source/main.go",
+            "sha256": "63f4080a160a1787576072a668e46982a082e4bed102bb243c38ee6e22650808",
+            "size": 97,
+            "executable": false
+          },
+          {
+            "path": "source/plus.go",
+            "sha256": "df1d036cbbf3df46e2045071e082245ece204c7f53ecf0a4e022bff9bb228f47",
+            "size": 13,
+            "executable": false
+          }
+        ],
+        "manifestSha256": "c019125cd106b712d8eecbe6552917028ad12b20a5f21a49a891d55fe6a14ae5",
+        "candidate": "3ad38e106bf186175efc48f807797e64c8280d7b728a4a573247135c477145ab",
+        "baseSha256": "85d2442a9b7d72ae896fc0c53e587e4d63b56c8204f661d0ea74e3b89a841f6a",
+        "elapsedMs": 32447,
+        "target": "linux-amd64",
+        "proof": {
+          "generated": [
+            {
+              "case": "default-output",
+              "step": 1,
+              "origin": "plan",
+              "phase": "release",
+              "ok": true,
+              "exit": 0,
+              "expectedExit": 0,
+              "stdoutHex": "31330A",
+              "expectedHex": "31330A",
+              "args": [],
+              "stdinHex": "",
+              "stderrHex": "",
+              "observedText": "13\n",
+              "expectedText": "13\n",
+              "diagnostic": ""
+            }
+          ],
+          "independent": []
+        }
+      }
+    }
+  ],
+  "plan": {
+    "title": "CLI Go à deux fichiers affichant 13",
+    "intent": "Créer une petite CLI Go composée de deux fichiers dans le même package, avec le point d’entrée dans main.go, où main.go affiche la valeur renvoyée par plus() définie dans plus.go, soit 13 suivi d’un LF, avec stderr vide et sortie 0.",
+    "question": "",
+    "profile": "go",
+    "entry": "main.go",
+    "obligations": [
+      "Le programme doit être en Go standard library.",
+      "Le point d’entrée doit être dans main.go.",
+      "Le package doit être partagé entre main.go et plus.go.",
+      "main.go doit imprimer exactement 13 suivi d’un LF.",
+      "stderr doit rester vide.",
+      "Le programme doit quitter avec le code 0 en fonctionnement normal."
+    ],
+    "work": [
+      {
+        "name": "app",
+        "paths": [
+          "main.go",
+          "plus.go"
+        ],
+        "dependencies": [],
+        "objective": "Implémenter la CLI Go minimale sur deux fichiers du même package, avec plus() dans plus.go et l’affichage de sa valeur par main.go."
+      }
+    ],
+    "probes": [
+      {
+        "name": "default-output",
+        "steps": [
+          {
+            "args": [],
+            "stdinText": "",
+            "stdinHex": "",
+            "stdoutText": "13\n",
+            "stderrText": "",
+            "exit": 0
+          }
+        ]
+      }
+    ]
+  },
+  "effects": [
+    {
+      "id": "code-app",
+      "reserve": 349500,
+      "state": "settled",
+      "input": 587,
+      "cached": 0,
+      "output": 82,
+      "microUSD": 810
+    },
+    {
+      "id": "plan-0",
+      "reserve": 324300,
+      "state": "settled",
+      "input": 774,
+      "cached": 0,
+      "output": 342,
+      "microUSD": 2120
+    },
+    {
+      "id": "plan-review",
+      "reserve": 308100,
+      "state": "settled",
+      "input": 545,
+      "cached": 0,
+      "output": 92,
+      "microUSD": 823
+    },
+    {
+      "id": "repair-1",
+      "reserve": 349500,
+      "state": "settled",
+      "input": 755,
+      "cached": 0,
+      "output": 410,
+      "microUSD": 2412
+    }
+  ]
+}

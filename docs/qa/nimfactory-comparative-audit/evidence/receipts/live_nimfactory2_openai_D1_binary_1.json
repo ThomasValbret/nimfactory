@@ -1,0 +1,58 @@
+{
+  "status": "done",
+  "run": "0cc65c2b72f72f36275a1472",
+  "project": "lab",
+  "model": "gpt-5.4-mini-2026-03-17",
+  "title": "Inverser les octets de stdin",
+  "profile": "python",
+  "entry": "bin/app",
+  "archive": "/tmp/nfc27/bench/live_nimfactory2_openai_D1_binary_1/registry/runs/0cc65c2b72f72f36275a1472/published/app.tar.gz",
+  "archiveSha256": "b0897605026fcfde36e3c22392467019fedbcba0ee8cff2328256ce172acec78",
+  "content": [
+    {
+      "path": "README.md",
+      "sha256": "91aadb2d1110059c83a662dba5911cdac394a34deb2ebfe55213d3a8c0cb242d",
+      "size": 384,
+      "executable": false
+    },
+    {
+      "path": "bin/app",
+      "sha256": "bd7aeec825df61b0136d5800d8505bc32690074bb10691934aa73dd2ae02bf9c",
+      "size": 113,
+      "executable": true
+    },
+    {
+      "path": "source/main.py",
+      "sha256": "c29b06706c3f8a382a5a5fc5a1ac67d54c6ec84a9c146f71d538c3a4325f58a6",
+      "size": 197,
+      "executable": false
+    }
+  ],
+  "manifestSha256": "b0376f3043ea4ec618db2f3c7808e811a0705fcd56039d91a4f56046f5da52f3",
+  "candidate": "ae348bda99356d996b2124293f4080f1692e1d47c51e86bc99fbf1eb2bb1d5d1",
+  "baseSha256": "85d2442a9b7d72ae896fc0c53e587e4d63b56c8204f661d0ea74e3b89a841f6a",
+  "elapsedMs": 7803,
+  "target": "linux-amd64",
+  "proof": {
+    "generated": [
+      {
+        "case": "empty_input",
+        "step": 1,
+        "origin": "plan",
+        "phase": "release",
+        "ok": true,
+        "exit": 0,
+        "expectedExit": 0,
+        "stdoutHex": "",
+        "expectedHex": "",
+        "args": [],
+        "stdinHex": "",
+        "stderrHex": "",
+        "observedText": "",
+        "expectedText": "",
+        "diagnostic": ""
+      }
+    ],
+    "independent": []
+  }
+}

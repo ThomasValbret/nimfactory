@@ -1,0 +1,50 @@
+test_budget_ceiling_refuses_before_claim_and_send (__main__.VerifierRecoveryCLI.test_budget_ceiling_refuses_before_claim_and_send) ... ok
+test_cone_cannot_write_a_file_outside_its_mandates (__main__.VerifierRecoveryCLI.test_cone_cannot_write_a_file_outside_its_mandates) ... ok
+test_correct_repairs_preserve_original_and_reprove_every_done_step (__main__.VerifierRecoveryCLI.test_correct_repairs_preserve_original_and_reprove_every_done_step) ... ok
+test_killed_process_cannot_reopen_repair_allowance (__main__.VerifierRecoveryCLI.test_killed_process_cannot_reopen_repair_allowance) ... ----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 41628)
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/socketserver.py", line 697, in process_request_thread
+    self.finish_request(request, client_address)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+    ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 766, in __init__
+    self.handle()
+    ~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 500, in handle
+    self.handle_one_request()
+    ~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 488, in handle_one_request
+    method()
+    ~~~~~~^^
+  File "/src/tests/service/test_campaign_cli.py", line 168, in do_POST
+    self.reply(200, reply)
+    ~~~~~~~~~~^^^^^^^^^^^^
+  File "/src/tests/service/test_campaign_cli.py", line 116, in reply
+    self.wfile.write(payload)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 845, in write
+    self._sock.sendall(b)
+    ~~~~~~~~~~~~~~~~~~^^^
+BrokenPipeError: [Errno 32] Broken pipe
+----------------------------------------
+ok
+test_model_cannot_rewrite_expectations_or_expand_target (__main__.VerifierRecoveryCLI.test_model_cannot_rewrite_expectations_or_expand_target) ... ok
+test_one_action_ceiling_counts_only_the_new_repair (__main__.VerifierRecoveryCLI.test_one_action_ceiling_counts_only_the_new_repair) ... ok
+test_operator_control_and_missing_authorization_never_send (__main__.VerifierRecoveryCLI.test_operator_control_and_missing_authorization_never_send) ... ok
+test_operator_pause_during_send_fences_the_late_result (__main__.VerifierRecoveryCLI.test_operator_pause_during_send_fences_the_late_result) ... ok
+test_source_change_during_send_fences_the_late_result (__main__.VerifierRecoveryCLI.test_source_change_during_send_fences_the_late_result) ... ok
+test_stale_tree_or_missing_observation_never_sends (__main__.VerifierRecoveryCLI.test_stale_tree_or_missing_observation_never_sends) ... ok
+test_transitive_module_repair_keeps_entry_and_all_previous_checks (__main__.VerifierRecoveryCLI.test_transitive_module_repair_keeps_entry_and_all_previous_checks) ... /usr/lib/python3.14/json/decoder.py:361: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f863a6f6a70>
+  obj, end = self.scan_once(s, idx)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_unknown_provider_cost_stays_reserved_across_processes (__main__.VerifierRecoveryCLI.test_unknown_provider_cost_stays_reserved_across_processes) ... ok
+test_wrong_repair_exhausts_durable_allowance_even_with_new_command_ids (__main__.VerifierRecoveryCLI.test_wrong_repair_exhausts_durable_allowance_even_with_new_command_ids) ... ok
+
+----------------------------------------------------------------------
+Ran 13 tests in 17.597s
+
+OK

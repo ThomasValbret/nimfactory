@@ -1,0 +1,104 @@
+{
+  "status": "done",
+  "run": "0cc65c2b72f72f36275a1472",
+  "project": "lab",
+  "model": "gpt-5.4-mini-2026-03-17",
+  "title": "Package calc avec plus(x) et CLI",
+  "profile": "python",
+  "entry": "bin/app",
+  "archive": "/tmp/nfc27/bench/live_nimfactory2_openai_D2_python_2/registry/runs/0cc65c2b72f72f36275a1472/published/app.tar.gz",
+  "archiveSha256": "1aad091373fe59f839f08a054cf18ba63ec992ee4790d51f33eae5b0d56d41fe",
+  "content": [
+    {
+      "path": "README.md",
+      "sha256": "fa61dc057b879b62d7688a1cc43ad373ae5c0452a69b2ed0d638c942f7b5c23d",
+      "size": 440,
+      "executable": false
+    },
+    {
+      "path": "bin/app",
+      "sha256": "bd7aeec825df61b0136d5800d8505bc32690074bb10691934aa73dd2ae02bf9c",
+      "size": 113,
+      "executable": true
+    },
+    {
+      "path": "source/calc/ops.py",
+      "sha256": "90cba5a21ea336c05ab9766ea0f4033c3b6daa550eca145741ee204eb162bee8",
+      "size": 30,
+      "executable": false
+    },
+    {
+      "path": "source/main.py",
+      "sha256": "07fd6babc6dee00c7901c1dacf9acafd1ee93b8fd8415938e049faa573dec4d5",
+      "size": 343,
+      "executable": false
+    }
+  ],
+  "manifestSha256": "c67bd98bd92f95a39745da1be1c379e1edc159e33562b18e4852dc4979e0cd8e",
+  "candidate": "14327507673df6005eb57ccaf3b2a911d1a49443ef084a61de6d21b177501aa3",
+  "baseSha256": "85d2442a9b7d72ae896fc0c53e587e4d63b56c8204f661d0ea74e3b89a841f6a",
+  "elapsedMs": 9609,
+  "target": "linux-amd64",
+  "proof": {
+    "generated": [
+      {
+        "case": "cli_valid_inputs",
+        "step": 1,
+        "origin": "plan",
+        "phase": "release",
+        "ok": true,
+        "exit": 0,
+        "expectedExit": 0,
+        "stdoutHex": "320A",
+        "expectedHex": "320A",
+        "args": [
+          "0"
+        ],
+        "stdinHex": "",
+        "stderrHex": "",
+        "observedText": "2\n",
+        "expectedText": "2\n",
+        "diagnostic": ""
+      },
+      {
+        "case": "cli_valid_inputs",
+        "step": 2,
+        "origin": "plan",
+        "phase": "release",
+        "ok": true,
+        "exit": 0,
+        "expectedExit": 0,
+        "stdoutHex": "2D330A",
+        "expectedHex": "2D330A",
+        "args": [
+          "-5"
+        ],
+        "stdinHex": "",
+        "stderrHex": "",
+        "observedText": "-3\n",
+        "expectedText": "-3\n",
+        "diagnostic": ""
+      },
+      {
+        "case": "cli_valid_inputs",
+        "step": 3,
+        "origin": "plan",
+        "phase": "release",
+        "ok": true,
+        "exit": 0,
+        "expectedExit": 0,
+        "stdoutHex": "34330A",
+        "expectedHex": "34330A",
+        "args": [
+          "41"
+        ],
+        "stdinHex": "",
+        "stderrHex": "",
+        "observedText": "43\n",
+        "expectedText": "43\n",
+        "diagnostic": ""
+      }
+    ],
+    "independent": []
+  }
+}

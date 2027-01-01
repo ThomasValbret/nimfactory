@@ -1,0 +1,629 @@
+{
+  "id": "D2_python",
+  "sha": "c61d726e381c71d4dfe236f7a147155abde94ab5",
+  "mode": "replay",
+  "scenario": "D2_python",
+  "status": "done",
+  "run": "0cc65c2b72f72f36275a1472",
+  "build": {
+    "rc": 0,
+    "timeout": false,
+    "seconds": 0.1306,
+    "rssKiB": 28232,
+    "cpu": 0.0501,
+    "stderr": "",
+    "response": {
+      "run": "0cc65c2b72f72f36275a1472",
+      "project": "lab",
+      "status": "done",
+      "stop": "",
+      "epoch": "1",
+      "events": [
+        {
+          "seq": 1,
+          "time": "2027-01-01T22:27:45Z",
+          "kind": "accepted",
+          "data": {
+            "project": "lab",
+            "prompt": "Créer package calc avec fonction plus(x) dans calc/ops.py ajoutant 2. CLI main.py imprime plus de l’unique argument entier puis LF. Entrée du programme dans main.py. Respecter exactement stdout, stderr vide, sortie 0 sauf indication contraire. Python 3, bibliothèque standard."
+          }
+        },
+        {
+          "seq": 2,
+          "time": "2027-01-01T22:27:45Z",
+          "kind": "planning",
+          "data": {}
+        },
+        {
+          "seq": 3,
+          "time": "2027-01-01T22:27:45Z",
+          "kind": "plan_accepted",
+          "data": {
+            "profile": "python",
+            "work": 1,
+            "checks": 1
+          }
+        },
+        {
+          "seq": 4,
+          "time": "2027-01-01T22:27:45Z",
+          "kind": "coding",
+          "data": {
+            "title": "Atelier"
+          }
+        },
+        {
+          "seq": 5,
+          "time": "2027-01-01T22:27:45Z",
+          "kind": "work_written",
+          "data": {
+            "work": "core",
+            "paths": [
+              "main.py",
+              "calc/__init__.py",
+              "calc/ops.py"
+            ]
+          }
+        },
+        {
+          "seq": 6,
+          "time": "2027-01-01T22:27:45Z",
+          "kind": "verifying",
+          "data": {
+            "candidate": "cbb2ae32b948f9ea1ab7fd8a506a02917444893f2fd9329cd2ace331a4574d9a",
+            "attempt": 0
+          }
+        },
+        {
+          "seq": 7,
+          "time": "2027-01-01T22:27:45Z",
+          "kind": "build_observed",
+          "data": {
+            "exit": 0,
+            "candidate": "cbb2ae32b948f9ea1ab7fd8a506a02917444893f2fd9329cd2ace331a4574d9a"
+          }
+        },
+        {
+          "seq": 8,
+          "time": "2027-01-01T22:27:46Z",
+          "kind": "checks_observed",
+          "data": [
+            {
+              "case": "public",
+              "step": 1,
+              "origin": "plan",
+              "phase": "candidate",
+              "ok": true,
+              "exit": 0,
+              "expectedExit": 0,
+              "stdoutHex": "31330A",
+              "expectedHex": "31330A",
+              "args": [
+                "11"
+              ],
+              "stdinHex": "",
+              "stderrHex": "",
+              "observedText": "13\n",
+              "expectedText": "13\n",
+              "diagnostic": ""
+            }
+          ]
+        },
+        {
+          "seq": 9,
+          "time": "2027-01-01T22:27:46Z",
+          "kind": "packaging",
+          "data": {}
+        },
+        {
+          "seq": 10,
+          "time": "2027-01-01T22:27:46Z",
+          "kind": "release_observed",
+          "data": {
+            "plan": [
+              {
+                "case": "public",
+                "step": 1,
+                "origin": "plan",
+                "phase": "release",
+                "ok": true,
+                "exit": 0,
+                "expectedExit": 0,
+                "stdoutHex": "31330A",
+                "expectedHex": "31330A",
+                "args": [
+                  "11"
+                ],
+                "stdinHex": "",
+                "stderrHex": "",
+                "observedText": "13\n",
+                "expectedText": "13\n",
+                "diagnostic": ""
+              }
+            ],
+            "oracle": []
+          }
+        },
+        {
+          "seq": 11,
+          "time": "2027-01-01T22:27:46Z",
+          "kind": "done",
+          "data": {
+            "status": "done",
+            "run": "0cc65c2b72f72f36275a1472",
+            "project": "lab",
+            "model": "replay",
+            "title": "Atelier",
+            "profile": "python",
+            "entry": "bin/app",
+            "archive": "/tmp/nfc27/bench/nf2-D2_python/registry/runs/0cc65c2b72f72f36275a1472/published/app.tar.gz",
+            "archiveSha256": "0db4c2e27bfb83bf47de344673098476c63a7ad0af1e8249d6ef15e8bd6d06dc",
+            "content": [
+              {
+                "path": "README.md",
+                "sha256": "ce81e2acedebb06addd8274decd0905f7c53a7572fbf0298866751f910c2eabd",
+                "size": 441,
+                "executable": false
+              },
+              {
+                "path": "bin/app",
+                "sha256": "bd7aeec825df61b0136d5800d8505bc32690074bb10691934aa73dd2ae02bf9c",
+                "size": 113,
+                "executable": true
+              },
+              {
+                "path": "source/calc/__init__.py",
+                "sha256": "51104371c8efa0a41797cb8fcb790ecd507e37d241a5e0b5c7899feca144673c",
+                "size": 9,
+                "executable": false
+              },
+              {
+                "path": "source/calc/ops.py",
+                "sha256": "91e3b36d3e40ee77be677870c57302c4a55f62546a665765eb4c2d4647fd3bd3",
+                "size": 22,
+                "executable": false
+              },
+              {
+                "path": "source/main.py",
+                "sha256": "fb7d75cb2553f5ad0682c637be1a28567de2c19edf04b845a419bae123e5ee03",
+                "size": 66,
+                "executable": false
+              }
+            ],
+            "manifestSha256": "2fc293004f5af89c3915b2185b7f5b614dd6774f96d7226b8cb74f5cdc187e0b",
+            "candidate": "cbb2ae32b948f9ea1ab7fd8a506a02917444893f2fd9329cd2ace331a4574d9a",
+            "baseSha256": "85d2442a9b7d72ae896fc0c53e587e4d63b56c8204f661d0ea74e3b89a841f6a",
+            "elapsedMs": 117,
+            "target": "linux-amd64",
+            "proof": {
+              "generated": [
+                {
+                  "case": "public",
+                  "step": 1,
+                  "origin": "plan",
+                  "phase": "release",
+                  "ok": true,
+                  "exit": 0,
+                  "expectedExit": 0,
+                  "stdoutHex": "31330A",
+                  "expectedHex": "31330A",
+                  "args": [
+                    "11"
+                  ],
+                  "stdinHex": "",
+                  "stderrHex": "",
+                  "observedText": "13\n",
+                  "expectedText": "13\n",
+                  "diagnostic": ""
+                }
+              ],
+              "independent": []
+            }
+          }
+        }
+      ],
+      "usage": [],
+      "plan": {
+        "title": "Atelier",
+        "intent": "Créer package calc avec fonction plus(x) dans calc/ops.py ajoutant 2. CLI main.py imprime plus de l’unique argument entier puis LF. Entrée du programme dans main.py. Respecter exactement stdout, stderr vide, sortie 0 sauf indication contraire. Python 3, bibliothèque standard.",
+        "question": "",
+        "profile": "python",
+        "entry": "main.py",
+        "obligations": [
+          "Créer package calc avec fonction plus(x) dans calc/ops.py ajoutant 2. CLI main.py imprime plus de l’unique argument entier puis LF. Entrée du programme dans main.py. Respecter exactement stdout, stderr vide, sortie 0 sauf indication contraire. Python 3, bibliothèque standard."
+        ],
+        "work": [
+          {
+            "name": "core",
+            "paths": [
+              "main.py",
+              "calc/__init__.py",
+              "calc/ops.py"
+            ],
+            "dependencies": [],
+            "objective": "Implement"
+          }
+        ],
+        "probes": [
+          {
+            "name": "public",
+            "steps": [
+              {
+                "args": [
+                  "11"
+                ],
+                "stdinHex": "",
+                "stdoutHex": "31330a",
+                "stderrHex": "",
+                "exit": 0
+              }
+            ]
+          }
+        ]
+      },
+      "receipt": {
+        "status": "done",
+        "run": "0cc65c2b72f72f36275a1472",
+        "project": "lab",
+        "model": "replay",
+        "title": "Atelier",
+        "profile": "python",
+        "entry": "bin/app",
+        "archive": "/tmp/nfc27/bench/nf2-D2_python/registry/runs/0cc65c2b72f72f36275a1472/published/app.tar.gz",
+        "archiveSha256": "0db4c2e27bfb83bf47de344673098476c63a7ad0af1e8249d6ef15e8bd6d06dc",
+        "content": [
+          {
+            "path": "README.md",
+            "sha256": "ce81e2acedebb06addd8274decd0905f7c53a7572fbf0298866751f910c2eabd",
+            "size": 441,
+            "executable": false
+          },
+          {
+            "path": "bin/app",
+            "sha256": "bd7aeec825df61b0136d5800d8505bc32690074bb10691934aa73dd2ae02bf9c",
+            "size": 113,
+            "executable": true
+          },
+          {
+            "path": "source/calc/__init__.py",
+            "sha256": "51104371c8efa0a41797cb8fcb790ecd507e37d241a5e0b5c7899feca144673c",
+            "size": 9,
+            "executable": false
+          },
+          {
+            "path": "source/calc/ops.py",
+            "sha256": "91e3b36d3e40ee77be677870c57302c4a55f62546a665765eb4c2d4647fd3bd3",
+            "size": 22,
+            "executable": false
+          },
+          {
+            "path": "source/main.py",
+            "sha256": "fb7d75cb2553f5ad0682c637be1a28567de2c19edf04b845a419bae123e5ee03",
+            "size": 66,
+            "executable": false
+          }
+        ],
+        "manifestSha256": "2fc293004f5af89c3915b2185b7f5b614dd6774f96d7226b8cb74f5cdc187e0b",
+        "candidate": "cbb2ae32b948f9ea1ab7fd8a506a02917444893f2fd9329cd2ace331a4574d9a",
+        "baseSha256": "85d2442a9b7d72ae896fc0c53e587e4d63b56c8204f661d0ea74e3b89a841f6a",
+        "elapsedMs": 117,
+        "target": "linux-amd64",
+        "proof": {
+          "generated": [
+            {
+              "case": "public",
+              "step": 1,
+              "origin": "plan",
+              "phase": "release",
+              "ok": true,
+              "exit": 0,
+              "expectedExit": 0,
+              "stdoutHex": "31330A",
+              "expectedHex": "31330A",
+              "args": [
+                "11"
+              ],
+              "stdinHex": "",
+              "stderrHex": "",
+              "observedText": "13\n",
+              "expectedText": "13\n",
+              "diagnostic": ""
+            }
+          ],
+          "independent": []
+        }
+      }
+    }
+  },
+  "export": {
+    "rc": 0,
+    "timeout": false,
+    "seconds": 0.0147,
+    "rssKiB": 28232,
+    "cpu": 0.0139,
+    "stderr": "",
+    "response": {
+      "status": "exported",
+      "run": "0cc65c2b72f72f36275a1472",
+      "destination": "/tmp/nfc27/bench/nf2-D2_python/output",
+      "archiveSha256": "0db4c2e27bfb83bf47de344673098476c63a7ad0af1e8249d6ef15e8bd6d06dc"
+    }
+  },
+  "files": {
+    "contents.json": {
+      "bytes": 657,
+      "sha256": "e69e7bfd346162e9f98edf6f74c9691702aec914c991372d2bb79c4c3b2673f4"
+    },
+    "README.md": {
+      "bytes": 441,
+      "sha256": "ce81e2acedebb06addd8274decd0905f7c53a7572fbf0298866751f910c2eabd"
+    },
+    "source/main.py": {
+      "bytes": 66,
+      "sha256": "fb7d75cb2553f5ad0682c637be1a28567de2c19edf04b845a419bae123e5ee03"
+    },
+    "bin/app": {
+      "bytes": 113,
+      "sha256": "bd7aeec825df61b0136d5800d8505bc32690074bb10691934aa73dd2ae02bf9c"
+    },
+    "source/calc/ops.py": {
+      "bytes": 22,
+      "sha256": "91e3b36d3e40ee77be677870c57302c4a55f62546a665765eb4c2d4647fd3bd3"
+    },
+    "source/calc/__init__.py": {
+      "bytes": 9,
+      "sha256": "51104371c8efa0a41797cb8fcb790ecd507e37d241a5e0b5c7899feca144673c"
+    }
+  },
+  "oracle": {
+    "passed": true,
+    "observations": [
+      {
+        "ok": true,
+        "exit": 0,
+        "seconds": 0.0362,
+        "stdout": "2d31300a",
+        "stderr": ""
+      },
+      {
+        "ok": true,
+        "exit": 0,
+        "seconds": 0.0365,
+        "stdout": "320a",
+        "stderr": ""
+      }
+    ]
+  },
+  "events": [
+    {
+      "seq": 1,
+      "kind": "accepted",
+      "data": {
+        "project": "lab",
+        "prompt": "Créer package calc avec fonction plus(x) dans calc/ops.py ajoutant 2. CLI main.py imprime plus de l’unique argument entier puis LF. Entrée du programme dans main.py. Respecter exactement stdout, stderr vide, sortie 0 sauf indication contraire. Python 3, bibliothèque standard."
+      }
+    },
+    {
+      "seq": 2,
+      "kind": "planning",
+      "data": {}
+    },
+    {
+      "seq": 3,
+      "kind": "plan_accepted",
+      "data": {
+        "profile": "python",
+        "work": 1,
+        "checks": 1
+      }
+    },
+    {
+      "seq": 4,
+      "kind": "coding",
+      "data": {
+        "title": "Atelier"
+      }
+    },
+    {
+      "seq": 5,
+      "kind": "work_written",
+      "data": {
+        "work": "core",
+        "paths": [
+          "main.py",
+          "calc/__init__.py",
+          "calc/ops.py"
+        ]
+      }
+    },
+    {
+      "seq": 6,
+      "kind": "verifying",
+      "data": {
+        "candidate": "cbb2ae32b948f9ea1ab7fd8a506a02917444893f2fd9329cd2ace331a4574d9a",
+        "attempt": 0
+      }
+    },
+    {
+      "seq": 7,
+      "kind": "build_observed",
+      "data": {
+        "exit": 0,
+        "candidate": "cbb2ae32b948f9ea1ab7fd8a506a02917444893f2fd9329cd2ace331a4574d9a"
+      }
+    },
+    {
+      "seq": 8,
+      "kind": "checks_observed",
+      "data": [
+        {
+          "case": "public",
+          "step": 1,
+          "origin": "plan",
+          "phase": "candidate",
+          "ok": true,
+          "exit": 0,
+          "expectedExit": 0,
+          "stdoutHex": "31330A",
+          "expectedHex": "31330A",
+          "args": [
+            "11"
+          ],
+          "stdinHex": "",
+          "stderrHex": "",
+          "observedText": "13\n",
+          "expectedText": "13\n",
+          "diagnostic": ""
+        }
+      ]
+    },
+    {
+      "seq": 9,
+      "kind": "packaging",
+      "data": {}
+    },
+    {
+      "seq": 10,
+      "kind": "release_observed",
+      "data": {
+        "plan": [
+          {
+            "case": "public",
+            "step": 1,
+            "origin": "plan",
+            "phase": "release",
+            "ok": true,
+            "exit": 0,
+            "expectedExit": 0,
+            "stdoutHex": "31330A",
+            "expectedHex": "31330A",
+            "args": [
+              "11"
+            ],
+            "stdinHex": "",
+            "stderrHex": "",
+            "observedText": "13\n",
+            "expectedText": "13\n",
+            "diagnostic": ""
+          }
+        ],
+        "oracle": []
+      }
+    },
+    {
+      "seq": 11,
+      "kind": "done",
+      "data": {
+        "status": "done",
+        "run": "0cc65c2b72f72f36275a1472",
+        "project": "lab",
+        "model": "replay",
+        "title": "Atelier",
+        "profile": "python",
+        "entry": "bin/app",
+        "archive": "/tmp/nfc27/bench/nf2-D2_python/registry/runs/0cc65c2b72f72f36275a1472/published/app.tar.gz",
+        "archiveSha256": "0db4c2e27bfb83bf47de344673098476c63a7ad0af1e8249d6ef15e8bd6d06dc",
+        "content": [
+          {
+            "path": "README.md",
+            "sha256": "ce81e2acedebb06addd8274decd0905f7c53a7572fbf0298866751f910c2eabd",
+            "size": 441,
+            "executable": false
+          },
+          {
+            "path": "bin/app",
+            "sha256": "bd7aeec825df61b0136d5800d8505bc32690074bb10691934aa73dd2ae02bf9c",
+            "size": 113,
+            "executable": true
+          },
+          {
+            "path": "source/calc/__init__.py",
+            "sha256": "51104371c8efa0a41797cb8fcb790ecd507e37d241a5e0b5c7899feca144673c",
+            "size": 9,
+            "executable": false
+          },
+          {
+            "path": "source/calc/ops.py",
+            "sha256": "91e3b36d3e40ee77be677870c57302c4a55f62546a665765eb4c2d4647fd3bd3",
+            "size": 22,
+            "executable": false
+          },
+          {
+            "path": "source/main.py",
+            "sha256": "fb7d75cb2553f5ad0682c637be1a28567de2c19edf04b845a419bae123e5ee03",
+            "size": 66,
+            "executable": false
+          }
+        ],
+        "manifestSha256": "2fc293004f5af89c3915b2185b7f5b614dd6774f96d7226b8cb74f5cdc187e0b",
+        "candidate": "cbb2ae32b948f9ea1ab7fd8a506a02917444893f2fd9329cd2ace331a4574d9a",
+        "baseSha256": "85d2442a9b7d72ae896fc0c53e587e4d63b56c8204f661d0ea74e3b89a841f6a",
+        "elapsedMs": 117,
+        "target": "linux-amd64",
+        "proof": {
+          "generated": [
+            {
+              "case": "public",
+              "step": 1,
+              "origin": "plan",
+              "phase": "release",
+              "ok": true,
+              "exit": 0,
+              "expectedExit": 0,
+              "stdoutHex": "31330A",
+              "expectedHex": "31330A",
+              "args": [
+                "11"
+              ],
+              "stdinHex": "",
+              "stderrHex": "",
+              "observedText": "13\n",
+              "expectedText": "13\n",
+              "diagnostic": ""
+            }
+          ],
+          "independent": []
+        }
+      }
+    }
+  ],
+  "plan": {
+    "title": "Atelier",
+    "intent": "Créer package calc avec fonction plus(x) dans calc/ops.py ajoutant 2. CLI main.py imprime plus de l’unique argument entier puis LF. Entrée du programme dans main.py. Respecter exactement stdout, stderr vide, sortie 0 sauf indication contraire. Python 3, bibliothèque standard.",
+    "question": "",
+    "profile": "python",
+    "entry": "main.py",
+    "obligations": [
+      "Créer package calc avec fonction plus(x) dans calc/ops.py ajoutant 2. CLI main.py imprime plus de l’unique argument entier puis LF. Entrée du programme dans main.py. Respecter exactement stdout, stderr vide, sortie 0 sauf indication contraire. Python 3, bibliothèque standard."
+    ],
+    "work": [
+      {
+        "name": "core",
+        "paths": [
+          "main.py",
+          "calc/__init__.py",
+          "calc/ops.py"
+        ],
+        "dependencies": [],
+        "objective": "Implement"
+      }
+    ],
+    "probes": [
+      {
+        "name": "public",
+        "steps": [
+          {
+            "args": [
+              "11"
+            ],
+            "stdinHex": "",
+            "stdoutHex": "31330a",
+            "stderrHex": "",
+            "exit": 0
+          }
+        ]
+      }
+    ]
+  },
+  "effects": []
+}

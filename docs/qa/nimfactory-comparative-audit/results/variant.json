@@ -1,0 +1,7 @@
+{
+  "sha": "c61d726e381c71d4dfe236f7a147155abde94ab5",
+  "original": "6011d80f349177e572ef3b919bb2ff25a241eaf0a76b6d2b487a490229e65235",
+  "modified": "1b52fbeea2b9a1bc376d4d917c0469810122c1e3b503f4a00b8aead68baddd3b",
+  "binary": "d5d5436b3909d9aea807769ccefe6228815defe03d0c01126e385fe0e1cbec62",
+  "change": "src/nf2/broker.nim endpoint only, loopback:18589"
+}

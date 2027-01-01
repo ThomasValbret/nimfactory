@@ -1,0 +1,8 @@
+{
+  "sha": "10a1b48c9404950ad531e198e226d9785a709b24",
+  "id": "test_campaign_case_bundle_cli",
+  "command": "python3 -B tests/service/test_campaign_case_bundle_cli.py /src/build/nimfactory_cli",
+  "rc": 0,
+  "seconds": 9.191,
+  "log": "evidence/tests/main-test_campaign_case_bundle_cli.log"
+}

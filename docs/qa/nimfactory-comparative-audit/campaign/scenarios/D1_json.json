@@ -1,0 +1,24 @@
+{
+  "id": "D1_json",
+  "category": "D1",
+  "brief": "Lire un tableau JSON de nombres entiers sur stdin. Imprimer leur somme suivie de LF. JSON invalide, type incorrect ou booléen dans la liste donnent code 2 sans sortie. Entrée du programme dans main.py. Respecter exactement stdout, stderr vide, sortie 0 sauf indication contraire. Python 3, bibliothèque standard.",
+  "profile": "python",
+  "entry": "main.py",
+  "public": [
+    {
+      "args": [],
+      "stdinHex": "5b332c345d",
+      "stdoutHex": "370a",
+      "stderrHex": "",
+      "exit": 0
+    }
+  ],
+  "base": {},
+  "timeout": 420,
+  "preconditions": "Linux, bwrap, outils du profil, registre vierge",
+  "oracle": "campaign/oracles/D1_json.json",
+  "criteria": "Tous les triplets (stdout,stderr,exit) exacts après livraison. Structure à contrôler séparément.",
+  "negative": "programme vide et sortie constante",
+  "procedure": "runner.py offline",
+  "maxUSD": 1.5
+}

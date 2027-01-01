@@ -1,0 +1,68 @@
+{
+  "cases": [
+    {
+      "args": [
+        "get",
+        "a"
+      ],
+      "stdinHex": "",
+      "stdoutHex": "300a",
+      "stderrHex": "",
+      "exit": 0
+    },
+    {
+      "args": [
+        "add",
+        "a",
+        "7"
+      ],
+      "stdinHex": "",
+      "stdoutHex": "370a",
+      "stderrHex": "",
+      "exit": 0
+    },
+    {
+      "args": [
+        "add",
+        "b",
+        "4"
+      ],
+      "stdinHex": "",
+      "stdoutHex": "340a",
+      "stderrHex": "",
+      "exit": 0
+    },
+    {
+      "args": [
+        "add",
+        "a",
+        "-2"
+      ],
+      "stdinHex": "",
+      "stdoutHex": "350a",
+      "stderrHex": "",
+      "exit": 0
+    },
+    {
+      "args": [
+        "get",
+        "b"
+      ],
+      "stdinHex": "",
+      "stdoutHex": "340a",
+      "stderrHex": "",
+      "exit": 0
+    },
+    {
+      "args": [
+        "get",
+        "a"
+      ],
+      "stdinHex": "",
+      "stdoutHex": "350a",
+      "stderrHex": "",
+      "exit": 0
+    }
+  ],
+  "seed": null
+}

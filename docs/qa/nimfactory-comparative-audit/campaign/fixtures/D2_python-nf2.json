@@ -1,0 +1,62 @@
+{
+  "replay": {
+    "plan-0": {
+      "title": "Atelier",
+      "intent": "Créer package calc avec fonction plus(x) dans calc/ops.py ajoutant 2. CLI main.py imprime plus de l’unique argument entier puis LF. Entrée du programme dans main.py. Respecter exactement stdout, stderr vide, sortie 0 sauf indication contraire. Python 3, bibliothèque standard.",
+      "question": "",
+      "profile": "python",
+      "entry": "main.py",
+      "obligations": [
+        "Créer package calc avec fonction plus(x) dans calc/ops.py ajoutant 2. CLI main.py imprime plus de l’unique argument entier puis LF. Entrée du programme dans main.py. Respecter exactement stdout, stderr vide, sortie 0 sauf indication contraire. Python 3, bibliothèque standard."
+      ],
+      "work": [
+        {
+          "name": "core",
+          "paths": [
+            "main.py",
+            "calc/__init__.py",
+            "calc/ops.py"
+          ],
+          "dependencies": [],
+          "objective": "Implement"
+        }
+      ],
+      "probes": [
+        {
+          "name": "public",
+          "steps": [
+            {
+              "args": [
+                "11"
+              ],
+              "stdinHex": "",
+              "stdoutHex": "31330a",
+              "stderrHex": "",
+              "exit": 0
+            }
+          ]
+        }
+      ]
+    },
+    "code-core": {
+      "files": [
+        {
+          "path": "main.py",
+          "content": "from calc.ops import plus\nimport sys\nprint(plus(int(sys.argv[1])))"
+        },
+        {
+          "path": "calc/__init__.py",
+          "content": "# package"
+        },
+        {
+          "path": "calc/ops.py",
+          "content": "def plus(x):return x+2"
+        }
+      ]
+    }
+  },
+  "workflow": null,
+  "oracle": null,
+  "prompt": "Créer package calc avec fonction plus(x) dans calc/ops.py ajoutant 2. CLI main.py imprime plus de l’unique argument entier puis LF. Entrée du programme dans main.py. Respecter exactement stdout, stderr vide, sortie 0 sauf indication contraire. Python 3, bibliothèque standard.",
+  "profile": "python"
+}

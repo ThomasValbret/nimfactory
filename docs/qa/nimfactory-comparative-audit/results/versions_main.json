@@ -1,0 +1,481 @@
+{
+  "candidate": "main",
+  "sha": "10a1b48c9404950ad531e198e226d9785a709b24",
+  "mode": "module",
+  "probe_sha256": "8b7e6af3b90a9a9e547266d23f20905b83f68a80718e4970cf48108c356dde0d",
+  "cost_usd": 0,
+  "tests": {
+    "regular": {
+      "wall_s": 0.1962,
+      "returncode": 0,
+      "stderr": "",
+      "observation": {
+        "inspected": "inspected",
+        "diffCount": 3,
+        "preview": "executed",
+        "previewOk": true,
+        "previewOracle": "PASS",
+        "accepted": "accepted",
+        "delivery": "delivered",
+        "head": "2ea559fc71b6ae78cce6336130d8992c5ad50f47",
+        "destination": {
+          "ok": true,
+          "root": "<TMP>/regular/base",
+          "tree_hash": "a17534964483175d39d3d39c73c6db7efc8f8f4649c92e6f7cbdcf5e43b755a8",
+          "proof_scope": "preview_command_or_oracle",
+          "tree_role": "destination",
+          "preview_verified": true,
+          "mission_verified": false,
+          "candidate_tree_hash": "ef6e4d5734913445cfa1706ce009a73facbf3cdbe51c7fca8b64f34f774301b0",
+          "oracle_path": "<TMP>/regular/oracle.py",
+          "oracle_hash": "a20c672c90e826446d4fefe1dc4fb2ae74f29e47b94e26c1db3ba02208c04681",
+          "oracle_output": "PASS",
+          "stdout": "",
+          "exit_code": 0,
+          "verified_at": "2027-01-01T22:29:14Z"
+        }
+      },
+      "files": {
+        "new.txt": "payload\n",
+        "notes.txt": "stable\n",
+        "shift.txt": "1\n",
+        "user.txt": "user\n"
+      },
+      "executable": false,
+      "status": "?? user.txt",
+      "history": [
+        "nf-local-delivery cand-ef6e4d573491 ef6e4d5734913445cfa1706ce009a73facbf3cdbe51c7fca8b64f34f774301b0",
+        "base"
+      ],
+      "branch": "audit-delivery"
+    },
+    "nogit": {
+      "wall_s": 0.1723,
+      "returncode": 0,
+      "stderr": "",
+      "observation": {
+        "inspected": "inspected",
+        "diffCount": 2,
+        "preview": "executed",
+        "previewOk": true,
+        "previewOracle": "PASS",
+        "accepted": "accepted",
+        "delivery": "delivered",
+        "head": "3955218eb7c80f651d2864626462cbd02bb82310",
+        "destination": {
+          "ok": true,
+          "root": "<TMP>/nogit/base",
+          "tree_hash": "ef6e4d5734913445cfa1706ce009a73facbf3cdbe51c7fca8b64f34f774301b0",
+          "proof_scope": "preview_command_or_oracle",
+          "tree_role": "destination",
+          "preview_verified": true,
+          "mission_verified": false,
+          "candidate_tree_hash": "ef6e4d5734913445cfa1706ce009a73facbf3cdbe51c7fca8b64f34f774301b0",
+          "oracle_path": "<TMP>/nogit/oracle.py",
+          "oracle_hash": "a20c672c90e826446d4fefe1dc4fb2ae74f29e47b94e26c1db3ba02208c04681",
+          "oracle_output": "PASS",
+          "stdout": "",
+          "exit_code": 0,
+          "verified_at": "2027-01-01T22:29:15Z"
+        }
+      },
+      "files": {
+        "new.txt": "payload\n",
+        "notes.txt": "stable\n",
+        "shift.txt": "1\n"
+      },
+      "executable": false,
+      "status": "?? notes.txt",
+      "history": [
+        "nf-local-delivery cand-ef6e4d573491 ef6e4d5734913445cfa1706ce009a73facbf3cdbe51c7fca8b64f34f774301b0"
+      ],
+      "branch": "audit-delivery"
+    },
+    "rollback": {
+      "wall_s": 0.2386,
+      "returncode": 0,
+      "stderr": "",
+      "observation": {
+        "inspected": "inspected",
+        "diffCount": 2,
+        "preview": "executed",
+        "previewOk": true,
+        "previewOracle": "PASS",
+        "accepted": "accepted",
+        "delivery": "delivered",
+        "head": "2ea559fc71b6ae78cce6336130d8992c5ad50f47",
+        "destination": {
+          "ok": true,
+          "root": "<TMP>/rollback/base",
+          "tree_hash": "ef6e4d5734913445cfa1706ce009a73facbf3cdbe51c7fca8b64f34f774301b0",
+          "proof_scope": "preview_command_or_oracle",
+          "tree_role": "destination",
+          "preview_verified": true,
+          "mission_verified": false,
+          "candidate_tree_hash": "ef6e4d5734913445cfa1706ce009a73facbf3cdbe51c7fca8b64f34f774301b0",
+          "oracle_path": "<TMP>/rollback/oracle.py",
+          "oracle_hash": "a20c672c90e826446d4fefe1dc4fb2ae74f29e47b94e26c1db3ba02208c04681",
+          "oracle_output": "PASS",
+          "stdout": "",
+          "exit_code": 0,
+          "verified_at": "2027-01-01T22:29:15Z"
+        },
+        "rollback": "inspected"
+      },
+      "files": {
+        "notes.txt": "stable\n",
+        "shift.txt": "0\n"
+      },
+      "executable": false,
+      "status": "",
+      "history": [
+        "nf-local-rollback 2ea559fc71b6ae78cce6336130d8992c5ad50f47",
+        "nf-local-delivery cand-ef6e4d573491 ef6e4d5734913445cfa1706ce009a73facbf3cdbe51c7fca8b64f34f774301b0",
+        "base"
+      ],
+      "branch": "audit-delivery"
+    },
+    "owner": {
+      "wall_s": 0.2051,
+      "returncode": 0,
+      "stderr": "",
+      "observation": {
+        "inspected": "inspected",
+        "diffCount": 2,
+        "preview": "executed",
+        "previewOk": true,
+        "previewOracle": "PASS",
+        "accepted": "accepted",
+        "delivery": "delivered",
+        "head": "2ea559fc71b6ae78cce6336130d8992c5ad50f47",
+        "destination": {
+          "ok": true,
+          "root": "<TMP>/owner/base",
+          "tree_hash": "ef6e4d5734913445cfa1706ce009a73facbf3cdbe51c7fca8b64f34f774301b0",
+          "proof_scope": "preview_command_or_oracle",
+          "tree_role": "destination",
+          "preview_verified": true,
+          "mission_verified": false,
+          "candidate_tree_hash": "ef6e4d5734913445cfa1706ce009a73facbf3cdbe51c7fca8b64f34f774301b0",
+          "oracle_path": "<TMP>/owner/oracle.py",
+          "oracle_hash": "a20c672c90e826446d4fefe1dc4fb2ae74f29e47b94e26c1db3ba02208c04681",
+          "oracle_output": "PASS",
+          "stdout": "",
+          "exit_code": 0,
+          "verified_at": "2027-01-01T22:29:15Z"
+        },
+        "refused": "rollback conflict on owner-modified path: shift.txt"
+      },
+      "files": {
+        "new.txt": "payload\n",
+        "notes.txt": "stable\n",
+        "shift.txt": "40\n"
+      },
+      "executable": false,
+      "status": "M shift.txt",
+      "history": [
+        "nf-local-delivery cand-ef6e4d573491 ef6e4d5734913445cfa1706ce009a73facbf3cdbe51c7fca8b64f34f774301b0",
+        "base"
+      ],
+      "branch": "audit-delivery"
+    },
+    "head": {
+      "wall_s": 0.1944,
+      "returncode": 0,
+      "stderr": "",
+      "observation": {
+        "inspected": "inspected",
+        "diffCount": 2,
+        "preview": "executed",
+        "previewOk": true,
+        "previewOracle": "PASS",
+        "accepted": "accepted",
+        "delivery": "delivered",
+        "head": "2ea559fc71b6ae78cce6336130d8992c5ad50f47",
+        "destination": {
+          "ok": true,
+          "root": "<TMP>/head/base",
+          "tree_hash": "ef6e4d5734913445cfa1706ce009a73facbf3cdbe51c7fca8b64f34f774301b0",
+          "proof_scope": "preview_command_or_oracle",
+          "tree_role": "destination",
+          "preview_verified": true,
+          "mission_verified": false,
+          "candidate_tree_hash": "ef6e4d5734913445cfa1706ce009a73facbf3cdbe51c7fca8b64f34f774301b0",
+          "oracle_path": "<TMP>/head/oracle.py",
+          "oracle_hash": "a20c672c90e826446d4fefe1dc4fb2ae74f29e47b94e26c1db3ba02208c04681",
+          "oracle_output": "PASS",
+          "stdout": "",
+          "exit_code": 0,
+          "verified_at": "2027-01-01T22:29:16Z"
+        },
+        "externalCommit": 0,
+        "refused": "branch advanced or changed; remit to verification"
+      },
+      "files": {
+        "new.txt": "payload\n",
+        "notes.txt": "stable\n",
+        "shift.txt": "1\n"
+      },
+      "executable": false,
+      "status": "",
+      "history": [
+        "external revision",
+        "nf-local-delivery cand-ef6e4d573491 ef6e4d5734913445cfa1706ce009a73facbf3cdbe51c7fca8b64f34f774301b0",
+        "base"
+      ],
+      "branch": "audit-delivery"
+    },
+    "stale": {
+      "wall_s": 0.05,
+      "returncode": 0,
+      "stderr": "",
+      "observation": {
+        "inspected": "inspected",
+        "diffCount": 2,
+        "preview": "executed",
+        "previewOk": true,
+        "previewOracle": "PASS",
+        "refused": "candidate modified between preview and accept — refused"
+      },
+      "files": {
+        "notes.txt": "stable\n",
+        "shift.txt": "0\n"
+      },
+      "executable": false,
+      "status": "",
+      "history": [
+        "base"
+      ],
+      "branch": "primary"
+    },
+    "collision": {
+      "wall_s": 0.0535,
+      "returncode": 0,
+      "stderr": "",
+      "observation": {
+        "inspected": "inspected",
+        "diffCount": 2,
+        "preview": "executed",
+        "previewOk": true,
+        "previewOracle": "PASS",
+        "accepted": "accepted",
+        "refused": "delivery conflict on owner-modified paths: shift.txt"
+      },
+      "files": {
+        "notes.txt": "stable\n",
+        "shift.txt": "22\n"
+      },
+      "executable": false,
+      "status": "M shift.txt",
+      "history": [
+        "base"
+      ],
+      "branch": "primary"
+    },
+    "dirty": {
+      "wall_s": 0.0169,
+      "returncode": 0,
+      "stderr": "",
+      "observation": {
+        "refused": "automatic delivery requires a clean initial Git workspace"
+      },
+      "files": {
+        "notes.txt": "stable\n",
+        "shift.txt": "0\n",
+        "user.txt": "user\n"
+      },
+      "executable": false,
+      "status": "?? user.txt",
+      "history": [
+        "base"
+      ],
+      "branch": "primary"
+    },
+    "index": {
+      "wall_s": 0.0582,
+      "returncode": 0,
+      "stderr": "",
+      "observation": {
+        "inspected": "inspected",
+        "diffCount": 3,
+        "preview": "executed",
+        "previewOk": true,
+        "previewOracle": "PASS",
+        "accepted": "accepted",
+        "refused": "delivery requires an empty staged diff; user index left unchanged"
+      },
+      "files": {
+        "notes.txt": "stable\n",
+        "shift.txt": "0\n",
+        "user.txt": "user\n"
+      },
+      "executable": false,
+      "status": "A  user.txt",
+      "history": [
+        "base"
+      ],
+      "branch": "primary"
+    },
+    "denied": {
+      "wall_s": 0.1617,
+      "returncode": 0,
+      "stderr": "",
+      "observation": {
+        "inspected": "inspected",
+        "diffCount": 2,
+        "preview": "executed",
+        "previewOk": true,
+        "previewOracle": "PASS",
+        "accepted": "accepted",
+        "refused": "delivery refused; backup=<TMP>/denied/base/.git/nimfactory-delivery/before-aGuPXaQr: destination verification failed: PASS "
+      },
+      "files": {
+        "notes.txt": "stable\n",
+        "shift.txt": "0\n"
+      },
+      "executable": false,
+      "status": "",
+      "history": [
+        "base"
+      ],
+      "branch": "audit-delivery"
+    },
+    "oracle": {
+      "wall_s": 0.0506,
+      "returncode": 0,
+      "stderr": "",
+      "observation": {
+        "inspected": "inspected",
+        "diffCount": 2,
+        "preview": "executed",
+        "previewOk": true,
+        "previewOracle": "PASS",
+        "accepted": "accepted",
+        "refused": "preview oracle missing or changed"
+      },
+      "files": {
+        "notes.txt": "stable\n",
+        "shift.txt": "0\n"
+      },
+      "executable": false,
+      "status": "",
+      "history": [
+        "base"
+      ],
+      "branch": "primary"
+    },
+    "mode": {
+      "wall_s": 0.1666,
+      "returncode": 0,
+      "stderr": "",
+      "observation": {
+        "inspected": "inspected",
+        "diffCount": 2,
+        "preview": "executed",
+        "previewOk": true,
+        "previewOracle": "PASS",
+        "modeHashBefore": "ef6e4d5734913445cfa1706ce009a73facbf3cdbe51c7fca8b64f34f774301b0",
+        "modeHashAfter": "ef6e4d5734913445cfa1706ce009a73facbf3cdbe51c7fca8b64f34f774301b0",
+        "accepted": "accepted",
+        "delivery": "delivered",
+        "head": "14c8ef8a43a865198c52f4165498d1d38b4b7de7",
+        "destination": {
+          "ok": true,
+          "root": "<TMP>/mode/base",
+          "tree_hash": "ef6e4d5734913445cfa1706ce009a73facbf3cdbe51c7fca8b64f34f774301b0",
+          "proof_scope": "preview_command_or_oracle",
+          "tree_role": "destination",
+          "preview_verified": true,
+          "mission_verified": false,
+          "candidate_tree_hash": "ef6e4d5734913445cfa1706ce009a73facbf3cdbe51c7fca8b64f34f774301b0",
+          "oracle_path": "<TMP>/mode/oracle.py",
+          "oracle_hash": "a20c672c90e826446d4fefe1dc4fb2ae74f29e47b94e26c1db3ba02208c04681",
+          "oracle_output": "PASS",
+          "stdout": "",
+          "exit_code": 0,
+          "verified_at": "2027-01-01T22:29:17Z"
+        }
+      },
+      "files": {
+        "new.txt": "payload\n",
+        "notes.txt": "stable\n",
+        "shift.txt": "1\n"
+      },
+      "executable": true,
+      "status": "",
+      "history": [
+        "nf-local-delivery cand-ef6e4d573491 ef6e4d5734913445cfa1706ce009a73facbf3cdbe51c7fca8b64f34f774301b0",
+        "base"
+      ],
+      "branch": "audit-delivery"
+    },
+    "linked": {
+      "wall_s": 0.1673,
+      "returncode": 0,
+      "stderr": "",
+      "observation": {
+        "inspected": "inspected",
+        "diffCount": 2,
+        "preview": "executed",
+        "previewOk": true,
+        "previewOracle": "PASS",
+        "accepted": "accepted",
+        "delivery": "delivered",
+        "head": "2ea559fc71b6ae78cce6336130d8992c5ad50f47",
+        "destination": {
+          "ok": true,
+          "root": "<TMP>/linked/linked",
+          "tree_hash": "ef6e4d5734913445cfa1706ce009a73facbf3cdbe51c7fca8b64f34f774301b0",
+          "proof_scope": "preview_command_or_oracle",
+          "tree_role": "destination",
+          "preview_verified": true,
+          "mission_verified": false,
+          "candidate_tree_hash": "ef6e4d5734913445cfa1706ce009a73facbf3cdbe51c7fca8b64f34f774301b0",
+          "oracle_path": "<TMP>/linked/oracle.py",
+          "oracle_hash": "a20c672c90e826446d4fefe1dc4fb2ae74f29e47b94e26c1db3ba02208c04681",
+          "oracle_output": "PASS",
+          "stdout": "",
+          "exit_code": 0,
+          "verified_at": "2027-01-01T22:29:17Z"
+        }
+      },
+      "files": {
+        "new.txt": "payload\n",
+        "notes.txt": "stable\n",
+        "shift.txt": "1\n"
+      },
+      "executable": false,
+      "status": "",
+      "history": [
+        "nf-local-delivery cand-ef6e4d573491 ef6e4d5734913445cfa1706ce009a73facbf3cdbe51c7fca8b64f34f774301b0",
+        "base"
+      ],
+      "branch": "audit-delivery",
+      "origin": "0\n"
+    },
+    "mutant": {
+      "wall_s": 0.051,
+      "returncode": 0,
+      "stderr": "",
+      "observation": {
+        "inspected": "inspected",
+        "diffCount": 2,
+        "preview": "inspected",
+        "previewOk": false,
+        "previewOracle": "FAIL",
+        "refused": "accept requires executed seal (got inspected)"
+      },
+      "files": {
+        "notes.txt": "stable\n",
+        "shift.txt": "0\n"
+      },
+      "executable": false,
+      "status": "",
+      "history": [
+        "base"
+      ],
+      "branch": "primary"
+    }
+  },
+  "binary_sha256": "888176c0084df42ba514429bae24ab05e4b6fb5396c65b3ae52c7fad24f8099e"
+}

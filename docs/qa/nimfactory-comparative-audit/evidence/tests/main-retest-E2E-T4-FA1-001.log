@@ -1,0 +1,55 @@
+{
+  "counts_by_status": {
+    "PASS": 1
+  },
+  "coverage": null,
+  "mode": "offline",
+  "ok": true,
+  "outcomes": [
+    {
+      "artifacts": [],
+      "assertions_failed": 0,
+      "assertions_passed": 94,
+      "case_id": "E2E-T4-FA1-001",
+      "details": {},
+      "exit_code": null,
+      "feature_area": "E2E-FA1",
+      "message": "OK (94 assertions passed)",
+      "status": "PASS",
+      "telemetry": {
+        "accounting_kind": "unknown",
+        "cached_tokens": 0,
+        "completion_tokens": 961,
+        "cost_micro_usd": "0",
+        "notes": "",
+        "prompt_tokens": 1720,
+        "reasoning_tokens": 0,
+        "total_tokens": 2681,
+        "wall_clock_ms": 28486
+      },
+      "tier": 4
+    }
+  ],
+  "real_api_enabled": false,
+  "repo_head": "10a1b48",
+  "run_id": "e2e_250265cb5a",
+  "schema": "nimfactory.e2e-summary/0.1",
+  "strict_binaries": true,
+  "telemetry_totals": {
+    "accounting_kind": "unknown",
+    "cached_tokens": 0,
+    "completion_tokens": 961,
+    "cost_micro_usd": "0",
+    "notes": "",
+    "prompt_tokens": 1720,
+    "reasoning_tokens": 0,
+    "total_tokens": 2681,
+    "wall_clock_ms": 28486
+  },
+  "timestamp_utc": "2027-01-01T22:39:04Z"
+}
+NimFactory E2E Summary (run_id=e2e_250265cb5a, mode=offline, ok=true)
+  repo_head=10a1b48  real_api_enabled=false  strict_binaries=true
+  counts_by_status={"PASS": 1}
+  telemetry: wall_clock_ms=28486, total_tokens=2681, cost_micro_usd=0 (unknown)
+  [PASS] E2E-T4-FA1-001 (E2E-FA1, T4): OK (94 assertions passed)

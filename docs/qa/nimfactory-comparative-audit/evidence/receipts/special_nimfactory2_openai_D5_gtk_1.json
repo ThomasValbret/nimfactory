@@ -1,0 +1,88 @@
+{
+  "status": "done",
+  "run": "0cc65c2b72f72f36275a1472",
+  "project": "lab",
+  "model": "gpt-5.4-mini-2026-03-17",
+  "title": "GTK4 compteur persistant en Nim",
+  "profile": "desktop",
+  "entry": "bin/app",
+  "archive": "/tmp/nfc27/bench/special_nimfactory2_openai_D5_gtk_1/registry/runs/0cc65c2b72f72f36275a1472/published/app.tar.gz",
+  "archiveSha256": "1721518027c03e9a554f41043a910f72b4f6df500b4f6374f4f7354247400163",
+  "content": [
+    {
+      "path": "README.md",
+      "sha256": "40365aa10a59746a00dbbcd96b47f0a1530eed730dd8ec61183a5fad47da2abb",
+      "size": 542,
+      "executable": false
+    },
+    {
+      "path": "bin/app",
+      "sha256": "e07ad696f49fed0156a99d4f3d17ca657dd48cbbda2b16850bb25f29b7cfdfd4",
+      "size": 117576,
+      "executable": true
+    },
+    {
+      "path": "source/counter.nim",
+      "sha256": "022cc9884a3c5487ddd8e3a136e9080bc008e9fe945026422aecb04b789c24eb",
+      "size": 7346,
+      "executable": false
+    }
+  ],
+  "manifestSha256": "07ce4b6cc9124ccb56d8ccd75b1bba753d265fc247508af10409b98c4ea64404",
+  "candidate": "faf90b1d6a00e1bafe5ed07c889665bc2dd140ac158710ab58742adba236efbf",
+  "baseSha256": "85d2442a9b7d72ae896fc0c53e587e4d63b56c8204f661d0ea74e3b89a841f6a",
+  "elapsedMs": 113686,
+  "target": "linux-amd64",
+  "proof": {
+    "generated": [
+      {
+        "case": "report_empty_state",
+        "step": 1,
+        "origin": "plan",
+        "phase": "release",
+        "ok": true,
+        "exit": 0,
+        "expectedExit": 0,
+        "stdoutHex": "300A",
+        "expectedHex": "300A",
+        "args": [
+          "--report"
+        ],
+        "stdinHex": "",
+        "stderrHex": "",
+        "observedText": "0\n",
+        "expectedText": "0\n",
+        "diagnostic": ""
+      },
+      {
+        "case": "smoke_window_startup",
+        "step": 1,
+        "origin": "plan",
+        "phase": "release",
+        "ok": true,
+        "exit": 0,
+        "expectedExit": 0,
+        "stdoutHex": "4E465F55495F52454144590A",
+        "expectedHex": "4E465F55495F52454144590A",
+        "args": [
+          "--nf-smoke"
+        ],
+        "stdinHex": "",
+        "stderrHex": "4D4553412D45474C3A207761726E696E673A2044524933206572726F723A20436F756C64206E6F74206765742044524933206465766963650A4D4553412D45474C3A207761726E696E673A20456E7375726520796F757220582073657276657220737570706F727473204452493320746F2067657420616363656C6572617465642072656E646572696E670A0A286170703A3135293A20494255532D5741524E494E47202A2A3A2032323A33373A33322E3836313A20556E61626C6520746F206C6F6164202F7661722F6C69622F646275732F6D616368696E652D69643A204661696C656420746F206F70656E2066696C6520E2809C2F766172",
+        "observedText": "NF_UI_READY\n",
+        "expectedText": "NF_UI_READY\n",
+        "diagnostic": "MESA-EGL: warning: DRI3 error: Could not get DRI3 device\nMESA-EGL: warning: Ensure your X server supports DRI3 to get accelerated rendering\n\n(app:15): IBUS-WARNING **: 22:37:32.861: Unable to load /var/lib/dbus/machine-id: Failed to open file “/var/lib/dbus/machine-id”: No such file or directory"
+      },
+      {
+        "case": "native-window",
+        "phase": "release",
+        "origin": "host",
+        "ok": true,
+        "exit": 0,
+        "stdout": "NF_UI_READY\n",
+        "stderr": "MESA-EGL: warning: DRI3 error: Could not get DRI3 device\nMESA-EGL: warning: Ensure your X server supports DRI3 to get accelerated rendering\n\n(app:16): IBUS-WARNING **: 22:37:37.889: Unable to load /var/lib/dbus/machine-id: Failed to open file “/var/lib/dbus/machine-id”: No such file or directory\n"
+      }
+    ],
+    "independent": []
+  }
+}

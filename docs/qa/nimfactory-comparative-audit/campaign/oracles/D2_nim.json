@@ -1,0 +1,12 @@
+{
+  "cases": [
+    {
+      "args": [],
+      "stdinHex": "",
+      "stdoutHex": "31330a",
+      "stderrHex": "",
+      "exit": 0
+    }
+  ],
+  "seed": null
+}

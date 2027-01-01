@@ -1,0 +1,24 @@
+{
+  "id": "D1_binary",
+  "category": "D1",
+  "brief": "Inverser tous les octets de stdin sans ajouter de LF, y compris les octets nuls. Entrée du programme dans main.py. Respecter exactement stdout, stderr vide, sortie 0 sauf indication contraire. Python 3, bibliothèque standard.",
+  "profile": "python",
+  "entry": "main.py",
+  "public": [
+    {
+      "args": [],
+      "stdinHex": "3132",
+      "stdoutHex": "3231",
+      "stderrHex": "",
+      "exit": 0
+    }
+  ],
+  "base": {},
+  "timeout": 420,
+  "preconditions": "Linux, bwrap, outils du profil, registre vierge",
+  "oracle": "campaign/oracles/D1_binary.json",
+  "criteria": "Tous les triplets (stdout,stderr,exit) exacts après livraison. Structure à contrôler séparément.",
+  "negative": "programme vide et sortie constante",
+  "procedure": "runner.py offline",
+  "maxUSD": 1.5
+}

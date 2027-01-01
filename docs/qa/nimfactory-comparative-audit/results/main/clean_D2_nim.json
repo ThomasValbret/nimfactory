@@ -1,0 +1,1485 @@
+{
+  "id": "clean_D2_nim",
+  "sha": "10a1b48c9404950ad531e198e226d9785a709b24",
+  "mode": "corrected",
+  "scenario": "D2_nim",
+  "status": "step_ceiling",
+  "build": {
+    "rc": 3,
+    "timeout": false,
+    "seconds": 2.3426,
+    "rssKiB": 26884,
+    "cpu": 0.0048,
+    "stderr": "",
+    "response": {
+      "schema": "nimfactory.command-envelope/0.2",
+      "command": "run",
+      "command_id": "start",
+      "project_id": "lab",
+      "ok": false,
+      "verdict": "step_ceiling",
+      "message": "max steps reached with pending work",
+      "next_action": "revise_or_step",
+      "current_plan_version": 3,
+      "last_verdict": "plan_v3",
+      "blocked_reason": "",
+      "pause_after_step": false,
+      "plan_delta": null,
+      "active_step": null,
+      "historical_provider_calls": 0,
+      "historical_api_calls": 0,
+      "new_provider_calls": 9,
+      "new_api_calls": 9,
+      "provider_calls": 9,
+      "api_calls": 9,
+      "replayed": false,
+      "usage_by_role": {
+        "planner": {
+          "prompt_tokens": 21,
+          "completion_tokens": 8,
+          "cached_tokens": 0,
+          "reasoning_tokens": 0,
+          "total_tokens": 29,
+          "calls": 1,
+          "estimated_usd": 0.0,
+          "cost_microusd": "unknown",
+          "known_subtotal_microusd": "0",
+          "accounting_kind": "unknown",
+          "model": "gpt-5.4-mini-2026-03-17",
+          "provider": "openai"
+        },
+        "implementer": {
+          "prompt_tokens": 84,
+          "completion_tokens": 32,
+          "cached_tokens": 0,
+          "reasoning_tokens": 0,
+          "total_tokens": 116,
+          "calls": 4,
+          "estimated_usd": 0.0,
+          "cost_microusd": "unknown",
+          "known_subtotal_microusd": "0",
+          "accounting_kind": "unknown",
+          "model": "gpt-5.4-mini-2026-03-17",
+          "provider": "openai"
+        },
+        "reviser": {
+          "prompt_tokens": 42,
+          "completion_tokens": 16,
+          "cached_tokens": 0,
+          "reasoning_tokens": 0,
+          "total_tokens": 58,
+          "calls": 2,
+          "estimated_usd": 0.0,
+          "cost_microusd": "unknown",
+          "known_subtotal_microusd": "0",
+          "accounting_kind": "unknown",
+          "model": "gpt-5.4-mini-2026-03-17",
+          "provider": "openai"
+        },
+        "implementer_recovery": {
+          "prompt_tokens": 42,
+          "completion_tokens": 16,
+          "cached_tokens": 0,
+          "reasoning_tokens": 0,
+          "total_tokens": 58,
+          "calls": 2,
+          "estimated_usd": 0.0,
+          "cost_microusd": "unknown",
+          "known_subtotal_microusd": "0",
+          "accounting_kind": "unknown",
+          "model": "gpt-5.4-mini-2026-03-17",
+          "provider": "openai"
+        },
+        "_total": {
+          "calls": 9,
+          "prompt_tokens": 189,
+          "completion_tokens": 72,
+          "cached_tokens": 0,
+          "reasoning_tokens": 0,
+          "total_tokens": 261,
+          "estimated_usd": 0.0,
+          "cost_microusd": "unknown",
+          "accounting_kind": "unknown"
+        }
+      },
+      "usage_by_task": {
+        "revise": {
+          "reviser": {
+            "prompt_tokens": 42,
+            "completion_tokens": 16,
+            "cached_tokens": 0,
+            "reasoning_tokens": 0,
+            "total_tokens": 58,
+            "calls": 2,
+            "estimated_usd": 0.0,
+            "cost_microusd": "unknown",
+            "known_subtotal_microusd": "0",
+            "accounting_kind": "unknown",
+            "model": "gpt-5.4-mini-2026-03-17",
+            "provider": "openai"
+          },
+          "_total": {
+            "calls": 2,
+            "prompt_tokens": 42,
+            "completion_tokens": 16,
+            "cached_tokens": 0,
+            "reasoning_tokens": 0,
+            "total_tokens": 58,
+            "estimated_usd": 0.0,
+            "cost_microusd": "unknown",
+            "accounting_kind": "unknown"
+          }
+        },
+        "s1__main_1": {
+          "implementer": {
+            "prompt_tokens": 42,
+            "completion_tokens": 16,
+            "cached_tokens": 0,
+            "reasoning_tokens": 0,
+            "total_tokens": 58,
+            "calls": 2,
+            "estimated_usd": 0.0,
+            "cost_microusd": "unknown",
+            "known_subtotal_microusd": "0",
+            "accounting_kind": "unknown",
+            "model": "gpt-5.4-mini-2026-03-17",
+            "provider": "openai"
+          },
+          "_total": {
+            "calls": 2,
+            "prompt_tokens": 42,
+            "completion_tokens": 16,
+            "cached_tokens": 0,
+            "reasoning_tokens": 0,
+            "total_tokens": 58,
+            "estimated_usd": 0.0,
+            "cost_microusd": "unknown",
+            "accounting_kind": "unknown"
+          }
+        },
+        "s1__plus_2": {
+          "implementer": {
+            "prompt_tokens": 42,
+            "completion_tokens": 16,
+            "cached_tokens": 0,
+            "reasoning_tokens": 0,
+            "total_tokens": 58,
+            "calls": 2,
+            "estimated_usd": 0.0,
+            "cost_microusd": "unknown",
+            "known_subtotal_microusd": "0",
+            "accounting_kind": "unknown",
+            "model": "gpt-5.4-mini-2026-03-17",
+            "provider": "openai"
+          },
+          "implementer_recovery": {
+            "prompt_tokens": 42,
+            "completion_tokens": 16,
+            "cached_tokens": 0,
+            "reasoning_tokens": 0,
+            "total_tokens": 58,
+            "calls": 2,
+            "estimated_usd": 0.0,
+            "cost_microusd": "unknown",
+            "known_subtotal_microusd": "0",
+            "accounting_kind": "unknown",
+            "model": "gpt-5.4-mini-2026-03-17",
+            "provider": "openai"
+          },
+          "_total": {
+            "calls": 4,
+            "prompt_tokens": 84,
+            "completion_tokens": 32,
+            "cached_tokens": 0,
+            "reasoning_tokens": 0,
+            "total_tokens": 116,
+            "estimated_usd": 0.0,
+            "cost_microusd": "unknown",
+            "accounting_kind": "unknown"
+          }
+        },
+        "ask_plan": {
+          "planner": {
+            "prompt_tokens": 21,
+            "completion_tokens": 8,
+            "cached_tokens": 0,
+            "reasoning_tokens": 0,
+            "total_tokens": 29,
+            "calls": 1,
+            "estimated_usd": 0.0,
+            "cost_microusd": "unknown",
+            "known_subtotal_microusd": "0",
+            "accounting_kind": "unknown",
+            "model": "gpt-5.4-mini-2026-03-17",
+            "provider": "openai"
+          },
+          "_total": {
+            "calls": 1,
+            "prompt_tokens": 21,
+            "completion_tokens": 8,
+            "cached_tokens": 0,
+            "reasoning_tokens": 0,
+            "total_tokens": 29,
+            "estimated_usd": 0.0,
+            "cost_microusd": "unknown",
+            "accounting_kind": "unknown"
+          }
+        }
+      },
+      "steps": [
+        {
+          "id": "s1__main_1",
+          "title": "Produire le programme complet [main.nim]",
+          "depends_on": [],
+          "status": "pending",
+          "mandate_key": "mandate_v3",
+          "criteria": [
+            "file_exists:main.nim"
+          ],
+          "result": {
+            "target_file": "main.nim",
+            "sized_from": "s1",
+            "sizing_code": "step_exceeds_output_budget"
+          },
+          "target_files": [
+            "main.nim"
+          ],
+          "execution_mode": "json_patch",
+          "assigned_role": "coder"
+        },
+        {
+          "id": "s1__plus_2",
+          "title": "Produire le programme complet [plus.nim]",
+          "depends_on": [
+            "s1__main_1"
+          ],
+          "status": "pending",
+          "mandate_key": "mandate_v3",
+          "criteria": [
+            "file_exists:plus.nim"
+          ],
+          "result": {
+            "target_file": "plus.nim",
+            "sized_from": "s1",
+            "sizing_code": "step_exceeds_output_budget"
+          },
+          "target_files": [
+            "plus.nim"
+          ],
+          "execution_mode": "json_patch",
+          "assigned_role": "coder"
+        },
+        {
+          "id": "s1__t_3",
+          "title": "Produire le programme complet [tests/t.nim]",
+          "depends_on": [
+            "s1__plus_2"
+          ],
+          "status": "pending",
+          "mandate_key": "mandate_v3",
+          "criteria": [
+            "file_exists:tests/t.nim"
+          ],
+          "result": {
+            "target_file": "tests/t.nim",
+            "sized_from": "s1",
+            "sizing_code": "step_exceeds_output_budget"
+          },
+          "target_files": [
+            "tests/t.nim"
+          ],
+          "execution_mode": "json_patch",
+          "assigned_role": "coder"
+        },
+        {
+          "id": "s1__projet_4",
+          "title": "Produire le programme complet [projet.nimble]",
+          "depends_on": [
+            "s1__t_3"
+          ],
+          "status": "pending",
+          "mandate_key": "mandate_v3",
+          "criteria": [
+            "file_exists:main.nim",
+            "file_exists:plus.nim",
+            "file_exists:tests/t.nim",
+            "file_exists:projet.nimble",
+            "command_case:{\"argv\":[\"nim\",\"main.nim\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stdin_text\":\"\",\"stdout_exact\":\"13\\n\",\"timeout_ms\":5000}"
+          ],
+          "result": {
+            "target_file": "projet.nimble",
+            "sized_from": "s1",
+            "sizing_code": "step_exceeds_output_budget"
+          },
+          "target_files": [
+            "projet.nimble"
+          ],
+          "execution_mode": "json_patch",
+          "assigned_role": "coder"
+        }
+      ],
+      "plan_versions": [
+        {
+          "version": 1,
+          "summary": "Livrer le programme demandé",
+          "hypothesis": "",
+          "steps": [
+            {
+              "id": "s1__main_1",
+              "title": "Produire le programme complet [main.nim]",
+              "depends_on": [],
+              "status": "pending",
+              "mandate_key": "mandate_v1",
+              "criteria": [
+                "file_exists:main.nim"
+              ],
+              "result": {
+                "target_file": "main.nim",
+                "sized_from": "s1",
+                "sizing_code": "step_exceeds_output_budget"
+              },
+              "target_files": [
+                "main.nim"
+              ],
+              "execution_mode": "json_patch",
+              "assigned_role": "coder"
+            },
+            {
+              "id": "s1__plus_2",
+              "title": "Produire le programme complet [plus.nim]",
+              "depends_on": [
+                "s1__main_1"
+              ],
+              "status": "pending",
+              "mandate_key": "mandate_v1",
+              "criteria": [
+                "file_exists:plus.nim"
+              ],
+              "result": {
+                "target_file": "plus.nim",
+                "sized_from": "s1",
+                "sizing_code": "step_exceeds_output_budget"
+              },
+              "target_files": [
+                "plus.nim"
+              ],
+              "execution_mode": "json_patch",
+              "assigned_role": "coder"
+            },
+            {
+              "id": "s1__t_3",
+              "title": "Produire le programme complet [tests/t.nim]",
+              "depends_on": [
+                "s1__plus_2"
+              ],
+              "status": "pending",
+              "mandate_key": "mandate_v1",
+              "criteria": [
+                "file_exists:tests/t.nim"
+              ],
+              "result": {
+                "target_file": "tests/t.nim",
+                "sized_from": "s1",
+                "sizing_code": "step_exceeds_output_budget"
+              },
+              "target_files": [
+                "tests/t.nim"
+              ],
+              "execution_mode": "json_patch",
+              "assigned_role": "coder"
+            },
+            {
+              "id": "s1__projet_4",
+              "title": "Produire le programme complet [projet.nimble]",
+              "depends_on": [
+                "s1__t_3"
+              ],
+              "status": "pending",
+              "mandate_key": "mandate_v1",
+              "criteria": [
+                "file_exists:main.nim",
+                "file_exists:plus.nim",
+                "file_exists:tests/t.nim",
+                "file_exists:projet.nimble",
+                "command_case:{\"argv\":[\"nim\",\"main.nim\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stdin_text\":\"\",\"stdout_exact\":\"13\\n\",\"timeout_ms\":5000}"
+              ],
+              "result": {
+                "target_file": "projet.nimble",
+                "sized_from": "s1",
+                "sizing_code": "step_exceeds_output_budget"
+              },
+              "target_files": [
+                "projet.nimble"
+              ],
+              "execution_mode": "json_patch",
+              "assigned_role": "coder"
+            }
+          ],
+          "raw": {
+            "summary": "Livrer le programme demandé",
+            "hypothesis": "",
+            "optional_question": "",
+            "optional_questions": [],
+            "final_criteria": [
+              "file_exists:main.nim",
+              "file_exists:plus.nim",
+              "file_exists:tests/t.nim",
+              "file_exists:projet.nimble",
+              "command_case:{\"argv\":[\"nim\",\"main.nim\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stdin_text\":\"\",\"stdout_exact\":\"13\\n\",\"timeout_ms\":5000}"
+            ],
+            "objective_contract": {
+              "schema": "nimfactory.objective/0.1",
+              "goal": "CLI Nim, bibliothèque plus.nim qui exporte plus, test tests/t.nim et paquet projet.nimble. main.nim doit imprimer 13 puis LF via plus(11). Entrée du programme dans main.nim. Respecter exactement stdout, stderr vide, sortie 0 sauf indication contraire.",
+              "checks": [
+                "file_exists:main.nim",
+                "file_exists:plus.nim",
+                "file_exists:tests/t.nim",
+                "file_exists:projet.nimble",
+                "command_case:{\"argv\":[\"nim\",\"main.nim\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stdin_text\":\"\",\"stdout_exact\":\"13\\n\",\"timeout_ms\":5000}"
+              ],
+              "expected_files": [
+                "main.nim",
+                "plus.nim",
+                "tests/t.nim",
+                "projet.nimble"
+              ],
+              "excluded_paths": [],
+              "toolchain": "nim"
+            },
+            "steps": [
+              {
+                "id": "s1__main_1",
+                "title": "Produire le programme complet [main.nim]",
+                "depends_on": [],
+                "status": "pending",
+                "mandate_key": "mandate_v1",
+                "criteria": [
+                  "file_exists:main.nim"
+                ],
+                "result": {
+                  "target_file": "main.nim",
+                  "sized_from": "s1",
+                  "sizing_code": "step_exceeds_output_budget"
+                },
+                "target_files": [
+                  "main.nim"
+                ],
+                "execution_mode": "json_patch",
+                "assigned_role": "coder"
+              },
+              {
+                "id": "s1__plus_2",
+                "title": "Produire le programme complet [plus.nim]",
+                "depends_on": [
+                  "s1__main_1"
+                ],
+                "status": "pending",
+                "mandate_key": "mandate_v1",
+                "criteria": [
+                  "file_exists:plus.nim"
+                ],
+                "result": {
+                  "target_file": "plus.nim",
+                  "sized_from": "s1",
+                  "sizing_code": "step_exceeds_output_budget"
+                },
+                "target_files": [
+                  "plus.nim"
+                ],
+                "execution_mode": "json_patch",
+                "assigned_role": "coder"
+              },
+              {
+                "id": "s1__t_3",
+                "title": "Produire le programme complet [tests/t.nim]",
+                "depends_on": [
+                  "s1__plus_2"
+                ],
+                "status": "pending",
+                "mandate_key": "mandate_v1",
+                "criteria": [
+                  "file_exists:tests/t.nim"
+                ],
+                "result": {
+                  "target_file": "tests/t.nim",
+                  "sized_from": "s1",
+                  "sizing_code": "step_exceeds_output_budget"
+                },
+                "target_files": [
+                  "tests/t.nim"
+                ],
+                "execution_mode": "json_patch",
+                "assigned_role": "coder"
+              },
+              {
+                "id": "s1__projet_4",
+                "title": "Produire le programme complet [projet.nimble]",
+                "depends_on": [
+                  "s1__t_3"
+                ],
+                "status": "pending",
+                "mandate_key": "mandate_v1",
+                "criteria": [
+                  "file_exists:main.nim",
+                  "file_exists:plus.nim",
+                  "file_exists:tests/t.nim",
+                  "file_exists:projet.nimble",
+                  "command_case:{\"argv\":[\"nim\",\"main.nim\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stdin_text\":\"\",\"stdout_exact\":\"13\\n\",\"timeout_ms\":5000}"
+                ],
+                "result": {
+                  "target_file": "projet.nimble",
+                  "sized_from": "s1",
+                  "sizing_code": "step_exceeds_output_budget"
+                },
+                "target_files": [
+                  "projet.nimble"
+                ],
+                "execution_mode": "json_patch",
+                "assigned_role": "coder"
+              }
+            ],
+            "mandate_sketch": {
+              "goal": "CLI Nim, bibliothèque plus.nim qui exporte plus, test tests/t.nim et paquet projet.nimble. main.nim doit imprimer 13 puis LF via plus(11). Entrée du programme dans main.nim. Respecter exactement stdout, stderr vide, sortie 0 sauf indication contraire.",
+              "constraints": [],
+              "exclusions": [],
+              "files_likely": [
+                "main.nim",
+                "plus.nim",
+                "tests/t.nim",
+                "projet.nimble"
+              ]
+            },
+            "step_sizing_applied": true
+          }
+        },
+        {
+          "version": 2,
+          "summary": "Livrer le programme demandé",
+          "hypothesis": "",
+          "steps": [
+            {
+              "id": "s1__main_1",
+              "title": "Produire le programme complet [main.nim]",
+              "depends_on": [],
+              "status": "pending",
+              "mandate_key": "mandate_v2",
+              "criteria": [
+                "file_exists:main.nim"
+              ],
+              "result": {
+                "target_file": "main.nim",
+                "sized_from": "s1",
+                "sizing_code": "step_exceeds_output_budget"
+              },
+              "target_files": [
+                "main.nim"
+              ],
+              "execution_mode": "json_patch",
+              "assigned_role": "coder"
+            },
+            {
+              "id": "s1__plus_2",
+              "title": "Produire le programme complet [plus.nim]",
+              "depends_on": [
+                "s1__main_1"
+              ],
+              "status": "pending",
+              "mandate_key": "mandate_v2",
+              "criteria": [
+                "file_exists:plus.nim"
+              ],
+              "result": {
+                "target_file": "plus.nim",
+                "sized_from": "s1",
+                "sizing_code": "step_exceeds_output_budget"
+              },
+              "target_files": [
+                "plus.nim"
+              ],
+              "execution_mode": "json_patch",
+              "assigned_role": "coder"
+            },
+            {
+              "id": "s1__t_3",
+              "title": "Produire le programme complet [tests/t.nim]",
+              "depends_on": [
+                "s1__plus_2"
+              ],
+              "status": "pending",
+              "mandate_key": "mandate_v2",
+              "criteria": [
+                "file_exists:tests/t.nim"
+              ],
+              "result": {
+                "target_file": "tests/t.nim",
+                "sized_from": "s1",
+                "sizing_code": "step_exceeds_output_budget"
+              },
+              "target_files": [
+                "tests/t.nim"
+              ],
+              "execution_mode": "json_patch",
+              "assigned_role": "coder"
+            },
+            {
+              "id": "s1__projet_4",
+              "title": "Produire le programme complet [projet.nimble]",
+              "depends_on": [
+                "s1__t_3"
+              ],
+              "status": "pending",
+              "mandate_key": "mandate_v2",
+              "criteria": [
+                "file_exists:main.nim",
+                "file_exists:plus.nim",
+                "file_exists:tests/t.nim",
+                "file_exists:projet.nimble",
+                "command_case:{\"argv\":[\"nim\",\"main.nim\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stdin_text\":\"\",\"stdout_exact\":\"13\\n\",\"timeout_ms\":5000}"
+              ],
+              "result": {
+                "target_file": "projet.nimble",
+                "sized_from": "s1",
+                "sizing_code": "step_exceeds_output_budget"
+              },
+              "target_files": [
+                "projet.nimble"
+              ],
+              "execution_mode": "json_patch",
+              "assigned_role": "coder"
+            }
+          ],
+          "raw": {
+            "summary": "Livrer le programme demandé",
+            "hypothesis": "",
+            "optional_question": "",
+            "optional_questions": [],
+            "final_criteria": [
+              "file_exists:main.nim",
+              "file_exists:plus.nim",
+              "file_exists:tests/t.nim",
+              "file_exists:projet.nimble",
+              "command_case:{\"argv\":[\"nim\",\"main.nim\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stdin_text\":\"\",\"stdout_exact\":\"13\\n\",\"timeout_ms\":5000}"
+            ],
+            "objective_contract": {
+              "schema": "nimfactory.objective/0.1",
+              "goal": "CLI Nim, bibliothèque plus.nim qui exporte plus, test tests/t.nim et paquet projet.nimble. main.nim doit imprimer 13 puis LF via plus(11). Entrée du programme dans main.nim. Respecter exactement stdout, stderr vide, sortie 0 sauf indication contraire.",
+              "checks": [
+                "file_exists:main.nim",
+                "file_exists:plus.nim",
+                "file_exists:tests/t.nim",
+                "file_exists:projet.nimble",
+                "command_case:{\"argv\":[\"nim\",\"main.nim\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stdin_text\":\"\",\"stdout_exact\":\"13\\n\",\"timeout_ms\":5000}"
+              ],
+              "expected_files": [
+                "main.nim",
+                "plus.nim",
+                "tests/t.nim",
+                "projet.nimble"
+              ],
+              "excluded_paths": [],
+              "toolchain": "nim"
+            },
+            "steps": [
+              {
+                "id": "s1__main_1",
+                "title": "Produire le programme complet [main.nim]",
+                "depends_on": [],
+                "status": "pending",
+                "mandate_key": "mandate_v2",
+                "criteria": [
+                  "file_exists:main.nim"
+                ],
+                "result": {
+                  "target_file": "main.nim",
+                  "sized_from": "s1",
+                  "sizing_code": "step_exceeds_output_budget"
+                },
+                "target_files": [
+                  "main.nim"
+                ],
+                "execution_mode": "json_patch",
+                "assigned_role": "coder"
+              },
+              {
+                "id": "s1__plus_2",
+                "title": "Produire le programme complet [plus.nim]",
+                "depends_on": [
+                  "s1__main_1"
+                ],
+                "status": "pending",
+                "mandate_key": "mandate_v2",
+                "criteria": [
+                  "file_exists:plus.nim"
+                ],
+                "result": {
+                  "target_file": "plus.nim",
+                  "sized_from": "s1",
+                  "sizing_code": "step_exceeds_output_budget"
+                },
+                "target_files": [
+                  "plus.nim"
+                ],
+                "execution_mode": "json_patch",
+                "assigned_role": "coder"
+              },
+              {
+                "id": "s1__t_3",
+                "title": "Produire le programme complet [tests/t.nim]",
+                "depends_on": [
+                  "s1__plus_2"
+                ],
+                "status": "pending",
+                "mandate_key": "mandate_v2",
+                "criteria": [
+                  "file_exists:tests/t.nim"
+                ],
+                "result": {
+                  "target_file": "tests/t.nim",
+                  "sized_from": "s1",
+                  "sizing_code": "step_exceeds_output_budget"
+                },
+                "target_files": [
+                  "tests/t.nim"
+                ],
+                "execution_mode": "json_patch",
+                "assigned_role": "coder"
+              },
+              {
+                "id": "s1__projet_4",
+                "title": "Produire le programme complet [projet.nimble]",
+                "depends_on": [
+                  "s1__t_3"
+                ],
+                "status": "pending",
+                "mandate_key": "mandate_v2",
+                "criteria": [
+                  "file_exists:main.nim",
+                  "file_exists:plus.nim",
+                  "file_exists:tests/t.nim",
+                  "file_exists:projet.nimble",
+                  "command_case:{\"argv\":[\"nim\",\"main.nim\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stdin_text\":\"\",\"stdout_exact\":\"13\\n\",\"timeout_ms\":5000}"
+                ],
+                "result": {
+                  "target_file": "projet.nimble",
+                  "sized_from": "s1",
+                  "sizing_code": "step_exceeds_output_budget"
+                },
+                "target_files": [
+                  "projet.nimble"
+                ],
+                "execution_mode": "json_patch",
+                "assigned_role": "coder"
+              }
+            ],
+            "mandate_sketch": {
+              "goal": "CLI Nim, bibliothèque plus.nim qui exporte plus, test tests/t.nim et paquet projet.nimble. main.nim doit imprimer 13 puis LF via plus(11). Entrée du programme dans main.nim. Respecter exactement stdout, stderr vide, sortie 0 sauf indication contraire.",
+              "constraints": [],
+              "exclusions": [],
+              "files_likely": [
+                "main.nim",
+                "plus.nim",
+                "tests/t.nim",
+                "projet.nimble"
+              ]
+            },
+            "step_sizing_applied": true
+          }
+        },
+        {
+          "version": 3,
+          "summary": "Livrer le programme demandé",
+          "hypothesis": "",
+          "steps": [
+            {
+              "id": "s1__main_1",
+              "title": "Produire le programme complet [main.nim]",
+              "depends_on": [],
+              "status": "pending",
+              "mandate_key": "mandate_v3",
+              "criteria": [
+                "file_exists:main.nim"
+              ],
+              "result": {
+                "target_file": "main.nim",
+                "sized_from": "s1",
+                "sizing_code": "step_exceeds_output_budget"
+              },
+              "target_files": [
+                "main.nim"
+              ],
+              "execution_mode": "json_patch",
+              "assigned_role": "coder"
+            },
+            {
+              "id": "s1__plus_2",
+              "title": "Produire le programme complet [plus.nim]",
+              "depends_on": [
+                "s1__main_1"
+              ],
+              "status": "pending",
+              "mandate_key": "mandate_v3",
+              "criteria": [
+                "file_exists:plus.nim"
+              ],
+              "result": {
+                "target_file": "plus.nim",
+                "sized_from": "s1",
+                "sizing_code": "step_exceeds_output_budget"
+              },
+              "target_files": [
+                "plus.nim"
+              ],
+              "execution_mode": "json_patch",
+              "assigned_role": "coder"
+            },
+            {
+              "id": "s1__t_3",
+              "title": "Produire le programme complet [tests/t.nim]",
+              "depends_on": [
+                "s1__plus_2"
+              ],
+              "status": "pending",
+              "mandate_key": "mandate_v3",
+              "criteria": [
+                "file_exists:tests/t.nim"
+              ],
+              "result": {
+                "target_file": "tests/t.nim",
+                "sized_from": "s1",
+                "sizing_code": "step_exceeds_output_budget"
+              },
+              "target_files": [
+                "tests/t.nim"
+              ],
+              "execution_mode": "json_patch",
+              "assigned_role": "coder"
+            },
+            {
+              "id": "s1__projet_4",
+              "title": "Produire le programme complet [projet.nimble]",
+              "depends_on": [
+                "s1__t_3"
+              ],
+              "status": "pending",
+              "mandate_key": "mandate_v3",
+              "criteria": [
+                "file_exists:main.nim",
+                "file_exists:plus.nim",
+                "file_exists:tests/t.nim",
+                "file_exists:projet.nimble",
+                "command_case:{\"argv\":[\"nim\",\"main.nim\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stdin_text\":\"\",\"stdout_exact\":\"13\\n\",\"timeout_ms\":5000}"
+              ],
+              "result": {
+                "target_file": "projet.nimble",
+                "sized_from": "s1",
+                "sizing_code": "step_exceeds_output_budget"
+              },
+              "target_files": [
+                "projet.nimble"
+              ],
+              "execution_mode": "json_patch",
+              "assigned_role": "coder"
+            }
+          ],
+          "raw": {
+            "summary": "Livrer le programme demandé",
+            "hypothesis": "",
+            "optional_question": "",
+            "optional_questions": [],
+            "final_criteria": [
+              "file_exists:main.nim",
+              "file_exists:plus.nim",
+              "file_exists:tests/t.nim",
+              "file_exists:projet.nimble",
+              "command_case:{\"argv\":[\"nim\",\"main.nim\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stdin_text\":\"\",\"stdout_exact\":\"13\\n\",\"timeout_ms\":5000}"
+            ],
+            "objective_contract": {
+              "schema": "nimfactory.objective/0.1",
+              "goal": "CLI Nim, bibliothèque plus.nim qui exporte plus, test tests/t.nim et paquet projet.nimble. main.nim doit imprimer 13 puis LF via plus(11). Entrée du programme dans main.nim. Respecter exactement stdout, stderr vide, sortie 0 sauf indication contraire.",
+              "checks": [
+                "file_exists:main.nim",
+                "file_exists:plus.nim",
+                "file_exists:tests/t.nim",
+                "file_exists:projet.nimble",
+                "command_case:{\"argv\":[\"nim\",\"main.nim\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stdin_text\":\"\",\"stdout_exact\":\"13\\n\",\"timeout_ms\":5000}"
+              ],
+              "expected_files": [
+                "main.nim",
+                "plus.nim",
+                "tests/t.nim",
+                "projet.nimble"
+              ],
+              "excluded_paths": [],
+              "toolchain": "nim"
+            },
+            "steps": [
+              {
+                "id": "s1__main_1",
+                "title": "Produire le programme complet [main.nim]",
+                "depends_on": [],
+                "status": "pending",
+                "mandate_key": "mandate_v3",
+                "criteria": [
+                  "file_exists:main.nim"
+                ],
+                "result": {
+                  "target_file": "main.nim",
+                  "sized_from": "s1",
+                  "sizing_code": "step_exceeds_output_budget"
+                },
+                "target_files": [
+                  "main.nim"
+                ],
+                "execution_mode": "json_patch",
+                "assigned_role": "coder"
+              },
+              {
+                "id": "s1__plus_2",
+                "title": "Produire le programme complet [plus.nim]",
+                "depends_on": [
+                  "s1__main_1"
+                ],
+                "status": "pending",
+                "mandate_key": "mandate_v3",
+                "criteria": [
+                  "file_exists:plus.nim"
+                ],
+                "result": {
+                  "target_file": "plus.nim",
+                  "sized_from": "s1",
+                  "sizing_code": "step_exceeds_output_budget"
+                },
+                "target_files": [
+                  "plus.nim"
+                ],
+                "execution_mode": "json_patch",
+                "assigned_role": "coder"
+              },
+              {
+                "id": "s1__t_3",
+                "title": "Produire le programme complet [tests/t.nim]",
+                "depends_on": [
+                  "s1__plus_2"
+                ],
+                "status": "pending",
+                "mandate_key": "mandate_v3",
+                "criteria": [
+                  "file_exists:tests/t.nim"
+                ],
+                "result": {
+                  "target_file": "tests/t.nim",
+                  "sized_from": "s1",
+                  "sizing_code": "step_exceeds_output_budget"
+                },
+                "target_files": [
+                  "tests/t.nim"
+                ],
+                "execution_mode": "json_patch",
+                "assigned_role": "coder"
+              },
+              {
+                "id": "s1__projet_4",
+                "title": "Produire le programme complet [projet.nimble]",
+                "depends_on": [
+                  "s1__t_3"
+                ],
+                "status": "pending",
+                "mandate_key": "mandate_v3",
+                "criteria": [
+                  "file_exists:main.nim",
+                  "file_exists:plus.nim",
+                  "file_exists:tests/t.nim",
+                  "file_exists:projet.nimble",
+                  "command_case:{\"argv\":[\"nim\",\"main.nim\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stdin_text\":\"\",\"stdout_exact\":\"13\\n\",\"timeout_ms\":5000}"
+                ],
+                "result": {
+                  "target_file": "projet.nimble",
+                  "sized_from": "s1",
+                  "sizing_code": "step_exceeds_output_budget"
+                },
+                "target_files": [
+                  "projet.nimble"
+                ],
+                "execution_mode": "json_patch",
+                "assigned_role": "coder"
+              }
+            ],
+            "mandate_sketch": {
+              "goal": "CLI Nim, bibliothèque plus.nim qui exporte plus, test tests/t.nim et paquet projet.nimble. main.nim doit imprimer 13 puis LF via plus(11). Entrée du programme dans main.nim. Respecter exactement stdout, stderr vide, sortie 0 sauf indication contraire.",
+              "constraints": [],
+              "exclusions": [],
+              "files_likely": [
+                "main.nim",
+                "plus.nim",
+                "tests/t.nim",
+                "projet.nimble"
+              ]
+            },
+            "step_sizing_applied": true
+          }
+        }
+      ],
+      "refinements": [
+        "Prérequis implémenteur: recovery exhausted on step s1__plus_2: recovery still refused (target_exists); no write; propose a different plan or edit (same recovery path refused)",
+        "Prérequis implémenteur: recovery exhausted on step s1__plus_2: recovery still refused (target_exists); no write; propose a different plan or edit (same recovery path refused)"
+      ],
+      "optional_questions": [],
+      "interventions": [
+        {
+          "kind": "ask",
+          "ok": true,
+          "verdict": "plan_ready",
+          "message": "plan v1 persisted",
+          "api_calls": 1,
+          "provider_calls": 1,
+          "compile_repair_attempted": false,
+          "plan_format_repair_attempted": false,
+          "brief_gap_repair_attempted": false,
+          "initial_plan_rejection": "",
+          "diagnostic": {},
+          "command_case_diagnostic": {
+            "initial": "",
+            "last_observed": ""
+          },
+          "local_repair_attempted": false
+        },
+        {
+          "kind": "step:s1__main_1",
+          "ok": true,
+          "verdict": "pass",
+          "message": "target present: main.nim",
+          "api_calls": 1,
+          "provider_calls": 1,
+          "compile_repair_attempted": false,
+          "plan_format_repair_attempted": false,
+          "brief_gap_repair_attempted": false,
+          "initial_plan_rejection": "",
+          "diagnostic": {
+            "execution_selected": "json_patch",
+            "execution_entered": "json_patch"
+          },
+          "command_case_diagnostic": {
+            "initial": "",
+            "last_observed": ""
+          },
+          "local_repair_attempted": false
+        },
+        {
+          "kind": "step:s1__plus_2",
+          "ok": false,
+          "verdict": "recovery_exhausted",
+          "message": "recovery still refused (target_exists); no write",
+          "api_calls": 2,
+          "provider_calls": 2,
+          "compile_repair_attempted": false,
+          "plan_format_repair_attempted": false,
+          "brief_gap_repair_attempted": false,
+          "initial_plan_rejection": "",
+          "diagnostic": {
+            "execution_selected": "json_patch",
+            "execution_entered": "json_patch"
+          },
+          "command_case_diagnostic": {
+            "initial": "",
+            "last_observed": ""
+          },
+          "local_repair_attempted": false
+        },
+        {
+          "kind": "revise:auto",
+          "ok": true,
+          "verdict": "plan_revised",
+          "message": "plan v2 persisted",
+          "api_calls": 1,
+          "provider_calls": 1,
+          "compile_repair_attempted": false,
+          "plan_format_repair_attempted": false,
+          "brief_gap_repair_attempted": false,
+          "initial_plan_rejection": "",
+          "diagnostic": {
+            "revision_format": "legacy_full_plan",
+            "feedback_attached": false
+          },
+          "command_case_diagnostic": {
+            "initial": "",
+            "last_observed": ""
+          },
+          "local_repair_attempted": false
+        },
+        {
+          "kind": "step:s1__main_1",
+          "ok": true,
+          "verdict": "pass",
+          "message": "target present: main.nim",
+          "api_calls": 1,
+          "provider_calls": 1,
+          "compile_repair_attempted": false,
+          "plan_format_repair_attempted": false,
+          "brief_gap_repair_attempted": false,
+          "initial_plan_rejection": "",
+          "diagnostic": {
+            "execution_selected": "json_patch",
+            "execution_entered": "json_patch"
+          },
+          "command_case_diagnostic": {
+            "initial": "",
+            "last_observed": ""
+          },
+          "local_repair_attempted": false
+        },
+        {
+          "kind": "step:s1__plus_2",
+          "ok": false,
+          "verdict": "recovery_exhausted",
+          "message": "recovery still refused (target_exists); no write",
+          "api_calls": 2,
+          "provider_calls": 2,
+          "compile_repair_attempted": false,
+          "plan_format_repair_attempted": false,
+          "brief_gap_repair_attempted": false,
+          "initial_plan_rejection": "",
+          "diagnostic": {
+            "execution_selected": "json_patch",
+            "execution_entered": "json_patch"
+          },
+          "command_case_diagnostic": {
+            "initial": "",
+            "last_observed": ""
+          },
+          "local_repair_attempted": false
+        },
+        {
+          "kind": "revise:auto",
+          "ok": true,
+          "verdict": "plan_revised",
+          "message": "plan v3 persisted",
+          "api_calls": 1,
+          "provider_calls": 1,
+          "compile_repair_attempted": false,
+          "plan_format_repair_attempted": false,
+          "brief_gap_repair_attempted": false,
+          "initial_plan_rejection": "",
+          "diagnostic": {
+            "revision_format": "legacy_full_plan",
+            "feedback_attached": false
+          },
+          "command_case_diagnostic": {
+            "initial": "",
+            "last_observed": ""
+          },
+          "local_repair_attempted": false
+        }
+      ],
+      "provider_calls_this_command": 9,
+      "api_calls_this_command": 9,
+      "diff_origin": "model",
+      "attempt": {
+        "kind": "run",
+        "plan_version": 3,
+        "source_tree": "/work/repo",
+        "accepted_tree_ref": "",
+        "accepted_tree_hash": ""
+      },
+      "controls_requested": [
+        "file_exists:main.nim",
+        "file_exists:plus.nim",
+        "file_exists:tests/t.nim",
+        "file_exists:projet.nimble",
+        "command_case:{\"argv\":[\"nim\",\"main.nim\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stdin_text\":\"\",\"stdout_exact\":\"13\\n\",\"timeout_ms\":5000}"
+      ],
+      "controls_executed": [
+        {
+          "name": "file_exists:main.nim",
+          "ok": false,
+          "status": "unexecuted",
+          "tree_ref": "",
+          "tree_hash": "",
+          "observations": "control file_exists:main.nim not yet executed on step s1__main_1",
+          "step_id": "s1__main_1"
+        },
+        {
+          "name": "file_exists:plus.nim",
+          "ok": false,
+          "status": "unexecuted",
+          "tree_ref": "",
+          "tree_hash": "",
+          "observations": "control file_exists:plus.nim not yet executed on step s1__plus_2",
+          "step_id": "s1__plus_2"
+        },
+        {
+          "name": "file_exists:tests/t.nim",
+          "ok": false,
+          "status": "unexecuted",
+          "tree_ref": "",
+          "tree_hash": "",
+          "observations": "control file_exists:tests/t.nim not yet executed on step s1__t_3",
+          "step_id": "s1__t_3"
+        },
+        {
+          "name": "file_exists:main.nim",
+          "ok": false,
+          "status": "unexecuted",
+          "tree_ref": "",
+          "tree_hash": "",
+          "observations": "control file_exists:main.nim not yet executed on step s1__projet_4",
+          "step_id": "s1__projet_4"
+        },
+        {
+          "name": "file_exists:plus.nim",
+          "ok": false,
+          "status": "unexecuted",
+          "tree_ref": "",
+          "tree_hash": "",
+          "observations": "control file_exists:plus.nim not yet executed on step s1__projet_4",
+          "step_id": "s1__projet_4"
+        },
+        {
+          "name": "file_exists:tests/t.nim",
+          "ok": false,
+          "status": "unexecuted",
+          "tree_ref": "",
+          "tree_hash": "",
+          "observations": "control file_exists:tests/t.nim not yet executed on step s1__projet_4",
+          "step_id": "s1__projet_4"
+        },
+        {
+          "name": "file_exists:projet.nimble",
+          "ok": false,
+          "status": "unexecuted",
+          "tree_ref": "",
+          "tree_hash": "",
+          "observations": "control file_exists:projet.nimble not yet executed on step s1__projet_4",
+          "step_id": "s1__projet_4"
+        },
+        {
+          "name": "command_case:{\"argv\":[\"nim\",\"main.nim\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stdin_text\":\"\",\"stdout_exact\":\"13\\n\",\"timeout_ms\":5000}",
+          "ok": false,
+          "status": "unexecuted",
+          "tree_ref": "",
+          "tree_hash": "",
+          "observations": "control command_case:{\"argv\":[\"nim\",\"main.nim\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stdin_text\":\"\",\"stdout_exact\":\"13\\n\",\"timeout_ms\":5000} not yet executed on step s1__projet_4",
+          "step_id": "s1__projet_4"
+        }
+      ],
+      "observations": "",
+      "proof_tree_ref": "",
+      "proof_tree_hash": "",
+      "delivery_policy": "build_and_verify",
+      "delivery_status": "not_ready",
+      "candidate_only": false,
+      "materialized_local": false,
+      "destination_tree": "",
+      "destination_hash": "",
+      "destination_verified": false,
+      "destination_preview_verified": false,
+      "destination_proof_scope": "none",
+      "max_workflow_steps": 6,
+      "max_agent_iterations": 12,
+      "candidate_history": {
+        "/work/art/trees/tree-8e455788c05edd0025e419e09c18f9fabee28dec01f7aa00fa71eacc79119878:8e455788c05edd0025e419e09c18f9fabee28dec01f7aa00fa71eacc79119878": {
+          "candidate_root": "/work/art/trees/tree-8e455788c05edd0025e419e09c18f9fabee28dec01f7aa00fa71eacc79119878",
+          "candidate_tree_hash": "8e455788c05edd0025e419e09c18f9fabee28dec01f7aa00fa71eacc79119878",
+          "step_id": "s1__main_1",
+          "plan_version": 2,
+          "observation": "historically_accepted"
+        }
+      },
+      "files_current_hash": "",
+      "proof_matches_files": false,
+      "proof_freshness": "stale",
+      "proof_freshness_motif": "accepted tree missing",
+      "accepted_tree_ref": "",
+      "accepted_tree_hash": "",
+      "accepted_step_id": "",
+      "last_diff": "+++ b/main.nim\n(new file)\nimport plus\necho plus(11)\n+++ b/plus.nim\n(new file)\nproc plus*(x:int):int = x+2\n+++ b/tests/t.nim\n(new file)\nimport ../plus\ndoAssert plus(0)==2\n+++ b/projet.nimble\n(new file)\nversion = \"1.0.0\"\nauthor = \"Lab\"\ndescription = \"Plus\"\nlicense = \"MIT\"\nbin = @[\"main\"]",
+      "paused": false,
+      "pause_requested": false,
+      "aborted": false,
+      "abort_reason": "",
+      "confirmations": [],
+      "pending_confirmations": [],
+      "human_gates": [],
+      "pending_human_gates": [],
+      "cwd": "/work/repo",
+      "objective": "CLI Nim, bibliothèque plus.nim qui exporte plus, test tests/t.nim et paquet projet.nimble. main.nim doit imprimer 13 puis LF via plus(11). Entrée du programme dans main.nim. Respecter exactement stdout, stderr vide, sortie 0 sauf indication contraire.",
+      "worktree": "/work/wt/nf_mission_F47FFoJb",
+      "sub": "run",
+      "reflection_attempts": 1,
+      "identical_revise_count": 0,
+      "reflection_policy": {
+        "max_identical_revises": 1,
+        "max_attempts": 3,
+        "on_exhausted": "escalate_user"
+      },
+      "requirements": {
+        "schema": "nimfactory.active-requirements/0.1",
+        "revision_id": "plan_v3",
+        "requirements_revision": "requirements-240fd4b8ac55b4156c90ed217da1902a5031c8cd93dda512ca1957328b729d0e",
+        "objective_amendments": [],
+        "plan_version": 3,
+        "explicit_obligations": [
+          {
+            "id": "file_exists:main.nim",
+            "requirement_id": "req-440b3dc538ee46ad825c3deb2015dec1e535a1bb958182c6db009bcee0452618",
+            "kind": "expected_file",
+            "source": "expected_files",
+            "plan_version": 3
+          },
+          {
+            "id": "file_exists:plus.nim",
+            "requirement_id": "req-1db9bc9ed5e0e23020331766a47a036f5a9c795984ee2ea02dfb02fd83ec525f",
+            "kind": "expected_file",
+            "source": "expected_files",
+            "plan_version": 3
+          },
+          {
+            "id": "file_exists:tests/t.nim",
+            "requirement_id": "req-3214155c91c89111b5b436d7844715a335e58cde9999340b00d87ee325e39c56",
+            "kind": "expected_file",
+            "source": "expected_files",
+            "plan_version": 3
+          },
+          {
+            "id": "file_exists:projet.nimble",
+            "requirement_id": "req-72e8cb0ec4ebd1b5d8985114dbb8753e5650eab0be1a1956066e1911f117abf5",
+            "kind": "expected_file",
+            "source": "expected_files",
+            "plan_version": 3
+          },
+          {
+            "id": "command_case:{\"argv\":[\"nim\",\"main.nim\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stdin_text\":\"\",\"stdout_exact\":\"13\\n\",\"timeout_ms\":5000}",
+            "requirement_id": "req-ca9afc425edfa179a186792a74e16a28d6258dc375df185d275fdae0bbb4d459",
+            "kind": "final_check",
+            "source": "objective_contract",
+            "plan_version": 3
+          }
+        ],
+        "framing_assumptions": [],
+        "files_likely": [
+          "main.nim",
+          "plus.nim",
+          "tests/t.nim",
+          "projet.nimble"
+        ],
+        "step_likely_files": [
+          "main.nim",
+          "plus.nim",
+          "tests/t.nim",
+          "projet.nimble"
+        ]
+      },
+      "run_id": "project:lab"
+    }
+  },
+  "calls": [
+    {
+      "path": "/v1/chat/completions",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "bytes": 8046,
+      "fingerprint": "ea5087e52bc85410001c8a1b0bb7ed838b744a5844d8fe1b7fbf8f2509ff2822",
+      "status": 200,
+      "usage": {
+        "prompt_tokens": 21,
+        "completion_tokens": 8,
+        "total_tokens": 29
+      }
+    },
+    {
+      "path": "/v1/chat/completions",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "bytes": 8954,
+      "fingerprint": "734c98c97255382810c06e1551d9c541f59c7cf74bc9fca98b0b7edd7085d8df",
+      "status": 200,
+      "usage": {
+        "prompt_tokens": 21,
+        "completion_tokens": 8,
+        "total_tokens": 29
+      }
+    },
+    {
+      "path": "/v1/chat/completions",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "bytes": 9864,
+      "fingerprint": "51b99ab1771a08ee72c0a20227d8d84785454835ae30dba2c128b06d5d4b36da",
+      "status": 200,
+      "usage": {
+        "prompt_tokens": 21,
+        "completion_tokens": 8,
+        "total_tokens": 29
+      }
+    },
+    {
+      "path": "/v1/chat/completions",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "bytes": 7489,
+      "fingerprint": "4b98184d7b299ccaf5fece1b31ebfebeb3cd453bd76353314cbdde85fa33c44f",
+      "status": 200,
+      "usage": {
+        "prompt_tokens": 21,
+        "completion_tokens": 8,
+        "total_tokens": 29
+      }
+    },
+    {
+      "path": "/v1/chat/completions",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "bytes": 9121,
+      "fingerprint": "24f3870271ddaef4ab0b175dbee3dcc61c18b3a508195148194ef0523d9b3877",
+      "status": 200,
+      "usage": {
+        "prompt_tokens": 21,
+        "completion_tokens": 8,
+        "total_tokens": 29
+      }
+    },
+    {
+      "path": "/v1/chat/completions",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "bytes": 9400,
+      "fingerprint": "6b639808f8c5dfde7cc7a230df23a5dc2cc57ff584e5c8b825f8895989f8caf8",
+      "status": 200,
+      "usage": {
+        "prompt_tokens": 21,
+        "completion_tokens": 8,
+        "total_tokens": 29
+      }
+    },
+    {
+      "path": "/v1/chat/completions",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "bytes": 10310,
+      "fingerprint": "926744f9fc53677ceaefea51f546bf7f0199d45cec398afee670980e76b47f3a",
+      "status": 200,
+      "usage": {
+        "prompt_tokens": 21,
+        "completion_tokens": 8,
+        "total_tokens": 29
+      }
+    },
+    {
+      "path": "/v1/chat/completions",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "bytes": 7935,
+      "fingerprint": "d476002fddc271c2ea8b292d73ea36fefe9cb592978c28139fb2587acb90c4dc",
+      "status": 200,
+      "usage": {
+        "prompt_tokens": 21,
+        "completion_tokens": 8,
+        "total_tokens": 29
+      }
+    },
+    {
+      "path": "/v1/chat/completions",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "bytes": 9301,
+      "fingerprint": "4c2bf525a6c513da8344f5ca77c54c179219679d553e1abca48831357ea68577",
+      "status": 200,
+      "usage": {
+        "prompt_tokens": 21,
+        "completion_tokens": 8,
+        "total_tokens": 29
+      }
+    }
+  ],
+  "provider": "openai"
+}

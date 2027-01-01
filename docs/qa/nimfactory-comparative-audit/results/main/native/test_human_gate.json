@@ -1,0 +1,8 @@
+{
+  "sha": "10a1b48c9404950ad531e198e226d9785a709b24",
+  "id": "test_human_gate",
+  "command": "nim c --hints:off --warnings:off --path:src --path:vendor/NimAgentLibrary/src --path:vendor/nimgraph/src -r --parallelBuild:2 --nimcache:build/nimcache-tail -o:build/direct-test_human_gate tests/studio/test_human_gate.nim",
+  "rc": 0,
+  "seconds": 6.226,
+  "log": "evidence/tests/main-test_human_gate.log"
+}

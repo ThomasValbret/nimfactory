@@ -1,0 +1,26 @@
+{
+  "id": "D3_tasks",
+  "category": "D3",
+  "brief": "CLI tâches, état dans tasks.json du dossier courant. list affiche une tâche par ligne avec LF. import remplace par la liste JSON lue sur stdin. export imprime JSON compact Unicode et LF. Fichier illisible ou JSON corrompu doit donner code 3 sans écrire. Entrée du programme dans main.py. Respecter exactement stdout, stderr vide, sortie 0 sauf indication contraire. Python 3, bibliothèque standard.",
+  "profile": "python",
+  "entry": "main.py",
+  "public": [
+    {
+      "args": [
+        "list"
+      ],
+      "stdinHex": "",
+      "stdoutHex": "",
+      "stderrHex": "",
+      "exit": 0
+    }
+  ],
+  "base": {},
+  "timeout": 420,
+  "preconditions": "Linux, bwrap, outils du profil, registre vierge",
+  "oracle": "campaign/oracles/D3_tasks.json",
+  "criteria": "Tous les triplets (stdout,stderr,exit) exacts après livraison. Structure à contrôler séparément.",
+  "negative": "programme vide et sortie constante",
+  "procedure": "runner.py offline",
+  "maxUSD": 1.5
+}

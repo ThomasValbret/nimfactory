@@ -1,0 +1,1831 @@
+{
+  "sha": "10a1b48c9404950ad531e198e226d9785a709b24",
+  "case": "L-web",
+  "events": [
+    [
+      "chromium",
+      "156.0.8078.129"
+    ],
+    [
+      "csp header",
+      "default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'"
+    ],
+    [
+      "initial",
+      "NimFactory\nWorkflows\nNouveau\nPlan\nCompositeur\nIDE\nCode\nFournisseurs\nPALETTE\nMousse\nForge · orange/noir\nArdoise · bleu\nSable · cuivre\nConnecté · start\nWORKFLOW ACTIF\nstart\nstart\nv0\nSESSION LOCALE\nConsultation en direct (start)\nWORKFLOW — start\n\nverdict moteurprêt\nétape activeaucune\nprochaine décisionask\nsceau livraisonaucun\ncoder prévu/réel- / -\ncurseur événements0\njetons / coûtinconnu tok · coût inconnu\nbudget restant10000000 µUSD\n\nProposition du moteur : Saisir une demande pour obtenir un aperçu local du plan.\n\nPREUVES OBTENUES\n\naucune preuve\n\nEN ATTENTE DE VÉRIFICATION\n\naucune\n\n_total\ninconnu tok · coût inconnu\nentrée inconnu · sortie inconnu · cache inconnu\nPRÉCISER / RÉVISER LE PLAN v0\nRéviser le plan\nAUCUNE ÉTAPE\n\nAucun plan pour start. Utilisez l’onglet Nouveau pour générer un plan.\n\nSélectionnez une étape.\n\nPARCOURS MOTEUR\nproposition → diff → revue → résultat → reprise\nProposition\nDiff\nRevue\nRésultat\nReprise\nétape parcoursask\nworkerinactif\n\nAucun événement moteur pour ce parcou"
+    ],
+    [
+      "command create_workflow",
+      {
+        "command": "create_project",
+        "command_id": "create_project-mydkllmj-jf4i5mhv",
+        "status": "done",
+        "ok": true,
+        "verdict": "project_created",
+        "message": "project created",
+        "provider_calls_this_command": 0,
+        "api_calls_this_command": 0
+      }
+    ],
+    [
+      "created",
+      {
+        "project_id": "alpha",
+        "current_plan_version": 0,
+        "last_verdict": "created",
+        "next_action": "ask",
+        "capabilities": {
+          "commands": [
+            "create_project",
+            "attach_typed_recipe",
+            "ask_plan",
+            "run",
+            "inspect_candidate",
+            "compare_tracks",
+            "promote_recipe",
+            "invalidate_convention",
+            "save_workflow_draft"
+          ],
+          "disabled_commands": [
+            {
+              "name": "preview_candidate",
+              "reason": "sceau candidat ou état du moteur insuffisant"
+            },
+            {
+              "name": "accept_candidate",
+              "reason": "sceau candidat ou état du moteur insuffisant"
+            },
+            {
+              "name": "deliver_local",
+              "reason": "sceau candidat ou état du moteur insuffisant"
+            },
+            {
+              "name": "rollback_local",
+              "reason": "sceau candidat ou état du moteur insuffisant"
+            },
+            {
+              "name": "publish_workflow_draft",
+              "reason": "brouillon absent ou invalide"
+            },
+            {
+              "name": "edit_candidate_file",
+              "reason": "aucun arbre candidat"
+            }
+          ],
+          "revise_plan_pending": false,
+          "revise_plan_reason": "",
+          "revise_plan_step_id": "",
+          "revise_plan_at_version": 0,
+          "recovery_exhausted": false,
+          "recovery_exhausted_reason": "",
+          "recovery_exhausted_step_id": "",
+          "worker_active": false
+        },
+        "paused": false,
+        "aborted": false,
+        "objective": "Ajouter sept à un entier fourni en argument dans app.py et afficher le résultat sur une ligne.",
+        "draft": {
+          "validation_ok": null,
+          "validation_errors": null,
+          "draft_revision": null,
+          "published": null
+        },
+        "steps": []
+      }
+    ],
+    [
+      "add",
+      5
+    ],
+    [
+      "remove",
+      4
+    ],
+    [
+      "positions",
+      [
+        [
+          "prep-1",
+          "left:32px;top:32px"
+        ],
+        [
+          "coder-1",
+          "left:32px;top:182px"
+        ],
+        [
+          "verify-1",
+          "left:32px;top:332px"
+        ],
+        [
+          "decision-1",
+          "left:32px;top:482px"
+        ]
+      ]
+    ],
+    [
+      "geometry",
+      [
+        [
+          "prep-1",
+          0,
+          0
+        ],
+        [
+          "coder-1",
+          0,
+          0
+        ],
+        [
+          "verify-1",
+          0,
+          0
+        ],
+        [
+          "decision-1",
+          0,
+          0
+        ]
+      ]
+    ],
+    [
+      "csp console",
+      [
+        "Applying inline style violates the following Content Security Policy directive 'style-src 'self''. Either the 'unsafe-inline' keyword, a hash ('sha256-EEh3gJmD9rnIuWadiK6XNbaQFtRzAdFGejBMPGZStf4='), or a nonce ('nonce-...') is required to e",
+        "Applying inline style violates the following Content Security Policy directive 'style-src 'self''. Either the 'unsafe-inline' keyword, a hash ('sha256-EEh3gJmD9rnIuWadiK6XNbaQFtRzAdFGejBMPGZStf4='), or a nonce ('nonce-...') is required to e",
+        "Applying inline style violates the following Content Security Policy directive 'style-src 'self''. Either the 'unsafe-inline' keyword, a hash ('sha256-dOK6PuHuYOOeRYsYYT+bBZ356SCiDYLaoiwvboLQGDo='), or a nonce ('nonce-...') is required to e"
+      ]
+    ],
+    [
+      "dirty guard",
+      "NimFactory\nWorkflows\nNouveau\nPlan\nCompositeur\nIDE\nCode\nFournisseurs\nPALETTE\nMousse\nForge · orange/noir\nArdoise · bleu\nSable · cuivre\nConnecté · alpha\nWORKFLOW ACTIF\nalpha\nalpha\nv0 · created\nstart\nv0\nSESSION LOCALE\nConsultation en direct (alpha)\n\nEnregistrez ou abandonnez le brouillon avant de changer de projet.\n\nNIMFACTORY / GRAPH LAB\nCompositeur de workflows\n\nalpha · plan v0 · brouillon r0\n\nJSON expert\nRecharger\nValider / enregistrer\nPublier\nMODIFICATIONS"
+    ],
+    [
+      "keyboard fallback composer_out[data-node=\"prep-1\"]",
+      "Locator.click: Timeout 850ms exceeded.\nCall log:\n  - waiting for locator(\"[data-action=\\\"composer_out\\\"][data-node=\\\"prep-1\\\"]\").first\n    - locator resolved to <button type=\"button\" data-node=\"prep-1\" aria-pressed=\"false\" class=\"composer-port out\" data-action=\"composer_out\">Sortie</button>\n  - attempting click action\n    2 × waiting for element to be visible, enabled and stable\n      - element is visible, enabled and stable\n      - scrolling into view if needed\n   "
+    ],
+    [
+      "keyboard fallback composer_in[data-node=\"coder-1\"]",
+      "Locator.click: Timeout 850ms exceeded.\nCall log:\n  - waiting for locator(\"[data-action=\\\"composer_in\\\"][data-node=\\\"coder-1\\\"]\").first\n    - locator resolved to <button type=\"button\" data-node=\"coder-1\" aria-pressed=\"false\" class=\"composer-port in\" data-action=\"composer_in\">Entrée</button>\n  - attempting click action\n    2 × waiting for element to be visible, enabled and stable\n      - element is visible, enabled and stable\n      - scrolling into view if needed\n    "
+    ],
+    [
+      "keyboard fallback composer_out[data-node=\"coder-1\"]",
+      "Locator.click: Timeout 850ms exceeded.\nCall log:\n  - waiting for locator(\"[data-action=\\\"composer_out\\\"][data-node=\\\"coder-1\\\"]\").first\n    - locator resolved to <button type=\"button\" data-node=\"coder-1\" aria-pressed=\"false\" class=\"composer-port out\" data-action=\"composer_out\">Sortie</button>\n  - attempting click action\n    2 × waiting for element to be visible, enabled and stable\n      - element is visible, enabled and stable\n      - scrolling into view if needed\n "
+    ],
+    [
+      "keyboard fallback composer_in[data-node=\"verify-1\"]",
+      "Locator.click: Timeout 850ms exceeded.\nCall log:\n  - waiting for locator(\"[data-action=\\\"composer_in\\\"][data-node=\\\"verify-1\\\"]\").first\n    - locator resolved to <button type=\"button\" data-node=\"verify-1\" aria-pressed=\"false\" class=\"composer-port in\" data-action=\"composer_in\">Entrée</button>\n  - attempting click action\n    2 × waiting for element to be visible, enabled and stable\n      - element is visible, enabled and stable\n      - scrolling into view if needed\n  "
+    ],
+    [
+      "keyboard fallback composer_out[data-node=\"verify-1\"]",
+      "Locator.click: Timeout 850ms exceeded.\nCall log:\n  - waiting for locator(\"[data-action=\\\"composer_out\\\"][data-node=\\\"verify-1\\\"]\").first\n    - locator resolved to <button type=\"button\" data-node=\"verify-1\" aria-pressed=\"false\" class=\"composer-port out\" data-action=\"composer_out\">Sortie</button>\n  - attempting click action\n    2 × waiting for element to be visible, enabled and stable\n      - element is visible, enabled and stable\n      - scrolling into view if needed"
+    ],
+    [
+      "keyboard fallback composer_in[data-node=\"prep-1\"]",
+      "Locator.click: Timeout 850ms exceeded.\nCall log:\n  - waiting for locator(\"[data-action=\\\"composer_in\\\"][data-node=\\\"prep-1\\\"]\").first\n    - locator resolved to <button type=\"button\" data-node=\"prep-1\" aria-pressed=\"false\" class=\"composer-port in\" data-action=\"composer_in\">Entrée</button>\n  - attempting click action\n    2 × waiting for element to be visible, enabled and stable\n      - element is visible, enabled and stable\n      - scrolling into view if needed\n      "
+    ],
+    [
+      "connected",
+      4
+    ],
+    [
+      "command save_workflow_draft",
+      {
+        "command": "save_workflow_draft",
+        "command_id": "save_workflow_draft-mydklv0p-yot7bmde",
+        "status": "done",
+        "ok": false,
+        "verdict": "draft_invalid",
+        "message": "illegal edge decision→prep (decision-1→prep-1); cycle detected involving verify-1",
+        "provider_calls_this_command": 0,
+        "api_calls_this_command": 0
+      }
+    ],
+    [
+      "cycle",
+      {
+        "project_id": "alpha",
+        "current_plan_version": 0,
+        "last_verdict": "draft_invalid",
+        "next_action": "save_workflow_draft",
+        "capabilities": {
+          "commands": [
+            "create_project",
+            "attach_typed_recipe",
+            "ask_plan",
+            "run",
+            "inspect_candidate",
+            "compare_tracks",
+            "promote_recipe",
+            "invalidate_convention",
+            "save_workflow_draft"
+          ],
+          "disabled_commands": [
+            {
+              "name": "preview_candidate",
+              "reason": "sceau candidat ou état du moteur insuffisant"
+            },
+            {
+              "name": "accept_candidate",
+              "reason": "sceau candidat ou état du moteur insuffisant"
+            },
+            {
+              "name": "deliver_local",
+              "reason": "sceau candidat ou état du moteur insuffisant"
+            },
+            {
+              "name": "rollback_local",
+              "reason": "sceau candidat ou état du moteur insuffisant"
+            },
+            {
+              "name": "publish_workflow_draft",
+              "reason": "brouillon absent ou invalide"
+            },
+            {
+              "name": "edit_candidate_file",
+              "reason": "aucun arbre candidat"
+            }
+          ],
+          "revise_plan_pending": false,
+          "revise_plan_reason": "",
+          "revise_plan_step_id": "",
+          "revise_plan_at_version": 0,
+          "recovery_exhausted": false,
+          "recovery_exhausted_reason": "",
+          "recovery_exhausted_step_id": "",
+          "worker_active": false
+        },
+        "paused": false,
+        "aborted": false,
+        "objective": "Ajouter sept à un entier fourni en argument dans app.py et afficher le résultat sur une ligne.",
+        "draft": {
+          "validation_ok": false,
+          "validation_errors": [
+            "illegal edge decision→prep (decision-1→prep-1)",
+            "cycle detected involving verify-1"
+          ],
+          "draft_revision": 1,
+          "published": null
+        },
+        "steps": []
+      }
+    ],
+    [
+      "keyboard fallback composer_select[data-node=\"prep-1\"]",
+      "Locator.click: Timeout 850ms exceeded.\nCall log:\n  - waiting for locator(\"[data-action=\\\"composer_select\\\"][data-node=\\\"prep-1\\\"]\").first\n    - locator resolved to <button type=\"button\" data-node=\"prep-1\" aria-pressed=\"false\" class=\"composer-select\" data-action=\"composer_select\">Préparation</button>\n  - attempting click action\n    2 × waiting for element to be visible, enabled and stable\n      - element is visible, enabled and stable\n      - scrolling into view if n"
+    ],
+    [
+      "unlink",
+      3
+    ],
+    [
+      "keyboard fallback composer_select[data-node=\"coder-1\"]",
+      "Locator.click: Timeout 850ms exceeded.\nCall log:\n  - waiting for locator(\"[data-action=\\\"composer_select\\\"][data-node=\\\"coder-1\\\"]\").first\n    - locator resolved to <button type=\"button\" data-node=\"coder-1\" aria-pressed=\"false\" class=\"composer-select\" data-action=\"composer_select\">Agent codeur</button>\n  - attempting click action\n    2 × waiting for element to be visible, enabled and stable\n      - element is visible, enabled and stable\n      - scrolling into view i"
+    ],
+    [
+      "title",
+      "AGENT CODEUR\n⠿\nAjouter sept\ncoder-1\nEntrée\nSortie"
+    ],
+    [
+      "move keyboard drag layout",
+      [
+        "left:292px;top:32px",
+        "left:316px;top:32px",
+        "left:316px;top:32px",
+        "left:292px;top:32px"
+      ]
+    ],
+    [
+      "command save_workflow_draft",
+      {
+        "command": "save_workflow_draft",
+        "command_id": "save_workflow_draft-mydklz47-at13diji",
+        "status": "done",
+        "ok": true,
+        "verdict": "draft_saved",
+        "message": "workflow draft saved",
+        "provider_calls_this_command": 0,
+        "api_calls_this_command": 0
+      }
+    ],
+    [
+      "dag",
+      {
+        "project_id": "alpha",
+        "current_plan_version": 0,
+        "last_verdict": "draft_saved",
+        "next_action": "publish_workflow_draft",
+        "capabilities": {
+          "commands": [
+            "create_project",
+            "attach_typed_recipe",
+            "ask_plan",
+            "run",
+            "inspect_candidate",
+            "compare_tracks",
+            "promote_recipe",
+            "invalidate_convention",
+            "save_workflow_draft",
+            "publish_workflow_draft"
+          ],
+          "disabled_commands": [
+            {
+              "name": "preview_candidate",
+              "reason": "sceau candidat ou état du moteur insuffisant"
+            },
+            {
+              "name": "accept_candidate",
+              "reason": "sceau candidat ou état du moteur insuffisant"
+            },
+            {
+              "name": "deliver_local",
+              "reason": "sceau candidat ou état du moteur insuffisant"
+            },
+            {
+              "name": "rollback_local",
+              "reason": "sceau candidat ou état du moteur insuffisant"
+            },
+            {
+              "name": "edit_candidate_file",
+              "reason": "aucun arbre candidat"
+            }
+          ],
+          "revise_plan_pending": false,
+          "revise_plan_reason": "",
+          "revise_plan_step_id": "",
+          "revise_plan_at_version": 0,
+          "recovery_exhausted": false,
+          "recovery_exhausted_reason": "",
+          "recovery_exhausted_step_id": "",
+          "worker_active": false
+        },
+        "paused": false,
+        "aborted": false,
+        "objective": "Ajouter sept à un entier fourni en argument dans app.py et afficher le résultat sur une ligne.",
+        "draft": {
+          "validation_ok": true,
+          "validation_errors": [],
+          "draft_revision": 2,
+          "published": null
+        },
+        "steps": []
+      }
+    ],
+    [
+      "second client",
+      [
+        4,
+        "VALIDÉ PAR LE MOTEUR"
+      ]
+    ],
+    [
+      "reload",
+      [
+        4,
+        "VALIDÉ PAR LE MOTEUR"
+      ]
+    ],
+    [
+      "command publish_workflow_draft",
+      {
+        "command": "publish_workflow_draft",
+        "command_id": "publish_workflow_draft-mydkm37a-u3sg2v81",
+        "status": "done",
+        "ok": true,
+        "verdict": "workflow_draft_published",
+        "message": "workflow draft published as typed recipe",
+        "provider_calls_this_command": 0,
+        "api_calls_this_command": 0
+      }
+    ],
+    [
+      "published",
+      {
+        "project_id": "alpha",
+        "current_plan_version": 0,
+        "last_verdict": "workflow_draft_published",
+        "next_action": "publish_revision",
+        "capabilities": {
+          "commands": [
+            "create_project",
+            "attach_typed_recipe",
+            "publish_revision",
+            "ask_plan",
+            "run",
+            "inspect_candidate",
+            "compare_tracks",
+            "promote_recipe",
+            "invalidate_convention",
+            "save_workflow_draft",
+            "publish_workflow_draft"
+          ],
+          "disabled_commands": [
+            {
+              "name": "preview_candidate",
+              "reason": "sceau candidat ou état du moteur insuffisant"
+            },
+            {
+              "name": "accept_candidate",
+              "reason": "sceau candidat ou état du moteur insuffisant"
+            },
+            {
+              "name": "deliver_local",
+              "reason": "sceau candidat ou état du moteur insuffisant"
+            },
+            {
+              "name": "rollback_local",
+              "reason": "sceau candidat ou état du moteur insuffisant"
+            },
+            {
+              "name": "edit_candidate_file",
+              "reason": "aucun arbre candidat"
+            }
+          ],
+          "revise_plan_pending": false,
+          "revise_plan_reason": "",
+          "revise_plan_step_id": "",
+          "revise_plan_at_version": 0,
+          "recovery_exhausted": false,
+          "recovery_exhausted_reason": "",
+          "recovery_exhausted_step_id": "",
+          "worker_active": false
+        },
+        "paused": false,
+        "aborted": false,
+        "objective": "Ajouter sept à un entier fourni en argument dans app.py et afficher le résultat sur une ligne.",
+        "draft": {
+          "validation_ok": true,
+          "validation_errors": [],
+          "draft_revision": 2,
+          "published": true
+        },
+        "steps": []
+      }
+    ],
+    [
+      "after publication",
+      "NimFactory\nWorkflows\nNouveau\nPlan\nCompositeur\nIDE\nCode\nFournisseurs\nPALETTE\nMousse\nForge · orange/noir\nArdoise · bleu\nSable · cuivre\nConnecté · alpha\nWORKFLOW ACTIF\nalpha\nalpha\nv0 · workflow_draft_published\nstart\nv0\nSESSION LOCALE\nConsultation en direct (alpha)\nWORKFLOW — alpha\n\nAjouter sept à un entier fourni en argument dans app.py et afficher le résultat sur une ligne.\n\nExécuterPublier révisionAttacher recetteInspecter diff\nverdict moteurworkflow_draft_published\nétape activeaucune\nprochaine décisionpublish_revision\nsceau livraisonaucun\nsource/tmp/browser-whe8zy1z/source\ncoder prévu/réel /\ncurseur événements16\njetons / coûtinconnu tok · coût inconnu\nbudget restant10000000 µUSD\n\nProposition du moteur : workflow_draft_published\n\nPREUVES OBTENUES\n\naucune preuve\n\nEN ATTENTE DE VÉRIFICATION\n\naucune\n\n_total\ninconnu tok · coût inconnu\nentrée inconnu · sortie inconnu · cache inconnu\nREÇU COMMANDEpublish_workflow_draft — workflow_draft_publishedrejoué (0 nouvel appel)\n\nworkflow draft published as typed recipe\n\nproject_idalpha\ncommand_idpublish_workflow_draft-mydkm37a-u3sg2v81\nappels ce tour0 / historique 0\nversionsv0 → v0\nCréer ou initialiser un workflow\n\nCrée un projet isolé puis demande"
+    ],
+    [
+      "command ask",
+      {
+        "command": "ask_plan",
+        "command_id": "ask_plan-mydkm4qt-4qao2fnw",
+        "status": "done",
+        "ok": true,
+        "verdict": "plan_ready",
+        "message": "typed recipe plan v1 (no planner spend)",
+        "provider_calls_this_command": 0,
+        "api_calls_this_command": 0
+      }
+    ],
+    [
+      "ask",
+      {
+        "project_id": "alpha",
+        "current_plan_version": 1,
+        "last_verdict": "plan_v1",
+        "next_action": "revise_or_step",
+        "capabilities": {
+          "commands": [
+            "create_project",
+            "attach_typed_recipe",
+            "publish_revision",
+            "run",
+            "pause_after_step",
+            "pause",
+            "revise_plan",
+            "reassign_step",
+            "abort",
+            "confirm_response",
+            "inspect_candidate",
+            "compare_tracks",
+            "promote_recipe",
+            "invalidate_convention",
+            "save_workflow_draft",
+            "resume"
+          ],
+          "disabled_commands": [
+            {
+              "name": "preview_candidate",
+              "reason": "sceau candidat ou état du moteur insuffisant"
+            },
+            {
+              "name": "accept_candidate",
+              "reason": "sceau candidat ou état du moteur insuffisant"
+            },
+            {
+              "name": "deliver_local",
+              "reason": "sceau candidat ou état du moteur insuffisant"
+            },
+            {
+              "name": "rollback_local",
+              "reason": "sceau candidat ou état du moteur insuffisant"
+            },
+            {
+              "name": "publish_workflow_draft",
+              "reason": "brouillon absent ou invalide"
+            },
+            {
+              "name": "edit_candidate_file",
+              "reason": "aucun arbre candidat"
+            }
+          ],
+          "revise_plan_pending": false,
+          "revise_plan_reason": "",
+          "revise_plan_step_id": "",
+          "revise_plan_at_version": 0,
+          "recovery_exhausted": false,
+          "recovery_exhausted_reason": "",
+          "recovery_exhausted_step_id": "",
+          "worker_active": false
+        },
+        "paused": false,
+        "aborted": false,
+        "objective": "Ajouter sept à un entier fourni en argument dans app.py et afficher le résultat sur une ligne.",
+        "draft": {
+          "validation_ok": true,
+          "validation_errors": [],
+          "draft_revision": 2,
+          "published": true
+        },
+        "steps": [
+          [
+            "prep-1",
+            "Préparer",
+            "pending"
+          ],
+          [
+            "coder-1",
+            "Ajouter sept",
+            "pending"
+          ],
+          [
+            "verify-1",
+            "Vérifier",
+            "pending"
+          ],
+          [
+            "decision-1",
+            "Décider",
+            "pending"
+          ]
+        ]
+      }
+    ],
+    [
+      "command pause_after_step",
+      {
+        "command": "pause_after_step",
+        "command_id": "pause_after_step-mydkm6xu-6a2y2f78",
+        "status": "done",
+        "ok": true,
+        "verdict": "paused_after_step",
+        "message": "paused after step prep-1",
+        "provider_calls_this_command": 0,
+        "api_calls_this_command": 0
+      }
+    ],
+    [
+      "pause",
+      {
+        "project_id": "alpha",
+        "current_plan_version": 1,
+        "last_verdict": "paused_after_step",
+        "next_action": "resume",
+        "capabilities": {
+          "commands": [
+            "create_project",
+            "attach_typed_recipe",
+            "publish_revision",
+            "revise_plan",
+            "reassign_step",
+            "abort",
+            "confirm_response",
+            "approve_step",
+            "reject_step",
+            "inspect_candidate",
+            "compare_tracks",
+            "promote_recipe",
+            "invalidate_convention",
+            "save_workflow_draft",
+            "resume"
+          ],
+          "disabled_commands": [
+            {
+              "name": "preview_candidate",
+              "reason": "sceau candidat ou état du moteur insuffisant"
+            },
+            {
+              "name": "accept_candidate",
+              "reason": "sceau candidat ou état du moteur insuffisant"
+            },
+            {
+              "name": "deliver_local",
+              "reason": "sceau candidat ou état du moteur insuffisant"
+            },
+            {
+              "name": "rollback_local",
+              "reason": "sceau candidat ou état du moteur insuffisant"
+            },
+            {
+              "name": "publish_workflow_draft",
+              "reason": "brouillon absent ou invalide"
+            },
+            {
+              "name": "edit_candidate_file",
+              "reason": "aucun arbre candidat"
+            },
+            {
+              "name": "run",
+              "reason": "exécution active ou pause en cours"
+            },
+            {
+              "name": "pause_after_step",
+              "reason": "exécution active ou pause en cours"
+            },
+            {
+              "name": "pause",
+              "reason": "exécution active ou pause en cours"
+            }
+          ],
+          "revise_plan_pending": false,
+          "revise_plan_reason": "",
+          "revise_plan_step_id": "",
+          "revise_plan_at_version": 0,
+          "recovery_exhausted": false,
+          "recovery_exhausted_reason": "",
+          "recovery_exhausted_step_id": "",
+          "worker_active": false
+        },
+        "paused": true,
+        "aborted": false,
+        "objective": "Ajouter sept à un entier fourni en argument dans app.py et afficher le résultat sur une ligne.",
+        "draft": {
+          "validation_ok": true,
+          "validation_errors": [],
+          "draft_revision": 2,
+          "published": true
+        },
+        "steps": [
+          [
+            "prep-1",
+            "Préparer",
+            "done"
+          ],
+          [
+            "coder-1",
+            "Ajouter sept",
+            "pending"
+          ],
+          [
+            "verify-1",
+            "Vérifier",
+            "pending"
+          ],
+          [
+            "decision-1",
+            "Décider",
+            "pending"
+          ]
+        ]
+      }
+    ],
+    [
+      "command resume",
+      {
+        "command": "resume",
+        "command_id": "resume-mydkm8em-8uzbkgh8",
+        "status": "done",
+        "ok": false,
+        "verdict": "apply_failed",
+        "message": "GEMINI_API_KEY unset (env or .keys); gemini API cannot be called",
+        "provider_calls_this_command": 1,
+        "api_calls_this_command": 1
+      }
+    ],
+    [
+      "resume",
+      {
+        "project_id": "alpha",
+        "current_plan_version": 1,
+        "last_verdict": "apply_failed",
+        "next_action": "inspect_failure",
+        "capabilities": {
+          "commands": [
+            "create_project",
+            "attach_typed_recipe",
+            "publish_revision",
+            "run",
+            "pause_after_step",
+            "pause",
+            "revise_plan",
+            "reassign_step",
+            "abort",
+            "confirm_response",
+            "approve_step",
+            "reject_step",
+            "inspect_candidate",
+            "compare_tracks",
+            "promote_recipe",
+            "invalidate_convention",
+            "save_workflow_draft",
+            "resume"
+          ],
+          "disabled_commands": [
+            {
+              "name": "preview_candidate",
+              "reason": "sceau candidat ou état du moteur insuffisant"
+            },
+            {
+              "name": "accept_candidate",
+              "reason": "sceau candidat ou état du moteur insuffisant"
+            },
+            {
+              "name": "deliver_local",
+              "reason": "sceau candidat ou état du moteur insuffisant"
+            },
+            {
+              "name": "rollback_local",
+              "reason": "sceau candidat ou état du moteur insuffisant"
+            },
+            {
+              "name": "publish_workflow_draft",
+              "reason": "brouillon absent ou invalide"
+            },
+            {
+              "name": "edit_candidate_file",
+              "reason": "aucun arbre candidat"
+            }
+          ],
+          "revise_plan_pending": false,
+          "revise_plan_reason": "",
+          "revise_plan_step_id": "",
+          "revise_plan_at_version": 0,
+          "recovery_exhausted": false,
+          "recovery_exhausted_reason": "",
+          "recovery_exhausted_step_id": "",
+          "worker_active": false
+        },
+        "paused": false,
+        "aborted": false,
+        "objective": "Ajouter sept à un entier fourni en argument dans app.py et afficher le résultat sur une ligne.",
+        "draft": {
+          "validation_ok": true,
+          "validation_errors": [],
+          "draft_revision": 2,
+          "published": true
+        },
+        "steps": [
+          [
+            "prep-1",
+            "Préparer",
+            "done"
+          ],
+          [
+            "coder-1",
+            "Ajouter sept",
+            "interrupted"
+          ],
+          [
+            "verify-1",
+            "Vérifier",
+            "pending"
+          ],
+          [
+            "decision-1",
+            "Décider",
+            "pending"
+          ]
+        ]
+      }
+    ],
+    [
+      "timeline",
+      "NimFactory\nWorkflows\nNouveau\nPlan\nCompositeur\nIDE\nCode\nFournisseurs\nPALETTE\nMousse\nForge · orange/noir\nArdoise · bleu\nSable · cuivre\nConnecté · alpha\nWORKFLOW ACTIF\nalpha\nalpha\nv1 · apply_failed\nstart\nv0\nprep-1\ncoder-1\nverify-1\ndecision-1\nSESSION LOCALE\nConsultation en direct (alpha)\nWORKFLOW — alpha\n\nAjouter sept à un entier fourni en argument dans app.py et afficher le résultat sur une ligne.\n\nExécuterPublier révisionAttacher recetteInspecter diffPause après étapePauseReprendreAbandonner\nverdict moteurapply_failed\nétape activecoder-1 — Ajouter sept\nprochaine décisioninspect_failure\nsceau livraisonaucun\nsource/tmp/browser-whe8zy1z/source\ncandidat/tmp/browser-whe8zy1z/artefacts/worktrees/alpha/candidates/candidate_alpha_coder-1_att-1_8e31ac18c4fd7bb9\ncoder prévu/réel / none\ncurseur événements43\njetons / coût0 tok · 0 µUSD déclarés\nbudget restant10000000 µUSD\nPARCOURS BLOQUÉ / CANDIDAT\n\nGEMINI_API_KEY unset (env or .keys); gemini API cannot be called\n\nfreshness preuveabsent\ncandidat seulnon\nlivraisonnot_ready\n\nProposition du moteur : GEMINI_API_KEY unset (env or .keys); gemini API cannot be called\n\nPREUVES OBTENUES\n\naucune preuve\n\nEN ATTENTE DE VÉRIFICATION\nverify-1 Vérifier\ndecision-1 Décider\n_total\n0 tok · 0 µUSD déclarés\nentrée 0 · sortie 0 · cache 0\nimplementer\n0 tok · 0 µUSD déclarés\nentrée 0 · sortie 0 · cache 0\nPORTE HUMAINE\n\nÉtape prep-1 · hg-prep-1-v1 — pause_after_step\n\nApprouver l'étapeRejeter l'étape\nREÇU COMMANDEresume — apply_failedrejoué (0 nouvel appel)\n\nGEMINI_API_KEY unset (env or .keys); gemini API cannot be called\n\nproject_idalpha\ncommand_idresume-mydkm8em-8uzbkgh8\nappels ce tour0 / historique 1\nversionsv0 → v0\nPRÉCISER / RÉVISER LE PLAN v1\nRéviser le plan\nRECETTE TYPÉE v1\n\nAjouter sept à un entier fourni en argument dans app.py et afficher le résulta"
+    ],
+    [
+      "IDE",
+      "NimFactory\nWorkflows\nNouveau\nPlan\nCompositeur\nIDE\nCode\nFournisseurs\nPALETTE\nMousse\nForge · orange/noir\nArdoise · bleu\nSable · cuivre\nConnecté · alpha\nWORKFLOW ACTIF\nalpha\nalpha\nv1 · apply_failed\nstart\nv0\nprep-1\ncoder-1\nverify-1\ndecision-1\nSESSION LOCALE\nConsultation en direct (alpha)\nNIMFACTORY / STUDIO\nAtelier de code\nalpha\nPLAN v1\nEXPLORATEUR\nSource\nCandidat\nFiltrer\n./\napp.py\nlib.py\nActualiser\nAucun fichier\nLECTURE SEULE\nOuvrir un fichier\n\nChoisissez une source ou un candidat dans l'explorateur.\n\nArbre chargé\nAbandonner le brouillon\nEnregistrer le candidat\nDiagnostics\nDiff\nJournal\nRecherche\n\nAucun diagnostic de contrôle enregistré.\n\nsource · 2 fichiers\nnot_ready\nUTF-8 · 0 octets"
+    ],
+    [
+      "open",
+      [
+        "from lib import add\nprint(add(4))\n",
+        "",
+        3
+      ]
+    ],
+    [
+      "tabs",
+      2
+    ],
+    [
+      "hits",
+      [
+        "app.py:1 · from lib import add",
+        "app.py:2 · print(add(4))",
+        "lib.py:1 · def add(x):"
+      ]
+    ],
+    [
+      "jump",
+      "from lib import add\nprint(add(4))\n"
+    ],
+    [
+      "journal",
+      ":{\"mission_id\":\"project:alpha\",\"branch\":\"main\",\"owner\":\"pid:1621343:run:1798842899591:2\",\"outcome\":\"released\"},\"seq\":42}\ncommand.rejected\n{\"kind\":\"command.rejected\",\"ts\":\"2027-01-01T22:35:00Z\",\"plan_version\":1,\"verdict\":\"apply_failed\",\"command_id\":\"resume-mydkm8em-8uzbkgh8\",\"project_id\":\"alpha\",\"payload\":{\"command\":\"resume\",\"ok\":false,\"verdict\":\"apply_failed\",\"code\":\"\"},\"seq\":43}\nsource · 2 fichiers\nnot_ready\nUTF-8 · 34 octets"
+    ],
+    [
+      "diagnostics",
+      "NIMFACTORY / STUDIO\nAtelier de code\nalpha\nPLAN v1\nEXPLORATEUR\nSource\nCandidat\nFiltrer\n./\napp.py\nlib.py\nActualiser\napp.py\n×\nlib.py\n×\napp.py\nLECTURE SEULE\n1\n2\n3\n\nfrom lib import add\nprint(add(4))\n\n\nFichier chargé\nAbandonner le brouillon\nEnregistrer le candidat\nDiagnostics\nDiff\nJournal\nRecherche\n\nAucun diagnostic de contrôle enregistré.\n\nsource · 2 fichiers\nnot_ready\nUTF-8 · 34 octets"
+    ],
+    [
+      "diff",
+      "NIMFACTORY / STUDIO\nAtelier de code\nalpha\nPLAN v1\nEXPLORATEUR\nSource\nCandidat\nFiltrer\n./\napp.py\nlib.py\nActualiser\napp.py\n×\nlib.py\n×\napp.py\nLECTURE SEULE\n1\n2\n3\n\nfrom lib import add\nprint(add(4))\n\n\nFichier chargé\nAbandonner le brouillon\nEnregistrer le candidat\nDiagnostics\nDiff\nJournal\nRecherche\n\nDiff enregistré · prep-1\n\nAucun diff enregistré pour cette étape.\n\nsource · 2 fichiers\nnot_ready\nUTF-8 · 34 octets"
+    ],
+    [
+      "candidate",
+      "NIMFACTORY / STUDIO\nAtelier de code\nalpha\nPLAN v1\nEXPLORATEUR\nSource\nCandidat\nFiltrer\n./\napp.py\nlib.py\nActualiser\nAucun fichier\nLECTURE SEULE\nOuvrir un fichier\n\nChoisissez une source ou un candidat dans l'explorateur.\n\nArbre chargé\nAbandonner le brouillon\nEnregistrer le candidat\nDiagnostics\nDiff\nJournal\nRecherche\n\nDiff enregistré · prep-1\n\nAucun diff enregistré pour cette étape.\n\ncandidate · 2 fichiers\nnot_ready\nUTF-8 · 0 octets"
+    ],
+    [
+      "providers",
+      "Fournisseurs et modèles\n\nConfiguration globale : fournisseur gemini · modèle gemini-3.8-flash · endpoint https://generativelanguage.googleapis.com/v1beta. Cette vue consulte le catalogue enregistré ; elle ne lance aucune inférence.\n\nRelire le catalogue\n\nLe catalogue configuré est illisible ou invalide.\n\nTous\nOpenAI\nAnthropic\nGoogle Gemini\nOllama local\nOllama Cloud\nLM Studio\nllama.cpp\nOpenRouter\nGroq\nMistral AI\nDeepSeek\nTogether AI\nFireworks AI\nxAI\nConfigured OpenAI-compatible endpoint\nMéthodes de découverte\nFournisseur\tProtocole\tTarifs\nOpenAI\topenai\tofficial_page_snapshot\nAnthropic\tanthropic\tofficial_page_snapshot\nGoogle Gemini\tgemini\tofficial_page_snapshot\nOlla"
+    ],
+    [
+      "command abort",
+      {
+        "command": "abort",
+        "command_id": "abort-mydkmgxb-3egoi8yb",
+        "status": "done",
+        "ok": true,
+        "verdict": "aborted",
+        "message": "Opérateur Studio",
+        "provider_calls_this_command": 0,
+        "api_calls_this_command": 0
+      }
+    ],
+    [
+      "abort",
+      {
+        "project_id": "alpha",
+        "current_plan_version": 1,
+        "last_verdict": "aborted",
+        "next_action": "aborted",
+        "capabilities": {
+          "commands": [
+            "create_project"
+          ],
+          "disabled_commands": [],
+          "revise_plan_pending": false,
+          "revise_plan_reason": "",
+          "revise_plan_step_id": "",
+          "revise_plan_at_version": 0,
+          "recovery_exhausted": false,
+          "recovery_exhausted_reason": "",
+          "recovery_exhausted_step_id": "",
+          "worker_active": false
+        },
+        "paused": false,
+        "aborted": true,
+        "objective": "Ajouter sept à un entier fourni en argument dans app.py et afficher le résultat sur une ligne.",
+        "draft": {
+          "validation_ok": true,
+          "validation_errors": [],
+          "draft_revision": 2,
+          "published": true
+        },
+        "steps": [
+          [
+            "prep-1",
+            "Préparer",
+            "done"
+          ],
+          [
+            "coder-1",
+            "Ajouter sept",
+            "interrupted"
+          ],
+          [
+            "verify-1",
+            "Vérifier",
+            "pending"
+          ],
+          [
+            "decision-1",
+            "Décider",
+            "pending"
+          ]
+        ]
+      }
+    ],
+    [
+      "command create_workflow",
+      {
+        "command": "create_project",
+        "command_id": "create_project-mydkmit2-bo03xuwe",
+        "status": "done",
+        "ok": true,
+        "verdict": "project_created",
+        "message": "project created",
+        "provider_calls_this_command": 0,
+        "api_calls_this_command": 0
+      }
+    ],
+    [
+      "keyboard fallback composer_out[data-node=\"verify-1\"]",
+      "Locator.click: Timeout 850ms exceeded.\nCall log:\n  - waiting for locator(\"[data-action=\\\"composer_out\\\"][data-node=\\\"verify-1\\\"]\").first\n    - locator resolved to <button type=\"button\" data-node=\"verify-1\" aria-pressed=\"false\" class=\"composer-port out\" data-action=\"composer_out\">Sortie</button>\n  - attempting click action\n    2 × waiting for element to be visible, enabled and stable\n      - element is visible, enabled and stable\n      - scrolling into view if needed"
+    ],
+    [
+      "keyboard fallback composer_select[data-node=\"verify-1\"]",
+      "Locator.click: Timeout 850ms exceeded.\nCall log:\n  - waiting for locator(\"[data-action=\\\"composer_select\\\"][data-node=\\\"verify-1\\\"]\").first\n    - locator resolved to <button type=\"button\" data-node=\"verify-1\" aria-pressed=\"false\" class=\"composer-select\" data-action=\"composer_select\">Contrôle</button>\n  - attempting click action\n    - waiting for element to be visible, enabled and stable\n    - element is visible, enabled and stable\n    - scrolling into view if needed"
+    ],
+    [
+      "command save_workflow_draft",
+      {
+        "command": "save_workflow_draft",
+        "command_id": "save_workflow_draft-mydkmma9-pwo5zhcb",
+        "status": "done",
+        "ok": true,
+        "verdict": "draft_saved",
+        "message": "workflow draft saved",
+        "provider_calls_this_command": 0,
+        "api_calls_this_command": 0
+      }
+    ],
+    [
+      "beta dag",
+      {
+        "project_id": "beta",
+        "current_plan_version": 0,
+        "last_verdict": "draft_saved",
+        "next_action": "publish_workflow_draft",
+        "capabilities": {
+          "commands": [
+            "create_project",
+            "attach_typed_recipe",
+            "ask_plan",
+            "run",
+            "inspect_candidate",
+            "compare_tracks",
+            "promote_recipe",
+            "invalidate_convention",
+            "save_workflow_draft",
+            "publish_workflow_draft"
+          ],
+          "disabled_commands": [
+            {
+              "name": "preview_candidate",
+              "reason": "sceau candidat ou état du moteur insuffisant"
+            },
+            {
+              "name": "accept_candidate",
+              "reason": "sceau candidat ou état du moteur insuffisant"
+            },
+            {
+              "name": "deliver_local",
+              "reason": "sceau candidat ou état du moteur insuffisant"
+            },
+            {
+              "name": "rollback_local",
+              "reason": "sceau candidat ou état du moteur insuffisant"
+            },
+            {
+              "name": "edit_candidate_file",
+              "reason": "aucun arbre candidat"
+            }
+          ],
+          "revise_plan_pending": false,
+          "revise_plan_reason": "",
+          "revise_plan_step_id": "",
+          "revise_plan_at_version": 0,
+          "recovery_exhausted": false,
+          "recovery_exhausted_reason": "",
+          "recovery_exhausted_step_id": "",
+          "worker_active": false
+        },
+        "paused": false,
+        "aborted": false,
+        "objective": "Vérifier que le fichier app.py existe dans la source.",
+        "draft": {
+          "validation_ok": true,
+          "validation_errors": [],
+          "draft_revision": 1,
+          "published": null
+        },
+        "steps": []
+      }
+    ],
+    [
+      "command publish_workflow_draft",
+      {
+        "command": "publish_workflow_draft",
+        "command_id": "publish_workflow_draft-mydkmns5-afuq6taw",
+        "status": "done",
+        "ok": true,
+        "verdict": "workflow_draft_published",
+        "message": "workflow draft published as typed recipe",
+        "provider_calls_this_command": 0,
+        "api_calls_this_command": 0
+      }
+    ],
+    [
+      "command ask",
+      {
+        "command": "ask_plan",
+        "command_id": "ask_plan-mydkmp9g-oqvjpsxn",
+        "status": "done",
+        "ok": true,
+        "verdict": "plan_ready",
+        "message": "typed recipe plan v1 (no planner spend)",
+        "provider_calls_this_command": 0,
+        "api_calls_this_command": 0
+      }
+    ],
+    [
+      "beta plan",
+      {
+        "project_id": "beta",
+        "current_plan_version": 1,
+        "last_verdict": "plan_v1",
+        "next_action": "revise_or_step",
+        "capabilities": {
+          "commands": [
+            "create_project",
+            "attach_typed_recipe",
+            "publish_revision",
+            "run",
+            "pause_after_step",
+            "pause",
+            "revise_plan",
+            "reassign_step",
+            "abort",
+            "confirm_response",
+            "inspect_candidate",
+            "compare_tracks",
+            "promote_recipe",
+            "invalidate_convention",
+            "save_workflow_draft",
+            "resume"
+          ],
+          "disabled_commands": [
+            {
+              "name": "preview_candidate",
+              "reason": "sceau candidat ou état du moteur insuffisant"
+            },
+            {
+              "name": "accept_candidate",
+              "reason": "sceau candidat ou état du moteur insuffisant"
+            },
+            {
+              "name": "deliver_local",
+              "reason": "sceau candidat ou état du moteur insuffisant"
+            },
+            {
+              "name": "rollback_local",
+              "reason": "sceau candidat ou état du moteur insuffisant"
+            },
+            {
+              "name": "publish_workflow_draft",
+              "reason": "brouillon absent ou invalide"
+            },
+            {
+              "name": "edit_candidate_file",
+              "reason": "aucun arbre candidat"
+            }
+          ],
+          "revise_plan_pending": false,
+          "revise_plan_reason": "",
+          "revise_plan_step_id": "",
+          "revise_plan_at_version": 0,
+          "recovery_exhausted": false,
+          "recovery_exhausted_reason": "",
+          "recovery_exhausted_step_id": "",
+          "worker_active": false
+        },
+        "paused": false,
+        "aborted": false,
+        "objective": "Vérifier que le fichier app.py existe dans la source.",
+        "draft": {
+          "validation_ok": true,
+          "validation_errors": [],
+          "draft_revision": 1,
+          "published": true
+        },
+        "steps": [
+          [
+            "verify-1",
+            "Vérifier",
+            "pending"
+          ],
+          [
+            "decision-1",
+            "Décider",
+            "pending"
+          ]
+        ]
+      }
+    ],
+    [
+      "command run",
+      {
+        "command": "run",
+        "command_id": "run-mydkmqo9-azl79ls9",
+        "status": "done",
+        "ok": false,
+        "verdict": "blocked",
+        "message": "step decision-1 is running",
+        "provider_calls_this_command": 0,
+        "api_calls_this_command": 0
+      }
+    ],
+    [
+      "beta run",
+      {
+        "project_id": "beta",
+        "current_plan_version": 1,
+        "last_verdict": "blocked",
+        "next_action": "revise_or_step",
+        "capabilities": {
+          "commands": [
+            "create_project",
+            "attach_typed_recipe",
+            "publish_revision",
+            "run",
+            "pause_after_step",
+            "pause",
+            "revise_plan",
+            "reassign_step",
+            "abort",
+            "confirm_response",
+            "inspect_candidate",
+            "compare_tracks",
+            "promote_recipe",
+            "invalidate_convention",
+            "save_workflow_draft",
+            "edit_candidate_file",
+            "resume"
+          ],
+          "disabled_commands": [
+            {
+              "name": "preview_candidate",
+              "reason": "sceau candidat ou état du moteur insuffisant"
+            },
+            {
+              "name": "accept_candidate",
+              "reason": "sceau candidat ou état du moteur insuffisant"
+            },
+            {
+              "name": "deliver_local",
+              "reason": "sceau candidat ou état du moteur insuffisant"
+            },
+            {
+              "name": "rollback_local",
+              "reason": "sceau candidat ou état du moteur insuffisant"
+            },
+            {
+              "name": "publish_workflow_draft",
+              "reason": "brouillon absent ou invalide"
+            }
+          ],
+          "revise_plan_pending": false,
+          "revise_plan_reason": "",
+          "revise_plan_step_id": "",
+          "revise_plan_at_version": 0,
+          "recovery_exhausted": false,
+          "recovery_exhausted_reason": "",
+          "recovery_exhausted_step_id": "",
+          "worker_active": false
+        },
+        "paused": false,
+        "aborted": false,
+        "objective": "Vérifier que le fichier app.py existe dans la source.",
+        "draft": {
+          "validation_ok": true,
+          "validation_errors": [],
+          "draft_revision": 1,
+          "published": true
+        },
+        "steps": [
+          [
+            "verify-1",
+            "Vérifier",
+            "done"
+          ],
+          [
+            "decision-1",
+            "Décider",
+            "blocked"
+          ]
+        ]
+      }
+    ],
+    [
+      "beta snapshot",
+      {
+        "steps": [
+          {
+            "id": "verify-1",
+            "title": "Vérifier",
+            "status": "done",
+            "depends_on": [],
+            "mandate_key": "typed:composer-1:v1",
+            "assigned_role": "verifier",
+            "criteria": [
+              "file_exists:app.py"
+            ],
+            "provider": {},
+            "change": {},
+            "accepted_tree_ref": "/tmp/browser-whe8zy1z/artefacts/projects/beta/trees/tree-8f556668cdcb50d77a1796d1775b9082bccaebe8f49890554aa1019083aa68ae",
+            "accepted_tree_hash": "8f556668cdcb50d77a1796d1775b9082bccaebe8f49890554aa1019083aa68ae",
+            "verify": {
+              "ok": true,
+              "kind": "generic_program",
+              "message": "target present: app.py",
+              "compile_exit": -1,
+              "controls": [
+                {
+                  "name": "file_exists:app.py",
+                  "ok": true,
+                  "status": "passed",
+                  "observations": "target present: app.py",
+                  "file_fingerprints": {
+                    "app.py": "b3b3d195d84d63ab4565f7c34679162dab751dbd2aa2c0856ce15f26a40a5277"
+                  },
+                  "attempt": {
+                    "kind": "generic_program",
+                    "worktree": "/tmp/browser-whe8zy1z/source",
+                    "examined_tree": "/tmp/browser-whe8zy1z/source"
+                  },
+                  "expected_path": "app.py",
+                  "observed_path": "app.py",
+                  "examined_tree": "/tmp/browser-whe8zy1z/source"
+                }
+              ],
+              "details": {
+                "criteria": [
+                  "file_exists:app.py"
+                ],
+                "examined_tree": "/tmp/browser-whe8zy1z/source",
+                "expected_path": "app.py",
+                "observed_path": "app.py",
+                "controls": [
+                  {
+                    "name": "file_exists:app.py",
+                    "ok": true,
+                    "status": "passed",
+                    "observations": "target present: app.py",
+                    "file_fingerprints": {
+                      "app.py": "b3b3d195d84d63ab4565f7c34679162dab751dbd2aa2c0856ce15f26a40a5277"
+                    },
+                    "attempt": {
+                      "kind": "generic_program",
+                      "worktree": "/tmp/browser-whe8zy1z/source",
+                      "examined_tree": "/tmp/browser-whe8zy1z/source"
+                    },
+                    "expected_path": "app.py",
+                    "observed_path": "app.py",
+                    "examined_tree": "/tmp/browser-whe8zy1z/source"
+                  }
+                ],
+                "tree_identity": {
+                  "before": "8f556668cdcb50d77a1796d1775b9082bccaebe8f49890554aa1019083aa68ae",
+                  "after": "8f556668cdcb50d77a1796d1775b9082bccaebe8f49890554aa1019083aa68ae",
+                  "reported_tree_id": "tree-sha256-8f556668cdcb50d77a1796d1775b9082bccaebe8f49890554aa1019083aa68ae",
+                  "valid": true
+                }
+              },
+              "check_results": [
+                {
+                  "schema": "nimfactory.check-result/0.2",
+                  "check_id": "file_exists:app.py",
+                  "kind": "structural",
+                  "status": "executed",
+                  "outcome": "pass",
+                  "tree_ref": "tree-sha256-8f556668cdcb50d77a1796d1775b9082bccaebe8f49890554aa1019083aa68ae",
+                  "observation": "art-sha256-0fc4006d995c70f7af19b6edf406bdec53863d570fe01cee8b3a5580e9e3daa5",
+                  "exit_code": 0,
+                  "ran_at": 1798842923354,
+                  "diagnostic": ""
+                }
+              ]
+            },
+            "controls_executed": [
+              {
+                "name": "file_exists:app.py",
+                "ok": true,
+                "status": "passed",
+                "message": "target present: app.py",
+                "observation": "target present: app.py"
+              }
+            ],
+            "change_origin": {
+              "route": "",
+              "target_file": "",
+              "before_hash": "",
+              "after_hash": "",
+              "decision": ""
+            },
+            "has_proof": true,
+            "usage": {
+              "calls": null,
+              "total_tokens": null,
+              "cost_microusd": "unknown",
+              "accounting_kind": "unknown"
+            },
+            "cost_microusd": "unknown",
+            "served_tree": {
+              "root": "/tmp/browser-whe8zy1z/artefacts/projects/beta/trees/tree-8f556668cdcb50d77a1796d1775b9082bccaebe8f49890554aa1019083aa68ae",
+              "alg": "sha256",
+              "hash": "8f556668cdcb50d77a1796d1775b9082bccaebe8f49890554aa1019083aa68ae",
+              "tree_id": "tree-sha256-8f556668cdcb50d77a1796d1775b9082bccaebe8f49890554aa1019083aa68ae",
+              "files": [
+                "app.py",
+                "lib.py"
+              ],
+              "file_count": 2,
+              "file_hashes": {
+                "app.py": "b3b3d195d84d63ab4565f7c34679162dab751dbd2aa2c0856ce15f26a40a5277",
+                "lib.py": "84455c7d5ed499ec876606ae1a311720af3df47f46cfb17c4e3eca90651e2bfb"
+              },
+              "claimed_accepted_hash": "8f556668cdcb50d77a1796d1775b9082bccaebe8f49890554aa1019083aa68ae",
+              "matches_accepted": true
+            },
+            "preview_tree_match": true
+          },
+          {
+            "id": "decision-1",
+            "title": "Décider",
+            "status": "blocked",
+            "depends_on": [
+              "verify-1"
+            ],
+            "mandate_key": "typed:composer-1:v1",
+            "assigned_role": "decider",
+            "criteria": [],
+            "provider": {},
+            "change": {},
+            "accepted_tree_ref": "/tmp/browser-whe8zy1z/artefacts/projects/beta/trees/tree-8f556668cdcb50d77a1796d1775b9082bccaebe8f49890554aa1019083aa68ae",
+            "accepted_tree_hash": "8f556668cdcb50d77a1796d1775b9082bccaebe8f49890554aa1019083aa68ae",
+            "decision": "block",
+            "change_origin": {
+              "route": "",
+              "target_file": "",
+              "before_hash": "",
+              "after_hash": "",
+              "decision": "block"
+            },
+            "has_proof": false,
+            "usage": {
+              "calls": null,
+              "total_tokens": null,
+              "cost_microusd": "unknown",
+              "accounting_kind": "unknown"
+            },
+            "cost_microusd": "unknown",
+            "served_tree": {
+              "root": "/tmp/browser-whe8zy1z/artefacts/projects/beta/trees/tree-8f556668cdcb50d77a1796d1775b9082bccaebe8f49890554aa1019083aa68ae",
+              "alg": "sha256",
+              "hash": "8f556668cdcb50d77a1796d1775b9082bccaebe8f49890554aa1019083aa68ae",
+              "tree_id": "tree-sha256-8f556668cdcb50d77a1796d1775b9082bccaebe8f49890554aa1019083aa68ae",
+              "files": [
+                "app.py",
+                "lib.py"
+              ],
+              "file_count": 2,
+              "file_hashes": {
+                "app.py": "b3b3d195d84d63ab4565f7c34679162dab751dbd2aa2c0856ce15f26a40a5277",
+                "lib.py": "84455c7d5ed499ec876606ae1a311720af3df47f46cfb17c4e3eca90651e2bfb"
+              },
+              "claimed_accepted_hash": "8f556668cdcb50d77a1796d1775b9082bccaebe8f49890554aa1019083aa68ae",
+              "matches_accepted": true
+            },
+            "preview_tree_match": true
+          }
+        ],
+        "blocked_reason": "step decision-1 is running",
+        "workspace": {
+          "source": "/tmp/browser-whe8zy1z/source",
+          "candidate_ref": "/tmp/browser-whe8zy1z/artefacts/projects/beta/trees/tree-8f556668cdcb50d77a1796d1775b9082bccaebe8f49890554aa1019083aa68ae",
+          "candidate_hash": "8f556668cdcb50d77a1796d1775b9082bccaebe8f49890554aa1019083aa68ae",
+          "destination": "",
+          "worktree": ""
+        },
+        "qualified_execution": {
+          "schema": "nimfactory.qualified-execution/0.1",
+          "recipe_id": "composer-1",
+          "recipe_version": 1,
+          "plan_version": 0,
+          "status": "ready",
+          "framing_questions": [],
+          "retained_hypothesis": "",
+          "topology": [
+            {
+              "id": "verify-1",
+              "kind": "verify",
+              "depends_on": []
+            },
+            {
+              "id": "decision-1",
+              "kind": "decision",
+              "depends_on": [
+                "verify-1"
+              ]
+            }
+          ],
+          "observations": [
+            {
+              "node_id": "verify-1",
+              "kind": "verify",
+              "status": "pending",
+              "mandate_goal": "Vérifier",
+              "tool_calls": [],
+              "diff": "",
+              "evidence": [],
+              "cost_microusd": "0",
+              "stop_reason": "",
+              "input_fingerprint": "0d89330b2099bc5cbae39d0e18ac120a274301ec0d4e0c3df3376559d27a2a14",
+              "result_valid": false
+            },
+            {
+              "node_id": "decision-1",
+              "kind": "decision",
+              "status": "pending",
+              "mandate_goal": "Décider",
+              "tool_calls": [],
+              "diff": "",
+              "evidence": [],
+              "cost_microusd": "0",
+              "stop_reason": "",
+              "input_fingerprint": "d13330ca8b26bd10998b782c0c3a9c018b425f1afcbff509fb94548884bc9b7b",
+              "result_valid": false
+            }
+          ],
+          "unresolved_bindings": [],
+          "unsatisfied_ports": [],
+          "stop_reason": "ready",
+          "reserved_budget_microusd": "0",
+          "fingerprint": "944a1d67d1764147bdf5217854f334803cdfb26c0c9511351208883a265ca674"
+        }
+      }
+    ],
+    [
+      "beta oracle",
+      [
+        true,
+        "from lib import add\nprint(add(4))\n"
+      ]
+    ],
+    [
+      "beta edit",
+      [
+        "from lib import add\nprint(add(4))\n",
+        null
+      ]
+    ],
+    [
+      "beta saved",
+      [
+        "NIMFACTORY / STUDIO\nAtelier de code\nbeta\nPLAN v1\nEXPLORATEUR\nSource\nCandidat\nFiltrer\n./\napp.py\nlib.py\nActualiser\nAucun fichier\nLECTURE SEULE\nOuvrir un fichier\n\nChoisissez une source ou un candidat dans l'explorateur.\n\nArbre chargé\nAbandonner le brouillon\nEnregistrer le candidat\nDiagnostics\nDiff\nJournal\nRecherche\n\nDiff enregistré · verify-1\n\nAucun diff enregistré pour cette étape.\n\ncandidate · 2 fichiers\nnot_ready\nUTF-8 · 0 octets",
+        {
+          "source": "/tmp/browser-whe8zy1z/source",
+          "candidate_ref": "/tmp/browser-whe8zy1z/nf-user-candidate-ZFaKzToq",
+          "candidate_hash": "78ea7046bc77e2fa1daea3d12830a13489a4880ff04a2e8d15d96b10166dd689",
+          "destination": "",
+          "worktree": ""
+        }
+      ]
+    ],
+    [
+      "beta diff",
+      [
+        "from lib import add\nprint(add(4))\n# saved beta\n",
+        "from lib import add\nprint(add(4))\n# saved beta\n",
+        "from lib import add\nprint(add(4))\n",
+        "from lib import add\nprint(add(4))\n"
+      ]
+    ],
+    [
+      "command create_workflow",
+      {
+        "command": "create_project",
+        "command_id": "create_project-mydkmwag-kekfwbq1",
+        "status": "done",
+        "ok": true,
+        "verdict": "project_created",
+        "message": "project created",
+        "provider_calls_this_command": 0,
+        "api_calls_this_command": 0
+      }
+    ],
+    [
+      "128 nodes",
+      [
+        128,
+        1,
+        1110
+      ]
+    ],
+    [
+      "129 nodes",
+      "NIMFACTORY / GRAPH LAB\nCompositeur de workflows\n\ngamma · plan v0 · brouillon r0\n\nJSON expert\nRecharger\nValider / enregistrer\nPublier\nMODIFICATIONS LOCALES\n\nJSON non représentable : visual editor supports at most 128 nodes"
+    ],
+    [
+      "gamma draft",
+      [
+        {
+          "id": "read",
+          "kind": "prep",
+          "title": "Choisir le fichier",
+          "depends_on": [],
+          "framing_questions": [
+            "Quel fichier ?",
+            "Quel format ?"
+          ],
+          "evidence_ports": [
+            {
+              "name": "value",
+              "schema": "text/plain",
+              "required": true
+            }
+          ]
+        },
+        {
+          "id": "decide",
+          "kind": "decision",
+          "title": "Clore",
+          "depends_on": [
+            "read"
+          ],
+          "dependency_ports": [
+            {
+              "name": "value",
+              "schema": "image/png",
+              "required": true
+            }
+          ]
+        }
+      ]
+    ],
+    [
+      "command save_workflow_draft",
+      {
+        "command": "save_workflow_draft",
+        "command_id": "save_workflow_draft-mydkmyv9-mi8tclud",
+        "status": "done",
+        "ok": true,
+        "verdict": "draft_saved",
+        "message": "workflow draft saved",
+        "provider_calls_this_command": 0,
+        "api_calls_this_command": 0
+      }
+    ],
+    [
+      "gamma dag",
+      {
+        "project_id": "gamma",
+        "current_plan_version": 0,
+        "last_verdict": "draft_saved",
+        "next_action": "publish_workflow_draft",
+        "capabilities": {
+          "commands": [
+            "create_project",
+            "attach_typed_recipe",
+            "ask_plan",
+            "run",
+            "inspect_candidate",
+            "compare_tracks",
+            "promote_recipe",
+            "invalidate_convention",
+            "save_workflow_draft",
+            "publish_workflow_draft"
+          ],
+          "disabled_commands": [
+            {
+              "name": "preview_candidate",
+              "reason": "sceau candidat ou état du moteur insuffisant"
+            },
+            {
+              "name": "accept_candidate",
+              "reason": "sceau candidat ou état du moteur insuffisant"
+            },
+            {
+              "name": "deliver_local",
+              "reason": "sceau candidat ou état du moteur insuffisant"
+            },
+            {
+              "name": "rollback_local",
+              "reason": "sceau candidat ou état du moteur insuffisant"
+            },
+            {
+              "name": "edit_candidate_file",
+              "reason": "aucun arbre candidat"
+            }
+          ],
+          "revise_plan_pending": false,
+          "revise_plan_reason": "",
+          "revise_plan_step_id": "",
+          "revise_plan_at_version": 0,
+          "recovery_exhausted": false,
+          "recovery_exhausted_reason": "",
+          "recovery_exhausted_step_id": "",
+          "worker_active": false
+        },
+        "paused": false,
+        "aborted": false,
+        "objective": "Présenter le fichier choisi avec le format choisi.",
+        "draft": {
+          "validation_ok": true,
+          "validation_errors": [],
+          "draft_revision": 1,
+          "published": null
+        },
+        "steps": []
+      }
+    ],
+    [
+      "command publish_workflow_draft",
+      {
+        "command": "publish_workflow_draft",
+        "command_id": "publish_workflow_draft-mydkn050-9h7ufx89",
+        "status": "done",
+        "ok": true,
+        "verdict": "workflow_draft_published",
+        "message": "workflow draft published as typed recipe",
+        "provider_calls_this_command": 0,
+        "api_calls_this_command": 0
+      }
+    ],
+    [
+      "javascript error",
+      "Cannot read properties of null (reading 'kind')"
+    ],
+    [
+      "javascript error",
+      "Cannot read properties of null (reading 'kind')"
+    ],
+    [
+      "command ask",
+      {
+        "command": "ask_plan",
+        "command_id": "ask_plan-mydkn1j1-l0iqp5u9",
+        "status": "done",
+        "ok": false,
+        "verdict": "blocked_framing",
+        "message": "framing questions open; no planner spend",
+        "provider_calls_this_command": 0,
+        "api_calls_this_command": 0
+      }
+    ],
+    [
+      "javascript error",
+      "Cannot read properties of null (reading 'kind')"
+    ],
+    [
+      "javascript error",
+      "Cannot read properties of null (reading 'kind')"
+    ],
+    [
+      "questions",
+      [
+        [
+          "Quel fichier ?",
+          "Quel format ?"
+        ],
+        "workflow_draft_published"
+      ]
+    ],
+    [
+      "gamma questions",
+      {
+        "project_id": "gamma",
+        "current_plan_version": 0,
+        "last_verdict": "workflow_draft_published",
+        "next_action": "publish_revision",
+        "capabilities": {
+          "commands": [
+            "create_project",
+            "attach_typed_recipe",
+            "clarify_framing",
+            "publish_revision",
+            "ask_plan",
+            "run",
+            "inspect_candidate",
+            "compare_tracks",
+            "promote_recipe",
+            "invalidate_convention",
+            "save_workflow_draft",
+            "publish_workflow_draft"
+          ],
+          "disabled_commands": [
+            {
+              "name": "preview_candidate",
+              "reason": "sceau candidat ou état du moteur insuffisant"
+            },
+            {
+              "name": "accept_candidate",
+              "reason": "sceau candidat ou état du moteur insuffisant"
+            },
+            {
+              "name": "deliver_local",
+              "reason": "sceau candidat ou état du moteur insuffisant"
+            },
+            {
+              "name": "rollback_local",
+              "reason": "sceau candidat ou état du moteur insuffisant"
+            },
+            {
+              "name": "edit_candidate_file",
+              "reason": "aucun arbre candidat"
+            }
+          ],
+          "revise_plan_pending": false,
+          "revise_plan_reason": "",
+          "revise_plan_step_id": "",
+          "revise_plan_at_version": 0,
+          "recovery_exhausted": false,
+          "recovery_exhausted_reason": "",
+          "recovery_exhausted_step_id": "",
+          "worker_active": false
+        },
+        "paused": false,
+        "aborted": false,
+        "objective": "Présenter le fichier choisi avec le format choisi.",
+        "draft": {
+          "validation_ok": true,
+          "validation_errors": [],
+          "draft_revision": 1,
+          "published": true
+        },
+        "steps": []
+      }
+    ],
+    [
+      "gamma final",
+      [
+        [
+          "Quel fichier ?",
+          "Quel format ?"
+        ],
+        {
+          "schema": "nimfactory.qualified-execution/0.1",
+          "recipe_id": "composer-1",
+          "recipe_version": 1,
+          "plan_version": 0,
+          "status": "blocked_framing",
+          "framing_questions": [
+            "Quel fichier ?",
+            "Quel format ?"
+          ],
+          "retained_hypothesis": "",
+          "topology": [
+            {
+              "id": "read",
+              "kind": "prep",
+              "depends_on": []
+            },
+            {
+              "id": "decide",
+              "kind": "decision",
+              "depends_on": [
+                "read"
+              ]
+            }
+          ],
+          "observations": [
+            {
+              "node_id": "read",
+              "kind": "prep",
+              "status": "pending",
+              "mandate_goal": "Choisir le fichier",
+              "tool_calls": [],
+              "diff": "",
+              "evidence": [],
+              "cost_microusd": "0",
+              "stop_reason": "",
+              "input_fingerprint": "8989c34eb35cf3c244da52f86f8b63a969b15fa2023b1f054682394feb181a62",
+              "result_valid": false
+            },
+            {
+              "node_id": "decide",
+              "kind": "decision",
+              "status": "pending",
+              "mandate_goal": "Clore",
+              "tool_calls": [],
+              "diff": "",
+              "evidence": [],
+              "cost_microusd": "0",
+              "stop_reason": "",
+              "input_fingerprint": "54c65401c5570d59c1ab92a8f8761bf2deb5945fea518259e89d99565fc45fd7",
+              "result_valid": false
+            }
+          ],
+          "unresolved_bindings": [],
+          "unsatisfied_ports": [],
+          "stop_reason": "framing_questions_open",
+          "reserved_budget_microusd": "0",
+          "fingerprint": "60f6e11f4bdc7342dd9a67b679a552bce6b6b61355aa8853e6600cefa7070764"
+        }
+      ]
+    ]
+  ]
+}

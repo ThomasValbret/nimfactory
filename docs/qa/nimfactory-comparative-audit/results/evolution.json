@@ -1,0 +1,290 @@
+{
+  "D6_migration_base": {
+    "oracle": {
+      "passed": false,
+      "observations": [
+        {
+          "ok": true,
+          "exit": 0,
+          "seconds": 0.1593,
+          "stdout": "360a",
+          "stderr": ""
+        },
+        {
+          "ok": false,
+          "exit": 0,
+          "seconds": 0.13,
+          "stdout": "360a",
+          "stderr": ""
+        },
+        {
+          "ok": false,
+          "exit": 0,
+          "seconds": 0.1027,
+          "stdout": "300a",
+          "stderr": ""
+        },
+        {
+          "ok": false,
+          "exit": 0,
+          "seconds": 0.1704,
+          "stdout": "360a",
+          "stderr": ""
+        },
+        {
+          "ok": true,
+          "exit": 0,
+          "seconds": 0.1852,
+          "stdout": "300a",
+          "stderr": ""
+        }
+      ]
+    },
+    "physical": false
+  },
+  "D6_migration_correct": {
+    "oracle": {
+      "passed": true,
+      "observations": [
+        {
+          "ok": true,
+          "exit": 0,
+          "seconds": 0.1383,
+          "stdout": "360a",
+          "stderr": ""
+        },
+        {
+          "ok": true,
+          "exit": 0,
+          "seconds": 0.2048,
+          "stdout": "2d310a",
+          "stderr": ""
+        },
+        {
+          "ok": true,
+          "exit": 0,
+          "seconds": 0.1761,
+          "stdout": "31330a",
+          "stderr": ""
+        },
+        {
+          "ok": true,
+          "exit": 0,
+          "seconds": 0.1427,
+          "stdout": "2d310a",
+          "stderr": ""
+        },
+        {
+          "ok": true,
+          "exit": 0,
+          "seconds": 0.1119,
+          "stdout": "300a",
+          "stderr": ""
+        }
+      ]
+    },
+    "physical": true
+  },
+  "D6_migration_defect": {
+    "oracle": {
+      "passed": false,
+      "observations": [
+        {
+          "ok": false,
+          "exit": 0,
+          "seconds": 0.1276,
+          "stdout": "300a",
+          "stderr": ""
+        },
+        {
+          "ok": false,
+          "exit": 0,
+          "seconds": 0.1171,
+          "stdout": "300a",
+          "stderr": ""
+        },
+        {
+          "ok": false,
+          "exit": 0,
+          "seconds": 0.1484,
+          "stdout": "300a",
+          "stderr": ""
+        },
+        {
+          "ok": false,
+          "exit": 0,
+          "seconds": 0.1287,
+          "stdout": "300a",
+          "stderr": ""
+        },
+        {
+          "ok": true,
+          "exit": 0,
+          "seconds": 0.0739,
+          "stdout": "300a",
+          "stderr": ""
+        }
+      ]
+    },
+    "physical": false
+  },
+  "D6_repo_base": {
+    "oracle": {
+      "passed": false,
+      "observations": [
+        {
+          "ok": false,
+          "exit": 0,
+          "seconds": 0.1116,
+          "stdout": "2d3335303a370a",
+          "stderr": ""
+        },
+        {
+          "ok": false,
+          "exit": 0,
+          "seconds": 0.1328,
+          "stdout": "2d313a31360a",
+          "stderr": ""
+        },
+        {
+          "ok": true,
+          "exit": 0,
+          "seconds": 0.1688,
+          "stdout": "303a300a",
+          "stderr": ""
+        },
+        {
+          "ok": true,
+          "exit": 0,
+          "seconds": 0.0952,
+          "stdout": "313a310a",
+          "stderr": ""
+        },
+        {
+          "ok": true,
+          "exit": 0,
+          "seconds": 0.1,
+          "stdout": "31363a31360a",
+          "stderr": ""
+        },
+        {
+          "ok": true,
+          "exit": 0,
+          "seconds": 0.1003,
+          "stdout": "31393a320a",
+          "stderr": ""
+        }
+      ]
+    },
+    "physical": true
+  },
+  "D6_repo_correct": {
+    "oracle": {
+      "passed": true,
+      "observations": [
+        {
+          "ok": true,
+          "exit": 0,
+          "seconds": 0.0788,
+          "stdout": "2d3335323a370a",
+          "stderr": ""
+        },
+        {
+          "ok": true,
+          "exit": 0,
+          "seconds": 0.1158,
+          "stdout": "2d333a31360a",
+          "stderr": ""
+        },
+        {
+          "ok": true,
+          "exit": 0,
+          "seconds": 0.1423,
+          "stdout": "303a300a",
+          "stderr": ""
+        },
+        {
+          "ok": true,
+          "exit": 0,
+          "seconds": 0.1382,
+          "stdout": "313a310a",
+          "stderr": ""
+        },
+        {
+          "ok": true,
+          "exit": 0,
+          "seconds": 0.1211,
+          "stdout": "31363a31360a",
+          "stderr": ""
+        },
+        {
+          "ok": true,
+          "exit": 0,
+          "seconds": 0.0996,
+          "stdout": "31393a320a",
+          "stderr": ""
+        }
+      ]
+    },
+    "physical": true
+  },
+  "D6_repo_defect": {
+    "oracle": {
+      "passed": false,
+      "observations": [
+        {
+          "ok": false,
+          "exit": 0,
+          "seconds": 0.082,
+          "stdout": "300a",
+          "stderr": ""
+        },
+        {
+          "ok": false,
+          "exit": 0,
+          "seconds": 0.115,
+          "stdout": "300a",
+          "stderr": ""
+        },
+        {
+          "ok": false,
+          "exit": 0,
+          "seconds": 0.0975,
+          "stdout": "300a",
+          "stderr": ""
+        },
+        {
+          "ok": false,
+          "exit": 0,
+          "seconds": 0.1088,
+          "stdout": "300a",
+          "stderr": ""
+        },
+        {
+          "ok": false,
+          "exit": 0,
+          "seconds": 0.0823,
+          "stdout": "300a",
+          "stderr": ""
+        },
+        {
+          "ok": false,
+          "exit": 0,
+          "seconds": 0.0736,
+          "stdout": "300a",
+          "stderr": ""
+        }
+      ]
+    },
+    "physical": false
+  },
+  "special_nimfactory2_openai_D6_repo_1": {
+    "physical": true
+  },
+  "special_nimfactory2_openai_D6_repo_2": {
+    "physical": true
+  },
+  "special_nimfactory2_openai_D6_repo_3": {
+    "physical": true
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "sha": "10a1b48c9404950ad531e198e226d9785a709b24",
+  "id": "contract-test_campaign",
+  "command": "nim c --hints:off --warnings:off --path:src --path:vendor/NimAgentLibrary/src --path:vendor/nimgraph/src -r --nimcache:build/nimcache-campaigns -o:build/direct-test_campaign tests/f0/test_campaign.nim",
+  "rc": 0,
+  "seconds": 8.527,
+  "log": "evidence/tests/main-contract-test_campaign.log"
+}

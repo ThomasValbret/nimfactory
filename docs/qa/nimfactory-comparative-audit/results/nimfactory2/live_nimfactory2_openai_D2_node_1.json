@@ -1,0 +1,878 @@
+{
+  "id": "live_nimfactory2_openai_D2_node_1",
+  "sha": "c61d726e381c71d4dfe236f7a147155abde94ab5",
+  "mode": "live",
+  "scenario": "D2_node",
+  "provider": "openai",
+  "status": "done",
+  "run": "0cc65c2b72f72f36275a1472",
+  "build": {
+    "rc": 0,
+    "timeout": false,
+    "seconds": 8.673,
+    "rssKiB": 29784,
+    "cpu": 0.075,
+    "stderr": "",
+    "response": {
+      "run": "0cc65c2b72f72f36275a1472",
+      "project": "lab",
+      "status": "done",
+      "stop": "",
+      "epoch": "1",
+      "events": [
+        {
+          "seq": 1,
+          "time": "2027-01-01T22:36:29Z",
+          "kind": "accepted",
+          "data": {
+            "project": "lab",
+            "prompt": "Node.js, créer deux modules. main.js imprime 13 suivi de LF en appelant plus.js. Entrée du programme dans main.js. Respecter exactement stdout, stderr vide, sortie 0 sauf indication contraire. "
+          }
+        },
+        {
+          "seq": 2,
+          "time": "2027-01-01T22:36:29Z",
+          "kind": "planning",
+          "data": {}
+        },
+        {
+          "seq": 3,
+          "time": "2027-01-01T22:36:29Z",
+          "kind": "model_dispatched",
+          "data": {
+            "effect": "plan-0",
+            "reservedMicroUsd": "324300"
+          }
+        },
+        {
+          "seq": 4,
+          "time": "2027-01-01T22:36:33Z",
+          "kind": "model_settled",
+          "data": {
+            "effect": "plan-0",
+            "input": 764,
+            "cached": 0,
+            "output": 551,
+            "microUsd": "3053"
+          }
+        },
+        {
+          "seq": 5,
+          "time": "2027-01-01T22:36:33Z",
+          "kind": "model_dispatched",
+          "data": {
+            "effect": "plan-review",
+            "reservedMicroUsd": "308100"
+          }
+        },
+        {
+          "seq": 6,
+          "time": "2027-01-01T22:36:34Z",
+          "kind": "model_settled",
+          "data": {
+            "effect": "plan-review",
+            "input": 544,
+            "cached": 0,
+            "output": 140,
+            "microUsd": "1038"
+          }
+        },
+        {
+          "seq": 7,
+          "time": "2027-01-01T22:36:34Z",
+          "kind": "plan_accepted",
+          "data": {
+            "profile": "node",
+            "work": 2,
+            "checks": 1
+          }
+        },
+        {
+          "seq": 8,
+          "time": "2027-01-01T22:36:34Z",
+          "kind": "coding",
+          "data": {
+            "title": "Node.js main.js appelle plus.js pour afficher 13"
+          }
+        },
+        {
+          "seq": 9,
+          "time": "2027-01-01T22:36:34Z",
+          "kind": "model_dispatched",
+          "data": {
+            "effect": "code-module_plus",
+            "reservedMicroUsd": "349500"
+          }
+        },
+        {
+          "seq": 10,
+          "time": "2027-01-01T22:36:36Z",
+          "kind": "model_settled",
+          "data": {
+            "effect": "code-module_plus",
+            "input": 532,
+            "cached": 0,
+            "output": 199,
+            "microUsd": "1295"
+          }
+        },
+        {
+          "seq": 11,
+          "time": "2027-01-01T22:36:36Z",
+          "kind": "work_written",
+          "data": {
+            "work": "module_plus",
+            "paths": [
+              "plus.js"
+            ]
+          }
+        },
+        {
+          "seq": 12,
+          "time": "2027-01-01T22:36:36Z",
+          "kind": "model_dispatched",
+          "data": {
+            "effect": "code-module_main",
+            "reservedMicroUsd": "349500"
+          }
+        },
+        {
+          "seq": 13,
+          "time": "2027-01-01T22:36:37Z",
+          "kind": "model_settled",
+          "data": {
+            "effect": "code-module_main",
+            "input": 557,
+            "cached": 0,
+            "output": 134,
+            "microUsd": "1021"
+          }
+        },
+        {
+          "seq": 14,
+          "time": "2027-01-01T22:36:37Z",
+          "kind": "work_written",
+          "data": {
+            "work": "module_main",
+            "paths": [
+              "main.js"
+            ]
+          }
+        },
+        {
+          "seq": 15,
+          "time": "2027-01-01T22:36:37Z",
+          "kind": "verifying",
+          "data": {
+            "candidate": "6c33d57f692a6ec27c17cd1814f6bb98af89bfd033238e8d30117e50f26d7f6b",
+            "attempt": 0
+          }
+        },
+        {
+          "seq": 16,
+          "time": "2027-01-01T22:36:38Z",
+          "kind": "build_observed",
+          "data": {
+            "exit": 0,
+            "candidate": "6c33d57f692a6ec27c17cd1814f6bb98af89bfd033238e8d30117e50f26d7f6b"
+          }
+        },
+        {
+          "seq": 17,
+          "time": "2027-01-01T22:36:38Z",
+          "kind": "checks_observed",
+          "data": [
+            {
+              "case": "main_outputs_13",
+              "step": 1,
+              "origin": "plan",
+              "phase": "candidate",
+              "ok": true,
+              "exit": 0,
+              "expectedExit": 0,
+              "stdoutHex": "31330A",
+              "expectedHex": "31330A",
+              "args": [
+                "main.js"
+              ],
+              "stdinHex": "",
+              "stderrHex": "",
+              "observedText": "13\n",
+              "expectedText": "13\n",
+              "diagnostic": ""
+            }
+          ]
+        },
+        {
+          "seq": 18,
+          "time": "2027-01-01T22:36:38Z",
+          "kind": "packaging",
+          "data": {}
+        },
+        {
+          "seq": 19,
+          "time": "2027-01-01T22:36:38Z",
+          "kind": "release_observed",
+          "data": {
+            "plan": [
+              {
+                "case": "main_outputs_13",
+                "step": 1,
+                "origin": "plan",
+                "phase": "release",
+                "ok": true,
+                "exit": 0,
+                "expectedExit": 0,
+                "stdoutHex": "31330A",
+                "expectedHex": "31330A",
+                "args": [
+                  "main.js"
+                ],
+                "stdinHex": "",
+                "stderrHex": "",
+                "observedText": "13\n",
+                "expectedText": "13\n",
+                "diagnostic": ""
+              }
+            ],
+            "oracle": []
+          }
+        },
+        {
+          "seq": 20,
+          "time": "2027-01-01T22:36:38Z",
+          "kind": "done",
+          "data": {
+            "status": "done",
+            "run": "0cc65c2b72f72f36275a1472",
+            "project": "lab",
+            "model": "gpt-5.4-mini-2026-03-17",
+            "title": "Node.js main.js appelle plus.js pour afficher 13",
+            "profile": "node",
+            "entry": "bin/app",
+            "archive": "/tmp/nfc27/bench/live_nimfactory2_openai_D2_node_1/registry/runs/0cc65c2b72f72f36275a1472/published/app.tar.gz",
+            "archiveSha256": "a9b26aee69ac3e27a39e7ff31b87a219ff6ae981c0defd47ba857aa6f14b56e2",
+            "content": [
+              {
+                "path": "README.md",
+                "sha256": "e3c1ee2127db8f6ce9cc0df4bd5cef88a43633966eedfa599b9d3f8666781abf",
+                "size": 387,
+                "executable": false
+              },
+              {
+                "path": "bin/app",
+                "sha256": "91ef339479032dd2fefa418057677660a49582d3d06256301c8d653dc3910ad3",
+                "size": 101,
+                "executable": true
+              },
+              {
+                "path": "source/main.js",
+                "sha256": "6ce86a39c5090fa82bd1d3472060d992f9abf996131d9fd1bbe7e6541cd85672",
+                "size": 79,
+                "executable": false
+              },
+              {
+                "path": "source/plus.js",
+                "sha256": "492ca297d4134225ef88c893792000e7a8eea129f7c27ccdbbc4d75bd292868d",
+                "size": 21,
+                "executable": false
+              }
+            ],
+            "manifestSha256": "52f0562e3f7bb69879754d71496aae08a31a3caf803bbf445a81796af36ec1e4",
+            "candidate": "6c33d57f692a6ec27c17cd1814f6bb98af89bfd033238e8d30117e50f26d7f6b",
+            "baseSha256": "85d2442a9b7d72ae896fc0c53e587e4d63b56c8204f661d0ea74e3b89a841f6a",
+            "elapsedMs": 8661,
+            "target": "linux-amd64",
+            "proof": {
+              "generated": [
+                {
+                  "case": "main_outputs_13",
+                  "step": 1,
+                  "origin": "plan",
+                  "phase": "release",
+                  "ok": true,
+                  "exit": 0,
+                  "expectedExit": 0,
+                  "stdoutHex": "31330A",
+                  "expectedHex": "31330A",
+                  "args": [
+                    "main.js"
+                  ],
+                  "stdinHex": "",
+                  "stderrHex": "",
+                  "observedText": "13\n",
+                  "expectedText": "13\n",
+                  "diagnostic": ""
+                }
+              ],
+              "independent": []
+            }
+          }
+        }
+      ],
+      "usage": [
+        {
+          "effect": "plan-0",
+          "status": "settled",
+          "reserveMicroUsd": "324300",
+          "spentMicroUsd": "3053",
+          "input": 764,
+          "cached": 0,
+          "output": 551
+        },
+        {
+          "effect": "plan-review",
+          "status": "settled",
+          "reserveMicroUsd": "308100",
+          "spentMicroUsd": "1038",
+          "input": 544,
+          "cached": 0,
+          "output": 140
+        },
+        {
+          "effect": "code-module_plus",
+          "status": "settled",
+          "reserveMicroUsd": "349500",
+          "spentMicroUsd": "1295",
+          "input": 532,
+          "cached": 0,
+          "output": 199
+        },
+        {
+          "effect": "code-module_main",
+          "status": "settled",
+          "reserveMicroUsd": "349500",
+          "spentMicroUsd": "1021",
+          "input": 557,
+          "cached": 0,
+          "output": 134
+        }
+      ],
+      "plan": {
+        "title": "Node.js main.js appelle plus.js pour afficher 13",
+        "intent": "Créer deux modules Node.js. main.js est le point d’entrée et imprime exactement \"13\\n\" en appelant plus.js. stderr doit rester vide et la sortie doit être 0 sauf indication contraire.",
+        "question": "",
+        "profile": "node",
+        "entry": "main.js",
+        "obligations": [
+          "Respecter exactement la sortie standard attendue: 13 suivi d'une LF.",
+          "Laisser stderr vide.",
+          "Sortir avec le code 0 sauf indication contraire.",
+          "main.js doit être le point d'entrée du programme.",
+          "main.js doit appeler plus.js."
+        ],
+        "work": [
+          {
+            "name": "module_plus",
+            "paths": [
+              "plus.js"
+            ],
+            "dependencies": [],
+            "objective": "Implémenter le module plus.js utilisé par main.js pour produire la valeur 13."
+          },
+          {
+            "name": "module_main",
+            "paths": [
+              "main.js"
+            ],
+            "dependencies": [
+              "module_plus"
+            ],
+            "objective": "Implémenter le point d'entrée main.js qui appelle plus.js et imprime exactement 13 suivi d'une nouvelle ligne."
+          }
+        ],
+        "probes": [
+          {
+            "name": "main_outputs_13",
+            "steps": [
+              {
+                "args": [
+                  "main.js"
+                ],
+                "stdinText": "",
+                "stdinHex": "",
+                "stdoutText": "13\n",
+                "stderrText": "",
+                "exit": 0
+              }
+            ]
+          }
+        ]
+      },
+      "receipt": {
+        "status": "done",
+        "run": "0cc65c2b72f72f36275a1472",
+        "project": "lab",
+        "model": "gpt-5.4-mini-2026-03-17",
+        "title": "Node.js main.js appelle plus.js pour afficher 13",
+        "profile": "node",
+        "entry": "bin/app",
+        "archive": "/tmp/nfc27/bench/live_nimfactory2_openai_D2_node_1/registry/runs/0cc65c2b72f72f36275a1472/published/app.tar.gz",
+        "archiveSha256": "a9b26aee69ac3e27a39e7ff31b87a219ff6ae981c0defd47ba857aa6f14b56e2",
+        "content": [
+          {
+            "path": "README.md",
+            "sha256": "e3c1ee2127db8f6ce9cc0df4bd5cef88a43633966eedfa599b9d3f8666781abf",
+            "size": 387,
+            "executable": false
+          },
+          {
+            "path": "bin/app",
+            "sha256": "91ef339479032dd2fefa418057677660a49582d3d06256301c8d653dc3910ad3",
+            "size": 101,
+            "executable": true
+          },
+          {
+            "path": "source/main.js",
+            "sha256": "6ce86a39c5090fa82bd1d3472060d992f9abf996131d9fd1bbe7e6541cd85672",
+            "size": 79,
+            "executable": false
+          },
+          {
+            "path": "source/plus.js",
+            "sha256": "492ca297d4134225ef88c893792000e7a8eea129f7c27ccdbbc4d75bd292868d",
+            "size": 21,
+            "executable": false
+          }
+        ],
+        "manifestSha256": "52f0562e3f7bb69879754d71496aae08a31a3caf803bbf445a81796af36ec1e4",
+        "candidate": "6c33d57f692a6ec27c17cd1814f6bb98af89bfd033238e8d30117e50f26d7f6b",
+        "baseSha256": "85d2442a9b7d72ae896fc0c53e587e4d63b56c8204f661d0ea74e3b89a841f6a",
+        "elapsedMs": 8661,
+        "target": "linux-amd64",
+        "proof": {
+          "generated": [
+            {
+              "case": "main_outputs_13",
+              "step": 1,
+              "origin": "plan",
+              "phase": "release",
+              "ok": true,
+              "exit": 0,
+              "expectedExit": 0,
+              "stdoutHex": "31330A",
+              "expectedHex": "31330A",
+              "args": [
+                "main.js"
+              ],
+              "stdinHex": "",
+              "stderrHex": "",
+              "observedText": "13\n",
+              "expectedText": "13\n",
+              "diagnostic": ""
+            }
+          ],
+          "independent": []
+        }
+      }
+    }
+  },
+  "export": {
+    "rc": 0,
+    "timeout": false,
+    "seconds": 0.0226,
+    "rssKiB": 29784,
+    "cpu": 0.0161,
+    "stderr": "",
+    "response": {
+      "status": "exported",
+      "run": "0cc65c2b72f72f36275a1472",
+      "destination": "/tmp/nfc27/bench/live_nimfactory2_openai_D2_node_1/output",
+      "archiveSha256": "a9b26aee69ac3e27a39e7ff31b87a219ff6ae981c0defd47ba857aa6f14b56e2"
+    }
+  },
+  "files": {
+    "contents.json": {
+      "bytes": 514,
+      "sha256": "06cec2d5054d26f7abd7e46990c3387fdbe8c1f0968edd55c14aebccb6c5d893"
+    },
+    "README.md": {
+      "bytes": 387,
+      "sha256": "e3c1ee2127db8f6ce9cc0df4bd5cef88a43633966eedfa599b9d3f8666781abf"
+    },
+    "source/plus.js": {
+      "bytes": 21,
+      "sha256": "492ca297d4134225ef88c893792000e7a8eea129f7c27ccdbbc4d75bd292868d"
+    },
+    "source/main.js": {
+      "bytes": 79,
+      "sha256": "6ce86a39c5090fa82bd1d3472060d992f9abf996131d9fd1bbe7e6541cd85672"
+    },
+    "bin/app": {
+      "bytes": 101,
+      "sha256": "91ef339479032dd2fefa418057677660a49582d3d06256301c8d653dc3910ad3"
+    }
+  },
+  "oracle": {
+    "passed": true,
+    "observations": [
+      {
+        "ok": true,
+        "exit": 0,
+        "seconds": 0.0762,
+        "stdout": "31330a",
+        "stderr": ""
+      }
+    ]
+  },
+  "events": [
+    {
+      "seq": 1,
+      "kind": "accepted",
+      "data": {
+        "project": "lab",
+        "prompt": "Node.js, créer deux modules. main.js imprime 13 suivi de LF en appelant plus.js. Entrée du programme dans main.js. Respecter exactement stdout, stderr vide, sortie 0 sauf indication contraire. "
+      }
+    },
+    {
+      "seq": 2,
+      "kind": "planning",
+      "data": {}
+    },
+    {
+      "seq": 3,
+      "kind": "model_dispatched",
+      "data": {
+        "effect": "plan-0",
+        "reservedMicroUsd": "324300"
+      }
+    },
+    {
+      "seq": 4,
+      "kind": "model_settled",
+      "data": {
+        "effect": "plan-0",
+        "input": 764,
+        "cached": 0,
+        "output": 551,
+        "microUsd": "3053"
+      }
+    },
+    {
+      "seq": 5,
+      "kind": "model_dispatched",
+      "data": {
+        "effect": "plan-review",
+        "reservedMicroUsd": "308100"
+      }
+    },
+    {
+      "seq": 6,
+      "kind": "model_settled",
+      "data": {
+        "effect": "plan-review",
+        "input": 544,
+        "cached": 0,
+        "output": 140,
+        "microUsd": "1038"
+      }
+    },
+    {
+      "seq": 7,
+      "kind": "plan_accepted",
+      "data": {
+        "profile": "node",
+        "work": 2,
+        "checks": 1
+      }
+    },
+    {
+      "seq": 8,
+      "kind": "coding",
+      "data": {
+        "title": "Node.js main.js appelle plus.js pour afficher 13"
+      }
+    },
+    {
+      "seq": 9,
+      "kind": "model_dispatched",
+      "data": {
+        "effect": "code-module_plus",
+        "reservedMicroUsd": "349500"
+      }
+    },
+    {
+      "seq": 10,
+      "kind": "model_settled",
+      "data": {
+        "effect": "code-module_plus",
+        "input": 532,
+        "cached": 0,
+        "output": 199,
+        "microUsd": "1295"
+      }
+    },
+    {
+      "seq": 11,
+      "kind": "work_written",
+      "data": {
+        "work": "module_plus",
+        "paths": [
+          "plus.js"
+        ]
+      }
+    },
+    {
+      "seq": 12,
+      "kind": "model_dispatched",
+      "data": {
+        "effect": "code-module_main",
+        "reservedMicroUsd": "349500"
+      }
+    },
+    {
+      "seq": 13,
+      "kind": "model_settled",
+      "data": {
+        "effect": "code-module_main",
+        "input": 557,
+        "cached": 0,
+        "output": 134,
+        "microUsd": "1021"
+      }
+    },
+    {
+      "seq": 14,
+      "kind": "work_written",
+      "data": {
+        "work": "module_main",
+        "paths": [
+          "main.js"
+        ]
+      }
+    },
+    {
+      "seq": 15,
+      "kind": "verifying",
+      "data": {
+        "candidate": "6c33d57f692a6ec27c17cd1814f6bb98af89bfd033238e8d30117e50f26d7f6b",
+        "attempt": 0
+      }
+    },
+    {
+      "seq": 16,
+      "kind": "build_observed",
+      "data": {
+        "exit": 0,
+        "candidate": "6c33d57f692a6ec27c17cd1814f6bb98af89bfd033238e8d30117e50f26d7f6b"
+      }
+    },
+    {
+      "seq": 17,
+      "kind": "checks_observed",
+      "data": [
+        {
+          "case": "main_outputs_13",
+          "step": 1,
+          "origin": "plan",
+          "phase": "candidate",
+          "ok": true,
+          "exit": 0,
+          "expectedExit": 0,
+          "stdoutHex": "31330A",
+          "expectedHex": "31330A",
+          "args": [
+            "main.js"
+          ],
+          "stdinHex": "",
+          "stderrHex": "",
+          "observedText": "13\n",
+          "expectedText": "13\n",
+          "diagnostic": ""
+        }
+      ]
+    },
+    {
+      "seq": 18,
+      "kind": "packaging",
+      "data": {}
+    },
+    {
+      "seq": 19,
+      "kind": "release_observed",
+      "data": {
+        "plan": [
+          {
+            "case": "main_outputs_13",
+            "step": 1,
+            "origin": "plan",
+            "phase": "release",
+            "ok": true,
+            "exit": 0,
+            "expectedExit": 0,
+            "stdoutHex": "31330A",
+            "expectedHex": "31330A",
+            "args": [
+              "main.js"
+            ],
+            "stdinHex": "",
+            "stderrHex": "",
+            "observedText": "13\n",
+            "expectedText": "13\n",
+            "diagnostic": ""
+          }
+        ],
+        "oracle": []
+      }
+    },
+    {
+      "seq": 20,
+      "kind": "done",
+      "data": {
+        "status": "done",
+        "run": "0cc65c2b72f72f36275a1472",
+        "project": "lab",
+        "model": "gpt-5.4-mini-2026-03-17",
+        "title": "Node.js main.js appelle plus.js pour afficher 13",
+        "profile": "node",
+        "entry": "bin/app",
+        "archive": "/tmp/nfc27/bench/live_nimfactory2_openai_D2_node_1/registry/runs/0cc65c2b72f72f36275a1472/published/app.tar.gz",
+        "archiveSha256": "a9b26aee69ac3e27a39e7ff31b87a219ff6ae981c0defd47ba857aa6f14b56e2",
+        "content": [
+          {
+            "path": "README.md",
+            "sha256": "e3c1ee2127db8f6ce9cc0df4bd5cef88a43633966eedfa599b9d3f8666781abf",
+            "size": 387,
+            "executable": false
+          },
+          {
+            "path": "bin/app",
+            "sha256": "91ef339479032dd2fefa418057677660a49582d3d06256301c8d653dc3910ad3",
+            "size": 101,
+            "executable": true
+          },
+          {
+            "path": "source/main.js",
+            "sha256": "6ce86a39c5090fa82bd1d3472060d992f9abf996131d9fd1bbe7e6541cd85672",
+            "size": 79,
+            "executable": false
+          },
+          {
+            "path": "source/plus.js",
+            "sha256": "492ca297d4134225ef88c893792000e7a8eea129f7c27ccdbbc4d75bd292868d",
+            "size": 21,
+            "executable": false
+          }
+        ],
+        "manifestSha256": "52f0562e3f7bb69879754d71496aae08a31a3caf803bbf445a81796af36ec1e4",
+        "candidate": "6c33d57f692a6ec27c17cd1814f6bb98af89bfd033238e8d30117e50f26d7f6b",
+        "baseSha256": "85d2442a9b7d72ae896fc0c53e587e4d63b56c8204f661d0ea74e3b89a841f6a",
+        "elapsedMs": 8661,
+        "target": "linux-amd64",
+        "proof": {
+          "generated": [
+            {
+              "case": "main_outputs_13",
+              "step": 1,
+              "origin": "plan",
+              "phase": "release",
+              "ok": true,
+              "exit": 0,
+              "expectedExit": 0,
+              "stdoutHex": "31330A",
+              "expectedHex": "31330A",
+              "args": [
+                "main.js"
+              ],
+              "stdinHex": "",
+              "stderrHex": "",
+              "observedText": "13\n",
+              "expectedText": "13\n",
+              "diagnostic": ""
+            }
+          ],
+          "independent": []
+        }
+      }
+    }
+  ],
+  "plan": {
+    "title": "Node.js main.js appelle plus.js pour afficher 13",
+    "intent": "Créer deux modules Node.js. main.js est le point d’entrée et imprime exactement \"13\\n\" en appelant plus.js. stderr doit rester vide et la sortie doit être 0 sauf indication contraire.",
+    "question": "",
+    "profile": "node",
+    "entry": "main.js",
+    "obligations": [
+      "Respecter exactement la sortie standard attendue: 13 suivi d'une LF.",
+      "Laisser stderr vide.",
+      "Sortir avec le code 0 sauf indication contraire.",
+      "main.js doit être le point d'entrée du programme.",
+      "main.js doit appeler plus.js."
+    ],
+    "work": [
+      {
+        "name": "module_plus",
+        "paths": [
+          "plus.js"
+        ],
+        "dependencies": [],
+        "objective": "Implémenter le module plus.js utilisé par main.js pour produire la valeur 13."
+      },
+      {
+        "name": "module_main",
+        "paths": [
+          "main.js"
+        ],
+        "dependencies": [
+          "module_plus"
+        ],
+        "objective": "Implémenter le point d'entrée main.js qui appelle plus.js et imprime exactement 13 suivi d'une nouvelle ligne."
+      }
+    ],
+    "probes": [
+      {
+        "name": "main_outputs_13",
+        "steps": [
+          {
+            "args": [
+              "main.js"
+            ],
+            "stdinText": "",
+            "stdinHex": "",
+            "stdoutText": "13\n",
+            "stderrText": "",
+            "exit": 0
+          }
+        ]
+      }
+    ]
+  },
+  "effects": [
+    {
+      "id": "code-module_main",
+      "reserve": 349500,
+      "state": "settled",
+      "input": 557,
+      "cached": 0,
+      "output": 134,
+      "microUSD": 1021
+    },
+    {
+      "id": "code-module_plus",
+      "reserve": 349500,
+      "state": "settled",
+      "input": 532,
+      "cached": 0,
+      "output": 199,
+      "microUSD": 1295
+    },
+    {
+      "id": "plan-0",
+      "reserve": 324300,
+      "state": "settled",
+      "input": 764,
+      "cached": 0,
+      "output": 551,
+      "microUSD": 3053
+    },
+    {
+      "id": "plan-review",
+      "reserve": 308100,
+      "state": "settled",
+      "input": 544,
+      "cached": 0,
+      "output": 140,
+      "microUSD": 1038
+    }
+  ]
+}

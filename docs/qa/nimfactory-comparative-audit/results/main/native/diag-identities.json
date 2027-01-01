@@ -1,0 +1,8 @@
+{
+  "sha": "10a1b48c9404950ad531e198e226d9785a709b24",
+  "id": "diag-identities",
+  "command": "sha256sum tests/project/test_recipe_v02.nim tests/project/test_step_contract.nim build/{diagnostic_steps.nim,diagnostic_recipe.nim,main_native_recipe.nim,probe-steps,probe-recipe-tail,probe-recipe}",
+  "rc": 0,
+  "seconds": 0.034,
+  "log": "evidence/builds/main-diag-identities.log"
+}

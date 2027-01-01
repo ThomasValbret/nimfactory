@@ -1,0 +1,143 @@
+{
+  "status": "done",
+  "run": "0cc65c2b72f72f36275a1472",
+  "project": "lab",
+  "model": "gpt-5.4-mini-2026-03-17",
+  "title": "CLI SQLite stock counter",
+  "profile": "python",
+  "entry": "bin/app",
+  "archive": "/tmp/nfc27/bench/live_nimfactory2_openai_D3_stock_3/registry/runs/0cc65c2b72f72f36275a1472/published/app.tar.gz",
+  "archiveSha256": "027ae8a926c1a152aa48635fa28eb769945cd3cd1cbeea3a412f91b7a98becf6",
+  "content": [
+    {
+      "path": "README.md",
+      "sha256": "f0c7ad309166f6804daa54bc199362364857f5940c757f151efd519c31ad1e5d",
+      "size": 427,
+      "executable": false
+    },
+    {
+      "path": "bin/app",
+      "sha256": "bd7aeec825df61b0136d5800d8505bc32690074bb10691934aa73dd2ae02bf9c",
+      "size": 113,
+      "executable": true
+    },
+    {
+      "path": "source/main.py",
+      "sha256": "86a621222435592a388fa932e304f3ab6c07a5731cc93acf39d44e38fbe0e5ba",
+      "size": 1906,
+      "executable": false
+    }
+  ],
+  "manifestSha256": "6d01a034fc31aa78537989b1b9272a7056d9b24ebe11e5bc44f51c5e014cec40",
+  "candidate": "ed78ac60a04906cd9dd3d25ac5ad6b426fd353614f4ad7aaed71f963bd297984",
+  "baseSha256": "85d2442a9b7d72ae896fc0c53e587e4d63b56c8204f661d0ea74e3b89a841f6a",
+  "elapsedMs": 8277,
+  "target": "linux-amd64",
+  "proof": {
+    "generated": [
+      {
+        "case": "cli_acceptance_and_persistence",
+        "step": 1,
+        "origin": "plan",
+        "phase": "release",
+        "ok": true,
+        "exit": 0,
+        "expectedExit": 0,
+        "stdoutHex": "300A",
+        "expectedHex": "300A",
+        "args": [
+          "get",
+          "riz"
+        ],
+        "stdinHex": "",
+        "stderrHex": "",
+        "observedText": "0\n",
+        "expectedText": "0\n",
+        "diagnostic": ""
+      },
+      {
+        "case": "cli_acceptance_and_persistence",
+        "step": 2,
+        "origin": "plan",
+        "phase": "release",
+        "ok": true,
+        "exit": 0,
+        "expectedExit": 0,
+        "stdoutHex": "330A",
+        "expectedHex": "330A",
+        "args": [
+          "add",
+          "riz",
+          "3"
+        ],
+        "stdinHex": "",
+        "stderrHex": "",
+        "observedText": "3\n",
+        "expectedText": "3\n",
+        "diagnostic": ""
+      },
+      {
+        "case": "cli_acceptance_and_persistence",
+        "step": 3,
+        "origin": "plan",
+        "phase": "release",
+        "ok": true,
+        "exit": 0,
+        "expectedExit": 0,
+        "stdoutHex": "330A",
+        "expectedHex": "330A",
+        "args": [
+          "get",
+          "riz"
+        ],
+        "stdinHex": "",
+        "stderrHex": "",
+        "observedText": "3\n",
+        "expectedText": "3\n",
+        "diagnostic": ""
+      },
+      {
+        "case": "cli_acceptance_and_persistence",
+        "step": 4,
+        "origin": "plan",
+        "phase": "release",
+        "ok": true,
+        "exit": 0,
+        "expectedExit": 0,
+        "stdoutHex": "310A",
+        "expectedHex": "310A",
+        "args": [
+          "add",
+          "riz",
+          "-2"
+        ],
+        "stdinHex": "",
+        "stderrHex": "",
+        "observedText": "1\n",
+        "expectedText": "1\n",
+        "diagnostic": ""
+      },
+      {
+        "case": "cli_acceptance_and_persistence",
+        "step": 5,
+        "origin": "plan",
+        "phase": "release",
+        "ok": true,
+        "exit": 0,
+        "expectedExit": 0,
+        "stdoutHex": "310A",
+        "expectedHex": "310A",
+        "args": [
+          "get",
+          "riz"
+        ],
+        "stdinHex": "",
+        "stderrHex": "",
+        "observedText": "1\n",
+        "expectedText": "1\n",
+        "diagnostic": ""
+      }
+    ],
+    "independent": []
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "sha": "10a1b48c9404950ad531e198e226d9785a709b24",
+  "id": "studio",
+  "command": "nim e scripts/build_studio.nims",
+  "rc": 0,
+  "seconds": 366.156,
+  "log": "evidence/builds/main-studio.log"
+}

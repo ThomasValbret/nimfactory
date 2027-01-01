@@ -1,0 +1,1052 @@
+{
+  "id": "live_nimfactory2_openai_D1_algo_1",
+  "sha": "c61d726e381c71d4dfe236f7a147155abde94ab5",
+  "mode": "live",
+  "scenario": "D1_algo",
+  "provider": "openai",
+  "status": "done",
+  "run": "0cc65c2b72f72f36275a1472",
+  "build": {
+    "rc": 0,
+    "timeout": false,
+    "seconds": 7.0847,
+    "rssKiB": 28376,
+    "cpu": 0.1195,
+    "stderr": "",
+    "response": {
+      "run": "0cc65c2b72f72f36275a1472",
+      "project": "lab",
+      "status": "done",
+      "stop": "",
+      "epoch": "1",
+      "events": [
+        {
+          "seq": 1,
+          "time": "2027-01-01T22:35:32Z",
+          "kind": "accepted",
+          "data": {
+            "project": "lab",
+            "prompt": "Calculer la longueur de la plus longue sous-séquence strictement croissante des entiers séparés par des espaces sur stdin, non nécessairement contiguë. Imprimer un entier et LF, 0 pour vide. Entrée du programme dans main.py. Respecter exactement stdout, stderr vide, sortie 0 sauf indication contraire. Python 3, bibliothèque standard."
+          }
+        },
+        {
+          "seq": 2,
+          "time": "2027-01-01T22:35:32Z",
+          "kind": "planning",
+          "data": {}
+        },
+        {
+          "seq": 3,
+          "time": "2027-01-01T22:35:32Z",
+          "kind": "model_dispatched",
+          "data": {
+            "effect": "plan-0",
+            "reservedMicroUsd": "324300"
+          }
+        },
+        {
+          "seq": 4,
+          "time": "2027-01-01T22:35:35Z",
+          "kind": "model_settled",
+          "data": {
+            "effect": "plan-0",
+            "input": 795,
+            "cached": 0,
+            "output": 354,
+            "microUsd": "2190"
+          }
+        },
+        {
+          "seq": 5,
+          "time": "2027-01-01T22:35:35Z",
+          "kind": "model_dispatched",
+          "data": {
+            "effect": "plan-review",
+            "reservedMicroUsd": "308100"
+          }
+        },
+        {
+          "seq": 6,
+          "time": "2027-01-01T22:35:36Z",
+          "kind": "model_settled",
+          "data": {
+            "effect": "plan-review",
+            "input": 613,
+            "cached": 0,
+            "output": 161,
+            "microUsd": "1185"
+          }
+        },
+        {
+          "seq": 7,
+          "time": "2027-01-01T22:35:36Z",
+          "kind": "plan_accepted",
+          "data": {
+            "profile": "python",
+            "work": 1,
+            "checks": 3
+          }
+        },
+        {
+          "seq": 8,
+          "time": "2027-01-01T22:35:36Z",
+          "kind": "coding",
+          "data": {
+            "title": "Longest Increasing Subsequence Length CLI"
+          }
+        },
+        {
+          "seq": 9,
+          "time": "2027-01-01T22:35:36Z",
+          "kind": "model_dispatched",
+          "data": {
+            "effect": "code-main",
+            "reservedMicroUsd": "349500"
+          }
+        },
+        {
+          "seq": 10,
+          "time": "2027-01-01T22:35:37Z",
+          "kind": "model_settled",
+          "data": {
+            "effect": "code-main",
+            "input": 564,
+            "cached": 0,
+            "output": 194,
+            "microUsd": "1296"
+          }
+        },
+        {
+          "seq": 11,
+          "time": "2027-01-01T22:35:37Z",
+          "kind": "work_written",
+          "data": {
+            "work": "main",
+            "paths": [
+              "main.py"
+            ]
+          }
+        },
+        {
+          "seq": 12,
+          "time": "2027-01-01T22:35:37Z",
+          "kind": "verifying",
+          "data": {
+            "candidate": "4b2acdfac0556a626883268149eb0ccf61440385bb49890f7bed0fa31aac6f99",
+            "attempt": 0
+          }
+        },
+        {
+          "seq": 13,
+          "time": "2027-01-01T22:35:38Z",
+          "kind": "build_observed",
+          "data": {
+            "exit": 0,
+            "candidate": "4b2acdfac0556a626883268149eb0ccf61440385bb49890f7bed0fa31aac6f99"
+          }
+        },
+        {
+          "seq": 14,
+          "time": "2027-01-01T22:35:39Z",
+          "kind": "checks_observed",
+          "data": [
+            {
+              "case": "empty-input",
+              "step": 1,
+              "origin": "plan",
+              "phase": "candidate",
+              "ok": true,
+              "exit": 0,
+              "expectedExit": 0,
+              "stdoutHex": "300A",
+              "expectedHex": "300A",
+              "args": [],
+              "stdinHex": "",
+              "stderrHex": "",
+              "observedText": "0\n",
+              "expectedText": "0\n",
+              "diagnostic": ""
+            },
+            {
+              "case": "single-and-mixed-sequence",
+              "step": 1,
+              "origin": "plan",
+              "phase": "candidate",
+              "ok": true,
+              "exit": 0,
+              "expectedExit": 0,
+              "stdoutHex": "330A",
+              "expectedHex": "330A",
+              "args": [],
+              "stdinHex": "3320312032203520340A",
+              "stderrHex": "",
+              "observedText": "3\n",
+              "expectedText": "3\n",
+              "diagnostic": ""
+            },
+            {
+              "case": "strictly-increasing-and-duplicates",
+              "step": 1,
+              "origin": "plan",
+              "phase": "candidate",
+              "ok": true,
+              "exit": 0,
+              "expectedExit": 0,
+              "stdoutHex": "330A",
+              "expectedHex": "330A",
+              "args": [],
+              "stdinHex": "312032203220330A",
+              "stderrHex": "",
+              "observedText": "3\n",
+              "expectedText": "3\n",
+              "diagnostic": ""
+            }
+          ]
+        },
+        {
+          "seq": 15,
+          "time": "2027-01-01T22:35:39Z",
+          "kind": "packaging",
+          "data": {}
+        },
+        {
+          "seq": 16,
+          "time": "2027-01-01T22:35:40Z",
+          "kind": "release_observed",
+          "data": {
+            "plan": [
+              {
+                "case": "empty-input",
+                "step": 1,
+                "origin": "plan",
+                "phase": "release",
+                "ok": true,
+                "exit": 0,
+                "expectedExit": 0,
+                "stdoutHex": "300A",
+                "expectedHex": "300A",
+                "args": [],
+                "stdinHex": "",
+                "stderrHex": "",
+                "observedText": "0\n",
+                "expectedText": "0\n",
+                "diagnostic": ""
+              },
+              {
+                "case": "single-and-mixed-sequence",
+                "step": 1,
+                "origin": "plan",
+                "phase": "release",
+                "ok": true,
+                "exit": 0,
+                "expectedExit": 0,
+                "stdoutHex": "330A",
+                "expectedHex": "330A",
+                "args": [],
+                "stdinHex": "3320312032203520340A",
+                "stderrHex": "",
+                "observedText": "3\n",
+                "expectedText": "3\n",
+                "diagnostic": ""
+              },
+              {
+                "case": "strictly-increasing-and-duplicates",
+                "step": 1,
+                "origin": "plan",
+                "phase": "release",
+                "ok": true,
+                "exit": 0,
+                "expectedExit": 0,
+                "stdoutHex": "330A",
+                "expectedHex": "330A",
+                "args": [],
+                "stdinHex": "312032203220330A",
+                "stderrHex": "",
+                "observedText": "3\n",
+                "expectedText": "3\n",
+                "diagnostic": ""
+              }
+            ],
+            "oracle": []
+          }
+        },
+        {
+          "seq": 17,
+          "time": "2027-01-01T22:35:40Z",
+          "kind": "done",
+          "data": {
+            "status": "done",
+            "run": "0cc65c2b72f72f36275a1472",
+            "project": "lab",
+            "model": "gpt-5.4-mini-2026-03-17",
+            "title": "Longest Increasing Subsequence Length CLI",
+            "profile": "python",
+            "entry": "bin/app",
+            "archive": "/tmp/nfc27/bench/live_nimfactory2_openai_D1_algo_1/registry/runs/0cc65c2b72f72f36275a1472/published/app.tar.gz",
+            "archiveSha256": "9e80c8e662bac2871f132f1b39ec78aca7cf853d960ec09b8828ab6a5f0f7351",
+            "content": [
+              {
+                "path": "README.md",
+                "sha256": "10d959cb79c89f4e317b97c17f085c68739612e15594c4770175c0c1cffce7b8",
+                "size": 327,
+                "executable": false
+              },
+              {
+                "path": "bin/app",
+                "sha256": "bd7aeec825df61b0136d5800d8505bc32690074bb10691934aa73dd2ae02bf9c",
+                "size": 113,
+                "executable": true
+              },
+              {
+                "path": "source/main.py",
+                "sha256": "248ab85f512882a7f0407fdc7ef2b20553ba8feba62e8b614dbfac4aa54f8870",
+                "size": 489,
+                "executable": false
+              }
+            ],
+            "manifestSha256": "8337a0ccdcd301750217f8b5e0697f8a948bf93d607ff5e0ddc68df915694202",
+            "candidate": "4b2acdfac0556a626883268149eb0ccf61440385bb49890f7bed0fa31aac6f99",
+            "baseSha256": "85d2442a9b7d72ae896fc0c53e587e4d63b56c8204f661d0ea74e3b89a841f6a",
+            "elapsedMs": 7034,
+            "target": "linux-amd64",
+            "proof": {
+              "generated": [
+                {
+                  "case": "empty-input",
+                  "step": 1,
+                  "origin": "plan",
+                  "phase": "release",
+                  "ok": true,
+                  "exit": 0,
+                  "expectedExit": 0,
+                  "stdoutHex": "300A",
+                  "expectedHex": "300A",
+                  "args": [],
+                  "stdinHex": "",
+                  "stderrHex": "",
+                  "observedText": "0\n",
+                  "expectedText": "0\n",
+                  "diagnostic": ""
+                },
+                {
+                  "case": "single-and-mixed-sequence",
+                  "step": 1,
+                  "origin": "plan",
+                  "phase": "release",
+                  "ok": true,
+                  "exit": 0,
+                  "expectedExit": 0,
+                  "stdoutHex": "330A",
+                  "expectedHex": "330A",
+                  "args": [],
+                  "stdinHex": "3320312032203520340A",
+                  "stderrHex": "",
+                  "observedText": "3\n",
+                  "expectedText": "3\n",
+                  "diagnostic": ""
+                },
+                {
+                  "case": "strictly-increasing-and-duplicates",
+                  "step": 1,
+                  "origin": "plan",
+                  "phase": "release",
+                  "ok": true,
+                  "exit": 0,
+                  "expectedExit": 0,
+                  "stdoutHex": "330A",
+                  "expectedHex": "330A",
+                  "args": [],
+                  "stdinHex": "312032203220330A",
+                  "stderrHex": "",
+                  "observedText": "3\n",
+                  "expectedText": "3\n",
+                  "diagnostic": ""
+                }
+              ],
+              "independent": []
+            }
+          }
+        }
+      ],
+      "usage": [
+        {
+          "effect": "plan-0",
+          "status": "settled",
+          "reserveMicroUsd": "324300",
+          "spentMicroUsd": "2190",
+          "input": 795,
+          "cached": 0,
+          "output": 354
+        },
+        {
+          "effect": "plan-review",
+          "status": "settled",
+          "reserveMicroUsd": "308100",
+          "spentMicroUsd": "1185",
+          "input": 613,
+          "cached": 0,
+          "output": 161
+        },
+        {
+          "effect": "code-main",
+          "status": "settled",
+          "reserveMicroUsd": "349500",
+          "spentMicroUsd": "1296",
+          "input": 564,
+          "cached": 0,
+          "output": 194
+        }
+      ],
+      "plan": {
+        "title": "Longest Increasing Subsequence Length CLI",
+        "intent": "Read space-separated integers from stdin and print the length of the longest strictly increasing subsequence, with 0 for empty input.",
+        "question": "",
+        "profile": "python",
+        "entry": "main.py",
+        "obligations": [
+          "Implement a Python 3 standard-library CLI in main.py.",
+          "Read all input from stdin as text, parse integers separated by spaces and/or newlines.",
+          "Compute the length of the longest strictly increasing subsequence, not necessarily contiguous.",
+          "Print exactly one integer followed by LF.",
+          "Print 0 for empty input.",
+          "Keep stderr empty for normal operation and exit 0 on valid input."
+        ],
+        "work": [
+          {
+            "name": "main",
+            "paths": [
+              "main.py"
+            ],
+            "dependencies": [],
+            "objective": "Implement input parsing, LIS-length computation, and exact stdout behavior."
+          }
+        ],
+        "probes": [
+          {
+            "name": "empty-input",
+            "steps": [
+              {
+                "args": [],
+                "stdinText": "",
+                "stdinHex": "",
+                "stdoutText": "0\n",
+                "stderrText": "",
+                "exit": 0
+              }
+            ]
+          },
+          {
+            "name": "single-and-mixed-sequence",
+            "steps": [
+              {
+                "args": [],
+                "stdinText": "3 1 2 5 4\n",
+                "stdinHex": "",
+                "stdoutText": "3\n",
+                "stderrText": "",
+                "exit": 0
+              }
+            ]
+          },
+          {
+            "name": "strictly-increasing-and-duplicates",
+            "steps": [
+              {
+                "args": [],
+                "stdinText": "1 2 2 3\n",
+                "stdinHex": "",
+                "stdoutText": "3\n",
+                "stderrText": "",
+                "exit": 0
+              }
+            ]
+          }
+        ]
+      },
+      "receipt": {
+        "status": "done",
+        "run": "0cc65c2b72f72f36275a1472",
+        "project": "lab",
+        "model": "gpt-5.4-mini-2026-03-17",
+        "title": "Longest Increasing Subsequence Length CLI",
+        "profile": "python",
+        "entry": "bin/app",
+        "archive": "/tmp/nfc27/bench/live_nimfactory2_openai_D1_algo_1/registry/runs/0cc65c2b72f72f36275a1472/published/app.tar.gz",
+        "archiveSha256": "9e80c8e662bac2871f132f1b39ec78aca7cf853d960ec09b8828ab6a5f0f7351",
+        "content": [
+          {
+            "path": "README.md",
+            "sha256": "10d959cb79c89f4e317b97c17f085c68739612e15594c4770175c0c1cffce7b8",
+            "size": 327,
+            "executable": false
+          },
+          {
+            "path": "bin/app",
+            "sha256": "bd7aeec825df61b0136d5800d8505bc32690074bb10691934aa73dd2ae02bf9c",
+            "size": 113,
+            "executable": true
+          },
+          {
+            "path": "source/main.py",
+            "sha256": "248ab85f512882a7f0407fdc7ef2b20553ba8feba62e8b614dbfac4aa54f8870",
+            "size": 489,
+            "executable": false
+          }
+        ],
+        "manifestSha256": "8337a0ccdcd301750217f8b5e0697f8a948bf93d607ff5e0ddc68df915694202",
+        "candidate": "4b2acdfac0556a626883268149eb0ccf61440385bb49890f7bed0fa31aac6f99",
+        "baseSha256": "85d2442a9b7d72ae896fc0c53e587e4d63b56c8204f661d0ea74e3b89a841f6a",
+        "elapsedMs": 7034,
+        "target": "linux-amd64",
+        "proof": {
+          "generated": [
+            {
+              "case": "empty-input",
+              "step": 1,
+              "origin": "plan",
+              "phase": "release",
+              "ok": true,
+              "exit": 0,
+              "expectedExit": 0,
+              "stdoutHex": "300A",
+              "expectedHex": "300A",
+              "args": [],
+              "stdinHex": "",
+              "stderrHex": "",
+              "observedText": "0\n",
+              "expectedText": "0\n",
+              "diagnostic": ""
+            },
+            {
+              "case": "single-and-mixed-sequence",
+              "step": 1,
+              "origin": "plan",
+              "phase": "release",
+              "ok": true,
+              "exit": 0,
+              "expectedExit": 0,
+              "stdoutHex": "330A",
+              "expectedHex": "330A",
+              "args": [],
+              "stdinHex": "3320312032203520340A",
+              "stderrHex": "",
+              "observedText": "3\n",
+              "expectedText": "3\n",
+              "diagnostic": ""
+            },
+            {
+              "case": "strictly-increasing-and-duplicates",
+              "step": 1,
+              "origin": "plan",
+              "phase": "release",
+              "ok": true,
+              "exit": 0,
+              "expectedExit": 0,
+              "stdoutHex": "330A",
+              "expectedHex": "330A",
+              "args": [],
+              "stdinHex": "312032203220330A",
+              "stderrHex": "",
+              "observedText": "3\n",
+              "expectedText": "3\n",
+              "diagnostic": ""
+            }
+          ],
+          "independent": []
+        }
+      }
+    }
+  },
+  "export": {
+    "rc": 0,
+    "timeout": false,
+    "seconds": 0.0514,
+    "rssKiB": 28376,
+    "cpu": 0.0145,
+    "stderr": "",
+    "response": {
+      "status": "exported",
+      "run": "0cc65c2b72f72f36275a1472",
+      "destination": "/tmp/nfc27/bench/live_nimfactory2_openai_D1_algo_1/output",
+      "archiveSha256": "9e80c8e662bac2871f132f1b39ec78aca7cf853d960ec09b8828ab6a5f0f7351"
+    }
+  },
+  "files": {
+    "contents.json": {
+      "bytes": 384,
+      "sha256": "a0e3fbe5cbfceaeb8ab687caa61b07547a58219b86920070cebacaafe2858ba2"
+    },
+    "README.md": {
+      "bytes": 327,
+      "sha256": "10d959cb79c89f4e317b97c17f085c68739612e15594c4770175c0c1cffce7b8"
+    },
+    "source/main.py": {
+      "bytes": 489,
+      "sha256": "248ab85f512882a7f0407fdc7ef2b20553ba8feba62e8b614dbfac4aa54f8870"
+    },
+    "bin/app": {
+      "bytes": 113,
+      "sha256": "bd7aeec825df61b0136d5800d8505bc32690074bb10691934aa73dd2ae02bf9c"
+    }
+  },
+  "oracle": {
+    "passed": true,
+    "observations": [
+      {
+        "ok": true,
+        "exit": 0,
+        "seconds": 0.1493,
+        "stdout": "310a",
+        "stderr": ""
+      },
+      {
+        "ok": true,
+        "exit": 0,
+        "seconds": 0.1051,
+        "stdout": "320a",
+        "stderr": ""
+      },
+      {
+        "ok": true,
+        "exit": 0,
+        "seconds": 0.1306,
+        "stdout": "340a",
+        "stderr": ""
+      },
+      {
+        "ok": true,
+        "exit": 0,
+        "seconds": 0.0996,
+        "stdout": "300a",
+        "stderr": ""
+      }
+    ]
+  },
+  "events": [
+    {
+      "seq": 1,
+      "kind": "accepted",
+      "data": {
+        "project": "lab",
+        "prompt": "Calculer la longueur de la plus longue sous-séquence strictement croissante des entiers séparés par des espaces sur stdin, non nécessairement contiguë. Imprimer un entier et LF, 0 pour vide. Entrée du programme dans main.py. Respecter exactement stdout, stderr vide, sortie 0 sauf indication contraire. Python 3, bibliothèque standard."
+      }
+    },
+    {
+      "seq": 2,
+      "kind": "planning",
+      "data": {}
+    },
+    {
+      "seq": 3,
+      "kind": "model_dispatched",
+      "data": {
+        "effect": "plan-0",
+        "reservedMicroUsd": "324300"
+      }
+    },
+    {
+      "seq": 4,
+      "kind": "model_settled",
+      "data": {
+        "effect": "plan-0",
+        "input": 795,
+        "cached": 0,
+        "output": 354,
+        "microUsd": "2190"
+      }
+    },
+    {
+      "seq": 5,
+      "kind": "model_dispatched",
+      "data": {
+        "effect": "plan-review",
+        "reservedMicroUsd": "308100"
+      }
+    },
+    {
+      "seq": 6,
+      "kind": "model_settled",
+      "data": {
+        "effect": "plan-review",
+        "input": 613,
+        "cached": 0,
+        "output": 161,
+        "microUsd": "1185"
+      }
+    },
+    {
+      "seq": 7,
+      "kind": "plan_accepted",
+      "data": {
+        "profile": "python",
+        "work": 1,
+        "checks": 3
+      }
+    },
+    {
+      "seq": 8,
+      "kind": "coding",
+      "data": {
+        "title": "Longest Increasing Subsequence Length CLI"
+      }
+    },
+    {
+      "seq": 9,
+      "kind": "model_dispatched",
+      "data": {
+        "effect": "code-main",
+        "reservedMicroUsd": "349500"
+      }
+    },
+    {
+      "seq": 10,
+      "kind": "model_settled",
+      "data": {
+        "effect": "code-main",
+        "input": 564,
+        "cached": 0,
+        "output": 194,
+        "microUsd": "1296"
+      }
+    },
+    {
+      "seq": 11,
+      "kind": "work_written",
+      "data": {
+        "work": "main",
+        "paths": [
+          "main.py"
+        ]
+      }
+    },
+    {
+      "seq": 12,
+      "kind": "verifying",
+      "data": {
+        "candidate": "4b2acdfac0556a626883268149eb0ccf61440385bb49890f7bed0fa31aac6f99",
+        "attempt": 0
+      }
+    },
+    {
+      "seq": 13,
+      "kind": "build_observed",
+      "data": {
+        "exit": 0,
+        "candidate": "4b2acdfac0556a626883268149eb0ccf61440385bb49890f7bed0fa31aac6f99"
+      }
+    },
+    {
+      "seq": 14,
+      "kind": "checks_observed",
+      "data": [
+        {
+          "case": "empty-input",
+          "step": 1,
+          "origin": "plan",
+          "phase": "candidate",
+          "ok": true,
+          "exit": 0,
+          "expectedExit": 0,
+          "stdoutHex": "300A",
+          "expectedHex": "300A",
+          "args": [],
+          "stdinHex": "",
+          "stderrHex": "",
+          "observedText": "0\n",
+          "expectedText": "0\n",
+          "diagnostic": ""
+        },
+        {
+          "case": "single-and-mixed-sequence",
+          "step": 1,
+          "origin": "plan",
+          "phase": "candidate",
+          "ok": true,
+          "exit": 0,
+          "expectedExit": 0,
+          "stdoutHex": "330A",
+          "expectedHex": "330A",
+          "args": [],
+          "stdinHex": "3320312032203520340A",
+          "stderrHex": "",
+          "observedText": "3\n",
+          "expectedText": "3\n",
+          "diagnostic": ""
+        },
+        {
+          "case": "strictly-increasing-and-duplicates",
+          "step": 1,
+          "origin": "plan",
+          "phase": "candidate",
+          "ok": true,
+          "exit": 0,
+          "expectedExit": 0,
+          "stdoutHex": "330A",
+          "expectedHex": "330A",
+          "args": [],
+          "stdinHex": "312032203220330A",
+          "stderrHex": "",
+          "observedText": "3\n",
+          "expectedText": "3\n",
+          "diagnostic": ""
+        }
+      ]
+    },
+    {
+      "seq": 15,
+      "kind": "packaging",
+      "data": {}
+    },
+    {
+      "seq": 16,
+      "kind": "release_observed",
+      "data": {
+        "plan": [
+          {
+            "case": "empty-input",
+            "step": 1,
+            "origin": "plan",
+            "phase": "release",
+            "ok": true,
+            "exit": 0,
+            "expectedExit": 0,
+            "stdoutHex": "300A",
+            "expectedHex": "300A",
+            "args": [],
+            "stdinHex": "",
+            "stderrHex": "",
+            "observedText": "0\n",
+            "expectedText": "0\n",
+            "diagnostic": ""
+          },
+          {
+            "case": "single-and-mixed-sequence",
+            "step": 1,
+            "origin": "plan",
+            "phase": "release",
+            "ok": true,
+            "exit": 0,
+            "expectedExit": 0,
+            "stdoutHex": "330A",
+            "expectedHex": "330A",
+            "args": [],
+            "stdinHex": "3320312032203520340A",
+            "stderrHex": "",
+            "observedText": "3\n",
+            "expectedText": "3\n",
+            "diagnostic": ""
+          },
+          {
+            "case": "strictly-increasing-and-duplicates",
+            "step": 1,
+            "origin": "plan",
+            "phase": "release",
+            "ok": true,
+            "exit": 0,
+            "expectedExit": 0,
+            "stdoutHex": "330A",
+            "expectedHex": "330A",
+            "args": [],
+            "stdinHex": "312032203220330A",
+            "stderrHex": "",
+            "observedText": "3\n",
+            "expectedText": "3\n",
+            "diagnostic": ""
+          }
+        ],
+        "oracle": []
+      }
+    },
+    {
+      "seq": 17,
+      "kind": "done",
+      "data": {
+        "status": "done",
+        "run": "0cc65c2b72f72f36275a1472",
+        "project": "lab",
+        "model": "gpt-5.4-mini-2026-03-17",
+        "title": "Longest Increasing Subsequence Length CLI",
+        "profile": "python",
+        "entry": "bin/app",
+        "archive": "/tmp/nfc27/bench/live_nimfactory2_openai_D1_algo_1/registry/runs/0cc65c2b72f72f36275a1472/published/app.tar.gz",
+        "archiveSha256": "9e80c8e662bac2871f132f1b39ec78aca7cf853d960ec09b8828ab6a5f0f7351",
+        "content": [
+          {
+            "path": "README.md",
+            "sha256": "10d959cb79c89f4e317b97c17f085c68739612e15594c4770175c0c1cffce7b8",
+            "size": 327,
+            "executable": false
+          },
+          {
+            "path": "bin/app",
+            "sha256": "bd7aeec825df61b0136d5800d8505bc32690074bb10691934aa73dd2ae02bf9c",
+            "size": 113,
+            "executable": true
+          },
+          {
+            "path": "source/main.py",
+            "sha256": "248ab85f512882a7f0407fdc7ef2b20553ba8feba62e8b614dbfac4aa54f8870",
+            "size": 489,
+            "executable": false
+          }
+        ],
+        "manifestSha256": "8337a0ccdcd301750217f8b5e0697f8a948bf93d607ff5e0ddc68df915694202",
+        "candidate": "4b2acdfac0556a626883268149eb0ccf61440385bb49890f7bed0fa31aac6f99",
+        "baseSha256": "85d2442a9b7d72ae896fc0c53e587e4d63b56c8204f661d0ea74e3b89a841f6a",
+        "elapsedMs": 7034,
+        "target": "linux-amd64",
+        "proof": {
+          "generated": [
+            {
+              "case": "empty-input",
+              "step": 1,
+              "origin": "plan",
+              "phase": "release",
+              "ok": true,
+              "exit": 0,
+              "expectedExit": 0,
+              "stdoutHex": "300A",
+              "expectedHex": "300A",
+              "args": [],
+              "stdinHex": "",
+              "stderrHex": "",
+              "observedText": "0\n",
+              "expectedText": "0\n",
+              "diagnostic": ""
+            },
+            {
+              "case": "single-and-mixed-sequence",
+              "step": 1,
+              "origin": "plan",
+              "phase": "release",
+              "ok": true,
+              "exit": 0,
+              "expectedExit": 0,
+              "stdoutHex": "330A",
+              "expectedHex": "330A",
+              "args": [],
+              "stdinHex": "3320312032203520340A",
+              "stderrHex": "",
+              "observedText": "3\n",
+              "expectedText": "3\n",
+              "diagnostic": ""
+            },
+            {
+              "case": "strictly-increasing-and-duplicates",
+              "step": 1,
+              "origin": "plan",
+              "phase": "release",
+              "ok": true,
+              "exit": 0,
+              "expectedExit": 0,
+              "stdoutHex": "330A",
+              "expectedHex": "330A",
+              "args": [],
+              "stdinHex": "312032203220330A",
+              "stderrHex": "",
+              "observedText": "3\n",
+              "expectedText": "3\n",
+              "diagnostic": ""
+            }
+          ],
+          "independent": []
+        }
+      }
+    }
+  ],
+  "plan": {
+    "title": "Longest Increasing Subsequence Length CLI",
+    "intent": "Read space-separated integers from stdin and print the length of the longest strictly increasing subsequence, with 0 for empty input.",
+    "question": "",
+    "profile": "python",
+    "entry": "main.py",
+    "obligations": [
+      "Implement a Python 3 standard-library CLI in main.py.",
+      "Read all input from stdin as text, parse integers separated by spaces and/or newlines.",
+      "Compute the length of the longest strictly increasing subsequence, not necessarily contiguous.",
+      "Print exactly one integer followed by LF.",
+      "Print 0 for empty input.",
+      "Keep stderr empty for normal operation and exit 0 on valid input."
+    ],
+    "work": [
+      {
+        "name": "main",
+        "paths": [
+          "main.py"
+        ],
+        "dependencies": [],
+        "objective": "Implement input parsing, LIS-length computation, and exact stdout behavior."
+      }
+    ],
+    "probes": [
+      {
+        "name": "empty-input",
+        "steps": [
+          {
+            "args": [],
+            "stdinText": "",
+            "stdinHex": "",
+            "stdoutText": "0\n",
+            "stderrText": "",
+            "exit": 0
+          }
+        ]
+      },
+      {
+        "name": "single-and-mixed-sequence",
+        "steps": [
+          {
+            "args": [],
+            "stdinText": "3 1 2 5 4\n",
+            "stdinHex": "",
+            "stdoutText": "3\n",
+            "stderrText": "",
+            "exit": 0
+          }
+        ]
+      },
+      {
+        "name": "strictly-increasing-and-duplicates",
+        "steps": [
+          {
+            "args": [],
+            "stdinText": "1 2 2 3\n",
+            "stdinHex": "",
+            "stdoutText": "3\n",
+            "stderrText": "",
+            "exit": 0
+          }
+        ]
+      }
+    ]
+  },
+  "effects": [
+    {
+      "id": "code-main",
+      "reserve": 349500,
+      "state": "settled",
+      "input": 564,
+      "cached": 0,
+      "output": 194,
+      "microUSD": 1296
+    },
+    {
+      "id": "plan-0",
+      "reserve": 324300,
+      "state": "settled",
+      "input": 795,
+      "cached": 0,
+      "output": 354,
+      "microUSD": 2190
+    },
+    {
+      "id": "plan-review",
+      "reserve": 308100,
+      "state": "settled",
+      "input": 613,
+      "cached": 0,
+      "output": 161,
+      "microUSD": 1185
+    }
+  ]
+}

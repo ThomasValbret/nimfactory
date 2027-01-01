@@ -1,0 +1,4 @@
+{
+  "main.go": "package main\nimport \"fmt\"\nfunc main(){fmt.Println(plus())}",
+  "plus.go": "package main\nfunc plus() int{return 13}"
+}

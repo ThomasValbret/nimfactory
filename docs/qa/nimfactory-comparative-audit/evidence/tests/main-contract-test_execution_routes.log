@@ -1,0 +1,4 @@
+
+[Suite] execution route evidence
+  [OK] adaptive preserves explicit choices and deterministic controls
+  [OK] diagnostic exposes only attested closed route fields

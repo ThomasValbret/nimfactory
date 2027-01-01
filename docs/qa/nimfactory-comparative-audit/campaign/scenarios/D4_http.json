@@ -1,0 +1,10 @@
+{
+  "id": "D4_http",
+  "brief": "Create main.py Python standard library SQLite counter bound on 127.0.0.1:17817. No argument starts HTTP server. GET /count returns JSON {\"total\":0} initially, POST /count increments, returns JSON with updated total. Unknown path 404. Persist after restart. HTML on / with button Add that refreshes output element (number only) on click, offline on network failure. --check prints ready and LF and exits 0 without starting.",
+  "profile": "python",
+  "entry": "main.py",
+  "timeout": 420,
+  "maxUSD": 1.5,
+  "expected": "Interaction et redémarrage après export",
+  "mode": "OpenAI"
+}

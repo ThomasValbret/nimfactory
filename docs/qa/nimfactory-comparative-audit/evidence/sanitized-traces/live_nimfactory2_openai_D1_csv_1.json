@@ -1,0 +1,46 @@
+{
+  "branch": "nimfactory2",
+  "sha": "c61d726e381c71d4dfe236f7a147155abde94ab5",
+  "id": "live_nimfactory2_openai_D1_csv_1",
+  "scenario": "D1_csv",
+  "model": "gpt-5.4-mini-2026-03-17",
+  "request": {
+    "workflow": null,
+    "prompt": "Lire CSV standard depuis stdin, imprimer la dernière colonne de chaque ligne non vide suivie de LF. Entrée du programme dans main.py. Respecter exactement stdout, stderr vide, sortie 0 sauf indication contraire. Python 3, bibliothèque standard.",
+    "profile": "python",
+    "base": [],
+    "oracle": [],
+    "script": null,
+    "limit": "1200000"
+  },
+  "settled_content": [
+    {
+      "effect": "plan-0",
+      "request_sha256": "3befd43399892aefa53cfc97f65e8efc67fe93f175156271d2866b471ef8156e",
+      "payload": {
+        "content": "{\"title\":\"CSV last-column printer\",\"intent\":\"Lire le CSV standard depuis stdin et imprimer la dernière colonne de chaque ligne non vide, suivie de LF, avec stdout exact, stderr vide et code 0.\",\"question\":\"\",\"profile\":\"python\",\"entry\":\"main.py\",\"obligations\":[\"Entrée lue sur stdin.\",\"Utiliser la bibliothèque standard Python 3.\",\"Traiter le CSV standard correctement, y compris les champs quotés.\",\"Ignorer les lignes vides.\",\"Imprimer uniquement la dernière colonne de chaque ligne non vide, une par ligne, avec un LF final.\",\"stderr doit rester vide.\",\"Sortie 0 sauf indication contraire.\"],\"work\":[{\"name\":\"main.py\",\"paths\":[\"main.py\"],\"dependencies\":[],\"objective\":\"Implémenter le programme CLI en Python standard library pour lire CSV sur stdin et écrire la dernière colonne de chaque ligne non vide.\"}],\"probes\":[{\"name\":\"basic-and-quoted-csv\",\"steps\":[{\"args\":[],\"stdinText\":\"a,b,c\\n1,\\\"2,2\\\",3\\n\\nx,y\\n\",\"stdinHex\":\"\",\"stdoutText\":\"c\\n3\\ny\\n\",\"stderrText\":\"\",\"exit\":0}]},{\"name\":\"single-field-and-trailing-empty-field\",\"steps\":[{\"args\":[],\"stdinText\":\"solo\\nalpha,beta,\\n\",\"stdinHex\":\"\",\"stdoutText\":\"solo\\n\\n\",\"stderrText\":\"\",\"exit\":0}]},{\"name\":\"empty-input\",\"steps\":[{\"args\":[],\"stdinText\":\"\",\"stdinHex\":\"\",\"stdoutText\":\"\",\"stderrText\":\"\",\"exit\":0}]}]}"
+      }
+    },
+    {
+      "effect": "plan-1",
+      "request_sha256": "a6ad562f35f30e374edfbf790a6a8beb2d5dad886590d4cfc7e45707935ff47f",
+      "payload": {
+        "content": "{\"title\":\"CSV last column printer\",\"intent\":\"Lire le CSV standard depuis stdin et imprimer la dernière colonne de chaque ligne non vide, suivie d'un LF, en Python 3 standard library.\",\"question\":\"\",\"profile\":\"python\",\"entry\":\"main.py\",\"obligations\":[\"Respecter exactement stdout demandé.\",\"Ne rien écrire sur stderr.\",\"Sortir avec le code 0 sauf indication contraire.\",\"Traiter l'entrée comme du CSV standard.\",\"Ignorer les lignes vides.\",\"Imprimer la dernière colonne de chaque ligne non vide, une ligne par enregistrement.\"],\"work\":[{\"name\":\"main\",\"paths\":[\"main.py\"],\"dependencies\":[],\"objective\":\"Implémenter le programme CLI dans un seul fichier Python utilisant uniquement la bibliothèque standard.\"}],\"probes\":[{\"name\":\"csv_last_column\",\"steps\":[{\"args\":[],\"stdinText\":\"a,b,c\\n1,2,3\\n\\nx,\\\"y,z\\\",w\\nsolo\\ntrailing,\\n\",\"stdinHex\":\"\",\"stdoutText\":\"c\\n3\\nw\\nsolo\\n\\n\",\"stderrText\":\"\",\"exit\":0},{\"args\":[],\"stdinText\":\"\",\"stdinHex\":\"\",\"stdoutText\":\"\",\"stderrText\":\"\",\"exit\":0}]}]}"
+      }
+    },
+    {
+      "effect": "plan-review",
+      "request_sha256": "6e94f7913b3694f57c36de8add5a1a778de8b5d941e4b910b943c7385663b27e",
+      "payload": {
+        "content": "{\"issues\":[]}"
+      }
+    },
+    {
+      "effect": "code-main",
+      "request_sha256": "96639efcd9b3cea5aa53f549fe9c7b10e2bd9ca5032af150c349fa8d144e9009",
+      "payload": {
+        "content": "{\"files\":[{\"path\":\"main.py\",\"content\":\"import sys\\nimport csv\\n\\n\\ndef main() -> int:\\n    reader = csv.reader(sys.stdin)\\n    out = sys.stdout\\n    first = True\\n    for row in reader:\\n        if not row:\\n            continue\\n        if first:\\n            first = False\\n        out.write(row[-1])\\n        out.write(\\\"\\\\n\\\")\\n    return 0\\n\\n\\nif __name__ == \\\"__main__\\\":\\n    raise SystemExit(main())\\n\"}]}"
+      }
+    }
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "sha": "10a1b48c9404950ad531e198e226d9785a709b24",
+  "id": "retest-E2E-T2-FA1-006",
+  "command": "build/run_e2e --id E2E-T2-FA1-006 --strict-binaries --json --json-out build/E2E-T2-FA1-006.json",
+  "rc": 0,
+  "seconds": 79.216,
+  "log": "evidence/tests/main-retest-E2E-T2-FA1-006.log"
+}

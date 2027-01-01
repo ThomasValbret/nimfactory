@@ -1,0 +1,948 @@
+{
+  "id": "live_nimfactory2_openai_D1_csv_1",
+  "sha": "c61d726e381c71d4dfe236f7a147155abde94ab5",
+  "mode": "live",
+  "scenario": "D1_csv",
+  "provider": "openai",
+  "status": "done",
+  "run": "0cc65c2b72f72f36275a1472",
+  "build": {
+    "rc": 0,
+    "timeout": false,
+    "seconds": 12.7815,
+    "rssKiB": 27864,
+    "cpu": 0.0902,
+    "stderr": "",
+    "response": {
+      "run": "0cc65c2b72f72f36275a1472",
+      "project": "lab",
+      "status": "done",
+      "stop": "",
+      "epoch": "1",
+      "events": [
+        {
+          "seq": 1,
+          "time": "2027-01-01T22:35:19Z",
+          "kind": "accepted",
+          "data": {
+            "project": "lab",
+            "prompt": "Lire CSV standard depuis stdin, imprimer la dernière colonne de chaque ligne non vide suivie de LF. Entrée du programme dans main.py. Respecter exactement stdout, stderr vide, sortie 0 sauf indication contraire. Python 3, bibliothèque standard."
+          }
+        },
+        {
+          "seq": 2,
+          "time": "2027-01-01T22:35:19Z",
+          "kind": "planning",
+          "data": {}
+        },
+        {
+          "seq": 3,
+          "time": "2027-01-01T22:35:19Z",
+          "kind": "model_dispatched",
+          "data": {
+            "effect": "plan-0",
+            "reservedMicroUsd": "324300"
+          }
+        },
+        {
+          "seq": 4,
+          "time": "2027-01-01T22:35:22Z",
+          "kind": "model_settled",
+          "data": {
+            "effect": "plan-0",
+            "input": 770,
+            "cached": 0,
+            "output": 475,
+            "microUsd": "2715"
+          }
+        },
+        {
+          "seq": 5,
+          "time": "2027-01-01T22:35:22Z",
+          "kind": "model_dispatched",
+          "data": {
+            "effect": "plan-1",
+            "reservedMicroUsd": "324300"
+          }
+        },
+        {
+          "seq": 6,
+          "time": "2027-01-01T22:35:27Z",
+          "kind": "model_settled",
+          "data": {
+            "effect": "plan-1",
+            "input": 775,
+            "cached": 0,
+            "output": 714,
+            "microUsd": "3795"
+          }
+        },
+        {
+          "seq": 7,
+          "time": "2027-01-01T22:35:27Z",
+          "kind": "model_dispatched",
+          "data": {
+            "effect": "plan-review",
+            "reservedMicroUsd": "308100"
+          }
+        },
+        {
+          "seq": 8,
+          "time": "2027-01-01T22:35:29Z",
+          "kind": "model_settled",
+          "data": {
+            "effect": "plan-review",
+            "input": 539,
+            "cached": 0,
+            "output": 262,
+            "microUsd": "1584"
+          }
+        },
+        {
+          "seq": 9,
+          "time": "2027-01-01T22:35:29Z",
+          "kind": "plan_accepted",
+          "data": {
+            "profile": "python",
+            "work": 1,
+            "checks": 1
+          }
+        },
+        {
+          "seq": 10,
+          "time": "2027-01-01T22:35:29Z",
+          "kind": "coding",
+          "data": {
+            "title": "CSV last column printer"
+          }
+        },
+        {
+          "seq": 11,
+          "time": "2027-01-01T22:35:29Z",
+          "kind": "model_dispatched",
+          "data": {
+            "effect": "code-main",
+            "reservedMicroUsd": "349500"
+          }
+        },
+        {
+          "seq": 12,
+          "time": "2027-01-01T22:35:31Z",
+          "kind": "model_settled",
+          "data": {
+            "effect": "code-main",
+            "input": 531,
+            "cached": 0,
+            "output": 189,
+            "microUsd": "1249"
+          }
+        },
+        {
+          "seq": 13,
+          "time": "2027-01-01T22:35:31Z",
+          "kind": "work_written",
+          "data": {
+            "work": "main",
+            "paths": [
+              "main.py"
+            ]
+          }
+        },
+        {
+          "seq": 14,
+          "time": "2027-01-01T22:35:31Z",
+          "kind": "verifying",
+          "data": {
+            "candidate": "62ec15370e5060227fcf56b4ac99b2ae0711ba970b90024e097b1f87430daeb6",
+            "attempt": 0
+          }
+        },
+        {
+          "seq": 15,
+          "time": "2027-01-01T22:35:31Z",
+          "kind": "build_observed",
+          "data": {
+            "exit": 0,
+            "candidate": "62ec15370e5060227fcf56b4ac99b2ae0711ba970b90024e097b1f87430daeb6"
+          }
+        },
+        {
+          "seq": 16,
+          "time": "2027-01-01T22:35:31Z",
+          "kind": "checks_observed",
+          "data": [
+            {
+              "case": "csv_last_column",
+              "step": 1,
+              "origin": "plan",
+              "phase": "candidate",
+              "ok": true,
+              "exit": 0,
+              "expectedExit": 0,
+              "stdoutHex": "630A330A770A736F6C6F0A0A",
+              "expectedHex": "630A330A770A736F6C6F0A0A",
+              "args": [],
+              "stdinHex": "612C622C630A312C322C330A0A782C22792C7A222C770A736F6C6F0A747261696C696E672C0A",
+              "stderrHex": "",
+              "observedText": "c\n3\nw\nsolo\n\n",
+              "expectedText": "c\n3\nw\nsolo\n\n",
+              "diagnostic": ""
+            },
+            {
+              "case": "csv_last_column",
+              "step": 2,
+              "origin": "plan",
+              "phase": "candidate",
+              "ok": true,
+              "exit": 0,
+              "expectedExit": 0,
+              "stdoutHex": "",
+              "expectedHex": "",
+              "args": [],
+              "stdinHex": "",
+              "stderrHex": "",
+              "observedText": "",
+              "expectedText": "",
+              "diagnostic": ""
+            }
+          ]
+        },
+        {
+          "seq": 17,
+          "time": "2027-01-01T22:35:31Z",
+          "kind": "packaging",
+          "data": {}
+        },
+        {
+          "seq": 18,
+          "time": "2027-01-01T22:35:31Z",
+          "kind": "release_observed",
+          "data": {
+            "plan": [
+              {
+                "case": "csv_last_column",
+                "step": 1,
+                "origin": "plan",
+                "phase": "release",
+                "ok": true,
+                "exit": 0,
+                "expectedExit": 0,
+                "stdoutHex": "630A330A770A736F6C6F0A0A",
+                "expectedHex": "630A330A770A736F6C6F0A0A",
+                "args": [],
+                "stdinHex": "612C622C630A312C322C330A0A782C22792C7A222C770A736F6C6F0A747261696C696E672C0A",
+                "stderrHex": "",
+                "observedText": "c\n3\nw\nsolo\n\n",
+                "expectedText": "c\n3\nw\nsolo\n\n",
+                "diagnostic": ""
+              },
+              {
+                "case": "csv_last_column",
+                "step": 2,
+                "origin": "plan",
+                "phase": "release",
+                "ok": true,
+                "exit": 0,
+                "expectedExit": 0,
+                "stdoutHex": "",
+                "expectedHex": "",
+                "args": [],
+                "stdinHex": "",
+                "stderrHex": "",
+                "observedText": "",
+                "expectedText": "",
+                "diagnostic": ""
+              }
+            ],
+            "oracle": []
+          }
+        },
+        {
+          "seq": 19,
+          "time": "2027-01-01T22:35:31Z",
+          "kind": "done",
+          "data": {
+            "status": "done",
+            "run": "0cc65c2b72f72f36275a1472",
+            "project": "lab",
+            "model": "gpt-5.4-mini-2026-03-17",
+            "title": "CSV last column printer",
+            "profile": "python",
+            "entry": "bin/app",
+            "archive": "/tmp/nfc27/bench/live_nimfactory2_openai_D1_csv_1/registry/runs/0cc65c2b72f72f36275a1472/published/app.tar.gz",
+            "archiveSha256": "99772853c16e89425f2ea1f0b3d83fd10f8c8e671f9bbd37951ceb1ea3908867",
+            "content": [
+              {
+                "path": "README.md",
+                "sha256": "3e3aa58e6f2b9c3131b89c53bf716b9d010da9ab9657a1662425edfe6b0f69d9",
+                "size": 314,
+                "executable": false
+              },
+              {
+                "path": "bin/app",
+                "sha256": "bd7aeec825df61b0136d5800d8505bc32690074bb10691934aa73dd2ae02bf9c",
+                "size": 113,
+                "executable": true
+              },
+              {
+                "path": "source/main.py",
+                "sha256": "4396459d88bd4f328cd6c7541984e7b2ecd475836a988aea96af63d0ea111bd3",
+                "size": 346,
+                "executable": false
+              }
+            ],
+            "manifestSha256": "fdbbcb11556d40b808ad82cec460f46254249ae17805c3a9230b4fe67954eeb2",
+            "candidate": "62ec15370e5060227fcf56b4ac99b2ae0711ba970b90024e097b1f87430daeb6",
+            "baseSha256": "85d2442a9b7d72ae896fc0c53e587e4d63b56c8204f661d0ea74e3b89a841f6a",
+            "elapsedMs": 12723,
+            "target": "linux-amd64",
+            "proof": {
+              "generated": [
+                {
+                  "case": "csv_last_column",
+                  "step": 1,
+                  "origin": "plan",
+                  "phase": "release",
+                  "ok": true,
+                  "exit": 0,
+                  "expectedExit": 0,
+                  "stdoutHex": "630A330A770A736F6C6F0A0A",
+                  "expectedHex": "630A330A770A736F6C6F0A0A",
+                  "args": [],
+                  "stdinHex": "612C622C630A312C322C330A0A782C22792C7A222C770A736F6C6F0A747261696C696E672C0A",
+                  "stderrHex": "",
+                  "observedText": "c\n3\nw\nsolo\n\n",
+                  "expectedText": "c\n3\nw\nsolo\n\n",
+                  "diagnostic": ""
+                },
+                {
+                  "case": "csv_last_column",
+                  "step": 2,
+                  "origin": "plan",
+                  "phase": "release",
+                  "ok": true,
+                  "exit": 0,
+                  "expectedExit": 0,
+                  "stdoutHex": "",
+                  "expectedHex": "",
+                  "args": [],
+                  "stdinHex": "",
+                  "stderrHex": "",
+                  "observedText": "",
+                  "expectedText": "",
+                  "diagnostic": ""
+                }
+              ],
+              "independent": []
+            }
+          }
+        }
+      ],
+      "usage": [
+        {
+          "effect": "plan-0",
+          "status": "settled",
+          "reserveMicroUsd": "324300",
+          "spentMicroUsd": "2715",
+          "input": 770,
+          "cached": 0,
+          "output": 475
+        },
+        {
+          "effect": "plan-1",
+          "status": "settled",
+          "reserveMicroUsd": "324300",
+          "spentMicroUsd": "3795",
+          "input": 775,
+          "cached": 0,
+          "output": 714
+        },
+        {
+          "effect": "plan-review",
+          "status": "settled",
+          "reserveMicroUsd": "308100",
+          "spentMicroUsd": "1584",
+          "input": 539,
+          "cached": 0,
+          "output": 262
+        },
+        {
+          "effect": "code-main",
+          "status": "settled",
+          "reserveMicroUsd": "349500",
+          "spentMicroUsd": "1249",
+          "input": 531,
+          "cached": 0,
+          "output": 189
+        }
+      ],
+      "plan": {
+        "title": "CSV last column printer",
+        "intent": "Lire le CSV standard depuis stdin et imprimer la dernière colonne de chaque ligne non vide, suivie d'un LF, en Python 3 standard library.",
+        "question": "",
+        "profile": "python",
+        "entry": "main.py",
+        "obligations": [
+          "Respecter exactement stdout demandé.",
+          "Ne rien écrire sur stderr.",
+          "Sortir avec le code 0 sauf indication contraire.",
+          "Traiter l'entrée comme du CSV standard.",
+          "Ignorer les lignes vides.",
+          "Imprimer la dernière colonne de chaque ligne non vide, une ligne par enregistrement."
+        ],
+        "work": [
+          {
+            "name": "main",
+            "paths": [
+              "main.py"
+            ],
+            "dependencies": [],
+            "objective": "Implémenter le programme CLI dans un seul fichier Python utilisant uniquement la bibliothèque standard."
+          }
+        ],
+        "probes": [
+          {
+            "name": "csv_last_column",
+            "steps": [
+              {
+                "args": [],
+                "stdinText": "a,b,c\n1,2,3\n\nx,\"y,z\",w\nsolo\ntrailing,\n",
+                "stdinHex": "",
+                "stdoutText": "c\n3\nw\nsolo\n\n",
+                "stderrText": "",
+                "exit": 0
+              },
+              {
+                "args": [],
+                "stdinText": "",
+                "stdinHex": "",
+                "stdoutText": "",
+                "stderrText": "",
+                "exit": 0
+              }
+            ]
+          }
+        ]
+      },
+      "receipt": {
+        "status": "done",
+        "run": "0cc65c2b72f72f36275a1472",
+        "project": "lab",
+        "model": "gpt-5.4-mini-2026-03-17",
+        "title": "CSV last column printer",
+        "profile": "python",
+        "entry": "bin/app",
+        "archive": "/tmp/nfc27/bench/live_nimfactory2_openai_D1_csv_1/registry/runs/0cc65c2b72f72f36275a1472/published/app.tar.gz",
+        "archiveSha256": "99772853c16e89425f2ea1f0b3d83fd10f8c8e671f9bbd37951ceb1ea3908867",
+        "content": [
+          {
+            "path": "README.md",
+            "sha256": "3e3aa58e6f2b9c3131b89c53bf716b9d010da9ab9657a1662425edfe6b0f69d9",
+            "size": 314,
+            "executable": false
+          },
+          {
+            "path": "bin/app",
+            "sha256": "bd7aeec825df61b0136d5800d8505bc32690074bb10691934aa73dd2ae02bf9c",
+            "size": 113,
+            "executable": true
+          },
+          {
+            "path": "source/main.py",
+            "sha256": "4396459d88bd4f328cd6c7541984e7b2ecd475836a988aea96af63d0ea111bd3",
+            "size": 346,
+            "executable": false
+          }
+        ],
+        "manifestSha256": "fdbbcb11556d40b808ad82cec460f46254249ae17805c3a9230b4fe67954eeb2",
+        "candidate": "62ec15370e5060227fcf56b4ac99b2ae0711ba970b90024e097b1f87430daeb6",
+        "baseSha256": "85d2442a9b7d72ae896fc0c53e587e4d63b56c8204f661d0ea74e3b89a841f6a",
+        "elapsedMs": 12723,
+        "target": "linux-amd64",
+        "proof": {
+          "generated": [
+            {
+              "case": "csv_last_column",
+              "step": 1,
+              "origin": "plan",
+              "phase": "release",
+              "ok": true,
+              "exit": 0,
+              "expectedExit": 0,
+              "stdoutHex": "630A330A770A736F6C6F0A0A",
+              "expectedHex": "630A330A770A736F6C6F0A0A",
+              "args": [],
+              "stdinHex": "612C622C630A312C322C330A0A782C22792C7A222C770A736F6C6F0A747261696C696E672C0A",
+              "stderrHex": "",
+              "observedText": "c\n3\nw\nsolo\n\n",
+              "expectedText": "c\n3\nw\nsolo\n\n",
+              "diagnostic": ""
+            },
+            {
+              "case": "csv_last_column",
+              "step": 2,
+              "origin": "plan",
+              "phase": "release",
+              "ok": true,
+              "exit": 0,
+              "expectedExit": 0,
+              "stdoutHex": "",
+              "expectedHex": "",
+              "args": [],
+              "stdinHex": "",
+              "stderrHex": "",
+              "observedText": "",
+              "expectedText": "",
+              "diagnostic": ""
+            }
+          ],
+          "independent": []
+        }
+      }
+    }
+  },
+  "export": {
+    "rc": 0,
+    "timeout": false,
+    "seconds": 0.0943,
+    "rssKiB": 27992,
+    "cpu": 0.0162,
+    "stderr": "",
+    "response": {
+      "status": "exported",
+      "run": "0cc65c2b72f72f36275a1472",
+      "destination": "/tmp/nfc27/bench/live_nimfactory2_openai_D1_csv_1/output",
+      "archiveSha256": "99772853c16e89425f2ea1f0b3d83fd10f8c8e671f9bbd37951ceb1ea3908867"
+    }
+  },
+  "files": {
+    "contents.json": {
+      "bytes": 384,
+      "sha256": "68553138f31218652944504c9bce2a1740eb9cdc2edc15b202eb95ba83021a53"
+    },
+    "README.md": {
+      "bytes": 314,
+      "sha256": "3e3aa58e6f2b9c3131b89c53bf716b9d010da9ab9657a1662425edfe6b0f69d9"
+    },
+    "source/main.py": {
+      "bytes": 346,
+      "sha256": "4396459d88bd4f328cd6c7541984e7b2ecd475836a988aea96af63d0ea111bd3"
+    },
+    "bin/app": {
+      "bytes": 113,
+      "sha256": "bd7aeec825df61b0136d5800d8505bc32690074bb10691934aa73dd2ae02bf9c"
+    }
+  },
+  "oracle": {
+    "passed": true,
+    "observations": [
+      {
+        "ok": true,
+        "exit": 0,
+        "seconds": 0.2909,
+        "stdout": "622c630ae298830a",
+        "stderr": ""
+      },
+      {
+        "ok": true,
+        "exit": 0,
+        "seconds": 0.29,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "ok": true,
+        "exit": 0,
+        "seconds": 0.1584,
+        "stdout": "0a",
+        "stderr": ""
+      }
+    ]
+  },
+  "events": [
+    {
+      "seq": 1,
+      "kind": "accepted",
+      "data": {
+        "project": "lab",
+        "prompt": "Lire CSV standard depuis stdin, imprimer la dernière colonne de chaque ligne non vide suivie de LF. Entrée du programme dans main.py. Respecter exactement stdout, stderr vide, sortie 0 sauf indication contraire. Python 3, bibliothèque standard."
+      }
+    },
+    {
+      "seq": 2,
+      "kind": "planning",
+      "data": {}
+    },
+    {
+      "seq": 3,
+      "kind": "model_dispatched",
+      "data": {
+        "effect": "plan-0",
+        "reservedMicroUsd": "324300"
+      }
+    },
+    {
+      "seq": 4,
+      "kind": "model_settled",
+      "data": {
+        "effect": "plan-0",
+        "input": 770,
+        "cached": 0,
+        "output": 475,
+        "microUsd": "2715"
+      }
+    },
+    {
+      "seq": 5,
+      "kind": "model_dispatched",
+      "data": {
+        "effect": "plan-1",
+        "reservedMicroUsd": "324300"
+      }
+    },
+    {
+      "seq": 6,
+      "kind": "model_settled",
+      "data": {
+        "effect": "plan-1",
+        "input": 775,
+        "cached": 0,
+        "output": 714,
+        "microUsd": "3795"
+      }
+    },
+    {
+      "seq": 7,
+      "kind": "model_dispatched",
+      "data": {
+        "effect": "plan-review",
+        "reservedMicroUsd": "308100"
+      }
+    },
+    {
+      "seq": 8,
+      "kind": "model_settled",
+      "data": {
+        "effect": "plan-review",
+        "input": 539,
+        "cached": 0,
+        "output": 262,
+        "microUsd": "1584"
+      }
+    },
+    {
+      "seq": 9,
+      "kind": "plan_accepted",
+      "data": {
+        "profile": "python",
+        "work": 1,
+        "checks": 1
+      }
+    },
+    {
+      "seq": 10,
+      "kind": "coding",
+      "data": {
+        "title": "CSV last column printer"
+      }
+    },
+    {
+      "seq": 11,
+      "kind": "model_dispatched",
+      "data": {
+        "effect": "code-main",
+        "reservedMicroUsd": "349500"
+      }
+    },
+    {
+      "seq": 12,
+      "kind": "model_settled",
+      "data": {
+        "effect": "code-main",
+        "input": 531,
+        "cached": 0,
+        "output": 189,
+        "microUsd": "1249"
+      }
+    },
+    {
+      "seq": 13,
+      "kind": "work_written",
+      "data": {
+        "work": "main",
+        "paths": [
+          "main.py"
+        ]
+      }
+    },
+    {
+      "seq": 14,
+      "kind": "verifying",
+      "data": {
+        "candidate": "62ec15370e5060227fcf56b4ac99b2ae0711ba970b90024e097b1f87430daeb6",
+        "attempt": 0
+      }
+    },
+    {
+      "seq": 15,
+      "kind": "build_observed",
+      "data": {
+        "exit": 0,
+        "candidate": "62ec15370e5060227fcf56b4ac99b2ae0711ba970b90024e097b1f87430daeb6"
+      }
+    },
+    {
+      "seq": 16,
+      "kind": "checks_observed",
+      "data": [
+        {
+          "case": "csv_last_column",
+          "step": 1,
+          "origin": "plan",
+          "phase": "candidate",
+          "ok": true,
+          "exit": 0,
+          "expectedExit": 0,
+          "stdoutHex": "630A330A770A736F6C6F0A0A",
+          "expectedHex": "630A330A770A736F6C6F0A0A",
+          "args": [],
+          "stdinHex": "612C622C630A312C322C330A0A782C22792C7A222C770A736F6C6F0A747261696C696E672C0A",
+          "stderrHex": "",
+          "observedText": "c\n3\nw\nsolo\n\n",
+          "expectedText": "c\n3\nw\nsolo\n\n",
+          "diagnostic": ""
+        },
+        {
+          "case": "csv_last_column",
+          "step": 2,
+          "origin": "plan",
+          "phase": "candidate",
+          "ok": true,
+          "exit": 0,
+          "expectedExit": 0,
+          "stdoutHex": "",
+          "expectedHex": "",
+          "args": [],
+          "stdinHex": "",
+          "stderrHex": "",
+          "observedText": "",
+          "expectedText": "",
+          "diagnostic": ""
+        }
+      ]
+    },
+    {
+      "seq": 17,
+      "kind": "packaging",
+      "data": {}
+    },
+    {
+      "seq": 18,
+      "kind": "release_observed",
+      "data": {
+        "plan": [
+          {
+            "case": "csv_last_column",
+            "step": 1,
+            "origin": "plan",
+            "phase": "release",
+            "ok": true,
+            "exit": 0,
+            "expectedExit": 0,
+            "stdoutHex": "630A330A770A736F6C6F0A0A",
+            "expectedHex": "630A330A770A736F6C6F0A0A",
+            "args": [],
+            "stdinHex": "612C622C630A312C322C330A0A782C22792C7A222C770A736F6C6F0A747261696C696E672C0A",
+            "stderrHex": "",
+            "observedText": "c\n3\nw\nsolo\n\n",
+            "expectedText": "c\n3\nw\nsolo\n\n",
+            "diagnostic": ""
+          },
+          {
+            "case": "csv_last_column",
+            "step": 2,
+            "origin": "plan",
+            "phase": "release",
+            "ok": true,
+            "exit": 0,
+            "expectedExit": 0,
+            "stdoutHex": "",
+            "expectedHex": "",
+            "args": [],
+            "stdinHex": "",
+            "stderrHex": "",
+            "observedText": "",
+            "expectedText": "",
+            "diagnostic": ""
+          }
+        ],
+        "oracle": []
+      }
+    },
+    {
+      "seq": 19,
+      "kind": "done",
+      "data": {
+        "status": "done",
+        "run": "0cc65c2b72f72f36275a1472",
+        "project": "lab",
+        "model": "gpt-5.4-mini-2026-03-17",
+        "title": "CSV last column printer",
+        "profile": "python",
+        "entry": "bin/app",
+        "archive": "/tmp/nfc27/bench/live_nimfactory2_openai_D1_csv_1/registry/runs/0cc65c2b72f72f36275a1472/published/app.tar.gz",
+        "archiveSha256": "99772853c16e89425f2ea1f0b3d83fd10f8c8e671f9bbd37951ceb1ea3908867",
+        "content": [
+          {
+            "path": "README.md",
+            "sha256": "3e3aa58e6f2b9c3131b89c53bf716b9d010da9ab9657a1662425edfe6b0f69d9",
+            "size": 314,
+            "executable": false
+          },
+          {
+            "path": "bin/app",
+            "sha256": "bd7aeec825df61b0136d5800d8505bc32690074bb10691934aa73dd2ae02bf9c",
+            "size": 113,
+            "executable": true
+          },
+          {
+            "path": "source/main.py",
+            "sha256": "4396459d88bd4f328cd6c7541984e7b2ecd475836a988aea96af63d0ea111bd3",
+            "size": 346,
+            "executable": false
+          }
+        ],
+        "manifestSha256": "fdbbcb11556d40b808ad82cec460f46254249ae17805c3a9230b4fe67954eeb2",
+        "candidate": "62ec15370e5060227fcf56b4ac99b2ae0711ba970b90024e097b1f87430daeb6",
+        "baseSha256": "85d2442a9b7d72ae896fc0c53e587e4d63b56c8204f661d0ea74e3b89a841f6a",
+        "elapsedMs": 12723,
+        "target": "linux-amd64",
+        "proof": {
+          "generated": [
+            {
+              "case": "csv_last_column",
+              "step": 1,
+              "origin": "plan",
+              "phase": "release",
+              "ok": true,
+              "exit": 0,
+              "expectedExit": 0,
+              "stdoutHex": "630A330A770A736F6C6F0A0A",
+              "expectedHex": "630A330A770A736F6C6F0A0A",
+              "args": [],
+              "stdinHex": "612C622C630A312C322C330A0A782C22792C7A222C770A736F6C6F0A747261696C696E672C0A",
+              "stderrHex": "",
+              "observedText": "c\n3\nw\nsolo\n\n",
+              "expectedText": "c\n3\nw\nsolo\n\n",
+              "diagnostic": ""
+            },
+            {
+              "case": "csv_last_column",
+              "step": 2,
+              "origin": "plan",
+              "phase": "release",
+              "ok": true,
+              "exit": 0,
+              "expectedExit": 0,
+              "stdoutHex": "",
+              "expectedHex": "",
+              "args": [],
+              "stdinHex": "",
+              "stderrHex": "",
+              "observedText": "",
+              "expectedText": "",
+              "diagnostic": ""
+            }
+          ],
+          "independent": []
+        }
+      }
+    }
+  ],
+  "plan": {
+    "title": "CSV last column printer",
+    "intent": "Lire le CSV standard depuis stdin et imprimer la dernière colonne de chaque ligne non vide, suivie d'un LF, en Python 3 standard library.",
+    "question": "",
+    "profile": "python",
+    "entry": "main.py",
+    "obligations": [
+      "Respecter exactement stdout demandé.",
+      "Ne rien écrire sur stderr.",
+      "Sortir avec le code 0 sauf indication contraire.",
+      "Traiter l'entrée comme du CSV standard.",
+      "Ignorer les lignes vides.",
+      "Imprimer la dernière colonne de chaque ligne non vide, une ligne par enregistrement."
+    ],
+    "work": [
+      {
+        "name": "main",
+        "paths": [
+          "main.py"
+        ],
+        "dependencies": [],
+        "objective": "Implémenter le programme CLI dans un seul fichier Python utilisant uniquement la bibliothèque standard."
+      }
+    ],
+    "probes": [
+      {
+        "name": "csv_last_column",
+        "steps": [
+          {
+            "args": [],
+            "stdinText": "a,b,c\n1,2,3\n\nx,\"y,z\",w\nsolo\ntrailing,\n",
+            "stdinHex": "",
+            "stdoutText": "c\n3\nw\nsolo\n\n",
+            "stderrText": "",
+            "exit": 0
+          },
+          {
+            "args": [],
+            "stdinText": "",
+            "stdinHex": "",
+            "stdoutText": "",
+            "stderrText": "",
+            "exit": 0
+          }
+        ]
+      }
+    ]
+  },
+  "effects": [
+    {
+      "id": "code-main",
+      "reserve": 349500,
+      "state": "settled",
+      "input": 531,
+      "cached": 0,
+      "output": 189,
+      "microUSD": 1249
+    },
+    {
+      "id": "plan-0",
+      "reserve": 324300,
+      "state": "settled",
+      "input": 770,
+      "cached": 0,
+      "output": 475,
+      "microUSD": 2715
+    },
+    {
+      "id": "plan-1",
+      "reserve": 324300,
+      "state": "settled",
+      "input": 775,
+      "cached": 0,
+      "output": 714,
+      "microUSD": 3795
+    },
+    {
+      "id": "plan-review",
+      "reserve": 308100,
+      "state": "settled",
+      "input": 539,
+      "cached": 0,
+      "output": 262,
+      "microUSD": 1584
+    }
+  ]
+}

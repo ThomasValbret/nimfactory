@@ -1,0 +1,39 @@
+{
+  "branch": "nimfactory2",
+  "sha": "c61d726e381c71d4dfe236f7a147155abde94ab5",
+  "id": "live_nimfactory2_openai_D1_algo_1",
+  "scenario": "D1_algo",
+  "model": "gpt-5.4-mini-2026-03-17",
+  "request": {
+    "workflow": null,
+    "prompt": "Calculer la longueur de la plus longue sous-séquence strictement croissante des entiers séparés par des espaces sur stdin, non nécessairement contiguë. Imprimer un entier et LF, 0 pour vide. Entrée du programme dans main.py. Respecter exactement stdout, stderr vide, sortie 0 sauf indication contraire. Python 3, bibliothèque standard.",
+    "profile": "python",
+    "base": [],
+    "oracle": [],
+    "script": null,
+    "limit": "1200000"
+  },
+  "settled_content": [
+    {
+      "effect": "plan-0",
+      "request_sha256": "76726807eb4a84f9f21579ac4af3c754fbdc241ce4a3598ef76b60bc6cf10699",
+      "payload": {
+        "content": "{\"title\":\"Longest Increasing Subsequence Length CLI\",\"intent\":\"Read space-separated integers from stdin and print the length of the longest strictly increasing subsequence, with 0 for empty input.\",\"question\":\"\",\"profile\":\"python\",\"entry\":\"main.py\",\"obligations\":[\"Implement a Python 3 standard-library CLI in main.py.\",\"Read all input from stdin as text, parse integers separated by spaces and/or newlines.\",\"Compute the length of the longest strictly increasing subsequence, not necessarily contiguous.\",\"Print exactly one integer followed by LF.\",\"Print 0 for empty input.\",\"Keep stderr empty for normal operation and exit 0 on valid input.\"],\"work\":[{\"name\":\"main\",\"paths\":[\"main.py\"],\"dependencies\":[],\"objective\":\"Implement input parsing, LIS-length computation, and exact stdout behavior.\"}],\"probes\":[{\"name\":\"empty-input\",\"steps\":[{\"args\":[],\"stdinText\":\"\",\"stdinHex\":\"\",\"stdoutText\":\"0\\n\",\"stderrText\":\"\",\"exit\":0}]},{\"name\":\"single-and-mixed-sequence\",\"steps\":[{\"args\":[],\"stdinText\":\"3 1 2 5 4\\n\",\"stdinHex\":\"\",\"stdoutText\":\"3\\n\",\"stderrText\":\"\",\"exit\":0}]},{\"name\":\"strictly-increasing-and-duplicates\",\"steps\":[{\"args\":[],\"stdinText\":\"1 2 2 3\\n\",\"stdinHex\":\"\",\"stdoutText\":\"3\\n\",\"stderrText\":\"\",\"exit\":0}]}]}"
+      }
+    },
+    {
+      "effect": "plan-review",
+      "request_sha256": "cc343f40d87563c6adcf989d757ec4340c36c0f2b85c9df817ec2195aed06b05",
+      "payload": {
+        "content": "{\"issues\":[]}"
+      }
+    },
+    {
+      "effect": "code-main",
+      "request_sha256": "654592e3058d761f71394bf7b25c53ebfc361020b3310f46a715408a0d963dc5",
+      "payload": {
+        "content": "{\"files\":[{\"path\":\"main.py\",\"content\":\"import sys\\nfrom bisect import bisect_left\\n\\n\\ndef lis_length(nums):\\n    tails = []\\n    for x in nums:\\n        i = bisect_left(tails, x)\\n        if i == len(tails):\\n            tails.append(x)\\n        else:\\n            tails[i] = x\\n    return len(tails)\\n\\n\\ndef main():\\n    data = sys.stdin.buffer.read().split()\\n    if not data:\\n        sys.stdout.write(\\\"0\\\\n\\\")\\n        return\\n    nums = map(int, data)\\n    sys.stdout.write(str(lis_length(nums)) + \\\"\\\\n\\\")\\n\\n\\nif __name__ == \\\"__main__\\\":\\n    main()\\n\"}]}"
+      }
+    }
+  ]
+}

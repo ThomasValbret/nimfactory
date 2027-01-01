@@ -1,0 +1,46 @@
+{
+  "branch": "nimfactory2",
+  "sha": "c61d726e381c71d4dfe236f7a147155abde94ab5",
+  "id": "live_nimfactory2_openai_D2_python_3",
+  "scenario": "D2_python",
+  "model": "gpt-5.4-mini-2026-03-17",
+  "request": {
+    "workflow": null,
+    "prompt": "Créer package calc avec fonction plus(x) dans calc/ops.py ajoutant 2. CLI main.py imprime plus de l’unique argument entier puis LF. Entrée du programme dans main.py. Respecter exactement stdout, stderr vide, sortie 0 sauf indication contraire. Python 3, bibliothèque standard.",
+    "profile": "python",
+    "base": [],
+    "oracle": [],
+    "script": null,
+    "limit": "1200000"
+  },
+  "settled_content": [
+    {
+      "effect": "plan-0",
+      "request_sha256": "62fcf859f29a1b524d047be0eae916caf6ba8c3402c0e23f5e63daedda4c09f5",
+      "payload": {
+        "content": "{\"title\":\"Package calc avec addition de 2\",\"intent\":\"Créer un package Python standard library nommé calc, avec calc/ops.py exposant plus(x) qui ajoute 2 à un entier, et un point d’entrée main.py qui lit l’unique argument entier et affiche le résultat suivi d’un LF, avec stderr vide et sortie 0.\",\"question\":\"\",\"profile\":\"python\",\"entry\":\"main.py\",\"obligations\":[\"Créer le package calc.\",\"Ajouter calc/ops.py avec une fonction plus(x) qui retourne x + 2.\",\"Ajouter main.py comme point d’entrée du programme.\",\"Le programme doit imprimer le résultat suivi d’un saut de ligne.\",\"Conserver stderr vide pour les cas valides.\",\"Retourner 0 pour les entrées valides.\",\"Utiliser uniquement la bibliothèque standard Python 3.\"],\"work\":[{\"name\":\"calc_package\",\"paths\":[\"calc/__init__.py\",\"calc/ops.py\"],\"dependencies\":[],\"objective\":\"Définir le package calc et l’implémentation de plus(x) dans calc/ops.py.\"},{\"name\":\"cli_entrypoint\",\"paths\":[\"main.py\"],\"dependencies\":[\"calc_package\"],\"objective\":\"Implémenter la CLI qui lit l’unique argument entier, applique plus(x), et écrit le résultat avec un LF.\"}],\"probes\":[{\"name\":\"cli_add_two_basic\",\"steps\":[{\"args\":[\"7\"],\"stdinText\":\"\",\"stdinHex\":\"\",\"stdoutText\":\"9\\n\",\"stderrText\":\"\",\"exit\":0}]},{\"name\":\"cli_add_two_zero\",\"steps\":[{\"args\":[\"0\"],\"stdinText\":\"\",\"stdinHex\":\"\",\"stdoutText\":\"2\\n\",\"stderrText\":\"\",\"exit\":0}]}]}"
+      }
+    },
+    {
+      "effect": "plan-review",
+      "request_sha256": "fe16ba2667774e8c018d209a80eda991fa0375fee7ae107700b6ea4ca14dedb8",
+      "payload": {
+        "content": "{\"issues\":[]}"
+      }
+    },
+    {
+      "effect": "code-calc_package",
+      "request_sha256": "a8d7f1973acf247f6d75b266a7451d06140efd8bda92047d5eb53d2276955e96",
+      "payload": {
+        "content": "{\"files\":[{\"path\":\"calc/__init__.py\",\"content\":\"\\\"\\\"\\\"calc package.\\\"\\\"\\\"\\n\\nfrom .ops import plus\\n\\n__all__ = [\\\"plus\\\"]\\n\"},{\"path\":\"calc/ops.py\",\"content\":\"\\\"\\\"\\\"Operations for calc.\\\"\\\"\\\"\\n\\n\\ndef plus(x):\\n    \\\"\\\"\\\"Return x plus 2.\\\"\\\"\\\"\\n    return x + 2\\n\"}]}"
+      }
+    },
+    {
+      "effect": "code-cli_entrypoint",
+      "request_sha256": "12210a0071ab0580b617fe9388906f03ed9f28d89a0c629ea4951df1f75b762e",
+      "payload": {
+        "content": "{\"files\":[{\"path\":\"main.py\",\"content\":\"#!/usr/bin/env python3\\n\\\"\\\"\\\"CLI entry point for calc.\\\"\\\"\\\"\\n\\nimport sys\\n\\n\\ndef plus(x):\\n    \\\"\\\"\\\"Return x plus 2.\\\"\\\"\\\"\\n    return x + 2\\n\\n\\ndef main(argv=None):\\n    if argv is None:\\n        argv = sys.argv[1:]\\n\\n    if len(argv) != 1:\\n        return 1\\n\\n    try:\\n        x = int(argv[0])\\n    except ValueError:\\n        return 1\\n\\n    print(plus(x))\\n    return 0\\n\\n\\nif __name__ == \\\"__main__\\\":\\n    raise SystemExit(main())\\n\"}]}"
+      }
+    }
+  ]
+}

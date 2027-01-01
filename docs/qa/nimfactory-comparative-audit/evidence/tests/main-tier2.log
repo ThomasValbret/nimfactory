@@ -1,0 +1,1090 @@
+{
+  "counts_by_status": {
+    "ERROR": 1,
+    "FAIL": 2,
+    "PASS": 38
+  },
+  "coverage": {
+    "by_feature_and_tier": {
+      "E2E-FA1": {
+        "1": 6,
+        "2": 6,
+        "3": 3,
+        "4": 3
+      },
+      "E2E-FA2": {
+        "1": 6,
+        "2": 6,
+        "3": 2,
+        "4": 1
+      },
+      "E2E-FA3": {
+        "1": 6,
+        "2": 6,
+        "3": 4,
+        "4": 1
+      },
+      "E2E-FA4": {
+        "1": 6,
+        "2": 6,
+        "3": 1,
+        "4": 2
+      },
+      "E2E-FA5": {
+        "1": 5,
+        "2": 6,
+        "3": 1,
+        "4": 0
+      },
+      "E2E-FA6": {
+        "1": 5,
+        "2": 6,
+        "3": 1,
+        "4": 0
+      },
+      "E2E-FA7": {
+        "1": 5,
+        "2": 5,
+        "3": 0,
+        "4": 1
+      }
+    },
+    "passed": true,
+    "thresholds": {
+      "N": 7,
+      "per_fa_min_counts": {
+        "1": 5,
+        "2": 5
+      },
+      "tier_min_counts": {
+        "1": 35,
+        "2": 35,
+        "3": 7,
+        "4": 5
+      }
+    },
+    "total_by_tier": {
+      "1": 39,
+      "2": 41,
+      "3": 12,
+      "4": 8
+    },
+    "violations": []
+  },
+  "mode": "offline",
+  "ok": false,
+  "outcomes": [
+    {
+      "artifacts": [],
+      "assertions_failed": 0,
+      "assertions_passed": 9,
+      "case_id": "E2E-T2-FA1-001",
+      "details": {},
+      "exit_code": null,
+      "feature_area": "E2E-FA1",
+      "message": "OK (9 assertions passed)",
+      "status": "PASS",
+      "telemetry": {
+        "accounting_kind": "none",
+        "cached_tokens": 0,
+        "completion_tokens": 0,
+        "cost_micro_usd": "0",
+        "notes": "",
+        "prompt_tokens": 0,
+        "reasoning_tokens": 0,
+        "total_tokens": 0,
+        "wall_clock_ms": 15813
+      },
+      "tier": 2
+    },
+    {
+      "artifacts": [],
+      "assertions_failed": 0,
+      "assertions_passed": 6,
+      "case_id": "E2E-T2-FA1-002",
+      "details": {},
+      "exit_code": null,
+      "feature_area": "E2E-FA1",
+      "message": "OK (6 assertions passed)",
+      "status": "PASS",
+      "telemetry": {
+        "accounting_kind": "none",
+        "cached_tokens": 0,
+        "completion_tokens": 0,
+        "cost_micro_usd": "0",
+        "notes": "",
+        "prompt_tokens": 0,
+        "reasoning_tokens": 0,
+        "total_tokens": 0,
+        "wall_clock_ms": 488
+      },
+      "tier": 2
+    },
+    {
+      "artifacts": [],
+      "assertions_failed": 0,
+      "assertions_passed": 13,
+      "case_id": "E2E-T2-FA1-003",
+      "details": {},
+      "exit_code": null,
+      "feature_area": "E2E-FA1",
+      "message": "OK (13 assertions passed)",
+      "status": "PASS",
+      "telemetry": {
+        "accounting_kind": "none",
+        "cached_tokens": 0,
+        "completion_tokens": 0,
+        "cost_micro_usd": "0",
+        "notes": "",
+        "prompt_tokens": 0,
+        "reasoning_tokens": 0,
+        "total_tokens": 0,
+        "wall_clock_ms": 1869
+      },
+      "tier": 2
+    },
+    {
+      "artifacts": [],
+      "assertions_failed": 0,
+      "assertions_passed": 10,
+      "case_id": "E2E-T2-FA1-004",
+      "details": {},
+      "exit_code": null,
+      "feature_area": "E2E-FA1",
+      "message": "OK (10 assertions passed)",
+      "status": "PASS",
+      "telemetry": {
+        "accounting_kind": "none",
+        "cached_tokens": 0,
+        "completion_tokens": 0,
+        "cost_micro_usd": "0",
+        "notes": "",
+        "prompt_tokens": 0,
+        "reasoning_tokens": 0,
+        "total_tokens": 0,
+        "wall_clock_ms": 2327
+      },
+      "tier": 2
+    },
+    {
+      "artifacts": [],
+      "assertions_failed": 0,
+      "assertions_passed": 7,
+      "case_id": "E2E-T2-FA1-005",
+      "details": {},
+      "exit_code": null,
+      "feature_area": "E2E-FA1",
+      "message": "OK (7 assertions passed)",
+      "status": "PASS",
+      "telemetry": {
+        "accounting_kind": "none",
+        "cached_tokens": 0,
+        "completion_tokens": 0,
+        "cost_micro_usd": "0",
+        "notes": "",
+        "prompt_tokens": 0,
+        "reasoning_tokens": 0,
+        "total_tokens": 0,
+        "wall_clock_ms": 339
+      },
+      "tier": 2
+    },
+    {
+      "artifacts": [],
+      "assertions_failed": 1,
+      "assertions_passed": 0,
+      "case_id": "E2E-T2-FA1-006",
+      "details": {},
+      "exit_code": null,
+      "feature_area": "E2E-FA1",
+      "message": "nim_case timed out after 90s",
+      "status": "ERROR",
+      "telemetry": {
+        "accounting_kind": "none",
+        "cached_tokens": 0,
+        "completion_tokens": 0,
+        "cost_micro_usd": "0",
+        "notes": "",
+        "prompt_tokens": 0,
+        "reasoning_tokens": 0,
+        "total_tokens": 0,
+        "wall_clock_ms": 99584
+      },
+      "tier": 2
+    },
+    {
+      "artifacts": [],
+      "assertions_failed": 0,
+      "assertions_passed": 11,
+      "case_id": "E2E-T2-FA2-001",
+      "details": {
+        "stderr_excerpt": ""
+      },
+      "exit_code": 2,
+      "feature_area": "E2E-FA2",
+      "message": "OK",
+      "status": "PASS",
+      "telemetry": {
+        "accounting_kind": "none",
+        "cached_tokens": 0,
+        "completion_tokens": 0,
+        "cost_micro_usd": "0",
+        "notes": "",
+        "prompt_tokens": 0,
+        "reasoning_tokens": 0,
+        "total_tokens": 0,
+        "wall_clock_ms": 93
+      },
+      "tier": 2
+    },
+    {
+      "artifacts": [],
+      "assertions_failed": 0,
+      "assertions_passed": 9,
+      "case_id": "E2E-T2-FA2-002",
+      "details": {
+        "stderr_excerpt": "unknown command: nonexistent_cmd\nnimfactory — local deterministic execution (M1/M2)\n\nCommands:\n  campaign version\n  campaign prepare|run --input MANIFEST --out ROOT [--authorize-candidate SHA --allow-paid]\n  campaign inspect|diagnose --out ROOT\n  providers list|models|prices|refresh|import|inspect [--provider ID] [--base-url URL] [--catalog PATH] [--input PATH]\n  validate --graph PATH\n  run --gr"
+      },
+      "exit_code": 2,
+      "feature_area": "E2E-FA2",
+      "message": "OK",
+      "status": "PASS",
+      "telemetry": {
+        "accounting_kind": "none",
+        "cached_tokens": 0,
+        "completion_tokens": 0,
+        "cost_micro_usd": "0",
+        "notes": "",
+        "prompt_tokens": 0,
+        "reasoning_tokens": 0,
+        "total_tokens": 0,
+        "wall_clock_ms": 91
+      },
+      "tier": 2
+    },
+    {
+      "artifacts": [],
+      "assertions_failed": 0,
+      "assertions_passed": 6,
+      "case_id": "E2E-T2-FA2-003",
+      "details": {},
+      "exit_code": null,
+      "feature_area": "E2E-FA2",
+      "message": "OK (6 assertions passed)",
+      "status": "PASS",
+      "telemetry": {
+        "accounting_kind": "none",
+        "cached_tokens": 0,
+        "completion_tokens": 0,
+        "cost_micro_usd": "0",
+        "notes": "",
+        "prompt_tokens": 0,
+        "reasoning_tokens": 0,
+        "total_tokens": 0,
+        "wall_clock_ms": 75
+      },
+      "tier": 2
+    },
+    {
+      "artifacts": [],
+      "assertions_failed": 0,
+      "assertions_passed": 6,
+      "case_id": "E2E-T2-FA2-004",
+      "details": {},
+      "exit_code": null,
+      "feature_area": "E2E-FA2",
+      "message": "OK (6 assertions passed)",
+      "status": "PASS",
+      "telemetry": {
+        "accounting_kind": "none",
+        "cached_tokens": 0,
+        "completion_tokens": 0,
+        "cost_micro_usd": "0",
+        "notes": "",
+        "prompt_tokens": 0,
+        "reasoning_tokens": 0,
+        "total_tokens": 0,
+        "wall_clock_ms": 224
+      },
+      "tier": 2
+    },
+    {
+      "artifacts": [],
+      "assertions_failed": 1,
+      "assertions_passed": 12,
+      "case_id": "E2E-T2-FA2-005",
+      "details": {},
+      "exit_code": null,
+      "feature_area": "E2E-FA2",
+      "message": "compile test_validation_strict failed: ",
+      "status": "FAIL",
+      "telemetry": {
+        "accounting_kind": "none",
+        "cached_tokens": 0,
+        "completion_tokens": 0,
+        "cost_micro_usd": "0",
+        "notes": "",
+        "prompt_tokens": 0,
+        "reasoning_tokens": 0,
+        "total_tokens": 0,
+        "wall_clock_ms": 63374
+      },
+      "tier": 2
+    },
+    {
+      "artifacts": [],
+      "assertions_failed": 0,
+      "assertions_passed": 3,
+      "case_id": "E2E-T2-FA2-006",
+      "details": {},
+      "exit_code": null,
+      "feature_area": "E2E-FA2",
+      "message": "OK (3 assertions passed)",
+      "status": "PASS",
+      "telemetry": {
+        "accounting_kind": "none",
+        "cached_tokens": 0,
+        "completion_tokens": 0,
+        "cost_micro_usd": "0",
+        "notes": "",
+        "prompt_tokens": 0,
+        "reasoning_tokens": 0,
+        "total_tokens": 0,
+        "wall_clock_ms": 52
+      },
+      "tier": 2
+    },
+    {
+      "artifacts": [],
+      "assertions_failed": 0,
+      "assertions_passed": 4,
+      "case_id": "E2E-T2-FA3-001",
+      "details": {},
+      "exit_code": null,
+      "feature_area": "E2E-FA3",
+      "message": "OK",
+      "status": "PASS",
+      "telemetry": {
+        "accounting_kind": "none",
+        "cached_tokens": 0,
+        "completion_tokens": 0,
+        "cost_micro_usd": "0",
+        "notes": "",
+        "prompt_tokens": 0,
+        "reasoning_tokens": 0,
+        "total_tokens": 0,
+        "wall_clock_ms": 395
+      },
+      "tier": 2
+    },
+    {
+      "artifacts": [],
+      "assertions_failed": 0,
+      "assertions_passed": 7,
+      "case_id": "E2E-T2-FA3-002",
+      "details": {},
+      "exit_code": null,
+      "feature_area": "E2E-FA3",
+      "message": "OK",
+      "status": "PASS",
+      "telemetry": {
+        "accounting_kind": "none",
+        "cached_tokens": 0,
+        "completion_tokens": 0,
+        "cost_micro_usd": "0",
+        "notes": "",
+        "prompt_tokens": 0,
+        "reasoning_tokens": 0,
+        "total_tokens": 0,
+        "wall_clock_ms": 412
+      },
+      "tier": 2
+    },
+    {
+      "artifacts": [],
+      "assertions_failed": 0,
+      "assertions_passed": 7,
+      "case_id": "E2E-T2-FA3-003",
+      "details": {},
+      "exit_code": null,
+      "feature_area": "E2E-FA3",
+      "message": "OK (7 assertions passed)",
+      "status": "PASS",
+      "telemetry": {
+        "accounting_kind": "none",
+        "cached_tokens": 0,
+        "completion_tokens": 0,
+        "cost_micro_usd": "0",
+        "notes": "",
+        "prompt_tokens": 0,
+        "reasoning_tokens": 0,
+        "total_tokens": 0,
+        "wall_clock_ms": 448
+      },
+      "tier": 2
+    },
+    {
+      "artifacts": [],
+      "assertions_failed": 0,
+      "assertions_passed": 7,
+      "case_id": "E2E-T2-FA3-004",
+      "details": {},
+      "exit_code": null,
+      "feature_area": "E2E-FA3",
+      "message": "OK (7 assertions passed)",
+      "status": "PASS",
+      "telemetry": {
+        "accounting_kind": "none",
+        "cached_tokens": 0,
+        "completion_tokens": 0,
+        "cost_micro_usd": "0",
+        "notes": "",
+        "prompt_tokens": 0,
+        "reasoning_tokens": 0,
+        "total_tokens": 0,
+        "wall_clock_ms": 1057
+      },
+      "tier": 2
+    },
+    {
+      "artifacts": [],
+      "assertions_failed": 0,
+      "assertions_passed": 5,
+      "case_id": "E2E-T2-FA3-005",
+      "details": {},
+      "exit_code": null,
+      "feature_area": "E2E-FA3",
+      "message": "OK (5 assertions passed)",
+      "status": "PASS",
+      "telemetry": {
+        "accounting_kind": "none",
+        "cached_tokens": 0,
+        "completion_tokens": 0,
+        "cost_micro_usd": "0",
+        "notes": "",
+        "prompt_tokens": 0,
+        "reasoning_tokens": 0,
+        "total_tokens": 0,
+        "wall_clock_ms": 6936
+      },
+      "tier": 2
+    },
+    {
+      "artifacts": [],
+      "assertions_failed": 0,
+      "assertions_passed": 10,
+      "case_id": "E2E-T2-FA3-006",
+      "details": {},
+      "exit_code": null,
+      "feature_area": "E2E-FA3",
+      "message": "OK (10 assertions passed)",
+      "status": "PASS",
+      "telemetry": {
+        "accounting_kind": "none",
+        "cached_tokens": 0,
+        "completion_tokens": 0,
+        "cost_micro_usd": "0",
+        "notes": "",
+        "prompt_tokens": 0,
+        "reasoning_tokens": 0,
+        "total_tokens": 0,
+        "wall_clock_ms": 5
+      },
+      "tier": 2
+    },
+    {
+      "artifacts": [],
+      "assertions_failed": 0,
+      "assertions_passed": 11,
+      "case_id": "E2E-T2-FA4-001",
+      "details": {},
+      "exit_code": null,
+      "feature_area": "E2E-FA4",
+      "message": "OK (11 assertions passed)",
+      "status": "PASS",
+      "telemetry": {
+        "accounting_kind": "none",
+        "cached_tokens": 0,
+        "completion_tokens": 0,
+        "cost_micro_usd": "0",
+        "notes": "",
+        "prompt_tokens": 0,
+        "reasoning_tokens": 0,
+        "total_tokens": 0,
+        "wall_clock_ms": 680
+      },
+      "tier": 2
+    },
+    {
+      "artifacts": [],
+      "assertions_failed": 0,
+      "assertions_passed": 8,
+      "case_id": "E2E-T2-FA4-002",
+      "details": {},
+      "exit_code": null,
+      "feature_area": "E2E-FA4",
+      "message": "OK (8 assertions passed)",
+      "status": "PASS",
+      "telemetry": {
+        "accounting_kind": "none",
+        "cached_tokens": 0,
+        "completion_tokens": 0,
+        "cost_micro_usd": "0",
+        "notes": "",
+        "prompt_tokens": 0,
+        "reasoning_tokens": 0,
+        "total_tokens": 0,
+        "wall_clock_ms": 2969
+      },
+      "tier": 2
+    },
+    {
+      "artifacts": [],
+      "assertions_failed": 0,
+      "assertions_passed": 21,
+      "case_id": "E2E-T2-FA4-003",
+      "details": {},
+      "exit_code": null,
+      "feature_area": "E2E-FA4",
+      "message": "OK (21 assertions passed)",
+      "status": "PASS",
+      "telemetry": {
+        "accounting_kind": "none",
+        "cached_tokens": 0,
+        "completion_tokens": 0,
+        "cost_micro_usd": "0",
+        "notes": "",
+        "prompt_tokens": 0,
+        "reasoning_tokens": 0,
+        "total_tokens": 0,
+        "wall_clock_ms": 3255
+      },
+      "tier": 2
+    },
+    {
+      "artifacts": [],
+      "assertions_failed": 0,
+      "assertions_passed": 9,
+      "case_id": "E2E-T2-FA4-004",
+      "details": {},
+      "exit_code": null,
+      "feature_area": "E2E-FA4",
+      "message": "OK (9 assertions passed)",
+      "status": "PASS",
+      "telemetry": {
+        "accounting_kind": "none",
+        "cached_tokens": 0,
+        "completion_tokens": 0,
+        "cost_micro_usd": "0",
+        "notes": "",
+        "prompt_tokens": 0,
+        "reasoning_tokens": 0,
+        "total_tokens": 0,
+        "wall_clock_ms": 6629
+      },
+      "tier": 2
+    },
+    {
+      "artifacts": [],
+      "assertions_failed": 0,
+      "assertions_passed": 10,
+      "case_id": "E2E-T2-FA4-005",
+      "details": {},
+      "exit_code": null,
+      "feature_area": "E2E-FA4",
+      "message": "OK (10 assertions passed)",
+      "status": "PASS",
+      "telemetry": {
+        "accounting_kind": "none",
+        "cached_tokens": 0,
+        "completion_tokens": 0,
+        "cost_micro_usd": "0",
+        "notes": "",
+        "prompt_tokens": 0,
+        "reasoning_tokens": 0,
+        "total_tokens": 0,
+        "wall_clock_ms": 1632
+      },
+      "tier": 2
+    },
+    {
+      "artifacts": [],
+      "assertions_failed": 1,
+      "assertions_passed": 24,
+      "case_id": "E2E-T2-FA4-006",
+      "details": {},
+      "exit_code": null,
+      "feature_area": "E2E-FA4",
+      "message": "compile test_project_command failed: ",
+      "status": "FAIL",
+      "telemetry": {
+        "accounting_kind": "none",
+        "cached_tokens": 0,
+        "completion_tokens": 0,
+        "cost_micro_usd": "0",
+        "notes": "",
+        "prompt_tokens": 0,
+        "reasoning_tokens": 0,
+        "total_tokens": 0,
+        "wall_clock_ms": 80699
+      },
+      "tier": 2
+    },
+    {
+      "artifacts": [],
+      "assertions_failed": 0,
+      "assertions_passed": 5,
+      "case_id": "E2E-T2-FA5-001",
+      "details": {},
+      "exit_code": null,
+      "feature_area": "E2E-FA5",
+      "message": "OK (5 assertions passed)",
+      "status": "PASS",
+      "telemetry": {
+        "accounting_kind": "none",
+        "cached_tokens": 0,
+        "completion_tokens": 0,
+        "cost_micro_usd": "0",
+        "notes": "",
+        "prompt_tokens": 0,
+        "reasoning_tokens": 0,
+        "total_tokens": 0,
+        "wall_clock_ms": 30
+      },
+      "tier": 2
+    },
+    {
+      "artifacts": [],
+      "assertions_failed": 0,
+      "assertions_passed": 31,
+      "case_id": "E2E-T2-FA5-002",
+      "details": {},
+      "exit_code": null,
+      "feature_area": "E2E-FA5",
+      "message": "OK (31 assertions passed)",
+      "status": "PASS",
+      "telemetry": {
+        "accounting_kind": "none",
+        "cached_tokens": 0,
+        "completion_tokens": 0,
+        "cost_micro_usd": "0",
+        "notes": "",
+        "prompt_tokens": 0,
+        "reasoning_tokens": 0,
+        "total_tokens": 0,
+        "wall_clock_ms": 868
+      },
+      "tier": 2
+    },
+    {
+      "artifacts": [],
+      "assertions_failed": 0,
+      "assertions_passed": 3,
+      "case_id": "E2E-T2-FA5-003",
+      "details": {},
+      "exit_code": null,
+      "feature_area": "E2E-FA5",
+      "message": "OK (3 assertions passed)",
+      "status": "PASS",
+      "telemetry": {
+        "accounting_kind": "none",
+        "cached_tokens": 0,
+        "completion_tokens": 0,
+        "cost_micro_usd": "0",
+        "notes": "",
+        "prompt_tokens": 0,
+        "reasoning_tokens": 0,
+        "total_tokens": 0,
+        "wall_clock_ms": 5104
+      },
+      "tier": 2
+    },
+    {
+      "artifacts": [],
+      "assertions_failed": 0,
+      "assertions_passed": 10,
+      "case_id": "E2E-T2-FA5-004",
+      "details": {},
+      "exit_code": null,
+      "feature_area": "E2E-FA5",
+      "message": "OK (10 assertions passed)",
+      "status": "PASS",
+      "telemetry": {
+        "accounting_kind": "none",
+        "cached_tokens": 0,
+        "completion_tokens": 0,
+        "cost_micro_usd": "0",
+        "notes": "",
+        "prompt_tokens": 0,
+        "reasoning_tokens": 0,
+        "total_tokens": 0,
+        "wall_clock_ms": 421
+      },
+      "tier": 2
+    },
+    {
+      "artifacts": [],
+      "assertions_failed": 0,
+      "assertions_passed": 59525,
+      "case_id": "E2E-T2-FA5-005",
+      "details": {},
+      "exit_code": null,
+      "feature_area": "E2E-FA5",
+      "message": "OK (59525 assertions passed)",
+      "status": "PASS",
+      "telemetry": {
+        "accounting_kind": "none",
+        "cached_tokens": 0,
+        "completion_tokens": 0,
+        "cost_micro_usd": "0",
+        "notes": "",
+        "prompt_tokens": 0,
+        "reasoning_tokens": 0,
+        "total_tokens": 0,
+        "wall_clock_ms": 95
+      },
+      "tier": 2
+    },
+    {
+      "artifacts": [],
+      "assertions_failed": 0,
+      "assertions_passed": 9,
+      "case_id": "E2E-T2-FA5-006",
+      "details": {
+        "stderr_excerpt": ""
+      },
+      "exit_code": 2,
+      "feature_area": "E2E-FA5",
+      "message": "OK",
+      "status": "PASS",
+      "telemetry": {
+        "accounting_kind": "none",
+        "cached_tokens": 0,
+        "completion_tokens": 0,
+        "cost_micro_usd": "0",
+        "notes": "",
+        "prompt_tokens": 0,
+        "reasoning_tokens": 0,
+        "total_tokens": 0,
+        "wall_clock_ms": 20
+      },
+      "tier": 2
+    },
+    {
+      "artifacts": [],
+      "assertions_failed": 0,
+      "assertions_passed": 2,
+      "case_id": "E2E-T2-FA6-001",
+      "details": {},
+      "exit_code": null,
+      "feature_area": "E2E-FA6",
+      "message": "OK (2 assertions passed)",
+      "status": "PASS",
+      "telemetry": {
+        "accounting_kind": "unknown",
+        "cached_tokens": 0,
+        "completion_tokens": 5,
+        "cost_micro_usd": "0",
+        "notes": "invalid legacy estimated_usd; non-numeric legacy estimated_usd; overflow legacy estimated_usd",
+        "prompt_tokens": 10,
+        "reasoning_tokens": 0,
+        "total_tokens": 15,
+        "wall_clock_ms": 7343
+      },
+      "tier": 2
+    },
+    {
+      "artifacts": [],
+      "assertions_failed": 0,
+      "assertions_passed": 3,
+      "case_id": "E2E-T2-FA6-002",
+      "details": {},
+      "exit_code": null,
+      "feature_area": "E2E-FA6",
+      "message": "OK (3 assertions passed)",
+      "status": "PASS",
+      "telemetry": {
+        "accounting_kind": "none",
+        "cached_tokens": 0,
+        "completion_tokens": 0,
+        "cost_micro_usd": "0",
+        "notes": "",
+        "prompt_tokens": 0,
+        "reasoning_tokens": 0,
+        "total_tokens": 0,
+        "wall_clock_ms": 5525
+      },
+      "tier": 2
+    },
+    {
+      "artifacts": [],
+      "assertions_failed": 0,
+      "assertions_passed": 19,
+      "case_id": "E2E-T2-FA6-003",
+      "details": {},
+      "exit_code": null,
+      "feature_area": "E2E-FA6",
+      "message": "OK (19 assertions passed)",
+      "status": "PASS",
+      "telemetry": {
+        "accounting_kind": "none",
+        "cached_tokens": 0,
+        "completion_tokens": 0,
+        "cost_micro_usd": "0",
+        "notes": "",
+        "prompt_tokens": 0,
+        "reasoning_tokens": 0,
+        "total_tokens": 0,
+        "wall_clock_ms": 7900
+      },
+      "tier": 2
+    },
+    {
+      "artifacts": [],
+      "assertions_failed": 0,
+      "assertions_passed": 4,
+      "case_id": "E2E-T2-FA6-004",
+      "details": {},
+      "exit_code": null,
+      "feature_area": "E2E-FA6",
+      "message": "OK (4 assertions passed)",
+      "status": "PASS",
+      "telemetry": {
+        "accounting_kind": "none",
+        "cached_tokens": 0,
+        "completion_tokens": 0,
+        "cost_micro_usd": "0",
+        "notes": "",
+        "prompt_tokens": 0,
+        "reasoning_tokens": 0,
+        "total_tokens": 0,
+        "wall_clock_ms": 12263
+      },
+      "tier": 2
+    },
+    {
+      "artifacts": [],
+      "assertions_failed": 0,
+      "assertions_passed": 8,
+      "case_id": "E2E-T2-FA6-005",
+      "details": {},
+      "exit_code": null,
+      "feature_area": "E2E-FA6",
+      "message": "OK (8 assertions passed)",
+      "status": "PASS",
+      "telemetry": {
+        "accounting_kind": "none",
+        "cached_tokens": 0,
+        "completion_tokens": 0,
+        "cost_micro_usd": "0",
+        "notes": "",
+        "prompt_tokens": 0,
+        "reasoning_tokens": 0,
+        "total_tokens": 0,
+        "wall_clock_ms": 62340
+      },
+      "tier": 2
+    },
+    {
+      "artifacts": [],
+      "assertions_failed": 0,
+      "assertions_passed": 5,
+      "case_id": "E2E-T2-FA6-006",
+      "details": {},
+      "exit_code": null,
+      "feature_area": "E2E-FA6",
+      "message": "OK (5 assertions passed)",
+      "status": "PASS",
+      "telemetry": {
+        "accounting_kind": "none",
+        "cached_tokens": 0,
+        "completion_tokens": 0,
+        "cost_micro_usd": "0",
+        "notes": "",
+        "prompt_tokens": 0,
+        "reasoning_tokens": 0,
+        "total_tokens": 0,
+        "wall_clock_ms": 117
+      },
+      "tier": 2
+    },
+    {
+      "artifacts": [],
+      "assertions_failed": 0,
+      "assertions_passed": 4,
+      "case_id": "E2E-T2-FA7-001",
+      "details": {},
+      "exit_code": null,
+      "feature_area": "E2E-FA7",
+      "message": "OK (4 assertions passed)",
+      "status": "PASS",
+      "telemetry": {
+        "accounting_kind": "none",
+        "cached_tokens": 0,
+        "completion_tokens": 0,
+        "cost_micro_usd": "0",
+        "notes": "",
+        "prompt_tokens": 0,
+        "reasoning_tokens": 0,
+        "total_tokens": 0,
+        "wall_clock_ms": 319
+      },
+      "tier": 2
+    },
+    {
+      "artifacts": [],
+      "assertions_failed": 0,
+      "assertions_passed": 3,
+      "case_id": "E2E-T2-FA7-002",
+      "details": {},
+      "exit_code": null,
+      "feature_area": "E2E-FA7",
+      "message": "OK (3 assertions passed)",
+      "status": "PASS",
+      "telemetry": {
+        "accounting_kind": "none",
+        "cached_tokens": 0,
+        "completion_tokens": 0,
+        "cost_micro_usd": "0",
+        "notes": "",
+        "prompt_tokens": 0,
+        "reasoning_tokens": 0,
+        "total_tokens": 0,
+        "wall_clock_ms": 98
+      },
+      "tier": 2
+    },
+    {
+      "artifacts": [],
+      "assertions_failed": 0,
+      "assertions_passed": 4,
+      "case_id": "E2E-T2-FA7-003",
+      "details": {},
+      "exit_code": null,
+      "feature_area": "E2E-FA7",
+      "message": "OK (4 assertions passed)",
+      "status": "PASS",
+      "telemetry": {
+        "accounting_kind": "none",
+        "cached_tokens": 0,
+        "completion_tokens": 0,
+        "cost_micro_usd": "0",
+        "notes": "",
+        "prompt_tokens": 0,
+        "reasoning_tokens": 0,
+        "total_tokens": 0,
+        "wall_clock_ms": 4333
+      },
+      "tier": 2
+    },
+    {
+      "artifacts": [],
+      "assertions_failed": 0,
+      "assertions_passed": 3,
+      "case_id": "E2E-T2-FA7-004",
+      "details": {},
+      "exit_code": null,
+      "feature_area": "E2E-FA7",
+      "message": "OK (3 assertions passed)",
+      "status": "PASS",
+      "telemetry": {
+        "accounting_kind": "none",
+        "cached_tokens": 0,
+        "completion_tokens": 0,
+        "cost_micro_usd": "0",
+        "notes": "",
+        "prompt_tokens": 0,
+        "reasoning_tokens": 0,
+        "total_tokens": 0,
+        "wall_clock_ms": 5284
+      },
+      "tier": 2
+    },
+    {
+      "artifacts": [],
+      "assertions_failed": 0,
+      "assertions_passed": 7,
+      "case_id": "E2E-T2-FA7-005",
+      "details": {},
+      "exit_code": null,
+      "feature_area": "E2E-FA7",
+      "message": "OK (7 assertions passed)",
+      "status": "PASS",
+      "telemetry": {
+        "accounting_kind": "none",
+        "cached_tokens": 0,
+        "completion_tokens": 0,
+        "cost_micro_usd": "0",
+        "notes": "",
+        "prompt_tokens": 0,
+        "reasoning_tokens": 0,
+        "total_tokens": 0,
+        "wall_clock_ms": 2462
+      },
+      "tier": 2
+    }
+  ],
+  "real_api_enabled": false,
+  "repo_head": "10a1b48",
+  "run_id": "e2e_683e3e534b",
+  "schema": "nimfactory.e2e-summary/0.1",
+  "strict_binaries": true,
+  "telemetry_totals": {
+    "accounting_kind": "unknown",
+    "cached_tokens": 0,
+    "completion_tokens": 5,
+    "cost_micro_usd": "0",
+    "notes": "invalid legacy estimated_usd; non-numeric legacy estimated_usd; overflow legacy estimated_usd",
+    "prompt_tokens": 10,
+    "reasoning_tokens": 0,
+    "total_tokens": 15,
+    "wall_clock_ms": 403968
+  },
+  "timestamp_utc": "2027-01-01T22:44:29Z"
+}
+NimFactory E2E Summary (run_id=e2e_683e3e534b, mode=offline, ok=false)
+  repo_head=10a1b48  real_api_enabled=false  strict_binaries=true
+  counts_by_status={"ERROR": 1, "PASS": 38, "FAIL": 2}
+  telemetry: wall_clock_ms=403968, total_tokens=15, cost_micro_usd=0 (unknown)
+  coverage: passed=true, total_by_tier={4: 8, 3: 12, 2: 41, 1: 39}
+  [PASS] E2E-T2-FA1-001 (E2E-FA1, T2): OK (9 assertions passed)
+  [PASS] E2E-T2-FA1-002 (E2E-FA1, T2): OK (6 assertions passed)
+  [PASS] E2E-T2-FA1-003 (E2E-FA1, T2): OK (13 assertions passed)
+  [PASS] E2E-T2-FA1-004 (E2E-FA1, T2): OK (10 assertions passed)
+  [PASS] E2E-T2-FA1-005 (E2E-FA1, T2): OK (7 assertions passed)
+  [ERROR] E2E-T2-FA1-006 (E2E-FA1, T2): nim_case timed out after 90s
+  [PASS] E2E-T2-FA2-001 (E2E-FA2, T2): OK
+  [PASS] E2E-T2-FA2-002 (E2E-FA2, T2): OK
+  [PASS] E2E-T2-FA2-003 (E2E-FA2, T2): OK (6 assertions passed)
+  [PASS] E2E-T2-FA2-004 (E2E-FA2, T2): OK (6 assertions passed)
+  [FAIL] E2E-T2-FA2-005 (E2E-FA2, T2): compile test_validation_strict failed: 
+  [PASS] E2E-T2-FA2-006 (E2E-FA2, T2): OK (3 assertions passed)
+  [PASS] E2E-T2-FA3-001 (E2E-FA3, T2): OK
+  [PASS] E2E-T2-FA3-002 (E2E-FA3, T2): OK
+  [PASS] E2E-T2-FA3-003 (E2E-FA3, T2): OK (7 assertions passed)
+  [PASS] E2E-T2-FA3-004 (E2E-FA3, T2): OK (7 assertions passed)
+  [PASS] E2E-T2-FA3-005 (E2E-FA3, T2): OK (5 assertions passed)
+  [PASS] E2E-T2-FA3-006 (E2E-FA3, T2): OK (10 assertions passed)
+  [PASS] E2E-T2-FA4-001 (E2E-FA4, T2): OK (11 assertions passed)
+  [PASS] E2E-T2-FA4-002 (E2E-FA4, T2): OK (8 assertions passed)
+  [PASS] E2E-T2-FA4-003 (E2E-FA4, T2): OK (21 assertions passed)
+  [PASS] E2E-T2-FA4-004 (E2E-FA4, T2): OK (9 assertions passed)
+  [PASS] E2E-T2-FA4-005 (E2E-FA4, T2): OK (10 assertions passed)
+  [FAIL] E2E-T2-FA4-006 (E2E-FA4, T2): compile test_project_command failed: 
+  [PASS] E2E-T2-FA5-001 (E2E-FA5, T2): OK (5 assertions passed)
+  [PASS] E2E-T2-FA5-002 (E2E-FA5, T2): OK (31 assertions passed)
+  [PASS] E2E-T2-FA5-003 (E2E-FA5, T2): OK (3 assertions passed)
+  [PASS] E2E-T2-FA5-004 (E2E-FA5, T2): OK (10 assertions passed)
+  [PASS] E2E-T2-FA5-005 (E2E-FA5, T2): OK (59525 assertions passed)
+  [PASS] E2E-T2-FA5-006 (E2E-FA5, T2): OK
+  [PASS] E2E-T2-FA6-001 (E2E-FA6, T2): OK (2 assertions passed)
+  [PASS] E2E-T2-FA6-002 (E2E-FA6, T2): OK (3 assertions passed)
+  [PASS] E2E-T2-FA6-003 (E2E-FA6, T2): OK (19 assertions passed)
+  [PASS] E2E-T2-FA6-004 (E2E-FA6, T2): OK (4 assertions passed)
+  [PASS] E2E-T2-FA6-005 (E2E-FA6, T2): OK (8 assertions passed)
+  [PASS] E2E-T2-FA6-006 (E2E-FA6, T2): OK (5 assertions passed)
+  [PASS] E2E-T2-FA7-001 (E2E-FA7, T2): OK (4 assertions passed)
+  [PASS] E2E-T2-FA7-002 (E2E-FA7, T2): OK (3 assertions passed)
+  [PASS] E2E-T2-FA7-003 (E2E-FA7, T2): OK (4 assertions passed)
+  [PASS] E2E-T2-FA7-004 (E2E-FA7, T2): OK (3 assertions passed)
+  [PASS] E2E-T2-FA7-005 (E2E-FA7, T2): OK (7 assertions passed)

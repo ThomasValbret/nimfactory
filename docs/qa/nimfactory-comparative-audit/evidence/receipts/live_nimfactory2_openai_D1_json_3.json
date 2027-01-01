@@ -1,0 +1,143 @@
+{
+  "status": "done",
+  "run": "0cc65c2b72f72f36275a1472",
+  "project": "lab",
+  "model": "gpt-5.4-mini-2026-03-17",
+  "title": "Summe JSON-Liste von Ganzzahlen",
+  "profile": "python",
+  "entry": "bin/app",
+  "archive": "/tmp/nfc27/bench/live_nimfactory2_openai_D1_json_3/registry/runs/0cc65c2b72f72f36275a1472/published/app.tar.gz",
+  "archiveSha256": "9ff50e583d3f66e44dbea548720b3a291b53d7d1bdb2a15a32537221cc14308f",
+  "content": [
+    {
+      "path": "README.md",
+      "sha256": "5a9489b96aac7991b4c2fe299093656169278d8e8b3d6bd9327b4221d01b9c99",
+      "size": 360,
+      "executable": false
+    },
+    {
+      "path": "bin/app",
+      "sha256": "bd7aeec825df61b0136d5800d8505bc32690074bb10691934aa73dd2ae02bf9c",
+      "size": 113,
+      "executable": true
+    },
+    {
+      "path": "source/main.py",
+      "sha256": "97f772b33ee10710c5f18d924b4837615ffb056714288c58be1fddc42e90b906",
+      "size": 678,
+      "executable": false
+    }
+  ],
+  "manifestSha256": "49bd458809a6cfdf30d370ba41be1f1f8e27372b79ad0e2ec912461db1b59c14",
+  "candidate": "a3724db9dba0679fe75fd1c1f6b153776c08e8fd7d259ac9dbefda9426be2af5",
+  "baseSha256": "85d2442a9b7d72ae896fc0c53e587e4d63b56c8204f661d0ea74e3b89a841f6a",
+  "elapsedMs": 10271,
+  "target": "linux-amd64",
+  "proof": {
+    "generated": [
+      {
+        "case": "valid_sum_and_empty",
+        "step": 1,
+        "origin": "plan",
+        "phase": "release",
+        "ok": true,
+        "exit": 0,
+        "expectedExit": 0,
+        "stdoutHex": "360A",
+        "expectedHex": "360A",
+        "args": [],
+        "stdinHex": "5B312C322C335D0A",
+        "stderrHex": "",
+        "observedText": "6\n",
+        "expectedText": "6\n",
+        "diagnostic": ""
+      },
+      {
+        "case": "valid_sum_and_empty",
+        "step": 2,
+        "origin": "plan",
+        "phase": "release",
+        "ok": true,
+        "exit": 0,
+        "expectedExit": 0,
+        "stdoutHex": "300A",
+        "expectedHex": "300A",
+        "args": [],
+        "stdinHex": "5B5D0A",
+        "stderrHex": "",
+        "observedText": "0\n",
+        "expectedText": "0\n",
+        "diagnostic": ""
+      },
+      {
+        "case": "reject_invalid_json_and_wrong_root",
+        "step": 1,
+        "origin": "plan",
+        "phase": "release",
+        "ok": true,
+        "exit": 2,
+        "expectedExit": 2,
+        "stdoutHex": "",
+        "expectedHex": "",
+        "args": [],
+        "stdinHex": "5B312C322C0A",
+        "stderrHex": "",
+        "observedText": "",
+        "expectedText": "",
+        "diagnostic": ""
+      },
+      {
+        "case": "reject_invalid_json_and_wrong_root",
+        "step": 2,
+        "origin": "plan",
+        "phase": "release",
+        "ok": true,
+        "exit": 2,
+        "expectedExit": 2,
+        "stdoutHex": "",
+        "expectedHex": "",
+        "args": [],
+        "stdinHex": "34320A",
+        "stderrHex": "",
+        "observedText": "",
+        "expectedText": "",
+        "diagnostic": ""
+      },
+      {
+        "case": "reject_non_integer_and_bool",
+        "step": 1,
+        "origin": "plan",
+        "phase": "release",
+        "ok": true,
+        "exit": 2,
+        "expectedExit": 2,
+        "stdoutHex": "",
+        "expectedHex": "",
+        "args": [],
+        "stdinHex": "5B312C322E355D0A",
+        "stderrHex": "",
+        "observedText": "",
+        "expectedText": "",
+        "diagnostic": ""
+      },
+      {
+        "case": "reject_non_integer_and_bool",
+        "step": 2,
+        "origin": "plan",
+        "phase": "release",
+        "ok": true,
+        "exit": 2,
+        "expectedExit": 2,
+        "stdoutHex": "",
+        "expectedHex": "",
+        "args": [],
+        "stdinHex": "5B747275652C315D0A",
+        "stderrHex": "",
+        "observedText": "",
+        "expectedText": "",
+        "diagnostic": ""
+      }
+    ],
+    "independent": []
+  }
+}

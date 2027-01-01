@@ -1,0 +1,26 @@
+{
+  "id": "D2_python",
+  "category": "D2",
+  "brief": "Créer package calc avec fonction plus(x) dans calc/ops.py ajoutant 2. CLI main.py imprime plus de l’unique argument entier puis LF. Entrée du programme dans main.py. Respecter exactement stdout, stderr vide, sortie 0 sauf indication contraire. Python 3, bibliothèque standard.",
+  "profile": "python",
+  "entry": "main.py",
+  "public": [
+    {
+      "args": [
+        "11"
+      ],
+      "stdinHex": "",
+      "stdoutHex": "31330a",
+      "stderrHex": "",
+      "exit": 0
+    }
+  ],
+  "base": {},
+  "timeout": 420,
+  "preconditions": "Linux, bwrap, outils du profil, registre vierge",
+  "oracle": "campaign/oracles/D2_python.json",
+  "criteria": "Tous les triplets (stdout,stderr,exit) exacts après livraison. Structure à contrôler séparément.",
+  "negative": "programme vide et sortie constante",
+  "procedure": "runner.py offline",
+  "maxUSD": 1.5
+}

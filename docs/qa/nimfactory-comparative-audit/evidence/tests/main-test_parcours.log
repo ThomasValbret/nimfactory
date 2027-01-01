@@ -1,0 +1,11 @@
+
+[Suite] Studio parcours stages
+  [OK] classifies engine event kinds onto parcours stages
+  [OK] focus for each stage declares a Studio surface
+  [OK] buildStudioParcours marks stages and clickable items
+
+[Suite] Studio parcours in project view
+  [OK] snapshot aliases readable_diff as diff and exposes parcours
+
+[Suite] Studio front static (origin test_front_* style)
+  [OK] client projects parcours and does not promote patches

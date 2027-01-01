@@ -1,0 +1,91 @@
+{
+  "status": "done",
+  "run": "0cc65c2b72f72f36275a1472",
+  "project": "lab",
+  "model": "gpt-5.4-mini-2026-03-17",
+  "title": "Package calc avec addition de 2",
+  "profile": "python",
+  "entry": "bin/app",
+  "archive": "/tmp/nfc27/bench/live_nimfactory2_openai_D2_python_3/registry/runs/0cc65c2b72f72f36275a1472/published/app.tar.gz",
+  "archiveSha256": "dfaa6816d660d80e241ac081b456f8d57ea3e3d79540fb229383346b68ce1e62",
+  "content": [
+    {
+      "path": "README.md",
+      "sha256": "37e65a7489bd6f1454055d0c620715a0820bfe058e29ff9dd765e0aece3961fb",
+      "size": 437,
+      "executable": false
+    },
+    {
+      "path": "bin/app",
+      "sha256": "bd7aeec825df61b0136d5800d8505bc32690074bb10691934aa73dd2ae02bf9c",
+      "size": 113,
+      "executable": true
+    },
+    {
+      "path": "source/calc/__init__.py",
+      "sha256": "a188aaaed58a92f6dc22dbf7fbd4fff5b49f71dd183590b3ced01d56c82e6f2a",
+      "size": 63,
+      "executable": false
+    },
+    {
+      "path": "source/calc/ops.py",
+      "sha256": "071875b020d6a319672755bc3d6b90262210cad360f152a494ce8a8ac455272f",
+      "size": 86,
+      "executable": false
+    },
+    {
+      "path": "source/main.py",
+      "sha256": "95c1804dbaa5609ca9f106f43d11b867b5a6174958c8fffd1ee45009c003f88e",
+      "size": 405,
+      "executable": false
+    }
+  ],
+  "manifestSha256": "d185f9ec0449e294466773784cc48296d801b510d2de3dac1d264e1f981e4095",
+  "candidate": "6b0b4e468988468372e4ff96d7dce90ba36999f276ce3600d66406b20f244d44",
+  "baseSha256": "85d2442a9b7d72ae896fc0c53e587e4d63b56c8204f661d0ea74e3b89a841f6a",
+  "elapsedMs": 8691,
+  "target": "linux-amd64",
+  "proof": {
+    "generated": [
+      {
+        "case": "cli_add_two_basic",
+        "step": 1,
+        "origin": "plan",
+        "phase": "release",
+        "ok": true,
+        "exit": 0,
+        "expectedExit": 0,
+        "stdoutHex": "390A",
+        "expectedHex": "390A",
+        "args": [
+          "7"
+        ],
+        "stdinHex": "",
+        "stderrHex": "",
+        "observedText": "9\n",
+        "expectedText": "9\n",
+        "diagnostic": ""
+      },
+      {
+        "case": "cli_add_two_zero",
+        "step": 1,
+        "origin": "plan",
+        "phase": "release",
+        "ok": true,
+        "exit": 0,
+        "expectedExit": 0,
+        "stdoutHex": "320A",
+        "expectedHex": "320A",
+        "args": [
+          "0"
+        ],
+        "stdinHex": "",
+        "stderrHex": "",
+        "observedText": "2\n",
+        "expectedText": "2\n",
+        "diagnostic": ""
+      }
+    ],
+    "independent": []
+  }
+}

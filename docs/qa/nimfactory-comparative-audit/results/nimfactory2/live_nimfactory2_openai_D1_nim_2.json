@@ -1,0 +1,1451 @@
+{
+  "id": "live_nimfactory2_openai_D1_nim_2",
+  "sha": "c61d726e381c71d4dfe236f7a147155abde94ab5",
+  "mode": "live",
+  "scenario": "D1_nim",
+  "provider": "openai",
+  "status": "done",
+  "run": "0cc65c2b72f72f36275a1472",
+  "build": {
+    "rc": 0,
+    "timeout": false,
+    "seconds": 11.8888,
+    "rssKiB": 27924,
+    "cpu": 0.1477,
+    "stderr": "",
+    "response": {
+      "run": "0cc65c2b72f72f36275a1472",
+      "project": "lab",
+      "status": "done",
+      "stop": "",
+      "epoch": "1",
+      "events": [
+        {
+          "seq": 1,
+          "time": "2027-01-01T22:32:32Z",
+          "kind": "accepted",
+          "data": {
+            "project": "lab",
+            "prompt": "Créer une CLI Nim qui lit depuis stdin des entiers décimaux signés séparés par espaces, additionne et imprime le résultat suivi de LF. Vide donne 0 et LF. Tout mot non entier impose le code 2 sans aucune sortie. Exemple 2 5 donne 7 puis LF. Entrée du programme dans main.nim. Respecter exactement stdout, stderr vide, sortie 0 sauf indication contraire. "
+          }
+        },
+        {
+          "seq": 2,
+          "time": "2027-01-01T22:32:32Z",
+          "kind": "planning",
+          "data": {}
+        },
+        {
+          "seq": 3,
+          "time": "2027-01-01T22:32:32Z",
+          "kind": "model_dispatched",
+          "data": {
+            "effect": "plan-0",
+            "reservedMicroUsd": "324300"
+          }
+        },
+        {
+          "seq": 4,
+          "time": "2027-01-01T22:32:35Z",
+          "kind": "model_settled",
+          "data": {
+            "effect": "plan-0",
+            "input": 806,
+            "cached": 0,
+            "output": 537,
+            "microUsd": "3021"
+          }
+        },
+        {
+          "seq": 5,
+          "time": "2027-01-01T22:32:35Z",
+          "kind": "model_dispatched",
+          "data": {
+            "effect": "plan-review",
+            "reservedMicroUsd": "308100"
+          }
+        },
+        {
+          "seq": 6,
+          "time": "2027-01-01T22:32:38Z",
+          "kind": "model_settled",
+          "data": {
+            "effect": "plan-review",
+            "input": 803,
+            "cached": 0,
+            "output": 319,
+            "microUsd": "2038"
+          }
+        },
+        {
+          "seq": 7,
+          "time": "2027-01-01T22:32:38Z",
+          "kind": "plan_accepted",
+          "data": {
+            "profile": "nim",
+            "work": 1,
+            "checks": 2
+          }
+        },
+        {
+          "seq": 8,
+          "time": "2027-01-01T22:32:38Z",
+          "kind": "coding",
+          "data": {
+            "title": "Somme d'entiers décimaux depuis stdin"
+          }
+        },
+        {
+          "seq": 9,
+          "time": "2027-01-01T22:32:38Z",
+          "kind": "model_dispatched",
+          "data": {
+            "effect": "code-main-nim",
+            "reservedMicroUsd": "349500"
+          }
+        },
+        {
+          "seq": 10,
+          "time": "2027-01-01T22:32:40Z",
+          "kind": "model_settled",
+          "data": {
+            "effect": "code-main-nim",
+            "input": 694,
+            "cached": 0,
+            "output": 351,
+            "microUsd": "2100"
+          }
+        },
+        {
+          "seq": 11,
+          "time": "2027-01-01T22:32:40Z",
+          "kind": "work_written",
+          "data": {
+            "work": "main-nim",
+            "paths": [
+              "main.nim"
+            ]
+          }
+        },
+        {
+          "seq": 12,
+          "time": "2027-01-01T22:32:40Z",
+          "kind": "verifying",
+          "data": {
+            "candidate": "6c31255431fc6f300bf25a2683bbc62b662fc6acdcf8ee7d1fc115f16f81b1f3",
+            "attempt": 0
+          }
+        },
+        {
+          "seq": 13,
+          "time": "2027-01-01T22:32:44Z",
+          "kind": "build_observed",
+          "data": {
+            "exit": 0,
+            "candidate": "6c31255431fc6f300bf25a2683bbc62b662fc6acdcf8ee7d1fc115f16f81b1f3"
+          }
+        },
+        {
+          "seq": 14,
+          "time": "2027-01-01T22:32:44Z",
+          "kind": "checks_observed",
+          "data": [
+            {
+              "case": "sum-basic-and-empty",
+              "step": 1,
+              "origin": "plan",
+              "phase": "candidate",
+              "ok": true,
+              "exit": 0,
+              "expectedExit": 0,
+              "stdoutHex": "370A",
+              "expectedHex": "370A",
+              "args": [],
+              "stdinHex": "322035",
+              "stderrHex": "",
+              "observedText": "7\n",
+              "expectedText": "7\n",
+              "diagnostic": ""
+            },
+            {
+              "case": "sum-basic-and-empty",
+              "step": 2,
+              "origin": "plan",
+              "phase": "candidate",
+              "ok": true,
+              "exit": 0,
+              "expectedExit": 0,
+              "stdoutHex": "300A",
+              "expectedHex": "300A",
+              "args": [],
+              "stdinHex": "",
+              "stderrHex": "",
+              "observedText": "0\n",
+              "expectedText": "0\n",
+              "diagnostic": ""
+            },
+            {
+              "case": "sum-basic-and-empty",
+              "step": 3,
+              "origin": "plan",
+              "phase": "candidate",
+              "ok": true,
+              "exit": 0,
+              "expectedExit": 0,
+              "stdoutHex": "300A",
+              "expectedHex": "300A",
+              "args": [],
+              "stdinHex": "2020200A09",
+              "stderrHex": "",
+              "observedText": "0\n",
+              "expectedText": "0\n",
+              "diagnostic": ""
+            },
+            {
+              "case": "sum-negative-and-reject-invalid",
+              "step": 1,
+              "origin": "plan",
+              "phase": "candidate",
+              "ok": true,
+              "exit": 0,
+              "expectedExit": 0,
+              "stdoutHex": "31310A",
+              "expectedHex": "31310A",
+              "args": [],
+              "stdinHex": "2D33203130202B34",
+              "stderrHex": "",
+              "observedText": "11\n",
+              "expectedText": "11\n",
+              "diagnostic": ""
+            },
+            {
+              "case": "sum-negative-and-reject-invalid",
+              "step": 2,
+              "origin": "plan",
+              "phase": "candidate",
+              "ok": true,
+              "exit": 2,
+              "expectedExit": 2,
+              "stdoutHex": "",
+              "expectedHex": "",
+              "args": [],
+              "stdinHex": "3132206162632033",
+              "stderrHex": "",
+              "observedText": "",
+              "expectedText": "",
+              "diagnostic": ""
+            },
+            {
+              "case": "sum-negative-and-reject-invalid",
+              "step": 3,
+              "origin": "plan",
+              "phase": "candidate",
+              "ok": true,
+              "exit": 2,
+              "expectedExit": 2,
+              "stdoutHex": "",
+              "expectedHex": "",
+              "args": [],
+              "stdinHex": "3120322E352033",
+              "stderrHex": "",
+              "observedText": "",
+              "expectedText": "",
+              "diagnostic": ""
+            }
+          ]
+        },
+        {
+          "seq": 15,
+          "time": "2027-01-01T22:32:44Z",
+          "kind": "packaging",
+          "data": {}
+        },
+        {
+          "seq": 16,
+          "time": "2027-01-01T22:32:44Z",
+          "kind": "release_observed",
+          "data": {
+            "plan": [
+              {
+                "case": "sum-basic-and-empty",
+                "step": 1,
+                "origin": "plan",
+                "phase": "release",
+                "ok": true,
+                "exit": 0,
+                "expectedExit": 0,
+                "stdoutHex": "370A",
+                "expectedHex": "370A",
+                "args": [],
+                "stdinHex": "322035",
+                "stderrHex": "",
+                "observedText": "7\n",
+                "expectedText": "7\n",
+                "diagnostic": ""
+              },
+              {
+                "case": "sum-basic-and-empty",
+                "step": 2,
+                "origin": "plan",
+                "phase": "release",
+                "ok": true,
+                "exit": 0,
+                "expectedExit": 0,
+                "stdoutHex": "300A",
+                "expectedHex": "300A",
+                "args": [],
+                "stdinHex": "",
+                "stderrHex": "",
+                "observedText": "0\n",
+                "expectedText": "0\n",
+                "diagnostic": ""
+              },
+              {
+                "case": "sum-basic-and-empty",
+                "step": 3,
+                "origin": "plan",
+                "phase": "release",
+                "ok": true,
+                "exit": 0,
+                "expectedExit": 0,
+                "stdoutHex": "300A",
+                "expectedHex": "300A",
+                "args": [],
+                "stdinHex": "2020200A09",
+                "stderrHex": "",
+                "observedText": "0\n",
+                "expectedText": "0\n",
+                "diagnostic": ""
+              },
+              {
+                "case": "sum-negative-and-reject-invalid",
+                "step": 1,
+                "origin": "plan",
+                "phase": "release",
+                "ok": true,
+                "exit": 0,
+                "expectedExit": 0,
+                "stdoutHex": "31310A",
+                "expectedHex": "31310A",
+                "args": [],
+                "stdinHex": "2D33203130202B34",
+                "stderrHex": "",
+                "observedText": "11\n",
+                "expectedText": "11\n",
+                "diagnostic": ""
+              },
+              {
+                "case": "sum-negative-and-reject-invalid",
+                "step": 2,
+                "origin": "plan",
+                "phase": "release",
+                "ok": true,
+                "exit": 2,
+                "expectedExit": 2,
+                "stdoutHex": "",
+                "expectedHex": "",
+                "args": [],
+                "stdinHex": "3132206162632033",
+                "stderrHex": "",
+                "observedText": "",
+                "expectedText": "",
+                "diagnostic": ""
+              },
+              {
+                "case": "sum-negative-and-reject-invalid",
+                "step": 3,
+                "origin": "plan",
+                "phase": "release",
+                "ok": true,
+                "exit": 2,
+                "expectedExit": 2,
+                "stdoutHex": "",
+                "expectedHex": "",
+                "args": [],
+                "stdinHex": "3120322E352033",
+                "stderrHex": "",
+                "observedText": "",
+                "expectedText": "",
+                "diagnostic": ""
+              }
+            ],
+            "oracle": []
+          }
+        },
+        {
+          "seq": 17,
+          "time": "2027-01-01T22:32:44Z",
+          "kind": "done",
+          "data": {
+            "status": "done",
+            "run": "0cc65c2b72f72f36275a1472",
+            "project": "lab",
+            "model": "gpt-5.4-mini-2026-03-17",
+            "title": "Somme d'entiers décimaux depuis stdin",
+            "profile": "nim",
+            "entry": "bin/app",
+            "archive": "/tmp/nfc27/bench/live_nimfactory2_openai_D1_nim_2/registry/runs/0cc65c2b72f72f36275a1472/published/app.tar.gz",
+            "archiveSha256": "b95e00ffa000b2c07e2e6de6f56fc145de9acb2d5fc9fefd46d4d0d272a14a35",
+            "content": [
+              {
+                "path": "README.md",
+                "sha256": "6c844c92b4e479c2751cbd0318694e4c77606ed5377241b75b550ee0a9e25d1a",
+                "size": 495,
+                "executable": false
+              },
+              {
+                "path": "bin/app",
+                "sha256": "f50afd206e248a03c3b6c8567b2fb194251d9aedf6c0b348ab5f33e2dfe1d5e2",
+                "size": 90048,
+                "executable": true
+              },
+              {
+                "path": "source/main.nim",
+                "sha256": "f9b7cc552802b902783bcd0bb3645c6b4627315b85a693d5917656f7bbc7ad25",
+                "size": 784,
+                "executable": false
+              }
+            ],
+            "manifestSha256": "fae9d6721c15b349baea0418c2e46ab583e0f40184358881291b8100b2c92e02",
+            "candidate": "6c31255431fc6f300bf25a2683bbc62b662fc6acdcf8ee7d1fc115f16f81b1f3",
+            "baseSha256": "85d2442a9b7d72ae896fc0c53e587e4d63b56c8204f661d0ea74e3b89a841f6a",
+            "elapsedMs": 11869,
+            "target": "linux-amd64",
+            "proof": {
+              "generated": [
+                {
+                  "case": "sum-basic-and-empty",
+                  "step": 1,
+                  "origin": "plan",
+                  "phase": "release",
+                  "ok": true,
+                  "exit": 0,
+                  "expectedExit": 0,
+                  "stdoutHex": "370A",
+                  "expectedHex": "370A",
+                  "args": [],
+                  "stdinHex": "322035",
+                  "stderrHex": "",
+                  "observedText": "7\n",
+                  "expectedText": "7\n",
+                  "diagnostic": ""
+                },
+                {
+                  "case": "sum-basic-and-empty",
+                  "step": 2,
+                  "origin": "plan",
+                  "phase": "release",
+                  "ok": true,
+                  "exit": 0,
+                  "expectedExit": 0,
+                  "stdoutHex": "300A",
+                  "expectedHex": "300A",
+                  "args": [],
+                  "stdinHex": "",
+                  "stderrHex": "",
+                  "observedText": "0\n",
+                  "expectedText": "0\n",
+                  "diagnostic": ""
+                },
+                {
+                  "case": "sum-basic-and-empty",
+                  "step": 3,
+                  "origin": "plan",
+                  "phase": "release",
+                  "ok": true,
+                  "exit": 0,
+                  "expectedExit": 0,
+                  "stdoutHex": "300A",
+                  "expectedHex": "300A",
+                  "args": [],
+                  "stdinHex": "2020200A09",
+                  "stderrHex": "",
+                  "observedText": "0\n",
+                  "expectedText": "0\n",
+                  "diagnostic": ""
+                },
+                {
+                  "case": "sum-negative-and-reject-invalid",
+                  "step": 1,
+                  "origin": "plan",
+                  "phase": "release",
+                  "ok": true,
+                  "exit": 0,
+                  "expectedExit": 0,
+                  "stdoutHex": "31310A",
+                  "expectedHex": "31310A",
+                  "args": [],
+                  "stdinHex": "2D33203130202B34",
+                  "stderrHex": "",
+                  "observedText": "11\n",
+                  "expectedText": "11\n",
+                  "diagnostic": ""
+                },
+                {
+                  "case": "sum-negative-and-reject-invalid",
+                  "step": 2,
+                  "origin": "plan",
+                  "phase": "release",
+                  "ok": true,
+                  "exit": 2,
+                  "expectedExit": 2,
+                  "stdoutHex": "",
+                  "expectedHex": "",
+                  "args": [],
+                  "stdinHex": "3132206162632033",
+                  "stderrHex": "",
+                  "observedText": "",
+                  "expectedText": "",
+                  "diagnostic": ""
+                },
+                {
+                  "case": "sum-negative-and-reject-invalid",
+                  "step": 3,
+                  "origin": "plan",
+                  "phase": "release",
+                  "ok": true,
+                  "exit": 2,
+                  "expectedExit": 2,
+                  "stdoutHex": "",
+                  "expectedHex": "",
+                  "args": [],
+                  "stdinHex": "3120322E352033",
+                  "stderrHex": "",
+                  "observedText": "",
+                  "expectedText": "",
+                  "diagnostic": ""
+                }
+              ],
+              "independent": []
+            }
+          }
+        }
+      ],
+      "usage": [
+        {
+          "effect": "plan-0",
+          "status": "settled",
+          "reserveMicroUsd": "324300",
+          "spentMicroUsd": "3021",
+          "input": 806,
+          "cached": 0,
+          "output": 537
+        },
+        {
+          "effect": "plan-review",
+          "status": "settled",
+          "reserveMicroUsd": "308100",
+          "spentMicroUsd": "2038",
+          "input": 803,
+          "cached": 0,
+          "output": 319
+        },
+        {
+          "effect": "code-main-nim",
+          "status": "settled",
+          "reserveMicroUsd": "349500",
+          "spentMicroUsd": "2100",
+          "input": 694,
+          "cached": 0,
+          "output": 351
+        }
+      ],
+      "plan": {
+        "title": "Somme d'entiers décimaux depuis stdin",
+        "intent": "Créer une CLI Nim qui lit sur stdin des entiers décimaux signés séparés par des espaces, calcule leur somme, puis affiche le résultat suivi d'un LF. Une entrée vide doit produire `0` puis LF. Tout mot non entier doit faire quitter le programme avec le code 2, sans aucune sortie sur stdout ni stderr.",
+        "question": "",
+        "profile": "nim",
+        "entry": "main.nim",
+        "obligations": [
+          "Lire tout l'entrée standard comme du texte.",
+          "Découper l'entrée selon les espaces blancs.",
+          "Accepter uniquement des entiers décimaux signés valides.",
+          "Additionner tous les entiers valides et afficher la somme suivie d'un LF.",
+          "Si l'entrée est vide ou ne contient que des espaces blancs, produire `0\\n`.",
+          "Si au moins un mot n'est pas un entier valide, quitter avec le code 2 sans sortie.",
+          "Respecter exactement stdout et stderr vides pour les rejets.",
+          "Conserver l'interface CLI simple, avec toute la logique dans main.nim."
+        ],
+        "work": [
+          {
+            "name": "main-nim",
+            "paths": [
+              "main.nim"
+            ],
+            "dependencies": [],
+            "objective": "Implémenter le parseur de mots, la validation stricte des entiers signés décimaux, l'addition, et les codes de sortie demandés."
+          }
+        ],
+        "probes": [
+          {
+            "name": "sum-basic-and-empty",
+            "steps": [
+              {
+                "args": [],
+                "stdinText": "2 5",
+                "stdinHex": "",
+                "stdoutText": "7\n",
+                "stderrText": "",
+                "exit": 0
+              },
+              {
+                "args": [],
+                "stdinText": "",
+                "stdinHex": "",
+                "stdoutText": "0\n",
+                "stderrText": "",
+                "exit": 0
+              },
+              {
+                "args": [],
+                "stdinText": "   \n\t",
+                "stdinHex": "",
+                "stdoutText": "0\n",
+                "stderrText": "",
+                "exit": 0
+              }
+            ]
+          },
+          {
+            "name": "sum-negative-and-reject-invalid",
+            "steps": [
+              {
+                "args": [],
+                "stdinText": "-3 10 +4",
+                "stdinHex": "",
+                "stdoutText": "11\n",
+                "stderrText": "",
+                "exit": 0
+              },
+              {
+                "args": [],
+                "stdinText": "12 abc 3",
+                "stdinHex": "",
+                "stdoutText": "",
+                "stderrText": "",
+                "exit": 2
+              },
+              {
+                "args": [],
+                "stdinText": "1 2.5 3",
+                "stdinHex": "",
+                "stdoutText": "",
+                "stderrText": "",
+                "exit": 2
+              }
+            ]
+          }
+        ]
+      },
+      "receipt": {
+        "status": "done",
+        "run": "0cc65c2b72f72f36275a1472",
+        "project": "lab",
+        "model": "gpt-5.4-mini-2026-03-17",
+        "title": "Somme d'entiers décimaux depuis stdin",
+        "profile": "nim",
+        "entry": "bin/app",
+        "archive": "/tmp/nfc27/bench/live_nimfactory2_openai_D1_nim_2/registry/runs/0cc65c2b72f72f36275a1472/published/app.tar.gz",
+        "archiveSha256": "b95e00ffa000b2c07e2e6de6f56fc145de9acb2d5fc9fefd46d4d0d272a14a35",
+        "content": [
+          {
+            "path": "README.md",
+            "sha256": "6c844c92b4e479c2751cbd0318694e4c77606ed5377241b75b550ee0a9e25d1a",
+            "size": 495,
+            "executable": false
+          },
+          {
+            "path": "bin/app",
+            "sha256": "f50afd206e248a03c3b6c8567b2fb194251d9aedf6c0b348ab5f33e2dfe1d5e2",
+            "size": 90048,
+            "executable": true
+          },
+          {
+            "path": "source/main.nim",
+            "sha256": "f9b7cc552802b902783bcd0bb3645c6b4627315b85a693d5917656f7bbc7ad25",
+            "size": 784,
+            "executable": false
+          }
+        ],
+        "manifestSha256": "fae9d6721c15b349baea0418c2e46ab583e0f40184358881291b8100b2c92e02",
+        "candidate": "6c31255431fc6f300bf25a2683bbc62b662fc6acdcf8ee7d1fc115f16f81b1f3",
+        "baseSha256": "85d2442a9b7d72ae896fc0c53e587e4d63b56c8204f661d0ea74e3b89a841f6a",
+        "elapsedMs": 11869,
+        "target": "linux-amd64",
+        "proof": {
+          "generated": [
+            {
+              "case": "sum-basic-and-empty",
+              "step": 1,
+              "origin": "plan",
+              "phase": "release",
+              "ok": true,
+              "exit": 0,
+              "expectedExit": 0,
+              "stdoutHex": "370A",
+              "expectedHex": "370A",
+              "args": [],
+              "stdinHex": "322035",
+              "stderrHex": "",
+              "observedText": "7\n",
+              "expectedText": "7\n",
+              "diagnostic": ""
+            },
+            {
+              "case": "sum-basic-and-empty",
+              "step": 2,
+              "origin": "plan",
+              "phase": "release",
+              "ok": true,
+              "exit": 0,
+              "expectedExit": 0,
+              "stdoutHex": "300A",
+              "expectedHex": "300A",
+              "args": [],
+              "stdinHex": "",
+              "stderrHex": "",
+              "observedText": "0\n",
+              "expectedText": "0\n",
+              "diagnostic": ""
+            },
+            {
+              "case": "sum-basic-and-empty",
+              "step": 3,
+              "origin": "plan",
+              "phase": "release",
+              "ok": true,
+              "exit": 0,
+              "expectedExit": 0,
+              "stdoutHex": "300A",
+              "expectedHex": "300A",
+              "args": [],
+              "stdinHex": "2020200A09",
+              "stderrHex": "",
+              "observedText": "0\n",
+              "expectedText": "0\n",
+              "diagnostic": ""
+            },
+            {
+              "case": "sum-negative-and-reject-invalid",
+              "step": 1,
+              "origin": "plan",
+              "phase": "release",
+              "ok": true,
+              "exit": 0,
+              "expectedExit": 0,
+              "stdoutHex": "31310A",
+              "expectedHex": "31310A",
+              "args": [],
+              "stdinHex": "2D33203130202B34",
+              "stderrHex": "",
+              "observedText": "11\n",
+              "expectedText": "11\n",
+              "diagnostic": ""
+            },
+            {
+              "case": "sum-negative-and-reject-invalid",
+              "step": 2,
+              "origin": "plan",
+              "phase": "release",
+              "ok": true,
+              "exit": 2,
+              "expectedExit": 2,
+              "stdoutHex": "",
+              "expectedHex": "",
+              "args": [],
+              "stdinHex": "3132206162632033",
+              "stderrHex": "",
+              "observedText": "",
+              "expectedText": "",
+              "diagnostic": ""
+            },
+            {
+              "case": "sum-negative-and-reject-invalid",
+              "step": 3,
+              "origin": "plan",
+              "phase": "release",
+              "ok": true,
+              "exit": 2,
+              "expectedExit": 2,
+              "stdoutHex": "",
+              "expectedHex": "",
+              "args": [],
+              "stdinHex": "3120322E352033",
+              "stderrHex": "",
+              "observedText": "",
+              "expectedText": "",
+              "diagnostic": ""
+            }
+          ],
+          "independent": []
+        }
+      }
+    }
+  },
+  "export": {
+    "rc": 0,
+    "timeout": false,
+    "seconds": 0.0302,
+    "rssKiB": 27924,
+    "cpu": 0.0159,
+    "stderr": "",
+    "response": {
+      "status": "exported",
+      "run": "0cc65c2b72f72f36275a1472",
+      "destination": "/tmp/nfc27/bench/live_nimfactory2_openai_D1_nim_2/output",
+      "archiveSha256": "b95e00ffa000b2c07e2e6de6f56fc145de9acb2d5fc9fefd46d4d0d272a14a35"
+    }
+  },
+  "files": {
+    "contents.json": {
+      "bytes": 387,
+      "sha256": "6910fe3727e8f0a7daff82fed48646f156d51715ab05c69354fd673c8bdf2a02"
+    },
+    "README.md": {
+      "bytes": 495,
+      "sha256": "6c844c92b4e479c2751cbd0318694e4c77606ed5377241b75b550ee0a9e25d1a"
+    },
+    "source/main.nim": {
+      "bytes": 784,
+      "sha256": "f9b7cc552802b902783bcd0bb3645c6b4627315b85a693d5917656f7bbc7ad25"
+    },
+    "bin/app": {
+      "bytes": 90048,
+      "sha256": "f50afd206e248a03c3b6c8567b2fb194251d9aedf6c0b348ab5f33e2dfe1d5e2"
+    }
+  },
+  "oracle": {
+    "passed": true,
+    "observations": [
+      {
+        "ok": true,
+        "exit": 0,
+        "seconds": 0.0175,
+        "stdout": "2d310a",
+        "stderr": ""
+      },
+      {
+        "ok": true,
+        "exit": 0,
+        "seconds": 0.0159,
+        "stdout": "300a",
+        "stderr": ""
+      },
+      {
+        "ok": true,
+        "exit": 2,
+        "seconds": 0.0219,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "ok": true,
+        "exit": 0,
+        "seconds": 0.0076,
+        "stdout": "35300a",
+        "stderr": ""
+      }
+    ]
+  },
+  "events": [
+    {
+      "seq": 1,
+      "kind": "accepted",
+      "data": {
+        "project": "lab",
+        "prompt": "Créer une CLI Nim qui lit depuis stdin des entiers décimaux signés séparés par espaces, additionne et imprime le résultat suivi de LF. Vide donne 0 et LF. Tout mot non entier impose le code 2 sans aucune sortie. Exemple 2 5 donne 7 puis LF. Entrée du programme dans main.nim. Respecter exactement stdout, stderr vide, sortie 0 sauf indication contraire. "
+      }
+    },
+    {
+      "seq": 2,
+      "kind": "planning",
+      "data": {}
+    },
+    {
+      "seq": 3,
+      "kind": "model_dispatched",
+      "data": {
+        "effect": "plan-0",
+        "reservedMicroUsd": "324300"
+      }
+    },
+    {
+      "seq": 4,
+      "kind": "model_settled",
+      "data": {
+        "effect": "plan-0",
+        "input": 806,
+        "cached": 0,
+        "output": 537,
+        "microUsd": "3021"
+      }
+    },
+    {
+      "seq": 5,
+      "kind": "model_dispatched",
+      "data": {
+        "effect": "plan-review",
+        "reservedMicroUsd": "308100"
+      }
+    },
+    {
+      "seq": 6,
+      "kind": "model_settled",
+      "data": {
+        "effect": "plan-review",
+        "input": 803,
+        "cached": 0,
+        "output": 319,
+        "microUsd": "2038"
+      }
+    },
+    {
+      "seq": 7,
+      "kind": "plan_accepted",
+      "data": {
+        "profile": "nim",
+        "work": 1,
+        "checks": 2
+      }
+    },
+    {
+      "seq": 8,
+      "kind": "coding",
+      "data": {
+        "title": "Somme d'entiers décimaux depuis stdin"
+      }
+    },
+    {
+      "seq": 9,
+      "kind": "model_dispatched",
+      "data": {
+        "effect": "code-main-nim",
+        "reservedMicroUsd": "349500"
+      }
+    },
+    {
+      "seq": 10,
+      "kind": "model_settled",
+      "data": {
+        "effect": "code-main-nim",
+        "input": 694,
+        "cached": 0,
+        "output": 351,
+        "microUsd": "2100"
+      }
+    },
+    {
+      "seq": 11,
+      "kind": "work_written",
+      "data": {
+        "work": "main-nim",
+        "paths": [
+          "main.nim"
+        ]
+      }
+    },
+    {
+      "seq": 12,
+      "kind": "verifying",
+      "data": {
+        "candidate": "6c31255431fc6f300bf25a2683bbc62b662fc6acdcf8ee7d1fc115f16f81b1f3",
+        "attempt": 0
+      }
+    },
+    {
+      "seq": 13,
+      "kind": "build_observed",
+      "data": {
+        "exit": 0,
+        "candidate": "6c31255431fc6f300bf25a2683bbc62b662fc6acdcf8ee7d1fc115f16f81b1f3"
+      }
+    },
+    {
+      "seq": 14,
+      "kind": "checks_observed",
+      "data": [
+        {
+          "case": "sum-basic-and-empty",
+          "step": 1,
+          "origin": "plan",
+          "phase": "candidate",
+          "ok": true,
+          "exit": 0,
+          "expectedExit": 0,
+          "stdoutHex": "370A",
+          "expectedHex": "370A",
+          "args": [],
+          "stdinHex": "322035",
+          "stderrHex": "",
+          "observedText": "7\n",
+          "expectedText": "7\n",
+          "diagnostic": ""
+        },
+        {
+          "case": "sum-basic-and-empty",
+          "step": 2,
+          "origin": "plan",
+          "phase": "candidate",
+          "ok": true,
+          "exit": 0,
+          "expectedExit": 0,
+          "stdoutHex": "300A",
+          "expectedHex": "300A",
+          "args": [],
+          "stdinHex": "",
+          "stderrHex": "",
+          "observedText": "0\n",
+          "expectedText": "0\n",
+          "diagnostic": ""
+        },
+        {
+          "case": "sum-basic-and-empty",
+          "step": 3,
+          "origin": "plan",
+          "phase": "candidate",
+          "ok": true,
+          "exit": 0,
+          "expectedExit": 0,
+          "stdoutHex": "300A",
+          "expectedHex": "300A",
+          "args": [],
+          "stdinHex": "2020200A09",
+          "stderrHex": "",
+          "observedText": "0\n",
+          "expectedText": "0\n",
+          "diagnostic": ""
+        },
+        {
+          "case": "sum-negative-and-reject-invalid",
+          "step": 1,
+          "origin": "plan",
+          "phase": "candidate",
+          "ok": true,
+          "exit": 0,
+          "expectedExit": 0,
+          "stdoutHex": "31310A",
+          "expectedHex": "31310A",
+          "args": [],
+          "stdinHex": "2D33203130202B34",
+          "stderrHex": "",
+          "observedText": "11\n",
+          "expectedText": "11\n",
+          "diagnostic": ""
+        },
+        {
+          "case": "sum-negative-and-reject-invalid",
+          "step": 2,
+          "origin": "plan",
+          "phase": "candidate",
+          "ok": true,
+          "exit": 2,
+          "expectedExit": 2,
+          "stdoutHex": "",
+          "expectedHex": "",
+          "args": [],
+          "stdinHex": "3132206162632033",
+          "stderrHex": "",
+          "observedText": "",
+          "expectedText": "",
+          "diagnostic": ""
+        },
+        {
+          "case": "sum-negative-and-reject-invalid",
+          "step": 3,
+          "origin": "plan",
+          "phase": "candidate",
+          "ok": true,
+          "exit": 2,
+          "expectedExit": 2,
+          "stdoutHex": "",
+          "expectedHex": "",
+          "args": [],
+          "stdinHex": "3120322E352033",
+          "stderrHex": "",
+          "observedText": "",
+          "expectedText": "",
+          "diagnostic": ""
+        }
+      ]
+    },
+    {
+      "seq": 15,
+      "kind": "packaging",
+      "data": {}
+    },
+    {
+      "seq": 16,
+      "kind": "release_observed",
+      "data": {
+        "plan": [
+          {
+            "case": "sum-basic-and-empty",
+            "step": 1,
+            "origin": "plan",
+            "phase": "release",
+            "ok": true,
+            "exit": 0,
+            "expectedExit": 0,
+            "stdoutHex": "370A",
+            "expectedHex": "370A",
+            "args": [],
+            "stdinHex": "322035",
+            "stderrHex": "",
+            "observedText": "7\n",
+            "expectedText": "7\n",
+            "diagnostic": ""
+          },
+          {
+            "case": "sum-basic-and-empty",
+            "step": 2,
+            "origin": "plan",
+            "phase": "release",
+            "ok": true,
+            "exit": 0,
+            "expectedExit": 0,
+            "stdoutHex": "300A",
+            "expectedHex": "300A",
+            "args": [],
+            "stdinHex": "",
+            "stderrHex": "",
+            "observedText": "0\n",
+            "expectedText": "0\n",
+            "diagnostic": ""
+          },
+          {
+            "case": "sum-basic-and-empty",
+            "step": 3,
+            "origin": "plan",
+            "phase": "release",
+            "ok": true,
+            "exit": 0,
+            "expectedExit": 0,
+            "stdoutHex": "300A",
+            "expectedHex": "300A",
+            "args": [],
+            "stdinHex": "2020200A09",
+            "stderrHex": "",
+            "observedText": "0\n",
+            "expectedText": "0\n",
+            "diagnostic": ""
+          },
+          {
+            "case": "sum-negative-and-reject-invalid",
+            "step": 1,
+            "origin": "plan",
+            "phase": "release",
+            "ok": true,
+            "exit": 0,
+            "expectedExit": 0,
+            "stdoutHex": "31310A",
+            "expectedHex": "31310A",
+            "args": [],
+            "stdinHex": "2D33203130202B34",
+            "stderrHex": "",
+            "observedText": "11\n",
+            "expectedText": "11\n",
+            "diagnostic": ""
+          },
+          {
+            "case": "sum-negative-and-reject-invalid",
+            "step": 2,
+            "origin": "plan",
+            "phase": "release",
+            "ok": true,
+            "exit": 2,
+            "expectedExit": 2,
+            "stdoutHex": "",
+            "expectedHex": "",
+            "args": [],
+            "stdinHex": "3132206162632033",
+            "stderrHex": "",
+            "observedText": "",
+            "expectedText": "",
+            "diagnostic": ""
+          },
+          {
+            "case": "sum-negative-and-reject-invalid",
+            "step": 3,
+            "origin": "plan",
+            "phase": "release",
+            "ok": true,
+            "exit": 2,
+            "expectedExit": 2,
+            "stdoutHex": "",
+            "expectedHex": "",
+            "args": [],
+            "stdinHex": "3120322E352033",
+            "stderrHex": "",
+            "observedText": "",
+            "expectedText": "",
+            "diagnostic": ""
+          }
+        ],
+        "oracle": []
+      }
+    },
+    {
+      "seq": 17,
+      "kind": "done",
+      "data": {
+        "status": "done",
+        "run": "0cc65c2b72f72f36275a1472",
+        "project": "lab",
+        "model": "gpt-5.4-mini-2026-03-17",
+        "title": "Somme d'entiers décimaux depuis stdin",
+        "profile": "nim",
+        "entry": "bin/app",
+        "archive": "/tmp/nfc27/bench/live_nimfactory2_openai_D1_nim_2/registry/runs/0cc65c2b72f72f36275a1472/published/app.tar.gz",
+        "archiveSha256": "b95e00ffa000b2c07e2e6de6f56fc145de9acb2d5fc9fefd46d4d0d272a14a35",
+        "content": [
+          {
+            "path": "README.md",
+            "sha256": "6c844c92b4e479c2751cbd0318694e4c77606ed5377241b75b550ee0a9e25d1a",
+            "size": 495,
+            "executable": false
+          },
+          {
+            "path": "bin/app",
+            "sha256": "f50afd206e248a03c3b6c8567b2fb194251d9aedf6c0b348ab5f33e2dfe1d5e2",
+            "size": 90048,
+            "executable": true
+          },
+          {
+            "path": "source/main.nim",
+            "sha256": "f9b7cc552802b902783bcd0bb3645c6b4627315b85a693d5917656f7bbc7ad25",
+            "size": 784,
+            "executable": false
+          }
+        ],
+        "manifestSha256": "fae9d6721c15b349baea0418c2e46ab583e0f40184358881291b8100b2c92e02",
+        "candidate": "6c31255431fc6f300bf25a2683bbc62b662fc6acdcf8ee7d1fc115f16f81b1f3",
+        "baseSha256": "85d2442a9b7d72ae896fc0c53e587e4d63b56c8204f661d0ea74e3b89a841f6a",
+        "elapsedMs": 11869,
+        "target": "linux-amd64",
+        "proof": {
+          "generated": [
+            {
+              "case": "sum-basic-and-empty",
+              "step": 1,
+              "origin": "plan",
+              "phase": "release",
+              "ok": true,
+              "exit": 0,
+              "expectedExit": 0,
+              "stdoutHex": "370A",
+              "expectedHex": "370A",
+              "args": [],
+              "stdinHex": "322035",
+              "stderrHex": "",
+              "observedText": "7\n",
+              "expectedText": "7\n",
+              "diagnostic": ""
+            },
+            {
+              "case": "sum-basic-and-empty",
+              "step": 2,
+              "origin": "plan",
+              "phase": "release",
+              "ok": true,
+              "exit": 0,
+              "expectedExit": 0,
+              "stdoutHex": "300A",
+              "expectedHex": "300A",
+              "args": [],
+              "stdinHex": "",
+              "stderrHex": "",
+              "observedText": "0\n",
+              "expectedText": "0\n",
+              "diagnostic": ""
+            },
+            {
+              "case": "sum-basic-and-empty",
+              "step": 3,
+              "origin": "plan",
+              "phase": "release",
+              "ok": true,
+              "exit": 0,
+              "expectedExit": 0,
+              "stdoutHex": "300A",
+              "expectedHex": "300A",
+              "args": [],
+              "stdinHex": "2020200A09",
+              "stderrHex": "",
+              "observedText": "0\n",
+              "expectedText": "0\n",
+              "diagnostic": ""
+            },
+            {
+              "case": "sum-negative-and-reject-invalid",
+              "step": 1,
+              "origin": "plan",
+              "phase": "release",
+              "ok": true,
+              "exit": 0,
+              "expectedExit": 0,
+              "stdoutHex": "31310A",
+              "expectedHex": "31310A",
+              "args": [],
+              "stdinHex": "2D33203130202B34",
+              "stderrHex": "",
+              "observedText": "11\n",
+              "expectedText": "11\n",
+              "diagnostic": ""
+            },
+            {
+              "case": "sum-negative-and-reject-invalid",
+              "step": 2,
+              "origin": "plan",
+              "phase": "release",
+              "ok": true,
+              "exit": 2,
+              "expectedExit": 2,
+              "stdoutHex": "",
+              "expectedHex": "",
+              "args": [],
+              "stdinHex": "3132206162632033",
+              "stderrHex": "",
+              "observedText": "",
+              "expectedText": "",
+              "diagnostic": ""
+            },
+            {
+              "case": "sum-negative-and-reject-invalid",
+              "step": 3,
+              "origin": "plan",
+              "phase": "release",
+              "ok": true,
+              "exit": 2,
+              "expectedExit": 2,
+              "stdoutHex": "",
+              "expectedHex": "",
+              "args": [],
+              "stdinHex": "3120322E352033",
+              "stderrHex": "",
+              "observedText": "",
+              "expectedText": "",
+              "diagnostic": ""
+            }
+          ],
+          "independent": []
+        }
+      }
+    }
+  ],
+  "plan": {
+    "title": "Somme d'entiers décimaux depuis stdin",
+    "intent": "Créer une CLI Nim qui lit sur stdin des entiers décimaux signés séparés par des espaces, calcule leur somme, puis affiche le résultat suivi d'un LF. Une entrée vide doit produire `0` puis LF. Tout mot non entier doit faire quitter le programme avec le code 2, sans aucune sortie sur stdout ni stderr.",
+    "question": "",
+    "profile": "nim",
+    "entry": "main.nim",
+    "obligations": [
+      "Lire tout l'entrée standard comme du texte.",
+      "Découper l'entrée selon les espaces blancs.",
+      "Accepter uniquement des entiers décimaux signés valides.",
+      "Additionner tous les entiers valides et afficher la somme suivie d'un LF.",
+      "Si l'entrée est vide ou ne contient que des espaces blancs, produire `0\\n`.",
+      "Si au moins un mot n'est pas un entier valide, quitter avec le code 2 sans sortie.",
+      "Respecter exactement stdout et stderr vides pour les rejets.",
+      "Conserver l'interface CLI simple, avec toute la logique dans main.nim."
+    ],
+    "work": [
+      {
+        "name": "main-nim",
+        "paths": [
+          "main.nim"
+        ],
+        "dependencies": [],
+        "objective": "Implémenter le parseur de mots, la validation stricte des entiers signés décimaux, l'addition, et les codes de sortie demandés."
+      }
+    ],
+    "probes": [
+      {
+        "name": "sum-basic-and-empty",
+        "steps": [
+          {
+            "args": [],
+            "stdinText": "2 5",
+            "stdinHex": "",
+            "stdoutText": "7\n",
+            "stderrText": "",
+            "exit": 0
+          },
+          {
+            "args": [],
+            "stdinText": "",
+            "stdinHex": "",
+            "stdoutText": "0\n",
+            "stderrText": "",
+            "exit": 0
+          },
+          {
+            "args": [],
+            "stdinText": "   \n\t",
+            "stdinHex": "",
+            "stdoutText": "0\n",
+            "stderrText": "",
+            "exit": 0
+          }
+        ]
+      },
+      {
+        "name": "sum-negative-and-reject-invalid",
+        "steps": [
+          {
+            "args": [],
+            "stdinText": "-3 10 +4",
+            "stdinHex": "",
+            "stdoutText": "11\n",
+            "stderrText": "",
+            "exit": 0
+          },
+          {
+            "args": [],
+            "stdinText": "12 abc 3",
+            "stdinHex": "",
+            "stdoutText": "",
+            "stderrText": "",
+            "exit": 2
+          },
+          {
+            "args": [],
+            "stdinText": "1 2.5 3",
+            "stdinHex": "",
+            "stdoutText": "",
+            "stderrText": "",
+            "exit": 2
+          }
+        ]
+      }
+    ]
+  },
+  "effects": [
+    {
+      "id": "code-main-nim",
+      "reserve": 349500,
+      "state": "settled",
+      "input": 694,
+      "cached": 0,
+      "output": 351,
+      "microUSD": 2100
+    },
+    {
+      "id": "plan-0",
+      "reserve": 324300,
+      "state": "settled",
+      "input": 806,
+      "cached": 0,
+      "output": 537,
+      "microUSD": 3021
+    },
+    {
+      "id": "plan-review",
+      "reserve": 308100,
+      "state": "settled",
+      "input": 803,
+      "cached": 0,
+      "output": 319,
+      "microUSD": 2038
+    }
+  ]
+}

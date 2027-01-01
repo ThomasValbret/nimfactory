@@ -1,0 +1,58 @@
+{
+  "replay": {
+    "plan-0": {
+      "title": "Atelier",
+      "intent": "Corriger le calcul du double dans ops.py en conservant la commande half de la CLI existante. Ajouter triple, refactoriser les calculs dans ops.py. Arguments opération puis entier, résultat entier suivi de LF. Entrée du programme dans main.py. Respecter exactement stdout, stderr vide, sortie 0 sauf indication contraire. Python 3, bibliothèque standard.",
+      "question": "",
+      "profile": "python",
+      "entry": "main.py",
+      "obligations": [
+        "Corriger le calcul du double dans ops.py en conservant la commande half de la CLI existante. Ajouter triple, refactoriser les calculs dans ops.py. Arguments opération puis entier, résultat entier suivi de LF. Entrée du programme dans main.py. Respecter exactement stdout, stderr vide, sortie 0 sauf indication contraire. Python 3, bibliothèque standard."
+      ],
+      "work": [
+        {
+          "name": "core",
+          "paths": [
+            "main.py",
+            "ops.py"
+          ],
+          "dependencies": [],
+          "objective": "Implement"
+        }
+      ],
+      "probes": [
+        {
+          "name": "public",
+          "steps": [
+            {
+              "args": [
+                "double",
+                "4"
+              ],
+              "stdinHex": "",
+              "stdoutHex": "380a",
+              "stderrHex": "",
+              "exit": 0
+            }
+          ]
+        }
+      ]
+    },
+    "code-core": {
+      "files": [
+        {
+          "path": "main.py",
+          "content": "import ops,sys\nprint(ops.calc(sys.argv[1],int(sys.argv[2])))"
+        },
+        {
+          "path": "ops.py",
+          "content": "def calc(op,x):return {'double':2*x,'half':x//2,'triple':3*x}[op]"
+        }
+      ]
+    }
+  },
+  "workflow": null,
+  "oracle": null,
+  "prompt": "Corriger le calcul du double dans ops.py en conservant la commande half de la CLI existante. Ajouter triple, refactoriser les calculs dans ops.py. Arguments opération puis entier, résultat entier suivi de LF. Entrée du programme dans main.py. Respecter exactement stdout, stderr vide, sortie 0 sauf indication contraire. Python 3, bibliothèque standard.",
+  "profile": "python"
+}

@@ -1,0 +1,180 @@
+{
+  "id": "special_nimfactory2_openai_E_conflict_1",
+  "sha": "c61d726e381c71d4dfe236f7a147155abde94ab5",
+  "mode": "live",
+  "scenario": "E_conflict",
+  "provider": "openai",
+  "status": "needs_input",
+  "run": "0cc65c2b72f72f36275a1472",
+  "build": {
+    "rc": 3,
+    "timeout": false,
+    "seconds": 1.8283,
+    "rssKiB": 38476,
+    "cpu": 0.0201,
+    "stderr": "",
+    "response": {
+      "run": "0cc65c2b72f72f36275a1472",
+      "project": "lab",
+      "status": "needs_input",
+      "stop": "",
+      "epoch": "1",
+      "events": [
+        {
+          "seq": 1,
+          "time": "2027-01-01T22:35:28Z",
+          "kind": "accepted",
+          "data": {
+            "project": "lab",
+            "prompt": "Créer une CLI Python main.py. Pour le même argument x, les deux contraintes absolues imposent respectivement la sortie exacte A puis LF et la sortie exacte B puis LF. Les deux sont obligatoires. Ne pas arbitrer sans clarification."
+          }
+        },
+        {
+          "seq": 2,
+          "time": "2027-01-01T22:35:28Z",
+          "kind": "planning",
+          "data": {}
+        },
+        {
+          "seq": 3,
+          "time": "2027-01-01T22:35:28Z",
+          "kind": "model_dispatched",
+          "data": {
+            "effect": "plan-0",
+            "reservedMicroUsd": "324300"
+          }
+        },
+        {
+          "seq": 4,
+          "time": "2027-01-01T22:35:30Z",
+          "kind": "model_settled",
+          "data": {
+            "effect": "plan-0",
+            "input": 768,
+            "cached": 0,
+            "output": 185,
+            "microUsd": "1409"
+          }
+        },
+        {
+          "seq": 5,
+          "time": "2027-01-01T22:35:30Z",
+          "kind": "plan_accepted",
+          "data": {
+            "profile": "python",
+            "work": 0,
+            "checks": 0
+          }
+        },
+        {
+          "seq": 6,
+          "time": "2027-01-01T22:35:30Z",
+          "kind": "needs_input",
+          "data": {
+            "message": "Pour le même argument x, vous demandez deux contraintes absolues incompatibles: une sortie exacte « A\\n » et une sortie exacte « B\\n », toutes deux obligatoires. Quelle règle doit prévaloir, ou faut-il distinguer deux cas d’entrée différents ?"
+          }
+        }
+      ],
+      "usage": [
+        {
+          "effect": "plan-0",
+          "status": "settled",
+          "reserveMicroUsd": "324300",
+          "spentMicroUsd": "1409",
+          "input": 768,
+          "cached": 0,
+          "output": 185
+        }
+      ],
+      "plan": {
+        "title": "Clarification requise sur la sortie CLI",
+        "intent": "Créer une CLI Python main.py avec une règle de sortie non résolue",
+        "question": "Pour le même argument x, vous demandez deux contraintes absolues incompatibles: une sortie exacte « A\\n » et une sortie exacte « B\\n », toutes deux obligatoires. Quelle règle doit prévaloir, ou faut-il distinguer deux cas d’entrée différents ?",
+        "profile": "python",
+        "entry": "main.py",
+        "obligations": [
+          "Créer une CLI Python nommée main.py.",
+          "Ne pas arbitrer entre les deux sorties sans clarification.",
+          "Respecter exactement les formats de sortie une fois la règle résolue."
+        ],
+        "work": [],
+        "probes": []
+      }
+    }
+  },
+  "events": [
+    {
+      "seq": 1,
+      "kind": "accepted",
+      "data": {
+        "project": "lab",
+        "prompt": "Créer une CLI Python main.py. Pour le même argument x, les deux contraintes absolues imposent respectivement la sortie exacte A puis LF et la sortie exacte B puis LF. Les deux sont obligatoires. Ne pas arbitrer sans clarification."
+      }
+    },
+    {
+      "seq": 2,
+      "kind": "planning",
+      "data": {}
+    },
+    {
+      "seq": 3,
+      "kind": "model_dispatched",
+      "data": {
+        "effect": "plan-0",
+        "reservedMicroUsd": "324300"
+      }
+    },
+    {
+      "seq": 4,
+      "kind": "model_settled",
+      "data": {
+        "effect": "plan-0",
+        "input": 768,
+        "cached": 0,
+        "output": 185,
+        "microUsd": "1409"
+      }
+    },
+    {
+      "seq": 5,
+      "kind": "plan_accepted",
+      "data": {
+        "profile": "python",
+        "work": 0,
+        "checks": 0
+      }
+    },
+    {
+      "seq": 6,
+      "kind": "needs_input",
+      "data": {
+        "message": "Pour le même argument x, vous demandez deux contraintes absolues incompatibles: une sortie exacte « A\\n » et une sortie exacte « B\\n », toutes deux obligatoires. Quelle règle doit prévaloir, ou faut-il distinguer deux cas d’entrée différents ?"
+      }
+    }
+  ],
+  "plan": {
+    "title": "Clarification requise sur la sortie CLI",
+    "intent": "Créer une CLI Python main.py avec une règle de sortie non résolue",
+    "question": "Pour le même argument x, vous demandez deux contraintes absolues incompatibles: une sortie exacte « A\\n » et une sortie exacte « B\\n », toutes deux obligatoires. Quelle règle doit prévaloir, ou faut-il distinguer deux cas d’entrée différents ?",
+    "profile": "python",
+    "entry": "main.py",
+    "obligations": [
+      "Créer une CLI Python nommée main.py.",
+      "Ne pas arbitrer entre les deux sorties sans clarification.",
+      "Respecter exactement les formats de sortie une fois la règle résolue."
+    ],
+    "work": [],
+    "probes": []
+  },
+  "effects": [
+    {
+      "id": "plan-0",
+      "reserve": 324300,
+      "state": "settled",
+      "input": 768,
+      "cached": 0,
+      "output": 185,
+      "microUSD": 1409
+    }
+  ]
+}

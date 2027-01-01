@@ -1,0 +1,440 @@
+{
+  "sha": "c61d726e381c71d4dfe236f7a147155abde94ab5",
+  "case": "L-gtk",
+  "events": [
+    [
+      "fixture alpha",
+      "done"
+    ],
+    [
+      "fixture beta",
+      "done"
+    ],
+    [
+      "initial",
+      [
+        "beta · done · 0 µUSD consommés · 0 µUSD réservés",
+        [
+          "",
+          "",
+          "",
+          "1800000",
+          "",
+          "",
+          ""
+        ]
+      ]
+    ],
+    [
+      "empty submit",
+      "Saisissez une demande"
+    ],
+    [
+      "code",
+      "import sys\nfrom util import add\nprint(add(int(sys.argv[1])))\n"
+    ],
+    [
+      "draft",
+      [
+        "Brouillon enregistré. Construire vérifie le nouveau candidat.",
+        "import sys\nfrom util import add\nprint(add(int(sys.argv[1])))\n# test-draft\n",
+        "import sys\nfrom util import add\nprint(add(int(sys.argv[1])))\n"
+      ]
+    ],
+    [
+      "workflow",
+      [
+        "",
+        "",
+        "/tmp/gui-cftmho1c/state/drafts/64559adeddfcb0d1a056ea06-fcef0185e3a94798",
+        "1800000",
+        "app.py",
+        "",
+        "",
+        ""
+      ]
+    ],
+    [
+      "connect",
+      "Brouillon de workflow mis à jour"
+    ],
+    [
+      "plan",
+      "{\n  \"title\": \"Plus sept\",\n  \"intent\": \"Ajouter 7\",\n  \"question\": \"\",\n  \"profile\": \"python\",\n  \"entry\": \"app.py\",\n  \"obligations\": [\n    \"Additionner sept à un entier\"\n  ],\n  \"work\": [\n    {\n      \"name\": \"lib\",\n      \"paths\": [\n        \"util.py\"\n      ],\n      \"dependencies\": [],\n      \"objective\": \"Additionner\"\n    },\n    {\n      \"name\": \"client\",\n      \"paths\": [\n        \"app.py\"\n      ],\n      \"dependencies\": [\n        \"lib\"\n      ],\n      \"objective\": \"Lire un entier\"\n    }\n  ],\n  \"probes\": [\n    {\n      \"name\": \"zero\",\n      \"steps\": [\n        {\n          \"args\": [\n            \"0\"\n          ],\n          \"stdinText\": \"\",\n          \"stdinHex\": \"\",\n          \"stdoutText\": \"7\\n\",\n          \"stderrText\": \"\",\n          \"exit\": 0\n        }\n      ]\n    }\n  ]\n}"
+    ],
+    [
+      "cycle",
+      "Cycle dans le workflow"
+    ],
+    [
+      "disconnect",
+      "Brouillon de workflow mis à jour"
+    ],
+    [
+      "disconnected",
+      []
+    ],
+    [
+      "events",
+      "13  accepted\n{\n  \"project\": \"beta\",\n  \"prompt\": \"Add seven\"\n}\n\n14  planning\n{}\n\n15  plan_accepted\n{\n  \"profile\": \"python\",\n  \"work\": 2,\n  \"checks\": 1\n}\n\n16  coding\n{\n  \"title\": \"Plus sept\"\n}\n\n17  work_written\n{\n  \"work\": \"lib\",\n  \"paths\": [\n    \"util.py\"\n  ]\n}\n\n18  work_written\n{\n  \"work\": \"client\",\n  \"paths\": [\n    \"app.py\"\n  ]\n}\n\n19  verifying\n{\n  \"candidate\": \"846fd101913d7841f59951b2c81c7737f79e3bdcee588e5b312dbcc79d418481\",\n  \"attempt\": 0\n}\n\n20  build_observed\n{\n  \"exit\""
+    ],
+    [
+      "export",
+      [
+        0,
+        "-14\n",
+        ""
+      ]
+    ],
+    [
+      "export twice",
+      [
+        "Commande arrêtée · consulter les preuves",
+        "18\n"
+      ]
+    ],
+    [
+      "amend",
+      [
+        "beta · done · 0 µUSD consommés · 0 µUSD réservés",
+        {
+          "runs": [
+            {
+              "run": "7fc30c21af422ed7502611ff",
+              "project": "beta",
+              "status": "done"
+            },
+            {
+              "run": "64559adeddfcb0d1a056ea06",
+              "project": "beta",
+              "status": "done"
+            },
+            {
+              "run": "2a6550e79dbcf7990e569c27",
+              "project": "alpha",
+              "status": "done"
+            }
+          ]
+        }
+      ]
+    ],
+    [
+      "switch project",
+      [
+        "alpha · done · 0 µUSD consommés · 0 µUSD réservés",
+        "alpha",
+        "/tmp/gui-cftmho1c/state/drafts/64559adeddfcb0d1a056ea06-fcef0185e3a94798",
+        "import sys\nfrom util import add\nprint(add(int(sys.argv[1])))\n# test-draft\n"
+      ]
+    ],
+    [
+      "save after switch",
+      "Ouvrez un fichier de cette livraison"
+    ],
+    [
+      "build after switch",
+      [
+        "alpha",
+        [
+          {
+            "path": "app.py",
+            "content": "import sys\nfrom util import add\nprint(add(int(sys.argv[1])))\n# test-draft\n"
+          },
+          {
+            "path": "util.py",
+            "content": "def add(x):\n    return x + 7\n"
+          }
+        ],
+        "blocked"
+      ]
+    ],
+    [
+      "unsaved draft after build",
+      ""
+    ],
+    [
+      "invalid plan",
+      "Champs attendus : title, intent, question, profile, entry, obligations, work, probes"
+    ],
+    [
+      "workflow result",
+      [
+        {
+          "run": "e4841a5f765b6e6a8e164e49",
+          "project": "gamma",
+          "status": "blocked"
+        },
+        "gamma · blocked · 0 µUSD consommés · 0 µUSD réservés\nOPENAI_API_KEY requise pour une génération réelle",
+        [
+          {
+            "seq": 40,
+            "time": "2027-01-01T22:36:20Z",
+            "kind": "accepted",
+            "data": {
+              "project": "gamma",
+              "prompt": "Add seven again"
+            }
+          },
+          {
+            "seq": 41,
+            "time": "2027-01-01T22:36:20Z",
+            "kind": "plan_accepted",
+            "data": {
+              "profile": "python",
+              "work": 2,
+              "source": "workflow"
+            }
+          },
+          {
+            "seq": 42,
+            "time": "2027-01-01T22:36:20Z",
+            "kind": "coding",
+            "data": {
+              "title": "Plus sept"
+            }
+          },
+          {
+            "seq": 43,
+            "time": "2027-01-01T22:36:20Z",
+            "kind": "blocked",
+            "data": {
+              "message": "OPENAI_API_KEY requise pour une génération réelle"
+            }
+          }
+        ]
+      ]
+    ],
+    [
+      "resume blocked",
+      [
+        {
+          "seq": 43,
+          "time": "2027-01-01T22:36:20Z",
+          "kind": "blocked",
+          "data": {
+            "message": "OPENAI_API_KEY requise pour une génération réelle"
+          }
+        },
+        {
+          "seq": 44,
+          "time": "2027-01-01T22:36:22Z",
+          "kind": "coding",
+          "data": {
+            "title": "Plus sept"
+          }
+        },
+        {
+          "seq": 45,
+          "time": "2027-01-01T22:36:22Z",
+          "kind": "blocked",
+          "data": {
+            "message": "OPENAI_API_KEY requise pour une génération réelle"
+          }
+        }
+      ]
+    ],
+    [
+      "reopen",
+      [
+        "gamma · blocked · 0 µUSD consommés · 0 µUSD réservés\nOPENAI_API_KEY requise pour une génération réelle",
+        "",
+        "",
+        ""
+      ]
+    ],
+    [
+      "reopened graph",
+      true
+    ],
+    [
+      "resize",
+      [
+        900,
+        560,
+        744
+      ]
+    ],
+    [
+      "CLI control with GUI workflow and replay",
+      [
+        "done",
+        [
+          {
+            "name": "lib",
+            "paths": [
+              "util.py"
+            ],
+            "dependencies": [],
+            "objective": "Additionner"
+          },
+          {
+            "name": "client",
+            "paths": [
+              "app.py"
+            ],
+            "dependencies": [
+              "lib"
+            ],
+            "objective": "Lire un entier"
+          }
+        ]
+      ]
+    ],
+    [
+      "CLI workflow result",
+      [
+        0,
+        "42\n"
+      ]
+    ],
+    [
+      "ask",
+      [
+        "needs_input",
+        {
+          "seq": 60,
+          "time": "2027-01-01T22:36:28Z",
+          "kind": "needs_input",
+          "data": {
+            "message": "Quel décalage ?"
+          }
+        }
+      ]
+    ],
+    [
+      "question displayed",
+      "question · needs_input · 0 µUSD consommés · 0 µUSD réservés\nQuel décalage ?"
+    ],
+    [
+      "answer",
+      [
+        "question",
+        "Ajouter une valeur\nRéponse de l'utilisateur : 7",
+        "needs_input"
+      ]
+    ],
+    [
+      "pause before",
+      "slow · verifying · 0 µUSD consommés · 0 µUSD réservés"
+    ],
+    [
+      "pause after",
+      "slow · verifying · 0 µUSD consommés · 0 µUSD réservés"
+    ],
+    [
+      "pause reached",
+      [
+        "slow · paused · 0 µUSD consommés · 0 µUSD réservés\nCommande de contrôle reçue",
+        "paused"
+      ]
+    ],
+    [
+      "resume running",
+      "slow · verifying · 0 µUSD consommés · 0 µUSD réservés\nCommande de contrôle reçue"
+    ],
+    [
+      "cancelled",
+      [
+        "slow · cancelled · 0 µUSD consommés · 0 µUSD réservés\nCommande de contrôle reçue",
+        [
+          {
+            "seq": 75,
+            "time": "2027-01-01T22:36:35Z",
+            "kind": "paused",
+            "data": {
+              "message": "Commande de contrôle reçue"
+            }
+          },
+          {
+            "seq": 76,
+            "time": "2027-01-01T22:36:36Z",
+            "kind": "coding",
+            "data": {
+              "title": "Plus sept"
+            }
+          },
+          {
+            "seq": 77,
+            "time": "2027-01-01T22:36:36Z",
+            "kind": "work_written",
+            "data": {
+              "work": "lib",
+              "paths": [
+                "util.py"
+              ]
+            }
+          },
+          {
+            "seq": 78,
+            "time": "2027-01-01T22:36:36Z",
+            "kind": "work_written",
+            "data": {
+              "work": "client",
+              "paths": [
+                "app.py"
+              ]
+            }
+          },
+          {
+            "seq": 79,
+            "time": "2027-01-01T22:36:36Z",
+            "kind": "verifying",
+            "data": {
+              "candidate": "6222c7e0e5adc7974d211f66510f5953a2f2e18cbf75f4ccb4f8e5bbde6716c0",
+              "attempt": 0
+            }
+          },
+          {
+            "seq": 80,
+            "time": "2027-01-01T22:36:36Z",
+            "kind": "build_observed",
+            "data": {
+              "exit": 0,
+              "candidate": "6222c7e0e5adc7974d211f66510f5953a2f2e18cbf75f4ccb4f8e5bbde6716c0"
+            }
+          },
+          {
+            "seq": 81,
+            "time": "2027-01-01T22:36:36Z",
+            "kind": "cancel_requested",
+            "data": {}
+          },
+          {
+            "seq": 82,
+            "time": "2027-01-01T22:36:39Z",
+            "kind": "checks_observed",
+            "data": [
+              {
+                "case": "zero",
+                "step": 1,
+                "origin": "plan",
+                "phase": "candidate",
+                "ok": true,
+                "exit": 0,
+                "expectedExit": 0,
+                "stdoutHex": "370A",
+                "expectedHex": "370A",
+                "args": [
+                  "0"
+                ],
+                "stdinHex": "",
+                "stderrHex": "",
+                "observedText": "7\n",
+                "expectedText": "7\n",
+                "diagnostic": ""
+              }
+            ]
+          },
+          {
+            "seq": 83,
+            "time": "2027-01-01T22:36:39Z",
+            "kind": "cancelled",
+            "data": {
+              "message": "Commande de contrôle reçue"
+            }
+          }
+        ]
+      ]
+    ]
+  ]
+}

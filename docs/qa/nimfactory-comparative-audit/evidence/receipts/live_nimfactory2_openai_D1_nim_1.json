@@ -1,0 +1,92 @@
+{
+  "status": "done",
+  "run": "0cc65c2b72f72f36275a1472",
+  "project": "lab",
+  "model": "gpt-5.4-mini-2026-03-17",
+  "title": "CLI Nim de somme d'entiers décimaux signés depuis stdin",
+  "profile": "nim",
+  "entry": "bin/app",
+  "archive": "/tmp/nfc27/bench/live_nimfactory2_openai_D1_nim_1/registry/runs/0cc65c2b72f72f36275a1472/published/app.tar.gz",
+  "archiveSha256": "568d53cf740e83507fa3319a0a5a559de36326c09f118f6af14c9cbcf4ed800c",
+  "content": [
+    {
+      "path": "README.md",
+      "sha256": "4ea84a48aa074a26822dca2855243a4e91e793176c20c489d4bcd2322d901428",
+      "size": 455,
+      "executable": false
+    },
+    {
+      "path": "bin/app",
+      "sha256": "f74f4948efb1baa6d303abb87595eb38cfe08da05d9b4cd3687cfa1bcde72ea5",
+      "size": 85288,
+      "executable": true
+    },
+    {
+      "path": "source/main.nim",
+      "sha256": "31cc9a0f9d433024cfb4e496510360681d4f110b741268df9eb5699db51023b0",
+      "size": 823,
+      "executable": false
+    }
+  ],
+  "manifestSha256": "147bf7c1448dd1c9ff0252eff2f44d782929b516d05e3947bc5c93381340a24a",
+  "candidate": "f91b9c778cd57afedf48a8111ef2fdcde69e52f12ab1d77f37e5e1fe249e5ad5",
+  "baseSha256": "85d2442a9b7d72ae896fc0c53e587e4d63b56c8204f661d0ea74e3b89a841f6a",
+  "elapsedMs": 12459,
+  "target": "linux-amd64",
+  "proof": {
+    "generated": [
+      {
+        "case": "sum_examples_and_validation",
+        "step": 1,
+        "origin": "plan",
+        "phase": "release",
+        "ok": true,
+        "exit": 0,
+        "expectedExit": 0,
+        "stdoutHex": "370A",
+        "expectedHex": "370A",
+        "args": [],
+        "stdinHex": "322035",
+        "stderrHex": "",
+        "observedText": "7\n",
+        "expectedText": "7\n",
+        "diagnostic": ""
+      },
+      {
+        "case": "sum_examples_and_validation",
+        "step": 2,
+        "origin": "plan",
+        "phase": "release",
+        "ok": true,
+        "exit": 0,
+        "expectedExit": 0,
+        "stdoutHex": "300A",
+        "expectedHex": "300A",
+        "args": [],
+        "stdinHex": "",
+        "stderrHex": "",
+        "observedText": "0\n",
+        "expectedText": "0\n",
+        "diagnostic": ""
+      },
+      {
+        "case": "sum_examples_and_validation",
+        "step": 3,
+        "origin": "plan",
+        "phase": "release",
+        "ok": true,
+        "exit": 2,
+        "expectedExit": 2,
+        "stdoutHex": "",
+        "expectedHex": "",
+        "args": [],
+        "stdinHex": "313220666F6F2033",
+        "stderrHex": "",
+        "observedText": "",
+        "expectedText": "",
+        "diagnostic": ""
+      }
+    ],
+    "independent": []
+  }
+}

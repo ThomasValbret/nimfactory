@@ -1,0 +1,55 @@
+{
+  "replay": {
+    "plan-0": {
+      "title": "Atelier",
+      "intent": "Créer une CLI Go en deux fichiers du même package, main.go imprime la valeur de plus() définie dans plus.go, 13 suivi de LF. Entrée du programme dans main.go. Respecter exactement stdout, stderr vide, sortie 0 sauf indication contraire. ",
+      "question": "",
+      "profile": "go",
+      "entry": "main.go",
+      "obligations": [
+        "Créer une CLI Go en deux fichiers du même package, main.go imprime la valeur de plus() définie dans plus.go, 13 suivi de LF. Entrée du programme dans main.go. Respecter exactement stdout, stderr vide, sortie 0 sauf indication contraire. "
+      ],
+      "work": [
+        {
+          "name": "core",
+          "paths": [
+            "main.go",
+            "plus.go"
+          ],
+          "dependencies": [],
+          "objective": "Implement"
+        }
+      ],
+      "probes": [
+        {
+          "name": "public",
+          "steps": [
+            {
+              "args": [],
+              "stdinHex": "",
+              "stdoutHex": "31330a",
+              "stderrHex": "",
+              "exit": 0
+            }
+          ]
+        }
+      ]
+    },
+    "code-core": {
+      "files": [
+        {
+          "path": "main.go",
+          "content": "package main\nimport \"fmt\"\nfunc main(){fmt.Println(plus())}"
+        },
+        {
+          "path": "plus.go",
+          "content": "package main\nfunc plus() int{return 13}"
+        }
+      ]
+    }
+  },
+  "workflow": null,
+  "oracle": null,
+  "prompt": "Créer une CLI Go en deux fichiers du même package, main.go imprime la valeur de plus() définie dans plus.go, 13 suivi de LF. Entrée du programme dans main.go. Respecter exactement stdout, stderr vide, sortie 0 sauf indication contraire. ",
+  "profile": "go"
+}

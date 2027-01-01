@@ -1,0 +1,179 @@
+{
+  "id": "NFC27",
+  "date_utc": "2027-01-01",
+  "assembled_utc": "2027-01-01T23:07:06+00:00",
+  "status": "partial",
+  "repository": "https://github.com/ThomasValbret/nimfactory",
+  "git": {
+    "checked_at_start": true,
+    "shallow": false,
+    "merge_base": null,
+    "merge_base_exit": 1,
+    "remote_write": false,
+    "merge": false
+  },
+  "candidates": {
+    "main": {
+      "ref": "refs/heads/main",
+      "commit": "10a1b48c9404950ad531e198e226d9785a709b24",
+      "tree": "941dfa562cc25fc072a67368c5158cbc9793169c",
+      "initial_remote_commit": "10a1b48c9404950ad531e198e226d9785a709b24",
+      "previous_audit_commit": "10a1b48c9404950ad531e198e226d9785a709b24",
+      "baseline_changes": false,
+      "pinned_sources": {
+        "NimAgentLibrary": "7c8ce9233034fec7aa9743d30cd2a341a764c23a",
+        "nimgraph": "ea802b771f04369fd9227ddc15984e25f15f5a81"
+      },
+      "artifacts": {
+        "nimfactory_cli": {
+          "bytes": 15238736,
+          "sha256": "a2b2f2bd0d08d18f5bbe14907c742e527c850c6711b93aab26cacd20dbb152d8"
+        },
+        "nimfactory-studio": {
+          "bytes": 15072592,
+          "sha256": "cb53ef10c315d045e6a46e216f37b87d77272943d8449099fb09bd3c7a56d67f"
+        },
+        "run_e2e": {
+          "bytes": 1478400,
+          "sha256": "598184874e3665ee1e6b68cad807fdb3ed5ae42d30f099ccd7ed13d4867ff4b9"
+        },
+        "studio/client.js": {
+          "bytes": 543015,
+          "sha256": "6ad7d40571809c6b312168c0c016d010c2b12a6a7fa80a596cc8a8e68a2ca933"
+        }
+      }
+    },
+    "nimfactory2": {
+      "ref": "refs/heads/nimfactory2",
+      "commit": "c61d726e381c71d4dfe236f7a147155abde94ab5",
+      "tree": "009f42b7770563df3abac120db1a1b6b9f05eca1",
+      "initial_remote_commit": "c61d726e381c71d4dfe236f7a147155abde94ab5",
+      "previous_audit_commit": "c61d726e381c71d4dfe236f7a147155abde94ab5",
+      "baseline_changes": false,
+      "artifacts": {
+        "nf": {
+          "bytes": 958272,
+          "sha256": "1707f18f71f9f887cd5a8f7ecbfbb51f1cff55942f07aa9f11e3367144f783c3"
+        },
+        "nfstudio": {
+          "bytes": 472240,
+          "sha256": "d50d48f6e52af353ba38559a50b114eaa8dcd7d25808a3cbff235a5ad818d85d"
+        }
+      }
+    }
+  },
+  "provenance": "Tous les journaux, matrices, rapports et pièces sans SHA propre héritent des versions de candidates. Les exceptions instrumentées sur copie concernent uniquement les recherches de panne, sans appel payant.",
+  "instrumented_variants": [
+    {
+      "sha": "c61d726e381c71d4dfe236f7a147155abde94ab5",
+      "original": "6011d80f349177e572ef3b919bb2ff25a241eaf0a76b6d2b487a490229e65235",
+      "modified": "1b52fbeea2b9a1bc376d4d917c0469810122c1e3b503f4a00b8aead68baddd3b",
+      "binary": "d5d5436b3909d9aea807769ccefe6228815defe03d0c01126e385fe0e1cbec62",
+      "change": "src/nf2/broker.nim endpoint only, loopback:18589"
+    },
+    {
+      "source": "c61d726e381c71d4dfe236f7a147155abde94ab5",
+      "file": "src/nf2/engine.nim",
+      "inserted_before": "s.seal(run,epoch,parent,receipt)",
+      "line": "    sleep(2000) # audit hook, widen pre-seal interval only\n",
+      "old_sha256": "25b8a072fb53db8f975158cce966a96e1d1dda4608ef58feb6956d31a43b7844",
+      "new_sha256": "b004965763d41f18956fbc674982777e1fd7f661ef9be625ce6ac1dd418f2527",
+      "binary_sha256": "4e9f8eb73e1e6dc458e20156d1c09d28c13e59afb8502faef67da1ead117fd2d"
+    }
+  ],
+  "environment": "results/environment.json",
+  "financial": {
+    "approval": "Dernière consigne opérateur, limites distinctes en USD, hors Codex",
+    "unit": "microUSD",
+    "invoice": false,
+    "ledger": "results/reservations.json",
+    "accounts": {
+      "openai": {
+        "model": "gpt-5.4-mini-2026-03-17",
+        "ceiling_microUSD": 15000000,
+        "settled_estimate_microUSD": 1311560,
+        "unknown_microUSD": 0,
+        "entries": 101,
+        "sends_or_settled": 463,
+        "input": 888486,
+        "cached": 105600,
+        "output": 159179,
+        "live_model_source": "results/providers.json"
+      },
+      "ollama": {
+        "model": "mimo-v2.6-flash",
+        "ceiling_microUSD": 15000000,
+        "settled_estimate_microUSD": 64962,
+        "unknown_microUSD": 0,
+        "entries": 18,
+        "sends_or_settled": 127,
+        "input": 332781,
+        "cached": null,
+        "output": 65424,
+        "live_model_source": "results/providers.json"
+      }
+    },
+    "local": {
+      "model": "qwen3:4b",
+      "requests_at_relay": 1,
+      "status": "client timeout",
+      "api_charged": false,
+      "compute_cost": "non mesuré"
+    },
+    "pricing_report": "reports/06_COUTS_ET_PERFORMANCES.md"
+  },
+  "measurements": {
+    "comparison_rows": 212,
+    "offline_rows": 92,
+    "common_openai": {
+      "objectives": 13,
+      "configurations": [
+        "standard",
+        "compact",
+        "NF2"
+      ],
+      "attempts_per_configuration": 25,
+      "repeated_objectives": 6,
+      "repetitions": 3
+    },
+    "occasions_cloud": 18,
+    "qualified_core_oracles": 13,
+    "offline_reruns": 91,
+    "agency": "Les amendements et diagnostics restent distincts des productions autonomes.",
+    "features_rows": 378,
+    "artifacts_rechecked": 94,
+    "screenshots": 20
+  },
+  "files": {
+    "start": "README.md",
+    "reader": "AUDIT.html",
+    "executive": "SYNTHESE.pdf",
+    "runner": "campaign/runner.py",
+    "scenarios": "campaign/scenarios/index.json",
+    "observations": "results/comparison.csv",
+    "summary": "results/summary.json",
+    "remaining": [
+      "PROGRESSION.md",
+      "results/interruptions.csv",
+      "results/features.csv",
+      "results/gaps.csv"
+    ],
+    "hashes": "SHA256SUMS"
+  },
+  "privacy": "Sources synthétiques. Traces expurgées uniquement. Les bases, les secrets et les exécutables des candidats ne sont pas inclus.",
+  "checksums": "SHA-256 de chaque fichier partagé, sauf SHA256SUMS lui-même. Intégrité sans signature.",
+  "publication": {
+    "branch": "comparatif-executif-nimfactory-main-vs-2",
+    "base": "10a1b48c9404950ad531e198e226d9785a709b24",
+    "original_checksums_file_sha256": "3de8581baf596c6806ecfdab03f7c9cd8fda248b5e120b30368e31ae5ead4977",
+    "adapted_files": [
+      "campaign/providers.py",
+      "campaign/runner.py",
+      "README.md",
+      "REPRODUCTION.md",
+      "manifest.json",
+      "SHA256SUMS"
+    ],
+    "reason": "Le chemin privé du coffre est remplacé par NFC_CREDENTIALS_FILE. Les résultats, rapports et preuves restent inchangés."
+  }
+}

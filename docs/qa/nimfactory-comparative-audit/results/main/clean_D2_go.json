@@ -1,0 +1,1349 @@
+{
+  "id": "clean_D2_go",
+  "sha": "10a1b48c9404950ad531e198e226d9785a709b24",
+  "mode": "corrected",
+  "scenario": "D2_go",
+  "status": "verify_failed",
+  "build": {
+    "rc": 3,
+    "timeout": false,
+    "seconds": 14.3269,
+    "rssKiB": 27396,
+    "cpu": 0.0047,
+    "stderr": "",
+    "response": {
+      "schema": "nimfactory.command-envelope/0.2",
+      "command": "run",
+      "command_id": "start",
+      "project_id": "lab",
+      "ok": false,
+      "verdict": "verify_failed",
+      "message": "command_case:{\"argv\":[\"go\",\"main.go\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stdin_text\":\"\",\"stdout_exact\":\"13\\n\",\"timeout_ms\":5000}:compile:command_case compilation failed or timed out | command_case:{\"argv\":[\"go\",\"main.go\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stdin_text\":\"\",\"stdout_exact\":\"13\\n\",\"timeout_ms\":5000}:compile:command_case compilation failed or timed out",
+      "next_action": "step",
+      "current_plan_version": 1,
+      "last_verdict": "verify_failed",
+      "blocked_reason": "command_case:{\"argv\":[\"go\",\"main.go\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stdin_text\":\"\",\"stdout_exact\":\"13\\n\",\"timeout_ms\":5000}:compile:command_case compilation failed or timed out | command_case:{\"argv\":[\"go\",\"main.go\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stdin_text\":\"\",\"stdout_exact\":\"13\\n\",\"timeout_ms\":5000}:compile:command_case compilation failed or timed out",
+      "pause_after_step": false,
+      "plan_delta": null,
+      "active_step": null,
+      "historical_provider_calls": 0,
+      "historical_api_calls": 0,
+      "new_provider_calls": 2,
+      "new_api_calls": 2,
+      "provider_calls": 2,
+      "api_calls": 2,
+      "replayed": false,
+      "provider": {
+        "ok": true,
+        "available": true,
+        "route": "api",
+        "model": "gpt-5.4-mini-2026-03-17",
+        "provider_kind": "openai",
+        "provider_protocol": "openai",
+        "structured_output_mode": "text",
+        "status": "rsCompleted",
+        "code": "",
+        "message": "",
+        "raw_text": "{\"schema\": \"nimfactory.changeset/0.2\", \"step_id\": \"s1\", \"ops\": [{\"kind\": \"create\", \"path\": \"main.go\", \"content\": \"package main\\nimport \\\"fmt\\\"\\nfunc main(){fmt.Println(plus())}\"}, {\"kind\": \"create\", \"path\": \"plus.go\", \"content\": \"package main\\nfunc plus() int{return 13}\"}], \"postconditions\": [], \"rationale\": \"Apply requested change\"}",
+        "normalized_text": "{\"schema\": \"nimfactory.changeset/0.2\", \"step_id\": \"s1\", \"ops\": [{\"kind\": \"create\", \"path\": \"main.go\", \"content\": \"package main\\nimport \\\"fmt\\\"\\nfunc main(){fmt.Println(plus())}\"}, {\"kind\": \"create\", \"path\": \"plus.go\", \"content\": \"package main\\nfunc plus() int{return 13}\"}], \"postconditions\": [], \"rationale\": \"Apply requested change\"}",
+        "provider_execution": {
+          "schema": "nimfactory.provider-execution/0.1",
+          "requested": {
+            "selection": {
+              "provider": "openai",
+              "base_url": "http://127.0.0.1:18587/v1",
+              "model": "gpt-5.4-mini-2026-03-17"
+            },
+            "options": {
+              "max_output_tokens": 8192,
+              "timeout_ms": 120000,
+              "max_retries": 0,
+              "force_json": false
+            }
+          },
+          "effective": {
+            "selection": {
+              "provider": "openai",
+              "base_url": "http://127.0.0.1:18587/v1",
+              "model": "gpt-5.4-mini-2026-03-17"
+            },
+            "protocol": "openai",
+            "route": "api",
+            "options": {
+              "max_output_tokens": 8192,
+              "timeout_ms": 120000,
+              "max_retries": 0,
+              "force_json": false,
+              "use_max_completion_tokens": true,
+              "final_normalization_profile": "off"
+            },
+            "output_mode": "text",
+            "output_token_parameter": "max_completion_tokens"
+          },
+          "capabilities": [
+            {
+              "id": "transport.generation_options",
+              "required": true,
+              "support": "supported",
+              "resolution": "native",
+              "evidence_ref": "sdk:7c8ce9233034fec7aa9743d30cd2a341a764c23a:openai"
+            },
+            {
+              "id": "model.runtime_behavior",
+              "required": false,
+              "support": "unknown",
+              "resolution": "unverified",
+              "evidence_ref": "no_live_qualification_claim"
+            }
+          ],
+          "adaptations": [
+            {
+              "id": "generation.resolve",
+              "version": "1",
+              "field": "options.use_max_completion_tokens",
+              "requested": null,
+              "effective": true,
+              "reason": "explicit host/SDK default or protocol translation; no model support inferred"
+            },
+            {
+              "id": "generation.resolve",
+              "version": "1",
+              "field": "options.final_normalization_profile",
+              "requested": null,
+              "effective": "off",
+              "reason": "explicit host/SDK default or protocol translation; no model support inferred"
+            },
+            {
+              "id": "generation.output_parameter",
+              "version": "1",
+              "field": "output_token_parameter",
+              "requested": "max_output_tokens",
+              "effective": "max_completion_tokens",
+              "reason": "exact parameter emitted by the selected SDK protocol"
+            }
+          ],
+          "admitted": true,
+          "reason": "configuration_resolved_not_live_qualified",
+          "fingerprint": "b4c93b4ff6e17174445b192bf47df3b6a52ca60cbace89048c44e84409874f43"
+        },
+        "normalization": null,
+        "provider_usage": {
+          "schema": "nimfactory.provider-usage/0.1",
+          "reported": true,
+          "counter_presence": [
+            "input_tokens",
+            "output_tokens",
+            "total_tokens"
+          ],
+          "counters": {
+            "input_tokens": 21,
+            "output_tokens": 8,
+            "total_tokens": 29
+          },
+          "complete_for_token_quote": true
+        },
+        "prompt_tokens": 21,
+        "completion_tokens": 8,
+        "cached_tokens": 0,
+        "reasoning_tokens": 0,
+        "usage_reported": true,
+        "cost_known": false,
+        "cost_microusd": "unknown",
+        "accounting_kind": "unknown",
+        "cost_note": "no_fresh_endpoint_price",
+        "direct_profile_admission": {
+          "schema": "nimfactory.direct-profile-admission/1.0",
+          "admitted": true,
+          "homologated": false,
+          "broker_invoked": true,
+          "input_estimate": 2260,
+          "input_accounting": "estimated",
+          "profile_id": "direct",
+          "profile_version": "1.1.0",
+          "composition": {
+            "schema": "nimfactory.agent-composition/1.0",
+            "profile_id": "direct",
+            "profile_version": "1.1.0",
+            "instance_id": "start:coder:2:1798842766030392",
+            "mandate_ref": "project/lab/coder",
+            "budget_scope": "default/lab",
+            "execution_mode": "direct",
+            "lifecycle": "fresh",
+            "result_schema": "nimfactory.agent-result/0.1",
+            "capabilities": [
+              {
+                "id": "model.text",
+                "version": "1",
+                "required": true
+              }
+            ],
+            "allowed_effects": [],
+            "limits": {
+              "max_inferences": 1,
+              "max_tool_calls": 0,
+              "max_input_tokens": 128000,
+              "max_output_tokens": 8192,
+              "max_child_depth": 0,
+              "max_children": 0,
+              "max_messages": 0,
+              "max_reflection_rounds": 0,
+              "max_transitions": 0,
+              "timeout_ms": 120000
+            }
+          },
+          "catalog_fingerprint": "49c7aadfe0f2ef649bf34ecd1d7cc754d066d8e30ca769e7142938f5abe29b57",
+          "profile_fingerprint": "1c0c9d75c6fa811bd18777c8668b0afb562a0543542d3e79175dfaeef9212efa",
+          "compatibility_lock": {
+            "schema": "nimfactory.profile-lock-admission/1.0",
+            "mode": "candidate",
+            "matched": false,
+            "homologated": false,
+            "reason": "candidate_unlocked"
+          },
+          "reason": "direct_envelope_admitted_pending_qualification",
+          "result_validation": "downstream_domain_parser",
+          "attempt_id": "start:coder:2:1798842766030392",
+          "provider_protocol": "openai",
+          "structured_output_mode": "text",
+          "provider_execution": {
+            "schema": "nimfactory.provider-execution/0.1",
+            "requested": {
+              "selection": {
+                "provider": "openai",
+                "base_url": "http://127.0.0.1:18587/v1",
+                "model": "gpt-5.4-mini-2026-03-17"
+              },
+              "options": {
+                "max_output_tokens": 8192,
+                "timeout_ms": 120000,
+                "max_retries": 0,
+                "force_json": false
+              }
+            },
+            "effective": {
+              "selection": {
+                "provider": "openai",
+                "base_url": "http://127.0.0.1:18587/v1",
+                "model": "gpt-5.4-mini-2026-03-17"
+              },
+              "protocol": "openai",
+              "route": "api",
+              "options": {
+                "max_output_tokens": 8192,
+                "timeout_ms": 120000,
+                "max_retries": 0,
+                "force_json": false,
+                "use_max_completion_tokens": true,
+                "final_normalization_profile": "off"
+              },
+              "output_mode": "text",
+              "output_token_parameter": "max_completion_tokens"
+            },
+            "capabilities": [
+              {
+                "id": "transport.generation_options",
+                "required": true,
+                "support": "supported",
+                "resolution": "native",
+                "evidence_ref": "sdk:7c8ce9233034fec7aa9743d30cd2a341a764c23a:openai"
+              },
+              {
+                "id": "model.runtime_behavior",
+                "required": false,
+                "support": "unknown",
+                "resolution": "unverified",
+                "evidence_ref": "no_live_qualification_claim"
+              }
+            ],
+            "adaptations": [
+              {
+                "id": "generation.resolve",
+                "version": "1",
+                "field": "options.use_max_completion_tokens",
+                "requested": null,
+                "effective": true,
+                "reason": "explicit host/SDK default or protocol translation; no model support inferred"
+              },
+              {
+                "id": "generation.resolve",
+                "version": "1",
+                "field": "options.final_normalization_profile",
+                "requested": null,
+                "effective": "off",
+                "reason": "explicit host/SDK default or protocol translation; no model support inferred"
+              },
+              {
+                "id": "generation.output_parameter",
+                "version": "1",
+                "field": "output_token_parameter",
+                "requested": "max_output_tokens",
+                "effective": "max_completion_tokens",
+                "reason": "exact parameter emitted by the selected SDK protocol"
+              }
+            ],
+            "admitted": true,
+            "reason": "configuration_resolved_not_live_qualified",
+            "fingerprint": "b4c93b4ff6e17174445b192bf47df3b6a52ca60cbace89048c44e84409874f43"
+          }
+        }
+      },
+      "usage_by_role": {
+        "planner": {
+          "prompt_tokens": 21,
+          "completion_tokens": 8,
+          "cached_tokens": 0,
+          "reasoning_tokens": 0,
+          "total_tokens": 29,
+          "calls": 1,
+          "estimated_usd": 0.0,
+          "cost_microusd": "unknown",
+          "known_subtotal_microusd": "0",
+          "accounting_kind": "unknown",
+          "model": "gpt-5.4-mini-2026-03-17",
+          "provider": "openai"
+        },
+        "implementer": {
+          "prompt_tokens": 21,
+          "completion_tokens": 8,
+          "cached_tokens": 0,
+          "reasoning_tokens": 0,
+          "total_tokens": 29,
+          "calls": 1,
+          "estimated_usd": 0.0,
+          "cost_microusd": "unknown",
+          "known_subtotal_microusd": "0",
+          "accounting_kind": "unknown",
+          "model": "gpt-5.4-mini-2026-03-17",
+          "provider": "openai"
+        },
+        "_total": {
+          "calls": 2,
+          "prompt_tokens": 42,
+          "completion_tokens": 16,
+          "cached_tokens": 0,
+          "reasoning_tokens": 0,
+          "total_tokens": 58,
+          "estimated_usd": 0.0,
+          "cost_microusd": "unknown",
+          "accounting_kind": "unknown"
+        }
+      },
+      "usage_by_task": {
+        "s1": {
+          "implementer": {
+            "prompt_tokens": 21,
+            "completion_tokens": 8,
+            "cached_tokens": 0,
+            "reasoning_tokens": 0,
+            "total_tokens": 29,
+            "calls": 1,
+            "estimated_usd": 0.0,
+            "cost_microusd": "unknown",
+            "known_subtotal_microusd": "0",
+            "accounting_kind": "unknown",
+            "model": "gpt-5.4-mini-2026-03-17",
+            "provider": "openai"
+          },
+          "_total": {
+            "calls": 1,
+            "prompt_tokens": 21,
+            "completion_tokens": 8,
+            "cached_tokens": 0,
+            "reasoning_tokens": 0,
+            "total_tokens": 29,
+            "estimated_usd": 0.0,
+            "cost_microusd": "unknown",
+            "accounting_kind": "unknown"
+          }
+        },
+        "ask_plan": {
+          "planner": {
+            "prompt_tokens": 21,
+            "completion_tokens": 8,
+            "cached_tokens": 0,
+            "reasoning_tokens": 0,
+            "total_tokens": 29,
+            "calls": 1,
+            "estimated_usd": 0.0,
+            "cost_microusd": "unknown",
+            "known_subtotal_microusd": "0",
+            "accounting_kind": "unknown",
+            "model": "gpt-5.4-mini-2026-03-17",
+            "provider": "openai"
+          },
+          "_total": {
+            "calls": 1,
+            "prompt_tokens": 21,
+            "completion_tokens": 8,
+            "cached_tokens": 0,
+            "reasoning_tokens": 0,
+            "total_tokens": 29,
+            "estimated_usd": 0.0,
+            "cost_microusd": "unknown",
+            "accounting_kind": "unknown"
+          }
+        }
+      },
+      "steps": [
+        {
+          "id": "s1",
+          "title": "Produire le programme complet",
+          "depends_on": [],
+          "status": "pending",
+          "mandate_key": "mandate_v1",
+          "criteria": [
+            "file_exists:main.go",
+            "file_exists:plus.go",
+            "command_case:{\"argv\":[\"go\",\"main.go\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stdin_text\":\"\",\"stdout_exact\":\"13\\n\",\"timeout_ms\":5000}"
+          ],
+          "result": {
+            "verify": {
+              "ok": false,
+              "kind": "generic_program",
+              "message": "command_case:{\"argv\":[\"go\",\"main.go\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stdin_text\":\"\",\"stdout_exact\":\"13\\n\",\"timeout_ms\":5000}:compile:command_case compilation failed or timed out | command_case:{\"argv\":[\"go\",\"main.go\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stdin_text\":\"\",\"stdout_exact\":\"13\\n\",\"timeout_ms\":5000}:compile:command_case compilation failed or timed out",
+              "compile_exit": -1,
+              "tree_id": "tree-sha256-a4fc34735c5e55ec38587c62d65ac352b97734abd999d2592cbb3edfcf3f0e69",
+              "check_results": [
+                {
+                  "schema": "nimfactory.check-result/0.2",
+                  "check_id": "file_exists:main.go",
+                  "kind": "structural",
+                  "status": "executed",
+                  "outcome": "pass",
+                  "tree_ref": "tree-sha256-a4fc34735c5e55ec38587c62d65ac352b97734abd999d2592cbb3edfcf3f0e69",
+                  "observation": "art-sha256-b94d4a0b4feb0284d09de49ba18fa8b6aa27be5a8bcecca3d244ffce0ded15c4",
+                  "exit_code": 0,
+                  "ran_at": 1798842766051,
+                  "diagnostic": ""
+                },
+                {
+                  "schema": "nimfactory.check-result/0.2",
+                  "check_id": "file_exists:plus.go",
+                  "kind": "structural",
+                  "status": "executed",
+                  "outcome": "pass",
+                  "tree_ref": "tree-sha256-a4fc34735c5e55ec38587c62d65ac352b97734abd999d2592cbb3edfcf3f0e69",
+                  "observation": "art-sha256-9d99055c99160795ba07caf10721a5bc94c1aeb84738272d216dd4b8f6f099e0",
+                  "exit_code": 0,
+                  "ran_at": 1798842766051,
+                  "diagnostic": ""
+                },
+                {
+                  "schema": "nimfactory.check-result/0.2",
+                  "check_id": "command_case:{\"argv\":[\"go\",\"main.go\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stdin_text\":\"\",\"stdout_exact\":\"13\\n\",\"timeout_ms\":5000}",
+                  "kind": "command",
+                  "status": "failed",
+                  "outcome": "fail",
+                  "tree_ref": "tree-sha256-a4fc34735c5e55ec38587c62d65ac352b97734abd999d2592cbb3edfcf3f0e69",
+                  "observation": "art-sha256-7c7150b1376520dad6d406766438d5dfa61a0b12bf744f0cf24f1aad930320dc",
+                  "exit_code": -1,
+                  "ran_at": 1798842766052,
+                  "diagnostic": "compile:command_case compilation failed or timed out"
+                }
+              ],
+              "details": {
+                "criteria": [
+                  "file_exists:main.go",
+                  "file_exists:plus.go",
+                  "command_case:{\"argv\":[\"go\",\"main.go\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stdin_text\":\"\",\"stdout_exact\":\"13\\n\",\"timeout_ms\":5000}"
+                ],
+                "examined_tree": "/work/wt/nf_mission_KF6VObH9",
+                "expected_path": "plus.go",
+                "observed_path": "plus.go",
+                "controls": [
+                  {
+                    "name": "file_exists:main.go",
+                    "ok": true,
+                    "status": "passed",
+                    "observations": "target present: main.go",
+                    "file_fingerprints": {
+                      "main.go": "b7a14c1307604ebd122ae1e6610ed5a84d3583ac768abd12fd0db77591f57474",
+                      "plus.go": "3c57a09c35a82ac70ed998fa7eeb14aaeb3cd4199bbdbe5fdaa508580f99a34d"
+                    },
+                    "attempt": {
+                      "kind": "generic_program",
+                      "worktree": "/work/wt/nf_mission_KF6VObH9",
+                      "examined_tree": "/work/wt/nf_mission_KF6VObH9"
+                    },
+                    "expected_path": "main.go",
+                    "observed_path": "main.go",
+                    "examined_tree": "/work/wt/nf_mission_KF6VObH9"
+                  },
+                  {
+                    "name": "file_exists:plus.go",
+                    "ok": true,
+                    "status": "passed",
+                    "observations": "target present: plus.go",
+                    "file_fingerprints": {
+                      "main.go": "b7a14c1307604ebd122ae1e6610ed5a84d3583ac768abd12fd0db77591f57474",
+                      "plus.go": "3c57a09c35a82ac70ed998fa7eeb14aaeb3cd4199bbdbe5fdaa508580f99a34d"
+                    },
+                    "attempt": {
+                      "kind": "generic_program",
+                      "worktree": "/work/wt/nf_mission_KF6VObH9",
+                      "examined_tree": "/work/wt/nf_mission_KF6VObH9"
+                    },
+                    "expected_path": "plus.go",
+                    "observed_path": "plus.go",
+                    "examined_tree": "/work/wt/nf_mission_KF6VObH9"
+                  },
+                  {
+                    "name": "command_case:{\"argv\":[\"go\",\"main.go\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stdin_text\":\"\",\"stdout_exact\":\"13\\n\",\"timeout_ms\":5000}",
+                    "ok": false,
+                    "status": "failed",
+                    "observations": "compile:command_case compilation failed or timed out",
+                    "file_fingerprints": {
+                      "main.go": "b7a14c1307604ebd122ae1e6610ed5a84d3583ac768abd12fd0db77591f57474",
+                      "plus.go": "3c57a09c35a82ac70ed998fa7eeb14aaeb3cd4199bbdbe5fdaa508580f99a34d"
+                    },
+                    "attempt": {
+                      "kind": "command_case",
+                      "examined_tree": "/work/wt/nf_mission_KF6VObH9"
+                    },
+                    "examined_tree": "/work/wt/nf_mission_KF6VObH9",
+                    "exit": -1,
+                    "observation_ref": "art-sha256-7c7150b1376520dad6d406766438d5dfa61a0b12bf744f0cf24f1aad930320dc",
+                    "arguments": [
+                      "go",
+                      "main.go"
+                    ],
+                    "expected_exit": 0,
+                    "expected_stdout_exact": "13\n",
+                    "inputs": {
+                      "fixture_files": [],
+                      "stdin": {
+                        "path": "/tmp/nf-case-inputs-9cWrAvkt/stdin",
+                        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "bytes": 0
+                      }
+                    },
+                    "inputs_intact": true,
+                    "execution_cmd": [],
+                    "compile": {
+                      "cmd": [
+                        "/usr/lib/go-1.27/bin/go",
+                        "build",
+                        "-trimpath",
+                        "-o",
+                        "/tmp/nf-case-build-bicRRHWz/program",
+                        "./main.go"
+                      ],
+                      "spawn_ok": true,
+                      "timed_out": false,
+                      "exit_code": 1,
+                      "stdout": "",
+                      "stderr": "# command-line-arguments\n./main.go:3:25: undefined: plus\n",
+                      "error": "",
+                      "tree_id_after": "tree-sha256-a4fc34735c5e55ec38587c62d65ac352b97734abd999d2592cbb3edfcf3f0e69"
+                    },
+                    "binary_sha256": "",
+                    "observed_stdout": "",
+                    "observed_stderr": ""
+                  }
+                ],
+                "tree_identity": {
+                  "before": "a4fc34735c5e55ec38587c62d65ac352b97734abd999d2592cbb3edfcf3f0e69",
+                  "after": "a4fc34735c5e55ec38587c62d65ac352b97734abd999d2592cbb3edfcf3f0e69",
+                  "reported_tree_id": "tree-sha256-a4fc34735c5e55ec38587c62d65ac352b97734abd999d2592cbb3edfcf3f0e69",
+                  "valid": true
+                }
+              },
+              "controls": [
+                {
+                  "name": "file_exists:main.go",
+                  "ok": true,
+                  "status": "passed",
+                  "observations": "target present: main.go",
+                  "file_fingerprints": {
+                    "main.go": "b7a14c1307604ebd122ae1e6610ed5a84d3583ac768abd12fd0db77591f57474",
+                    "plus.go": "3c57a09c35a82ac70ed998fa7eeb14aaeb3cd4199bbdbe5fdaa508580f99a34d"
+                  },
+                  "attempt": {
+                    "kind": "generic_program",
+                    "worktree": "/work/wt/nf_mission_KF6VObH9",
+                    "examined_tree": "/work/wt/nf_mission_KF6VObH9"
+                  },
+                  "expected_path": "main.go",
+                  "observed_path": "main.go",
+                  "examined_tree": "/work/wt/nf_mission_KF6VObH9"
+                },
+                {
+                  "name": "file_exists:plus.go",
+                  "ok": true,
+                  "status": "passed",
+                  "observations": "target present: plus.go",
+                  "file_fingerprints": {
+                    "main.go": "b7a14c1307604ebd122ae1e6610ed5a84d3583ac768abd12fd0db77591f57474",
+                    "plus.go": "3c57a09c35a82ac70ed998fa7eeb14aaeb3cd4199bbdbe5fdaa508580f99a34d"
+                  },
+                  "attempt": {
+                    "kind": "generic_program",
+                    "worktree": "/work/wt/nf_mission_KF6VObH9",
+                    "examined_tree": "/work/wt/nf_mission_KF6VObH9"
+                  },
+                  "expected_path": "plus.go",
+                  "observed_path": "plus.go",
+                  "examined_tree": "/work/wt/nf_mission_KF6VObH9"
+                },
+                {
+                  "name": "command_case:{\"argv\":[\"go\",\"main.go\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stdin_text\":\"\",\"stdout_exact\":\"13\\n\",\"timeout_ms\":5000}",
+                  "ok": false,
+                  "status": "failed",
+                  "observations": "compile:command_case compilation failed or timed out",
+                  "file_fingerprints": {
+                    "main.go": "b7a14c1307604ebd122ae1e6610ed5a84d3583ac768abd12fd0db77591f57474",
+                    "plus.go": "3c57a09c35a82ac70ed998fa7eeb14aaeb3cd4199bbdbe5fdaa508580f99a34d"
+                  },
+                  "attempt": {
+                    "kind": "command_case",
+                    "examined_tree": "/work/wt/nf_mission_KF6VObH9"
+                  },
+                  "examined_tree": "/work/wt/nf_mission_KF6VObH9",
+                  "exit": -1,
+                  "observation_ref": "art-sha256-7c7150b1376520dad6d406766438d5dfa61a0b12bf744f0cf24f1aad930320dc",
+                  "arguments": [
+                    "go",
+                    "main.go"
+                  ],
+                  "expected_exit": 0,
+                  "expected_stdout_exact": "13\n",
+                  "inputs": {
+                    "fixture_files": [],
+                    "stdin": {
+                      "path": "/tmp/nf-case-inputs-9cWrAvkt/stdin",
+                      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                      "bytes": 0
+                    }
+                  },
+                  "inputs_intact": true,
+                  "execution_cmd": [],
+                  "compile": {
+                    "cmd": [
+                      "/usr/lib/go-1.27/bin/go",
+                      "build",
+                      "-trimpath",
+                      "-o",
+                      "/tmp/nf-case-build-bicRRHWz/program",
+                      "./main.go"
+                    ],
+                    "spawn_ok": true,
+                    "timed_out": false,
+                    "exit_code": 1,
+                    "stdout": "",
+                    "stderr": "# command-line-arguments\n./main.go:3:25: undefined: plus\n",
+                    "error": "",
+                    "tree_id_after": "tree-sha256-a4fc34735c5e55ec38587c62d65ac352b97734abd999d2592cbb3edfcf3f0e69"
+                  },
+                  "binary_sha256": "",
+                  "observed_stdout": "",
+                  "observed_stderr": ""
+                }
+              ]
+            },
+            "apply": {
+              "ok": true,
+              "identical_to_original": false,
+              "worktree": "/work/wt/nf_mission_KF6VObH9",
+              "target_file": "main.go",
+              "changed_files": [
+                "main.go",
+                "plus.go"
+              ],
+              "applied_tree_id": "tree-sha256-a4fc34735c5e55ec38587c62d65ac352b97734abd999d2592cbb3edfcf3f0e69",
+              "decision": "Apply requested change",
+              "message": "applied changeset (2 file(s))",
+              "before_hash": "D8B9A270",
+              "after_hash": "42F2D960",
+              "mode": "changeset",
+              "edits_applied": 2,
+              "edit_details": [
+                "op_1:create:main.go",
+                "op_2:create:plus.go"
+              ],
+              "refuse_code": "",
+              "ambiguous_edit_index": 0,
+              "ambiguous_match_count": 0,
+              "ambiguous_old_text": "",
+              "occurrence_contexts": []
+            },
+            "readable_diff": "+++ b/main.go\n(new file)\npackage main\nimport \"fmt\"\nfunc main(){fmt.Println(plus())}\n+++ b/plus.go\n(new file)\npackage main\nfunc plus() int{return 13}",
+            "source_tree": "/work/repo",
+            "via_recovery": false,
+            "via_compile_repair": false,
+            "local_repair": {
+              "schema": "nimfactory.local-repair/0.1",
+              "eligible": false,
+              "attempted": false,
+              "accepted": false,
+              "target": "main.go",
+              "strategy_sha256": "9788564c956cfd784bdf1c3821e5945d0b66631ef237e8b50e7ea40d144a9845",
+              "failed_checks": [],
+              "reason": "requires explicit single-file change"
+            },
+            "compile_diagnosis": "Localized compile diagnosis (language-agnostic).",
+            "provider_attempt": {
+              "status": "completed",
+              "started_at": "2027-01-01T22:32:46Z",
+              "route": "api",
+              "source_tree": "/work/repo",
+              "attempt_id": "att-1",
+              "epoch": 1,
+              "owner": "pid:2:step:s1:1798842766019:3"
+            }
+          },
+          "target_files": [
+            "main.go",
+            "plus.go"
+          ],
+          "execution_mode": "json_patch",
+          "assigned_role": "coder"
+        }
+      ],
+      "plan_versions": [
+        {
+          "version": 1,
+          "summary": "Livrer le programme demandé",
+          "hypothesis": "",
+          "steps": [
+            {
+              "id": "s1",
+              "title": "Produire le programme complet",
+              "depends_on": [],
+              "status": "pending",
+              "mandate_key": "mandate_v1",
+              "criteria": [
+                "file_exists:main.go",
+                "file_exists:plus.go",
+                "command_case:{\"argv\":[\"go\",\"main.go\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stdin_text\":\"\",\"stdout_exact\":\"13\\n\",\"timeout_ms\":5000}"
+              ],
+              "result": {},
+              "target_files": [
+                "main.go",
+                "plus.go"
+              ],
+              "execution_mode": "json_patch",
+              "assigned_role": "coder"
+            }
+          ],
+          "raw": {
+            "summary": "Livrer le programme demandé",
+            "hypothesis": "",
+            "optional_question": "",
+            "optional_questions": [],
+            "final_criteria": [
+              "file_exists:main.go",
+              "file_exists:plus.go",
+              "command_case:{\"argv\":[\"go\",\"main.go\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stdin_text\":\"\",\"stdout_exact\":\"13\\n\",\"timeout_ms\":5000}"
+            ],
+            "objective_contract": {
+              "schema": "nimfactory.objective/0.1",
+              "goal": "Créer une CLI Go en deux fichiers du même package, main.go imprime la valeur de plus() définie dans plus.go, 13 suivi de LF. Entrée du programme dans main.go. Respecter exactement stdout, stderr vide, sortie 0 sauf indication contraire.",
+              "checks": [
+                "file_exists:main.go",
+                "file_exists:plus.go",
+                "command_case:{\"argv\":[\"go\",\"main.go\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stdin_text\":\"\",\"stdout_exact\":\"13\\n\",\"timeout_ms\":5000}"
+              ],
+              "expected_files": [
+                "main.go",
+                "plus.go"
+              ],
+              "excluded_paths": [],
+              "toolchain": "go"
+            },
+            "steps": [
+              {
+                "id": "s1",
+                "title": "Produire le programme complet",
+                "depends_on": [],
+                "target_files": [
+                  "main.go",
+                  "plus.go"
+                ],
+                "assigned_role": "coder",
+                "execution_mode": "json_patch",
+                "postconditions": [
+                  "file_exists:main.go",
+                  "file_exists:plus.go",
+                  "command_case:{\"argv\":[\"go\",\"main.go\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stdin_text\":\"\",\"stdout_exact\":\"13\\n\",\"timeout_ms\":5000}"
+                ]
+              }
+            ],
+            "mandate_sketch": {
+              "goal": "Créer une CLI Go en deux fichiers du même package, main.go imprime la valeur de plus() définie dans plus.go, 13 suivi de LF. Entrée du programme dans main.go. Respecter exactement stdout, stderr vide, sortie 0 sauf indication contraire.",
+              "constraints": [],
+              "exclusions": [],
+              "files_likely": [
+                "main.go",
+                "plus.go"
+              ]
+            }
+          }
+        }
+      ],
+      "refinements": [],
+      "optional_questions": [],
+      "interventions": [
+        {
+          "kind": "ask",
+          "ok": true,
+          "verdict": "plan_ready",
+          "message": "plan v1 persisted",
+          "api_calls": 1,
+          "provider_calls": 1,
+          "compile_repair_attempted": false,
+          "plan_format_repair_attempted": false,
+          "brief_gap_repair_attempted": false,
+          "initial_plan_rejection": "",
+          "diagnostic": {},
+          "command_case_diagnostic": {
+            "initial": "",
+            "last_observed": ""
+          },
+          "local_repair_attempted": false
+        },
+        {
+          "kind": "step:s1",
+          "ok": false,
+          "verdict": "verify_failed",
+          "message": "command_case:{\"argv\":[\"go\",\"main.go\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stdin_text\":\"\",\"stdout_exact\":\"13\\n\",\"timeout_ms\":5000}:compile:command_case compilation failed or timed out | command_case:{\"argv\":[\"go\",\"main.go\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stdin_text\":\"\",\"stdout_exact\":\"13\\n\",\"timeout_ms\":5000}:compile:command_case compilation failed or timed out",
+          "api_calls": 1,
+          "provider_calls": 1,
+          "compile_repair_attempted": false,
+          "plan_format_repair_attempted": false,
+          "brief_gap_repair_attempted": false,
+          "initial_plan_rejection": "",
+          "diagnostic": {
+            "execution_selected": "json_patch",
+            "execution_entered": "json_patch",
+            "stage": "verification",
+            "code": "check_not_executed",
+            "failed_checks": 1,
+            "check_family": "command_case",
+            "local_repair_skip": "not_single_file"
+          },
+          "command_case_diagnostic": {
+            "initial": "",
+            "last_observed": ""
+          },
+          "local_repair_attempted": false
+        }
+      ],
+      "blocked": {
+        "kind": "verify_failed",
+        "step_id": "s1",
+        "next_action": "step",
+        "message": "command_case:{\"argv\":[\"go\",\"main.go\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stdin_text\":\"\",\"stdout_exact\":\"13\\n\",\"timeout_ms\":5000}:compile:command_case compilation failed or timed out | command_case:{\"argv\":[\"go\",\"main.go\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stdin_text\":\"\",\"stdout_exact\":\"13\\n\",\"timeout_ms\":5000}:compile:command_case compilation failed or timed out"
+      },
+      "provider_calls_this_command": 2,
+      "api_calls_this_command": 2,
+      "diff_origin": "model",
+      "attempt": {
+        "kind": "step",
+        "plan_version": 1,
+        "source_tree": "/work/repo",
+        "accepted_tree_ref": "",
+        "accepted_tree_hash": ""
+      },
+      "controls_requested": [
+        "file_exists:main.go",
+        "file_exists:plus.go",
+        "command_case:{\"argv\":[\"go\",\"main.go\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stdin_text\":\"\",\"stdout_exact\":\"13\\n\",\"timeout_ms\":5000}"
+      ],
+      "controls_executed": [
+        {
+          "name": "file_exists:main.go",
+          "ok": false,
+          "status": "unexecuted",
+          "observations": "target present: main.go",
+          "file_fingerprints": {
+            "main.go": "b7a14c1307604ebd122ae1e6610ed5a84d3583ac768abd12fd0db77591f57474",
+            "plus.go": "3c57a09c35a82ac70ed998fa7eeb14aaeb3cd4199bbdbe5fdaa508580f99a34d"
+          },
+          "attempt": {
+            "status": "completed",
+            "started_at": "2027-01-01T22:32:46Z",
+            "route": "api",
+            "source_tree": "/work/repo",
+            "attempt_id": "att-1",
+            "epoch": 1,
+            "owner": "pid:2:step:s1:1798842766019:3"
+          },
+          "expected_path": "main.go",
+          "observed_path": "main.go",
+          "examined_tree": "/work/wt/nf_mission_KF6VObH9",
+          "tree_ref": "",
+          "tree_hash": "",
+          "step_id": "s1"
+        },
+        {
+          "name": "file_exists:plus.go",
+          "ok": false,
+          "status": "unexecuted",
+          "observations": "target present: plus.go",
+          "file_fingerprints": {
+            "main.go": "b7a14c1307604ebd122ae1e6610ed5a84d3583ac768abd12fd0db77591f57474",
+            "plus.go": "3c57a09c35a82ac70ed998fa7eeb14aaeb3cd4199bbdbe5fdaa508580f99a34d"
+          },
+          "attempt": {
+            "status": "completed",
+            "started_at": "2027-01-01T22:32:46Z",
+            "route": "api",
+            "source_tree": "/work/repo",
+            "attempt_id": "att-1",
+            "epoch": 1,
+            "owner": "pid:2:step:s1:1798842766019:3"
+          },
+          "expected_path": "plus.go",
+          "observed_path": "plus.go",
+          "examined_tree": "/work/wt/nf_mission_KF6VObH9",
+          "tree_ref": "",
+          "tree_hash": "",
+          "step_id": "s1"
+        },
+        {
+          "name": "command_case:{\"argv\":[\"go\",\"main.go\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stdin_text\":\"\",\"stdout_exact\":\"13\\n\",\"timeout_ms\":5000}",
+          "ok": false,
+          "status": "failed",
+          "observations": "compile:command_case compilation failed or timed out",
+          "file_fingerprints": {
+            "main.go": "b7a14c1307604ebd122ae1e6610ed5a84d3583ac768abd12fd0db77591f57474",
+            "plus.go": "3c57a09c35a82ac70ed998fa7eeb14aaeb3cd4199bbdbe5fdaa508580f99a34d"
+          },
+          "attempt": {
+            "status": "completed",
+            "started_at": "2027-01-01T22:32:46Z",
+            "route": "api",
+            "source_tree": "/work/repo",
+            "attempt_id": "att-1",
+            "epoch": 1,
+            "owner": "pid:2:step:s1:1798842766019:3"
+          },
+          "examined_tree": "/work/wt/nf_mission_KF6VObH9",
+          "exit": -1,
+          "observation_ref": "art-sha256-7c7150b1376520dad6d406766438d5dfa61a0b12bf744f0cf24f1aad930320dc",
+          "arguments": [
+            "go",
+            "main.go"
+          ],
+          "expected_exit": 0,
+          "expected_stdout_exact": "13\n",
+          "inputs": {
+            "fixture_files": [],
+            "stdin": {
+              "path": "/tmp/nf-case-inputs-9cWrAvkt/stdin",
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "bytes": 0
+            }
+          },
+          "inputs_intact": true,
+          "execution_cmd": [],
+          "compile": {
+            "cmd": [
+              "/usr/lib/go-1.27/bin/go",
+              "build",
+              "-trimpath",
+              "-o",
+              "/tmp/nf-case-build-bicRRHWz/program",
+              "./main.go"
+            ],
+            "spawn_ok": true,
+            "timed_out": false,
+            "exit_code": 1,
+            "stdout": "",
+            "stderr": "# command-line-arguments\n./main.go:3:25: undefined: plus\n",
+            "error": "",
+            "tree_id_after": "tree-sha256-a4fc34735c5e55ec38587c62d65ac352b97734abd999d2592cbb3edfcf3f0e69"
+          },
+          "binary_sha256": "",
+          "observed_stdout": "",
+          "observed_stderr": "",
+          "tree_ref": "",
+          "tree_hash": "",
+          "step_id": "s1"
+        }
+      ],
+      "observations": "command_case:{\"argv\":[\"go\",\"main.go\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stdin_text\":\"\",\"stdout_exact\":\"13\\n\",\"timeout_ms\":5000}:compile:command_case compilation failed or timed out | command_case:{\"argv\":[\"go\",\"main.go\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stdin_text\":\"\",\"stdout_exact\":\"13\\n\",\"timeout_ms\":5000}:compile:command_case compilation failed or timed out",
+      "delivery_policy": "build_and_verify",
+      "delivery_status": "not_ready",
+      "candidate_only": false,
+      "materialized_local": false,
+      "destination_tree": "",
+      "destination_hash": "",
+      "destination_verified": false,
+      "destination_preview_verified": false,
+      "destination_proof_scope": "none",
+      "source_tree": "/work/repo",
+      "readable_diff": "+++ b/main.go\n(new file)\npackage main\nimport \"fmt\"\nfunc main(){fmt.Println(plus())}\n+++ b/plus.go\n(new file)\npackage main\nfunc plus() int{return 13}",
+      "verify": {
+        "ok": false,
+        "kind": "generic_program",
+        "message": "command_case:{\"argv\":[\"go\",\"main.go\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stdin_text\":\"\",\"stdout_exact\":\"13\\n\",\"timeout_ms\":5000}:compile:command_case compilation failed or timed out | command_case:{\"argv\":[\"go\",\"main.go\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stdin_text\":\"\",\"stdout_exact\":\"13\\n\",\"timeout_ms\":5000}:compile:command_case compilation failed or timed out",
+        "compile_exit": -1,
+        "tree_id": "tree-sha256-a4fc34735c5e55ec38587c62d65ac352b97734abd999d2592cbb3edfcf3f0e69",
+        "check_results": [
+          {
+            "schema": "nimfactory.check-result/0.2",
+            "check_id": "file_exists:main.go",
+            "kind": "structural",
+            "status": "executed",
+            "outcome": "pass",
+            "tree_ref": "tree-sha256-a4fc34735c5e55ec38587c62d65ac352b97734abd999d2592cbb3edfcf3f0e69",
+            "observation": "art-sha256-b94d4a0b4feb0284d09de49ba18fa8b6aa27be5a8bcecca3d244ffce0ded15c4",
+            "exit_code": 0,
+            "ran_at": 1798842766051,
+            "diagnostic": ""
+          },
+          {
+            "schema": "nimfactory.check-result/0.2",
+            "check_id": "file_exists:plus.go",
+            "kind": "structural",
+            "status": "executed",
+            "outcome": "pass",
+            "tree_ref": "tree-sha256-a4fc34735c5e55ec38587c62d65ac352b97734abd999d2592cbb3edfcf3f0e69",
+            "observation": "art-sha256-9d99055c99160795ba07caf10721a5bc94c1aeb84738272d216dd4b8f6f099e0",
+            "exit_code": 0,
+            "ran_at": 1798842766051,
+            "diagnostic": ""
+          },
+          {
+            "schema": "nimfactory.check-result/0.2",
+            "check_id": "command_case:{\"argv\":[\"go\",\"main.go\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stdin_text\":\"\",\"stdout_exact\":\"13\\n\",\"timeout_ms\":5000}",
+            "kind": "command",
+            "status": "failed",
+            "outcome": "fail",
+            "tree_ref": "tree-sha256-a4fc34735c5e55ec38587c62d65ac352b97734abd999d2592cbb3edfcf3f0e69",
+            "observation": "art-sha256-7c7150b1376520dad6d406766438d5dfa61a0b12bf744f0cf24f1aad930320dc",
+            "exit_code": -1,
+            "ran_at": 1798842766052,
+            "diagnostic": "compile:command_case compilation failed or timed out"
+          }
+        ],
+        "details": {
+          "criteria": [
+            "file_exists:main.go",
+            "file_exists:plus.go",
+            "command_case:{\"argv\":[\"go\",\"main.go\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stdin_text\":\"\",\"stdout_exact\":\"13\\n\",\"timeout_ms\":5000}"
+          ],
+          "examined_tree": "/work/wt/nf_mission_KF6VObH9",
+          "expected_path": "plus.go",
+          "observed_path": "plus.go",
+          "controls": [
+            {
+              "name": "file_exists:main.go",
+              "ok": true,
+              "status": "passed",
+              "observations": "target present: main.go",
+              "file_fingerprints": {
+                "main.go": "b7a14c1307604ebd122ae1e6610ed5a84d3583ac768abd12fd0db77591f57474",
+                "plus.go": "3c57a09c35a82ac70ed998fa7eeb14aaeb3cd4199bbdbe5fdaa508580f99a34d"
+              },
+              "attempt": {
+                "kind": "generic_program",
+                "worktree": "/work/wt/nf_mission_KF6VObH9",
+                "examined_tree": "/work/wt/nf_mission_KF6VObH9"
+              },
+              "expected_path": "main.go",
+              "observed_path": "main.go",
+              "examined_tree": "/work/wt/nf_mission_KF6VObH9"
+            },
+            {
+              "name": "file_exists:plus.go",
+              "ok": true,
+              "status": "passed",
+              "observations": "target present: plus.go",
+              "file_fingerprints": {
+                "main.go": "b7a14c1307604ebd122ae1e6610ed5a84d3583ac768abd12fd0db77591f57474",
+                "plus.go": "3c57a09c35a82ac70ed998fa7eeb14aaeb3cd4199bbdbe5fdaa508580f99a34d"
+              },
+              "attempt": {
+                "kind": "generic_program",
+                "worktree": "/work/wt/nf_mission_KF6VObH9",
+                "examined_tree": "/work/wt/nf_mission_KF6VObH9"
+              },
+              "expected_path": "plus.go",
+              "observed_path": "plus.go",
+              "examined_tree": "/work/wt/nf_mission_KF6VObH9"
+            },
+            {
+              "name": "command_case:{\"argv\":[\"go\",\"main.go\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stdin_text\":\"\",\"stdout_exact\":\"13\\n\",\"timeout_ms\":5000}",
+              "ok": false,
+              "status": "failed",
+              "observations": "compile:command_case compilation failed or timed out",
+              "file_fingerprints": {
+                "main.go": "b7a14c1307604ebd122ae1e6610ed5a84d3583ac768abd12fd0db77591f57474",
+                "plus.go": "3c57a09c35a82ac70ed998fa7eeb14aaeb3cd4199bbdbe5fdaa508580f99a34d"
+              },
+              "attempt": {
+                "kind": "command_case",
+                "examined_tree": "/work/wt/nf_mission_KF6VObH9"
+              },
+              "examined_tree": "/work/wt/nf_mission_KF6VObH9",
+              "exit": -1,
+              "observation_ref": "art-sha256-7c7150b1376520dad6d406766438d5dfa61a0b12bf744f0cf24f1aad930320dc",
+              "arguments": [
+                "go",
+                "main.go"
+              ],
+              "expected_exit": 0,
+              "expected_stdout_exact": "13\n",
+              "inputs": {
+                "fixture_files": [],
+                "stdin": {
+                  "path": "/tmp/nf-case-inputs-9cWrAvkt/stdin",
+                  "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                  "bytes": 0
+                }
+              },
+              "inputs_intact": true,
+              "execution_cmd": [],
+              "compile": {
+                "cmd": [
+                  "/usr/lib/go-1.27/bin/go",
+                  "build",
+                  "-trimpath",
+                  "-o",
+                  "/tmp/nf-case-build-bicRRHWz/program",
+                  "./main.go"
+                ],
+                "spawn_ok": true,
+                "timed_out": false,
+                "exit_code": 1,
+                "stdout": "",
+                "stderr": "# command-line-arguments\n./main.go:3:25: undefined: plus\n",
+                "error": "",
+                "tree_id_after": "tree-sha256-a4fc34735c5e55ec38587c62d65ac352b97734abd999d2592cbb3edfcf3f0e69"
+              },
+              "binary_sha256": "",
+              "observed_stdout": "",
+              "observed_stderr": ""
+            }
+          ],
+          "tree_identity": {
+            "before": "a4fc34735c5e55ec38587c62d65ac352b97734abd999d2592cbb3edfcf3f0e69",
+            "after": "a4fc34735c5e55ec38587c62d65ac352b97734abd999d2592cbb3edfcf3f0e69",
+            "reported_tree_id": "tree-sha256-a4fc34735c5e55ec38587c62d65ac352b97734abd999d2592cbb3edfcf3f0e69",
+            "valid": true
+          }
+        },
+        "controls": [
+          {
+            "name": "file_exists:main.go",
+            "ok": true,
+            "status": "passed",
+            "observations": "target present: main.go",
+            "file_fingerprints": {
+              "main.go": "b7a14c1307604ebd122ae1e6610ed5a84d3583ac768abd12fd0db77591f57474",
+              "plus.go": "3c57a09c35a82ac70ed998fa7eeb14aaeb3cd4199bbdbe5fdaa508580f99a34d"
+            },
+            "attempt": {
+              "kind": "generic_program",
+              "worktree": "/work/wt/nf_mission_KF6VObH9",
+              "examined_tree": "/work/wt/nf_mission_KF6VObH9"
+            },
+            "expected_path": "main.go",
+            "observed_path": "main.go",
+            "examined_tree": "/work/wt/nf_mission_KF6VObH9"
+          },
+          {
+            "name": "file_exists:plus.go",
+            "ok": true,
+            "status": "passed",
+            "observations": "target present: plus.go",
+            "file_fingerprints": {
+              "main.go": "b7a14c1307604ebd122ae1e6610ed5a84d3583ac768abd12fd0db77591f57474",
+              "plus.go": "3c57a09c35a82ac70ed998fa7eeb14aaeb3cd4199bbdbe5fdaa508580f99a34d"
+            },
+            "attempt": {
+              "kind": "generic_program",
+              "worktree": "/work/wt/nf_mission_KF6VObH9",
+              "examined_tree": "/work/wt/nf_mission_KF6VObH9"
+            },
+            "expected_path": "plus.go",
+            "observed_path": "plus.go",
+            "examined_tree": "/work/wt/nf_mission_KF6VObH9"
+          },
+          {
+            "name": "command_case:{\"argv\":[\"go\",\"main.go\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stdin_text\":\"\",\"stdout_exact\":\"13\\n\",\"timeout_ms\":5000}",
+            "ok": false,
+            "status": "failed",
+            "observations": "compile:command_case compilation failed or timed out",
+            "file_fingerprints": {
+              "main.go": "b7a14c1307604ebd122ae1e6610ed5a84d3583ac768abd12fd0db77591f57474",
+              "plus.go": "3c57a09c35a82ac70ed998fa7eeb14aaeb3cd4199bbdbe5fdaa508580f99a34d"
+            },
+            "attempt": {
+              "kind": "command_case",
+              "examined_tree": "/work/wt/nf_mission_KF6VObH9"
+            },
+            "examined_tree": "/work/wt/nf_mission_KF6VObH9",
+            "exit": -1,
+            "observation_ref": "art-sha256-7c7150b1376520dad6d406766438d5dfa61a0b12bf744f0cf24f1aad930320dc",
+            "arguments": [
+              "go",
+              "main.go"
+            ],
+            "expected_exit": 0,
+            "expected_stdout_exact": "13\n",
+            "inputs": {
+              "fixture_files": [],
+              "stdin": {
+                "path": "/tmp/nf-case-inputs-9cWrAvkt/stdin",
+                "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                "bytes": 0
+              }
+            },
+            "inputs_intact": true,
+            "execution_cmd": [],
+            "compile": {
+              "cmd": [
+                "/usr/lib/go-1.27/bin/go",
+                "build",
+                "-trimpath",
+                "-o",
+                "/tmp/nf-case-build-bicRRHWz/program",
+                "./main.go"
+              ],
+              "spawn_ok": true,
+              "timed_out": false,
+              "exit_code": 1,
+              "stdout": "",
+              "stderr": "# command-line-arguments\n./main.go:3:25: undefined: plus\n",
+              "error": "",
+              "tree_id_after": "tree-sha256-a4fc34735c5e55ec38587c62d65ac352b97734abd999d2592cbb3edfcf3f0e69"
+            },
+            "binary_sha256": "",
+            "observed_stdout": "",
+            "observed_stderr": ""
+          }
+        ]
+      },
+      "apply": {
+        "ok": true,
+        "identical_to_original": false,
+        "worktree": "/work/wt/nf_mission_KF6VObH9",
+        "target_file": "main.go",
+        "changed_files": [
+          "main.go",
+          "plus.go"
+        ],
+        "applied_tree_id": "tree-sha256-a4fc34735c5e55ec38587c62d65ac352b97734abd999d2592cbb3edfcf3f0e69",
+        "decision": "Apply requested change",
+        "message": "applied changeset (2 file(s))",
+        "before_hash": "D8B9A270",
+        "after_hash": "42F2D960",
+        "mode": "changeset",
+        "edits_applied": 2,
+        "edit_details": [
+          "op_1:create:main.go",
+          "op_2:create:plus.go"
+        ],
+        "refuse_code": "",
+        "ambiguous_edit_index": 0,
+        "ambiguous_match_count": 0,
+        "ambiguous_old_text": "",
+        "occurrence_contexts": []
+      },
+      "mandate_path": "/work/art/mandate.json",
+      "accepted_tree_ref": "",
+      "accepted_tree_hash": "",
+      "accepted_step_id": "",
+      "last_diff": "+++ b/main.go\n(new file)\npackage main\nimport \"fmt\"\nfunc main(){fmt.Println(plus())}\n+++ b/plus.go\n(new file)\npackage main\nfunc plus() int{return 13}",
+      "via_recovery": false,
+      "via_compile_repair": false,
+      "recovery_triggered": false,
+      "recovery_attempted": false,
+      "recovery_reason": "",
+      "repair_triggered": false,
+      "repair_attempted": false,
+      "repair_reason": "",
+      "paused": false,
+      "pause_requested": false,
+      "aborted": false,
+      "abort_reason": "",
+      "confirmations": [],
+      "pending_confirmations": [],
+      "human_gates": [],
+      "pending_human_gates": [],
+      "cwd": "/work/repo",
+      "objective": "Créer une CLI Go en deux fichiers du même package, main.go imprime la valeur de plus() définie dans plus.go, 13 suivi de LF. Entrée du programme dans main.go. Respecter exactement stdout, stderr vide, sortie 0 sauf indication contraire.",
+      "worktree": "/work/wt/nf_mission_KF6VObH9",
+      "sub": "run",
+      "first_faulty_raw": "{\"schema\": \"nimfactory.changeset/0.2\", \"step_id\": \"s1\", \"ops\": [{\"kind\": \"create\", \"path\": \"main.go\", \"content\": \"package main\\nimport \\\"fmt\\\"\\nfunc main(){fmt.Println(plus())}\"}, {\"kind\": \"create\", \"path\": \"plus.go\", \"content\": \"package main\\nfunc plus() int{return 13}\"}], \"postconditions\": [], \"rationale\": \"Apply requested change\"}",
+      "first_faulty_decision": "verify_failed",
+      "reflection_attempts": 0,
+      "identical_revise_count": 0,
+      "reflection_policy": {
+        "max_identical_revises": 1,
+        "max_attempts": 3,
+        "on_exhausted": "escalate_user"
+      },
+      "requirements": {
+        "schema": "nimfactory.active-requirements/0.1",
+        "revision_id": "plan_v1",
+        "requirements_revision": "requirements-39dd569f32d98eb8fd87827a7617c8b3e014327d1eb723f589041db72cede5b0",
+        "objective_amendments": [],
+        "plan_version": 1,
+        "explicit_obligations": [
+          {
+            "id": "file_exists:main.go",
+            "requirement_id": "req-171ae9fe74f3ac15edf4e0adb9481d0b83f0b5747049dcbae198ff803184a106",
+            "kind": "expected_file",
+            "source": "expected_files",
+            "plan_version": 1
+          },
+          {
+            "id": "file_exists:plus.go",
+            "requirement_id": "req-a82a986ce8f6fa32362e2cb47f2113343bce6b509dfb8533f0750008b54fcd8f",
+            "kind": "expected_file",
+            "source": "expected_files",
+            "plan_version": 1
+          },
+          {
+            "id": "command_case:{\"argv\":[\"go\",\"main.go\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stdin_text\":\"\",\"stdout_exact\":\"13\\n\",\"timeout_ms\":5000}",
+            "requirement_id": "req-da866e924deb628e8934cec2d704a83c0e5aa80ae4486616ff454449f31dd33a",
+            "kind": "final_check",
+            "source": "objective_contract",
+            "plan_version": 1
+          }
+        ],
+        "framing_assumptions": [],
+        "files_likely": [
+          "main.go",
+          "plus.go"
+        ],
+        "step_likely_files": [
+          "main.go",
+          "plus.go"
+        ]
+      },
+      "run_id": "project:lab"
+    }
+  },
+  "calls": [
+    {
+      "path": "/v1/chat/completions",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "bytes": 8033,
+      "fingerprint": "f9b1f86e68a82463646774e8f434cd551fa7d609aa6cacd27c0ecddb69a34c80",
+      "status": 200,
+      "usage": {
+        "prompt_tokens": 21,
+        "completion_tokens": 8,
+        "total_tokens": 29
+      }
+    },
+    {
+      "path": "/v1/chat/completions",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "bytes": 10098,
+      "fingerprint": "60f2c1267d4cd763c19a9969f718e7c922251e6c9dd31ca830e446e08c48093a",
+      "status": 200,
+      "usage": {
+        "prompt_tokens": 21,
+        "completion_tokens": 8,
+        "total_tokens": 29
+      }
+    }
+  ],
+  "provider": "openai"
+}

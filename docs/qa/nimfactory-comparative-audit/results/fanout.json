@@ -1,0 +1,4272 @@
+[
+  {
+    "rc": 0,
+    "timeout": false,
+    "seconds": 0.1863,
+    "rssKiB": 25228,
+    "cpu": 0.0107,
+    "stderr": "",
+    "n": 2,
+    "mode": "sequential",
+    "rep": 0,
+    "command": "run",
+    "response": {
+      "run_id": "lab2sequential0",
+      "status": "completed",
+      "mode": "sequential",
+      "outputs": {
+        "out": {
+          "items": [
+            {
+              "batch": 23,
+              "label": "lab",
+              "branch": "lane0"
+            },
+            {
+              "batch": 23,
+              "label": "lab",
+              "branch": "lane1"
+            }
+          ],
+          "count": 2
+        }
+      },
+      "activations": [
+        {
+          "activation_id": "barrier:main",
+          "node_id": "barrier",
+          "branch_key": "main",
+          "status": "completed",
+          "outputs": {
+            "out": {
+              "items": [
+                {
+                  "batch": 23,
+                  "label": "lab",
+                  "branch": "lane0"
+                },
+                {
+                  "batch": 23,
+                  "label": "lab",
+                  "branch": "lane1"
+                }
+              ],
+              "count": 2
+            }
+          }
+        },
+        {
+          "activation_id": "finish:main",
+          "node_id": "finish",
+          "branch_key": "main",
+          "status": "completed",
+          "outputs": {
+            "out": {
+              "items": [
+                {
+                  "batch": 23,
+                  "label": "lab",
+                  "branch": "lane0"
+                },
+                {
+                  "batch": 23,
+                  "label": "lab",
+                  "branch": "lane1"
+                }
+              ],
+              "count": 2
+            }
+          }
+        },
+        {
+          "activation_id": "fork:main",
+          "node_id": "fork",
+          "branch_key": "main",
+          "status": "completed",
+          "outputs": {
+            "branch": {
+              "batch": 23,
+              "label": "lab"
+            }
+          }
+        },
+        {
+          "activation_id": "lane0:lane0",
+          "node_id": "lane0",
+          "branch_key": "lane0",
+          "status": "completed",
+          "outputs": {
+            "out": {
+              "batch": 23,
+              "label": "lab",
+              "branch": "lane0"
+            }
+          }
+        },
+        {
+          "activation_id": "lane1:lane1",
+          "node_id": "lane1",
+          "branch_key": "lane1",
+          "status": "completed",
+          "outputs": {
+            "out": {
+              "batch": 23,
+              "label": "lab",
+              "branch": "lane1"
+            }
+          }
+        }
+      ],
+      "activation_commits": 5,
+      "pipe_stats": {
+        "enqueued": 6,
+        "dequeued": 6,
+        "rejected": 0,
+        "spilled": 0,
+        "waited": 0,
+        "peak_depth": 2
+      },
+      "peak_concurrent_invocations": 1,
+      "events": [
+        {
+          "kind": "activation_committed",
+          "body": {
+            "activation_id": "fork:main",
+            "node_id": "fork",
+            "branch_key": "main",
+            "transition_id": "act:fork:main"
+          }
+        },
+        {
+          "kind": "activation_committed",
+          "body": {
+            "activation_id": "lane0:lane0",
+            "node_id": "lane0",
+            "branch_key": "lane0",
+            "transition_id": "act:lane0:lane0"
+          }
+        },
+        {
+          "kind": "activation_committed",
+          "body": {
+            "activation_id": "lane1:lane1",
+            "node_id": "lane1",
+            "branch_key": "lane1",
+            "transition_id": "act:lane1:lane1"
+          }
+        },
+        {
+          "kind": "activation_committed",
+          "body": {
+            "activation_id": "barrier:main",
+            "node_id": "barrier",
+            "branch_key": "main",
+            "transition_id": "act:barrier:main"
+          }
+        },
+        {
+          "kind": "activation_committed",
+          "body": {
+            "activation_id": "finish:main",
+            "node_id": "finish",
+            "branch_key": "main",
+            "transition_id": "act:finish:main"
+          }
+        },
+        {
+          "kind": "run_completed",
+          "body": {
+            "outputs": {
+              "out": {
+                "items": [
+                  {
+                    "batch": 23,
+                    "label": "lab",
+                    "branch": "lane0"
+                  },
+                  {
+                    "batch": 23,
+                    "label": "lab",
+                    "branch": "lane1"
+                  }
+                ],
+                "count": 2
+              }
+            }
+          }
+        }
+      ],
+      "resumed": false,
+      "skipped_validated": []
+    }
+  },
+  {
+    "rc": 0,
+    "timeout": false,
+    "seconds": 0.1158,
+    "rssKiB": 25228,
+    "cpu": 0.0123,
+    "stderr": "",
+    "n": 2,
+    "mode": "concurrent",
+    "rep": 0,
+    "command": "run",
+    "response": {
+      "run_id": "lab2concurrent0",
+      "status": "completed",
+      "mode": "concurrent",
+      "outputs": {
+        "out": {
+          "items": [
+            {
+              "batch": 23,
+              "label": "lab",
+              "branch": "lane0"
+            },
+            {
+              "batch": 23,
+              "label": "lab",
+              "branch": "lane1"
+            }
+          ],
+          "count": 2
+        }
+      },
+      "activations": [
+        {
+          "activation_id": "barrier:main",
+          "node_id": "barrier",
+          "branch_key": "main",
+          "status": "completed",
+          "outputs": {
+            "out": {
+              "items": [
+                {
+                  "batch": 23,
+                  "label": "lab",
+                  "branch": "lane0"
+                },
+                {
+                  "batch": 23,
+                  "label": "lab",
+                  "branch": "lane1"
+                }
+              ],
+              "count": 2
+            }
+          }
+        },
+        {
+          "activation_id": "finish:main",
+          "node_id": "finish",
+          "branch_key": "main",
+          "status": "completed",
+          "outputs": {
+            "out": {
+              "items": [
+                {
+                  "batch": 23,
+                  "label": "lab",
+                  "branch": "lane0"
+                },
+                {
+                  "batch": 23,
+                  "label": "lab",
+                  "branch": "lane1"
+                }
+              ],
+              "count": 2
+            }
+          }
+        },
+        {
+          "activation_id": "fork:main",
+          "node_id": "fork",
+          "branch_key": "main",
+          "status": "completed",
+          "outputs": {
+            "branch": {
+              "batch": 23,
+              "label": "lab"
+            }
+          }
+        },
+        {
+          "activation_id": "lane0:lane0",
+          "node_id": "lane0",
+          "branch_key": "lane0",
+          "status": "completed",
+          "outputs": {
+            "out": {
+              "batch": 23,
+              "label": "lab",
+              "branch": "lane0"
+            }
+          }
+        },
+        {
+          "activation_id": "lane1:lane1",
+          "node_id": "lane1",
+          "branch_key": "lane1",
+          "status": "completed",
+          "outputs": {
+            "out": {
+              "batch": 23,
+              "label": "lab",
+              "branch": "lane1"
+            }
+          }
+        }
+      ],
+      "activation_commits": 5,
+      "pipe_stats": {
+        "enqueued": 6,
+        "dequeued": 6,
+        "rejected": 0,
+        "spilled": 0,
+        "waited": 0,
+        "peak_depth": 2
+      },
+      "peak_concurrent_invocations": 2,
+      "events": [
+        {
+          "kind": "activation_committed",
+          "body": {
+            "activation_id": "fork:main",
+            "node_id": "fork",
+            "branch_key": "main",
+            "transition_id": "act:fork:main"
+          }
+        },
+        {
+          "kind": "activation_committed",
+          "body": {
+            "activation_id": "lane0:lane0",
+            "node_id": "lane0",
+            "branch_key": "lane0",
+            "transition_id": "act:lane0:lane0"
+          }
+        },
+        {
+          "kind": "activation_committed",
+          "body": {
+            "activation_id": "lane1:lane1",
+            "node_id": "lane1",
+            "branch_key": "lane1",
+            "transition_id": "act:lane1:lane1"
+          }
+        },
+        {
+          "kind": "activation_committed",
+          "body": {
+            "activation_id": "barrier:main",
+            "node_id": "barrier",
+            "branch_key": "main",
+            "transition_id": "act:barrier:main"
+          }
+        },
+        {
+          "kind": "activation_committed",
+          "body": {
+            "activation_id": "finish:main",
+            "node_id": "finish",
+            "branch_key": "main",
+            "transition_id": "act:finish:main"
+          }
+        },
+        {
+          "kind": "run_completed",
+          "body": {
+            "outputs": {
+              "out": {
+                "items": [
+                  {
+                    "batch": 23,
+                    "label": "lab",
+                    "branch": "lane0"
+                  },
+                  {
+                    "batch": 23,
+                    "label": "lab",
+                    "branch": "lane1"
+                  }
+                ],
+                "count": 2
+              }
+            }
+          }
+        }
+      ],
+      "resumed": false,
+      "skipped_validated": []
+    }
+  },
+  {
+    "rc": 0,
+    "timeout": false,
+    "seconds": 0.1875,
+    "rssKiB": 25228,
+    "cpu": 0.0107,
+    "stderr": "",
+    "n": 2,
+    "mode": "sequential",
+    "rep": 1,
+    "command": "run",
+    "response": {
+      "run_id": "lab2sequential1",
+      "status": "completed",
+      "mode": "sequential",
+      "outputs": {
+        "out": {
+          "items": [
+            {
+              "batch": 23,
+              "label": "lab",
+              "branch": "lane0"
+            },
+            {
+              "batch": 23,
+              "label": "lab",
+              "branch": "lane1"
+            }
+          ],
+          "count": 2
+        }
+      },
+      "activations": [
+        {
+          "activation_id": "barrier:main",
+          "node_id": "barrier",
+          "branch_key": "main",
+          "status": "completed",
+          "outputs": {
+            "out": {
+              "items": [
+                {
+                  "batch": 23,
+                  "label": "lab",
+                  "branch": "lane0"
+                },
+                {
+                  "batch": 23,
+                  "label": "lab",
+                  "branch": "lane1"
+                }
+              ],
+              "count": 2
+            }
+          }
+        },
+        {
+          "activation_id": "finish:main",
+          "node_id": "finish",
+          "branch_key": "main",
+          "status": "completed",
+          "outputs": {
+            "out": {
+              "items": [
+                {
+                  "batch": 23,
+                  "label": "lab",
+                  "branch": "lane0"
+                },
+                {
+                  "batch": 23,
+                  "label": "lab",
+                  "branch": "lane1"
+                }
+              ],
+              "count": 2
+            }
+          }
+        },
+        {
+          "activation_id": "fork:main",
+          "node_id": "fork",
+          "branch_key": "main",
+          "status": "completed",
+          "outputs": {
+            "branch": {
+              "batch": 23,
+              "label": "lab"
+            }
+          }
+        },
+        {
+          "activation_id": "lane0:lane0",
+          "node_id": "lane0",
+          "branch_key": "lane0",
+          "status": "completed",
+          "outputs": {
+            "out": {
+              "batch": 23,
+              "label": "lab",
+              "branch": "lane0"
+            }
+          }
+        },
+        {
+          "activation_id": "lane1:lane1",
+          "node_id": "lane1",
+          "branch_key": "lane1",
+          "status": "completed",
+          "outputs": {
+            "out": {
+              "batch": 23,
+              "label": "lab",
+              "branch": "lane1"
+            }
+          }
+        }
+      ],
+      "activation_commits": 5,
+      "pipe_stats": {
+        "enqueued": 6,
+        "dequeued": 6,
+        "rejected": 0,
+        "spilled": 0,
+        "waited": 0,
+        "peak_depth": 2
+      },
+      "peak_concurrent_invocations": 1,
+      "events": [
+        {
+          "kind": "activation_committed",
+          "body": {
+            "activation_id": "fork:main",
+            "node_id": "fork",
+            "branch_key": "main",
+            "transition_id": "act:fork:main"
+          }
+        },
+        {
+          "kind": "activation_committed",
+          "body": {
+            "activation_id": "lane0:lane0",
+            "node_id": "lane0",
+            "branch_key": "lane0",
+            "transition_id": "act:lane0:lane0"
+          }
+        },
+        {
+          "kind": "activation_committed",
+          "body": {
+            "activation_id": "lane1:lane1",
+            "node_id": "lane1",
+            "branch_key": "lane1",
+            "transition_id": "act:lane1:lane1"
+          }
+        },
+        {
+          "kind": "activation_committed",
+          "body": {
+            "activation_id": "barrier:main",
+            "node_id": "barrier",
+            "branch_key": "main",
+            "transition_id": "act:barrier:main"
+          }
+        },
+        {
+          "kind": "activation_committed",
+          "body": {
+            "activation_id": "finish:main",
+            "node_id": "finish",
+            "branch_key": "main",
+            "transition_id": "act:finish:main"
+          }
+        },
+        {
+          "kind": "run_completed",
+          "body": {
+            "outputs": {
+              "out": {
+                "items": [
+                  {
+                    "batch": 23,
+                    "label": "lab",
+                    "branch": "lane0"
+                  },
+                  {
+                    "batch": 23,
+                    "label": "lab",
+                    "branch": "lane1"
+                  }
+                ],
+                "count": 2
+              }
+            }
+          }
+        }
+      ],
+      "resumed": false,
+      "skipped_validated": []
+    }
+  },
+  {
+    "rc": 0,
+    "timeout": false,
+    "seconds": 0.117,
+    "rssKiB": 25228,
+    "cpu": 0.0128,
+    "stderr": "",
+    "n": 2,
+    "mode": "concurrent",
+    "rep": 1,
+    "command": "run",
+    "response": {
+      "run_id": "lab2concurrent1",
+      "status": "completed",
+      "mode": "concurrent",
+      "outputs": {
+        "out": {
+          "items": [
+            {
+              "batch": 23,
+              "label": "lab",
+              "branch": "lane0"
+            },
+            {
+              "batch": 23,
+              "label": "lab",
+              "branch": "lane1"
+            }
+          ],
+          "count": 2
+        }
+      },
+      "activations": [
+        {
+          "activation_id": "barrier:main",
+          "node_id": "barrier",
+          "branch_key": "main",
+          "status": "completed",
+          "outputs": {
+            "out": {
+              "items": [
+                {
+                  "batch": 23,
+                  "label": "lab",
+                  "branch": "lane0"
+                },
+                {
+                  "batch": 23,
+                  "label": "lab",
+                  "branch": "lane1"
+                }
+              ],
+              "count": 2
+            }
+          }
+        },
+        {
+          "activation_id": "finish:main",
+          "node_id": "finish",
+          "branch_key": "main",
+          "status": "completed",
+          "outputs": {
+            "out": {
+              "items": [
+                {
+                  "batch": 23,
+                  "label": "lab",
+                  "branch": "lane0"
+                },
+                {
+                  "batch": 23,
+                  "label": "lab",
+                  "branch": "lane1"
+                }
+              ],
+              "count": 2
+            }
+          }
+        },
+        {
+          "activation_id": "fork:main",
+          "node_id": "fork",
+          "branch_key": "main",
+          "status": "completed",
+          "outputs": {
+            "branch": {
+              "batch": 23,
+              "label": "lab"
+            }
+          }
+        },
+        {
+          "activation_id": "lane0:lane0",
+          "node_id": "lane0",
+          "branch_key": "lane0",
+          "status": "completed",
+          "outputs": {
+            "out": {
+              "batch": 23,
+              "label": "lab",
+              "branch": "lane0"
+            }
+          }
+        },
+        {
+          "activation_id": "lane1:lane1",
+          "node_id": "lane1",
+          "branch_key": "lane1",
+          "status": "completed",
+          "outputs": {
+            "out": {
+              "batch": 23,
+              "label": "lab",
+              "branch": "lane1"
+            }
+          }
+        }
+      ],
+      "activation_commits": 5,
+      "pipe_stats": {
+        "enqueued": 6,
+        "dequeued": 6,
+        "rejected": 0,
+        "spilled": 0,
+        "waited": 0,
+        "peak_depth": 2
+      },
+      "peak_concurrent_invocations": 2,
+      "events": [
+        {
+          "kind": "activation_committed",
+          "body": {
+            "activation_id": "fork:main",
+            "node_id": "fork",
+            "branch_key": "main",
+            "transition_id": "act:fork:main"
+          }
+        },
+        {
+          "kind": "activation_committed",
+          "body": {
+            "activation_id": "lane0:lane0",
+            "node_id": "lane0",
+            "branch_key": "lane0",
+            "transition_id": "act:lane0:lane0"
+          }
+        },
+        {
+          "kind": "activation_committed",
+          "body": {
+            "activation_id": "lane1:lane1",
+            "node_id": "lane1",
+            "branch_key": "lane1",
+            "transition_id": "act:lane1:lane1"
+          }
+        },
+        {
+          "kind": "activation_committed",
+          "body": {
+            "activation_id": "barrier:main",
+            "node_id": "barrier",
+            "branch_key": "main",
+            "transition_id": "act:barrier:main"
+          }
+        },
+        {
+          "kind": "activation_committed",
+          "body": {
+            "activation_id": "finish:main",
+            "node_id": "finish",
+            "branch_key": "main",
+            "transition_id": "act:finish:main"
+          }
+        },
+        {
+          "kind": "run_completed",
+          "body": {
+            "outputs": {
+              "out": {
+                "items": [
+                  {
+                    "batch": 23,
+                    "label": "lab",
+                    "branch": "lane0"
+                  },
+                  {
+                    "batch": 23,
+                    "label": "lab",
+                    "branch": "lane1"
+                  }
+                ],
+                "count": 2
+              }
+            }
+          }
+        }
+      ],
+      "resumed": false,
+      "skipped_validated": []
+    }
+  },
+  {
+    "rc": 0,
+    "timeout": false,
+    "seconds": 0.1881,
+    "rssKiB": 25228,
+    "cpu": 0.0119,
+    "stderr": "",
+    "n": 2,
+    "mode": "sequential",
+    "rep": 2,
+    "command": "run",
+    "response": {
+      "run_id": "lab2sequential2",
+      "status": "completed",
+      "mode": "sequential",
+      "outputs": {
+        "out": {
+          "items": [
+            {
+              "batch": 23,
+              "label": "lab",
+              "branch": "lane0"
+            },
+            {
+              "batch": 23,
+              "label": "lab",
+              "branch": "lane1"
+            }
+          ],
+          "count": 2
+        }
+      },
+      "activations": [
+        {
+          "activation_id": "barrier:main",
+          "node_id": "barrier",
+          "branch_key": "main",
+          "status": "completed",
+          "outputs": {
+            "out": {
+              "items": [
+                {
+                  "batch": 23,
+                  "label": "lab",
+                  "branch": "lane0"
+                },
+                {
+                  "batch": 23,
+                  "label": "lab",
+                  "branch": "lane1"
+                }
+              ],
+              "count": 2
+            }
+          }
+        },
+        {
+          "activation_id": "finish:main",
+          "node_id": "finish",
+          "branch_key": "main",
+          "status": "completed",
+          "outputs": {
+            "out": {
+              "items": [
+                {
+                  "batch": 23,
+                  "label": "lab",
+                  "branch": "lane0"
+                },
+                {
+                  "batch": 23,
+                  "label": "lab",
+                  "branch": "lane1"
+                }
+              ],
+              "count": 2
+            }
+          }
+        },
+        {
+          "activation_id": "fork:main",
+          "node_id": "fork",
+          "branch_key": "main",
+          "status": "completed",
+          "outputs": {
+            "branch": {
+              "batch": 23,
+              "label": "lab"
+            }
+          }
+        },
+        {
+          "activation_id": "lane0:lane0",
+          "node_id": "lane0",
+          "branch_key": "lane0",
+          "status": "completed",
+          "outputs": {
+            "out": {
+              "batch": 23,
+              "label": "lab",
+              "branch": "lane0"
+            }
+          }
+        },
+        {
+          "activation_id": "lane1:lane1",
+          "node_id": "lane1",
+          "branch_key": "lane1",
+          "status": "completed",
+          "outputs": {
+            "out": {
+              "batch": 23,
+              "label": "lab",
+              "branch": "lane1"
+            }
+          }
+        }
+      ],
+      "activation_commits": 5,
+      "pipe_stats": {
+        "enqueued": 6,
+        "dequeued": 6,
+        "rejected": 0,
+        "spilled": 0,
+        "waited": 0,
+        "peak_depth": 2
+      },
+      "peak_concurrent_invocations": 1,
+      "events": [
+        {
+          "kind": "activation_committed",
+          "body": {
+            "activation_id": "fork:main",
+            "node_id": "fork",
+            "branch_key": "main",
+            "transition_id": "act:fork:main"
+          }
+        },
+        {
+          "kind": "activation_committed",
+          "body": {
+            "activation_id": "lane0:lane0",
+            "node_id": "lane0",
+            "branch_key": "lane0",
+            "transition_id": "act:lane0:lane0"
+          }
+        },
+        {
+          "kind": "activation_committed",
+          "body": {
+            "activation_id": "lane1:lane1",
+            "node_id": "lane1",
+            "branch_key": "lane1",
+            "transition_id": "act:lane1:lane1"
+          }
+        },
+        {
+          "kind": "activation_committed",
+          "body": {
+            "activation_id": "barrier:main",
+            "node_id": "barrier",
+            "branch_key": "main",
+            "transition_id": "act:barrier:main"
+          }
+        },
+        {
+          "kind": "activation_committed",
+          "body": {
+            "activation_id": "finish:main",
+            "node_id": "finish",
+            "branch_key": "main",
+            "transition_id": "act:finish:main"
+          }
+        },
+        {
+          "kind": "run_completed",
+          "body": {
+            "outputs": {
+              "out": {
+                "items": [
+                  {
+                    "batch": 23,
+                    "label": "lab",
+                    "branch": "lane0"
+                  },
+                  {
+                    "batch": 23,
+                    "label": "lab",
+                    "branch": "lane1"
+                  }
+                ],
+                "count": 2
+              }
+            }
+          }
+        }
+      ],
+      "resumed": false,
+      "skipped_validated": []
+    }
+  },
+  {
+    "rc": 0,
+    "timeout": false,
+    "seconds": 0.1094,
+    "rssKiB": 25228,
+    "cpu": 0.0123,
+    "stderr": "",
+    "n": 2,
+    "mode": "concurrent",
+    "rep": 2,
+    "command": "run",
+    "response": {
+      "run_id": "lab2concurrent2",
+      "status": "completed",
+      "mode": "concurrent",
+      "outputs": {
+        "out": {
+          "items": [
+            {
+              "batch": 23,
+              "label": "lab",
+              "branch": "lane0"
+            },
+            {
+              "batch": 23,
+              "label": "lab",
+              "branch": "lane1"
+            }
+          ],
+          "count": 2
+        }
+      },
+      "activations": [
+        {
+          "activation_id": "barrier:main",
+          "node_id": "barrier",
+          "branch_key": "main",
+          "status": "completed",
+          "outputs": {
+            "out": {
+              "items": [
+                {
+                  "batch": 23,
+                  "label": "lab",
+                  "branch": "lane0"
+                },
+                {
+                  "batch": 23,
+                  "label": "lab",
+                  "branch": "lane1"
+                }
+              ],
+              "count": 2
+            }
+          }
+        },
+        {
+          "activation_id": "finish:main",
+          "node_id": "finish",
+          "branch_key": "main",
+          "status": "completed",
+          "outputs": {
+            "out": {
+              "items": [
+                {
+                  "batch": 23,
+                  "label": "lab",
+                  "branch": "lane0"
+                },
+                {
+                  "batch": 23,
+                  "label": "lab",
+                  "branch": "lane1"
+                }
+              ],
+              "count": 2
+            }
+          }
+        },
+        {
+          "activation_id": "fork:main",
+          "node_id": "fork",
+          "branch_key": "main",
+          "status": "completed",
+          "outputs": {
+            "branch": {
+              "batch": 23,
+              "label": "lab"
+            }
+          }
+        },
+        {
+          "activation_id": "lane0:lane0",
+          "node_id": "lane0",
+          "branch_key": "lane0",
+          "status": "completed",
+          "outputs": {
+            "out": {
+              "batch": 23,
+              "label": "lab",
+              "branch": "lane0"
+            }
+          }
+        },
+        {
+          "activation_id": "lane1:lane1",
+          "node_id": "lane1",
+          "branch_key": "lane1",
+          "status": "completed",
+          "outputs": {
+            "out": {
+              "batch": 23,
+              "label": "lab",
+              "branch": "lane1"
+            }
+          }
+        }
+      ],
+      "activation_commits": 5,
+      "pipe_stats": {
+        "enqueued": 6,
+        "dequeued": 6,
+        "rejected": 0,
+        "spilled": 0,
+        "waited": 0,
+        "peak_depth": 2
+      },
+      "peak_concurrent_invocations": 2,
+      "events": [
+        {
+          "kind": "activation_committed",
+          "body": {
+            "activation_id": "fork:main",
+            "node_id": "fork",
+            "branch_key": "main",
+            "transition_id": "act:fork:main"
+          }
+        },
+        {
+          "kind": "activation_committed",
+          "body": {
+            "activation_id": "lane0:lane0",
+            "node_id": "lane0",
+            "branch_key": "lane0",
+            "transition_id": "act:lane0:lane0"
+          }
+        },
+        {
+          "kind": "activation_committed",
+          "body": {
+            "activation_id": "lane1:lane1",
+            "node_id": "lane1",
+            "branch_key": "lane1",
+            "transition_id": "act:lane1:lane1"
+          }
+        },
+        {
+          "kind": "activation_committed",
+          "body": {
+            "activation_id": "barrier:main",
+            "node_id": "barrier",
+            "branch_key": "main",
+            "transition_id": "act:barrier:main"
+          }
+        },
+        {
+          "kind": "activation_committed",
+          "body": {
+            "activation_id": "finish:main",
+            "node_id": "finish",
+            "branch_key": "main",
+            "transition_id": "act:finish:main"
+          }
+        },
+        {
+          "kind": "run_completed",
+          "body": {
+            "outputs": {
+              "out": {
+                "items": [
+                  {
+                    "batch": 23,
+                    "label": "lab",
+                    "branch": "lane0"
+                  },
+                  {
+                    "batch": 23,
+                    "label": "lab",
+                    "branch": "lane1"
+                  }
+                ],
+                "count": 2
+              }
+            }
+          }
+        }
+      ],
+      "resumed": false,
+      "skipped_validated": []
+    }
+  },
+  {
+    "rc": 5,
+    "timeout": false,
+    "seconds": 0.1086,
+    "rssKiB": 25228,
+    "cpu": 0.0101,
+    "stderr": "",
+    "n": 2,
+    "mode": "sequential",
+    "rep": 3,
+    "command": "run",
+    "response": {
+      "run_id": "lab2sequential3",
+      "status": "interrupted",
+      "mode": "sequential",
+      "outputs": {},
+      "activations": [
+        {
+          "activation_id": "fork:main",
+          "node_id": "fork",
+          "branch_key": "main",
+          "status": "completed",
+          "outputs": {
+            "branch": {
+              "batch": 23,
+              "label": "lab"
+            }
+          }
+        },
+        {
+          "activation_id": "lane0:lane0",
+          "node_id": "lane0",
+          "branch_key": "lane0",
+          "status": "completed",
+          "outputs": {
+            "out": {
+              "batch": 23,
+              "label": "lab",
+              "branch": "lane0"
+            }
+          }
+        }
+      ],
+      "activation_commits": 2,
+      "pipe_stats": {
+        "enqueued": 4,
+        "dequeued": 3,
+        "rejected": 0,
+        "spilled": 0,
+        "waited": 0,
+        "peak_depth": 2
+      },
+      "peak_concurrent_invocations": 1,
+      "events": [
+        {
+          "kind": "activation_committed",
+          "body": {
+            "activation_id": "fork:main",
+            "node_id": "fork",
+            "branch_key": "main",
+            "transition_id": "act:fork:main"
+          }
+        },
+        {
+          "kind": "activation_committed",
+          "body": {
+            "activation_id": "lane0:lane0",
+            "node_id": "lane0",
+            "branch_key": "lane0",
+            "transition_id": "act:lane0:lane0"
+          }
+        },
+        {
+          "kind": "checkpoint",
+          "body": {
+            "activation_commits": 2,
+            "outputs": {},
+            "pending_inputs": {
+              "lane1:lane1": {
+                "in": {
+                  "batch": 23,
+                  "label": "lab",
+                  "branch": "lane1"
+                }
+              },
+              "barrier:main": {
+                "in_lane0": {
+                  "batch": 23,
+                  "label": "lab",
+                  "branch": "lane0"
+                }
+              }
+            },
+            "ready": [
+              "lane1:lane1"
+            ]
+          }
+        }
+      ],
+      "resumed": false,
+      "skipped_validated": []
+    }
+  },
+  {
+    "rc": 0,
+    "timeout": false,
+    "seconds": 0.1091,
+    "rssKiB": 25228,
+    "cpu": 0.0099,
+    "stderr": "",
+    "n": 2,
+    "mode": "sequential",
+    "rep": 3,
+    "command": "resume",
+    "response": {
+      "run_id": "lab2sequential3",
+      "status": "completed",
+      "mode": "sequential",
+      "outputs": {
+        "out": {
+          "items": [
+            {
+              "batch": 23,
+              "label": "lab",
+              "branch": "lane0"
+            },
+            {
+              "batch": 23,
+              "label": "lab",
+              "branch": "lane1"
+            }
+          ],
+          "count": 2
+        }
+      },
+      "activations": [
+        {
+          "activation_id": "barrier:main",
+          "node_id": "barrier",
+          "branch_key": "main",
+          "status": "completed",
+          "outputs": {
+            "out": {
+              "items": [
+                {
+                  "batch": 23,
+                  "label": "lab",
+                  "branch": "lane0"
+                },
+                {
+                  "batch": 23,
+                  "label": "lab",
+                  "branch": "lane1"
+                }
+              ],
+              "count": 2
+            }
+          }
+        },
+        {
+          "activation_id": "finish:main",
+          "node_id": "finish",
+          "branch_key": "main",
+          "status": "completed",
+          "outputs": {
+            "out": {
+              "items": [
+                {
+                  "batch": 23,
+                  "label": "lab",
+                  "branch": "lane0"
+                },
+                {
+                  "batch": 23,
+                  "label": "lab",
+                  "branch": "lane1"
+                }
+              ],
+              "count": 2
+            }
+          }
+        },
+        {
+          "activation_id": "fork:main",
+          "node_id": "fork",
+          "branch_key": "main",
+          "status": "completed",
+          "outputs": {
+            "branch": {
+              "batch": 23,
+              "label": "lab"
+            }
+          }
+        },
+        {
+          "activation_id": "lane0:lane0",
+          "node_id": "lane0",
+          "branch_key": "lane0",
+          "status": "completed",
+          "outputs": {
+            "out": {
+              "batch": 23,
+              "label": "lab",
+              "branch": "lane0"
+            }
+          }
+        },
+        {
+          "activation_id": "lane1:lane1",
+          "node_id": "lane1",
+          "branch_key": "lane1",
+          "status": "completed",
+          "outputs": {
+            "out": {
+              "batch": 23,
+              "label": "lab",
+              "branch": "lane1"
+            }
+          }
+        }
+      ],
+      "activation_commits": 5,
+      "pipe_stats": {
+        "enqueued": 2,
+        "dequeued": 2,
+        "rejected": 0,
+        "spilled": 0,
+        "waited": 0,
+        "peak_depth": 1
+      },
+      "peak_concurrent_invocations": 1,
+      "events": [
+        {
+          "kind": "activation_committed",
+          "body": {
+            "activation_id": "lane1:lane1",
+            "node_id": "lane1",
+            "branch_key": "lane1",
+            "transition_id": "act:lane1:lane1"
+          }
+        },
+        {
+          "kind": "activation_committed",
+          "body": {
+            "activation_id": "barrier:main",
+            "node_id": "barrier",
+            "branch_key": "main",
+            "transition_id": "act:barrier:main"
+          }
+        },
+        {
+          "kind": "activation_committed",
+          "body": {
+            "activation_id": "finish:main",
+            "node_id": "finish",
+            "branch_key": "main",
+            "transition_id": "act:finish:main"
+          }
+        },
+        {
+          "kind": "run_completed",
+          "body": {
+            "outputs": {
+              "out": {
+                "items": [
+                  {
+                    "batch": 23,
+                    "label": "lab",
+                    "branch": "lane0"
+                  },
+                  {
+                    "batch": 23,
+                    "label": "lab",
+                    "branch": "lane1"
+                  }
+                ],
+                "count": 2
+              }
+            }
+          }
+        }
+      ],
+      "resumed": true,
+      "skipped_validated": [
+        "fork:main",
+        "lane0:lane0",
+        "run:start"
+      ]
+    }
+  },
+  {
+    "rc": 5,
+    "timeout": false,
+    "seconds": 0.111,
+    "rssKiB": 25228,
+    "cpu": 0.0102,
+    "stderr": "",
+    "n": 2,
+    "mode": "concurrent",
+    "rep": 3,
+    "command": "run",
+    "response": {
+      "run_id": "lab2concurrent3",
+      "status": "interrupted",
+      "mode": "concurrent",
+      "outputs": {},
+      "activations": [
+        {
+          "activation_id": "fork:main",
+          "node_id": "fork",
+          "branch_key": "main",
+          "status": "completed",
+          "outputs": {
+            "branch": {
+              "batch": 23,
+              "label": "lab"
+            }
+          }
+        },
+        {
+          "activation_id": "lane0:lane0",
+          "node_id": "lane0",
+          "branch_key": "lane0",
+          "status": "completed",
+          "outputs": {
+            "out": {
+              "batch": 23,
+              "label": "lab",
+              "branch": "lane0"
+            }
+          }
+        }
+      ],
+      "activation_commits": 2,
+      "pipe_stats": {
+        "enqueued": 4,
+        "dequeued": 4,
+        "rejected": 0,
+        "spilled": 0,
+        "waited": 0,
+        "peak_depth": 2
+      },
+      "peak_concurrent_invocations": 2,
+      "events": [
+        {
+          "kind": "activation_committed",
+          "body": {
+            "activation_id": "fork:main",
+            "node_id": "fork",
+            "branch_key": "main",
+            "transition_id": "act:fork:main"
+          }
+        },
+        {
+          "kind": "activation_committed",
+          "body": {
+            "activation_id": "lane0:lane0",
+            "node_id": "lane0",
+            "branch_key": "lane0",
+            "transition_id": "act:lane0:lane0"
+          }
+        },
+        {
+          "kind": "checkpoint",
+          "body": {
+            "activation_commits": 2,
+            "outputs": {},
+            "pending_inputs": {
+              "lane1:lane1": {
+                "in": {
+                  "batch": 23,
+                  "label": "lab",
+                  "branch": "lane1"
+                }
+              },
+              "barrier:main": {
+                "in_lane0": {
+                  "batch": 23,
+                  "label": "lab",
+                  "branch": "lane0"
+                }
+              }
+            },
+            "ready": []
+          }
+        }
+      ],
+      "resumed": false,
+      "skipped_validated": []
+    }
+  },
+  {
+    "rc": 0,
+    "timeout": false,
+    "seconds": 0.1038,
+    "rssKiB": 25228,
+    "cpu": 0.0103,
+    "stderr": "",
+    "n": 2,
+    "mode": "concurrent",
+    "rep": 3,
+    "command": "resume",
+    "response": {
+      "run_id": "lab2concurrent3",
+      "status": "completed",
+      "mode": "concurrent",
+      "outputs": {
+        "out": {
+          "items": [
+            {
+              "batch": 23,
+              "label": "lab",
+              "branch": "lane0"
+            },
+            {
+              "batch": 23,
+              "label": "lab",
+              "branch": "lane1"
+            }
+          ],
+          "count": 2
+        }
+      },
+      "activations": [
+        {
+          "activation_id": "barrier:main",
+          "node_id": "barrier",
+          "branch_key": "main",
+          "status": "completed",
+          "outputs": {
+            "out": {
+              "items": [
+                {
+                  "batch": 23,
+                  "label": "lab",
+                  "branch": "lane0"
+                },
+                {
+                  "batch": 23,
+                  "label": "lab",
+                  "branch": "lane1"
+                }
+              ],
+              "count": 2
+            }
+          }
+        },
+        {
+          "activation_id": "finish:main",
+          "node_id": "finish",
+          "branch_key": "main",
+          "status": "completed",
+          "outputs": {
+            "out": {
+              "items": [
+                {
+                  "batch": 23,
+                  "label": "lab",
+                  "branch": "lane0"
+                },
+                {
+                  "batch": 23,
+                  "label": "lab",
+                  "branch": "lane1"
+                }
+              ],
+              "count": 2
+            }
+          }
+        },
+        {
+          "activation_id": "fork:main",
+          "node_id": "fork",
+          "branch_key": "main",
+          "status": "completed",
+          "outputs": {
+            "branch": {
+              "batch": 23,
+              "label": "lab"
+            }
+          }
+        },
+        {
+          "activation_id": "lane0:lane0",
+          "node_id": "lane0",
+          "branch_key": "lane0",
+          "status": "completed",
+          "outputs": {
+            "out": {
+              "batch": 23,
+              "label": "lab",
+              "branch": "lane0"
+            }
+          }
+        },
+        {
+          "activation_id": "lane1:lane1",
+          "node_id": "lane1",
+          "branch_key": "lane1",
+          "status": "completed",
+          "outputs": {
+            "out": {
+              "batch": 23,
+              "label": "lab",
+              "branch": "lane1"
+            }
+          }
+        }
+      ],
+      "activation_commits": 5,
+      "pipe_stats": {
+        "enqueued": 2,
+        "dequeued": 2,
+        "rejected": 0,
+        "spilled": 0,
+        "waited": 0,
+        "peak_depth": 1
+      },
+      "peak_concurrent_invocations": 1,
+      "events": [
+        {
+          "kind": "activation_committed",
+          "body": {
+            "activation_id": "lane1:lane1",
+            "node_id": "lane1",
+            "branch_key": "lane1",
+            "transition_id": "act:lane1:lane1"
+          }
+        },
+        {
+          "kind": "activation_committed",
+          "body": {
+            "activation_id": "barrier:main",
+            "node_id": "barrier",
+            "branch_key": "main",
+            "transition_id": "act:barrier:main"
+          }
+        },
+        {
+          "kind": "activation_committed",
+          "body": {
+            "activation_id": "finish:main",
+            "node_id": "finish",
+            "branch_key": "main",
+            "transition_id": "act:finish:main"
+          }
+        },
+        {
+          "kind": "run_completed",
+          "body": {
+            "outputs": {
+              "out": {
+                "items": [
+                  {
+                    "batch": 23,
+                    "label": "lab",
+                    "branch": "lane0"
+                  },
+                  {
+                    "batch": 23,
+                    "label": "lab",
+                    "branch": "lane1"
+                  }
+                ],
+                "count": 2
+              }
+            }
+          }
+        }
+      ],
+      "resumed": true,
+      "skipped_validated": [
+        "fork:main",
+        "lane0:lane0",
+        "run:start"
+      ]
+    }
+  },
+  {
+    "rc": 0,
+    "timeout": false,
+    "seconds": 0.3542,
+    "rssKiB": 25228,
+    "cpu": 0.0125,
+    "stderr": "",
+    "n": 4,
+    "mode": "sequential",
+    "rep": 0,
+    "command": "run",
+    "response": {
+      "run_id": "lab4sequential0",
+      "status": "completed",
+      "mode": "sequential",
+      "outputs": {
+        "out": {
+          "items": [
+            {
+              "batch": 23,
+              "label": "lab",
+              "branch": "lane0"
+            },
+            {
+              "batch": 23,
+              "label": "lab",
+              "branch": "lane1"
+            },
+            {
+              "batch": 23,
+              "label": "lab",
+              "branch": "lane2"
+            },
+            {
+              "batch": 23,
+              "label": "lab",
+              "branch": "lane3"
+            }
+          ],
+          "count": 4
+        }
+      },
+      "activations": [
+        {
+          "activation_id": "barrier:main",
+          "node_id": "barrier",
+          "branch_key": "main",
+          "status": "completed",
+          "outputs": {
+            "out": {
+              "items": [
+                {
+                  "batch": 23,
+                  "label": "lab",
+                  "branch": "lane0"
+                },
+                {
+                  "batch": 23,
+                  "label": "lab",
+                  "branch": "lane1"
+                },
+                {
+                  "batch": 23,
+                  "label": "lab",
+                  "branch": "lane2"
+                },
+                {
+                  "batch": 23,
+                  "label": "lab",
+                  "branch": "lane3"
+                }
+              ],
+              "count": 4
+            }
+          }
+        },
+        {
+          "activation_id": "finish:main",
+          "node_id": "finish",
+          "branch_key": "main",
+          "status": "completed",
+          "outputs": {
+            "out": {
+              "items": [
+                {
+                  "batch": 23,
+                  "label": "lab",
+                  "branch": "lane0"
+                },
+                {
+                  "batch": 23,
+                  "label": "lab",
+                  "branch": "lane1"
+                },
+                {
+                  "batch": 23,
+                  "label": "lab",
+                  "branch": "lane2"
+                },
+                {
+                  "batch": 23,
+                  "label": "lab",
+                  "branch": "lane3"
+                }
+              ],
+              "count": 4
+            }
+          }
+        },
+        {
+          "activation_id": "fork:main",
+          "node_id": "fork",
+          "branch_key": "main",
+          "status": "completed",
+          "outputs": {
+            "branch": {
+              "batch": 23,
+              "label": "lab"
+            }
+          }
+        },
+        {
+          "activation_id": "lane0:lane0",
+          "node_id": "lane0",
+          "branch_key": "lane0",
+          "status": "completed",
+          "outputs": {
+            "out": {
+              "batch": 23,
+              "label": "lab",
+              "branch": "lane0"
+            }
+          }
+        },
+        {
+          "activation_id": "lane1:lane1",
+          "node_id": "lane1",
+          "branch_key": "lane1",
+          "status": "completed",
+          "outputs": {
+            "out": {
+              "batch": 23,
+              "label": "lab",
+              "branch": "lane1"
+            }
+          }
+        },
+        {
+          "activation_id": "lane2:lane2",
+          "node_id": "lane2",
+          "branch_key": "lane2",
+          "status": "completed",
+          "outputs": {
+            "out": {
+              "batch": 23,
+              "label": "lab",
+              "branch": "lane2"
+            }
+          }
+        },
+        {
+          "activation_id": "lane3:lane3",
+          "node_id": "lane3",
+          "branch_key": "lane3",
+          "status": "completed",
+          "outputs": {
+            "out": {
+              "batch": 23,
+              "label": "lab",
+              "branch": "lane3"
+            }
+          }
+        }
+      ],
+      "activation_commits": 7,
+      "pipe_stats": {
+        "enqueued": 10,
+        "dequeued": 10,
+        "rejected": 0,
+        "spilled": 0,
+        "waited": 0,
+        "peak_depth": 4
+      },
+      "peak_concurrent_invocations": 1,
+      "events": [
+        {
+          "kind": "activation_committed",
+          "body": {
+            "activation_id": "fork:main",
+            "node_id": "fork",
+            "branch_key": "main",
+            "transition_id": "act:fork:main"
+          }
+        },
+        {
+          "kind": "activation_committed",
+          "body": {
+            "activation_id": "lane0:lane0",
+            "node_id": "lane0",
+            "branch_key": "lane0",
+            "transition_id": "act:lane0:lane0"
+          }
+        },
+        {
+          "kind": "activation_committed",
+          "body": {
+            "activation_id": "lane1:lane1",
+            "node_id": "lane1",
+            "branch_key": "lane1",
+            "transition_id": "act:lane1:lane1"
+          }
+        },
+        {
+          "kind": "activation_committed",
+          "body": {
+            "activation_id": "lane2:lane2",
+            "node_id": "lane2",
+            "branch_key": "lane2",
+            "transition_id": "act:lane2:lane2"
+          }
+        },
+        {
+          "kind": "activation_committed",
+          "body": {
+            "activation_id": "lane3:lane3",
+            "node_id": "lane3",
+            "branch_key": "lane3",
+            "transition_id": "act:lane3:lane3"
+          }
+        },
+        {
+          "kind": "activation_committed",
+          "body": {
+            "activation_id": "barrier:main",
+            "node_id": "barrier",
+            "branch_key": "main",
+            "transition_id": "act:barrier:main"
+          }
+        },
+        {
+          "kind": "activation_committed",
+          "body": {
+            "activation_id": "finish:main",
+            "node_id": "finish",
+            "branch_key": "main",
+            "transition_id": "act:finish:main"
+          }
+        },
+        {
+          "kind": "run_completed",
+          "body": {
+            "outputs": {
+              "out": {
+                "items": [
+                  {
+                    "batch": 23,
+                    "label": "lab",
+                    "branch": "lane0"
+                  },
+                  {
+                    "batch": 23,
+                    "label": "lab",
+                    "branch": "lane1"
+                  },
+                  {
+                    "batch": 23,
+                    "label": "lab",
+                    "branch": "lane2"
+                  },
+                  {
+                    "batch": 23,
+                    "label": "lab",
+                    "branch": "lane3"
+                  }
+                ],
+                "count": 4
+              }
+            }
+          }
+        }
+      ],
+      "resumed": false,
+      "skipped_validated": []
+    }
+  },
+  {
+    "rc": 0,
+    "timeout": false,
+    "seconds": 0.1127,
+    "rssKiB": 25228,
+    "cpu": 0.0146,
+    "stderr": "",
+    "n": 4,
+    "mode": "concurrent",
+    "rep": 0,
+    "command": "run",
+    "response": {
+      "run_id": "lab4concurrent0",
+      "status": "completed",
+      "mode": "concurrent",
+      "outputs": {
+        "out": {
+          "items": [
+            {
+              "batch": 23,
+              "label": "lab",
+              "branch": "lane0"
+            },
+            {
+              "batch": 23,
+              "label": "lab",
+              "branch": "lane1"
+            },
+            {
+              "batch": 23,
+              "label": "lab",
+              "branch": "lane2"
+            },
+            {
+              "batch": 23,
+              "label": "lab",
+              "branch": "lane3"
+            }
+          ],
+          "count": 4
+        }
+      },
+      "activations": [
+        {
+          "activation_id": "barrier:main",
+          "node_id": "barrier",
+          "branch_key": "main",
+          "status": "completed",
+          "outputs": {
+            "out": {
+              "items": [
+                {
+                  "batch": 23,
+                  "label": "lab",
+                  "branch": "lane0"
+                },
+                {
+                  "batch": 23,
+                  "label": "lab",
+                  "branch": "lane1"
+                },
+                {
+                  "batch": 23,
+                  "label": "lab",
+                  "branch": "lane2"
+                },
+                {
+                  "batch": 23,
+                  "label": "lab",
+                  "branch": "lane3"
+                }
+              ],
+              "count": 4
+            }
+          }
+        },
+        {
+          "activation_id": "finish:main",
+          "node_id": "finish",
+          "branch_key": "main",
+          "status": "completed",
+          "outputs": {
+            "out": {
+              "items": [
+                {
+                  "batch": 23,
+                  "label": "lab",
+                  "branch": "lane0"
+                },
+                {
+                  "batch": 23,
+                  "label": "lab",
+                  "branch": "lane1"
+                },
+                {
+                  "batch": 23,
+                  "label": "lab",
+                  "branch": "lane2"
+                },
+                {
+                  "batch": 23,
+                  "label": "lab",
+                  "branch": "lane3"
+                }
+              ],
+              "count": 4
+            }
+          }
+        },
+        {
+          "activation_id": "fork:main",
+          "node_id": "fork",
+          "branch_key": "main",
+          "status": "completed",
+          "outputs": {
+            "branch": {
+              "batch": 23,
+              "label": "lab"
+            }
+          }
+        },
+        {
+          "activation_id": "lane0:lane0",
+          "node_id": "lane0",
+          "branch_key": "lane0",
+          "status": "completed",
+          "outputs": {
+            "out": {
+              "batch": 23,
+              "label": "lab",
+              "branch": "lane0"
+            }
+          }
+        },
+        {
+          "activation_id": "lane1:lane1",
+          "node_id": "lane1",
+          "branch_key": "lane1",
+          "status": "completed",
+          "outputs": {
+            "out": {
+              "batch": 23,
+              "label": "lab",
+              "branch": "lane1"
+            }
+          }
+        },
+        {
+          "activation_id": "lane2:lane2",
+          "node_id": "lane2",
+          "branch_key": "lane2",
+          "status": "completed",
+          "outputs": {
+            "out": {
+              "batch": 23,
+              "label": "lab",
+              "branch": "lane2"
+            }
+          }
+        },
+        {
+          "activation_id": "lane3:lane3",
+          "node_id": "lane3",
+          "branch_key": "lane3",
+          "status": "completed",
+          "outputs": {
+            "out": {
+              "batch": 23,
+              "label": "lab",
+              "branch": "lane3"
+            }
+          }
+        }
+      ],
+      "activation_commits": 7,
+      "pipe_stats": {
+        "enqueued": 10,
+        "dequeued": 10,
+        "rejected": 0,
+        "spilled": 0,
+        "waited": 0,
+        "peak_depth": 4
+      },
+      "peak_concurrent_invocations": 4,
+      "events": [
+        {
+          "kind": "activation_committed",
+          "body": {
+            "activation_id": "fork:main",
+            "node_id": "fork",
+            "branch_key": "main",
+            "transition_id": "act:fork:main"
+          }
+        },
+        {
+          "kind": "activation_committed",
+          "body": {
+            "activation_id": "lane0:lane0",
+            "node_id": "lane0",
+            "branch_key": "lane0",
+            "transition_id": "act:lane0:lane0"
+          }
+        },
+        {
+          "kind": "activation_committed",
+          "body": {
+            "activation_id": "lane1:lane1",
+            "node_id": "lane1",
+            "branch_key": "lane1",
+            "transition_id": "act:lane1:lane1"
+          }
+        },
+        {
+          "kind": "activation_committed",
+          "body": {
+            "activation_id": "lane2:lane2",
+            "node_id": "lane2",
+            "branch_key": "lane2",
+            "transition_id": "act:lane2:lane2"
+          }
+        },
+        {
+          "kind": "activation_committed",
+          "body": {
+            "activation_id": "lane3:lane3",
+            "node_id": "lane3",
+            "branch_key": "lane3",
+            "transition_id": "act:lane3:lane3"
+          }
+        },
+        {
+          "kind": "activation_committed",
+          "body": {
+            "activation_id": "barrier:main",
+            "node_id": "barrier",
+            "branch_key": "main",
+            "transition_id": "act:barrier:main"
+          }
+        },
+        {
+          "kind": "activation_committed",
+          "body": {
+            "activation_id": "finish:main",
+            "node_id": "finish",
+            "branch_key": "main",
+            "transition_id": "act:finish:main"
+          }
+        },
+        {
+          "kind": "run_completed",
+          "body": {
+            "outputs": {
+              "out": {
+                "items": [
+                  {
+                    "batch": 23,
+                    "label": "lab",
+                    "branch": "lane0"
+                  },
+                  {
+                    "batch": 23,
+                    "label": "lab",
+                    "branch": "lane1"
+                  },
+                  {
+                    "batch": 23,
+                    "label": "lab",
+                    "branch": "lane2"
+                  },
+                  {
+                    "batch": 23,
+                    "label": "lab",
+                    "branch": "lane3"
+                  }
+                ],
+                "count": 4
+              }
+            }
+          }
+        }
+      ],
+      "resumed": false,
+      "skipped_validated": []
+    }
+  },
+  {
+    "rc": 0,
+    "timeout": false,
+    "seconds": 0.3523,
+    "rssKiB": 25228,
+    "cpu": 0.0135,
+    "stderr": "",
+    "n": 4,
+    "mode": "sequential",
+    "rep": 1,
+    "command": "run",
+    "response": {
+      "run_id": "lab4sequential1",
+      "status": "completed",
+      "mode": "sequential",
+      "outputs": {
+        "out": {
+          "items": [
+            {
+              "batch": 23,
+              "label": "lab",
+              "branch": "lane0"
+            },
+            {
+              "batch": 23,
+              "label": "lab",
+              "branch": "lane1"
+            },
+            {
+              "batch": 23,
+              "label": "lab",
+              "branch": "lane2"
+            },
+            {
+              "batch": 23,
+              "label": "lab",
+              "branch": "lane3"
+            }
+          ],
+          "count": 4
+        }
+      },
+      "activations": [
+        {
+          "activation_id": "barrier:main",
+          "node_id": "barrier",
+          "branch_key": "main",
+          "status": "completed",
+          "outputs": {
+            "out": {
+              "items": [
+                {
+                  "batch": 23,
+                  "label": "lab",
+                  "branch": "lane0"
+                },
+                {
+                  "batch": 23,
+                  "label": "lab",
+                  "branch": "lane1"
+                },
+                {
+                  "batch": 23,
+                  "label": "lab",
+                  "branch": "lane2"
+                },
+                {
+                  "batch": 23,
+                  "label": "lab",
+                  "branch": "lane3"
+                }
+              ],
+              "count": 4
+            }
+          }
+        },
+        {
+          "activation_id": "finish:main",
+          "node_id": "finish",
+          "branch_key": "main",
+          "status": "completed",
+          "outputs": {
+            "out": {
+              "items": [
+                {
+                  "batch": 23,
+                  "label": "lab",
+                  "branch": "lane0"
+                },
+                {
+                  "batch": 23,
+                  "label": "lab",
+                  "branch": "lane1"
+                },
+                {
+                  "batch": 23,
+                  "label": "lab",
+                  "branch": "lane2"
+                },
+                {
+                  "batch": 23,
+                  "label": "lab",
+                  "branch": "lane3"
+                }
+              ],
+              "count": 4
+            }
+          }
+        },
+        {
+          "activation_id": "fork:main",
+          "node_id": "fork",
+          "branch_key": "main",
+          "status": "completed",
+          "outputs": {
+            "branch": {
+              "batch": 23,
+              "label": "lab"
+            }
+          }
+        },
+        {
+          "activation_id": "lane0:lane0",
+          "node_id": "lane0",
+          "branch_key": "lane0",
+          "status": "completed",
+          "outputs": {
+            "out": {
+              "batch": 23,
+              "label": "lab",
+              "branch": "lane0"
+            }
+          }
+        },
+        {
+          "activation_id": "lane1:lane1",
+          "node_id": "lane1",
+          "branch_key": "lane1",
+          "status": "completed",
+          "outputs": {
+            "out": {
+              "batch": 23,
+              "label": "lab",
+              "branch": "lane1"
+            }
+          }
+        },
+        {
+          "activation_id": "lane2:lane2",
+          "node_id": "lane2",
+          "branch_key": "lane2",
+          "status": "completed",
+          "outputs": {
+            "out": {
+              "batch": 23,
+              "label": "lab",
+              "branch": "lane2"
+            }
+          }
+        },
+        {
+          "activation_id": "lane3:lane3",
+          "node_id": "lane3",
+          "branch_key": "lane3",
+          "status": "completed",
+          "outputs": {
+            "out": {
+              "batch": 23,
+              "label": "lab",
+              "branch": "lane3"
+            }
+          }
+        }
+      ],
+      "activation_commits": 7,
+      "pipe_stats": {
+        "enqueued": 10,
+        "dequeued": 10,
+        "rejected": 0,
+        "spilled": 0,
+        "waited": 0,
+        "peak_depth": 4
+      },
+      "peak_concurrent_invocations": 1,
+      "events": [
+        {
+          "kind": "activation_committed",
+          "body": {
+            "activation_id": "fork:main",
+            "node_id": "fork",
+            "branch_key": "main",
+            "transition_id": "act:fork:main"
+          }
+        },
+        {
+          "kind": "activation_committed",
+          "body": {
+            "activation_id": "lane0:lane0",
+            "node_id": "lane0",
+            "branch_key": "lane0",
+            "transition_id": "act:lane0:lane0"
+          }
+        },
+        {
+          "kind": "activation_committed",
+          "body": {
+            "activation_id": "lane1:lane1",
+            "node_id": "lane1",
+            "branch_key": "lane1",
+            "transition_id": "act:lane1:lane1"
+          }
+        },
+        {
+          "kind": "activation_committed",
+          "body": {
+            "activation_id": "lane2:lane2",
+            "node_id": "lane2",
+            "branch_key": "lane2",
+            "transition_id": "act:lane2:lane2"
+          }
+        },
+        {
+          "kind": "activation_committed",
+          "body": {
+            "activation_id": "lane3:lane3",
+            "node_id": "lane3",
+            "branch_key": "lane3",
+            "transition_id": "act:lane3:lane3"
+          }
+        },
+        {
+          "kind": "activation_committed",
+          "body": {
+            "activation_id": "barrier:main",
+            "node_id": "barrier",
+            "branch_key": "main",
+            "transition_id": "act:barrier:main"
+          }
+        },
+        {
+          "kind": "activation_committed",
+          "body": {
+            "activation_id": "finish:main",
+            "node_id": "finish",
+            "branch_key": "main",
+            "transition_id": "act:finish:main"
+          }
+        },
+        {
+          "kind": "run_completed",
+          "body": {
+            "outputs": {
+              "out": {
+                "items": [
+                  {
+                    "batch": 23,
+                    "label": "lab",
+                    "branch": "lane0"
+                  },
+                  {
+                    "batch": 23,
+                    "label": "lab",
+                    "branch": "lane1"
+                  },
+                  {
+                    "batch": 23,
+                    "label": "lab",
+                    "branch": "lane2"
+                  },
+                  {
+                    "batch": 23,
+                    "label": "lab",
+                    "branch": "lane3"
+                  }
+                ],
+                "count": 4
+              }
+            }
+          }
+        }
+      ],
+      "resumed": false,
+      "skipped_validated": []
+    }
+  },
+  {
+    "rc": 0,
+    "timeout": false,
+    "seconds": 0.1133,
+    "rssKiB": 25356,
+    "cpu": 0.0147,
+    "stderr": "",
+    "n": 4,
+    "mode": "concurrent",
+    "rep": 1,
+    "command": "run",
+    "response": {
+      "run_id": "lab4concurrent1",
+      "status": "completed",
+      "mode": "concurrent",
+      "outputs": {
+        "out": {
+          "items": [
+            {
+              "batch": 23,
+              "label": "lab",
+              "branch": "lane0"
+            },
+            {
+              "batch": 23,
+              "label": "lab",
+              "branch": "lane1"
+            },
+            {
+              "batch": 23,
+              "label": "lab",
+              "branch": "lane2"
+            },
+            {
+              "batch": 23,
+              "label": "lab",
+              "branch": "lane3"
+            }
+          ],
+          "count": 4
+        }
+      },
+      "activations": [
+        {
+          "activation_id": "barrier:main",
+          "node_id": "barrier",
+          "branch_key": "main",
+          "status": "completed",
+          "outputs": {
+            "out": {
+              "items": [
+                {
+                  "batch": 23,
+                  "label": "lab",
+                  "branch": "lane0"
+                },
+                {
+                  "batch": 23,
+                  "label": "lab",
+                  "branch": "lane1"
+                },
+                {
+                  "batch": 23,
+                  "label": "lab",
+                  "branch": "lane2"
+                },
+                {
+                  "batch": 23,
+                  "label": "lab",
+                  "branch": "lane3"
+                }
+              ],
+              "count": 4
+            }
+          }
+        },
+        {
+          "activation_id": "finish:main",
+          "node_id": "finish",
+          "branch_key": "main",
+          "status": "completed",
+          "outputs": {
+            "out": {
+              "items": [
+                {
+                  "batch": 23,
+                  "label": "lab",
+                  "branch": "lane0"
+                },
+                {
+                  "batch": 23,
+                  "label": "lab",
+                  "branch": "lane1"
+                },
+                {
+                  "batch": 23,
+                  "label": "lab",
+                  "branch": "lane2"
+                },
+                {
+                  "batch": 23,
+                  "label": "lab",
+                  "branch": "lane3"
+                }
+              ],
+              "count": 4
+            }
+          }
+        },
+        {
+          "activation_id": "fork:main",
+          "node_id": "fork",
+          "branch_key": "main",
+          "status": "completed",
+          "outputs": {
+            "branch": {
+              "batch": 23,
+              "label": "lab"
+            }
+          }
+        },
+        {
+          "activation_id": "lane0:lane0",
+          "node_id": "lane0",
+          "branch_key": "lane0",
+          "status": "completed",
+          "outputs": {
+            "out": {
+              "batch": 23,
+              "label": "lab",
+              "branch": "lane0"
+            }
+          }
+        },
+        {
+          "activation_id": "lane1:lane1",
+          "node_id": "lane1",
+          "branch_key": "lane1",
+          "status": "completed",
+          "outputs": {
+            "out": {
+              "batch": 23,
+              "label": "lab",
+              "branch": "lane1"
+            }
+          }
+        },
+        {
+          "activation_id": "lane2:lane2",
+          "node_id": "lane2",
+          "branch_key": "lane2",
+          "status": "completed",
+          "outputs": {
+            "out": {
+              "batch": 23,
+              "label": "lab",
+              "branch": "lane2"
+            }
+          }
+        },
+        {
+          "activation_id": "lane3:lane3",
+          "node_id": "lane3",
+          "branch_key": "lane3",
+          "status": "completed",
+          "outputs": {
+            "out": {
+              "batch": 23,
+              "label": "lab",
+              "branch": "lane3"
+            }
+          }
+        }
+      ],
+      "activation_commits": 7,
+      "pipe_stats": {
+        "enqueued": 10,
+        "dequeued": 10,
+        "rejected": 0,
+        "spilled": 0,
+        "waited": 0,
+        "peak_depth": 4
+      },
+      "peak_concurrent_invocations": 4,
+      "events": [
+        {
+          "kind": "activation_committed",
+          "body": {
+            "activation_id": "fork:main",
+            "node_id": "fork",
+            "branch_key": "main",
+            "transition_id": "act:fork:main"
+          }
+        },
+        {
+          "kind": "activation_committed",
+          "body": {
+            "activation_id": "lane0:lane0",
+            "node_id": "lane0",
+            "branch_key": "lane0",
+            "transition_id": "act:lane0:lane0"
+          }
+        },
+        {
+          "kind": "activation_committed",
+          "body": {
+            "activation_id": "lane1:lane1",
+            "node_id": "lane1",
+            "branch_key": "lane1",
+            "transition_id": "act:lane1:lane1"
+          }
+        },
+        {
+          "kind": "activation_committed",
+          "body": {
+            "activation_id": "lane2:lane2",
+            "node_id": "lane2",
+            "branch_key": "lane2",
+            "transition_id": "act:lane2:lane2"
+          }
+        },
+        {
+          "kind": "activation_committed",
+          "body": {
+            "activation_id": "lane3:lane3",
+            "node_id": "lane3",
+            "branch_key": "lane3",
+            "transition_id": "act:lane3:lane3"
+          }
+        },
+        {
+          "kind": "activation_committed",
+          "body": {
+            "activation_id": "barrier:main",
+            "node_id": "barrier",
+            "branch_key": "main",
+            "transition_id": "act:barrier:main"
+          }
+        },
+        {
+          "kind": "activation_committed",
+          "body": {
+            "activation_id": "finish:main",
+            "node_id": "finish",
+            "branch_key": "main",
+            "transition_id": "act:finish:main"
+          }
+        },
+        {
+          "kind": "run_completed",
+          "body": {
+            "outputs": {
+              "out": {
+                "items": [
+                  {
+                    "batch": 23,
+                    "label": "lab",
+                    "branch": "lane0"
+                  },
+                  {
+                    "batch": 23,
+                    "label": "lab",
+                    "branch": "lane1"
+                  },
+                  {
+                    "batch": 23,
+                    "label": "lab",
+                    "branch": "lane2"
+                  },
+                  {
+                    "batch": 23,
+                    "label": "lab",
+                    "branch": "lane3"
+                  }
+                ],
+                "count": 4
+              }
+            }
+          }
+        }
+      ],
+      "resumed": false,
+      "skipped_validated": []
+    }
+  },
+  {
+    "rc": 0,
+    "timeout": false,
+    "seconds": 0.353,
+    "rssKiB": 25356,
+    "cpu": 0.0134,
+    "stderr": "",
+    "n": 4,
+    "mode": "sequential",
+    "rep": 2,
+    "command": "run",
+    "response": {
+      "run_id": "lab4sequential2",
+      "status": "completed",
+      "mode": "sequential",
+      "outputs": {
+        "out": {
+          "items": [
+            {
+              "batch": 23,
+              "label": "lab",
+              "branch": "lane0"
+            },
+            {
+              "batch": 23,
+              "label": "lab",
+              "branch": "lane1"
+            },
+            {
+              "batch": 23,
+              "label": "lab",
+              "branch": "lane2"
+            },
+            {
+              "batch": 23,
+              "label": "lab",
+              "branch": "lane3"
+            }
+          ],
+          "count": 4
+        }
+      },
+      "activations": [
+        {
+          "activation_id": "barrier:main",
+          "node_id": "barrier",
+          "branch_key": "main",
+          "status": "completed",
+          "outputs": {
+            "out": {
+              "items": [
+                {
+                  "batch": 23,
+                  "label": "lab",
+                  "branch": "lane0"
+                },
+                {
+                  "batch": 23,
+                  "label": "lab",
+                  "branch": "lane1"
+                },
+                {
+                  "batch": 23,
+                  "label": "lab",
+                  "branch": "lane2"
+                },
+                {
+                  "batch": 23,
+                  "label": "lab",
+                  "branch": "lane3"
+                }
+              ],
+              "count": 4
+            }
+          }
+        },
+        {
+          "activation_id": "finish:main",
+          "node_id": "finish",
+          "branch_key": "main",
+          "status": "completed",
+          "outputs": {
+            "out": {
+              "items": [
+                {
+                  "batch": 23,
+                  "label": "lab",
+                  "branch": "lane0"
+                },
+                {
+                  "batch": 23,
+                  "label": "lab",
+                  "branch": "lane1"
+                },
+                {
+                  "batch": 23,
+                  "label": "lab",
+                  "branch": "lane2"
+                },
+                {
+                  "batch": 23,
+                  "label": "lab",
+                  "branch": "lane3"
+                }
+              ],
+              "count": 4
+            }
+          }
+        },
+        {
+          "activation_id": "fork:main",
+          "node_id": "fork",
+          "branch_key": "main",
+          "status": "completed",
+          "outputs": {
+            "branch": {
+              "batch": 23,
+              "label": "lab"
+            }
+          }
+        },
+        {
+          "activation_id": "lane0:lane0",
+          "node_id": "lane0",
+          "branch_key": "lane0",
+          "status": "completed",
+          "outputs": {
+            "out": {
+              "batch": 23,
+              "label": "lab",
+              "branch": "lane0"
+            }
+          }
+        },
+        {
+          "activation_id": "lane1:lane1",
+          "node_id": "lane1",
+          "branch_key": "lane1",
+          "status": "completed",
+          "outputs": {
+            "out": {
+              "batch": 23,
+              "label": "lab",
+              "branch": "lane1"
+            }
+          }
+        },
+        {
+          "activation_id": "lane2:lane2",
+          "node_id": "lane2",
+          "branch_key": "lane2",
+          "status": "completed",
+          "outputs": {
+            "out": {
+              "batch": 23,
+              "label": "lab",
+              "branch": "lane2"
+            }
+          }
+        },
+        {
+          "activation_id": "lane3:lane3",
+          "node_id": "lane3",
+          "branch_key": "lane3",
+          "status": "completed",
+          "outputs": {
+            "out": {
+              "batch": 23,
+              "label": "lab",
+              "branch": "lane3"
+            }
+          }
+        }
+      ],
+      "activation_commits": 7,
+      "pipe_stats": {
+        "enqueued": 10,
+        "dequeued": 10,
+        "rejected": 0,
+        "spilled": 0,
+        "waited": 0,
+        "peak_depth": 4
+      },
+      "peak_concurrent_invocations": 1,
+      "events": [
+        {
+          "kind": "activation_committed",
+          "body": {
+            "activation_id": "fork:main",
+            "node_id": "fork",
+            "branch_key": "main",
+            "transition_id": "act:fork:main"
+          }
+        },
+        {
+          "kind": "activation_committed",
+          "body": {
+            "activation_id": "lane0:lane0",
+            "node_id": "lane0",
+            "branch_key": "lane0",
+            "transition_id": "act:lane0:lane0"
+          }
+        },
+        {
+          "kind": "activation_committed",
+          "body": {
+            "activation_id": "lane1:lane1",
+            "node_id": "lane1",
+            "branch_key": "lane1",
+            "transition_id": "act:lane1:lane1"
+          }
+        },
+        {
+          "kind": "activation_committed",
+          "body": {
+            "activation_id": "lane2:lane2",
+            "node_id": "lane2",
+            "branch_key": "lane2",
+            "transition_id": "act:lane2:lane2"
+          }
+        },
+        {
+          "kind": "activation_committed",
+          "body": {
+            "activation_id": "lane3:lane3",
+            "node_id": "lane3",
+            "branch_key": "lane3",
+            "transition_id": "act:lane3:lane3"
+          }
+        },
+        {
+          "kind": "activation_committed",
+          "body": {
+            "activation_id": "barrier:main",
+            "node_id": "barrier",
+            "branch_key": "main",
+            "transition_id": "act:barrier:main"
+          }
+        },
+        {
+          "kind": "activation_committed",
+          "body": {
+            "activation_id": "finish:main",
+            "node_id": "finish",
+            "branch_key": "main",
+            "transition_id": "act:finish:main"
+          }
+        },
+        {
+          "kind": "run_completed",
+          "body": {
+            "outputs": {
+              "out": {
+                "items": [
+                  {
+                    "batch": 23,
+                    "label": "lab",
+                    "branch": "lane0"
+                  },
+                  {
+                    "batch": 23,
+                    "label": "lab",
+                    "branch": "lane1"
+                  },
+                  {
+                    "batch": 23,
+                    "label": "lab",
+                    "branch": "lane2"
+                  },
+                  {
+                    "batch": 23,
+                    "label": "lab",
+                    "branch": "lane3"
+                  }
+                ],
+                "count": 4
+              }
+            }
+          }
+        }
+      ],
+      "resumed": false,
+      "skipped_validated": []
+    }
+  },
+  {
+    "rc": 0,
+    "timeout": false,
+    "seconds": 0.1171,
+    "rssKiB": 25356,
+    "cpu": 0.013,
+    "stderr": "",
+    "n": 4,
+    "mode": "concurrent",
+    "rep": 2,
+    "command": "run",
+    "response": {
+      "run_id": "lab4concurrent2",
+      "status": "completed",
+      "mode": "concurrent",
+      "outputs": {
+        "out": {
+          "items": [
+            {
+              "batch": 23,
+              "label": "lab",
+              "branch": "lane0"
+            },
+            {
+              "batch": 23,
+              "label": "lab",
+              "branch": "lane1"
+            },
+            {
+              "batch": 23,
+              "label": "lab",
+              "branch": "lane2"
+            },
+            {
+              "batch": 23,
+              "label": "lab",
+              "branch": "lane3"
+            }
+          ],
+          "count": 4
+        }
+      },
+      "activations": [
+        {
+          "activation_id": "barrier:main",
+          "node_id": "barrier",
+          "branch_key": "main",
+          "status": "completed",
+          "outputs": {
+            "out": {
+              "items": [
+                {
+                  "batch": 23,
+                  "label": "lab",
+                  "branch": "lane0"
+                },
+                {
+                  "batch": 23,
+                  "label": "lab",
+                  "branch": "lane1"
+                },
+                {
+                  "batch": 23,
+                  "label": "lab",
+                  "branch": "lane2"
+                },
+                {
+                  "batch": 23,
+                  "label": "lab",
+                  "branch": "lane3"
+                }
+              ],
+              "count": 4
+            }
+          }
+        },
+        {
+          "activation_id": "finish:main",
+          "node_id": "finish",
+          "branch_key": "main",
+          "status": "completed",
+          "outputs": {
+            "out": {
+              "items": [
+                {
+                  "batch": 23,
+                  "label": "lab",
+                  "branch": "lane0"
+                },
+                {
+                  "batch": 23,
+                  "label": "lab",
+                  "branch": "lane1"
+                },
+                {
+                  "batch": 23,
+                  "label": "lab",
+                  "branch": "lane2"
+                },
+                {
+                  "batch": 23,
+                  "label": "lab",
+                  "branch": "lane3"
+                }
+              ],
+              "count": 4
+            }
+          }
+        },
+        {
+          "activation_id": "fork:main",
+          "node_id": "fork",
+          "branch_key": "main",
+          "status": "completed",
+          "outputs": {
+            "branch": {
+              "batch": 23,
+              "label": "lab"
+            }
+          }
+        },
+        {
+          "activation_id": "lane0:lane0",
+          "node_id": "lane0",
+          "branch_key": "lane0",
+          "status": "completed",
+          "outputs": {
+            "out": {
+              "batch": 23,
+              "label": "lab",
+              "branch": "lane0"
+            }
+          }
+        },
+        {
+          "activation_id": "lane1:lane1",
+          "node_id": "lane1",
+          "branch_key": "lane1",
+          "status": "completed",
+          "outputs": {
+            "out": {
+              "batch": 23,
+              "label": "lab",
+              "branch": "lane1"
+            }
+          }
+        },
+        {
+          "activation_id": "lane2:lane2",
+          "node_id": "lane2",
+          "branch_key": "lane2",
+          "status": "completed",
+          "outputs": {
+            "out": {
+              "batch": 23,
+              "label": "lab",
+              "branch": "lane2"
+            }
+          }
+        },
+        {
+          "activation_id": "lane3:lane3",
+          "node_id": "lane3",
+          "branch_key": "lane3",
+          "status": "completed",
+          "outputs": {
+            "out": {
+              "batch": 23,
+              "label": "lab",
+              "branch": "lane3"
+            }
+          }
+        }
+      ],
+      "activation_commits": 7,
+      "pipe_stats": {
+        "enqueued": 10,
+        "dequeued": 10,
+        "rejected": 0,
+        "spilled": 0,
+        "waited": 0,
+        "peak_depth": 4
+      },
+      "peak_concurrent_invocations": 4,
+      "events": [
+        {
+          "kind": "activation_committed",
+          "body": {
+            "activation_id": "fork:main",
+            "node_id": "fork",
+            "branch_key": "main",
+            "transition_id": "act:fork:main"
+          }
+        },
+        {
+          "kind": "activation_committed",
+          "body": {
+            "activation_id": "lane0:lane0",
+            "node_id": "lane0",
+            "branch_key": "lane0",
+            "transition_id": "act:lane0:lane0"
+          }
+        },
+        {
+          "kind": "activation_committed",
+          "body": {
+            "activation_id": "lane1:lane1",
+            "node_id": "lane1",
+            "branch_key": "lane1",
+            "transition_id": "act:lane1:lane1"
+          }
+        },
+        {
+          "kind": "activation_committed",
+          "body": {
+            "activation_id": "lane2:lane2",
+            "node_id": "lane2",
+            "branch_key": "lane2",
+            "transition_id": "act:lane2:lane2"
+          }
+        },
+        {
+          "kind": "activation_committed",
+          "body": {
+            "activation_id": "lane3:lane3",
+            "node_id": "lane3",
+            "branch_key": "lane3",
+            "transition_id": "act:lane3:lane3"
+          }
+        },
+        {
+          "kind": "activation_committed",
+          "body": {
+            "activation_id": "barrier:main",
+            "node_id": "barrier",
+            "branch_key": "main",
+            "transition_id": "act:barrier:main"
+          }
+        },
+        {
+          "kind": "activation_committed",
+          "body": {
+            "activation_id": "finish:main",
+            "node_id": "finish",
+            "branch_key": "main",
+            "transition_id": "act:finish:main"
+          }
+        },
+        {
+          "kind": "run_completed",
+          "body": {
+            "outputs": {
+              "out": {
+                "items": [
+                  {
+                    "batch": 23,
+                    "label": "lab",
+                    "branch": "lane0"
+                  },
+                  {
+                    "batch": 23,
+                    "label": "lab",
+                    "branch": "lane1"
+                  },
+                  {
+                    "batch": 23,
+                    "label": "lab",
+                    "branch": "lane2"
+                  },
+                  {
+                    "batch": 23,
+                    "label": "lab",
+                    "branch": "lane3"
+                  }
+                ],
+                "count": 4
+              }
+            }
+          }
+        }
+      ],
+      "resumed": false,
+      "skipped_validated": []
+    }
+  },
+  {
+    "rc": 5,
+    "timeout": false,
+    "seconds": 0.102,
+    "rssKiB": 25356,
+    "cpu": 0.009,
+    "stderr": "",
+    "n": 4,
+    "mode": "sequential",
+    "rep": 3,
+    "command": "run",
+    "response": {
+      "run_id": "lab4sequential3",
+      "status": "interrupted",
+      "mode": "sequential",
+      "outputs": {},
+      "activations": [
+        {
+          "activation_id": "fork:main",
+          "node_id": "fork",
+          "branch_key": "main",
+          "status": "completed",
+          "outputs": {
+            "branch": {
+              "batch": 23,
+              "label": "lab"
+            }
+          }
+        },
+        {
+          "activation_id": "lane0:lane0",
+          "node_id": "lane0",
+          "branch_key": "lane0",
+          "status": "completed",
+          "outputs": {
+            "out": {
+              "batch": 23,
+              "label": "lab",
+              "branch": "lane0"
+            }
+          }
+        }
+      ],
+      "activation_commits": 2,
+      "pipe_stats": {
+        "enqueued": 6,
+        "dequeued": 3,
+        "rejected": 0,
+        "spilled": 0,
+        "waited": 0,
+        "peak_depth": 4
+      },
+      "peak_concurrent_invocations": 1,
+      "events": [
+        {
+          "kind": "activation_committed",
+          "body": {
+            "activation_id": "fork:main",
+            "node_id": "fork",
+            "branch_key": "main",
+            "transition_id": "act:fork:main"
+          }
+        },
+        {
+          "kind": "activation_committed",
+          "body": {
+            "activation_id": "lane0:lane0",
+            "node_id": "lane0",
+            "branch_key": "lane0",
+            "transition_id": "act:lane0:lane0"
+          }
+        },
+        {
+          "kind": "checkpoint",
+          "body": {
+            "activation_commits": 2,
+            "outputs": {},
+            "pending_inputs": {
+              "lane3:lane3": {
+                "in": {
+                  "batch": 23,
+                  "label": "lab",
+                  "branch": "lane3"
+                }
+              },
+              "lane1:lane1": {
+                "in": {
+                  "batch": 23,
+                  "label": "lab",
+                  "branch": "lane1"
+                }
+              },
+              "lane2:lane2": {
+                "in": {
+                  "batch": 23,
+                  "label": "lab",
+                  "branch": "lane2"
+                }
+              },
+              "barrier:main": {
+                "in_lane0": {
+                  "batch": 23,
+                  "label": "lab",
+                  "branch": "lane0"
+                }
+              }
+            },
+            "ready": [
+              "lane1:lane1",
+              "lane2:lane2",
+              "lane3:lane3"
+            ]
+          }
+        }
+      ],
+      "resumed": false,
+      "skipped_validated": []
+    }
+  },
+  {
+    "rc": 0,
+    "timeout": false,
+    "seconds": 0.2967,
+    "rssKiB": 25356,
+    "cpu": 0.0123,
+    "stderr": "",
+    "n": 4,
+    "mode": "sequential",
+    "rep": 3,
+    "command": "resume",
+    "response": {
+      "run_id": "lab4sequential3",
+      "status": "completed",
+      "mode": "sequential",
+      "outputs": {
+        "out": {
+          "items": [
+            {
+              "batch": 23,
+              "label": "lab",
+              "branch": "lane0"
+            },
+            {
+              "batch": 23,
+              "label": "lab",
+              "branch": "lane1"
+            },
+            {
+              "batch": 23,
+              "label": "lab",
+              "branch": "lane2"
+            },
+            {
+              "batch": 23,
+              "label": "lab",
+              "branch": "lane3"
+            }
+          ],
+          "count": 4
+        }
+      },
+      "activations": [
+        {
+          "activation_id": "barrier:main",
+          "node_id": "barrier",
+          "branch_key": "main",
+          "status": "completed",
+          "outputs": {
+            "out": {
+              "items": [
+                {
+                  "batch": 23,
+                  "label": "lab",
+                  "branch": "lane0"
+                },
+                {
+                  "batch": 23,
+                  "label": "lab",
+                  "branch": "lane1"
+                },
+                {
+                  "batch": 23,
+                  "label": "lab",
+                  "branch": "lane2"
+                },
+                {
+                  "batch": 23,
+                  "label": "lab",
+                  "branch": "lane3"
+                }
+              ],
+              "count": 4
+            }
+          }
+        },
+        {
+          "activation_id": "finish:main",
+          "node_id": "finish",
+          "branch_key": "main",
+          "status": "completed",
+          "outputs": {
+            "out": {
+              "items": [
+                {
+                  "batch": 23,
+                  "label": "lab",
+                  "branch": "lane0"
+                },
+                {
+                  "batch": 23,
+                  "label": "lab",
+                  "branch": "lane1"
+                },
+                {
+                  "batch": 23,
+                  "label": "lab",
+                  "branch": "lane2"
+                },
+                {
+                  "batch": 23,
+                  "label": "lab",
+                  "branch": "lane3"
+                }
+              ],
+              "count": 4
+            }
+          }
+        },
+        {
+          "activation_id": "fork:main",
+          "node_id": "fork",
+          "branch_key": "main",
+          "status": "completed",
+          "outputs": {
+            "branch": {
+              "batch": 23,
+              "label": "lab"
+            }
+          }
+        },
+        {
+          "activation_id": "lane0:lane0",
+          "node_id": "lane0",
+          "branch_key": "lane0",
+          "status": "completed",
+          "outputs": {
+            "out": {
+              "batch": 23,
+              "label": "lab",
+              "branch": "lane0"
+            }
+          }
+        },
+        {
+          "activation_id": "lane1:lane1",
+          "node_id": "lane1",
+          "branch_key": "lane1",
+          "status": "completed",
+          "outputs": {
+            "out": {
+              "batch": 23,
+              "label": "lab",
+              "branch": "lane1"
+            }
+          }
+        },
+        {
+          "activation_id": "lane2:lane2",
+          "node_id": "lane2",
+          "branch_key": "lane2",
+          "status": "completed",
+          "outputs": {
+            "out": {
+              "batch": 23,
+              "label": "lab",
+              "branch": "lane2"
+            }
+          }
+        },
+        {
+          "activation_id": "lane3:lane3",
+          "node_id": "lane3",
+          "branch_key": "lane3",
+          "status": "completed",
+          "outputs": {
+            "out": {
+              "batch": 23,
+              "label": "lab",
+              "branch": "lane3"
+            }
+          }
+        }
+      ],
+      "activation_commits": 7,
+      "pipe_stats": {
+        "enqueued": 4,
+        "dequeued": 4,
+        "rejected": 0,
+        "spilled": 0,
+        "waited": 0,
+        "peak_depth": 1
+      },
+      "peak_concurrent_invocations": 1,
+      "events": [
+        {
+          "kind": "activation_committed",
+          "body": {
+            "activation_id": "lane1:lane1",
+            "node_id": "lane1",
+            "branch_key": "lane1",
+            "transition_id": "act:lane1:lane1"
+          }
+        },
+        {
+          "kind": "activation_committed",
+          "body": {
+            "activation_id": "lane2:lane2",
+            "node_id": "lane2",
+            "branch_key": "lane2",
+            "transition_id": "act:lane2:lane2"
+          }
+        },
+        {
+          "kind": "activation_committed",
+          "body": {
+            "activation_id": "lane3:lane3",
+            "node_id": "lane3",
+            "branch_key": "lane3",
+            "transition_id": "act:lane3:lane3"
+          }
+        },
+        {
+          "kind": "activation_committed",
+          "body": {
+            "activation_id": "barrier:main",
+            "node_id": "barrier",
+            "branch_key": "main",
+            "transition_id": "act:barrier:main"
+          }
+        },
+        {
+          "kind": "activation_committed",
+          "body": {
+            "activation_id": "finish:main",
+            "node_id": "finish",
+            "branch_key": "main",
+            "transition_id": "act:finish:main"
+          }
+        },
+        {
+          "kind": "run_completed",
+          "body": {
+            "outputs": {
+              "out": {
+                "items": [
+                  {
+                    "batch": 23,
+                    "label": "lab",
+                    "branch": "lane0"
+                  },
+                  {
+                    "batch": 23,
+                    "label": "lab",
+                    "branch": "lane1"
+                  },
+                  {
+                    "batch": 23,
+                    "label": "lab",
+                    "branch": "lane2"
+                  },
+                  {
+                    "batch": 23,
+                    "label": "lab",
+                    "branch": "lane3"
+                  }
+                ],
+                "count": 4
+              }
+            }
+          }
+        }
+      ],
+      "resumed": true,
+      "skipped_validated": [
+        "fork:main",
+        "lane0:lane0",
+        "run:start"
+      ]
+    }
+  },
+  {
+    "rc": 5,
+    "timeout": false,
+    "seconds": 0.1307,
+    "rssKiB": 25356,
+    "cpu": 0.0116,
+    "stderr": "",
+    "n": 4,
+    "mode": "concurrent",
+    "rep": 3,
+    "command": "run",
+    "response": {
+      "run_id": "lab4concurrent3",
+      "status": "interrupted",
+      "mode": "concurrent",
+      "outputs": {},
+      "activations": [
+        {
+          "activation_id": "fork:main",
+          "node_id": "fork",
+          "branch_key": "main",
+          "status": "completed",
+          "outputs": {
+            "branch": {
+              "batch": 23,
+              "label": "lab"
+            }
+          }
+        },
+        {
+          "activation_id": "lane0:lane0",
+          "node_id": "lane0",
+          "branch_key": "lane0",
+          "status": "completed",
+          "outputs": {
+            "out": {
+              "batch": 23,
+              "label": "lab",
+              "branch": "lane0"
+            }
+          }
+        }
+      ],
+      "activation_commits": 2,
+      "pipe_stats": {
+        "enqueued": 6,
+        "dequeued": 6,
+        "rejected": 0,
+        "spilled": 0,
+        "waited": 0,
+        "peak_depth": 4
+      },
+      "peak_concurrent_invocations": 4,
+      "events": [
+        {
+          "kind": "activation_committed",
+          "body": {
+            "activation_id": "fork:main",
+            "node_id": "fork",
+            "branch_key": "main",
+            "transition_id": "act:fork:main"
+          }
+        },
+        {
+          "kind": "activation_committed",
+          "body": {
+            "activation_id": "lane0:lane0",
+            "node_id": "lane0",
+            "branch_key": "lane0",
+            "transition_id": "act:lane0:lane0"
+          }
+        },
+        {
+          "kind": "checkpoint",
+          "body": {
+            "activation_commits": 2,
+            "outputs": {},
+            "pending_inputs": {
+              "lane3:lane3": {
+                "in": {
+                  "batch": 23,
+                  "label": "lab",
+                  "branch": "lane3"
+                }
+              },
+              "lane1:lane1": {
+                "in": {
+                  "batch": 23,
+                  "label": "lab",
+                  "branch": "lane1"
+                }
+              },
+              "lane2:lane2": {
+                "in": {
+                  "batch": 23,
+                  "label": "lab",
+                  "branch": "lane2"
+                }
+              },
+              "barrier:main": {
+                "in_lane0": {
+                  "batch": 23,
+                  "label": "lab",
+                  "branch": "lane0"
+                }
+              }
+            },
+            "ready": []
+          }
+        }
+      ],
+      "resumed": false,
+      "skipped_validated": []
+    }
+  },
+  {
+    "rc": 0,
+    "timeout": false,
+    "seconds": 0.127,
+    "rssKiB": 25356,
+    "cpu": 0.0124,
+    "stderr": "",
+    "n": 4,
+    "mode": "concurrent",
+    "rep": 3,
+    "command": "resume",
+    "response": {
+      "run_id": "lab4concurrent3",
+      "status": "completed",
+      "mode": "concurrent",
+      "outputs": {
+        "out": {
+          "items": [
+            {
+              "batch": 23,
+              "label": "lab",
+              "branch": "lane0"
+            },
+            {
+              "batch": 23,
+              "label": "lab",
+              "branch": "lane1"
+            },
+            {
+              "batch": 23,
+              "label": "lab",
+              "branch": "lane2"
+            },
+            {
+              "batch": 23,
+              "label": "lab",
+              "branch": "lane3"
+            }
+          ],
+          "count": 4
+        }
+      },
+      "activations": [
+        {
+          "activation_id": "barrier:main",
+          "node_id": "barrier",
+          "branch_key": "main",
+          "status": "completed",
+          "outputs": {
+            "out": {
+              "items": [
+                {
+                  "batch": 23,
+                  "label": "lab",
+                  "branch": "lane0"
+                },
+                {
+                  "batch": 23,
+                  "label": "lab",
+                  "branch": "lane1"
+                },
+                {
+                  "batch": 23,
+                  "label": "lab",
+                  "branch": "lane2"
+                },
+                {
+                  "batch": 23,
+                  "label": "lab",
+                  "branch": "lane3"
+                }
+              ],
+              "count": 4
+            }
+          }
+        },
+        {
+          "activation_id": "finish:main",
+          "node_id": "finish",
+          "branch_key": "main",
+          "status": "completed",
+          "outputs": {
+            "out": {
+              "items": [
+                {
+                  "batch": 23,
+                  "label": "lab",
+                  "branch": "lane0"
+                },
+                {
+                  "batch": 23,
+                  "label": "lab",
+                  "branch": "lane1"
+                },
+                {
+                  "batch": 23,
+                  "label": "lab",
+                  "branch": "lane2"
+                },
+                {
+                  "batch": 23,
+                  "label": "lab",
+                  "branch": "lane3"
+                }
+              ],
+              "count": 4
+            }
+          }
+        },
+        {
+          "activation_id": "fork:main",
+          "node_id": "fork",
+          "branch_key": "main",
+          "status": "completed",
+          "outputs": {
+            "branch": {
+              "batch": 23,
+              "label": "lab"
+            }
+          }
+        },
+        {
+          "activation_id": "lane0:lane0",
+          "node_id": "lane0",
+          "branch_key": "lane0",
+          "status": "completed",
+          "outputs": {
+            "out": {
+              "batch": 23,
+              "label": "lab",
+              "branch": "lane0"
+            }
+          }
+        },
+        {
+          "activation_id": "lane1:lane1",
+          "node_id": "lane1",
+          "branch_key": "lane1",
+          "status": "completed",
+          "outputs": {
+            "out": {
+              "batch": 23,
+              "label": "lab",
+              "branch": "lane1"
+            }
+          }
+        },
+        {
+          "activation_id": "lane2:lane2",
+          "node_id": "lane2",
+          "branch_key": "lane2",
+          "status": "completed",
+          "outputs": {
+            "out": {
+              "batch": 23,
+              "label": "lab",
+              "branch": "lane2"
+            }
+          }
+        },
+        {
+          "activation_id": "lane3:lane3",
+          "node_id": "lane3",
+          "branch_key": "lane3",
+          "status": "completed",
+          "outputs": {
+            "out": {
+              "batch": 23,
+              "label": "lab",
+              "branch": "lane3"
+            }
+          }
+        }
+      ],
+      "activation_commits": 7,
+      "pipe_stats": {
+        "enqueued": 4,
+        "dequeued": 4,
+        "rejected": 0,
+        "spilled": 0,
+        "waited": 0,
+        "peak_depth": 1
+      },
+      "peak_concurrent_invocations": 3,
+      "events": [
+        {
+          "kind": "activation_committed",
+          "body": {
+            "activation_id": "lane1:lane1",
+            "node_id": "lane1",
+            "branch_key": "lane1",
+            "transition_id": "act:lane1:lane1"
+          }
+        },
+        {
+          "kind": "activation_committed",
+          "body": {
+            "activation_id": "lane2:lane2",
+            "node_id": "lane2",
+            "branch_key": "lane2",
+            "transition_id": "act:lane2:lane2"
+          }
+        },
+        {
+          "kind": "activation_committed",
+          "body": {
+            "activation_id": "lane3:lane3",
+            "node_id": "lane3",
+            "branch_key": "lane3",
+            "transition_id": "act:lane3:lane3"
+          }
+        },
+        {
+          "kind": "activation_committed",
+          "body": {
+            "activation_id": "barrier:main",
+            "node_id": "barrier",
+            "branch_key": "main",
+            "transition_id": "act:barrier:main"
+          }
+        },
+        {
+          "kind": "activation_committed",
+          "body": {
+            "activation_id": "finish:main",
+            "node_id": "finish",
+            "branch_key": "main",
+            "transition_id": "act:finish:main"
+          }
+        },
+        {
+          "kind": "run_completed",
+          "body": {
+            "outputs": {
+              "out": {
+                "items": [
+                  {
+                    "batch": 23,
+                    "label": "lab",
+                    "branch": "lane0"
+                  },
+                  {
+                    "batch": 23,
+                    "label": "lab",
+                    "branch": "lane1"
+                  },
+                  {
+                    "batch": 23,
+                    "label": "lab",
+                    "branch": "lane2"
+                  },
+                  {
+                    "batch": 23,
+                    "label": "lab",
+                    "branch": "lane3"
+                  }
+                ],
+                "count": 4
+              }
+            }
+          }
+        }
+      ],
+      "resumed": true,
+      "skipped_validated": [
+        "fork:main",
+        "lane0:lane0",
+        "run:start"
+      ]
+    }
+  }
+]

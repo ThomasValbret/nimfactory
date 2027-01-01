@@ -1,0 +1,75 @@
+{
+  "status": "done",
+  "run": "0cc65c2b72f72f36275a1472",
+  "project": "lab",
+  "model": "gpt-5.4-mini-2026-03-17",
+  "title": "CSV last column printer",
+  "profile": "python",
+  "entry": "bin/app",
+  "archive": "/tmp/nfc27/bench/live_nimfactory2_openai_D1_csv_1/registry/runs/0cc65c2b72f72f36275a1472/published/app.tar.gz",
+  "archiveSha256": "99772853c16e89425f2ea1f0b3d83fd10f8c8e671f9bbd37951ceb1ea3908867",
+  "content": [
+    {
+      "path": "README.md",
+      "sha256": "3e3aa58e6f2b9c3131b89c53bf716b9d010da9ab9657a1662425edfe6b0f69d9",
+      "size": 314,
+      "executable": false
+    },
+    {
+      "path": "bin/app",
+      "sha256": "bd7aeec825df61b0136d5800d8505bc32690074bb10691934aa73dd2ae02bf9c",
+      "size": 113,
+      "executable": true
+    },
+    {
+      "path": "source/main.py",
+      "sha256": "4396459d88bd4f328cd6c7541984e7b2ecd475836a988aea96af63d0ea111bd3",
+      "size": 346,
+      "executable": false
+    }
+  ],
+  "manifestSha256": "fdbbcb11556d40b808ad82cec460f46254249ae17805c3a9230b4fe67954eeb2",
+  "candidate": "62ec15370e5060227fcf56b4ac99b2ae0711ba970b90024e097b1f87430daeb6",
+  "baseSha256": "85d2442a9b7d72ae896fc0c53e587e4d63b56c8204f661d0ea74e3b89a841f6a",
+  "elapsedMs": 12723,
+  "target": "linux-amd64",
+  "proof": {
+    "generated": [
+      {
+        "case": "csv_last_column",
+        "step": 1,
+        "origin": "plan",
+        "phase": "release",
+        "ok": true,
+        "exit": 0,
+        "expectedExit": 0,
+        "stdoutHex": "630A330A770A736F6C6F0A0A",
+        "expectedHex": "630A330A770A736F6C6F0A0A",
+        "args": [],
+        "stdinHex": "612C622C630A312C322C330A0A782C22792C7A222C770A736F6C6F0A747261696C696E672C0A",
+        "stderrHex": "",
+        "observedText": "c\n3\nw\nsolo\n\n",
+        "expectedText": "c\n3\nw\nsolo\n\n",
+        "diagnostic": ""
+      },
+      {
+        "case": "csv_last_column",
+        "step": 2,
+        "origin": "plan",
+        "phase": "release",
+        "ok": true,
+        "exit": 0,
+        "expectedExit": 0,
+        "stdoutHex": "",
+        "expectedHex": "",
+        "args": [],
+        "stdinHex": "",
+        "stderrHex": "",
+        "observedText": "",
+        "expectedText": "",
+        "diagnostic": ""
+      }
+    ],
+    "independent": []
+  }
+}

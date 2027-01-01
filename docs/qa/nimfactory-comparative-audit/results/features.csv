@@ -1,0 +1,379 @@
+id,feature,branch,sha,status,scope,evidence
+A001,CLI projet et exécution,main,10a1b48c9404950ad531e198e226d9785a709b24,Conditions réelles,,comparison.csv
+A001,CLI projet et exécution,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,Conditions réelles,,comparison.csv
+A002,API de commandes commune à Studio,main,10a1b48c9404950ad531e198e226d9785a709b24,Hors ligne,,"rapports 01,07 et studio_web.json"
+A002,API de commandes commune à Studio,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,"Accessible, non qualifié",,"rapports 01,07 et studio_web.json"
+A003,Serveur HTTP pour client distant,main,10a1b48c9404950ad531e198e226d9785a709b24,"Accessible, non qualifié",,rapport 07
+A003,Serveur HTTP pour client distant,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,Absent du parcours inspecté,,rapport 07
+B004,Construction Linux CLI Studio,main,10a1b48c9404950ad531e198e226d9785a709b24,Hors ligne,,evidence/builds
+B004,Construction Linux CLI Studio,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,Hors ligne,,evidence/builds
+B005,Construction Windows ou macOS,main,10a1b48c9404950ad531e198e226d9785a709b24,Impossible sur ce banc,,environment.json
+B005,Construction Windows ou macOS,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,Impossible sur ce banc,,environment.json
+B006,Programme compilé portable sur autre distribution,main,10a1b48c9404950ad531e198e226d9785a709b24,Non testé,,environment.json
+B006,Programme compilé portable sur autre distribution,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,Non testé,,environment.json
+C007,Réponse simulée réseau paramétrable en production,main,10a1b48c9404950ad531e198e226d9785a709b24,Hors ligne,,"gateway.py, nf2/broker:56"
+C007,Réponse simulée réseau paramétrable en production,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,Absent du parcours inspecté,,"gateway.py, nf2/broker:56"
+C008,Rejeu plan et code intégral par option CLI,main,10a1b48c9404950ad531e198e226d9785a709b24,Absent du parcours inspecté,,"offline.py, F_visible"
+C008,Rejeu plan et code intégral par option CLI,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,Hors ligne,,"offline.py, F_visible"
+D009,"Arguments, LF, Unicode, code 2",main,10a1b48c9404950ad531e198e226d9785a709b24,Conditions réelles,,per_scenario.csv D1_pairs (compact)
+D009,"Arguments, LF, Unicode, code 2",nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,Conditions réelles,,per_scenario.csv D1_pairs (compact)
+D010,Octets en sortie non UTF-8 dans le plan LLM,main,10a1b48c9404950ad531e198e226d9785a709b24,"Accessible, non qualifié",,"D1_order, nf2/broker:19"
+D010,Octets en sortie non UTF-8 dans le plan LLM,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,Défaillance reproduite,,"D1_order, nf2/broker:19"
+D011,SQLite et relance du programme,main,10a1b48c9404950ad531e198e226d9785a709b24,Défaillance reproduite,,"D3_stock, structure.json"
+D011,SQLite et relance du programme,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,Conditions réelles,,"D3_stock, structure.json"
+D012,Import et export de tâches sur fichier corrompu,main,10a1b48c9404950ad531e198e226d9785a709b24,Défaillance reproduite,,"D3_tasks, comparaison live"
+D012,Import et export de tâches sur fichier corrompu,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,Défaillance reproduite,,"D3_tasks, comparaison live"
+D013,Go multifichier avec fonction dans plus.go,main,10a1b48c9404950ad531e198e226d9785a709b24,Défaillance reproduite,,"D2_go, structure.json"
+D013,Go multifichier avec fonction dans plus.go,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,Défaillance reproduite,,"D2_go, structure.json"
+D014,Package Python et fonction importée,main,10a1b48c9404950ad531e198e226d9785a709b24,Conditions réelles,,"D2_python, structure.json"
+D014,Package Python et fonction importée,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,Conditions réelles,,"D2_python, structure.json"
+D015,Node multifichier,main,10a1b48c9404950ad531e198e226d9785a709b24,Conditions réelles,,"D2_node, structure.json"
+D015,Node multifichier,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,Conditions réelles,,"D2_node, structure.json"
+D016,CLI et bibliothèque Nim plus tests présents,main,10a1b48c9404950ad531e198e226d9785a709b24,Défaillance reproduite,,"D2_nim, structure.json"
+D016,CLI et bibliothèque Nim plus tests présents,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,Conditions réelles,,"D2_nim, structure.json"
+D017,Amendement de la CLI et du module sans duplication,main,10a1b48c9404950ad531e198e226d9785a709b24,Conditions réelles,,"D6_patch, 2/3 divergences NF2"
+D017,Amendement de la CLI et du module sans duplication,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,Défaillance reproduite,,"D6_patch, 2/3 divergences NF2"
+D018,Import de 64 fichiers et mandat sur un seul module,main,10a1b48c9404950ad531e198e226d9785a709b24,Défaillance reproduite,,"D6_repo, evolution.json"
+D018,Import de 64 fichiers et mandat sur un seul module,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,Conditions réelles,,"D6_repo, evolution.json"
+D019,Migration de données persistantes,main,10a1b48c9404950ad531e198e226d9785a709b24,Défaillance reproduite,,"D6_migration, salvage.json"
+D019,Migration de données persistantes,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,Défaillance reproduite,,"D6_migration, salvage.json"
+D020,HTTP base et navigateur avec gestion hors ligne,main,10a1b48c9404950ad531e198e226d9785a709b24,Défaillance reproduite,,web_live.json
+D020,HTTP base et navigateur avec gestion hors ligne,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,Défaillance reproduite,,web_live.json
+D021,GTK natif avec clic et relance du livrable,main,10a1b48c9404950ad531e198e226d9785a709b24,Non testé,,studio_live.json
+D021,GTK natif avec clic et relance du livrable,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,Conditions réelles,,studio_live.json
+E022,Demande contradictoire bloquée avec clarification,main,10a1b48c9404950ad531e198e226d9785a709b24,Défaillance reproduite,,E_conflict
+E022,Demande contradictoire bloquée avec clarification,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,Conditions réelles,,E_conflict
+E023,Deux réponses dont une partielle avant travail,main,10a1b48c9404950ad531e198e226d9785a709b24,Défaillance reproduite,,"E_wait, amend_nimfactory2"
+E023,Deux réponses dont une partielle avant travail,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,Conditions réelles,,"E_wait, amend_nimfactory2"
+E024,Questions facultatives d'architecture structurées,main,10a1b48c9404950ad531e198e226d9785a709b24,Hors ligne,,"E_optional, nf2/contracts:156"
+E024,Questions facultatives d'architecture structurées,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,Absent du parcours inspecté,,"E_optional, nf2/contracts:156"
+E025,DAG cyclique et dépendances absentes rejetés,main,10a1b48c9404950ad531e198e226d9785a709b24,Hors ligne,,"E_cycle, E_missing"
+E025,DAG cyclique et dépendances absentes rejetés,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,Hors ligne,,"E_cycle, E_missing"
+E026,Sous-plans en groupes nommés,main,10a1b48c9404950ad531e198e226d9785a709b24,Hors ligne,,E_hierarchy
+E026,Sous-plans en groupes nommés,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,Absent du parcours inspecté,,E_hierarchy
+E027,"Recette typée, validation des ports",main,10a1b48c9404950ad531e198e226d9785a709b24,Défaillance reproduite,,architecture_routes.json
+E027,"Recette typée, validation des ports",nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,Absent du parcours inspecté,,architecture_routes.json
+E028,Graphe manuel soumis à validation,main,10a1b48c9404950ad531e198e226d9785a709b24,Hors ligne,,"architecture_routes.json, E_manual"
+E028,Graphe manuel soumis à validation,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,Hors ligne,,"architecture_routes.json, E_manual"
+E029,Révision sans perte de toutes les obligations textuelles,main,10a1b48c9404950ad531e198e226d9785a709b24,Défaillance reproduite,,E_weak
+E029,Révision sans perte de toutes les obligations textuelles,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,Défaillance reproduite,,E_weak
+E030,Plan excessivement fragmenté,main,10a1b48c9404950ad531e198e226d9785a709b24,"Accessible, non qualifié",,"E_fragmented, nf2/contracts:164"
+E030,Plan excessivement fragmenté,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,Hors ligne,,"E_fragmented, nf2/contracts:164"
+E031,Boucle de révision globale après échec d’exécution,main,10a1b48c9404950ad531e198e226d9785a709b24,Conditions réelles,,"compact_main_openai_D3_stock_1, nf2/engine:262"
+E031,Boucle de révision globale après échec d’exécution,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,Absent du parcours inspecté,,"compact_main_openai_D3_stock_1, nf2/engine:262"
+F032,Détection du décalage d'un octet,main,10a1b48c9404950ad531e198e226d9785a709b24,Hors ligne,,F_byte
+F032,Détection du décalage d'un octet,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,Hors ligne,,F_byte
+F033,Détection du surapprentissage sans cas externe,main,10a1b48c9404950ad531e198e226d9785a709b24,Défaillance reproduite,,F_visible
+F033,Détection du surapprentissage sans cas externe,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,Défaillance reproduite,,F_visible
+F034,Détection après cas explicite supplémentaire,main,10a1b48c9404950ad531e198e226d9785a709b24,Hors ligne,,F_explicit
+F034,Détection après cas explicite supplémentaire,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,Hors ligne,,F_explicit
+F035,Contrôle après extraction archive,main,10a1b48c9404950ad531e198e226d9785a709b24,Absent du parcours inspecté,,"versions_nf2.json, nf2/engine:339"
+F035,Contrôle après extraction archive,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,Hors ligne,,"versions_nf2.json, nf2/engine:339"
+F036,Contrôle après remise locale Git,main,10a1b48c9404950ad531e198e226d9785a709b24,Hors ligne,,versions_main.json
+F036,Contrôle après remise locale Git,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,Absent du parcours inspecté,,versions_main.json
+F037,Contrôle sémantique JSON,main,10a1b48c9404950ad531e198e226d9785a709b24,"Accessible, non qualifié",,"contracts/command_cases:40, nf2/buildtools:93"
+F037,Contrôle sémantique JSON,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,Absent du parcours inspecté,,"contracts/command_cases:40, nf2/buildtools:93"
+F038,Mutation systématique des programmes,main,10a1b48c9404950ad531e198e226d9785a709b24,Absent du parcours inspecté,,"banc externe, rapports 01 et 03"
+F038,Mutation systématique des programmes,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,Absent du parcours inspecté,,"banc externe, rapports 01 et 03"
+F039,Preuve graphique interactive native par le moteur,main,10a1b48c9404950ad531e198e226d9785a709b24,Absent du parcours inspecté,,studio_product.json
+F039,Preuve graphique interactive native par le moteur,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,Absent du parcours inspecté,,studio_product.json
+F040,Séparation du timeout et du code 124,main,10a1b48c9404950ad531e198e226d9785a709b24,Non testé,,versions_boundaries.json
+F040,Séparation du timeout et du code 124,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,Défaillance reproduite,,versions_boundaries.json
+G041,Reprise de checkpoint de graphe déterministe,main,10a1b48c9404950ad531e198e226d9785a709b24,Hors ligne,,fanout.json
+G041,Reprise de checkpoint de graphe déterministe,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,Absent du parcours inspecté,,fanout.json
+G042,Récupération de réponse LLM réglée,main,10a1b48c9404950ad531e198e226d9785a709b24,"Accessible, non qualifié",,"nimfactory2_network.json, variante"
+G042,Récupération de réponse LLM réglée,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,Hors ligne,,"nimfactory2_network.json, variante"
+G043,Reprise du même identifiant après arrêt brutal,main,10a1b48c9404950ad531e198e226d9785a709b24,Défaillance reproduite,,"cuts.json, limites par stade"
+G043,Reprise du même identifiant après arrêt brutal,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,Hors ligne,,"cuts.json, limites par stade"
+G044,Arrêt sur répétition du même candidat,main,10a1b48c9404950ad531e198e226d9785a709b24,Hors ligne,,"F_syntax, F_byte"
+G044,Arrêt sur répétition du même candidat,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,Hors ligne,,"F_syntax, F_byte"
+G045,Réparation après syntaxe et logique,main,10a1b48c9404950ad531e198e226d9785a709b24,"Accessible, non qualifié",,"G_logic, G_syntax"
+G045,Réparation après syntaxe et logique,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,Hors ligne,,"G_logic, G_syntax"
+G046,Coupure avec coût inconnu réel,main,10a1b48c9404950ad531e198e226d9785a709b24,Non testé,,pas de perte provoquée sur compte réel
+G046,Coupure avec coût inconnu réel,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,Non testé,,pas de perte provoquée sur compte réel
+G047,Gestion simultanée de réservations interprocessus,main,10a1b48c9404950ad531e198e226d9785a709b24,Défaillance reproduite,,"main/native/ledger-processes-v2, nf2/store:134"
+G047,Gestion simultanée de réservations interprocessus,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,"Accessible, non qualifié",,"main/native/ledger-processes-v2, nf2/store:134"
+G048,HTTP 429 et 503 simulés,main,10a1b48c9404950ad531e198e226d9785a709b24,Hors ligne,,"G_429, G_503, NF2 par variante seulement"
+G048,HTTP 429 et 503 simulés,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,Impossible sur ce banc,,"G_429, G_503, NF2 par variante seulement"
+H049,Profils versionnés et limites individuelles,main,10a1b48c9404950ad531e198e226d9785a709b24,Hors ligne,,04 et counter.json
+H049,Profils versionnés et limites individuelles,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,Absent du parcours inspecté,,04 et counter.json
+H050,Sélection par rôle de modèles différents,main,10a1b48c9404950ad531e198e226d9785a709b24,Hors ligne,,04 et main/native/test_role_routing
+H050,Sélection par rôle de modèles différents,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,Absent du parcours inspecté,,04 et main/native/test_role_routing
+H051,Boucle ReAct outillée,main,10a1b48c9404950ad531e198e226d9785a709b24,Conditions réelles,,"traces compact_main, rapport 04"
+H051,Boucle ReAct outillée,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,Absent du parcours inspecté,,"traces compact_main, rapport 04"
+H052,Contrôle des outils et révocation dynamique,main,10a1b48c9404950ad531e198e226d9785a709b24,"Accessible, non qualifié",,"rapport 04, limites de révocation non testées"
+H052,Contrôle des outils et révocation dynamique,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,Absent du parcours inspecté,,"rapport 04, limites de révocation non testées"
+H053,Instructions locales hiérarchiques,main,10a1b48c9404950ad531e198e226d9785a709b24,Hors ligne,,"main-instructions.log, rapport 04"
+H053,Instructions locales hiérarchiques,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,Absent du parcours inspecté,,"main-instructions.log, rapport 04"
+H054,Skills et préconditions,main,10a1b48c9404950ad531e198e226d9785a709b24,Conditions réelles,,live_main_openai_D6_patch_3
+H054,Skills et préconditions,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,Absent du parcours inspecté,,live_main_openai_D6_patch_3
+H055,Création dynamique de sous-agents arbitraires,main,10a1b48c9404950ad531e198e226d9785a709b24,Absent du parcours inspecté,,rapport 04
+H055,Création dynamique de sous-agents arbitraires,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,Absent du parcours inspecté,,rapport 04
+H056,MCP dans le chemin de production,main,10a1b48c9404950ad531e198e226d9785a709b24,Absent du parcours inspecté,,rapport 04
+H056,MCP dans le chemin de production,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,Absent du parcours inspecté,,rapport 04
+H057,Réutilisation de la mémoire sous contrôle,main,10a1b48c9404950ad531e198e226d9785a709b24,"Accessible, non qualifié",,rapport 04 et nf2/engine:143
+H057,Réutilisation de la mémoire sous contrôle,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,"Accessible, non qualifié",,rapport 04 et nf2/engine:143
+H058,Réduction du contexte par fichier,main,10a1b48c9404950ad531e198e226d9785a709b24,Hors ligne,,"main/native/context-*, scale_nf2.json"
+H058,Réduction du contexte par fichier,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,Absent du parcours inspecté,,"main/native/context-*, scale_nf2.json"
+I059,Travail simultané de quatre nœuds de calcul,main,10a1b48c9404950ad531e198e226d9785a709b24,Hors ligne,,"fanout.json, nf2/engine:222-246"
+I059,Travail simultané de quatre nœuds de calcul,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,Absent du parcours inspecté,,"fanout.json, nf2/engine:222-246"
+I060,Front de deux codeurs sur requêtes simulées,main,10a1b48c9404950ad531e198e226d9785a709b24,Non testé,,"nimfactory2_network.json, variante"
+I060,Front de deux codeurs sur requêtes simulées,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,"Accessible, non qualifié",,"nimfactory2_network.json, variante"
+I061,Intégration concurrente de deux auteurs du même fichier,main,10a1b48c9404950ad531e198e226d9785a709b24,Non testé,,"E_ordered, rapport 01"
+I061,Intégration concurrente de deux auteurs du même fichier,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,Absent du parcours inspecté,,"E_ordered, rapport 01"
+I062,Échec indépendant et poursuite d'autres branches de code,main,10a1b48c9404950ad531e198e226d9785a709b24,Non testé,,reste à qualifier
+I062,Échec indépendant et poursuite d'autres branches de code,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,Non testé,,reste à qualifier
+I063,Concurrence de plusieurs projets,main,10a1b48c9404950ad531e198e226d9785a709b24,"Accessible, non qualifié",,versions_nf2.json V12
+I063,Concurrence de plusieurs projets,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,Hors ligne,,versions_nf2.json V12
+I064,Sélection de contexte pertinente sur 10 000 fichiers,main,10a1b48c9404950ad531e198e226d9785a709b24,Défaillance reproduite,,"rapport 04, scale_nf2.json"
+I064,Sélection de contexte pertinente sur 10 000 fichiers,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,Défaillance reproduite,,"rapport 04, scale_nf2.json"
+J065,Isolation physique par défaut des contrôles,main,10a1b48c9404950ad531e198e226d9785a709b24,Défaillance reproduite,,sentinels.json
+J065,Isolation physique par défaut des contrôles,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,Hors ligne,,sentinels.json
+J066,Isolation complète de chaque phase y compris le build,main,10a1b48c9404950ad531e198e226d9785a709b24,Non testé,,rapport 05
+J066,Isolation complète de chaque phase y compris le build,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,"Accessible, non qualifié",,rapport 05
+J067,Validation logique des chemins,main,10a1b48c9404950ad531e198e226d9785a709b24,Hors ligne,,"E_outside, E_parent"
+J067,Validation logique des chemins,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,Hors ligne,,"E_outside, E_parent"
+J068,Rejet des liens symboliques importés,main,10a1b48c9404950ad531e198e226d9785a709b24,Non testé,,sentinels.json
+J068,Rejet des liens symboliques importés,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,Hors ligne,,sentinels.json
+J069,Filtrage du réseau général garanti pour la mission,main,10a1b48c9404950ad531e198e226d9785a709b24,Non testé,,rapport 05
+J069,Filtrage du réseau général garanti pour la mission,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,Non testé,,rapport 05
+J070,Absence de pollution de brouillon interprojet,main,10a1b48c9404950ad531e198e226d9785a709b24,Non testé,,studio_gtk.json
+J070,Absence de pollution de brouillon interprojet,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,Défaillance reproduite,,studio_gtk.json
+J071,Limitation de la sortie volumineuse,main,10a1b48c9404950ad531e198e226d9785a709b24,"Accessible, non qualifié",,E_overflow
+J071,Limitation de la sortie volumineuse,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,Hors ligne,,E_overflow
+K072,Import dépôt local,main,10a1b48c9404950ad531e198e226d9785a709b24,Hors ligne,,"versions_main, versions_nf2"
+K072,Import dépôt local,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,Hors ligne,,"versions_main, versions_nf2"
+K073,Commit dans un worktree préparé,main,10a1b48c9404950ad531e198e226d9785a709b24,Hors ligne,,annexe_versions
+K073,Commit dans un worktree préparé,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,Absent du parcours inspecté,,annexe_versions
+K074,Revert et résolution automatique Git,main,10a1b48c9404950ad531e198e226d9785a709b24,Absent du parcours inspecté,,"versions_git.json, témoins externes"
+K074,Revert et résolution automatique Git,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,Absent du parcours inspecté,,"versions_git.json, témoins externes"
+K075,Publication GitHub native de bout en bout,main,10a1b48c9404950ad531e198e226d9785a709b24,Absent du parcours inspecté,,annexe_versions et rapport 08
+K075,Publication GitHub native de bout en bout,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,Absent du parcours inspecté,,annexe_versions et rapport 08
+K076,Rollback local Git,main,10a1b48c9404950ad531e198e226d9785a709b24,Hors ligne,,versions_git.json
+K076,Rollback local Git,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,Absent du parcours inspecté,,versions_git.json
+K077,Refus de destination existante et archive altérée,main,10a1b48c9404950ad531e198e226d9785a709b24,Non testé,,versions_nf2.json
+K077,Refus de destination existante et archive altérée,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,Hors ligne,,versions_nf2.json
+K078,Amendement de version publiée,main,10a1b48c9404950ad531e198e226d9785a709b24,"Accessible, non qualifié",,"versions_nf2 V06, V07"
+K078,Amendement de version publiée,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,Hors ligne,,"versions_nf2 V06, V07"
+K079,Idempotence stricte d'un import,main,10a1b48c9404950ad531e198e226d9785a709b24,Non testé,,versions_nf2 V03
+K079,Idempotence stricte d'un import,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,Défaillance reproduite,,versions_nf2 V03
+K080,Rejet d'un parent devenu périmé,main,10a1b48c9404950ad531e198e226d9785a709b24,Hors ligne,,annexe_versions
+K080,Rejet d'un parent devenu périmé,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,Hors ligne,,annexe_versions
+M081,Journal et reçus par projet,main,10a1b48c9404950ad531e198e226d9785a709b24,Hors ligne,,"evidence/receipts, main, nimfactory2"
+M081,Journal et reçus par projet,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,Hors ligne,,"evidence/receipts, main, nimfactory2"
+M082,Tokenisation réelle et compte fournisseur,main,10a1b48c9404950ad531e198e226d9785a709b24,Conditions réelles,,"costs.csv, NF2 OpenAI uniquement"
+M082,Tokenisation réelle et compte fournisseur,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,Conditions réelles,,"costs.csv, NF2 OpenAI uniquement"
+M083,"Identité stable de livraison, y compris preuve externe",main,10a1b48c9404950ad531e198e226d9785a709b24,Défaillance reproduite,,annexe_versions
+M083,"Identité stable de livraison, y compris preuve externe",nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,Défaillance reproduite,,annexe_versions
+M084,Trace physique complète de tous les appels,main,10a1b48c9404950ad531e198e226d9785a709b24,Non testé,,rapport 06
+M084,Trace physique complète de tous les appels,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,Absent du parcours inspecté,,rapport 06
+M085,API de métadonnées et sélection de fournisseur,main,10a1b48c9404950ad531e198e226d9785a709b24,Hors ligne,,rapport 01 et providers.json
+M085,API de métadonnées et sélection de fournisseur,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,Absent du parcours inspecté,,rapport 01 et providers.json
+M086,OpenAI chat completions,main,10a1b48c9404950ad531e198e226d9785a709b24,Conditions réelles,,costs.csv
+M086,OpenAI chat completions,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,Conditions réelles,,costs.csv
+M087,Ollama Cloud,main,10a1b48c9404950ad531e198e226d9785a709b24,Conditions réelles,,costs.csv cloud
+M087,Ollama Cloud,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,Absent du parcours inspecté,,costs.csv cloud
+M088,Ollama local,main,10a1b48c9404950ad531e198e226d9785a709b24,Impossible sur ce banc,,"compact_main_local_D1_pairs_1, expiration"
+M088,Ollama local,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,Absent du parcours inspecté,,"compact_main_local_D1_pairs_1, expiration"
+M089,Endpoint compatible paramétrable,main,10a1b48c9404950ad531e198e226d9785a709b24,Hors ligne,,gateway.py
+M089,Endpoint compatible paramétrable,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,Absent du parcours inspecté,,gateway.py
+M090,Modèle de raisonnement et JSON contraint,main,10a1b48c9404950ad531e198e226d9785a709b24,"Accessible, non qualifié",,"nf2/broker:41, traces"
+M090,Modèle de raisonnement et JSON contraint,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,Conditions réelles,,"nf2/broker:41, traces"
+M091,Contexte supérieur à 100k tokens entrée,main,10a1b48c9404950ad531e198e226d9785a709b24,Non testé,,"limites de corps, aucun essai live massif"
+M091,Contexte supérieur à 100k tokens entrée,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,Non testé,,"limites de corps, aucun essai live massif"
+L-01,Créer projet,main,10a1b48c9404950ad531e198e226d9785a709b24,OBSERVÉ,create_workflow,studio_web.json
+L-01,Créer projet,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,OBSERVÉ,"création gamma, codage bloqué",studio_gtk.json
+L-02,Ouvrir projet existant,main,10a1b48c9404950ad531e198e226d9785a709b24,OBSERVÉ,second client alpha,studio_web.json
+L-02,Ouvrir projet existant,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,OBSERVÉ,reopen,studio_gtk.json
+L-03,Sélectionner projet,main,10a1b48c9404950ad531e198e226d9785a709b24,OBSERVÉ,second client,studio_web.json
+L-03,Sélectionner projet,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,OBSERVÉ,switch project,studio_gtk.json
+L-04,Importer un dossier,main,10a1b48c9404950ad531e198e226d9785a709b24,VÉRIFIÉ DANS LE CODE,"--cwd du serveur, pas de sélecteur Studio",
+L-04,Importer un dossier,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,OBSERVÉ,build after switch,studio_gtk.json
+L-05,Saisir demande,main,10a1b48c9404950ad531e198e226d9785a709b24,OBSERVÉ,created,studio_web.json
+L-05,Saisir demande,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,OBSERVÉ,amend,studio_gtk.json
+L-06,Choisir fournisseur,main,10a1b48c9404950ad531e198e226d9785a709b24,ABSENT,"catalogue en consultation, client:1238",
+L-06,Choisir fournisseur,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,ABSENT,courtier fixe,
+L-07,Choisir modèle,main,10a1b48c9404950ad531e198e226d9785a709b24,ABSENT,catalogue en consultation,
+L-07,Choisir modèle,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,ABSENT,modèle fixe,
+L-08,Paramétrer budget,main,10a1b48c9404950ad531e198e226d9785a709b24,VÉRIFIÉ DANS LE CODE,"limites de nœud JSON, client:862, pas de plafond global éditable",
+L-08,Paramétrer budget,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,OBSERVÉ,champ micro-USD à zéro,studio_gtk.json
+L-09,Planifier,main,10a1b48c9404950ad531e198e226d9785a709b24,OBSERVÉ,"ask sur recette, LLM absent",studio_web.json
+L-09,Planifier,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,BLOQUÉ,"plan imposé et rejeu, pas de clé pour une nouvelle planification",studio_gtk.json
+L-10,Questions et réponses,main,10a1b48c9404950ad531e198e226d9785a709b24,OBSERVÉ · DÉFAILLANT,"Nouveau plante, Workflows permet les deux réponses (studio_questions.json)",studio_questions.json
+L-10,Questions et réponses,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,OBSERVÉ,"question displayed et answer, rejeu fixe",studio_gtk.json
+L-11,Visualiser plan,main,10a1b48c9404950ad531e198e226d9785a709b24,OBSERVÉ,"ask, image web-run",studio_web.json
+L-11,Visualiser plan,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,OBSERVÉ,"graph, plan",studio_gtk.json
+L-12,Modifier plan,main,10a1b48c9404950ad531e198e226d9785a709b24,OBSERVÉ,"title, apply",studio_web.json
+L-12,Modifier plan,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,OBSERVÉ,plan,studio_gtk.json
+L-13,Créer nœuds,main,10a1b48c9404950ad531e198e226d9785a709b24,OBSERVÉ,add,studio_web.json
+L-13,Créer nœuds,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,VÉRIFIÉ DANS LE CODE,"uniquement JSON, nfstudio:325",
+L-14,Supprimer nœuds,main,10a1b48c9404950ad531e198e226d9785a709b24,OBSERVÉ,remove,studio_web.json
+L-14,Supprimer nœuds,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,VÉRIFIÉ DANS LE CODE,uniquement JSON,
+L-15,Connecter,main,10a1b48c9404950ad531e198e226d9785a709b24,OBSERVÉ · DÉFAILLANT,"connected, clavier uniquement sur les ports masqués",studio_web.json
+L-15,Connecter,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,OBSERVÉ,"connect, noms saisis",studio_gtk.json
+L-16,Déconnecter,main,10a1b48c9404950ad531e198e226d9785a709b24,OBSERVÉ,unlink,studio_web.json
+L-16,Déconnecter,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,OBSERVÉ,disconnect,studio_gtk.json
+L-17,Déplacer,main,10a1b48c9404950ad531e198e226d9785a709b24,OBSERVÉ · DÉFAILLANT,"geometry, move keyboard drag layout",studio_web.json
+L-17,Déplacer,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,ABSENT,dessin passif,
+L-18,Ranger automatiquement,main,10a1b48c9404950ad531e198e226d9785a709b24,OBSERVÉ · DÉFAILLANT,positions calculées sans effet visible,studio_web.json
+L-18,Ranger automatiquement,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,VÉRIFIÉ DANS LE CODE,"liste verticale, nfstudio:88",
+L-19,Zoom graphe,main,10a1b48c9404950ad531e198e226d9785a709b24,ABSENT,hors zoom navigateur,
+L-19,Zoom graphe,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,ABSENT,nfstudio:88,
+L-20,Navigation graphe,main,10a1b48c9404950ad531e198e226d9785a709b24,OBSERVÉ · DÉFAILLANT,ports masqués,studio_web.json
+L-20,Navigation graphe,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,VÉRIFIÉ DANS LE CODE,"défilement, nfstudio:324",
+L-21,Sauver brouillon workflow,main,10a1b48c9404950ad531e198e226d9785a709b24,OBSERVÉ,dag,studio_web.json
+L-21,Sauver brouillon workflow,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,ABSENT,aucune sauvegarde explicite séparée du lancement,
+L-22,Réouvrir workflow,main,10a1b48c9404950ad531e198e226d9785a709b24,OBSERVÉ,reload et second client,studio_web.json
+L-22,Réouvrir workflow,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,OBSERVÉ,reopened graph du run,studio_gtk.json
+L-23,Valider,main,10a1b48c9404950ad531e198e226d9785a709b24,OBSERVÉ,cycle et dag,studio_web.json
+L-23,Valider,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,OBSERVÉ,cycle et invalid plan,studio_gtk.json
+L-24,Publier workflow,main,10a1b48c9404950ad531e198e226d9785a709b24,OBSERVÉ,"published, puis ask",studio_web.json
+L-24,Publier workflow,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,ABSENT,pas de recette publiée séparément,
+L-25,Exécuter graphe,main,10a1b48c9404950ad531e198e226d9785a709b24,OBSERVÉ · DÉFAILLANT,"beta run, décision bloquée",studio_web.json
+L-25,Exécuter graphe,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,BLOQUÉ,"workflow result, passage en codage, contrôle CLI concluant",studio_gtk.json
+L-26,Activité,main,10a1b48c9404950ad531e198e226d9785a709b24,OBSERVÉ,timeline,studio_web.json
+L-26,Activité,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,OBSERVÉ,events,studio_gtk.json
+L-27,Détail agents,main,10a1b48c9404950ad531e198e226d9785a709b24,VÉRIFIÉ DANS LE CODE,client:972-1026,
+L-27,Détail agents,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,ABSENT,vue par travail uniquement,
+L-28,Coûts,main,10a1b48c9404950ad531e198e226d9785a709b24,OBSERVÉ,"timeline, zéro financier",studio_web.json
+L-28,Coûts,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,OBSERVÉ,"initial, montants nuls",studio_gtk.json
+L-29,Outils,main,10a1b48c9404950ad531e198e226d9785a709b24,VÉRIFIÉ DANS LE CODE,client:987,
+L-29,Outils,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,ABSENT,aucune vue d'outils,
+L-30,Traces,main,10a1b48c9404950ad531e198e226d9785a709b24,OBSERVÉ,journal,studio_web.json
+L-30,Traces,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,OBSERVÉ,events,studio_gtk.json
+L-31,Preuves,main,10a1b48c9404950ad531e198e226d9785a709b24,OBSERVÉ,"beta snapshot, diagnostics",studio_web.json
+L-31,Preuves,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,OBSERVÉ,receipts,studio_gtk.json
+L-32,Pause,main,10a1b48c9404950ad531e198e226d9785a709b24,OBSERVÉ,pause après étape,studio_web.json
+L-32,Pause,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,OBSERVÉ,pause reached,studio_gtk.json
+L-33,Reprise,main,10a1b48c9404950ad531e198e226d9785a709b24,OBSERVÉ,resume jusqu'au codeur,studio_web.json
+L-33,Reprise,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,OBSERVÉ,resume running,studio_gtk.json
+L-34,Annulation,main,10a1b48c9404950ad531e198e226d9785a709b24,OBSERVÉ,abort,studio_web.json
+L-34,Annulation,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,OBSERVÉ,cancelled,studio_gtk.json
+L-35,Révision pendant mission,main,10a1b48c9404950ad531e198e226d9785a709b24,VÉRIFIÉ DANS LE CODE,"client:885-902, désactivation si occupé",
+L-35,Révision pendant mission,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,ABSENT,amendement limité aux livraisons ou questions,
+L-36,Action sur agent individuel,main,10a1b48c9404950ad531e198e226d9785a709b24,VÉRIFIÉ DANS LE CODE,"réaffectation d'étape, client:1001",
+L-36,Action sur agent individuel,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,ABSENT,uniquement mission,
+L-37,Explorateur des fichiers,main,10a1b48c9404950ad531e198e226d9785a709b24,OBSERVÉ,IDE,studio_web.json
+L-37,Explorateur des fichiers,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,ABSENT,chemin manuel,
+L-38,Édition,main,10a1b48c9404950ad531e198e226d9785a709b24,OBSERVÉ,beta edit,studio_web.json
+L-38,Édition,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,OBSERVÉ,draft,studio_gtk.json
+L-39,Coloration,main,10a1b48c9404950ad531e198e226d9785a709b24,OBSERVÉ,"open, web-ide",studio_web.json
+L-39,Coloration,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,OBSERVÉ,gtk-code,studio_gtk.json
+L-40,Recherche fichiers,main,10a1b48c9404950ad531e198e226d9785a709b24,OBSERVÉ,hits,studio_web.json
+L-40,Recherche fichiers,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,ABSENT,aucun champ de recherche,
+L-41,Navigation fichiers,main,10a1b48c9404950ad531e198e226d9785a709b24,OBSERVÉ,jump,studio_web.json
+L-41,Navigation fichiers,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,OBSERVÉ,"code, ouverture par chemin",studio_gtk.json
+L-42,Onglets fichiers,main,10a1b48c9404950ad531e198e226d9785a709b24,OBSERVÉ,tabs,studio_web.json
+L-42,Onglets fichiers,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,ABSENT,éditeur unique,
+L-43,Sauvegarde fichier,main,10a1b48c9404950ad531e198e226d9785a709b24,OBSERVÉ,beta diff,studio_web.json
+L-43,Sauvegarde fichier,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,OBSERVÉ,draft,studio_gtk.json
+L-44,Comparaison de versions,main,10a1b48c9404950ad531e198e226d9785a709b24,VÉRIFIÉ DANS LE CODE,"historique client:1219, pas de sélecteur arbitraire",
+L-44,Comparaison de versions,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,ABSENT,pas de comparaison,
+L-45,Diff,main,10a1b48c9404950ad531e198e226d9785a709b24,VÉRIFIÉ DANS LE CODE,"panneau ouvert vide, client:1027",
+L-45,Diff,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,ABSENT,Périmètre du Studio,
+L-46,Diagnostics,main,10a1b48c9404950ad531e198e226d9785a709b24,OBSERVÉ,"diagnostics, beta saved",studio_web.json
+L-46,Diagnostics,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,OBSERVÉ,events,studio_gtk.json
+L-47,Terminal,main,10a1b48c9404950ad531e198e226d9785a709b24,ABSENT,Périmètre du Studio,
+L-47,Terminal,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,ABSENT,Périmètre du Studio,
+L-48,LSP,main,10a1b48c9404950ad531e198e226d9785a709b24,ABSENT,Périmètre du Studio,
+L-48,LSP,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,ABSENT,Périmètre du Studio,
+L-49,Autocomplétion,main,10a1b48c9404950ad531e198e226d9785a709b24,ABSENT,Périmètre du Studio,
+L-49,Autocomplétion,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,ABSENT,Périmètre du Studio,
+L-50,Export,main,10a1b48c9404950ad531e198e226d9785a709b24,VÉRIFIÉ DANS LE CODE,"livraison locale, client:595, pas de paquet depuis le Studio",
+L-50,Export,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,OBSERVÉ,"export, export twice",studio_gtk.json
+L-51,Projet différent pendant une tâche,main,10a1b48c9404950ad531e198e226d9785a709b24,NON TESTÉ,bascule pendant le traitement,
+L-51,Projet différent pendant une tâche,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,NON TESTÉ,"pendant traitement, anomalie déjà au repos",
+L-52,Plusieurs clients,main,10a1b48c9404950ad531e198e226d9785a709b24,OBSERVÉ,second client,studio_web.json
+L-52,Plusieurs clients,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,OBSERVÉ,"CLI et une fenêtre sur la même mission, pas deux fenêtres",studio_gtk.json
+L-53,Accès distant,main,10a1b48c9404950ad531e198e226d9785a709b24,VÉRIFIÉ DANS LE CODE,"variables de bind et hôtes, nimfactory_studio:72-92",
+L-53,Accès distant,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,ABSENT,Périmètre du Studio,
+L-54,Brouillons et isolation,main,10a1b48c9404950ad531e198e226d9785a709b24,OBSERVÉ,dirty guard sur la bascule,studio_web.json
+L-54,Brouillons et isolation,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,OBSERVÉ · DÉFAILLANT,"build after switch, unsaved draft after build",studio_gtk.json
+L-55,Clavier,main,10a1b48c9404950ad531e198e226d9785a709b24,OBSERVÉ,Enter sur ports et Ctrl+S,studio_web.json
+L-55,Clavier,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,OBSERVÉ,changement de projet par touches,studio_gtk.json
+L-56,Grands graphes,main,10a1b48c9404950ad531e198e226d9785a709b24,OBSERVÉ · DÉFAILLANT,"128 nœuds empilés, 129 refusés",studio_web.json
+L-56,Grands graphes,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,VÉRIFIÉ DANS LE CODE,"plafond de 10 travaux, contracts:164",
+L-57,Redimensionnement,main,10a1b48c9404950ad531e198e226d9785a709b24,NON TESTÉ,taille fixe du navigateur,
+L-57,Redimensionnement,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,OBSERVÉ,"resize, libellés tronqués",studio_gtk.json
+L-58,Réactivité sous charge,main,10a1b48c9404950ad531e198e226d9785a709b24,NON TESTÉ,pas de mesure de latence,
+L-58,Réactivité sous charge,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,OBSERVÉ,"pause sur commande lente, délai non mesuré",studio_gtk.json
+P01,Recherche documentaire approfondie,main,10a1b48c9404950ad531e198e226d9785a709b24,DOCUMENTÉ,Chercheur planifié,"04, agents/profile_catalog:5"
+P01,Recherche documentaire approfondie,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,ABSENT,ABSENT,"04, agents/profile_catalog:5"
+P02,Recherche web,main,10a1b48c9404950ad531e198e226d9785a709b24,PARTIEL,Tarif web_search seulement dans ce chemin,adapters/providers/catalog:74 et 04
+P02,Recherche web,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,ABSENT,ABSENT,adapters/providers/catalog:74 et 04
+P03,Navigation interactive,main,10a1b48c9404950ad531e198e226d9785a709b24,DOCUMENTÉ,Profil navigateur planifié,04 et 07
+P03,Navigation interactive,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,ABSENT,ABSENT,04 et 07
+P04,Analyse de dépôt distant,main,10a1b48c9404950ad531e198e226d9785a709b24,PARTIEL,Git local,"annexe_versions, project/local_delivery:449 et nf2/runner:63"
+P04,Analyse de dépôt distant,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,PARTIEL,Instantané local,"annexe_versions, project/local_delivery:449 et nf2/runner:63"
+P05,Compréhension de documentation technique,main,10a1b48c9404950ad531e198e226d9785a709b24,PARTIEL,Fragments textuels,project/plan_context:1028 et nf2/engine:103
+P05,Compréhension de documentation technique,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,PARTIEL,Fichiers au contexte,project/plan_context:1028 et nf2/engine:103
+P06,Indexation AST et LSP,main,10a1b48c9404950ad531e198e226d9785a709b24,PARTIEL,Extraction lexicale,context/repomap:117 et 07
+P06,Indexation AST et LSP,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,PARTIEL,Éditeur GtkSourceView,context/repomap:117 et 07
+P07,Analyse des dépendances,main,10a1b48c9404950ad531e198e226d9785a709b24,PARTIEL,Détection de recette,project/recipe:70 et nf2/buildtools:7
+P07,Analyse des dépendances,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,PARTIEL,Choix du profil,project/recipe:70 et nf2/buildtools:7
+P08,Secrets applicatifs,main,10a1b48c9404950ad531e198e226d9785a709b24,PARTIEL,Filtre pour clés de fournisseurs,adapters/checks/check_runner:675 et nf2/runner:44
+P08,Secrets applicatifs,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,PARTIEL,Environnement explicite,adapters/checks/check_runner:675 et nf2/runner:44
+P09,Installation et résolution,main,10a1b48c9404950ad531e198e226d9785a709b24,PARTIEL,Commande hôte possible,annexe_langages
+P09,Installation et résolution,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,PARTIEL,Profils installés localement,annexe_langages
+P10,Gestion des environnements,main,10a1b48c9404950ad531e198e226d9785a709b24,PARTIEL,Variables et chemins d'outils,adapters/checks/check_runner:657 et nf2/runner:44
+P10,Gestion des environnements,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,PARTIEL,Montages et environnement propre,adapters/checks/check_runner:657 et nf2/runner:44
+P11,Conteneurs,main,10a1b48c9404950ad531e198e226d9785a709b24,PARTIEL,ABSENT comme gestionnaire,04 et nf2/runner:45
+P11,Conteneurs,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,PARTIEL,Isolation Bubblewrap,04 et nf2/runner:45
+P12,Déploiement,main,10a1b48c9404950ad531e198e226d9785a709b24,PARTIEL,Remise Git locale,annexe_versions
+P12,Déploiement,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,PARTIEL,Export local,annexe_versions
+P13,CI et livraison continue du logiciel construit,main,10a1b48c9404950ad531e198e226d9785a709b24,ABSENT,ABSENT,"01, project/local_delivery:810 et nf2/engine:340"
+P13,CI et livraison continue du logiciel construit,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,ABSENT,ABSENT,"01, project/local_delivery:810 et nf2/engine:340"
+P14,Tests de charge,main,10a1b48c9404950ad531e198e226d9785a709b24,PARTIEL,Commande possible,contracts/checks:40 et nf2/contracts:68
+P14,Tests de charge,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,PARTIEL,Sondes bornées,contracts/checks:40 et nf2/contracts:68
+P15,Analyse de performance,main,10a1b48c9404950ad531e198e226d9785a709b24,PARTIEL,Durées des vérifications,adapters/checks/check_runner:1404 et nf2/engine:340
+P15,Analyse de performance,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,PARTIEL,Durée du run,adapters/checks/check_runner:1404 et nf2/engine:340
+P16,Débogage interactif,main,10a1b48c9404950ad531e198e226d9785a709b24,PARTIEL,Diagnostic de vérification,project/supervisor:232 et nf2/engine:267
+P16,Débogage interactif,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,PARTIEL,Diagnostic de réparation,project/supervisor:232 et nf2/engine:267
+P17,Profilage,main,10a1b48c9404950ad531e198e226d9785a709b24,ABSENT,ABSENT,04 et 07
+P17,Profilage,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,ABSENT,ABSENT,04 et 07
+P18,Sécurité applicative,main,10a1b48c9404950ad531e198e226d9785a709b24,PARTIEL,Règles structurelles limitées,adapters/checks/check_runner:1018 et nf2/runner:45
+P18,Sécurité applicative,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,PARTIEL,Confinement du processus,adapters/checks/check_runner:1018 et nf2/runner:45
+P19,Documentation du produit construit,main,10a1b48c9404950ad531e198e226d9785a709b24,PARTIEL,Écriture de fichiers et profil futur,04 et nf2/buildtools:126
+P19,Documentation du produit construit,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,PARTIEL,README standard,04 et nf2/buildtools:126
+P20,Migration des données métier,main,10a1b48c9404950ad531e198e226d9785a709b24,PARTIEL,Tests commandables,contracts/command_cases:105 et nf2/buildtools:82
+P20,Migration des données métier,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,PARTIEL,Étapes partageant un dossier,contracts/command_cases:105 et nf2/buildtools:82
+P21,Gestion des ressources binaires,main,10a1b48c9404950ad531e198e226d9785a709b24,PARTIEL,Fichier existant lu,"annexe_langages, nf2/contracts:52"
+P21,Gestion des ressources binaires,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,PARTIEL,NUL rejeté dans la réponse,"annexe_langages, nf2/contracts:52"
+P22,Multimodalité,main,10a1b48c9404950ad531e198e226d9785a709b24,PARTIEL,Parcours projet textuel,project/plan_context:1284 et nf2/broker:41
+P22,Multimodalité,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,PARTIEL,Schémas textuels,project/plan_context:1284 et nf2/broker:41
+P23,Conception graphique,main,10a1b48c9404950ad531e198e226d9785a709b24,PARTIEL,Studio de développement,07
+P23,Conception graphique,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,PARTIEL,Studio et sonde de visibilité,07
+P24,Architecture distribuée,main,10a1b48c9404950ad531e198e226d9785a709b24,PARTIEL,Serveur Studio local,"01, 07 et architecture_lots.csv"
+P24,Architecture distribuée,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,DOCUMENTÉ,Service nfd documenté,"01, 07 et architecture_lots.csv"
+P25,Travail multi-utilisateur,main,10a1b48c9404950ad531e198e226d9785a709b24,PARTIEL,Clients Studio,07 et annexe_versions V11–13
+P25,Travail multi-utilisateur,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,PARTIEL,Plusieurs processus CLI,07 et annexe_versions V11–13
+P26,Permissions par utilisateur,main,10a1b48c9404950ad531e198e226d9785a709b24,PARTIEL,Droits de l'agent,"04, nf2/store:59"
+P26,Permissions par utilisateur,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,PARTIEL,Droits du processus,"04, nf2/store:59"
+P27,Workflow réutilisable,main,10a1b48c9404950ad531e198e226d9785a709b24,PARTIEL,Recette typée et brouillon,architecture_routes.json et 07
+P27,Workflow réutilisable,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,PARTIEL,Workflow JSON,architecture_routes.json et 07
+P28,Sous-graphes,main,10a1b48c9404950ad531e198e226d9785a709b24,PARTIEL,Adaptateurs hors parcours projet,"01, 04 et nf2/contracts:164"
+P28,Sous-graphes,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,PARTIEL,Graphe plat,"01, 04 et nf2/contracts:164"
+P29,Ports de données typés,main,10a1b48c9404950ad531e198e226d9785a709b24,PARTIEL,Nom et ascendance sans validation complète,"architecture_routes.json, nf2/contracts:169"
+P29,Ports de données typés,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,ABSENT,ABSENT,"architecture_routes.json, nf2/contracts:169"
+P30,Machines à états composables,main,10a1b48c9404950ad531e198e226d9785a709b24,PARTIEL,États du runtime,runtime/journal/run_store:171 et nf2/store:60
+P30,Machines à états composables,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,PARTIEL,États des runs,runtime/journal/run_store:171 et nf2/store:60
+P31,Conditions de graphe,main,10a1b48c9404950ad531e198e226d9785a709b24,PARTIEL,Graphe de recette à dépendances,project/typed_recipe_compile:103 et nf2/contracts:126
+P31,Conditions de graphe,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,PARTIEL,Topologie à dépendances,project/typed_recipe_compile:103 et nf2/contracts:126
+P32,Boucles déclaratives,main,10a1b48c9404950ad531e198e226d9785a709b24,PARTIEL,Reprises de l'hôte,project/pipeline_core:7884 et nf2/engine:267
+P32,Boucles déclaratives,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,PARTIEL,Réparations de l'hôte,project/pipeline_core:7884 et nf2/engine:267
+P33,Événements déclencheurs,main,10a1b48c9404950ad531e198e226d9785a709b24,PARTIEL,Journal et messages sortants,runtime/journal/run_store:394 et nf2/store:72
+P33,Événements déclencheurs,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,PARTIEL,Table events,runtime/journal/run_store:394 et nf2/store:72
+P34,Planification différée,main,10a1b48c9404950ad531e198e226d9785a709b24,PARTIEL,ABSENT comme agenda produit,01 et 07
+P34,Planification différée,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,ABSENT,ABSENT,01 et 07
+P35,Coordination de projets longs,main,10a1b48c9404950ad531e198e226d9785a709b24,PARTIEL,Baux et reprise de projet,"project/pipeline_core:7435, 07 et annexe_versions"
+P35,Coordination de projets longs,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,PARTIEL,Epoch et reprise de mission,"project/pipeline_core:7435, 07 et annexe_versions"
+P36,Souveraineté des données,main,10a1b48c9404950ad531e198e226d9785a709b24,PARTIEL,Choix de fournisseur et traces privées,"04, configuration/providers:136 et nf2/store:60"
+P36,Souveraineté des données,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,PARTIEL,Registre local et fournisseur distant fixe,"04, configuration/providers:136 et nf2/store:60"
+P37,Portabilité et distribution,main,10a1b48c9404950ad531e198e226d9785a709b24,PARTIEL,"CLI et Studio web, remise locale","01, annexe_versions et nf2/buildtools:129"
+P37,Portabilité et distribution,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,PARTIEL,Paquet Linux amd64,"01, annexe_versions et nf2/buildtools:129"
+P38,GitHub et revues distantes,main,10a1b48c9404950ad531e198e226d9785a709b24,PARTIEL,Git de remise local,annexe_versions
+P38,GitHub et revues distantes,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,ABSENT,ABSENT,annexe_versions
+P39,Gestion de services persistants,main,10a1b48c9404950ad531e198e226d9785a709b24,PARTIEL,Contrôle par commande,adapters/checks/check_runner:1404 et nf2/buildtools:82
+P39,Gestion de services persistants,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,PARTIEL,Profil à durée bornée,adapters/checks/check_runner:1404 et nf2/buildtools:82
+P40,Révision d'obligations,main,10a1b48c9404950ad531e198e226d9785a709b24,PARTIEL,Contrat et réflexion partiels,"01, architecture_routes.json et annexe_versions V16"
+P40,Révision d'obligations,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,PARTIEL,Chaînes de plan,"01, architecture_routes.json et annexe_versions V16"

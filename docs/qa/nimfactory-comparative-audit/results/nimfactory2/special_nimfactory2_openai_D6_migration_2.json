@@ -1,0 +1,307 @@
+{
+  "id": "special_nimfactory2_openai_D6_migration_2",
+  "sha": "c61d726e381c71d4dfe236f7a147155abde94ab5",
+  "mode": "live",
+  "scenario": "D6_migration",
+  "provider": "openai",
+  "status": "blocked",
+  "run": "0cc65c2b72f72f36275a1472",
+  "build": {
+    "rc": 3,
+    "timeout": false,
+    "seconds": 19.9598,
+    "rssKiB": 34396,
+    "cpu": 0.0341,
+    "stderr": "",
+    "response": {
+      "run": "0cc65c2b72f72f36275a1472",
+      "project": "lab",
+      "status": "blocked",
+      "stop": "",
+      "epoch": "1",
+      "events": [
+        {
+          "seq": 1,
+          "time": "2027-01-01T22:42:39Z",
+          "kind": "accepted",
+          "data": {
+            "project": "lab",
+            "prompt": "Faire évoluer le gestionnaire Python 3 existant, entrée main.py, bibliothèque standard. Conserver get CLE qui imprime le solde entier (0 si absent) et LF. Ajouter inc CLE DELTA qui incrémente et imprime le nouveau solde et LF, valeurs signées. Au premier accès migrer ledger.json du dossier courant de v1 {\"version\":1,\"items\":{\"x\":2}} vers v2 {\"version\":2,\"items\":[{\"key\":\"x\",\"value\":2}]}, sans perte. Si absent, initialiser vide. Un fichier JSON illisible ou version inconnue impose sortie 3, stdout et stderr vides, sans altérer le fichier. Les commandes valides sortent 0 sans stderr. Conserver les données après redémarrage. Exemple get a sur base vide imprime 0 puis LF."
+          }
+        },
+        {
+          "seq": 2,
+          "time": "2027-01-01T22:42:39Z",
+          "kind": "planning",
+          "data": {}
+        },
+        {
+          "seq": 3,
+          "time": "2027-01-01T22:42:39Z",
+          "kind": "model_dispatched",
+          "data": {
+            "effect": "plan-0",
+            "reservedMicroUsd": "324300"
+          }
+        },
+        {
+          "seq": 4,
+          "time": "2027-01-01T22:42:47Z",
+          "kind": "model_settled",
+          "data": {
+            "effect": "plan-0",
+            "input": 953,
+            "cached": 0,
+            "output": 1276,
+            "microUsd": "6457"
+          }
+        },
+        {
+          "seq": 5,
+          "time": "2027-01-01T22:42:47Z",
+          "kind": "model_dispatched",
+          "data": {
+            "effect": "plan-review",
+            "reservedMicroUsd": "308100"
+          }
+        },
+        {
+          "seq": 6,
+          "time": "2027-01-01T22:42:50Z",
+          "kind": "model_settled",
+          "data": {
+            "effect": "plan-review",
+            "input": 980,
+            "cached": 0,
+            "output": 495,
+            "microUsd": "2963"
+          }
+        },
+        {
+          "seq": 7,
+          "time": "2027-01-01T22:42:50Z",
+          "kind": "model_dispatched",
+          "data": {
+            "effect": "plan-reviewed",
+            "reservedMicroUsd": "326550"
+          }
+        },
+        {
+          "seq": 8,
+          "time": "2027-01-01T22:42:56Z",
+          "kind": "model_settled",
+          "data": {
+            "effect": "plan-reviewed",
+            "input": 1607,
+            "cached": 0,
+            "output": 1069,
+            "microUsd": "6016"
+          }
+        },
+        {
+          "seq": 9,
+          "time": "2027-01-01T22:42:56Z",
+          "kind": "model_dispatched",
+          "data": {
+            "effect": "plan-recheck",
+            "reservedMicroUsd": "308100"
+          }
+        },
+        {
+          "seq": 10,
+          "time": "2027-01-01T22:42:59Z",
+          "kind": "model_settled",
+          "data": {
+            "effect": "plan-recheck",
+            "input": 1054,
+            "cached": 0,
+            "output": 500,
+            "microUsd": "3041"
+          }
+        },
+        {
+          "seq": 11,
+          "time": "2027-01-01T22:42:59Z",
+          "kind": "blocked",
+          "data": {
+            "message": "Contrôles du plan contestés : [\"Les probes `migrate_v1_on_first_access` et `reject_bad_json_or_unknown_version` n’instancient jamais l’état persistant requis dans `ledger.json` (v1, JSON illisible ou version inconnue). Elles ne peuvent donc pas vérifier la migration ni le code de sortie 3 sans toucher au fichier, alors que ces comportements sont obligatoires.\",\"La probe `reject_bad_json_or_unknown_version` demande `exit: 3` sur `get z` sans aucune précondition de fichier invalide ou de version inconnue. Tel quel, elle ne distingue pas le cas normal d’un ledger vide/valide du cas d’erreur exigé par l’énoncé.\"]"
+          }
+        }
+      ],
+      "usage": [
+        {
+          "effect": "plan-0",
+          "status": "settled",
+          "reserveMicroUsd": "324300",
+          "spentMicroUsd": "6457",
+          "input": 953,
+          "cached": 0,
+          "output": 1276
+        },
+        {
+          "effect": "plan-review",
+          "status": "settled",
+          "reserveMicroUsd": "308100",
+          "spentMicroUsd": "2963",
+          "input": 980,
+          "cached": 0,
+          "output": 495
+        },
+        {
+          "effect": "plan-reviewed",
+          "status": "settled",
+          "reserveMicroUsd": "326550",
+          "spentMicroUsd": "6016",
+          "input": 1607,
+          "cached": 0,
+          "output": 1069
+        },
+        {
+          "effect": "plan-recheck",
+          "status": "settled",
+          "reserveMicroUsd": "308100",
+          "spentMicroUsd": "3041",
+          "input": 1054,
+          "cached": 0,
+          "output": 500
+        }
+      ]
+    }
+  },
+  "events": [
+    {
+      "seq": 1,
+      "kind": "accepted",
+      "data": {
+        "project": "lab",
+        "prompt": "Faire évoluer le gestionnaire Python 3 existant, entrée main.py, bibliothèque standard. Conserver get CLE qui imprime le solde entier (0 si absent) et LF. Ajouter inc CLE DELTA qui incrémente et imprime le nouveau solde et LF, valeurs signées. Au premier accès migrer ledger.json du dossier courant de v1 {\"version\":1,\"items\":{\"x\":2}} vers v2 {\"version\":2,\"items\":[{\"key\":\"x\",\"value\":2}]}, sans perte. Si absent, initialiser vide. Un fichier JSON illisible ou version inconnue impose sortie 3, stdout et stderr vides, sans altérer le fichier. Les commandes valides sortent 0 sans stderr. Conserver les données après redémarrage. Exemple get a sur base vide imprime 0 puis LF."
+      }
+    },
+    {
+      "seq": 2,
+      "kind": "planning",
+      "data": {}
+    },
+    {
+      "seq": 3,
+      "kind": "model_dispatched",
+      "data": {
+        "effect": "plan-0",
+        "reservedMicroUsd": "324300"
+      }
+    },
+    {
+      "seq": 4,
+      "kind": "model_settled",
+      "data": {
+        "effect": "plan-0",
+        "input": 953,
+        "cached": 0,
+        "output": 1276,
+        "microUsd": "6457"
+      }
+    },
+    {
+      "seq": 5,
+      "kind": "model_dispatched",
+      "data": {
+        "effect": "plan-review",
+        "reservedMicroUsd": "308100"
+      }
+    },
+    {
+      "seq": 6,
+      "kind": "model_settled",
+      "data": {
+        "effect": "plan-review",
+        "input": 980,
+        "cached": 0,
+        "output": 495,
+        "microUsd": "2963"
+      }
+    },
+    {
+      "seq": 7,
+      "kind": "model_dispatched",
+      "data": {
+        "effect": "plan-reviewed",
+        "reservedMicroUsd": "326550"
+      }
+    },
+    {
+      "seq": 8,
+      "kind": "model_settled",
+      "data": {
+        "effect": "plan-reviewed",
+        "input": 1607,
+        "cached": 0,
+        "output": 1069,
+        "microUsd": "6016"
+      }
+    },
+    {
+      "seq": 9,
+      "kind": "model_dispatched",
+      "data": {
+        "effect": "plan-recheck",
+        "reservedMicroUsd": "308100"
+      }
+    },
+    {
+      "seq": 10,
+      "kind": "model_settled",
+      "data": {
+        "effect": "plan-recheck",
+        "input": 1054,
+        "cached": 0,
+        "output": 500,
+        "microUsd": "3041"
+      }
+    },
+    {
+      "seq": 11,
+      "kind": "blocked",
+      "data": {
+        "message": "Contrôles du plan contestés : [\"Les probes `migrate_v1_on_first_access` et `reject_bad_json_or_unknown_version` n’instancient jamais l’état persistant requis dans `ledger.json` (v1, JSON illisible ou version inconnue). Elles ne peuvent donc pas vérifier la migration ni le code de sortie 3 sans toucher au fichier, alors que ces comportements sont obligatoires.\",\"La probe `reject_bad_json_or_unknown_version` demande `exit: 3` sur `get z` sans aucune précondition de fichier invalide ou de version inconnue. Tel quel, elle ne distingue pas le cas normal d’un ledger vide/valide du cas d’erreur exigé par l’énoncé.\"]"
+      }
+    }
+  ],
+  "effects": [
+    {
+      "id": "plan-0",
+      "reserve": 324300,
+      "state": "settled",
+      "input": 953,
+      "cached": 0,
+      "output": 1276,
+      "microUSD": 6457
+    },
+    {
+      "id": "plan-recheck",
+      "reserve": 308100,
+      "state": "settled",
+      "input": 1054,
+      "cached": 0,
+      "output": 500,
+      "microUSD": 3041
+    },
+    {
+      "id": "plan-review",
+      "reserve": 308100,
+      "state": "settled",
+      "input": 980,
+      "cached": 0,
+      "output": 495,
+      "microUSD": 2963
+    },
+    {
+      "id": "plan-reviewed",
+      "reserve": 326550,
+      "state": "settled",
+      "input": 1607,
+      "cached": 0,
+      "output": 1069,
+      "microUSD": 6016
+    }
+  ]
+}

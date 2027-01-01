@@ -1,0 +1,148 @@
+nimfactory=10a1b48c9404950ad531e198e226d9785a709b24
+nimagent=7c8ce9233034fec7aa9743d30cd2a341a764c23a
+nimagent_pin_verified=yes
+base_expected=ae331bd57f7db6cbfdde8d02a74e6b819be7e872
+=== RUN tests/project/test_m9_lot1_closure.nim ===
+closure_a_two_files_one_missing_blocks: ok
+final_obligations_from_plan_version: ok
+closure_b_two_files_two_steps_pass: ok
+closure_c_csv_mutated_invalidates: ok
+unknown_obligation_blocks_seal: ok
+counters_cli_http_replay_consistent: ok
+test_m9_lot1_closure: ok
+named_file_checks_are_independent: ok
+inferred_filename_is_bound_before_verification: ok
+NF_LIVE_L17_STRUCTURAL_FALSE_DONE_BLOCKED
+NF_LIVE_BEHAVIORAL_PROOF_POSITIVE
+NF_LIVE_STRUCTURAL_DOCUMENT_POSITIVE
+=== RUN tests/studio/test_m9_lot1_studio.nim ===
+
+[Suite] M9 Lot1 Studio codec and absent fields
+  [OK] client posts command-envelope schema matching the service
+  [OK] normalize rewrites legacy Studio schema to service codec
+  [OK] readProjectView tolerates thin docs and fills studio schema
+  [OK] bootstrap create-then-plan capabilities expose ask after create
+
+[Suite] M9 Lot1 Studio front static buttons and resume
+  [OK] primary workflow buttons are real data-action controls
+  [OK] async command id survives reload via session storage keys
+test_m9_lot1_studio: ok
+=== RUN tests/project/test_m9_lot2_tooled_coder.nim ===
+structured_broker_messages: ok
+tooled_invoked_on_failure: ok verdict=apply_failed
+tooled_private_candidate: ok verdict=pass changed=@["note.txt"]
+json_patch_comparator_default: ok
+M9_LOT2_TOOLED_CODER_OK
+=== RUN tests/project/test_m9_lot3_typed_recipe.nim ===
+M9_LOT3_TYPED_RECIPE_OK
+=== RUN tests/project/test_m9_lot4_race_improve.nim ===
+qual_A oracle=true cost_obs=120 calls=1 ms=61
+qual_B oracle=true cost_obs=480 calls=5 wasted_probes=3 ms=64
+qual_C oracle=true coder=350 specialist=75 attributed_calls=1 ms=149
+comparison: B spent more calls than A (wasted test-command discovery) — unfavorable B vs A accepted
+comparison: C includes specialist cost on top of coder — full C cost attributed
+M9_LOT4_RACE_IMPROVE_OK
+receipt_fp=4f05bb7dbfb70168c019ab31e77f7ac321a407f95f06a8084a40caa4a05217bb
+proposal_fp=878385963790258fc91f4acfc8ab6fdf71f1cb91c3a11664eba58de70570c666
+=== RUN tests/project/test_m10_lota_delivery.nim ===
+a1_program_guide_files_likely_independent: ok
+a1_amended_brief_traceable: ok
+a1_seal_diverge_missing_recheck: ok
+a1_same_projection_cli_http_studio: ok
+a1_postconditions_vs_finals_candidate: ok
+a1_csv_coder_mode_receipt: ok
+test_m10_lota_delivery: ok
+NF_LOT2B1_FINAL_TREE_IDENTITY_OK
+NF_LOT2B1_LEGACY_COMPILED_TREE_IDENTITY_OK
+=== RUN tests/project/test_m10_lotb_tooled_coder.nim ===
+b1_discover_edit_two_files: ok calls=6 verdict=pass
+b1_empty_folder_create: ok verdict=pass
+b1_refuse_out_of_mandate: ok
+b1_refuse_stale_revision: ok
+b1_refuse_symlink_escape: ok
+b1_check_runner_isolation: ok
+b2_grouped_edit_accounting: ok sends=6 tools=5
+b2_create_and_429: ok
+b2_unknown_and_cut: ok
+b2_two_tasks_distinct_reservations: ok
+b2_ceiling_blocks: ok calls=1
+b3_candidate_durable: ok effect=confirmed
+b3_lease_abort: ok
+b3_indeterminate_before_rewrite: ok
+b3_partial_effect_policy: ok
+lot2a_dirty_git_snapshot: ok
+lot2a_unborn_git_snapshot: ok
+lot2a_git_source_link_refused: ok
+M10_LOTB_TOOLED_CODER_OK
+suspended_candidate_requires_independent_checks: ok
+suspended_candidate_with_missing_obligation: ok
+create_scope_denied_before_native_effect: ok
+native_recovery_no_automatic_unknown_retry: ok
+native_late_response_fenced_by_epoch: ok
+native_profile_admission: ok
+NF_SCOPED_REVISION_FEEDBACK_OK
+NF_R4B_HOST_COMPOSITION_OK
+=== RUN tests/project/test_m10_lotc_typed_workflow.nim ===
+M10_LOTC_TYPED_WORKFLOW_OK
+=== RUN tests/project/test_collect_controls_nil_attempt.nim ===
+typed_prep_done_without_provider_attempt: ok
+legacy_done_with_provider_attempt: ok
+bank_b_status: skipped (no bank at /tmp/m10_d2_gpt41_bank_20261203T154028Z/tracks/B/project.sqlite)
+ALL collect_controls_nil_attempt tests passed
+NF_R6_8_RETAINED_PRESENCE_IDENTITY_OK
+=== RUN tests/project/test_m11_etape1_checks.nim ===
+e1_token_expand: ok
+e1_oracle_diagnostics: ok
+e1_prep_proof: ok
+e1_files_likely_context: ok
+e1_collect_controls_nil_safe: ok
+M11_ETAPE1_CHECKS_OK
+=== RUN tests/project/test_m10_lotd_product_catalog.nim ===
+d1_inspect_preview_accept: ok
+d1_deliver_rollback: ok
+d2_compare: ok
+d2_promotion_invalidation: ok
+d2_holdout: ok
+M10_LOTD_PRODUCT_CATALOG_OK
+=== RUN tests/service/test_agent_builder_safety.nim ===
+static_zero_direct_callTool: ok
+confirm_nil_fail_closed: ok
+confirm_deny_allow_idempotent: ok
+trace_rejection_releases_before_send: ok
+budget_ledger_lifecycle: ok
+aggregate_cost_and_finish_reason: ok
+explicit_sdk_assembly_respects_mandate: ok
+dynamic_capabilities_before_send: ok
+host_guard_before_and_after_send: ok
+actual_skill_and_memory_admission: ok
+=== RUN tests/project/test_objective_pipeline.nim ===
+ask_plan_emits_contract: ok
+ask_plan_fallback_event: ok
+verify_consumes_contract_checks: ok
+apply_respects_excluded_paths: ok
+prose_match_only_fallback: ok
+NF_LIVE_OBJECTIVE_RETENTION_OK
+NF_OBJECTIVE_AMENDMENT_OK
+NF_DISCRIMINATING_PAIRS_OK
+NF_R2_L01_L03_CASES_OK
+NF_R2_JSON_FIXTURE_OK
+NF_R2_CASE_BOUNDARIES_OK
+NF_R0B_TRACE_RECONCILIATION_OK
+NF_R2_PLAN_TO_DONE_OK
+NF_R2B_COMPILED_CASES_OK
+NF_R2B2_INDEPENDENT_INPUTS_OK
+NF_R2B2_COMPILED_INPUTS_OK
+NF_R2B2_HOST_ORACLE_OK
+test_objective_pipeline: ok
+NF_R3_OBJECTIVE_ADMISSION_OK
+NF_R3B_INDEPENDENT_BRIEF_REVIEW_OK
+NF_R6_BOUNDED_PLAN_REPAIR_OK
+NF_R4A_DETERMINISTIC_VERIFY_OK
+NF_R5A_CHECK_RECOVERY_OK
+NF_R5B_TARGETED_REPAIR_OK
+NF_R0B_NATIVE_TRACE_OK
+NF_R6_8_P01_REPLAY_DONE
+NF_R6_9_REVIEW_CLASSES_OK
+NF_R6_9_HOST_AST_CHECKS_OK
+NF_R6_9_BOUNDED_BRIEF_GAP_REPAIR_OK
+WAVE_B_M1_OK count=13 sdk=7c8ce9233034fec7aa9743d30cd2a341a764c23a pin_verified=yes shard=engine

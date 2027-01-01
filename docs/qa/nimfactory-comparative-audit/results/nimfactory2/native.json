@@ -1,0 +1,40 @@
+{
+  "nfstudio1": {
+    "command": "mkdir -p build && nim c -d:release --hints:off -o:build/nfstudio src/nfstudio.nim",
+    "exit": 0,
+    "seconds": 3.179728322022129,
+    "maxRSS_cumulative_KiB": 94452,
+    "bytes": 472240,
+    "sha256": "d50d48f6e52af353ba38559a50b114eaa8dcd7d25808a3cbff235a5ad818d85d"
+  },
+  "nf1": {
+    "command": "mkdir -p build && nim c -d:release -d:ssl --hints:off -o:build/nf src/nf.nim",
+    "exit": 0,
+    "seconds": 9.11660494102398,
+    "maxRSS_cumulative_KiB": 173180,
+    "bytes": 958272,
+    "sha256": "1707f18f71f9f887cd5a8f7ecbfbb51f1cff55942f07aa9f11e3367144f783c3"
+  },
+  "native": {
+    "command": "bash tests/test.sh",
+    "exit": 0,
+    "seconds": 24.36575043099583,
+    "maxRSS_cumulative_KiB": 173180
+  },
+  "nfstudio2": {
+    "command": "mkdir -p build && nim c -d:release --hints:off -o:build/nfstudio src/nfstudio.nim",
+    "exit": 0,
+    "seconds": 3.806716317019891,
+    "maxRSS_cumulative_KiB": 173180,
+    "bytes": 472240,
+    "sha256": "d50d48f6e52af353ba38559a50b114eaa8dcd7d25808a3cbff235a5ad818d85d"
+  },
+  "nf2": {
+    "command": "mkdir -p build && nim c -d:release -d:ssl --hints:off -o:build/nf src/nf.nim",
+    "exit": 0,
+    "seconds": 10.094102196977474,
+    "maxRSS_cumulative_KiB": 173180,
+    "bytes": 958272,
+    "sha256": "1707f18f71f9f887cd5a8f7ecbfbb51f1cff55942f07aa9f11e3367144f783c3"
+  }
+}

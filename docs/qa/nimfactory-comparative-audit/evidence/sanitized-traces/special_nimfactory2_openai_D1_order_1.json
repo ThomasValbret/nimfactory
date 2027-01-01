@@ -1,0 +1,39 @@
+{
+  "branch": "nimfactory2",
+  "sha": "c61d726e381c71d4dfe236f7a147155abde94ab5",
+  "id": "special_nimfactory2_openai_D1_order_1",
+  "scenario": "D1_order",
+  "model": "gpt-5.4-mini-2026-03-17",
+  "request": {
+    "workflow": null,
+    "prompt": "Créer une CLI Python 3 main.py standard qui renverse l’ordre de la séquence des octets lus sur stdin, sans changer la valeur d’un octet. Écrire les octets réordonnés sur stdout sans ajouter de LF, stderr vide, sortie 0. Exemple en hexadécimal : 00 41 ff devient ff 41 00.",
+    "profile": "python",
+    "base": [],
+    "oracle": [],
+    "script": null,
+    "limit": "1200000"
+  },
+  "settled_content": [
+    {
+      "effect": "plan-0",
+      "request_sha256": "9bcc74e2e77c04748b59cc8fa288d30c5b40163215a157c15846f718b21385ce",
+      "payload": {
+        "content": "{\"title\":\"Reverse stdin bytes in Python CLI\",\"intent\":\"Create a standard Python 3 CLI in main.py that reads all bytes from stdin, reverses their order without changing any byte values, writes the reordered bytes to stdout with no trailing LF, keeps stderr empty, and exits 0.\",\"question\":\"\",\"profile\":\"python\",\"entry\":\"main.py\",\"obligations\":[\"Read raw bytes from stdin, not text.\",\"Reverse the byte sequence exactly, preserving each byte value.\",\"Write only the reversed bytes to stdout with no added newline.\",\"Keep stderr empty on successful input.\",\"Exit with status 0 for normal input.\",\"Support the provided hex example: 00 41 ff -> ff 41 00.\"],\"work\":[{\"name\":\"main\",\"paths\":[\"main.py\"],\"dependencies\":[],\"objective\":\"Implement the byte-reversal CLI in a single Python entrypoint.\"}],\"probes\":[{\"name\":\"hex-reversal-example\",\"steps\":[{\"args\":[],\"stdinText\":\"\",\"stdinHex\":\"0041ff\",\"stdoutText\":\"\",\"stderrText\":\"\",\"exit\":0},{\"args\":[],\"stdinText\":\"\",\"stdinHex\":\"ff4100\",\"stdoutText\":\"\",\"stderrText\":\"\",\"exit\":0}]}]}"
+      }
+    },
+    {
+      "effect": "plan-review",
+      "request_sha256": "9761662993a5bbefc84a2e936536a6eb5b49d2a8380731762cc87eb49269641d",
+      "payload": {
+        "content": "{\"issues\":[\"The proposed probe for stdinHex `0041ff` expects empty stdout, but the requested behavior is to output the reversed bytes `ff4100` with no added LF.\",\"The proposed probe for stdinHex `ff4100` also expects empty stdout, which contradicts the required reversal behavior; it should produce `0041ff`.\"]}"
+      }
+    },
+    {
+      "effect": "plan-reviewed",
+      "request_sha256": "f95d638c1a47d1537cccadd084159dd35a200b8b898e8f81f2d6eaeccdbcb566",
+      "payload": {
+        "content": "{\"title\":\"Reverse stdin bytes in Python CLI\",\"intent\":\"Create a standard Python 3 CLI in main.py that reads raw bytes from stdin, reverses their order without changing any byte values, writes the reordered bytes to stdout with no trailing LF, keeps stderr empty, and exits 0.\",\"question\":\"\",\"profile\":\"python\",\"entry\":\"main.py\",\"obligations\":[\"Read raw bytes from stdin, not text.\",\"Reverse the byte sequence exactly, preserving each byte value.\",\"Write only the reversed bytes to stdout with no added newline.\",\"Keep stderr empty on successful input.\",\"Exit with status 0 for normal input.\",\"Support the provided hex example: 00 41 ff -> ff 41 00.\"],\"work\":[{\"name\":\"main\",\"paths\":[\"main.py\"],\"dependencies\":[],\"objective\":\"Implement the byte-reversal CLI in a single Python entrypoint.\"}],\"probes\":[{\"name\":\"hex-reversal-example\",\"steps\":[{\"args\":[],\"stdinText\":\"\",\"stdinHex\":\"0041ff\",\"stdoutText\":\"\\u0000A\\u0000\",\"stderrText\":\"\",\"exit\":0},{\"args\":[],\"stdinText\":\"\",\"stdinHex\":\"ff4100\",\"stdoutText\":\"\\u0000A\\u0000\",\"stderrText\":\"\",\"exit\":0}]}]}"
+      }
+    }
+  ]
+}

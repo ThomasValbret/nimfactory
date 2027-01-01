@@ -1,0 +1,8 @@
+{
+  "sha": "10a1b48c9404950ad531e198e226d9785a709b24",
+  "id": "test_step_contract",
+  "command": "nim c --hints:off --warnings:off --path:src --path:vendor/NimAgentLibrary/src --path:vendor/nimgraph/src -r --parallelBuild:2 --nimcache:build/nimcache-resume -o:build/direct-test_step_contract tests/project/test_step_contract.nim",
+  "rc": 1,
+  "seconds": 52.496,
+  "log": "evidence/tests/main-test_step_contract.log"
+}

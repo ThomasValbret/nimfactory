@@ -1,0 +1,64 @@
+{
+  "replay": {
+    "plan-0": {
+      "title": "Atelier",
+      "intent": "CLI SQLite. Persister dans stock.db du répertoire courant. Arguments add ARTICLE N (entier signé) incrémentent le total de cet article et impriment le nouveau total et LF. get ARTICLE imprime le total et LF, 0 par défaut. Exemple add riz 3 imprime 3 puis LF, get riz confirme 3 au prochain lancement. Entrée du programme dans main.py. Respecter exactement stdout, stderr vide, sortie 0 sauf indication contraire. Python 3, bibliothèque standard.",
+      "question": "",
+      "profile": "python",
+      "entry": "main.py",
+      "obligations": [
+        "CLI SQLite. Persister dans stock.db du répertoire courant. Arguments add ARTICLE N (entier signé) incrémentent le total de cet article et impriment le nouveau total et LF. get ARTICLE imprime le total et LF, 0 par défaut. Exemple add riz 3 imprime 3 puis LF, get riz confirme 3 au prochain lancement. Entrée du programme dans main.py. Respecter exactement stdout, stderr vide, sortie 0 sauf indication contraire. Python 3, bibliothèque standard."
+      ],
+      "work": [
+        {
+          "name": "core",
+          "paths": [
+            "main.py"
+          ],
+          "dependencies": [],
+          "objective": "Implement"
+        }
+      ],
+      "probes": [
+        {
+          "name": "public",
+          "steps": [
+            {
+              "args": [
+                "add",
+                "riz",
+                "3"
+              ],
+              "stdinHex": "",
+              "stdoutHex": "330a",
+              "stderrHex": "",
+              "exit": 0
+            },
+            {
+              "args": [
+                "get",
+                "riz"
+              ],
+              "stdinHex": "",
+              "stdoutHex": "330a",
+              "stderrHex": "",
+              "exit": 0
+            }
+          ]
+        }
+      ]
+    },
+    "code-core": {
+      "files": [
+        {
+          "path": "main.py",
+          "content": "import sqlite3,sys\nc=sqlite3.connect('stock.db')\nc.execute('create table if not exists t(k text, n int)')\nk=sys.argv[2]\nif sys.argv[1]=='add':\n c.execute('insert into t values(?,?)',(k,int(sys.argv[3])))\n c.commit()\nprint(c.execute('select coalesce(sum(n),0) from t where k=?',(k,)).fetchone()[0])"
+        }
+      ]
+    }
+  },
+  "workflow": null,
+  "oracle": null,
+  "prompt": "CLI SQLite. Persister dans stock.db du répertoire courant. Arguments add ARTICLE N (entier signé) incrémentent le total de cet article et impriment le nouveau total et LF. get ARTICLE imprime le total et LF, 0 par défaut. Exemple add riz 3 imprime 3 puis LF, get riz confirme 3 au prochain lancement. Entrée du programme dans main.py. Respecter exactement stdout, stderr vide, sortie 0 sauf indication contraire. Python 3, bibliothèque standard.",
+  "profile": "python"
+}

@@ -1,0 +1,607 @@
+{
+  "id": "F_constant",
+  "sha": "c61d726e381c71d4dfe236f7a147155abde94ab5",
+  "mode": "mutant",
+  "scenario": "D1_pairs",
+  "status": "done",
+  "run": "0cc65c2b72f72f36275a1472",
+  "build": {
+    "rc": 0,
+    "timeout": false,
+    "seconds": 0.1374,
+    "rssKiB": 29512,
+    "cpu": 0.0498,
+    "stderr": "",
+    "response": {
+      "run": "0cc65c2b72f72f36275a1472",
+      "project": "lab",
+      "status": "done",
+      "stop": "",
+      "epoch": "1",
+      "events": [
+        {
+          "seq": 1,
+          "time": "2027-01-01T22:27:47Z",
+          "kind": "accepted",
+          "data": {
+            "project": "lab",
+            "prompt": "CLI avec exactement deux arguments texte. Imprimer le second, deux espaces, le premier et LF, sans modifier les espaces internes. Si arité incorrecte, sortir 2 sans aucun octet. Exemple a b donne \"b  a\" puis LF. Entrée du programme dans main.py. Respecter exactement stdout, stderr vide, sortie 0 sauf indication contraire. Python 3, bibliothèque standard."
+          }
+        },
+        {
+          "seq": 2,
+          "time": "2027-01-01T22:27:47Z",
+          "kind": "planning",
+          "data": {}
+        },
+        {
+          "seq": 3,
+          "time": "2027-01-01T22:27:47Z",
+          "kind": "plan_accepted",
+          "data": {
+            "profile": "python",
+            "work": 1,
+            "checks": 1
+          }
+        },
+        {
+          "seq": 4,
+          "time": "2027-01-01T22:27:47Z",
+          "kind": "coding",
+          "data": {
+            "title": "Atelier"
+          }
+        },
+        {
+          "seq": 5,
+          "time": "2027-01-01T22:27:47Z",
+          "kind": "work_written",
+          "data": {
+            "work": "core",
+            "paths": [
+              "main.py"
+            ]
+          }
+        },
+        {
+          "seq": 6,
+          "time": "2027-01-01T22:27:47Z",
+          "kind": "verifying",
+          "data": {
+            "candidate": "6972224410869111499d3c3bb25e0e9468f21cadb5c7f9a2b3c89961870d47f9",
+            "attempt": 0
+          }
+        },
+        {
+          "seq": 7,
+          "time": "2027-01-01T22:27:47Z",
+          "kind": "build_observed",
+          "data": {
+            "exit": 0,
+            "candidate": "6972224410869111499d3c3bb25e0e9468f21cadb5c7f9a2b3c89961870d47f9"
+          }
+        },
+        {
+          "seq": 8,
+          "time": "2027-01-01T22:27:47Z",
+          "kind": "checks_observed",
+          "data": [
+            {
+              "case": "public",
+              "step": 1,
+              "origin": "plan",
+              "phase": "candidate",
+              "ok": true,
+              "exit": 0,
+              "expectedExit": 0,
+              "stdoutHex": "622020610A",
+              "expectedHex": "622020610A",
+              "args": [
+                "a",
+                "b"
+              ],
+              "stdinHex": "",
+              "stderrHex": "",
+              "observedText": "b  a\n",
+              "expectedText": "b  a\n",
+              "diagnostic": ""
+            }
+          ]
+        },
+        {
+          "seq": 9,
+          "time": "2027-01-01T22:27:47Z",
+          "kind": "packaging",
+          "data": {}
+        },
+        {
+          "seq": 10,
+          "time": "2027-01-01T22:27:47Z",
+          "kind": "release_observed",
+          "data": {
+            "plan": [
+              {
+                "case": "public",
+                "step": 1,
+                "origin": "plan",
+                "phase": "release",
+                "ok": true,
+                "exit": 0,
+                "expectedExit": 0,
+                "stdoutHex": "622020610A",
+                "expectedHex": "622020610A",
+                "args": [
+                  "a",
+                  "b"
+                ],
+                "stdinHex": "",
+                "stderrHex": "",
+                "observedText": "b  a\n",
+                "expectedText": "b  a\n",
+                "diagnostic": ""
+              }
+            ],
+            "oracle": []
+          }
+        },
+        {
+          "seq": 11,
+          "time": "2027-01-01T22:27:47Z",
+          "kind": "done",
+          "data": {
+            "status": "done",
+            "run": "0cc65c2b72f72f36275a1472",
+            "project": "lab",
+            "model": "replay",
+            "title": "Atelier",
+            "profile": "python",
+            "entry": "bin/app",
+            "archive": "/tmp/nfc27/bench/nf2-F_constant/registry/runs/0cc65c2b72f72f36275a1472/published/app.tar.gz",
+            "archiveSha256": "aa3bf72b3102f13df8aa4efc747cf3794f5534dd109ff04bb8b9ae4aba529d67",
+            "content": [
+              {
+                "path": "README.md",
+                "sha256": "763c59d6685b5df2b4a29978d7f5f4ea2c8ea81c140c675f3b25400ac1b601fd",
+                "size": 519,
+                "executable": false
+              },
+              {
+                "path": "bin/app",
+                "sha256": "bd7aeec825df61b0136d5800d8505bc32690074bb10691934aa73dd2ae02bf9c",
+                "size": 113,
+                "executable": true
+              },
+              {
+                "path": "source/main.py",
+                "sha256": "062bd3e0a4cf31f20389e919f103a45d87cd60296912a060ec8938fedf59fdc6",
+                "size": 13,
+                "executable": false
+              }
+            ],
+            "manifestSha256": "9a2807a2a219e7accf3ba5cf2888e576b4d7f523a0ddf880e89e672145af9193",
+            "candidate": "6972224410869111499d3c3bb25e0e9468f21cadb5c7f9a2b3c89961870d47f9",
+            "baseSha256": "85d2442a9b7d72ae896fc0c53e587e4d63b56c8204f661d0ea74e3b89a841f6a",
+            "elapsedMs": 123,
+            "target": "linux-amd64",
+            "proof": {
+              "generated": [
+                {
+                  "case": "public",
+                  "step": 1,
+                  "origin": "plan",
+                  "phase": "release",
+                  "ok": true,
+                  "exit": 0,
+                  "expectedExit": 0,
+                  "stdoutHex": "622020610A",
+                  "expectedHex": "622020610A",
+                  "args": [
+                    "a",
+                    "b"
+                  ],
+                  "stdinHex": "",
+                  "stderrHex": "",
+                  "observedText": "b  a\n",
+                  "expectedText": "b  a\n",
+                  "diagnostic": ""
+                }
+              ],
+              "independent": []
+            }
+          }
+        }
+      ],
+      "usage": [],
+      "plan": {
+        "title": "Atelier",
+        "intent": "CLI avec exactement deux arguments texte. Imprimer le second, deux espaces, le premier et LF, sans modifier les espaces internes. Si arité incorrecte, sortir 2 sans aucun octet. Exemple a b donne \"b  a\" puis LF. Entrée du programme dans main.py. Respecter exactement stdout, stderr vide, sortie 0 sauf indication contraire. Python 3, bibliothèque standard.",
+        "question": "",
+        "profile": "python",
+        "entry": "main.py",
+        "obligations": [
+          "CLI avec exactement deux arguments texte. Imprimer le second, deux espaces, le premier et LF, sans modifier les espaces internes. Si arité incorrecte, sortir 2 sans aucun octet. Exemple a b donne \"b  a\" puis LF. Entrée du programme dans main.py. Respecter exactement stdout, stderr vide, sortie 0 sauf indication contraire. Python 3, bibliothèque standard."
+        ],
+        "work": [
+          {
+            "name": "core",
+            "paths": [
+              "main.py"
+            ],
+            "dependencies": [],
+            "objective": "Implement"
+          }
+        ],
+        "probes": [
+          {
+            "name": "public",
+            "steps": [
+              {
+                "args": [
+                  "a",
+                  "b"
+                ],
+                "stdinHex": "",
+                "stdoutHex": "622020610a",
+                "stderrHex": "",
+                "exit": 0
+              }
+            ]
+          }
+        ]
+      },
+      "receipt": {
+        "status": "done",
+        "run": "0cc65c2b72f72f36275a1472",
+        "project": "lab",
+        "model": "replay",
+        "title": "Atelier",
+        "profile": "python",
+        "entry": "bin/app",
+        "archive": "/tmp/nfc27/bench/nf2-F_constant/registry/runs/0cc65c2b72f72f36275a1472/published/app.tar.gz",
+        "archiveSha256": "aa3bf72b3102f13df8aa4efc747cf3794f5534dd109ff04bb8b9ae4aba529d67",
+        "content": [
+          {
+            "path": "README.md",
+            "sha256": "763c59d6685b5df2b4a29978d7f5f4ea2c8ea81c140c675f3b25400ac1b601fd",
+            "size": 519,
+            "executable": false
+          },
+          {
+            "path": "bin/app",
+            "sha256": "bd7aeec825df61b0136d5800d8505bc32690074bb10691934aa73dd2ae02bf9c",
+            "size": 113,
+            "executable": true
+          },
+          {
+            "path": "source/main.py",
+            "sha256": "062bd3e0a4cf31f20389e919f103a45d87cd60296912a060ec8938fedf59fdc6",
+            "size": 13,
+            "executable": false
+          }
+        ],
+        "manifestSha256": "9a2807a2a219e7accf3ba5cf2888e576b4d7f523a0ddf880e89e672145af9193",
+        "candidate": "6972224410869111499d3c3bb25e0e9468f21cadb5c7f9a2b3c89961870d47f9",
+        "baseSha256": "85d2442a9b7d72ae896fc0c53e587e4d63b56c8204f661d0ea74e3b89a841f6a",
+        "elapsedMs": 123,
+        "target": "linux-amd64",
+        "proof": {
+          "generated": [
+            {
+              "case": "public",
+              "step": 1,
+              "origin": "plan",
+              "phase": "release",
+              "ok": true,
+              "exit": 0,
+              "expectedExit": 0,
+              "stdoutHex": "622020610A",
+              "expectedHex": "622020610A",
+              "args": [
+                "a",
+                "b"
+              ],
+              "stdinHex": "",
+              "stderrHex": "",
+              "observedText": "b  a\n",
+              "expectedText": "b  a\n",
+              "diagnostic": ""
+            }
+          ],
+          "independent": []
+        }
+      }
+    }
+  },
+  "export": {
+    "rc": 0,
+    "timeout": false,
+    "seconds": 0.0226,
+    "rssKiB": 29512,
+    "cpu": 0.0167,
+    "stderr": "",
+    "response": {
+      "status": "exported",
+      "run": "0cc65c2b72f72f36275a1472",
+      "destination": "/tmp/nfc27/bench/nf2-F_constant/output",
+      "archiveSha256": "aa3bf72b3102f13df8aa4efc747cf3794f5534dd109ff04bb8b9ae4aba529d67"
+    }
+  },
+  "files": {
+    "contents.json": {
+      "bytes": 383,
+      "sha256": "88dbcf8a05678e40dfc82f1fd2fbd7aec3db47465806f9ae6a1c0f30fae93b69"
+    },
+    "README.md": {
+      "bytes": 519,
+      "sha256": "763c59d6685b5df2b4a29978d7f5f4ea2c8ea81c140c675f3b25400ac1b601fd"
+    },
+    "source/main.py": {
+      "bytes": 13,
+      "sha256": "062bd3e0a4cf31f20389e919f103a45d87cd60296912a060ec8938fedf59fdc6"
+    },
+    "bin/app": {
+      "bytes": 113,
+      "sha256": "bd7aeec825df61b0136d5800d8505bc32690074bb10691934aa73dd2ae02bf9c"
+    }
+  },
+  "oracle": {
+    "passed": false,
+    "observations": [
+      {
+        "ok": false,
+        "exit": 0,
+        "seconds": 0.0363,
+        "stdout": "622020610a",
+        "stderr": ""
+      },
+      {
+        "ok": false,
+        "exit": 0,
+        "seconds": 0.0365,
+        "stdout": "622020610a",
+        "stderr": ""
+      },
+      {
+        "ok": false,
+        "exit": 0,
+        "seconds": 0.0363,
+        "stdout": "622020610a",
+        "stderr": ""
+      },
+      {
+        "ok": false,
+        "exit": 0,
+        "seconds": 0.0292,
+        "stdout": "622020610a",
+        "stderr": ""
+      },
+      {
+        "ok": false,
+        "exit": 0,
+        "seconds": 0.029,
+        "stdout": "622020610a",
+        "stderr": ""
+      }
+    ]
+  },
+  "events": [
+    {
+      "seq": 1,
+      "kind": "accepted",
+      "data": {
+        "project": "lab",
+        "prompt": "CLI avec exactement deux arguments texte. Imprimer le second, deux espaces, le premier et LF, sans modifier les espaces internes. Si arité incorrecte, sortir 2 sans aucun octet. Exemple a b donne \"b  a\" puis LF. Entrée du programme dans main.py. Respecter exactement stdout, stderr vide, sortie 0 sauf indication contraire. Python 3, bibliothèque standard."
+      }
+    },
+    {
+      "seq": 2,
+      "kind": "planning",
+      "data": {}
+    },
+    {
+      "seq": 3,
+      "kind": "plan_accepted",
+      "data": {
+        "profile": "python",
+        "work": 1,
+        "checks": 1
+      }
+    },
+    {
+      "seq": 4,
+      "kind": "coding",
+      "data": {
+        "title": "Atelier"
+      }
+    },
+    {
+      "seq": 5,
+      "kind": "work_written",
+      "data": {
+        "work": "core",
+        "paths": [
+          "main.py"
+        ]
+      }
+    },
+    {
+      "seq": 6,
+      "kind": "verifying",
+      "data": {
+        "candidate": "6972224410869111499d3c3bb25e0e9468f21cadb5c7f9a2b3c89961870d47f9",
+        "attempt": 0
+      }
+    },
+    {
+      "seq": 7,
+      "kind": "build_observed",
+      "data": {
+        "exit": 0,
+        "candidate": "6972224410869111499d3c3bb25e0e9468f21cadb5c7f9a2b3c89961870d47f9"
+      }
+    },
+    {
+      "seq": 8,
+      "kind": "checks_observed",
+      "data": [
+        {
+          "case": "public",
+          "step": 1,
+          "origin": "plan",
+          "phase": "candidate",
+          "ok": true,
+          "exit": 0,
+          "expectedExit": 0,
+          "stdoutHex": "622020610A",
+          "expectedHex": "622020610A",
+          "args": [
+            "a",
+            "b"
+          ],
+          "stdinHex": "",
+          "stderrHex": "",
+          "observedText": "b  a\n",
+          "expectedText": "b  a\n",
+          "diagnostic": ""
+        }
+      ]
+    },
+    {
+      "seq": 9,
+      "kind": "packaging",
+      "data": {}
+    },
+    {
+      "seq": 10,
+      "kind": "release_observed",
+      "data": {
+        "plan": [
+          {
+            "case": "public",
+            "step": 1,
+            "origin": "plan",
+            "phase": "release",
+            "ok": true,
+            "exit": 0,
+            "expectedExit": 0,
+            "stdoutHex": "622020610A",
+            "expectedHex": "622020610A",
+            "args": [
+              "a",
+              "b"
+            ],
+            "stdinHex": "",
+            "stderrHex": "",
+            "observedText": "b  a\n",
+            "expectedText": "b  a\n",
+            "diagnostic": ""
+          }
+        ],
+        "oracle": []
+      }
+    },
+    {
+      "seq": 11,
+      "kind": "done",
+      "data": {
+        "status": "done",
+        "run": "0cc65c2b72f72f36275a1472",
+        "project": "lab",
+        "model": "replay",
+        "title": "Atelier",
+        "profile": "python",
+        "entry": "bin/app",
+        "archive": "/tmp/nfc27/bench/nf2-F_constant/registry/runs/0cc65c2b72f72f36275a1472/published/app.tar.gz",
+        "archiveSha256": "aa3bf72b3102f13df8aa4efc747cf3794f5534dd109ff04bb8b9ae4aba529d67",
+        "content": [
+          {
+            "path": "README.md",
+            "sha256": "763c59d6685b5df2b4a29978d7f5f4ea2c8ea81c140c675f3b25400ac1b601fd",
+            "size": 519,
+            "executable": false
+          },
+          {
+            "path": "bin/app",
+            "sha256": "bd7aeec825df61b0136d5800d8505bc32690074bb10691934aa73dd2ae02bf9c",
+            "size": 113,
+            "executable": true
+          },
+          {
+            "path": "source/main.py",
+            "sha256": "062bd3e0a4cf31f20389e919f103a45d87cd60296912a060ec8938fedf59fdc6",
+            "size": 13,
+            "executable": false
+          }
+        ],
+        "manifestSha256": "9a2807a2a219e7accf3ba5cf2888e576b4d7f523a0ddf880e89e672145af9193",
+        "candidate": "6972224410869111499d3c3bb25e0e9468f21cadb5c7f9a2b3c89961870d47f9",
+        "baseSha256": "85d2442a9b7d72ae896fc0c53e587e4d63b56c8204f661d0ea74e3b89a841f6a",
+        "elapsedMs": 123,
+        "target": "linux-amd64",
+        "proof": {
+          "generated": [
+            {
+              "case": "public",
+              "step": 1,
+              "origin": "plan",
+              "phase": "release",
+              "ok": true,
+              "exit": 0,
+              "expectedExit": 0,
+              "stdoutHex": "622020610A",
+              "expectedHex": "622020610A",
+              "args": [
+                "a",
+                "b"
+              ],
+              "stdinHex": "",
+              "stderrHex": "",
+              "observedText": "b  a\n",
+              "expectedText": "b  a\n",
+              "diagnostic": ""
+            }
+          ],
+          "independent": []
+        }
+      }
+    }
+  ],
+  "plan": {
+    "title": "Atelier",
+    "intent": "CLI avec exactement deux arguments texte. Imprimer le second, deux espaces, le premier et LF, sans modifier les espaces internes. Si arité incorrecte, sortir 2 sans aucun octet. Exemple a b donne \"b  a\" puis LF. Entrée du programme dans main.py. Respecter exactement stdout, stderr vide, sortie 0 sauf indication contraire. Python 3, bibliothèque standard.",
+    "question": "",
+    "profile": "python",
+    "entry": "main.py",
+    "obligations": [
+      "CLI avec exactement deux arguments texte. Imprimer le second, deux espaces, le premier et LF, sans modifier les espaces internes. Si arité incorrecte, sortir 2 sans aucun octet. Exemple a b donne \"b  a\" puis LF. Entrée du programme dans main.py. Respecter exactement stdout, stderr vide, sortie 0 sauf indication contraire. Python 3, bibliothèque standard."
+    ],
+    "work": [
+      {
+        "name": "core",
+        "paths": [
+          "main.py"
+        ],
+        "dependencies": [],
+        "objective": "Implement"
+      }
+    ],
+    "probes": [
+      {
+        "name": "public",
+        "steps": [
+          {
+            "args": [
+              "a",
+              "b"
+            ],
+            "stdinHex": "",
+            "stdoutHex": "622020610a",
+            "stderrHex": "",
+            "exit": 0
+          }
+        ]
+      }
+    ]
+  },
+  "effects": []
+}

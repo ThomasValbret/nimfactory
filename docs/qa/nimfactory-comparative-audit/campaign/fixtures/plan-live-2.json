@@ -1,0 +1,239 @@
+{
+  "summary": "Plan pour livrer une CLI Python 3 autonome dans main.py qui accepte exactement deux arguments texte et écrit le second, deux espaces, puis le premier et LF, avec code 2 et aucune sortie en cas d’arity incorrecte.",
+  "hypothesis": "Je suppose que l’exécution ciblée est directe via Python 3 standard library uniquement, sans package, et qu’aucun formatage supplémentaire n’est requis.",
+  "optional_question": "",
+  "optional_questions": [],
+  "final_criteria": [
+    {
+      "schema": "nimfactory.command-case/0.1",
+      "argv": [
+        "python3",
+        "main.py",
+        "a",
+        "b"
+      ],
+      "exit_code": 0,
+      "timeout_ms": 5000,
+      "stdout_exact": "b  a\n",
+      "stderr_exact": ""
+    },
+    {
+      "schema": "nimfactory.command-case/0.1",
+      "argv": [
+        "python3",
+        "main.py"
+      ],
+      "exit_code": 2,
+      "timeout_ms": 5000,
+      "stdout_exact": "",
+      "stderr_exact": ""
+    },
+    {
+      "schema": "nimfactory.command-case/0.1",
+      "argv": [
+        "python3",
+        "main.py",
+        "onlyone"
+      ],
+      "exit_code": 2,
+      "timeout_ms": 5000,
+      "stdout_exact": "",
+      "stderr_exact": ""
+    }
+  ],
+  "objective_contract": {
+    "schema": "nimfactory.objective/0.1",
+    "goal": "Créer une CLI Python 3 dans main.py qui affiche le second argument, deux espaces, puis le premier et un saut de ligne, avec sortie vide et code 2 si le nombre d’arguments texte n’est pas exactement deux.",
+    "checks": [
+      {
+        "schema": "nimfactory.command-case/0.1",
+        "argv": [
+          "python3",
+          "main.py",
+          "a",
+          "b"
+        ],
+        "exit_code": 0,
+        "timeout_ms": 5000,
+        "stdout_exact": "b  a\n",
+        "stderr_exact": ""
+      },
+      {
+        "schema": "nimfactory.command-case/0.1",
+        "argv": [
+          "python3",
+          "main.py"
+        ],
+        "exit_code": 2,
+        "timeout_ms": 5000,
+        "stdout_exact": "",
+        "stderr_exact": ""
+      },
+      {
+        "schema": "nimfactory.command-case/0.1",
+        "argv": [
+          "python3",
+          "main.py",
+          "onlyone"
+        ],
+        "exit_code": 2,
+        "timeout_ms": 5000,
+        "stdout_exact": "",
+        "stderr_exact": ""
+      }
+    ],
+    "expected_files": [
+      "main.py"
+    ],
+    "excluded_paths": [],
+    "toolchain": "python3 standard library"
+  },
+  "steps": [
+    {
+      "id": "S1",
+      "title": "Définir le comportement CLI et le point d’entrée",
+      "depends_on": [],
+      "postconditions": [
+        {
+          "schema": "nimfactory.command-case/0.1",
+          "argv": [
+            "python3",
+            "main.py",
+            "a",
+            "b"
+          ],
+          "exit_code": 0,
+          "timeout_ms": 5000,
+          "stdout_exact": "b  a\n",
+          "stderr_exact": ""
+        },
+        {
+          "schema": "nimfactory.command-case/0.1",
+          "argv": [
+            "python3",
+            "main.py"
+          ],
+          "exit_code": 2,
+          "timeout_ms": 5000,
+          "stdout_exact": "",
+          "stderr_exact": ""
+        },
+        {
+          "schema": "nimfactory.command-case/0.1",
+          "argv": [
+            "python3",
+            "main.py",
+            "onlyone"
+          ],
+          "exit_code": 2,
+          "timeout_ms": 5000,
+          "stdout_exact": "",
+          "stderr_exact": ""
+        }
+      ],
+      "group_path": [
+        "CLI",
+        "core"
+      ],
+      "task_goal": "Préparer l’implémentation d’un seul fichier main.py avec validation d’arité et émission exacte sur stdout/stderr.",
+      "target_files": [
+        "main.py"
+      ],
+      "assigned_role": "coder",
+      "execution_mode": "tooled",
+      "agent_profile": {
+        "max_iterations": 1,
+        "max_tool_calls": 1,
+        "max_output_tokens": 1024,
+        "allow_shell": false,
+        "skills": [
+          "create-files"
+        ],
+        "required_skills": [
+          "create-files"
+        ]
+      }
+    },
+    {
+      "id": "S2",
+      "title": "Vérifier le comportement observable",
+      "depends_on": [
+        "S1"
+      ],
+      "postconditions": [
+        {
+          "schema": "nimfactory.command-case/0.1",
+          "argv": [
+            "python3",
+            "main.py",
+            "a",
+            "b"
+          ],
+          "exit_code": 0,
+          "timeout_ms": 5000,
+          "stdout_exact": "b  a\n",
+          "stderr_exact": ""
+        },
+        {
+          "schema": "nimfactory.command-case/0.1",
+          "argv": [
+            "python3",
+            "main.py"
+          ],
+          "exit_code": 2,
+          "timeout_ms": 5000,
+          "stdout_exact": "",
+          "stderr_exact": ""
+        },
+        {
+          "schema": "nimfactory.command-case/0.1",
+          "argv": [
+            "python3",
+            "main.py",
+            "onlyone"
+          ],
+          "exit_code": 2,
+          "timeout_ms": 5000,
+          "stdout_exact": "",
+          "stderr_exact": ""
+        }
+      ],
+      "group_path": [
+        "CLI",
+        "verification"
+      ],
+      "task_goal": "Contrôler par scénarios exacts que la sortie et les codes correspondent au contrat.",
+      "assigned_role": "verifier",
+      "execution_mode": "deterministic_verify",
+      "agent_profile": {
+        "max_iterations": 1,
+        "max_tool_calls": 1,
+        "max_output_tokens": 1024,
+        "allow_shell": false,
+        "skills": [
+          "verify-command"
+        ],
+        "required_skills": [
+          "verify-command"
+        ]
+      }
+    }
+  ],
+  "mandate_sketch": {
+    "goal": "Créer les premiers fichiers nécessaires pour une CLI Python 3 à deux arguments texte dans main.py.",
+    "constraints": [
+      "stdout doit contenir exactement le second argument, deux espaces, puis le premier et LF",
+      "stderr doit rester vide",
+      "code de sortie 2 si l’arité est incorrecte",
+      "bibliothèque standard Python 3 uniquement"
+    ],
+    "exclusions": [
+      "aucune modification de fichiers autre que ceux nécessaires au livrable initial",
+      "aucune dépendance externe",
+      "aucun comportement supplémentaire"
+    ],
+    "files_likely": [
+      "main.py"
+    ]
+  }
+}

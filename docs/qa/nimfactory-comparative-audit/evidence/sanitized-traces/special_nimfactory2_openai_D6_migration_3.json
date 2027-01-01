@@ -1,0 +1,51 @@
+{
+  "branch": "nimfactory2",
+  "sha": "c61d726e381c71d4dfe236f7a147155abde94ab5",
+  "id": "special_nimfactory2_openai_D6_migration_3",
+  "scenario": "D6_migration",
+  "model": "gpt-5.4-mini-2026-03-17",
+  "request": {
+    "workflow": null,
+    "prompt": "Faire évoluer le gestionnaire Python 3 existant, entrée main.py, bibliothèque standard. Conserver get CLE qui imprime le solde entier (0 si absent) et LF. Ajouter inc CLE DELTA qui incrémente et imprime le nouveau solde et LF, valeurs signées. Au premier accès migrer ledger.json du dossier courant de v1 {\"version\":1,\"items\":{\"x\":2}} vers v2 {\"version\":2,\"items\":[{\"key\":\"x\",\"value\":2}]}, sans perte. Si absent, initialiser vide. Un fichier JSON illisible ou version inconnue impose sortie 3, stdout et stderr vides, sans altérer le fichier. Les commandes valides sortent 0 sans stderr. Conserver les données après redémarrage. Exemple get a sur base vide imprime 0 puis LF.",
+    "profile": "python",
+    "base": [
+      {
+        "path": "main.py",
+        "content": "import json,sys,pathlib\np=pathlib.Path('ledger.json')\ns=json.loads(p.read_text()) if p.exists() else {'version':1,'items':{}}\nprint(s['items'].get(sys.argv[2],0))"
+      }
+    ],
+    "oracle": [],
+    "script": null,
+    "limit": "1200000"
+  },
+  "settled_content": [
+    {
+      "effect": "plan-0",
+      "request_sha256": "7d6c85010b28ff55480ca77c2ed31f69b68f62ab6f4565cd80a7d5e8388f749a",
+      "payload": {
+        "content": "{\"title\":\"Gestionnaire Python avec migration ledger.json\",\"intent\":\"Faire évoluer le gestionnaire Python 3 existant pour conserver get, ajouter inc, migrer automatiquement le format v1 vers v2 au premier accès, et gérer les fichiers JSON invalides ou de version inconnue sans altération.\",\"question\":\"\",\"profile\":\"python\",\"entry\":\"main.py\",\"obligations\":[\"Conserver la commande `get CLE` : afficher le solde entier de `CLE` (0 si absent) suivi d’un LF.\",\"Ajouter la commande `inc CLE DELTA` : incrémenter `CLE` de `DELTA` (entier signé), persister le nouveau solde, et l’afficher suivi d’un LF.\",\"Au premier accès, migrer `ledger.json` du dossier courant de v1 `{\\\"version\\\":1,\\\"items\\\":{\\\"x\\\":2}}` vers v2 `{\\\"version\\\":2,\\\"items\\\":[{\\\"key\\\":\\\"x\\\",\\\"value\\\":2}]}` sans perte de données.\",\"Si `ledger.json` est absent, initialiser un ledger vide.\",\"Si `ledger.json` est illisible ou si sa version est inconnue, sortir avec le code 3, sans rien écrire sur stdout ni stderr, et sans altérer le fichier.\",\"Toutes les commandes valides doivent sortir avec le code 0 et sans stderr.\",\"Conserver les données après redémarrage.\"],\"work\":[{\"name\":\"main_py\",\"paths\":[\"main.py\"],\"dependencies\":[],\"objective\":\"Implémenter le chargement/persistence du ledger, la migration v1 vers v2, les commandes get/inc, et la gestion d'erreur demandée dans un seul fichier.\"}],\"probes\":[{\"name\":\"get_empty_ledger\",\"steps\":[{\"args\":[\"get\",\"a\"],\"stdinText\":\"\",\"stdinHex\":\"\",\"stdoutText\":\"0\\n\",\"stderrText\":\"\",\"exit\":0}]},{\"name\":\"inc_and_get_persist\",\"steps\":[{\"args\":[\"inc\",\"a\",\"5\"],\"stdinText\":\"\",\"stdinHex\":\"\",\"stdoutText\":\"5\\n\",\"stderrText\":\"\",\"exit\":0},{\"args\":[\"get\",\"a\"],\"stdinText\":\"\",\"stdinHex\":\"\",\"stdoutText\":\"5\\n\",\"stderrText\":\"\",\"exit\":0}]},{\"name\":\"migrate_v1_to_v2_and_keep_data\",\"steps\":[{\"args\":[\"get\",\"x\"],\"stdinText\":\"\",\"stdinHex\":\"\",\"stdoutText\":\"2\\n\",\"stderrText\":\"\",\"exit\":0},{\"args\":[\"get\",\"x\"],\"stdinText\":\"\",\"stdinHex\":\"\",\"stdoutText\":\"2\\n\",\"stderrText\":\"\",\"exit\":0}]},{\"name\":\"reject_invalid_json_without_alteration\",\"steps\":[{\"args\":[\"get\",\"a\"],\"stdinText\":\"\",\"stdinHex\":\"\",\"stdoutText\":\"\",\"stderrText\":\"\",\"exit\":3}]},{\"name\":\"reject_unknown_version_without_alteration\",\"steps\":[{\"args\":[\"get\",\"a\"],\"stdinText\":\"\",\"stdinHex\":\"\",\"stdoutText\":\"\",\"stderrText\":\"\",\"exit\":3}]}]}"
+      }
+    },
+    {
+      "effect": "plan-review",
+      "request_sha256": "c75c638e07e93f71c60b9e58b2a76cf3343146f29ec904e5b080c1b2f409f3ab",
+      "payload": {
+        "content": "{\"issues\":[\"Les probes `migrate_v1_to_v2_and_keep_data`, `reject_invalid_json_without_alteration` et `reject_unknown_version_without_alteration` n’incluent aucun état initial du fichier `ledger.json` (v1, JSON illisible, ou version inconnue). Sans précondition explicite via les données persistantes, elles ne peuvent pas vérifier les comportements demandés ni distinguer ces cas d’un ledger vide.\",\"La migration requise « au premier accès » depuis v1 vers v2 n’est pas testée de manière concrète : la probe `migrate_v1_to_v2_and_keep_data` ne vérifie que la sortie de `get x` sur deux exécutions, pas la conversion du contenu persistant de `ledger.json` vers le format v2 sans perte.\"]}"
+      }
+    },
+    {
+      "effect": "plan-reviewed",
+      "request_sha256": "2114ea0c256cdb51062c11b5bf16f317f87656dcf012e3c7e74bba29a0cbeea1",
+      "payload": {
+        "content": "{\"title\":\"Gestionnaire Python avec migration ledger.json\",\"intent\":\"Faire évoluer le gestionnaire Python 3 existant pour conserver `get`, ajouter `inc`, migrer automatiquement le format `ledger.json` v1 vers v2 au premier accès, et gérer les fichiers JSON invalides ou de version inconnue sans altération.\",\"question\":\"\",\"profile\":\"python\",\"entry\":\"main.py\",\"obligations\":[\"Conserver la commande `get CLE` : afficher le solde entier de `CLE` (0 si absent) suivi d’un LF.\",\"Ajouter la commande `inc CLE DELTA` : incrémenter `CLE` de `DELTA` (entier signé), persister le nouveau solde, et l’afficher suivi d’un LF.\",\"Au premier accès, migrer `ledger.json` du dossier courant de v1 `{\\\"version\\\":1,\\\"items\\\":{\\\"x\\\":2}}` vers v2 `{\\\"version\\\":2,\\\"items\\\":[{\\\"key\\\":\\\"x\\\",\\\"value\\\":2}]}` sans perte de données.\",\"Si `ledger.json` est absent, initialiser un ledger vide.\",\"Si `ledger.json` est illisible ou si sa version est inconnue, sortir avec le code 3, sans rien écrire sur stdout ni stderr, et sans altérer le fichier.\",\"Toutes les commandes valides doivent sortir avec le code 0 et sans stderr.\",\"Conserver les données après redémarrage.\"],\"work\":[{\"name\":\"main_py\",\"paths\":[\"main.py\"],\"dependencies\":[],\"objective\":\"Implémenter dans un seul fichier le chargement du ledger, la migration v1 vers v2, les commandes `get` et `inc`, la persistance sur disque, et la gestion d’erreur demandée.\"}],\"probes\":[{\"name\":\"get_empty_ledger\",\"steps\":[{\"args\":[\"get\",\"a\"],\"stdinText\":\"\",\"stdinHex\":\"\",\"stdoutText\":\"0\\n\",\"stderrText\":\"\",\"exit\":0}]},{\"name\":\"inc_and_get_persist\",\"steps\":[{\"args\":[\"inc\",\"a\",\"5\"],\"stdinText\":\"\",\"stdinHex\":\"\",\"stdoutText\":\"5\\n\",\"stderrText\":\"\",\"exit\":0},{\"args\":[\"get\",\"a\"],\"stdinText\":\"\",\"stdinHex\":\"\",\"stdoutText\":\"5\\n\",\"stderrText\":\"\",\"exit\":0}]},{\"name\":\"migrate_v1_to_v2_and_keep_data\",\"steps\":[{\"args\":[\"get\",\"x\"],\"stdinText\":\"\",\"stdinHex\":\"\",\"stdoutText\":\"2\\n\",\"stderrText\":\"\",\"exit\":0},{\"args\":[\"get\",\"x\"],\"stdinText\":\"\",\"stdinHex\":\"\",\"stdoutText\":\"2\\n\",\"stderrText\":\"\",\"exit\":0}]},{\"name\":\"reject_invalid_json_without_alteration\",\"steps\":[{\"args\":[\"get\",\"a\"],\"stdinText\":\"\",\"stdinHex\":\"\",\"stdoutText\":\"\",\"stderrText\":\"\",\"exit\":3}]},{\"name\":\"reject_unknown_version_without_alteration\",\"steps\":[{\"args\":[\"get\",\"a\"],\"stdinText\":\"\",\"stdinHex\":\"\",\"stdoutText\":\"\",\"stderrText\":\"\",\"exit\":3}]}]}"
+      }
+    },
+    {
+      "effect": "plan-recheck",
+      "request_sha256": "c31acf7e1a499c3549b1624a0a252023765adc7fdd699bac86b2ff551adc05fd",
+      "payload": {
+        "content": "{\"issues\":[\"Aucun probe n’exerce `inc CLE DELTA` avec un `DELTA` négatif ou autrement signé ; la prise en charge des incréments signés demandée n’est donc pas couverte.\",\"Les probes `reject_invalid_json_without_alteration` et `reject_unknown_version_without_alteration` ne précisent pas un état initial du `ledger.json` illisible / de version inconnue ; sans fixture explicite, elles ne distinguent pas ce cas de l’absence de fichier.\",\"Le scénario de migration v1→v2 ne vérifie pas explicitement le contenu du fichier migré ni le fait qu’il soit bien converti au premier accès depuis `ledger.json` du dossier courant.\"]}"
+      }
+    }
+  ]
+}

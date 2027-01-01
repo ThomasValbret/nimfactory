@@ -1,0 +1,1637 @@
+{
+  "sha": "10a1b48c9404950ad531e198e226d9785a709b24",
+  "offline_only": true,
+  "primary_binaries_log": "evidence/builds/main-ldd.log",
+  "summary_of_test_sources": {
+    "glob": "tests/*/test_*.nim",
+    "total": 107,
+    "unreferenced": 23,
+    "pass_in_suite": 104,
+    "missing_receipts": 0
+  },
+  "test_sources": [
+    {
+      "source": "tests/adapters/test_accounting_bridge.nim",
+      "explicit_reference": true,
+      "receipt": "test_accounting_bridge",
+      "case": null,
+      "pass_in_suite": true,
+      "rc": 0
+    },
+    {
+      "source": "tests/adapters/test_human_bridge.nim",
+      "explicit_reference": false,
+      "receipt": "test_human_bridge",
+      "case": null,
+      "pass_in_suite": true,
+      "rc": 0
+    },
+    {
+      "source": "tests/adapters/test_lease_bridge.nim",
+      "explicit_reference": true,
+      "receipt": "test_lease_bridge",
+      "case": null,
+      "pass_in_suite": true,
+      "rc": 0
+    },
+    {
+      "source": "tests/budget/test_campaign_budget.nim",
+      "explicit_reference": true,
+      "receipt": "contract-test_campaign_budget",
+      "case": null,
+      "pass_in_suite": true,
+      "rc": 0
+    },
+    {
+      "source": "tests/context/test_frugal_context_bench.nim",
+      "explicit_reference": false,
+      "receipt": "test_frugal_context_bench",
+      "case": null,
+      "pass_in_suite": true,
+      "rc": 0
+    },
+    {
+      "source": "tests/context/test_planner_v2.nim",
+      "explicit_reference": false,
+      "receipt": "test_planner_v2",
+      "case": null,
+      "pass_in_suite": true,
+      "rc": 0
+    },
+    {
+      "source": "tests/f0/test_a1_r5.nim",
+      "explicit_reference": true,
+      "receipt": "wave-a",
+      "case": null,
+      "pass_in_suite": true,
+      "rc": 0
+    },
+    {
+      "source": "tests/f0/test_agent_capabilities.nim",
+      "explicit_reference": true,
+      "receipt": "wave-a",
+      "case": null,
+      "pass_in_suite": true,
+      "rc": 0
+    },
+    {
+      "source": "tests/f0/test_agent_catalog_v1.nim",
+      "explicit_reference": true,
+      "receipt": "wave-a",
+      "case": null,
+      "pass_in_suite": true,
+      "rc": 0
+    },
+    {
+      "source": "tests/f0/test_agent_contract_v1.nim",
+      "explicit_reference": true,
+      "receipt": "wave-a",
+      "case": null,
+      "pass_in_suite": true,
+      "rc": 0
+    },
+    {
+      "source": "tests/f0/test_campaign.nim",
+      "explicit_reference": true,
+      "receipt": "contract-test_campaign",
+      "case": null,
+      "pass_in_suite": true,
+      "rc": 0
+    },
+    {
+      "source": "tests/f0/test_command_case_guidance.nim",
+      "explicit_reference": true,
+      "receipt": "contract-test_command_case_guidance",
+      "case": null,
+      "pass_in_suite": true,
+      "rc": 0
+    },
+    {
+      "source": "tests/f0/test_contracts.nim",
+      "explicit_reference": true,
+      "receipt": "wave-a",
+      "case": null,
+      "pass_in_suite": true,
+      "rc": 0
+    },
+    {
+      "source": "tests/f0/test_contracts_purity.nim",
+      "explicit_reference": true,
+      "receipt": "test_contracts_purity",
+      "case": null,
+      "pass_in_suite": true,
+      "rc": 0
+    },
+    {
+      "source": "tests/f0/test_contracts_v02.nim",
+      "explicit_reference": true,
+      "receipt": "test_contracts_v02",
+      "case": null,
+      "pass_in_suite": true,
+      "rc": 0
+    },
+    {
+      "source": "tests/f0/test_fixture_consumers.nim",
+      "explicit_reference": true,
+      "receipt": "wave-a",
+      "case": null,
+      "pass_in_suite": true,
+      "rc": 0
+    },
+    {
+      "source": "tests/f0/test_message_codec_fidelity.nim",
+      "explicit_reference": true,
+      "receipt": "wave-a",
+      "case": null,
+      "pass_in_suite": true,
+      "rc": 0
+    },
+    {
+      "source": "tests/f0/test_message_roundtrip.nim",
+      "explicit_reference": true,
+      "receipt": "wave-a",
+      "case": null,
+      "pass_in_suite": true,
+      "rc": 0
+    },
+    {
+      "source": "tests/f0/test_provider_catalog.nim",
+      "explicit_reference": true,
+      "receipt": "providers",
+      "case": null,
+      "pass_in_suite": true,
+      "rc": 0
+    },
+    {
+      "source": "tests/f0/test_provider_execution.nim",
+      "explicit_reference": true,
+      "receipt": "providers",
+      "case": null,
+      "pass_in_suite": true,
+      "rc": 0
+    },
+    {
+      "source": "tests/f0/test_unittest_selectors.nim",
+      "explicit_reference": true,
+      "receipt": "contract-test_unittest_selectors",
+      "case": null,
+      "pass_in_suite": true,
+      "rc": 0
+    },
+    {
+      "source": "tests/f0/test_validation_strict.nim",
+      "explicit_reference": true,
+      "receipt": "wave-a",
+      "case": null,
+      "pass_in_suite": true,
+      "rc": 0
+    },
+    {
+      "source": "tests/f1/test_artifacts.nim",
+      "explicit_reference": true,
+      "receipt": "wave-a",
+      "case": null,
+      "pass_in_suite": true,
+      "rc": 0
+    },
+    {
+      "source": "tests/f14/test_budget.nim",
+      "explicit_reference": true,
+      "receipt": "wave-a",
+      "case": null,
+      "pass_in_suite": true,
+      "rc": 0
+    },
+    {
+      "source": "tests/f16/test_cli.nim",
+      "explicit_reference": true,
+      "receipt": "wave-b-core-ca",
+      "case": null,
+      "pass_in_suite": true,
+      "rc": 0
+    },
+    {
+      "source": "tests/f17/test_a1_component_probes.nim",
+      "explicit_reference": true,
+      "receipt": "wave-a",
+      "case": null,
+      "pass_in_suite": true,
+      "rc": 0
+    },
+    {
+      "source": "tests/f17/test_m1_resume_recipe.nim",
+      "explicit_reference": true,
+      "receipt": "wave-b-core-ca",
+      "case": null,
+      "pass_in_suite": true,
+      "rc": 0
+    },
+    {
+      "source": "tests/f17/test_qualification_smoke.nim",
+      "explicit_reference": true,
+      "receipt": "wave-a",
+      "case": null,
+      "pass_in_suite": true,
+      "rc": 0
+    },
+    {
+      "source": "tests/f3/test_journal.nim",
+      "explicit_reference": true,
+      "receipt": "wave-a",
+      "case": null,
+      "pass_in_suite": true,
+      "rc": 0
+    },
+    {
+      "source": "tests/f4/test_graph.nim",
+      "explicit_reference": true,
+      "receipt": "wave-a",
+      "case": null,
+      "pass_in_suite": true,
+      "rc": 0
+    },
+    {
+      "source": "tests/f5/test_executor.nim",
+      "explicit_reference": true,
+      "receipt": "wave-b-core-ca",
+      "case": null,
+      "pass_in_suite": true,
+      "rc": 0
+    },
+    {
+      "source": "tests/f5/test_human_gate_adapter.nim",
+      "explicit_reference": false,
+      "receipt": "test_human_gate_adapter",
+      "case": null,
+      "pass_in_suite": true,
+      "rc": 0
+    },
+    {
+      "source": "tests/f5/test_nimgraph_executor_adapter.nim",
+      "explicit_reference": true,
+      "receipt": "test_nimgraph_executor_adapter",
+      "case": null,
+      "pass_in_suite": true,
+      "rc": 0
+    },
+    {
+      "source": "tests/f5/test_pending_resume.nim",
+      "explicit_reference": true,
+      "receipt": "wave-b-core-ca",
+      "case": null,
+      "pass_in_suite": true,
+      "rc": 0
+    },
+    {
+      "source": "tests/f5/test_resume_saturation_start_legacy.nim",
+      "explicit_reference": true,
+      "receipt": "wave-b-core-ca",
+      "case": null,
+      "pass_in_suite": true,
+      "rc": 0
+    },
+    {
+      "source": "tests/mission/test_changeset_proposal.nim",
+      "explicit_reference": false,
+      "receipt": "test_changeset_proposal",
+      "case": null,
+      "pass_in_suite": true,
+      "rc": 0
+    },
+    {
+      "source": "tests/mission/test_context_and_inject.nim",
+      "explicit_reference": false,
+      "receipt": "test_context_and_inject",
+      "case": null,
+      "pass_in_suite": true,
+      "rc": 0
+    },
+    {
+      "source": "tests/mission/test_edits_apply.nim",
+      "explicit_reference": false,
+      "receipt": "test_edits_apply",
+      "case": null,
+      "pass_in_suite": true,
+      "rc": 0
+    },
+    {
+      "source": "tests/mission/test_intervention_bench.nim",
+      "explicit_reference": false,
+      "receipt": "test_intervention_bench",
+      "case": null,
+      "pass_in_suite": true,
+      "rc": 0
+    },
+    {
+      "source": "tests/mission/test_noop_recovery.nim",
+      "explicit_reference": false,
+      "receipt": "test_noop_recovery",
+      "case": null,
+      "pass_in_suite": false,
+      "rc": 1
+    },
+    {
+      "source": "tests/mission/test_oracle_phases.nim",
+      "explicit_reference": false,
+      "receipt": "test_oracle_phases",
+      "case": null,
+      "pass_in_suite": true,
+      "rc": 0
+    },
+    {
+      "source": "tests/mission/test_role_routing.nim",
+      "explicit_reference": true,
+      "receipt": "test_role_routing",
+      "case": null,
+      "pass_in_suite": true,
+      "rc": 0
+    },
+    {
+      "source": "tests/project/test_agent_knowledge.nim",
+      "explicit_reference": true,
+      "receipt": "wave-a",
+      "case": null,
+      "pass_in_suite": true,
+      "rc": 0
+    },
+    {
+      "source": "tests/project/test_atomic_step_attribution.nim",
+      "explicit_reference": false,
+      "receipt": "test_atomic_step_attribution",
+      "case": null,
+      "pass_in_suite": true,
+      "rc": 0
+    },
+    {
+      "source": "tests/project/test_check_runner.nim",
+      "explicit_reference": true,
+      "receipt": "wave-b-core-ca",
+      "case": null,
+      "pass_in_suite": true,
+      "rc": 0
+    },
+    {
+      "source": "tests/project/test_collect_controls_nil_attempt.nim",
+      "explicit_reference": true,
+      "receipt": "wave-b-engine-alternatives",
+      "case": null,
+      "pass_in_suite": true,
+      "rc": 0
+    },
+    {
+      "source": "tests/project/test_compact_verifier_routes.nim",
+      "explicit_reference": true,
+      "receipt": "contract-test_compact_verifier_routes",
+      "case": null,
+      "pass_in_suite": true,
+      "rc": 0
+    },
+    {
+      "source": "tests/project/test_execution_routes.nim",
+      "explicit_reference": true,
+      "receipt": "contract-test_execution_routes",
+      "case": null,
+      "pass_in_suite": true,
+      "rc": 0
+    },
+    {
+      "source": "tests/project/test_human_gate_commands.nim",
+      "explicit_reference": false,
+      "receipt": "test_human_gate_commands",
+      "case": null,
+      "pass_in_suite": true,
+      "rc": 0
+    },
+    {
+      "source": "tests/project/test_loan_adapter.nim",
+      "explicit_reference": false,
+      "receipt": "test_loan_adapter",
+      "case": null,
+      "pass_in_suite": true,
+      "rc": 0
+    },
+    {
+      "source": "tests/project/test_m10_lota_delivery.nim",
+      "explicit_reference": true,
+      "receipt": "wave-b-engine-alternatives",
+      "case": null,
+      "pass_in_suite": true,
+      "rc": 0
+    },
+    {
+      "source": "tests/project/test_m10_lotb_tooled_coder.nim",
+      "explicit_reference": true,
+      "receipt": "wave-b-engine-alternatives",
+      "case": null,
+      "pass_in_suite": true,
+      "rc": 0
+    },
+    {
+      "source": "tests/project/test_m10_lotc_typed_workflow.nim",
+      "explicit_reference": true,
+      "receipt": "wave-b-engine-alternatives",
+      "case": null,
+      "pass_in_suite": true,
+      "rc": 0
+    },
+    {
+      "source": "tests/project/test_m10_lotd_product_catalog.nim",
+      "explicit_reference": true,
+      "receipt": "wave-b-engine-alternatives",
+      "case": null,
+      "pass_in_suite": true,
+      "rc": 0
+    },
+    {
+      "source": "tests/project/test_m11_etape1_checks.nim",
+      "explicit_reference": true,
+      "receipt": "wave-b-engine-alternatives",
+      "case": null,
+      "pass_in_suite": true,
+      "rc": 0
+    },
+    {
+      "source": "tests/project/test_m11_etape2_delivery.nim",
+      "explicit_reference": true,
+      "receipt": "test_m11_etape2_delivery",
+      "case": null,
+      "pass_in_suite": true,
+      "rc": 0
+    },
+    {
+      "source": "tests/project/test_m11_etape3_prompts.nim",
+      "explicit_reference": true,
+      "receipt": "test_m11_etape3_prompts",
+      "case": null,
+      "pass_in_suite": true,
+      "rc": 0
+    },
+    {
+      "source": "tests/project/test_m11_etape4_budget_resume.nim",
+      "explicit_reference": true,
+      "receipt": "test_m11_etape4_budget_resume",
+      "case": null,
+      "pass_in_suite": true,
+      "rc": 0
+    },
+    {
+      "source": "tests/project/test_m11_etape6_composer.nim",
+      "explicit_reference": true,
+      "receipt": "test_m11_etape6_composer",
+      "case": null,
+      "pass_in_suite": true,
+      "rc": 0
+    },
+    {
+      "source": "tests/project/test_m11_etape7_catalog.nim",
+      "explicit_reference": true,
+      "receipt": "test_m11_etape7_catalog",
+      "case": null,
+      "pass_in_suite": true,
+      "rc": 0
+    },
+    {
+      "source": "tests/project/test_m9_lot1_closure.nim",
+      "explicit_reference": true,
+      "receipt": "wave-b-engine-alternatives",
+      "case": null,
+      "pass_in_suite": true,
+      "rc": 0
+    },
+    {
+      "source": "tests/project/test_m9_lot2_tooled_coder.nim",
+      "explicit_reference": true,
+      "receipt": "wave-b-engine-alternatives",
+      "case": null,
+      "pass_in_suite": true,
+      "rc": 0
+    },
+    {
+      "source": "tests/project/test_m9_lot3_typed_recipe.nim",
+      "explicit_reference": true,
+      "receipt": "wave-b-engine-alternatives",
+      "case": null,
+      "pass_in_suite": true,
+      "rc": 0
+    },
+    {
+      "source": "tests/project/test_m9_lot4_race_improve.nim",
+      "explicit_reference": true,
+      "receipt": "wave-b-engine-alternatives",
+      "case": null,
+      "pass_in_suite": true,
+      "rc": 0
+    },
+    {
+      "source": "tests/project/test_objective_contract.nim",
+      "explicit_reference": false,
+      "receipt": "test_objective_contract",
+      "case": null,
+      "pass_in_suite": true,
+      "rc": 0
+    },
+    {
+      "source": "tests/project/test_objective_pipeline.nim",
+      "explicit_reference": true,
+      "receipt": "wave-b-engine-alternatives",
+      "case": null,
+      "pass_in_suite": true,
+      "rc": 0
+    },
+    {
+      "source": "tests/project/test_project_run_regressions.nim",
+      "explicit_reference": false,
+      "receipt": "test_project_run_regressions",
+      "case": null,
+      "pass_in_suite": true,
+      "rc": 0
+    },
+    {
+      "source": "tests/project/test_provider_cost_receipts.nim",
+      "explicit_reference": true,
+      "receipt": "providers",
+      "case": null,
+      "pass_in_suite": true,
+      "rc": 0
+    },
+    {
+      "source": "tests/project/test_recipe_v02.nim",
+      "explicit_reference": false,
+      "receipt": "test_recipe_v02",
+      "case": null,
+      "pass_in_suite": false,
+      "rc": 1
+    },
+    {
+      "source": "tests/project/test_reflection_loop.nim",
+      "explicit_reference": true,
+      "receipt": "wave-b-core-ca",
+      "case": null,
+      "pass_in_suite": true,
+      "rc": 0
+    },
+    {
+      "source": "tests/project/test_repomap.nim",
+      "explicit_reference": false,
+      "receipt": "test_repomap",
+      "case": null,
+      "pass_in_suite": true,
+      "rc": 0
+    },
+    {
+      "source": "tests/project/test_step_contract.nim",
+      "explicit_reference": false,
+      "receipt": "test_step_contract",
+      "case": null,
+      "pass_in_suite": false,
+      "rc": 1
+    },
+    {
+      "source": "tests/project/test_step_sizing.nim",
+      "explicit_reference": true,
+      "receipt": "wave-b-core-ca",
+      "case": null,
+      "pass_in_suite": true,
+      "rc": 0
+    },
+    {
+      "source": "tests/project/test_supervisor.nim",
+      "explicit_reference": true,
+      "receipt": "wave-b-core-ca",
+      "case": null,
+      "pass_in_suite": true,
+      "rc": 0
+    },
+    {
+      "source": "tests/project/test_truncation_noop_recovery.nim",
+      "explicit_reference": true,
+      "receipt": "wave-b-core-ca",
+      "case": null,
+      "pass_in_suite": true,
+      "rc": 0
+    },
+    {
+      "source": "tests/project/test_verifier_recovery_evidence.nim",
+      "explicit_reference": true,
+      "receipt": "contract-test_verifier_recovery_evidence",
+      "case": null,
+      "pass_in_suite": true,
+      "rc": 0
+    },
+    {
+      "source": "tests/project/test_witnesses_t1_t2_t3.nim",
+      "explicit_reference": true,
+      "receipt": "wave-b-core-ca",
+      "case": null,
+      "pass_in_suite": true,
+      "rc": 0
+    },
+    {
+      "source": "tests/qualification/test_native_profiles_v1.nim",
+      "explicit_reference": true,
+      "receipt": "profiles-ca",
+      "case": null,
+      "pass_in_suite": true,
+      "rc": 0
+    },
+    {
+      "source": "tests/qualification/test_plan_profile_results.nim",
+      "explicit_reference": true,
+      "receipt": "profiles-ca",
+      "case": null,
+      "pass_in_suite": true,
+      "rc": 0
+    },
+    {
+      "source": "tests/qualification/test_profile_lock_v1.nim",
+      "explicit_reference": true,
+      "receipt": "test_profile_lock_v1-ca",
+      "case": null,
+      "pass_in_suite": true,
+      "rc": 0
+    },
+    {
+      "source": "tests/service/test_agent_builder_safety.nim",
+      "explicit_reference": true,
+      "receipt": "wave-b-engine-alternatives",
+      "case": null,
+      "pass_in_suite": true,
+      "rc": 0
+    },
+    {
+      "source": "tests/service/test_broker_gemini_pricing.nim",
+      "explicit_reference": true,
+      "receipt": "providers",
+      "case": null,
+      "pass_in_suite": true,
+      "rc": 0
+    },
+    {
+      "source": "tests/service/test_broker_provider_transports.nim",
+      "explicit_reference": true,
+      "receipt": "providers",
+      "case": null,
+      "pass_in_suite": true,
+      "rc": 0
+    },
+    {
+      "source": "tests/service/test_campaign_broker.nim",
+      "explicit_reference": true,
+      "receipt": "contract-test_campaign_broker",
+      "case": null,
+      "pass_in_suite": true,
+      "rc": 0
+    },
+    {
+      "source": "tests/service/test_campaign_ledger_resume.nim",
+      "explicit_reference": true,
+      "receipt": "contract-test_campaign_ledger_resume",
+      "case": null,
+      "pass_in_suite": true,
+      "rc": 0
+    },
+    {
+      "source": "tests/service/test_campaign_paths.nim",
+      "explicit_reference": true,
+      "receipt": "contract-test_campaign_paths",
+      "case": null,
+      "pass_in_suite": true,
+      "rc": 0
+    },
+    {
+      "source": "tests/service/test_campaign_runner.nim",
+      "explicit_reference": true,
+      "receipt": "contract-test_campaign_runner",
+      "case": null,
+      "pass_in_suite": true,
+      "rc": 0
+    },
+    {
+      "source": "tests/service/test_campaign_state.nim",
+      "explicit_reference": true,
+      "receipt": "contract-test_campaign_state",
+      "case": null,
+      "pass_in_suite": true,
+      "rc": 0
+    },
+    {
+      "source": "tests/service/test_command_envelope_events.nim",
+      "explicit_reference": false,
+      "receipt": "test_command_envelope_events",
+      "case": null,
+      "pass_in_suite": true,
+      "rc": 0
+    },
+    {
+      "source": "tests/service/test_generation_configuration.nim",
+      "explicit_reference": true,
+      "receipt": "providers",
+      "case": null,
+      "pass_in_suite": true,
+      "rc": 0
+    },
+    {
+      "source": "tests/service/test_native_provider_execution.nim",
+      "explicit_reference": true,
+      "receipt": "providers",
+      "case": null,
+      "pass_in_suite": true,
+      "rc": 0
+    },
+    {
+      "source": "tests/service/test_provider_catalog.nim",
+      "explicit_reference": true,
+      "receipt": "providers",
+      "case": null,
+      "pass_in_suite": true,
+      "rc": 0
+    },
+    {
+      "source": "tests/service/test_provider_commands.nim",
+      "explicit_reference": true,
+      "receipt": "providers",
+      "case": null,
+      "pass_in_suite": true,
+      "rc": 0
+    },
+    {
+      "source": "tests/service/test_provider_execution.nim",
+      "explicit_reference": true,
+      "receipt": "providers",
+      "case": null,
+      "pass_in_suite": true,
+      "rc": 0
+    },
+    {
+      "source": "tests/service/test_provider_identity_accounting.nim",
+      "explicit_reference": true,
+      "receipt": "providers",
+      "case": null,
+      "pass_in_suite": true,
+      "rc": 0
+    },
+    {
+      "source": "tests/service/test_structured_schema_admission.nim",
+      "explicit_reference": true,
+      "receipt": "providers",
+      "case": null,
+      "pass_in_suite": true,
+      "rc": 0
+    },
+    {
+      "source": "tests/studio/test_human_gate.nim",
+      "explicit_reference": false,
+      "receipt": "test_human_gate",
+      "case": null,
+      "pass_in_suite": true,
+      "rc": 0
+    },
+    {
+      "source": "tests/studio/test_lot3_control.nim",
+      "explicit_reference": true,
+      "receipt": "wave-b-studio",
+      "case": null,
+      "pass_in_suite": true,
+      "rc": 0
+    },
+    {
+      "source": "tests/studio/test_m10_lota_studio.nim",
+      "explicit_reference": true,
+      "receipt": "wave-b-studio",
+      "case": null,
+      "pass_in_suite": true,
+      "rc": 0
+    },
+    {
+      "source": "tests/studio/test_m10_lotc_studio.nim",
+      "explicit_reference": true,
+      "receipt": "wave-b-studio",
+      "case": null,
+      "pass_in_suite": true,
+      "rc": 0
+    },
+    {
+      "source": "tests/studio/test_m10_lotd_studio.nim",
+      "explicit_reference": true,
+      "receipt": "wave-b-studio",
+      "case": null,
+      "pass_in_suite": true,
+      "rc": 0
+    },
+    {
+      "source": "tests/studio/test_m11_etape5_studio.nim",
+      "explicit_reference": true,
+      "receipt": "test_m11_etape5_studio",
+      "case": null,
+      "pass_in_suite": true,
+      "rc": 0
+    },
+    {
+      "source": "tests/studio/test_m9_lot1_studio.nim",
+      "explicit_reference": true,
+      "receipt": "wave-b-engine-alternatives",
+      "case": null,
+      "pass_in_suite": true,
+      "rc": 0
+    },
+    {
+      "source": "tests/studio/test_parcours.nim",
+      "explicit_reference": false,
+      "receipt": "test_parcours",
+      "case": null,
+      "pass_in_suite": true,
+      "rc": 0
+    },
+    {
+      "source": "tests/studio/test_project_command.nim",
+      "explicit_reference": true,
+      "receipt": "tier2",
+      "case": "E2E-T2-FA4-006",
+      "pass_in_suite": true,
+      "rc": 1
+    },
+    {
+      "source": "tests/studio/test_project_view.nim",
+      "explicit_reference": false,
+      "receipt": "test_project_view",
+      "case": null,
+      "pass_in_suite": true,
+      "rc": 0
+    },
+    {
+      "source": "tests/studio/test_studio_command.nim",
+      "explicit_reference": false,
+      "receipt": "test_studio_command",
+      "case": null,
+      "pass_in_suite": true,
+      "rc": 0
+    }
+  ],
+  "initial_e2e": {
+    "PASS": 94,
+    "ERROR": 1,
+    "FAIL": 3,
+    "SKIP_REAL_API_DISABLED": 2
+  },
+  "latest_e2e": {
+    "PASS": 98,
+    "SKIP_REAL_API_DISABLED": 2
+  },
+  "retested_e2e": [
+    "E2E-T2-FA1-006",
+    "E2E-T2-FA2-005",
+    "E2E-T2-FA4-006",
+    "E2E-T4-FA1-001"
+  ],
+  "probe_sha256": {
+    "probe-ledger": "657a94e486ccee95653c6955f5285f3bae82de1b2bb8c97d4aec509dc2daa83b",
+    "probe-outage": "d798e8c2b4f4dd3ac86459f0eac48422a0d8bd2ad033eef34e9727013577b6c0",
+    "probe-recipe": "ca9d287c887b764e8acfc0986811aa378db3e77318d58a00bd50c78c73d9b1c1",
+    "probe-recipe-tail": "db26ee0781c687fea6b983db12917d5d6225ada5c385fe78938eba57d2294cfa",
+    "probe-repomap": "eef19bf9d729219f4558cd1034a5ef58606528898c9125d0516f4689980271c9",
+    "probe-roundtrip": "c078558322bcbd55e3a246955ed4e85db7b43fd9bd1f4975d3861397c143af40",
+    "probe-steps": "d21af8cec31c01351b77954aa9a932457a6b02c922619cf7f9abc95abbcc509a"
+  },
+  "commands": {
+    "browser-lot3": {
+      "rc": 0,
+      "log": "evidence/tests/main-browser-lot3.log",
+      "seconds": 21.122
+    },
+    "cli": {
+      "rc": 0,
+      "log": "evidence/builds/main-cli.log",
+      "seconds": 366.653
+    },
+    "component": {
+      "rc": 0,
+      "log": "evidence/builds/main-component.log",
+      "seconds": 64.887
+    },
+    "context-100-1": {
+      "rc": 0,
+      "log": "evidence/tests/main-context-100-1.log",
+      "seconds": 0.096
+    },
+    "context-100-2": {
+      "rc": 0,
+      "log": "evidence/tests/main-context-100-2.log",
+      "seconds": 0.09
+    },
+    "context-100-3": {
+      "rc": 0,
+      "log": "evidence/tests/main-context-100-3.log",
+      "seconds": 0.077
+    },
+    "context-1000-1": {
+      "rc": 0,
+      "log": "evidence/tests/main-context-1000-1.log",
+      "seconds": 0.215
+    },
+    "context-1000-2": {
+      "rc": 0,
+      "log": "evidence/tests/main-context-1000-2.log",
+      "seconds": 0.22
+    },
+    "context-1000-3": {
+      "rc": 0,
+      "log": "evidence/tests/main-context-1000-3.log",
+      "seconds": 0.245
+    },
+    "context-10000-1": {
+      "rc": 0,
+      "log": "evidence/tests/main-context-10000-1.log",
+      "seconds": 1.59
+    },
+    "context-10000-2": {
+      "rc": 0,
+      "log": "evidence/tests/main-context-10000-2.log",
+      "seconds": 1.476
+    },
+    "context-10000-3": {
+      "rc": 0,
+      "log": "evidence/tests/main-context-10000-3.log",
+      "seconds": 1.007
+    },
+    "contract-test_campaign": {
+      "rc": 0,
+      "log": "evidence/tests/main-contract-test_campaign.log",
+      "seconds": 8.527
+    },
+    "contract-test_campaign_broker": {
+      "rc": 0,
+      "log": "evidence/tests/main-contract-test_campaign_broker.log",
+      "seconds": 10.335
+    },
+    "contract-test_campaign_budget": {
+      "rc": 0,
+      "log": "evidence/tests/main-contract-test_campaign_budget.log",
+      "seconds": 6.082
+    },
+    "contract-test_campaign_ledger_resume": {
+      "rc": 0,
+      "log": "evidence/tests/main-contract-test_campaign_ledger_resume.log",
+      "seconds": 122.943
+    },
+    "contract-test_campaign_paths": {
+      "rc": 0,
+      "log": "evidence/tests/main-contract-test_campaign_paths.log",
+      "seconds": 127.905
+    },
+    "contract-test_campaign_runner": {
+      "rc": 0,
+      "log": "evidence/tests/main-contract-test_campaign_runner.log",
+      "seconds": 388.4
+    },
+    "contract-test_campaign_state": {
+      "rc": 0,
+      "log": "evidence/tests/main-contract-test_campaign_state.log",
+      "seconds": 9.568
+    },
+    "contract-test_command_case_guidance": {
+      "rc": 0,
+      "log": "evidence/tests/main-contract-test_command_case_guidance.log",
+      "seconds": 3.966
+    },
+    "contract-test_compact_verifier_routes": {
+      "rc": 0,
+      "log": "evidence/tests/main-contract-test_compact_verifier_routes.log",
+      "seconds": 11.288
+    },
+    "contract-test_execution_routes": {
+      "rc": 0,
+      "log": "evidence/tests/main-contract-test_execution_routes.log",
+      "seconds": 9.961
+    },
+    "contract-test_unittest_selectors": {
+      "rc": 0,
+      "log": "evidence/tests/main-contract-test_unittest_selectors.log",
+      "seconds": 3.018
+    },
+    "contract-test_verifier_recovery_evidence": {
+      "rc": 0,
+      "log": "evidence/tests/main-contract-test_verifier_recovery_evidence.log",
+      "seconds": 10.52
+    },
+    "control-1000-1": {
+      "rc": 0,
+      "log": "evidence/tests/main-control-1000-1.log",
+      "seconds": 0.176
+    },
+    "control-1000-2": {
+      "rc": 0,
+      "log": "evidence/tests/main-control-1000-2.log",
+      "seconds": 0.185
+    },
+    "control-1000-3": {
+      "rc": 0,
+      "log": "evidence/tests/main-control-1000-3.log",
+      "seconds": 0.163
+    },
+    "control-10000-1": {
+      "rc": 0,
+      "log": "evidence/tests/main-control-10000-1.log",
+      "seconds": 1.607
+    },
+    "control-10000-2": {
+      "rc": 0,
+      "log": "evidence/tests/main-control-10000-2.log",
+      "seconds": 1.825
+    },
+    "control-10000-3": {
+      "rc": 0,
+      "log": "evidence/tests/main-control-10000-3.log",
+      "seconds": 1.349
+    },
+    "crash": {
+      "rc": 0,
+      "log": "evidence/tests/main-crash.log",
+      "seconds": 0.626
+    },
+    "diag-identities": {
+      "rc": 0,
+      "log": "evidence/builds/main-diag-identities.log",
+      "seconds": 0.034
+    },
+    "diag-recipe-tail": {
+      "rc": 0,
+      "log": "evidence/tests/main-diag-recipe-tail.log",
+      "seconds": 4.53
+    },
+    "diag-steps-ambiguousThenHelpers": {
+      "rc": 0,
+      "log": "evidence/tests/main-diag-steps-ambiguousThenHelpers.log",
+      "seconds": 3.599
+    },
+    "diag-steps-build": {
+      "rc": 0,
+      "log": "evidence/builds/main-diag-steps-build.log",
+      "seconds": 28.298
+    },
+    "diag-steps-multiRefuseNoWrite": {
+      "rc": 0,
+      "log": "evidence/tests/main-diag-steps-multiRefuseNoWrite.log",
+      "seconds": 0.654
+    },
+    "diag-steps-oneRecoveryCeiling": {
+      "rc": 0,
+      "log": "evidence/tests/main-diag-steps-oneRecoveryCeiling.log",
+      "seconds": 0.642
+    },
+    "diag-steps-recoveryMayRevisePlan": {
+      "rc": 0,
+      "log": "evidence/tests/main-diag-steps-recoveryMayRevisePlan.log",
+      "seconds": 3.937
+    },
+    "e2e": {
+      "rc": 0,
+      "log": "evidence/builds/main-e2e.log",
+      "seconds": 20.836
+    },
+    "f0-b3": {
+      "rc": 1,
+      "log": "evidence/tests/main-f0-b3.log",
+      "seconds": 2.095
+    },
+    "f0-roundtrip-factory": {
+      "rc": 0,
+      "log": "evidence/tests/main-f0-roundtrip-factory.log",
+      "seconds": 0.038
+    },
+    "f0-roundtrip-sdk": {
+      "rc": 0,
+      "log": "evidence/tests/main-f0-roundtrip-sdk.log",
+      "seconds": 0.048
+    },
+    "f0-roundtrip": {
+      "rc": 0,
+      "log": "evidence/tests/main-f0-roundtrip.log",
+      "seconds": 7.436
+    },
+    "identities": {
+      "rc": 0,
+      "log": "evidence/builds/main-identities.log",
+      "seconds": 0.239
+    },
+    "instructions": {
+      "rc": 0,
+      "log": "evidence/tests/main-instructions.log",
+      "seconds": 0.032
+    },
+    "isolated-pure-0": {
+      "rc": 0,
+      "log": "evidence/tests/main-isolated-pure-0.log",
+      "seconds": 0.928
+    },
+    "isolated-pure-1": {
+      "rc": 0,
+      "log": "evidence/tests/main-isolated-pure-1.log",
+      "seconds": 6.814
+    },
+    "isolated-pure-2": {
+      "rc": 0,
+      "log": "evidence/tests/main-isolated-pure-2.log",
+      "seconds": 19.123
+    },
+    "isolated-pure-3": {
+      "rc": 0,
+      "log": "evidence/tests/main-isolated-pure-3.log",
+      "seconds": 13.095
+    },
+    "isolated-pure-4": {
+      "rc": 0,
+      "log": "evidence/tests/main-isolated-pure-4.log",
+      "seconds": 9.622
+    },
+    "isolated-pure-5": {
+      "rc": 0,
+      "log": "evidence/tests/main-isolated-pure-5.log",
+      "seconds": 0.151
+    },
+    "isolated-pure-6": {
+      "rc": 0,
+      "log": "evidence/tests/main-isolated-pure-6.log",
+      "seconds": 11.309
+    },
+    "ldd": {
+      "rc": 0,
+      "log": "evidence/builds/main-ldd.log",
+      "seconds": 0.182
+    },
+    "ledger-build": {
+      "rc": 0,
+      "log": "evidence/builds/main-ledger-build.log",
+      "seconds": 16.242
+    },
+    "ledger-processes-v2": {
+      "rc": 0,
+      "log": "evidence/tests/main-ledger-processes-v2.log",
+      "seconds": 0.272
+    },
+    "ledger-processes": {
+      "rc": 1,
+      "log": "evidence/tests/main-ledger-processes.log",
+      "seconds": 0.285
+    },
+    "loan-oracle": {
+      "rc": 0,
+      "log": "evidence/tests/main-loan-oracle.log",
+      "seconds": 11.0
+    },
+    "missing-nimgraph": {
+      "rc": 1,
+      "log": "evidence/builds/main-missing-nimgraph.log",
+      "seconds": 9.238
+    },
+    "missing-sdk": {
+      "rc": 1,
+      "log": "evidence/builds/main-missing-sdk.log",
+      "seconds": 12.206
+    },
+    "neutral-1000-1": {
+      "rc": 0,
+      "log": "evidence/tests/main-neutral-1000-1.log",
+      "seconds": 0.23
+    },
+    "neutral-1000-2": {
+      "rc": 0,
+      "log": "evidence/tests/main-neutral-1000-2.log",
+      "seconds": 0.126
+    },
+    "neutral-1000-3": {
+      "rc": 0,
+      "log": "evidence/tests/main-neutral-1000-3.log",
+      "seconds": 0.166
+    },
+    "neutral-10000-1": {
+      "rc": 0,
+      "log": "evidence/tests/main-neutral-10000-1.log",
+      "seconds": 1.06
+    },
+    "neutral-10000-2": {
+      "rc": 0,
+      "log": "evidence/tests/main-neutral-10000-2.log",
+      "seconds": 1.337
+    },
+    "neutral-10000-3": {
+      "rc": 0,
+      "log": "evidence/tests/main-neutral-10000-3.log",
+      "seconds": 1.89
+    },
+    "nimble-guided": {
+      "rc": 0,
+      "log": "evidence/builds/main-nimble-guided.log",
+      "seconds": 383.057
+    },
+    "no-article-1000": {
+      "rc": 0,
+      "log": "evidence/tests/main-no-article-1000.log",
+      "seconds": 0.182
+    },
+    "no-article-10000": {
+      "rc": 0,
+      "log": "evidence/tests/main-no-article-10000.log",
+      "seconds": 1.317
+    },
+    "nobuild": {
+      "rc": 0,
+      "log": "evidence/builds/main-nobuild.log",
+      "seconds": 0.103
+    },
+    "outage-build": {
+      "rc": 0,
+      "log": "evidence/builds/main-outage-build.log",
+      "seconds": 35.483
+    },
+    "outage-observe": {
+      "rc": 0,
+      "log": "evidence/tests/main-outage-observe.log",
+      "seconds": 2.069
+    },
+    "profilelock-ca": {
+      "rc": 0,
+      "log": "evidence/tests/main-profilelock-ca.log",
+      "seconds": 1.737
+    },
+    "profiles-ca": {
+      "rc": 0,
+      "log": "evidence/tests/main-profiles-ca.log",
+      "seconds": 122.397
+    },
+    "profiles": {
+      "rc": 1,
+      "log": "evidence/tests/main-profiles.log",
+      "seconds": 260.96
+    },
+    "providers": {
+      "rc": 0,
+      "log": "evidence/tests/main-providers.log",
+      "seconds": 445.932
+    },
+    "pure-test_campaign": {
+      "rc": 0,
+      "log": "evidence/tests/main-pure-test_campaign.log",
+      "seconds": 26.63
+    },
+    "pure-test_provider_execution": {
+      "rc": 0,
+      "log": "evidence/tests/main-pure-test_provider_execution.log",
+      "seconds": 11.462
+    },
+    "pure": {
+      "rc": 0,
+      "log": "evidence/tests/main-pure.log",
+      "seconds": 4.209
+    },
+    "rebuild-cli": {
+      "rc": 0,
+      "log": "evidence/builds/main-rebuild-cli.log",
+      "seconds": 310.818
+    },
+    "rebuild-e2e": {
+      "rc": 0,
+      "log": "evidence/builds/main-rebuild-e2e.log",
+      "seconds": 56.233
+    },
+    "rebuild-studio": {
+      "rc": 0,
+      "log": "evidence/builds/main-rebuild-studio.log",
+      "seconds": 158.123
+    },
+    "recipe-probe-build-v2": {
+      "rc": 0,
+      "log": "evidence/builds/main-recipe-probe-build-v2.log",
+      "seconds": 3.269
+    },
+    "recipe-probe-build": {
+      "rc": 0,
+      "log": "evidence/builds/main-recipe-probe-build.log",
+      "seconds": 6.659
+    },
+    "recipe-probe-v2": {
+      "rc": 0,
+      "log": "evidence/tests/main-recipe-probe-v2.log",
+      "seconds": 2.555
+    },
+    "recipe-probe": {
+      "rc": 1,
+      "log": "evidence/tests/main-recipe-probe.log",
+      "seconds": 0.516
+    },
+    "retest-E2E-T2-FA1-006": {
+      "rc": 0,
+      "log": "evidence/tests/main-retest-E2E-T2-FA1-006.log",
+      "seconds": 79.216
+    },
+    "retest-E2E-T2-FA2-005": {
+      "rc": 0,
+      "log": "evidence/tests/main-retest-E2E-T2-FA2-005.log",
+      "seconds": 37.349
+    },
+    "retest-E2E-T2-FA4-006": {
+      "rc": 0,
+      "log": "evidence/tests/main-retest-E2E-T2-FA4-006.log",
+      "seconds": 50.671
+    },
+    "retest-E2E-T4-FA1-001": {
+      "rc": 0,
+      "log": "evidence/tests/main-retest-E2E-T4-FA1-001.log",
+      "seconds": 46.899
+    },
+    "self_test-light": {
+      "rc": 0,
+      "log": "evidence/tests/main-self_test-light.log",
+      "seconds": 89.235
+    },
+    "self_test": {
+      "rc": 1,
+      "log": "evidence/tests/main-self_test.log",
+      "seconds": 205.88
+    },
+    "studio": {
+      "rc": 0,
+      "log": "evidence/builds/main-studio.log",
+      "seconds": 366.156
+    },
+    "test_accounting_bridge": {
+      "rc": 0,
+      "log": "evidence/tests/main-test_accounting_bridge.log",
+      "seconds": 6.309
+    },
+    "test_atomic_step_attribution": {
+      "rc": 0,
+      "log": "evidence/tests/main-test_atomic_step_attribution.log",
+      "seconds": 116.103
+    },
+    "test_campaign_build_identity": {
+      "rc": 0,
+      "log": "evidence/tests/main-test_campaign_build_identity.log",
+      "seconds": 10.165
+    },
+    "test_campaign_case_bundle": {
+      "rc": 0,
+      "log": "evidence/tests/main-test_campaign_case_bundle.log",
+      "seconds": 0.313
+    },
+    "test_campaign_case_bundle_cli": {
+      "rc": 0,
+      "log": "evidence/tests/main-test_campaign_case_bundle_cli.log",
+      "seconds": 9.191
+    },
+    "test_changeset_proposal": {
+      "rc": 0,
+      "log": "evidence/tests/main-test_changeset_proposal.log",
+      "seconds": 223.06
+    },
+    "test_command_envelope_events": {
+      "rc": 0,
+      "log": "evidence/tests/main-test_command_envelope_events.log",
+      "seconds": 134.048
+    },
+    "test_compact_verifier_cli": {
+      "rc": 0,
+      "log": "evidence/tests/main-test_compact_verifier_cli.log",
+      "seconds": 42.516
+    },
+    "test_context_and_inject": {
+      "rc": 0,
+      "log": "evidence/tests/main-test_context_and_inject.log",
+      "seconds": 9.343
+    },
+    "test_contracts_purity": {
+      "rc": 0,
+      "log": "evidence/tests/main-test_contracts_purity.log",
+      "seconds": 11.455
+    },
+    "test_contracts_v02": {
+      "rc": 0,
+      "log": "evidence/tests/main-test_contracts_v02.log",
+      "seconds": 10.587
+    },
+    "test_edits_apply": {
+      "rc": 0,
+      "log": "evidence/tests/main-test_edits_apply.log",
+      "seconds": 93.258
+    },
+    "test_frugal_context_bench": {
+      "rc": 0,
+      "log": "evidence/tests/main-test_frugal_context_bench.log",
+      "seconds": 20.186
+    },
+    "test_human_bridge": {
+      "rc": 0,
+      "log": "evidence/tests/main-test_human_bridge.log",
+      "seconds": 30.539
+    },
+    "test_human_gate": {
+      "rc": 0,
+      "log": "evidence/tests/main-test_human_gate.log",
+      "seconds": 6.226
+    },
+    "test_human_gate_adapter": {
+      "rc": 0,
+      "log": "evidence/tests/main-test_human_gate_adapter.log",
+      "seconds": 13.585
+    },
+    "test_human_gate_commands": {
+      "rc": 0,
+      "log": "evidence/tests/main-test_human_gate_commands.log",
+      "seconds": 81.097
+    },
+    "test_intervention_bench": {
+      "rc": 0,
+      "log": "evidence/tests/main-test_intervention_bench.log",
+      "seconds": 73.151
+    },
+    "test_lease_bridge": {
+      "rc": 0,
+      "log": "evidence/tests/main-test_lease_bridge.log",
+      "seconds": 14.489
+    },
+    "test_loan_adapter": {
+      "rc": 0,
+      "log": "evidence/tests/main-test_loan_adapter.log",
+      "seconds": 13.309
+    },
+    "test_lot4_protocol": {
+      "rc": 0,
+      "log": "evidence/tests/main-test_lot4_protocol.log",
+      "seconds": 0.095
+    },
+    "test_m11_etape2_delivery": {
+      "rc": 0,
+      "log": "evidence/tests/main-test_m11_etape2_delivery.log",
+      "seconds": 211.31
+    },
+    "test_m11_etape3_prompts": {
+      "rc": 0,
+      "log": "evidence/tests/main-test_m11_etape3_prompts.log",
+      "seconds": 154.584
+    },
+    "test_m11_etape4_budget_resume": {
+      "rc": 0,
+      "log": "evidence/tests/main-test_m11_etape4_budget_resume.log",
+      "seconds": 128.015
+    },
+    "test_m11_etape5_studio": {
+      "rc": 0,
+      "log": "evidence/tests/main-test_m11_etape5_studio.log",
+      "seconds": 51.242
+    },
+    "test_m11_etape6_composer": {
+      "rc": 0,
+      "log": "evidence/tests/main-test_m11_etape6_composer.log",
+      "seconds": 106.748
+    },
+    "test_m11_etape7_catalog": {
+      "rc": 0,
+      "log": "evidence/tests/main-test_m11_etape7_catalog.log",
+      "seconds": 106.473
+    },
+    "test_nimgraph_executor_adapter": {
+      "rc": 0,
+      "log": "evidence/tests/main-test_nimgraph_executor_adapter.log",
+      "seconds": 14.037
+    },
+    "test_noop_recovery": {
+      "rc": 1,
+      "log": "evidence/tests/main-test_noop_recovery.log",
+      "seconds": 58.225
+    },
+    "test_objective_contract": {
+      "rc": 0,
+      "log": "evidence/tests/main-test_objective_contract.log",
+      "seconds": 6.545
+    },
+    "test_oracle_phases": {
+      "rc": 0,
+      "log": "evidence/tests/main-test_oracle_phases.log",
+      "seconds": 56.014
+    },
+    "test_parcours": {
+      "rc": 0,
+      "log": "evidence/tests/main-test_parcours.log",
+      "seconds": 20.969
+    },
+    "test_planner_v2": {
+      "rc": 0,
+      "log": "evidence/tests/main-test_planner_v2.log",
+      "seconds": 20.316
+    },
+    "test_profile_lock_v1-ca": {
+      "rc": 0,
+      "log": "evidence/tests/main-test_profile_lock_v1-ca.log",
+      "seconds": 15.074
+    },
+    "test_project_run_regressions": {
+      "rc": 0,
+      "log": "evidence/tests/main-test_project_run_regressions.log",
+      "seconds": 141.226
+    },
+    "test_project_view": {
+      "rc": 0,
+      "log": "evidence/tests/main-test_project_view.log",
+      "seconds": 33.782
+    },
+    "test_recipe_v02": {
+      "rc": 1,
+      "log": "evidence/tests/main-test_recipe_v02.log",
+      "seconds": 8.606
+    },
+    "test_repomap": {
+      "rc": 0,
+      "log": "evidence/tests/main-test_repomap.log",
+      "seconds": 7.181
+    },
+    "test_role_routing": {
+      "rc": 0,
+      "log": "evidence/tests/main-test_role_routing.log",
+      "seconds": 11.814
+    },
+    "test_step_contract": {
+      "rc": 1,
+      "log": "evidence/tests/main-test_step_contract.log",
+      "seconds": 52.496
+    },
+    "test_studio_command": {
+      "rc": 0,
+      "log": "evidence/tests/main-test_studio_command.log",
+      "seconds": 139.99
+    },
+    "test_verifier_recovery_cli": {
+      "rc": 0,
+      "log": "evidence/tests/main-test_verifier_recovery_cli.log",
+      "seconds": 17.954
+    },
+    "testf0": {
+      "rc": 0,
+      "log": "evidence/tests/main-testf0.log",
+      "seconds": 410.802
+    },
+    "tier1": {
+      "rc": 0,
+      "log": "evidence/tests/main-tier1.log",
+      "seconds": 651.978
+    },
+    "tier2": {
+      "rc": 1,
+      "log": "evidence/tests/main-tier2.log",
+      "seconds": 730.833
+    },
+    "tier3": {
+      "rc": 0,
+      "log": "evidence/tests/main-tier3.log",
+      "seconds": 222.388
+    },
+    "tier4": {
+      "rc": 1,
+      "log": "evidence/tests/main-tier4.log",
+      "seconds": 220.058
+    },
+    "version-ci": {
+      "rc": 0,
+      "log": "evidence/builds/main-version-ci.log",
+      "seconds": 0.019
+    },
+    "version-nimble": {
+      "rc": 0,
+      "log": "evidence/builds/main-version-nimble.log",
+      "seconds": 0.021
+    },
+    "wave-a": {
+      "rc": 0,
+      "log": "evidence/tests/main-wave-a.log",
+      "seconds": 614.385
+    },
+    "wave-b-core-alternatives": {
+      "rc": 1,
+      "log": "evidence/tests/main-wave-b-core-alternatives.log",
+      "seconds": 432.144
+    },
+    "wave-b-core-ca": {
+      "rc": 0,
+      "log": "evidence/tests/main-wave-b-core-ca.log",
+      "seconds": 821.062
+    },
+    "wave-b-core": {
+      "rc": 1,
+      "log": "evidence/tests/main-wave-b-core.log",
+      "seconds": 0.135
+    },
+    "wave-b-engine-alternatives": {
+      "rc": 0,
+      "log": "evidence/tests/main-wave-b-engine-alternatives.log",
+      "seconds": 913.536
+    },
+    "wave-b-engine": {
+      "rc": 1,
+      "log": "evidence/tests/main-wave-b-engine.log",
+      "seconds": 0.112
+    },
+    "wave-b-studio": {
+      "rc": 0,
+      "log": "evidence/tests/main-wave-b-studio.log",
+      "seconds": 517.002
+    }
+  }
+}

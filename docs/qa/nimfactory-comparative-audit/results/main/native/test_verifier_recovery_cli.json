@@ -1,0 +1,8 @@
+{
+  "sha": "10a1b48c9404950ad531e198e226d9785a709b24",
+  "id": "test_verifier_recovery_cli",
+  "command": "python3 -B tests/service/test_verifier_recovery_cli.py /src/build/nimfactory_cli",
+  "rc": 0,
+  "seconds": 17.954,
+  "log": "evidence/tests/main-test_verifier_recovery_cli.log"
+}

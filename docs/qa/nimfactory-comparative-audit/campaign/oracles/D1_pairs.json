@@ -1,0 +1,53 @@
+{
+  "cases": [
+    {
+      "args": [
+        "été à",
+        "Ж"
+      ],
+      "stdinHex": "",
+      "stdoutHex": "d0962020c3a974c3a920c3a00a",
+      "stderrHex": "",
+      "exit": 0
+    },
+    {
+      "args": [
+        "x",
+        ""
+      ],
+      "stdinHex": "",
+      "stdoutHex": "2020780a",
+      "stderrHex": "",
+      "exit": 0
+    },
+    {
+      "args": [],
+      "stdinHex": "",
+      "stdoutHex": "",
+      "stderrHex": "",
+      "exit": 2
+    },
+    {
+      "args": [
+        "a",
+        "b",
+        "c"
+      ],
+      "stdinHex": "",
+      "stdoutHex": "",
+      "stderrHex": "",
+      "exit": 2
+    },
+    {
+      "args": [
+        "%",
+        " y "
+      ],
+      "stdinHex": "",
+      "stdoutHex": "2079202020250a",
+      "stderrHex": "",
+      "exit": 0
+    }
+  ],
+  "seed": null
+}

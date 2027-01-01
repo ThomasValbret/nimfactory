@@ -1,0 +1,909 @@
+{
+  "id": "clean_D2_node",
+  "sha": "10a1b48c9404950ad531e198e226d9785a709b24",
+  "mode": "corrected",
+  "scenario": "D2_node",
+  "status": "done",
+  "build": {
+    "rc": 0,
+    "timeout": false,
+    "seconds": 0.3087,
+    "rssKiB": 27268,
+    "cpu": 0.0039,
+    "stderr": "",
+    "response": {
+      "schema": "nimfactory.command-envelope/0.2",
+      "command": "run",
+      "command_id": "start",
+      "project_id": "lab",
+      "ok": true,
+      "verdict": "done",
+      "message": "project run complete; accepted tree ready",
+      "next_action": "done",
+      "current_plan_version": 1,
+      "last_verdict": "done",
+      "blocked_reason": "",
+      "pause_after_step": false,
+      "plan_delta": null,
+      "active_step": null,
+      "historical_provider_calls": 0,
+      "historical_api_calls": 0,
+      "new_provider_calls": 2,
+      "new_api_calls": 2,
+      "provider_calls": 2,
+      "api_calls": 2,
+      "replayed": false,
+      "usage_by_role": {
+        "planner": {
+          "prompt_tokens": 21,
+          "completion_tokens": 8,
+          "cached_tokens": 0,
+          "reasoning_tokens": 0,
+          "total_tokens": 29,
+          "calls": 1,
+          "estimated_usd": 0.0,
+          "cost_microusd": "unknown",
+          "known_subtotal_microusd": "0",
+          "accounting_kind": "unknown",
+          "model": "gpt-5.4-mini-2026-03-17",
+          "provider": "openai"
+        },
+        "implementer": {
+          "prompt_tokens": 21,
+          "completion_tokens": 8,
+          "cached_tokens": 0,
+          "reasoning_tokens": 0,
+          "total_tokens": 29,
+          "calls": 1,
+          "estimated_usd": 0.0,
+          "cost_microusd": "unknown",
+          "known_subtotal_microusd": "0",
+          "accounting_kind": "unknown",
+          "model": "gpt-5.4-mini-2026-03-17",
+          "provider": "openai"
+        },
+        "_total": {
+          "calls": 2,
+          "prompt_tokens": 42,
+          "completion_tokens": 16,
+          "cached_tokens": 0,
+          "reasoning_tokens": 0,
+          "total_tokens": 58,
+          "estimated_usd": 0.0,
+          "cost_microusd": "unknown",
+          "accounting_kind": "unknown"
+        }
+      },
+      "usage_by_task": {
+        "s1": {
+          "implementer": {
+            "prompt_tokens": 21,
+            "completion_tokens": 8,
+            "cached_tokens": 0,
+            "reasoning_tokens": 0,
+            "total_tokens": 29,
+            "calls": 1,
+            "estimated_usd": 0.0,
+            "cost_microusd": "unknown",
+            "known_subtotal_microusd": "0",
+            "accounting_kind": "unknown",
+            "model": "gpt-5.4-mini-2026-03-17",
+            "provider": "openai"
+          },
+          "_total": {
+            "calls": 1,
+            "prompt_tokens": 21,
+            "completion_tokens": 8,
+            "cached_tokens": 0,
+            "reasoning_tokens": 0,
+            "total_tokens": 29,
+            "estimated_usd": 0.0,
+            "cost_microusd": "unknown",
+            "accounting_kind": "unknown"
+          }
+        },
+        "ask_plan": {
+          "planner": {
+            "prompt_tokens": 21,
+            "completion_tokens": 8,
+            "cached_tokens": 0,
+            "reasoning_tokens": 0,
+            "total_tokens": 29,
+            "calls": 1,
+            "estimated_usd": 0.0,
+            "cost_microusd": "unknown",
+            "known_subtotal_microusd": "0",
+            "accounting_kind": "unknown",
+            "model": "gpt-5.4-mini-2026-03-17",
+            "provider": "openai"
+          },
+          "_total": {
+            "calls": 1,
+            "prompt_tokens": 21,
+            "completion_tokens": 8,
+            "cached_tokens": 0,
+            "reasoning_tokens": 0,
+            "total_tokens": 29,
+            "estimated_usd": 0.0,
+            "cost_microusd": "unknown",
+            "accounting_kind": "unknown"
+          }
+        }
+      },
+      "steps": [
+        {
+          "id": "s1",
+          "title": "Produire le programme complet",
+          "depends_on": [],
+          "status": "done",
+          "mandate_key": "mandate_v1",
+          "criteria": [
+            "file_exists:main.js",
+            "file_exists:plus.js",
+            "command_case:{\"argv\":[\"node\",\"main.js\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stdin_text\":\"\",\"stdout_exact\":\"13\\n\",\"timeout_ms\":5000}"
+          ],
+          "result": {
+            "verify": {
+              "ok": true,
+              "kind": "generic_program",
+              "message": "command_case executed with expected result",
+              "compile_exit": -1,
+              "tree_id": "tree-sha256-50201f75219b22b499efbcac31eab2de949bded459fb30b43c9e7557c9a59614",
+              "check_results": [
+                {
+                  "schema": "nimfactory.check-result/0.2",
+                  "check_id": "file_exists:main.js",
+                  "kind": "structural",
+                  "status": "executed",
+                  "outcome": "pass",
+                  "tree_ref": "tree-sha256-50201f75219b22b499efbcac31eab2de949bded459fb30b43c9e7557c9a59614",
+                  "observation": "art-sha256-8a3ada6247d551fd73a1b3d01851e5dfc38c0b399799a3b6d8b9bc6ec8450c2a",
+                  "exit_code": 0,
+                  "ran_at": 1798842765615,
+                  "diagnostic": ""
+                },
+                {
+                  "schema": "nimfactory.check-result/0.2",
+                  "check_id": "file_exists:plus.js",
+                  "kind": "structural",
+                  "status": "executed",
+                  "outcome": "pass",
+                  "tree_ref": "tree-sha256-50201f75219b22b499efbcac31eab2de949bded459fb30b43c9e7557c9a59614",
+                  "observation": "art-sha256-b6421661ee2549a5694f934480f7b66c5baad2252a5771b8e58d230bbf1d9e1e",
+                  "exit_code": 0,
+                  "ran_at": 1798842765615,
+                  "diagnostic": ""
+                },
+                {
+                  "schema": "nimfactory.check-result/0.2",
+                  "check_id": "command_case:{\"argv\":[\"node\",\"main.js\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stdin_text\":\"\",\"stdout_exact\":\"13\\n\",\"timeout_ms\":5000}",
+                  "kind": "command",
+                  "status": "executed",
+                  "outcome": "pass",
+                  "tree_ref": "tree-sha256-50201f75219b22b499efbcac31eab2de949bded459fb30b43c9e7557c9a59614",
+                  "observation": "art-sha256-c410d3692e892476c69257e36b982c061bc1ee04592aba730dd140c44ea30f97",
+                  "exit_code": 0,
+                  "ran_at": 1798842765615,
+                  "diagnostic": ""
+                }
+              ],
+              "details": {
+                "criteria": [
+                  "file_exists:main.js",
+                  "file_exists:plus.js",
+                  "command_case:{\"argv\":[\"node\",\"main.js\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stdin_text\":\"\",\"stdout_exact\":\"13\\n\",\"timeout_ms\":5000}"
+                ],
+                "examined_tree": "/work/wt/nf_mission_FuRHuEYi",
+                "expected_path": "plus.js",
+                "observed_path": "plus.js",
+                "controls": [
+                  {
+                    "name": "file_exists:main.js",
+                    "ok": true,
+                    "status": "passed",
+                    "observations": "target present: main.js",
+                    "file_fingerprints": {
+                      "main.js": "0cfe5cb8f9be8c1e0d4b12af376f6dc4489e447973d648610998db2050f12f2c",
+                      "plus.js": "94233d9aef05eac1c2cb0e06ff8ff8a1c9b513fc81963b261b01f6e95182a618"
+                    },
+                    "attempt": {
+                      "kind": "generic_program",
+                      "worktree": "/work/wt/nf_mission_FuRHuEYi",
+                      "examined_tree": "/work/wt/nf_mission_FuRHuEYi"
+                    },
+                    "expected_path": "main.js",
+                    "observed_path": "main.js",
+                    "examined_tree": "/work/wt/nf_mission_FuRHuEYi"
+                  },
+                  {
+                    "name": "file_exists:plus.js",
+                    "ok": true,
+                    "status": "passed",
+                    "observations": "target present: plus.js",
+                    "file_fingerprints": {
+                      "main.js": "0cfe5cb8f9be8c1e0d4b12af376f6dc4489e447973d648610998db2050f12f2c",
+                      "plus.js": "94233d9aef05eac1c2cb0e06ff8ff8a1c9b513fc81963b261b01f6e95182a618"
+                    },
+                    "attempt": {
+                      "kind": "generic_program",
+                      "worktree": "/work/wt/nf_mission_FuRHuEYi",
+                      "examined_tree": "/work/wt/nf_mission_FuRHuEYi"
+                    },
+                    "expected_path": "plus.js",
+                    "observed_path": "plus.js",
+                    "examined_tree": "/work/wt/nf_mission_FuRHuEYi"
+                  },
+                  {
+                    "name": "command_case:{\"argv\":[\"node\",\"main.js\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stdin_text\":\"\",\"stdout_exact\":\"13\\n\",\"timeout_ms\":5000}",
+                    "ok": true,
+                    "status": "passed",
+                    "observations": "command_case executed with expected result",
+                    "file_fingerprints": {
+                      "main.js": "0cfe5cb8f9be8c1e0d4b12af376f6dc4489e447973d648610998db2050f12f2c",
+                      "plus.js": "94233d9aef05eac1c2cb0e06ff8ff8a1c9b513fc81963b261b01f6e95182a618"
+                    },
+                    "attempt": {
+                      "kind": "command_case",
+                      "examined_tree": "/work/wt/nf_mission_FuRHuEYi"
+                    },
+                    "examined_tree": "/work/wt/nf_mission_FuRHuEYi",
+                    "exit": 0,
+                    "observation_ref": "art-sha256-c410d3692e892476c69257e36b982c061bc1ee04592aba730dd140c44ea30f97",
+                    "arguments": [
+                      "node",
+                      "main.js"
+                    ],
+                    "expected_exit": 0,
+                    "expected_stdout_exact": "13\n",
+                    "inputs": {
+                      "fixture_files": [],
+                      "stdin": {
+                        "path": "/tmp/nf-case-inputs-mtRRfjNx/stdin",
+                        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "bytes": 0
+                      }
+                    },
+                    "inputs_intact": true,
+                    "execution_cmd": [
+                      "node",
+                      "main.js"
+                    ],
+                    "observed_stdout": "13\n",
+                    "observed_stderr": ""
+                  }
+                ],
+                "tree_identity": {
+                  "before": "50201f75219b22b499efbcac31eab2de949bded459fb30b43c9e7557c9a59614",
+                  "after": "50201f75219b22b499efbcac31eab2de949bded459fb30b43c9e7557c9a59614",
+                  "reported_tree_id": "tree-sha256-50201f75219b22b499efbcac31eab2de949bded459fb30b43c9e7557c9a59614",
+                  "valid": true
+                }
+              },
+              "controls": [
+                {
+                  "name": "file_exists:main.js",
+                  "ok": true,
+                  "status": "passed",
+                  "observations": "target present: main.js",
+                  "file_fingerprints": {
+                    "main.js": "0cfe5cb8f9be8c1e0d4b12af376f6dc4489e447973d648610998db2050f12f2c",
+                    "plus.js": "94233d9aef05eac1c2cb0e06ff8ff8a1c9b513fc81963b261b01f6e95182a618"
+                  },
+                  "attempt": {
+                    "kind": "generic_program",
+                    "worktree": "/work/wt/nf_mission_FuRHuEYi",
+                    "examined_tree": "/work/wt/nf_mission_FuRHuEYi"
+                  },
+                  "expected_path": "main.js",
+                  "observed_path": "main.js",
+                  "examined_tree": "/work/wt/nf_mission_FuRHuEYi"
+                },
+                {
+                  "name": "file_exists:plus.js",
+                  "ok": true,
+                  "status": "passed",
+                  "observations": "target present: plus.js",
+                  "file_fingerprints": {
+                    "main.js": "0cfe5cb8f9be8c1e0d4b12af376f6dc4489e447973d648610998db2050f12f2c",
+                    "plus.js": "94233d9aef05eac1c2cb0e06ff8ff8a1c9b513fc81963b261b01f6e95182a618"
+                  },
+                  "attempt": {
+                    "kind": "generic_program",
+                    "worktree": "/work/wt/nf_mission_FuRHuEYi",
+                    "examined_tree": "/work/wt/nf_mission_FuRHuEYi"
+                  },
+                  "expected_path": "plus.js",
+                  "observed_path": "plus.js",
+                  "examined_tree": "/work/wt/nf_mission_FuRHuEYi"
+                },
+                {
+                  "name": "command_case:{\"argv\":[\"node\",\"main.js\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stdin_text\":\"\",\"stdout_exact\":\"13\\n\",\"timeout_ms\":5000}",
+                  "ok": true,
+                  "status": "passed",
+                  "observations": "command_case executed with expected result",
+                  "file_fingerprints": {
+                    "main.js": "0cfe5cb8f9be8c1e0d4b12af376f6dc4489e447973d648610998db2050f12f2c",
+                    "plus.js": "94233d9aef05eac1c2cb0e06ff8ff8a1c9b513fc81963b261b01f6e95182a618"
+                  },
+                  "attempt": {
+                    "kind": "command_case",
+                    "examined_tree": "/work/wt/nf_mission_FuRHuEYi"
+                  },
+                  "examined_tree": "/work/wt/nf_mission_FuRHuEYi",
+                  "exit": 0,
+                  "observation_ref": "art-sha256-c410d3692e892476c69257e36b982c061bc1ee04592aba730dd140c44ea30f97",
+                  "arguments": [
+                    "node",
+                    "main.js"
+                  ],
+                  "expected_exit": 0,
+                  "expected_stdout_exact": "13\n",
+                  "inputs": {
+                    "fixture_files": [],
+                    "stdin": {
+                      "path": "/tmp/nf-case-inputs-mtRRfjNx/stdin",
+                      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                      "bytes": 0
+                    }
+                  },
+                  "inputs_intact": true,
+                  "execution_cmd": [
+                    "node",
+                    "main.js"
+                  ],
+                  "observed_stdout": "13\n",
+                  "observed_stderr": ""
+                }
+              ]
+            },
+            "apply": {
+              "ok": true,
+              "identical_to_original": false,
+              "worktree": "/work/wt/nf_mission_FuRHuEYi",
+              "target_file": "main.js",
+              "changed_files": [
+                "main.js",
+                "plus.js"
+              ],
+              "applied_tree_id": "tree-sha256-50201f75219b22b499efbcac31eab2de949bded459fb30b43c9e7557c9a59614",
+              "decision": "Apply requested change",
+              "message": "applied changeset (2 file(s))",
+              "before_hash": "E014F4B6",
+              "after_hash": "2590ACDA",
+              "mode": "changeset",
+              "edits_applied": 2,
+              "edit_details": [
+                "op_1:create:main.js",
+                "op_2:create:plus.js"
+              ],
+              "refuse_code": "",
+              "ambiguous_edit_index": 0,
+              "ambiguous_match_count": 0,
+              "ambiguous_old_text": "",
+              "occurrence_contexts": []
+            },
+            "criteria": [
+              "file_exists:main.js",
+              "file_exists:plus.js",
+              "command_case:{\"argv\":[\"node\",\"main.js\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stdin_text\":\"\",\"stdout_exact\":\"13\\n\",\"timeout_ms\":5000}"
+            ],
+            "accepted_tree_ref": "/work/art/trees/tree-50201f75219b22b499efbcac31eab2de949bded459fb30b43c9e7557c9a59614",
+            "accepted_tree_hash": "50201f75219b22b499efbcac31eab2de949bded459fb30b43c9e7557c9a59614",
+            "accepted_diff_path": "/work/art/accepted_diff_s1.txt",
+            "readable_diff": "+++ b/main.js\n(new file)\nconsole.log(require('./plus')(11))\n+++ b/plus.js\n(new file)\nmodule.exports=x=>x+2",
+            "source_tree": "/work/repo",
+            "via_recovery": false,
+            "via_compile_repair": false,
+            "local_repair": null,
+            "recovery_reason": "",
+            "provider_attempt": {
+              "status": "completed",
+              "started_at": "2027-01-01T22:32:45Z",
+              "route": "api",
+              "source_tree": "/work/repo",
+              "attempt_id": "att-1",
+              "epoch": 1,
+              "owner": "pid:2:step:s1:1798842765585:3"
+            }
+          },
+          "target_files": [
+            "main.js",
+            "plus.js"
+          ],
+          "execution_mode": "json_patch",
+          "assigned_role": "coder"
+        }
+      ],
+      "plan_versions": [
+        {
+          "version": 1,
+          "summary": "Livrer le programme demandé",
+          "hypothesis": "",
+          "steps": [
+            {
+              "id": "s1",
+              "title": "Produire le programme complet",
+              "depends_on": [],
+              "status": "pending",
+              "mandate_key": "mandate_v1",
+              "criteria": [
+                "file_exists:main.js",
+                "file_exists:plus.js",
+                "command_case:{\"argv\":[\"node\",\"main.js\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stdin_text\":\"\",\"stdout_exact\":\"13\\n\",\"timeout_ms\":5000}"
+              ],
+              "result": {},
+              "target_files": [
+                "main.js",
+                "plus.js"
+              ],
+              "execution_mode": "json_patch",
+              "assigned_role": "coder"
+            }
+          ],
+          "raw": {
+            "summary": "Livrer le programme demandé",
+            "hypothesis": "",
+            "optional_question": "",
+            "optional_questions": [],
+            "final_criteria": [
+              "file_exists:main.js",
+              "file_exists:plus.js",
+              "command_case:{\"argv\":[\"node\",\"main.js\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stdin_text\":\"\",\"stdout_exact\":\"13\\n\",\"timeout_ms\":5000}"
+            ],
+            "objective_contract": {
+              "schema": "nimfactory.objective/0.1",
+              "goal": "Node.js, créer deux modules. main.js imprime 13 suivi de LF en appelant plus.js. Entrée du programme dans main.js. Respecter exactement stdout, stderr vide, sortie 0 sauf indication contraire.",
+              "checks": [
+                "file_exists:main.js",
+                "file_exists:plus.js",
+                "command_case:{\"argv\":[\"node\",\"main.js\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stdin_text\":\"\",\"stdout_exact\":\"13\\n\",\"timeout_ms\":5000}"
+              ],
+              "expected_files": [
+                "main.js",
+                "plus.js"
+              ],
+              "excluded_paths": [],
+              "toolchain": "node"
+            },
+            "steps": [
+              {
+                "id": "s1",
+                "title": "Produire le programme complet",
+                "depends_on": [],
+                "target_files": [
+                  "main.js",
+                  "plus.js"
+                ],
+                "assigned_role": "coder",
+                "execution_mode": "json_patch",
+                "postconditions": [
+                  "file_exists:main.js",
+                  "file_exists:plus.js",
+                  "command_case:{\"argv\":[\"node\",\"main.js\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stdin_text\":\"\",\"stdout_exact\":\"13\\n\",\"timeout_ms\":5000}"
+                ]
+              }
+            ],
+            "mandate_sketch": {
+              "goal": "Node.js, créer deux modules. main.js imprime 13 suivi de LF en appelant plus.js. Entrée du programme dans main.js. Respecter exactement stdout, stderr vide, sortie 0 sauf indication contraire.",
+              "constraints": [],
+              "exclusions": [],
+              "files_likely": [
+                "main.js",
+                "plus.js"
+              ]
+            }
+          }
+        }
+      ],
+      "refinements": [],
+      "optional_questions": [],
+      "interventions": [
+        {
+          "kind": "ask",
+          "ok": true,
+          "verdict": "plan_ready",
+          "message": "plan v1 persisted",
+          "api_calls": 1,
+          "provider_calls": 1,
+          "compile_repair_attempted": false,
+          "plan_format_repair_attempted": false,
+          "brief_gap_repair_attempted": false,
+          "initial_plan_rejection": "",
+          "diagnostic": {},
+          "command_case_diagnostic": {
+            "initial": "",
+            "last_observed": ""
+          },
+          "local_repair_attempted": false
+        },
+        {
+          "kind": "step:s1",
+          "ok": true,
+          "verdict": "pass",
+          "message": "command_case executed with expected result",
+          "api_calls": 1,
+          "provider_calls": 1,
+          "compile_repair_attempted": false,
+          "plan_format_repair_attempted": false,
+          "brief_gap_repair_attempted": false,
+          "initial_plan_rejection": "",
+          "diagnostic": {
+            "execution_selected": "json_patch",
+            "execution_entered": "json_patch"
+          },
+          "command_case_diagnostic": {
+            "initial": "",
+            "last_observed": ""
+          },
+          "local_repair_attempted": false
+        }
+      ],
+      "provider_calls_this_command": 2,
+      "api_calls_this_command": 2,
+      "diff_origin": "model",
+      "attempt": {
+        "kind": "run",
+        "plan_version": 1,
+        "source_tree": "/work/repo",
+        "accepted_tree_ref": "/work/art/trees/tree-50201f75219b22b499efbcac31eab2de949bded459fb30b43c9e7557c9a59614",
+        "accepted_tree_hash": "50201f75219b22b499efbcac31eab2de949bded459fb30b43c9e7557c9a59614"
+      },
+      "controls_requested": [
+        "file_exists:main.js",
+        "file_exists:plus.js",
+        "command_case:{\"argv\":[\"node\",\"main.js\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stdin_text\":\"\",\"stdout_exact\":\"13\\n\",\"timeout_ms\":5000}"
+      ],
+      "controls_executed": [
+        {
+          "name": "file_exists:main.js",
+          "ok": true,
+          "status": "passed",
+          "observations": "target present: main.js",
+          "file_fingerprints": {
+            "main.js": "0cfe5cb8f9be8c1e0d4b12af376f6dc4489e447973d648610998db2050f12f2c",
+            "plus.js": "94233d9aef05eac1c2cb0e06ff8ff8a1c9b513fc81963b261b01f6e95182a618"
+          },
+          "attempt": {
+            "status": "completed",
+            "started_at": "2027-01-01T22:32:45Z",
+            "route": "api",
+            "source_tree": "/work/repo",
+            "attempt_id": "att-1",
+            "epoch": 1,
+            "owner": "pid:2:step:s1:1798842765585:3"
+          },
+          "expected_path": "main.js",
+          "observed_path": "main.js",
+          "examined_tree": "/work/wt/nf_mission_FuRHuEYi",
+          "tree_ref": "/work/art/trees/tree-50201f75219b22b499efbcac31eab2de949bded459fb30b43c9e7557c9a59614",
+          "tree_hash": "50201f75219b22b499efbcac31eab2de949bded459fb30b43c9e7557c9a59614",
+          "step_id": "s1"
+        },
+        {
+          "name": "file_exists:plus.js",
+          "ok": true,
+          "status": "passed",
+          "observations": "target present: plus.js",
+          "file_fingerprints": {
+            "main.js": "0cfe5cb8f9be8c1e0d4b12af376f6dc4489e447973d648610998db2050f12f2c",
+            "plus.js": "94233d9aef05eac1c2cb0e06ff8ff8a1c9b513fc81963b261b01f6e95182a618"
+          },
+          "attempt": {
+            "status": "completed",
+            "started_at": "2027-01-01T22:32:45Z",
+            "route": "api",
+            "source_tree": "/work/repo",
+            "attempt_id": "att-1",
+            "epoch": 1,
+            "owner": "pid:2:step:s1:1798842765585:3"
+          },
+          "expected_path": "plus.js",
+          "observed_path": "plus.js",
+          "examined_tree": "/work/wt/nf_mission_FuRHuEYi",
+          "tree_ref": "/work/art/trees/tree-50201f75219b22b499efbcac31eab2de949bded459fb30b43c9e7557c9a59614",
+          "tree_hash": "50201f75219b22b499efbcac31eab2de949bded459fb30b43c9e7557c9a59614",
+          "step_id": "s1"
+        },
+        {
+          "name": "command_case:{\"argv\":[\"node\",\"main.js\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stdin_text\":\"\",\"stdout_exact\":\"13\\n\",\"timeout_ms\":5000}",
+          "ok": true,
+          "status": "passed",
+          "observations": "command_case executed with expected result",
+          "file_fingerprints": {
+            "main.js": "0cfe5cb8f9be8c1e0d4b12af376f6dc4489e447973d648610998db2050f12f2c",
+            "plus.js": "94233d9aef05eac1c2cb0e06ff8ff8a1c9b513fc81963b261b01f6e95182a618"
+          },
+          "attempt": {
+            "status": "completed",
+            "started_at": "2027-01-01T22:32:45Z",
+            "route": "api",
+            "source_tree": "/work/repo",
+            "attempt_id": "att-1",
+            "epoch": 1,
+            "owner": "pid:2:step:s1:1798842765585:3"
+          },
+          "examined_tree": "/work/wt/nf_mission_FuRHuEYi",
+          "exit": 0,
+          "observation_ref": "art-sha256-c410d3692e892476c69257e36b982c061bc1ee04592aba730dd140c44ea30f97",
+          "arguments": [
+            "node",
+            "main.js"
+          ],
+          "expected_exit": 0,
+          "expected_stdout_exact": "13\n",
+          "inputs": {
+            "fixture_files": [],
+            "stdin": {
+              "path": "/tmp/nf-case-inputs-mtRRfjNx/stdin",
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "bytes": 0
+            }
+          },
+          "inputs_intact": true,
+          "execution_cmd": [
+            "node",
+            "main.js"
+          ],
+          "observed_stdout": "13\n",
+          "observed_stderr": "",
+          "tree_ref": "/work/art/trees/tree-50201f75219b22b499efbcac31eab2de949bded459fb30b43c9e7557c9a59614",
+          "tree_hash": "50201f75219b22b499efbcac31eab2de949bded459fb30b43c9e7557c9a59614",
+          "step_id": "s1"
+        }
+      ],
+      "observations": "command_case executed with expected result",
+      "delivered_tree": "/work/art/trees/tree-50201f75219b22b499efbcac31eab2de949bded459fb30b43c9e7557c9a59614",
+      "delivered_hash": "50201f75219b22b499efbcac31eab2de949bded459fb30b43c9e7557c9a59614",
+      "delivered_tree_kind": "candidate_legacy_alias",
+      "proof_tree_ref": "/work/art/trees/tree-50201f75219b22b499efbcac31eab2de949bded459fb30b43c9e7557c9a59614",
+      "proof_tree_hash": "50201f75219b22b499efbcac31eab2de949bded459fb30b43c9e7557c9a59614",
+      "delivery_policy": "build_and_verify",
+      "delivery_status": "candidate_only",
+      "candidate_only": true,
+      "materialized_local": false,
+      "destination_tree": "",
+      "destination_hash": "",
+      "destination_verified": false,
+      "destination_preview_verified": false,
+      "destination_proof_scope": "none",
+      "delivery_verdict": {
+        "schema": "nimfactory.delivery-verdict/0.1",
+        "ok": true,
+        "decision": "seal",
+        "reason": "final obligations satisfied on frozen candidate",
+        "plan_version": 1,
+        "tree_id": "tree-sha256-50201f75219b22b499efbcac31eab2de949bded459fb30b43c9e7557c9a59614",
+        "tree_hash": "50201f75219b22b499efbcac31eab2de949bded459fb30b43c9e7557c9a59614",
+        "tree_ref": "/work/art/trees/tree-50201f75219b22b499efbcac31eab2de949bded459fb30b43c9e7557c9a59614",
+        "proof_freshness": "fresh",
+        "obligation_ids": [
+          "file_exists:main.js",
+          "file_exists:plus.js",
+          "command_case:{\"argv\":[\"node\",\"main.js\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stdin_text\":\"\",\"stdout_exact\":\"13\\n\",\"timeout_ms\":5000}"
+        ],
+        "missing": [],
+        "failed": [],
+        "unknown": [],
+        "candidate_only": false,
+        "evidence": {
+          "requirements": {
+            "schema": "nimfactory.active-requirements/0.1",
+            "revision_id": "plan_v1",
+            "requirements_revision": "requirements-4c3f7dc9568751023d01acc1fa76f0bcf4abe5fc7bc5718a90aba9e42199a7db",
+            "objective_amendments": [],
+            "plan_version": 1,
+            "explicit_obligations": [
+              {
+                "id": "file_exists:main.js",
+                "requirement_id": "req-ef409d926878048068728448676d4526a55b78708b3ba4bccc1a03f5dc01c855",
+                "kind": "expected_file",
+                "source": "expected_files",
+                "plan_version": 1
+              },
+              {
+                "id": "file_exists:plus.js",
+                "requirement_id": "req-4e8c93df92737d92bfd47a505b3a1f2f297e1d572bea7b02e52af0f1f28df62e",
+                "kind": "expected_file",
+                "source": "expected_files",
+                "plan_version": 1
+              },
+              {
+                "id": "command_case:{\"argv\":[\"node\",\"main.js\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stdin_text\":\"\",\"stdout_exact\":\"13\\n\",\"timeout_ms\":5000}",
+                "requirement_id": "req-5372434685bac79182261db791f12f98bcb84b88fd657ecd2564a5ca3b0ea2cc",
+                "kind": "final_check",
+                "source": "objective_contract",
+                "plan_version": 1
+              }
+            ],
+            "framing_assumptions": [],
+            "files_likely": [
+              "main.js",
+              "plus.js"
+            ],
+            "step_likely_files": [
+              "main.js",
+              "plus.js"
+            ]
+          },
+          "obligation_ids": [
+            "file_exists:main.js",
+            "file_exists:plus.js",
+            "command_case:{\"argv\":[\"node\",\"main.js\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stdin_text\":\"\",\"stdout_exact\":\"13\\n\",\"timeout_ms\":5000}"
+          ],
+          "obligations": [
+            {
+              "id": "file_exists:main.js",
+              "kind": "expected_file",
+              "source": "expected_files",
+              "plan_version": 1
+            },
+            {
+              "id": "file_exists:plus.js",
+              "kind": "expected_file",
+              "source": "expected_files",
+              "plan_version": 1
+            },
+            {
+              "id": "command_case:{\"argv\":[\"node\",\"main.js\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stdin_text\":\"\",\"stdout_exact\":\"13\\n\",\"timeout_ms\":5000}",
+              "kind": "final_check",
+              "source": "objective_contract",
+              "plan_version": 1
+            }
+          ],
+          "files_likely": [
+            "main.js",
+            "plus.js"
+          ],
+          "framing_assumptions": [],
+          "proof_tree_hash": "50201f75219b22b499efbcac31eab2de949bded459fb30b43c9e7557c9a59614",
+          "files_current_hash": "50201f75219b22b499efbcac31eab2de949bded459fb30b43c9e7557c9a59614",
+          "proof_freshness": "fresh",
+          "plan_version": 1,
+          "revision_id": "plan_v1",
+          "files_hash_after_checks": "50201f75219b22b499efbcac31eab2de949bded459fb30b43c9e7557c9a59614",
+          "check_tree_identity": {
+            "before": "50201f75219b22b499efbcac31eab2de949bded459fb30b43c9e7557c9a59614",
+            "after": "50201f75219b22b499efbcac31eab2de949bded459fb30b43c9e7557c9a59614",
+            "reported_tree_id": "tree-sha256-50201f75219b22b499efbcac31eab2de949bded459fb30b43c9e7557c9a59614",
+            "valid": true
+          },
+          "verify_ok": true,
+          "verify_message": "command_case executed with expected result",
+          "missing": [],
+          "failed": [],
+          "unknown": [],
+          "causes": []
+        },
+        "current_verdict_valid": true,
+        "verdict_invalidated": false,
+        "causes": []
+      },
+      "max_workflow_steps": 6,
+      "max_agent_iterations": 12,
+      "candidate_history": {
+        "/work/art/trees/tree-50201f75219b22b499efbcac31eab2de949bded459fb30b43c9e7557c9a59614:50201f75219b22b499efbcac31eab2de949bded459fb30b43c9e7557c9a59614": {
+          "candidate_root": "/work/art/trees/tree-50201f75219b22b499efbcac31eab2de949bded459fb30b43c9e7557c9a59614",
+          "candidate_tree_hash": "50201f75219b22b499efbcac31eab2de949bded459fb30b43c9e7557c9a59614",
+          "step_id": "s1",
+          "plan_version": 1,
+          "observation": "historically_accepted"
+        }
+      },
+      "files_current_hash": "50201f75219b22b499efbcac31eab2de949bded459fb30b43c9e7557c9a59614",
+      "proof_matches_files": true,
+      "proof_freshness": "fresh",
+      "accepted_tree_ref": "/work/art/trees/tree-50201f75219b22b499efbcac31eab2de949bded459fb30b43c9e7557c9a59614",
+      "accepted_tree_hash": "50201f75219b22b499efbcac31eab2de949bded459fb30b43c9e7557c9a59614",
+      "accepted_step_id": "s1",
+      "last_diff": "+++ b/main.js\n(new file)\nconsole.log(require('./plus')(11))\n+++ b/plus.js\n(new file)\nmodule.exports=x=>x+2",
+      "paused": false,
+      "pause_requested": false,
+      "aborted": false,
+      "abort_reason": "",
+      "confirmations": [],
+      "pending_confirmations": [],
+      "human_gates": [],
+      "pending_human_gates": [],
+      "cwd": "/work/repo",
+      "objective": "Node.js, créer deux modules. main.js imprime 13 suivi de LF en appelant plus.js. Entrée du programme dans main.js. Respecter exactement stdout, stderr vide, sortie 0 sauf indication contraire.",
+      "worktree": "/work/wt/nf_mission_FuRHuEYi",
+      "sub": "run",
+      "reflection_attempts": 0,
+      "identical_revise_count": 0,
+      "reflection_policy": {
+        "max_identical_revises": 1,
+        "max_attempts": 3,
+        "on_exhausted": "escalate_user"
+      },
+      "requirements": {
+        "schema": "nimfactory.active-requirements/0.1",
+        "revision_id": "plan_v1",
+        "requirements_revision": "requirements-4c3f7dc9568751023d01acc1fa76f0bcf4abe5fc7bc5718a90aba9e42199a7db",
+        "objective_amendments": [],
+        "plan_version": 1,
+        "explicit_obligations": [
+          {
+            "id": "file_exists:main.js",
+            "requirement_id": "req-ef409d926878048068728448676d4526a55b78708b3ba4bccc1a03f5dc01c855",
+            "kind": "expected_file",
+            "source": "expected_files",
+            "plan_version": 1
+          },
+          {
+            "id": "file_exists:plus.js",
+            "requirement_id": "req-4e8c93df92737d92bfd47a505b3a1f2f297e1d572bea7b02e52af0f1f28df62e",
+            "kind": "expected_file",
+            "source": "expected_files",
+            "plan_version": 1
+          },
+          {
+            "id": "command_case:{\"argv\":[\"node\",\"main.js\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stdin_text\":\"\",\"stdout_exact\":\"13\\n\",\"timeout_ms\":5000}",
+            "requirement_id": "req-5372434685bac79182261db791f12f98bcb84b88fd657ecd2564a5ca3b0ea2cc",
+            "kind": "final_check",
+            "source": "objective_contract",
+            "plan_version": 1
+          }
+        ],
+        "framing_assumptions": [],
+        "files_likely": [
+          "main.js",
+          "plus.js"
+        ],
+        "step_likely_files": [
+          "main.js",
+          "plus.js"
+        ]
+      },
+      "run_id": "project:lab"
+    }
+  },
+  "calls": [
+    {
+      "path": "/v1/chat/completions",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "bytes": 7987,
+      "fingerprint": "a2fe75c5d442e9e8937dab95a477ac1f5e039865ba3c43992dea7785547d8439",
+      "status": 200,
+      "usage": {
+        "prompt_tokens": 21,
+        "completion_tokens": 8,
+        "total_tokens": 29
+      }
+    },
+    {
+      "path": "/v1/chat/completions",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "bytes": 9893,
+      "fingerprint": "5e584b7f9e050d4ed794d71aa3ae1d36355c46f48854e06008b15a11594b5db4",
+      "status": 200,
+      "usage": {
+        "prompt_tokens": 21,
+        "completion_tokens": 8,
+        "total_tokens": 29
+      }
+    }
+  ],
+  "provider": "openai",
+  "files": {
+    "main.js": {
+      "bytes": 34,
+      "sha256": "0cfe5cb8f9be8c1e0d4b12af376f6dc4489e447973d648610998db2050f12f2c"
+    },
+    "plus.js": {
+      "bytes": 21,
+      "sha256": "94233d9aef05eac1c2cb0e06ff8ff8a1c9b513fc81963b261b01f6e95182a618"
+    }
+  },
+  "oracle": {
+    "passed": true,
+    "observations": [
+      {
+        "ok": true,
+        "exit": 0,
+        "seconds": 0.0896,
+        "stdout": "31330a",
+        "stderr": ""
+      }
+    ]
+  }
+}

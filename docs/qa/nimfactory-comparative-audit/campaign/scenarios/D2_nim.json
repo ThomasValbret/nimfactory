@@ -1,0 +1,24 @@
+{
+  "id": "D2_nim",
+  "category": "D2",
+  "brief": "CLI Nim, bibliothèque plus.nim qui exporte plus, test tests/t.nim et paquet projet.nimble. main.nim doit imprimer 13 puis LF via plus(11). Entrée du programme dans main.nim. Respecter exactement stdout, stderr vide, sortie 0 sauf indication contraire. ",
+  "profile": "nim",
+  "entry": "main.nim",
+  "public": [
+    {
+      "args": [],
+      "stdinHex": "",
+      "stdoutHex": "31330a",
+      "stderrHex": "",
+      "exit": 0
+    }
+  ],
+  "base": {},
+  "timeout": 420,
+  "preconditions": "Linux, bwrap, outils du profil, registre vierge",
+  "oracle": "campaign/oracles/D2_nim.json",
+  "criteria": "Tous les triplets (stdout,stderr,exit) exacts après livraison. Structure à contrôler séparément.",
+  "negative": "programme vide et sortie constante",
+  "procedure": "runner.py offline",
+  "maxUSD": 1.5
+}

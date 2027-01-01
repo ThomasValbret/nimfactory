@@ -1,0 +1,3 @@
+legacy_e2e_bugfix_context: ok
+nested_src_collection: ok sources=src/glob.nim,src/glob/regexer.nim
+legacy smoke done

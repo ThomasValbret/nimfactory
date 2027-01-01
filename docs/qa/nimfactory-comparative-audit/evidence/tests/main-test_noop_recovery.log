@@ -1,0 +1,12 @@
+noopTriggersRecoveryThenPass: ok
+functionalFailTriggersRecovery: ok
+compileErrorNoRecovery: ok
+stopsAfterSecondAttemptCannotFix: ok
+stopsAfterSecondNoop: ok
+noRecoveryCallAfterInitialSuccess: ok
+/src/tests/mission/test_noop_recovery.nim(117) test_noop_recovery
+/opt/nim-2.4.2/lib/std/assertions.nim(45) failedAssertImpl
+/opt/nim-2.4.2/lib/std/assertions.nim(40) raiseAssert
+/opt/nim-2.4.2/lib/system/fatal.nim(62) sysFatal
+Error: unhandled exception: /src/tests/mission/test_noop_recovery.nim(117, 5) `r.verdict == "model_failed"`  [AssertionDefect]
+Error: execution of an external program failed: '/src/build/direct-test_noop_recovery'

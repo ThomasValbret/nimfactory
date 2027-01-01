@@ -1,0 +1,1284 @@
+{
+  "id": "D2_python",
+  "sha": "10a1b48c9404950ad531e198e226d9785a709b24",
+  "mode": "mock",
+  "scenario": "D2_python",
+  "status": "step_ceiling",
+  "build": {
+    "rc": 3,
+    "timeout": false,
+    "seconds": 0.6091,
+    "rssKiB": 27612,
+    "cpu": 0.0041,
+    "stderr": "",
+    "response": {
+      "schema": "nimfactory.command-envelope/0.2",
+      "command": "run",
+      "command_id": "start",
+      "project_id": "lab",
+      "ok": false,
+      "verdict": "step_ceiling",
+      "message": "max steps reached with pending work",
+      "next_action": "revise_or_step",
+      "current_plan_version": 3,
+      "last_verdict": "plan_v3",
+      "blocked_reason": "",
+      "pause_after_step": false,
+      "plan_delta": null,
+      "active_step": null,
+      "historical_provider_calls": 0,
+      "historical_api_calls": 0,
+      "new_provider_calls": 9,
+      "new_api_calls": 9,
+      "provider_calls": 9,
+      "api_calls": 9,
+      "replayed": false,
+      "usage_by_role": {
+        "planner": {
+          "prompt_tokens": 21,
+          "completion_tokens": 8,
+          "cached_tokens": 0,
+          "reasoning_tokens": 0,
+          "total_tokens": 29,
+          "calls": 1,
+          "estimated_usd": 0.0,
+          "cost_microusd": "unknown",
+          "known_subtotal_microusd": "0",
+          "accounting_kind": "unknown",
+          "model": "gpt-5.4-mini-2026-03-17",
+          "provider": "openai"
+        },
+        "implementer": {
+          "prompt_tokens": 84,
+          "completion_tokens": 32,
+          "cached_tokens": 0,
+          "reasoning_tokens": 0,
+          "total_tokens": 116,
+          "calls": 4,
+          "estimated_usd": 0.0,
+          "cost_microusd": "unknown",
+          "known_subtotal_microusd": "0",
+          "accounting_kind": "unknown",
+          "model": "gpt-5.4-mini-2026-03-17",
+          "provider": "openai"
+        },
+        "reviser": {
+          "prompt_tokens": 42,
+          "completion_tokens": 16,
+          "cached_tokens": 0,
+          "reasoning_tokens": 0,
+          "total_tokens": 58,
+          "calls": 2,
+          "estimated_usd": 0.0,
+          "cost_microusd": "unknown",
+          "known_subtotal_microusd": "0",
+          "accounting_kind": "unknown",
+          "model": "gpt-5.4-mini-2026-03-17",
+          "provider": "openai"
+        },
+        "implementer_recovery": {
+          "prompt_tokens": 42,
+          "completion_tokens": 16,
+          "cached_tokens": 0,
+          "reasoning_tokens": 0,
+          "total_tokens": 58,
+          "calls": 2,
+          "estimated_usd": 0.0,
+          "cost_microusd": "unknown",
+          "known_subtotal_microusd": "0",
+          "accounting_kind": "unknown",
+          "model": "gpt-5.4-mini-2026-03-17",
+          "provider": "openai"
+        },
+        "_total": {
+          "calls": 9,
+          "prompt_tokens": 189,
+          "completion_tokens": 72,
+          "cached_tokens": 0,
+          "reasoning_tokens": 0,
+          "total_tokens": 261,
+          "estimated_usd": 0.0,
+          "cost_microusd": "unknown",
+          "accounting_kind": "unknown"
+        }
+      },
+      "usage_by_task": {
+        "revise": {
+          "reviser": {
+            "prompt_tokens": 42,
+            "completion_tokens": 16,
+            "cached_tokens": 0,
+            "reasoning_tokens": 0,
+            "total_tokens": 58,
+            "calls": 2,
+            "estimated_usd": 0.0,
+            "cost_microusd": "unknown",
+            "known_subtotal_microusd": "0",
+            "accounting_kind": "unknown",
+            "model": "gpt-5.4-mini-2026-03-17",
+            "provider": "openai"
+          },
+          "_total": {
+            "calls": 2,
+            "prompt_tokens": 42,
+            "completion_tokens": 16,
+            "cached_tokens": 0,
+            "reasoning_tokens": 0,
+            "total_tokens": 58,
+            "estimated_usd": 0.0,
+            "cost_microusd": "unknown",
+            "accounting_kind": "unknown"
+          }
+        },
+        "s1____init___2": {
+          "implementer": {
+            "prompt_tokens": 42,
+            "completion_tokens": 16,
+            "cached_tokens": 0,
+            "reasoning_tokens": 0,
+            "total_tokens": 58,
+            "calls": 2,
+            "estimated_usd": 0.0,
+            "cost_microusd": "unknown",
+            "known_subtotal_microusd": "0",
+            "accounting_kind": "unknown",
+            "model": "gpt-5.4-mini-2026-03-17",
+            "provider": "openai"
+          },
+          "implementer_recovery": {
+            "prompt_tokens": 42,
+            "completion_tokens": 16,
+            "cached_tokens": 0,
+            "reasoning_tokens": 0,
+            "total_tokens": 58,
+            "calls": 2,
+            "estimated_usd": 0.0,
+            "cost_microusd": "unknown",
+            "known_subtotal_microusd": "0",
+            "accounting_kind": "unknown",
+            "model": "gpt-5.4-mini-2026-03-17",
+            "provider": "openai"
+          },
+          "_total": {
+            "calls": 4,
+            "prompt_tokens": 84,
+            "completion_tokens": 32,
+            "cached_tokens": 0,
+            "reasoning_tokens": 0,
+            "total_tokens": 116,
+            "estimated_usd": 0.0,
+            "cost_microusd": "unknown",
+            "accounting_kind": "unknown"
+          }
+        },
+        "s1__main_1": {
+          "implementer": {
+            "prompt_tokens": 42,
+            "completion_tokens": 16,
+            "cached_tokens": 0,
+            "reasoning_tokens": 0,
+            "total_tokens": 58,
+            "calls": 2,
+            "estimated_usd": 0.0,
+            "cost_microusd": "unknown",
+            "known_subtotal_microusd": "0",
+            "accounting_kind": "unknown",
+            "model": "gpt-5.4-mini-2026-03-17",
+            "provider": "openai"
+          },
+          "_total": {
+            "calls": 2,
+            "prompt_tokens": 42,
+            "completion_tokens": 16,
+            "cached_tokens": 0,
+            "reasoning_tokens": 0,
+            "total_tokens": 58,
+            "estimated_usd": 0.0,
+            "cost_microusd": "unknown",
+            "accounting_kind": "unknown"
+          }
+        },
+        "ask_plan": {
+          "planner": {
+            "prompt_tokens": 21,
+            "completion_tokens": 8,
+            "cached_tokens": 0,
+            "reasoning_tokens": 0,
+            "total_tokens": 29,
+            "calls": 1,
+            "estimated_usd": 0.0,
+            "cost_microusd": "unknown",
+            "known_subtotal_microusd": "0",
+            "accounting_kind": "unknown",
+            "model": "gpt-5.4-mini-2026-03-17",
+            "provider": "openai"
+          },
+          "_total": {
+            "calls": 1,
+            "prompt_tokens": 21,
+            "completion_tokens": 8,
+            "cached_tokens": 0,
+            "reasoning_tokens": 0,
+            "total_tokens": 29,
+            "estimated_usd": 0.0,
+            "cost_microusd": "unknown",
+            "accounting_kind": "unknown"
+          }
+        }
+      },
+      "steps": [
+        {
+          "id": "s1__main_1",
+          "title": "Produire le programme complet [main.py]",
+          "depends_on": [],
+          "status": "pending",
+          "mandate_key": "mandate_v3",
+          "criteria": [
+            "file_exists:main.py"
+          ],
+          "result": {
+            "target_file": "main.py",
+            "sized_from": "s1",
+            "sizing_code": "step_exceeds_output_budget"
+          },
+          "target_files": [
+            "main.py"
+          ],
+          "execution_mode": "json_patch",
+          "assigned_role": "coder"
+        },
+        {
+          "id": "s1____init___2",
+          "title": "Produire le programme complet [calc/__init__.py]",
+          "depends_on": [
+            "s1__main_1"
+          ],
+          "status": "pending",
+          "mandate_key": "mandate_v3",
+          "criteria": [
+            "file_exists:calc/__init__.py"
+          ],
+          "result": {
+            "target_file": "calc/__init__.py",
+            "sized_from": "s1",
+            "sizing_code": "step_exceeds_output_budget"
+          },
+          "target_files": [
+            "calc/__init__.py"
+          ],
+          "execution_mode": "json_patch",
+          "assigned_role": "coder"
+        },
+        {
+          "id": "s1__ops_3",
+          "title": "Produire le programme complet [calc/ops.py]",
+          "depends_on": [
+            "s1____init___2"
+          ],
+          "status": "pending",
+          "mandate_key": "mandate_v3",
+          "criteria": [
+            "file_exists:main.py",
+            "file_exists:calc/__init__.py",
+            "file_exists:calc/ops.py",
+            "command_case:{\"argv\":[\"python3\",\"main.py\",\"11\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stdin_text\":\"\",\"stdout_exact\":\"13\\n\",\"timeout_ms\":5000}"
+          ],
+          "result": {
+            "target_file": "calc/ops.py",
+            "sized_from": "s1",
+            "sizing_code": "step_exceeds_output_budget"
+          },
+          "target_files": [
+            "calc/ops.py"
+          ],
+          "execution_mode": "json_patch",
+          "assigned_role": "coder"
+        }
+      ],
+      "plan_versions": [
+        {
+          "version": 1,
+          "summary": "Livrer le programme demandé",
+          "hypothesis": "",
+          "steps": [
+            {
+              "id": "s1__main_1",
+              "title": "Produire le programme complet [main.py]",
+              "depends_on": [],
+              "status": "pending",
+              "mandate_key": "mandate_v1",
+              "criteria": [
+                "file_exists:main.py"
+              ],
+              "result": {
+                "target_file": "main.py",
+                "sized_from": "s1",
+                "sizing_code": "step_exceeds_output_budget"
+              },
+              "target_files": [
+                "main.py"
+              ],
+              "execution_mode": "json_patch",
+              "assigned_role": "coder"
+            },
+            {
+              "id": "s1____init___2",
+              "title": "Produire le programme complet [calc/__init__.py]",
+              "depends_on": [
+                "s1__main_1"
+              ],
+              "status": "pending",
+              "mandate_key": "mandate_v1",
+              "criteria": [
+                "file_exists:calc/__init__.py"
+              ],
+              "result": {
+                "target_file": "calc/__init__.py",
+                "sized_from": "s1",
+                "sizing_code": "step_exceeds_output_budget"
+              },
+              "target_files": [
+                "calc/__init__.py"
+              ],
+              "execution_mode": "json_patch",
+              "assigned_role": "coder"
+            },
+            {
+              "id": "s1__ops_3",
+              "title": "Produire le programme complet [calc/ops.py]",
+              "depends_on": [
+                "s1____init___2"
+              ],
+              "status": "pending",
+              "mandate_key": "mandate_v1",
+              "criteria": [
+                "file_exists:main.py",
+                "file_exists:calc/__init__.py",
+                "file_exists:calc/ops.py",
+                "command_case:{\"argv\":[\"python3\",\"main.py\",\"11\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stdin_text\":\"\",\"stdout_exact\":\"13\\n\",\"timeout_ms\":5000}"
+              ],
+              "result": {
+                "target_file": "calc/ops.py",
+                "sized_from": "s1",
+                "sizing_code": "step_exceeds_output_budget"
+              },
+              "target_files": [
+                "calc/ops.py"
+              ],
+              "execution_mode": "json_patch",
+              "assigned_role": "coder"
+            }
+          ],
+          "raw": {
+            "summary": "Livrer le programme demandé",
+            "hypothesis": "",
+            "optional_question": "",
+            "optional_questions": [],
+            "final_criteria": [
+              "file_exists:main.py",
+              "file_exists:calc/__init__.py",
+              "file_exists:calc/ops.py",
+              "command_case:{\"argv\":[\"python3\",\"main.py\",\"11\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stdin_text\":\"\",\"stdout_exact\":\"13\\n\",\"timeout_ms\":5000}"
+            ],
+            "objective_contract": {
+              "schema": "nimfactory.objective/0.1",
+              "goal": "Créer package calc avec fonction plus(x) dans calc/ops.py ajoutant 2. CLI main.py imprime plus de l’unique argument entier puis LF. Entrée du programme dans main.py. Respecter exactement stdout, stderr vide, sortie 0 sauf indication contraire. Python 3, bibliothèque standard.",
+              "checks": [
+                "file_exists:main.py",
+                "file_exists:calc/__init__.py",
+                "file_exists:calc/ops.py",
+                "command_case:{\"argv\":[\"python3\",\"main.py\",\"11\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stdin_text\":\"\",\"stdout_exact\":\"13\\n\",\"timeout_ms\":5000}"
+              ],
+              "expected_files": [
+                "main.py",
+                "calc/__init__.py",
+                "calc/ops.py"
+              ],
+              "excluded_paths": [],
+              "toolchain": "python"
+            },
+            "steps": [
+              {
+                "id": "s1__main_1",
+                "title": "Produire le programme complet [main.py]",
+                "depends_on": [],
+                "status": "pending",
+                "mandate_key": "mandate_v1",
+                "criteria": [
+                  "file_exists:main.py"
+                ],
+                "result": {
+                  "target_file": "main.py",
+                  "sized_from": "s1",
+                  "sizing_code": "step_exceeds_output_budget"
+                },
+                "target_files": [
+                  "main.py"
+                ],
+                "execution_mode": "json_patch",
+                "assigned_role": "coder"
+              },
+              {
+                "id": "s1____init___2",
+                "title": "Produire le programme complet [calc/__init__.py]",
+                "depends_on": [
+                  "s1__main_1"
+                ],
+                "status": "pending",
+                "mandate_key": "mandate_v1",
+                "criteria": [
+                  "file_exists:calc/__init__.py"
+                ],
+                "result": {
+                  "target_file": "calc/__init__.py",
+                  "sized_from": "s1",
+                  "sizing_code": "step_exceeds_output_budget"
+                },
+                "target_files": [
+                  "calc/__init__.py"
+                ],
+                "execution_mode": "json_patch",
+                "assigned_role": "coder"
+              },
+              {
+                "id": "s1__ops_3",
+                "title": "Produire le programme complet [calc/ops.py]",
+                "depends_on": [
+                  "s1____init___2"
+                ],
+                "status": "pending",
+                "mandate_key": "mandate_v1",
+                "criteria": [
+                  "file_exists:main.py",
+                  "file_exists:calc/__init__.py",
+                  "file_exists:calc/ops.py",
+                  "command_case:{\"argv\":[\"python3\",\"main.py\",\"11\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stdin_text\":\"\",\"stdout_exact\":\"13\\n\",\"timeout_ms\":5000}"
+                ],
+                "result": {
+                  "target_file": "calc/ops.py",
+                  "sized_from": "s1",
+                  "sizing_code": "step_exceeds_output_budget"
+                },
+                "target_files": [
+                  "calc/ops.py"
+                ],
+                "execution_mode": "json_patch",
+                "assigned_role": "coder"
+              }
+            ],
+            "mandate_sketch": {
+              "goal": "Créer package calc avec fonction plus(x) dans calc/ops.py ajoutant 2. CLI main.py imprime plus de l’unique argument entier puis LF. Entrée du programme dans main.py. Respecter exactement stdout, stderr vide, sortie 0 sauf indication contraire. Python 3, bibliothèque standard.",
+              "constraints": [],
+              "exclusions": [],
+              "files_likely": [
+                "main.py",
+                "calc/__init__.py",
+                "calc/ops.py"
+              ]
+            },
+            "step_sizing_applied": true
+          }
+        },
+        {
+          "version": 2,
+          "summary": "Livrer le programme demandé",
+          "hypothesis": "",
+          "steps": [
+            {
+              "id": "s1__main_1",
+              "title": "Produire le programme complet [main.py]",
+              "depends_on": [],
+              "status": "pending",
+              "mandate_key": "mandate_v2",
+              "criteria": [
+                "file_exists:main.py"
+              ],
+              "result": {
+                "target_file": "main.py",
+                "sized_from": "s1",
+                "sizing_code": "step_exceeds_output_budget"
+              },
+              "target_files": [
+                "main.py"
+              ],
+              "execution_mode": "json_patch",
+              "assigned_role": "coder"
+            },
+            {
+              "id": "s1____init___2",
+              "title": "Produire le programme complet [calc/__init__.py]",
+              "depends_on": [
+                "s1__main_1"
+              ],
+              "status": "pending",
+              "mandate_key": "mandate_v2",
+              "criteria": [
+                "file_exists:calc/__init__.py"
+              ],
+              "result": {
+                "target_file": "calc/__init__.py",
+                "sized_from": "s1",
+                "sizing_code": "step_exceeds_output_budget"
+              },
+              "target_files": [
+                "calc/__init__.py"
+              ],
+              "execution_mode": "json_patch",
+              "assigned_role": "coder"
+            },
+            {
+              "id": "s1__ops_3",
+              "title": "Produire le programme complet [calc/ops.py]",
+              "depends_on": [
+                "s1____init___2"
+              ],
+              "status": "pending",
+              "mandate_key": "mandate_v2",
+              "criteria": [
+                "file_exists:main.py",
+                "file_exists:calc/__init__.py",
+                "file_exists:calc/ops.py",
+                "command_case:{\"argv\":[\"python3\",\"main.py\",\"11\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stdin_text\":\"\",\"stdout_exact\":\"13\\n\",\"timeout_ms\":5000}"
+              ],
+              "result": {
+                "target_file": "calc/ops.py",
+                "sized_from": "s1",
+                "sizing_code": "step_exceeds_output_budget"
+              },
+              "target_files": [
+                "calc/ops.py"
+              ],
+              "execution_mode": "json_patch",
+              "assigned_role": "coder"
+            }
+          ],
+          "raw": {
+            "summary": "Livrer le programme demandé",
+            "hypothesis": "",
+            "optional_question": "",
+            "optional_questions": [],
+            "final_criteria": [
+              "file_exists:main.py",
+              "file_exists:calc/__init__.py",
+              "file_exists:calc/ops.py",
+              "command_case:{\"argv\":[\"python3\",\"main.py\",\"11\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stdin_text\":\"\",\"stdout_exact\":\"13\\n\",\"timeout_ms\":5000}"
+            ],
+            "objective_contract": {
+              "schema": "nimfactory.objective/0.1",
+              "goal": "Créer package calc avec fonction plus(x) dans calc/ops.py ajoutant 2. CLI main.py imprime plus de l’unique argument entier puis LF. Entrée du programme dans main.py. Respecter exactement stdout, stderr vide, sortie 0 sauf indication contraire. Python 3, bibliothèque standard.",
+              "checks": [
+                "file_exists:main.py",
+                "file_exists:calc/__init__.py",
+                "file_exists:calc/ops.py",
+                "command_case:{\"argv\":[\"python3\",\"main.py\",\"11\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stdin_text\":\"\",\"stdout_exact\":\"13\\n\",\"timeout_ms\":5000}"
+              ],
+              "expected_files": [
+                "main.py",
+                "calc/__init__.py",
+                "calc/ops.py"
+              ],
+              "excluded_paths": [],
+              "toolchain": "python"
+            },
+            "steps": [
+              {
+                "id": "s1__main_1",
+                "title": "Produire le programme complet [main.py]",
+                "depends_on": [],
+                "status": "pending",
+                "mandate_key": "mandate_v2",
+                "criteria": [
+                  "file_exists:main.py"
+                ],
+                "result": {
+                  "target_file": "main.py",
+                  "sized_from": "s1",
+                  "sizing_code": "step_exceeds_output_budget"
+                },
+                "target_files": [
+                  "main.py"
+                ],
+                "execution_mode": "json_patch",
+                "assigned_role": "coder"
+              },
+              {
+                "id": "s1____init___2",
+                "title": "Produire le programme complet [calc/__init__.py]",
+                "depends_on": [
+                  "s1__main_1"
+                ],
+                "status": "pending",
+                "mandate_key": "mandate_v2",
+                "criteria": [
+                  "file_exists:calc/__init__.py"
+                ],
+                "result": {
+                  "target_file": "calc/__init__.py",
+                  "sized_from": "s1",
+                  "sizing_code": "step_exceeds_output_budget"
+                },
+                "target_files": [
+                  "calc/__init__.py"
+                ],
+                "execution_mode": "json_patch",
+                "assigned_role": "coder"
+              },
+              {
+                "id": "s1__ops_3",
+                "title": "Produire le programme complet [calc/ops.py]",
+                "depends_on": [
+                  "s1____init___2"
+                ],
+                "status": "pending",
+                "mandate_key": "mandate_v2",
+                "criteria": [
+                  "file_exists:main.py",
+                  "file_exists:calc/__init__.py",
+                  "file_exists:calc/ops.py",
+                  "command_case:{\"argv\":[\"python3\",\"main.py\",\"11\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stdin_text\":\"\",\"stdout_exact\":\"13\\n\",\"timeout_ms\":5000}"
+                ],
+                "result": {
+                  "target_file": "calc/ops.py",
+                  "sized_from": "s1",
+                  "sizing_code": "step_exceeds_output_budget"
+                },
+                "target_files": [
+                  "calc/ops.py"
+                ],
+                "execution_mode": "json_patch",
+                "assigned_role": "coder"
+              }
+            ],
+            "mandate_sketch": {
+              "goal": "Créer package calc avec fonction plus(x) dans calc/ops.py ajoutant 2. CLI main.py imprime plus de l’unique argument entier puis LF. Entrée du programme dans main.py. Respecter exactement stdout, stderr vide, sortie 0 sauf indication contraire. Python 3, bibliothèque standard.",
+              "constraints": [],
+              "exclusions": [],
+              "files_likely": [
+                "main.py",
+                "calc/__init__.py",
+                "calc/ops.py"
+              ]
+            },
+            "step_sizing_applied": true
+          }
+        },
+        {
+          "version": 3,
+          "summary": "Livrer le programme demandé",
+          "hypothesis": "",
+          "steps": [
+            {
+              "id": "s1__main_1",
+              "title": "Produire le programme complet [main.py]",
+              "depends_on": [],
+              "status": "pending",
+              "mandate_key": "mandate_v3",
+              "criteria": [
+                "file_exists:main.py"
+              ],
+              "result": {
+                "target_file": "main.py",
+                "sized_from": "s1",
+                "sizing_code": "step_exceeds_output_budget"
+              },
+              "target_files": [
+                "main.py"
+              ],
+              "execution_mode": "json_patch",
+              "assigned_role": "coder"
+            },
+            {
+              "id": "s1____init___2",
+              "title": "Produire le programme complet [calc/__init__.py]",
+              "depends_on": [
+                "s1__main_1"
+              ],
+              "status": "pending",
+              "mandate_key": "mandate_v3",
+              "criteria": [
+                "file_exists:calc/__init__.py"
+              ],
+              "result": {
+                "target_file": "calc/__init__.py",
+                "sized_from": "s1",
+                "sizing_code": "step_exceeds_output_budget"
+              },
+              "target_files": [
+                "calc/__init__.py"
+              ],
+              "execution_mode": "json_patch",
+              "assigned_role": "coder"
+            },
+            {
+              "id": "s1__ops_3",
+              "title": "Produire le programme complet [calc/ops.py]",
+              "depends_on": [
+                "s1____init___2"
+              ],
+              "status": "pending",
+              "mandate_key": "mandate_v3",
+              "criteria": [
+                "file_exists:main.py",
+                "file_exists:calc/__init__.py",
+                "file_exists:calc/ops.py",
+                "command_case:{\"argv\":[\"python3\",\"main.py\",\"11\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stdin_text\":\"\",\"stdout_exact\":\"13\\n\",\"timeout_ms\":5000}"
+              ],
+              "result": {
+                "target_file": "calc/ops.py",
+                "sized_from": "s1",
+                "sizing_code": "step_exceeds_output_budget"
+              },
+              "target_files": [
+                "calc/ops.py"
+              ],
+              "execution_mode": "json_patch",
+              "assigned_role": "coder"
+            }
+          ],
+          "raw": {
+            "summary": "Livrer le programme demandé",
+            "hypothesis": "",
+            "optional_question": "",
+            "optional_questions": [],
+            "final_criteria": [
+              "file_exists:main.py",
+              "file_exists:calc/__init__.py",
+              "file_exists:calc/ops.py",
+              "command_case:{\"argv\":[\"python3\",\"main.py\",\"11\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stdin_text\":\"\",\"stdout_exact\":\"13\\n\",\"timeout_ms\":5000}"
+            ],
+            "objective_contract": {
+              "schema": "nimfactory.objective/0.1",
+              "goal": "Créer package calc avec fonction plus(x) dans calc/ops.py ajoutant 2. CLI main.py imprime plus de l’unique argument entier puis LF. Entrée du programme dans main.py. Respecter exactement stdout, stderr vide, sortie 0 sauf indication contraire. Python 3, bibliothèque standard.",
+              "checks": [
+                "file_exists:main.py",
+                "file_exists:calc/__init__.py",
+                "file_exists:calc/ops.py",
+                "command_case:{\"argv\":[\"python3\",\"main.py\",\"11\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stdin_text\":\"\",\"stdout_exact\":\"13\\n\",\"timeout_ms\":5000}"
+              ],
+              "expected_files": [
+                "main.py",
+                "calc/__init__.py",
+                "calc/ops.py"
+              ],
+              "excluded_paths": [],
+              "toolchain": "python"
+            },
+            "steps": [
+              {
+                "id": "s1__main_1",
+                "title": "Produire le programme complet [main.py]",
+                "depends_on": [],
+                "status": "pending",
+                "mandate_key": "mandate_v3",
+                "criteria": [
+                  "file_exists:main.py"
+                ],
+                "result": {
+                  "target_file": "main.py",
+                  "sized_from": "s1",
+                  "sizing_code": "step_exceeds_output_budget"
+                },
+                "target_files": [
+                  "main.py"
+                ],
+                "execution_mode": "json_patch",
+                "assigned_role": "coder"
+              },
+              {
+                "id": "s1____init___2",
+                "title": "Produire le programme complet [calc/__init__.py]",
+                "depends_on": [
+                  "s1__main_1"
+                ],
+                "status": "pending",
+                "mandate_key": "mandate_v3",
+                "criteria": [
+                  "file_exists:calc/__init__.py"
+                ],
+                "result": {
+                  "target_file": "calc/__init__.py",
+                  "sized_from": "s1",
+                  "sizing_code": "step_exceeds_output_budget"
+                },
+                "target_files": [
+                  "calc/__init__.py"
+                ],
+                "execution_mode": "json_patch",
+                "assigned_role": "coder"
+              },
+              {
+                "id": "s1__ops_3",
+                "title": "Produire le programme complet [calc/ops.py]",
+                "depends_on": [
+                  "s1____init___2"
+                ],
+                "status": "pending",
+                "mandate_key": "mandate_v3",
+                "criteria": [
+                  "file_exists:main.py",
+                  "file_exists:calc/__init__.py",
+                  "file_exists:calc/ops.py",
+                  "command_case:{\"argv\":[\"python3\",\"main.py\",\"11\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stdin_text\":\"\",\"stdout_exact\":\"13\\n\",\"timeout_ms\":5000}"
+                ],
+                "result": {
+                  "target_file": "calc/ops.py",
+                  "sized_from": "s1",
+                  "sizing_code": "step_exceeds_output_budget"
+                },
+                "target_files": [
+                  "calc/ops.py"
+                ],
+                "execution_mode": "json_patch",
+                "assigned_role": "coder"
+              }
+            ],
+            "mandate_sketch": {
+              "goal": "Créer package calc avec fonction plus(x) dans calc/ops.py ajoutant 2. CLI main.py imprime plus de l’unique argument entier puis LF. Entrée du programme dans main.py. Respecter exactement stdout, stderr vide, sortie 0 sauf indication contraire. Python 3, bibliothèque standard.",
+              "constraints": [],
+              "exclusions": [],
+              "files_likely": [
+                "main.py",
+                "calc/__init__.py",
+                "calc/ops.py"
+              ]
+            },
+            "step_sizing_applied": true
+          }
+        }
+      ],
+      "refinements": [
+        "Prérequis implémenteur: recovery exhausted on step s1____init___2: recovery still refused (target_exists); no write; propose a different plan or edit (same recovery path refused)",
+        "Prérequis implémenteur: recovery exhausted on step s1____init___2: recovery still refused (target_exists); no write; propose a different plan or edit (same recovery path refused)"
+      ],
+      "optional_questions": [],
+      "interventions": [
+        {
+          "kind": "ask",
+          "ok": true,
+          "verdict": "plan_ready",
+          "message": "plan v1 persisted",
+          "api_calls": 1,
+          "provider_calls": 1,
+          "compile_repair_attempted": false,
+          "plan_format_repair_attempted": false,
+          "brief_gap_repair_attempted": false,
+          "initial_plan_rejection": "",
+          "diagnostic": {},
+          "command_case_diagnostic": {
+            "initial": "",
+            "last_observed": ""
+          },
+          "local_repair_attempted": false
+        },
+        {
+          "kind": "step:s1__main_1",
+          "ok": true,
+          "verdict": "pass",
+          "message": "target present: main.py",
+          "api_calls": 1,
+          "provider_calls": 1,
+          "compile_repair_attempted": false,
+          "plan_format_repair_attempted": false,
+          "brief_gap_repair_attempted": false,
+          "initial_plan_rejection": "",
+          "diagnostic": {
+            "execution_selected": "json_patch",
+            "execution_entered": "json_patch"
+          },
+          "command_case_diagnostic": {
+            "initial": "",
+            "last_observed": ""
+          },
+          "local_repair_attempted": false
+        },
+        {
+          "kind": "step:s1____init___2",
+          "ok": false,
+          "verdict": "recovery_exhausted",
+          "message": "recovery still refused (target_exists); no write",
+          "api_calls": 2,
+          "provider_calls": 2,
+          "compile_repair_attempted": false,
+          "plan_format_repair_attempted": false,
+          "brief_gap_repair_attempted": false,
+          "initial_plan_rejection": "",
+          "diagnostic": {
+            "execution_selected": "json_patch",
+            "execution_entered": "json_patch"
+          },
+          "command_case_diagnostic": {
+            "initial": "",
+            "last_observed": ""
+          },
+          "local_repair_attempted": false
+        },
+        {
+          "kind": "revise:auto",
+          "ok": true,
+          "verdict": "plan_revised",
+          "message": "plan v2 persisted",
+          "api_calls": 1,
+          "provider_calls": 1,
+          "compile_repair_attempted": false,
+          "plan_format_repair_attempted": false,
+          "brief_gap_repair_attempted": false,
+          "initial_plan_rejection": "",
+          "diagnostic": {
+            "revision_format": "legacy_full_plan",
+            "feedback_attached": false
+          },
+          "command_case_diagnostic": {
+            "initial": "",
+            "last_observed": ""
+          },
+          "local_repair_attempted": false
+        },
+        {
+          "kind": "step:s1__main_1",
+          "ok": true,
+          "verdict": "pass",
+          "message": "target present: main.py",
+          "api_calls": 1,
+          "provider_calls": 1,
+          "compile_repair_attempted": false,
+          "plan_format_repair_attempted": false,
+          "brief_gap_repair_attempted": false,
+          "initial_plan_rejection": "",
+          "diagnostic": {
+            "execution_selected": "json_patch",
+            "execution_entered": "json_patch"
+          },
+          "command_case_diagnostic": {
+            "initial": "",
+            "last_observed": ""
+          },
+          "local_repair_attempted": false
+        },
+        {
+          "kind": "step:s1____init___2",
+          "ok": false,
+          "verdict": "recovery_exhausted",
+          "message": "recovery still refused (target_exists); no write",
+          "api_calls": 2,
+          "provider_calls": 2,
+          "compile_repair_attempted": false,
+          "plan_format_repair_attempted": false,
+          "brief_gap_repair_attempted": false,
+          "initial_plan_rejection": "",
+          "diagnostic": {
+            "execution_selected": "json_patch",
+            "execution_entered": "json_patch"
+          },
+          "command_case_diagnostic": {
+            "initial": "",
+            "last_observed": ""
+          },
+          "local_repair_attempted": false
+        },
+        {
+          "kind": "revise:auto",
+          "ok": true,
+          "verdict": "plan_revised",
+          "message": "plan v3 persisted",
+          "api_calls": 1,
+          "provider_calls": 1,
+          "compile_repair_attempted": false,
+          "plan_format_repair_attempted": false,
+          "brief_gap_repair_attempted": false,
+          "initial_plan_rejection": "",
+          "diagnostic": {
+            "revision_format": "legacy_full_plan",
+            "feedback_attached": false
+          },
+          "command_case_diagnostic": {
+            "initial": "",
+            "last_observed": ""
+          },
+          "local_repair_attempted": false
+        }
+      ],
+      "provider_calls_this_command": 9,
+      "api_calls_this_command": 9,
+      "diff_origin": "model",
+      "attempt": {
+        "kind": "run",
+        "plan_version": 3,
+        "source_tree": "/work/repo",
+        "accepted_tree_ref": "",
+        "accepted_tree_hash": ""
+      },
+      "controls_requested": [
+        "file_exists:main.py",
+        "file_exists:calc/__init__.py",
+        "file_exists:calc/ops.py",
+        "command_case:{\"argv\":[\"python3\",\"main.py\",\"11\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stdin_text\":\"\",\"stdout_exact\":\"13\\n\",\"timeout_ms\":5000}"
+      ],
+      "controls_executed": [
+        {
+          "name": "file_exists:main.py",
+          "ok": false,
+          "status": "unexecuted",
+          "tree_ref": "",
+          "tree_hash": "",
+          "observations": "control file_exists:main.py not yet executed on step s1__main_1",
+          "step_id": "s1__main_1"
+        },
+        {
+          "name": "file_exists:calc/__init__.py",
+          "ok": false,
+          "status": "unexecuted",
+          "tree_ref": "",
+          "tree_hash": "",
+          "observations": "control file_exists:calc/__init__.py not yet executed on step s1____init___2",
+          "step_id": "s1____init___2"
+        },
+        {
+          "name": "file_exists:main.py",
+          "ok": false,
+          "status": "unexecuted",
+          "tree_ref": "",
+          "tree_hash": "",
+          "observations": "control file_exists:main.py not yet executed on step s1__ops_3",
+          "step_id": "s1__ops_3"
+        },
+        {
+          "name": "file_exists:calc/__init__.py",
+          "ok": false,
+          "status": "unexecuted",
+          "tree_ref": "",
+          "tree_hash": "",
+          "observations": "control file_exists:calc/__init__.py not yet executed on step s1__ops_3",
+          "step_id": "s1__ops_3"
+        },
+        {
+          "name": "file_exists:calc/ops.py",
+          "ok": false,
+          "status": "unexecuted",
+          "tree_ref": "",
+          "tree_hash": "",
+          "observations": "control file_exists:calc/ops.py not yet executed on step s1__ops_3",
+          "step_id": "s1__ops_3"
+        },
+        {
+          "name": "command_case:{\"argv\":[\"python3\",\"main.py\",\"11\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stdin_text\":\"\",\"stdout_exact\":\"13\\n\",\"timeout_ms\":5000}",
+          "ok": false,
+          "status": "unexecuted",
+          "tree_ref": "",
+          "tree_hash": "",
+          "observations": "control command_case:{\"argv\":[\"python3\",\"main.py\",\"11\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stdin_text\":\"\",\"stdout_exact\":\"13\\n\",\"timeout_ms\":5000} not yet executed on step s1__ops_3",
+          "step_id": "s1__ops_3"
+        }
+      ],
+      "observations": "",
+      "proof_tree_ref": "",
+      "proof_tree_hash": "",
+      "delivery_policy": "build_and_verify",
+      "delivery_status": "not_ready",
+      "candidate_only": false,
+      "materialized_local": false,
+      "destination_tree": "",
+      "destination_hash": "",
+      "destination_verified": false,
+      "destination_preview_verified": false,
+      "destination_proof_scope": "none",
+      "max_workflow_steps": 6,
+      "max_agent_iterations": 12,
+      "candidate_history": {
+        "/work/art/trees/tree-1790be5b68ac15e56b59222f1860b33ad1385b8e4342185949512684bbca96d1:1790be5b68ac15e56b59222f1860b33ad1385b8e4342185949512684bbca96d1": {
+          "candidate_root": "/work/art/trees/tree-1790be5b68ac15e56b59222f1860b33ad1385b8e4342185949512684bbca96d1",
+          "candidate_tree_hash": "1790be5b68ac15e56b59222f1860b33ad1385b8e4342185949512684bbca96d1",
+          "step_id": "s1__main_1",
+          "plan_version": 2,
+          "observation": "historically_accepted"
+        }
+      },
+      "files_current_hash": "",
+      "proof_matches_files": false,
+      "proof_freshness": "stale",
+      "proof_freshness_motif": "accepted tree missing",
+      "accepted_tree_ref": "",
+      "accepted_tree_hash": "",
+      "accepted_step_id": "",
+      "last_diff": "+++ b/main.py\n(new file)\nfrom calc.ops import plus\nimport sys\nprint(plus(int(sys.argv[1])))\n+++ b/calc/__init__.py\n(new file)\n# package\n+++ b/calc/ops.py\n(new file)\ndef plus(x):return x+2",
+      "paused": false,
+      "pause_requested": false,
+      "aborted": false,
+      "abort_reason": "",
+      "confirmations": [],
+      "pending_confirmations": [],
+      "human_gates": [],
+      "pending_human_gates": [],
+      "cwd": "/work/repo",
+      "objective": "Créer package calc avec fonction plus(x) dans calc/ops.py ajoutant 2. CLI main.py imprime plus de l’unique argument entier puis LF. Entrée du programme dans main.py. Respecter exactement stdout, stderr vide, sortie 0 sauf indication contraire. Python 3, bibliothèque standard.",
+      "worktree": "/work/wt/nf_mission_iC4rarOx",
+      "sub": "run",
+      "reflection_attempts": 1,
+      "identical_revise_count": 0,
+      "reflection_policy": {
+        "max_identical_revises": 1,
+        "max_attempts": 3,
+        "on_exhausted": "escalate_user"
+      },
+      "requirements": {
+        "schema": "nimfactory.active-requirements/0.1",
+        "revision_id": "plan_v3",
+        "requirements_revision": "requirements-5a26ffad510e0ce7df1675980061c215d013d869115901aba5849168881d53f6",
+        "objective_amendments": [],
+        "plan_version": 3,
+        "explicit_obligations": [
+          {
+            "id": "file_exists:main.py",
+            "requirement_id": "req-11ae631727beac374a0bcb21d84d44980164480cafd237e4d412e0bf2408cbba",
+            "kind": "expected_file",
+            "source": "expected_files",
+            "plan_version": 3
+          },
+          {
+            "id": "file_exists:calc/__init__.py",
+            "requirement_id": "req-8faca6aa22c4176512033fdb56695830432b8c25698a5eb2a77a8f64de24c635",
+            "kind": "expected_file",
+            "source": "expected_files",
+            "plan_version": 3
+          },
+          {
+            "id": "file_exists:calc/ops.py",
+            "requirement_id": "req-1da8ed17d2b28d5435a5f26020ed50808b386853eecae7ef0521f4d79c3bce15",
+            "kind": "expected_file",
+            "source": "expected_files",
+            "plan_version": 3
+          },
+          {
+            "id": "command_case:{\"argv\":[\"python3\",\"main.py\",\"11\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stdin_text\":\"\",\"stdout_exact\":\"13\\n\",\"timeout_ms\":5000}",
+            "requirement_id": "req-64f98e7f620ebc133181f2b2ae79a94d221173ce0d0c0f991ffe83a735a82b72",
+            "kind": "final_check",
+            "source": "objective_contract",
+            "plan_version": 3
+          }
+        ],
+        "framing_assumptions": [],
+        "files_likely": [
+          "main.py",
+          "calc/__init__.py",
+          "calc/ops.py"
+        ],
+        "step_likely_files": [
+          "main.py",
+          "calc/__init__.py",
+          "calc/ops.py"
+        ]
+      },
+      "run_id": "project:lab"
+    }
+  },
+  "calls": [
+    {
+      "path": "/v1/chat/completions",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "bytes": 8074,
+      "fingerprint": "2756a609a01ab355935e274bf9c7cede8e88b8da269a8d3895ce446aac0c0f1a",
+      "status": 200,
+      "usage": {
+        "prompt_tokens": 21,
+        "completion_tokens": 8,
+        "total_tokens": 29
+      }
+    },
+    {
+      "path": "/v1/chat/completions",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "bytes": 8875,
+      "fingerprint": "aaf0348d98a17634cd51eb56e6ca84c80aa560b353a53a46b30a2f00d261d81e",
+      "status": 200,
+      "usage": {
+        "prompt_tokens": 21,
+        "completion_tokens": 8,
+        "total_tokens": 29
+      }
+    },
+    {
+      "path": "/v1/chat/completions",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "bytes": 9852,
+      "fingerprint": "dc23326c06d4105c490890232858ce51ec3a99d3ae19430af5a4b3e334b9fb20",
+      "status": 200,
+      "usage": {
+        "prompt_tokens": 21,
+        "completion_tokens": 8,
+        "total_tokens": 29
+      }
+    },
+    {
+      "path": "/v1/chat/completions",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "bytes": 7008,
+      "fingerprint": "8bc5c2c6e1e030d8bd8992005e076a3078f50ba00e23a2e750d9d1b61a913494",
+      "status": 200,
+      "usage": {
+        "prompt_tokens": 21,
+        "completion_tokens": 8,
+        "total_tokens": 29
+      }
+    },
+    {
+      "path": "/v1/chat/completions",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "bytes": 8545,
+      "fingerprint": "304fc2cb84ee7e114e046a5793263f21923844dc23060cdd1a098114cf32bcb1",
+      "status": 200,
+      "usage": {
+        "prompt_tokens": 21,
+        "completion_tokens": 8,
+        "total_tokens": 29
+      }
+    },
+    {
+      "path": "/v1/chat/completions",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "bytes": 9329,
+      "fingerprint": "9299a7f91c3f94349f0669bfb28df5b09e3ac9cbf24546130aa8acc22946ce51",
+      "status": 200,
+      "usage": {
+        "prompt_tokens": 21,
+        "completion_tokens": 8,
+        "total_tokens": 29
+      }
+    },
+    {
+      "path": "/v1/chat/completions",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "bytes": 10306,
+      "fingerprint": "0ca5720bd7799c822690b445622ff8ba88a826491c7fc759f84ee8ef86041288",
+      "status": 200,
+      "usage": {
+        "prompt_tokens": 21,
+        "completion_tokens": 8,
+        "total_tokens": 29
+      }
+    },
+    {
+      "path": "/v1/chat/completions",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "bytes": 7462,
+      "fingerprint": "b29f97b59fa7f4762faa113fd67c3df5421cba46532bc1525d58a09611f59d3d",
+      "status": 200,
+      "usage": {
+        "prompt_tokens": 21,
+        "completion_tokens": 8,
+        "total_tokens": 29
+      }
+    },
+    {
+      "path": "/v1/chat/completions",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "bytes": 8729,
+      "fingerprint": "31c016e6f912bd1ccefa1ce502c3fa4db5a915145ab94c248d29b110ec0f8862",
+      "status": 200,
+      "usage": {
+        "prompt_tokens": 21,
+        "completion_tokens": 8,
+        "total_tokens": 29
+      }
+    }
+  ],
+  "provider": "openai"
+}

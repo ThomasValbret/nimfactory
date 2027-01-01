@@ -1,0 +1,5 @@
+/src/tests/project/test_recipe_v02.nim(316) test_recipe_v02
+/src/tests/project/test_recipe_v02.nim(209) testMultiLanguageVerification
+/src/tests/project/test_recipe_v02.nim(10) check
+Error: unhandled exception: test_recipe_v02 assertion failed: valid C program should pass verifyStepCriteria: verification tree identity changed or unavailable; proofs invalidated | exit=0 stdout=hi nimfactory [AssertionDefect]
+Error: execution of an external program failed: '/src/build/direct-test_recipe_v02'

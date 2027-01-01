@@ -1,0 +1,19 @@
+build/nimfactory_cli 15238736
+a2b2f2bd0d08d18f5bbe14907c742e527c850c6711b93aab26cacd20dbb152d8  build/nimfactory_cli
+	linux-vdso.so.1 (0x00007f036b78f000)
+	libm.so.6 => /usr/lib/x86_64-linux-gnu/libm.so.6 (0x00007f036aa63000)
+	libc.so.6 => /usr/lib/x86_64-linux-gnu/libc.so.6 (0x00007f036a86d000)
+	/lib64/ld-linux-x86-64.so.2 (0x00007f036b791000)
+build/nimfactory-studio 15072592
+cb53ef10c315d045e6a46e216f37b87d77272943d8449099fb09bd3c7a56d67f  build/nimfactory-studio
+	linux-vdso.so.1 (0x00007f84b5c1f000)
+	libm.so.6 => /usr/lib/x86_64-linux-gnu/libm.so.6 (0x00007f84b4efb000)
+	libc.so.6 => /usr/lib/x86_64-linux-gnu/libc.so.6 (0x00007f84b4d05000)
+	/lib64/ld-linux-x86-64.so.2 (0x00007f84b5c21000)
+build/run_e2e 1478400
+598184874e3665ee1e6b68cad807fdb3ed5ae42d30f099ccd7ed13d4867ff4b9  build/run_e2e
+	linux-vdso.so.1 (0x00007f1a0eda4000)
+	libm.so.6 => /usr/lib/x86_64-linux-gnu/libm.so.6 (0x00007f1a0eb1c000)
+	libc.so.6 => /usr/lib/x86_64-linux-gnu/libc.so.6 (0x00007f1a0e926000)
+	/lib64/ld-linux-x86-64.so.2 (0x00007f1a0eda6000)
+6ad7d40571809c6b312168c0c016d010c2b12a6a7fa80a596cc8a8e68a2ca933  build/studio/client.js

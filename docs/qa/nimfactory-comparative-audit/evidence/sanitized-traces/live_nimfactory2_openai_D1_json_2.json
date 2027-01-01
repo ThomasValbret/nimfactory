@@ -1,0 +1,39 @@
+{
+  "branch": "nimfactory2",
+  "sha": "c61d726e381c71d4dfe236f7a147155abde94ab5",
+  "id": "live_nimfactory2_openai_D1_json_2",
+  "scenario": "D1_json",
+  "model": "gpt-5.4-mini-2026-03-17",
+  "request": {
+    "workflow": null,
+    "prompt": "Lire un tableau JSON de nombres entiers sur stdin. Imprimer leur somme suivie de LF. JSON invalide, type incorrect ou booléen dans la liste donnent code 2 sans sortie. Entrée du programme dans main.py. Respecter exactement stdout, stderr vide, sortie 0 sauf indication contraire. Python 3, bibliothèque standard.",
+    "profile": "python",
+    "base": [],
+    "oracle": [],
+    "script": null,
+    "limit": "1200000"
+  },
+  "settled_content": [
+    {
+      "effect": "plan-0",
+      "request_sha256": "777b98ab273d479374dcef9fdc46b0fd4ecf08978276c4cecc41891925530a7f",
+      "payload": {
+        "content": "{\"title\":\"Somme d’un tableau JSON d’entiers\",\"intent\":\"Lire un tableau JSON de nombres entiers sur stdin, calculer leur somme et l’afficher suivie d’un LF. En cas de JSON invalide, de type incorrect, ou de booléen présent dans la liste, sortir avec le code 2 sans aucune sortie.\",\"question\":\"\",\"profile\":\"python\",\"entry\":\"main.py\",\"obligations\":[\"Utiliser Python 3 et la bibliothèque standard uniquement.\",\"Lire l’intégralité de stdin comme JSON.\",\"Accepter uniquement une liste JSON de nombres entiers.\",\"Considérer tout booléen dans la liste comme invalide, même si JSON l’interprète comme un sous-type de entier en Python.\",\"En cas d’entrée invalide ou de type incorrect, quitter avec le code 2 sans rien écrire sur stdout ni stderr.\",\"En cas d’entrée valide, écrire la somme en décimal suivie d’un LF, avec exit 0.\",\"Respecter exactement stdout et stderr vides selon les cas demandés.\"],\"work\":[{\"name\":\"main_app\",\"paths\":[\"main.py\"],\"dependencies\":[],\"objective\":\"Implémenter le traitement CLI complet dans un seul fichier : parsing JSON depuis stdin, validation stricte d’une liste d’entiers non booléens, calcul de la somme, gestion des erreurs avec code 2 et sans sortie.\"}],\"probes\":[{\"name\":\"valid_sum\",\"steps\":[{\"args\":[],\"stdinText\":\"[1,2,3,4]\\n\",\"stdinHex\":\"\",\"stdoutText\":\"10\\n\",\"stderrText\":\"\",\"exit\":0}]},{\"name\":\"valid_empty_list\",\"steps\":[{\"args\":[],\"stdinText\":\"[]\\n\",\"stdinHex\":\"\",\"stdoutText\":\"0\\n\",\"stderrText\":\"\",\"exit\":0}]},{\"name\":\"invalid_json\",\"steps\":[{\"args\":[],\"stdinText\":\"[1, 2,\\n\",\"stdinHex\":\"\",\"stdoutText\":\"\",\"stderrText\":\"\",\"exit\":2}]},{\"name\":\"wrong_type_object\",\"steps\":[{\"args\":[],\"stdinText\":\"{\\\"a\\\":1}\\n\",\"stdinHex\":\"\",\"stdoutText\":\"\",\"stderrText\":\"\",\"exit\":2}]},{\"name\":\"bool_in_list_rejected\",\"steps\":[{\"args\":[],\"stdinText\":\"[1,true,3]\\n\",\"stdinHex\":\"\",\"stdoutText\":\"\",\"stderrText\":\"\",\"exit\":2}]}]}"
+      }
+    },
+    {
+      "effect": "plan-review",
+      "request_sha256": "7337243aceba3d566d73e30e8f1563fbea01fa98ce82b971f9203a5a159a0e56",
+      "payload": {
+        "content": "{\"issues\":[]}"
+      }
+    },
+    {
+      "effect": "code-main_app",
+      "request_sha256": "973be892b1774eaafa183fe06996e9d430650eec00ee353fec312bbc3a7e6b71",
+      "payload": {
+        "content": "{\"files\":[{\"path\":\"main.py\",\"content\":\"import json\\nimport sys\\n\\n\\ndef main() -> int:\\n    try:\\n        data = json.loads(sys.stdin.read())\\n    except Exception:\\n        return 2\\n\\n    if not isinstance(data, list):\\n        return 2\\n\\n    total = 0\\n    for item in data:\\n        if isinstance(item, bool) or not isinstance(item, int):\\n            return 2\\n        total += item\\n\\n    sys.stdout.write(f\\\"{total}\\\\n\\\")\\n    return 0\\n\\n\\nif __name__ == \\\"__main__\\\":\\n    raise SystemExit(main())\\n\"}]}"
+      }
+    }
+  ]
+}

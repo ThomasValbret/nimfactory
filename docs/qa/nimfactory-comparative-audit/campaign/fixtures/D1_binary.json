@@ -1,0 +1,3 @@
+{
+  "main.py": "import sys\nsys.stdout.buffer.write(sys.stdin.buffer.read()[::-1])"
+}

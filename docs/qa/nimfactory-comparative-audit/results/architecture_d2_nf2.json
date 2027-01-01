@@ -1,0 +1,2153 @@
+{
+  "candidate": "nimfactory2",
+  "sha": "c61d726e381c71d4dfe236f7a147155abde94ab5",
+  "mode": "native replay",
+  "cost_usd": 0,
+  "binary_sha256": "1707f18f71f9f887cd5a8f7ecbfbb51f1cff55942f07aa9f11e3367144f783c3",
+  "tests": {
+    "Polyglot": {
+      "reference": {
+        "oracle_before": [
+          {
+            "x": 0,
+            "out": "340a",
+            "err": "",
+            "rc": 0,
+            "ok": true
+          },
+          {
+            "x": -7,
+            "out": "2d31370a",
+            "err": "",
+            "rc": 0,
+            "ok": true
+          },
+          {
+            "x": 19,
+            "out": "36310a",
+            "err": "",
+            "rc": 0,
+            "ok": true
+          },
+          {
+            "x": 87,
+            "out": "3236350a",
+            "err": "",
+            "rc": 0,
+            "ok": true
+          }
+        ],
+        "replay": {
+          "plan-0": {
+            "title": "Polyglot",
+            "intent": "Transformer x en 3*x+4",
+            "question": "",
+            "profile": "python",
+            "entry": "main.py",
+            "obligations": [
+              "Calculer 3*x+4"
+            ],
+            "work": [
+              {
+                "name": "compute",
+                "paths": [
+                  "main.py",
+                  "delta.js"
+                ],
+                "dependencies": [],
+                "objective": "Calculer"
+              }
+            ],
+            "probes": [
+              {
+                "name": "zero",
+                "steps": [
+                  {
+                    "args": [
+                      "0"
+                    ],
+                    "exit": 0,
+                    "stdinHex": "",
+                    "stdoutHex": "340a",
+                    "stderrHex": ""
+                  }
+                ]
+              }
+            ]
+          },
+          "code-compute": {
+            "files": [
+              {
+                "path": "main.py",
+                "content": "import os\nos.chdir(os.path.dirname(os.path.abspath(__file__)))\nimport subprocess,sys\nprint(int(subprocess.check_output([\"node\",\"delta.js\",sys.argv[1]]))+4)\n"
+              },
+              {
+                "path": "delta.js",
+                "content": "console.log(3*Number(process.argv[2]));"
+              }
+            ]
+          }
+        },
+        "build": {
+          "response": {
+            "run": "61e63ee63f98b704d5479c29",
+            "project": "Polyglotreference",
+            "status": "done",
+            "stop": "",
+            "epoch": "1",
+            "events": [
+              {
+                "seq": 1,
+                "time": "2027-01-01T22:43:02Z",
+                "kind": "accepted",
+                "data": {
+                  "project": "Polyglotreference",
+                  "prompt": "Calculer 3*x+4 pour un argument entier, suivi de LF."
+                }
+              },
+              {
+                "seq": 2,
+                "time": "2027-01-01T22:43:02Z",
+                "kind": "planning",
+                "data": {}
+              },
+              {
+                "seq": 3,
+                "time": "2027-01-01T22:43:02Z",
+                "kind": "plan_accepted",
+                "data": {
+                  "profile": "python",
+                  "work": 1,
+                  "checks": 1
+                }
+              },
+              {
+                "seq": 4,
+                "time": "2027-01-01T22:43:02Z",
+                "kind": "coding",
+                "data": {
+                  "title": "Polyglot"
+                }
+              },
+              {
+                "seq": 5,
+                "time": "2027-01-01T22:43:02Z",
+                "kind": "work_written",
+                "data": {
+                  "work": "compute",
+                  "paths": [
+                    "main.py",
+                    "delta.js"
+                  ]
+                }
+              },
+              {
+                "seq": 6,
+                "time": "2027-01-01T22:43:02Z",
+                "kind": "verifying",
+                "data": {
+                  "candidate": "b7cd6387e0805f5d6eb90c384c4ee9fc8534e196d381c054aaab8c65c4e2e45a",
+                  "attempt": 0
+                }
+              },
+              {
+                "seq": 7,
+                "time": "2027-01-01T22:43:02Z",
+                "kind": "build_observed",
+                "data": {
+                  "exit": 0,
+                  "candidate": "b7cd6387e0805f5d6eb90c384c4ee9fc8534e196d381c054aaab8c65c4e2e45a"
+                }
+              },
+              {
+                "seq": 8,
+                "time": "2027-01-01T22:43:02Z",
+                "kind": "checks_observed",
+                "data": [
+                  {
+                    "case": "zero",
+                    "step": 1,
+                    "origin": "plan",
+                    "phase": "candidate",
+                    "ok": true,
+                    "exit": 0,
+                    "expectedExit": 0,
+                    "stdoutHex": "340A",
+                    "expectedHex": "340A",
+                    "args": [
+                      "0"
+                    ],
+                    "stdinHex": "",
+                    "stderrHex": "",
+                    "observedText": "4\n",
+                    "expectedText": "4\n",
+                    "diagnostic": ""
+                  }
+                ]
+              },
+              {
+                "seq": 9,
+                "time": "2027-01-01T22:43:02Z",
+                "kind": "packaging",
+                "data": {}
+              },
+              {
+                "seq": 10,
+                "time": "2027-01-01T22:43:03Z",
+                "kind": "release_observed",
+                "data": {
+                  "plan": [
+                    {
+                      "case": "zero",
+                      "step": 1,
+                      "origin": "plan",
+                      "phase": "release",
+                      "ok": true,
+                      "exit": 0,
+                      "expectedExit": 0,
+                      "stdoutHex": "340A",
+                      "expectedHex": "340A",
+                      "args": [
+                        "0"
+                      ],
+                      "stdinHex": "",
+                      "stderrHex": "",
+                      "observedText": "4\n",
+                      "expectedText": "4\n",
+                      "diagnostic": ""
+                    }
+                  ],
+                  "oracle": []
+                }
+              },
+              {
+                "seq": 11,
+                "time": "2027-01-01T22:43:03Z",
+                "kind": "done",
+                "data": {
+                  "status": "done",
+                  "run": "61e63ee63f98b704d5479c29",
+                  "project": "Polyglotreference",
+                  "model": "replay",
+                  "title": "Polyglot",
+                  "profile": "python",
+                  "entry": "bin/app",
+                  "archive": "/tmp/nf-d2-p7eyfl82/Polyglot/reference/control/runs/61e63ee63f98b704d5479c29/published/app.tar.gz",
+                  "archiveSha256": "ea74f0ff516155c2b1d3483f9c334db5b02aab8726d5b559be874a4506c502aa",
+                  "content": [
+                    {
+                      "path": "README.md",
+                      "sha256": "7a63aaf4b8bfd13d87714ebb30ac3758e2ea1db26cac708ccefdb611c15f2535",
+                      "size": 183,
+                      "executable": false
+                    },
+                    {
+                      "path": "bin/app",
+                      "sha256": "bd7aeec825df61b0136d5800d8505bc32690074bb10691934aa73dd2ae02bf9c",
+                      "size": 113,
+                      "executable": true
+                    },
+                    {
+                      "path": "source/delta.js",
+                      "sha256": "9d8105c2ceb8def8b16c3e463cfc4fbfcb4a2e695634b394c852c645e864d140",
+                      "size": 39,
+                      "executable": false
+                    },
+                    {
+                      "path": "source/main.py",
+                      "sha256": "58284da9869f67caee15cffebc40718a431643d88f2b409a6433f5942e489cde",
+                      "size": 156,
+                      "executable": false
+                    }
+                  ],
+                  "manifestSha256": "80c382aa9eff09141ec35c4a4a13c2767099764ed649174336faa7f4a25f02d4",
+                  "candidate": "b7cd6387e0805f5d6eb90c384c4ee9fc8534e196d381c054aaab8c65c4e2e45a",
+                  "baseSha256": "85d2442a9b7d72ae896fc0c53e587e4d63b56c8204f661d0ea74e3b89a841f6a",
+                  "elapsedMs": 504,
+                  "target": "linux-amd64",
+                  "proof": {
+                    "generated": [
+                      {
+                        "case": "zero",
+                        "step": 1,
+                        "origin": "plan",
+                        "phase": "release",
+                        "ok": true,
+                        "exit": 0,
+                        "expectedExit": 0,
+                        "stdoutHex": "340A",
+                        "expectedHex": "340A",
+                        "args": [
+                          "0"
+                        ],
+                        "stdinHex": "",
+                        "stderrHex": "",
+                        "observedText": "4\n",
+                        "expectedText": "4\n",
+                        "diagnostic": ""
+                      }
+                    ],
+                    "independent": []
+                  }
+                }
+              }
+            ],
+            "usage": [],
+            "plan": {
+              "title": "Polyglot",
+              "intent": "Transformer x en 3*x+4",
+              "question": "",
+              "profile": "python",
+              "entry": "main.py",
+              "obligations": [
+                "Calculer 3*x+4"
+              ],
+              "work": [
+                {
+                  "name": "compute",
+                  "paths": [
+                    "main.py",
+                    "delta.js"
+                  ],
+                  "dependencies": [],
+                  "objective": "Calculer"
+                }
+              ],
+              "probes": [
+                {
+                  "name": "zero",
+                  "steps": [
+                    {
+                      "args": [
+                        "0"
+                      ],
+                      "exit": 0,
+                      "stdinHex": "",
+                      "stdoutHex": "340a",
+                      "stderrHex": ""
+                    }
+                  ]
+                }
+              ]
+            },
+            "receipt": {
+              "status": "done",
+              "run": "61e63ee63f98b704d5479c29",
+              "project": "Polyglotreference",
+              "model": "replay",
+              "title": "Polyglot",
+              "profile": "python",
+              "entry": "bin/app",
+              "archive": "/tmp/nf-d2-p7eyfl82/Polyglot/reference/control/runs/61e63ee63f98b704d5479c29/published/app.tar.gz",
+              "archiveSha256": "ea74f0ff516155c2b1d3483f9c334db5b02aab8726d5b559be874a4506c502aa",
+              "content": [
+                {
+                  "path": "README.md",
+                  "sha256": "7a63aaf4b8bfd13d87714ebb30ac3758e2ea1db26cac708ccefdb611c15f2535",
+                  "size": 183,
+                  "executable": false
+                },
+                {
+                  "path": "bin/app",
+                  "sha256": "bd7aeec825df61b0136d5800d8505bc32690074bb10691934aa73dd2ae02bf9c",
+                  "size": 113,
+                  "executable": true
+                },
+                {
+                  "path": "source/delta.js",
+                  "sha256": "9d8105c2ceb8def8b16c3e463cfc4fbfcb4a2e695634b394c852c645e864d140",
+                  "size": 39,
+                  "executable": false
+                },
+                {
+                  "path": "source/main.py",
+                  "sha256": "58284da9869f67caee15cffebc40718a431643d88f2b409a6433f5942e489cde",
+                  "size": 156,
+                  "executable": false
+                }
+              ],
+              "manifestSha256": "80c382aa9eff09141ec35c4a4a13c2767099764ed649174336faa7f4a25f02d4",
+              "candidate": "b7cd6387e0805f5d6eb90c384c4ee9fc8534e196d381c054aaab8c65c4e2e45a",
+              "baseSha256": "85d2442a9b7d72ae896fc0c53e587e4d63b56c8204f661d0ea74e3b89a841f6a",
+              "elapsedMs": 504,
+              "target": "linux-amd64",
+              "proof": {
+                "generated": [
+                  {
+                    "case": "zero",
+                    "step": 1,
+                    "origin": "plan",
+                    "phase": "release",
+                    "ok": true,
+                    "exit": 0,
+                    "expectedExit": 0,
+                    "stdoutHex": "340A",
+                    "expectedHex": "340A",
+                    "args": [
+                      "0"
+                    ],
+                    "stdinHex": "",
+                    "stderrHex": "",
+                    "observedText": "4\n",
+                    "expectedText": "4\n",
+                    "diagnostic": ""
+                  }
+                ],
+                "independent": []
+              }
+            }
+          },
+          "err": "",
+          "rc": 0,
+          "ms": 526
+        },
+        "export": {
+          "response": {
+            "status": "exported",
+            "run": "61e63ee63f98b704d5479c29",
+            "destination": "/tmp/nf-d2-p7eyfl82/Polyglot/reference/released",
+            "archiveSha256": "ea74f0ff516155c2b1d3483f9c334db5b02aab8726d5b559be874a4506c502aa"
+          },
+          "err": "",
+          "rc": 0,
+          "ms": 50
+        },
+        "oracle_after": [
+          {
+            "x": 0,
+            "out": "340a",
+            "err": "",
+            "rc": 0,
+            "ok": true
+          },
+          {
+            "x": -7,
+            "out": "2d31370a",
+            "err": "",
+            "rc": 0,
+            "ok": true
+          },
+          {
+            "x": 19,
+            "out": "36310a",
+            "err": "",
+            "rc": 0,
+            "ok": true
+          },
+          {
+            "x": 87,
+            "out": "3236350a",
+            "err": "",
+            "rc": 0,
+            "ok": true
+          }
+        ]
+      },
+      "mutant": {
+        "oracle_before": [
+          {
+            "x": 0,
+            "out": "340a",
+            "err": "",
+            "rc": 0,
+            "ok": true
+          },
+          {
+            "x": -7,
+            "out": "2d31300a",
+            "err": "",
+            "rc": 0,
+            "ok": false
+          },
+          {
+            "x": 19,
+            "out": "34320a",
+            "err": "",
+            "rc": 0,
+            "ok": false
+          },
+          {
+            "x": 87,
+            "out": "3137380a",
+            "err": "",
+            "rc": 0,
+            "ok": false
+          }
+        ],
+        "replay": {
+          "plan-0": {
+            "title": "Polyglot",
+            "intent": "Transformer x en 3*x+4",
+            "question": "",
+            "profile": "python",
+            "entry": "main.py",
+            "obligations": [
+              "Calculer 3*x+4"
+            ],
+            "work": [
+              {
+                "name": "compute",
+                "paths": [
+                  "main.py",
+                  "delta.js"
+                ],
+                "dependencies": [],
+                "objective": "Calculer"
+              }
+            ],
+            "probes": [
+              {
+                "name": "zero",
+                "steps": [
+                  {
+                    "args": [
+                      "0"
+                    ],
+                    "exit": 0,
+                    "stdinHex": "",
+                    "stdoutHex": "340a",
+                    "stderrHex": ""
+                  }
+                ]
+              }
+            ]
+          },
+          "code-compute": {
+            "files": [
+              {
+                "path": "main.py",
+                "content": "import os\nos.chdir(os.path.dirname(os.path.abspath(__file__)))\nimport subprocess,sys\nprint(int(subprocess.check_output([\"node\",\"delta.js\",sys.argv[1]]))+4)\n"
+              },
+              {
+                "path": "delta.js",
+                "content": "console.log(2*Number(process.argv[2]));"
+              }
+            ]
+          }
+        },
+        "build": {
+          "response": {
+            "run": "7e6bec2226cebee43f784c3c",
+            "project": "Polyglotmutant",
+            "status": "done",
+            "stop": "",
+            "epoch": "1",
+            "events": [
+              {
+                "seq": 1,
+                "time": "2027-01-01T22:43:04Z",
+                "kind": "accepted",
+                "data": {
+                  "project": "Polyglotmutant",
+                  "prompt": "Calculer 3*x+4 pour un argument entier, suivi de LF."
+                }
+              },
+              {
+                "seq": 2,
+                "time": "2027-01-01T22:43:04Z",
+                "kind": "planning",
+                "data": {}
+              },
+              {
+                "seq": 3,
+                "time": "2027-01-01T22:43:04Z",
+                "kind": "plan_accepted",
+                "data": {
+                  "profile": "python",
+                  "work": 1,
+                  "checks": 1
+                }
+              },
+              {
+                "seq": 4,
+                "time": "2027-01-01T22:43:04Z",
+                "kind": "coding",
+                "data": {
+                  "title": "Polyglot"
+                }
+              },
+              {
+                "seq": 5,
+                "time": "2027-01-01T22:43:04Z",
+                "kind": "work_written",
+                "data": {
+                  "work": "compute",
+                  "paths": [
+                    "main.py",
+                    "delta.js"
+                  ]
+                }
+              },
+              {
+                "seq": 6,
+                "time": "2027-01-01T22:43:04Z",
+                "kind": "verifying",
+                "data": {
+                  "candidate": "a8aca0b176eb13337de052388efcf46474a9c6947d001532ebf97c7bf825644e",
+                  "attempt": 0
+                }
+              },
+              {
+                "seq": 7,
+                "time": "2027-01-01T22:43:04Z",
+                "kind": "build_observed",
+                "data": {
+                  "exit": 0,
+                  "candidate": "a8aca0b176eb13337de052388efcf46474a9c6947d001532ebf97c7bf825644e"
+                }
+              },
+              {
+                "seq": 8,
+                "time": "2027-01-01T22:43:05Z",
+                "kind": "checks_observed",
+                "data": [
+                  {
+                    "case": "zero",
+                    "step": 1,
+                    "origin": "plan",
+                    "phase": "candidate",
+                    "ok": true,
+                    "exit": 0,
+                    "expectedExit": 0,
+                    "stdoutHex": "340A",
+                    "expectedHex": "340A",
+                    "args": [
+                      "0"
+                    ],
+                    "stdinHex": "",
+                    "stderrHex": "",
+                    "observedText": "4\n",
+                    "expectedText": "4\n",
+                    "diagnostic": ""
+                  }
+                ]
+              },
+              {
+                "seq": 9,
+                "time": "2027-01-01T22:43:05Z",
+                "kind": "packaging",
+                "data": {}
+              },
+              {
+                "seq": 10,
+                "time": "2027-01-01T22:43:05Z",
+                "kind": "release_observed",
+                "data": {
+                  "plan": [
+                    {
+                      "case": "zero",
+                      "step": 1,
+                      "origin": "plan",
+                      "phase": "release",
+                      "ok": true,
+                      "exit": 0,
+                      "expectedExit": 0,
+                      "stdoutHex": "340A",
+                      "expectedHex": "340A",
+                      "args": [
+                        "0"
+                      ],
+                      "stdinHex": "",
+                      "stderrHex": "",
+                      "observedText": "4\n",
+                      "expectedText": "4\n",
+                      "diagnostic": ""
+                    }
+                  ],
+                  "oracle": []
+                }
+              },
+              {
+                "seq": 11,
+                "time": "2027-01-01T22:43:05Z",
+                "kind": "done",
+                "data": {
+                  "status": "done",
+                  "run": "7e6bec2226cebee43f784c3c",
+                  "project": "Polyglotmutant",
+                  "model": "replay",
+                  "title": "Polyglot",
+                  "profile": "python",
+                  "entry": "bin/app",
+                  "archive": "/tmp/nf-d2-p7eyfl82/Polyglot/mutant/control/runs/7e6bec2226cebee43f784c3c/published/app.tar.gz",
+                  "archiveSha256": "bdeb64012cf631c7775489ef0b25263e782040220370f8d1aaa7c722b1d75219",
+                  "content": [
+                    {
+                      "path": "README.md",
+                      "sha256": "7a63aaf4b8bfd13d87714ebb30ac3758e2ea1db26cac708ccefdb611c15f2535",
+                      "size": 183,
+                      "executable": false
+                    },
+                    {
+                      "path": "bin/app",
+                      "sha256": "bd7aeec825df61b0136d5800d8505bc32690074bb10691934aa73dd2ae02bf9c",
+                      "size": 113,
+                      "executable": true
+                    },
+                    {
+                      "path": "source/delta.js",
+                      "sha256": "0eaac035af6c9e50c0f79fddf65a641b752ff97aae468b2786dcc66a50573520",
+                      "size": 39,
+                      "executable": false
+                    },
+                    {
+                      "path": "source/main.py",
+                      "sha256": "58284da9869f67caee15cffebc40718a431643d88f2b409a6433f5942e489cde",
+                      "size": 156,
+                      "executable": false
+                    }
+                  ],
+                  "manifestSha256": "6cacb92ec8ac4581931bf854fa29f1c7858758079e8d6a750944546b0490b7b1",
+                  "candidate": "a8aca0b176eb13337de052388efcf46474a9c6947d001532ebf97c7bf825644e",
+                  "baseSha256": "85d2442a9b7d72ae896fc0c53e587e4d63b56c8204f661d0ea74e3b89a841f6a",
+                  "elapsedMs": 458,
+                  "target": "linux-amd64",
+                  "proof": {
+                    "generated": [
+                      {
+                        "case": "zero",
+                        "step": 1,
+                        "origin": "plan",
+                        "phase": "release",
+                        "ok": true,
+                        "exit": 0,
+                        "expectedExit": 0,
+                        "stdoutHex": "340A",
+                        "expectedHex": "340A",
+                        "args": [
+                          "0"
+                        ],
+                        "stdinHex": "",
+                        "stderrHex": "",
+                        "observedText": "4\n",
+                        "expectedText": "4\n",
+                        "diagnostic": ""
+                      }
+                    ],
+                    "independent": []
+                  }
+                }
+              }
+            ],
+            "usage": [],
+            "plan": {
+              "title": "Polyglot",
+              "intent": "Transformer x en 3*x+4",
+              "question": "",
+              "profile": "python",
+              "entry": "main.py",
+              "obligations": [
+                "Calculer 3*x+4"
+              ],
+              "work": [
+                {
+                  "name": "compute",
+                  "paths": [
+                    "main.py",
+                    "delta.js"
+                  ],
+                  "dependencies": [],
+                  "objective": "Calculer"
+                }
+              ],
+              "probes": [
+                {
+                  "name": "zero",
+                  "steps": [
+                    {
+                      "args": [
+                        "0"
+                      ],
+                      "exit": 0,
+                      "stdinHex": "",
+                      "stdoutHex": "340a",
+                      "stderrHex": ""
+                    }
+                  ]
+                }
+              ]
+            },
+            "receipt": {
+              "status": "done",
+              "run": "7e6bec2226cebee43f784c3c",
+              "project": "Polyglotmutant",
+              "model": "replay",
+              "title": "Polyglot",
+              "profile": "python",
+              "entry": "bin/app",
+              "archive": "/tmp/nf-d2-p7eyfl82/Polyglot/mutant/control/runs/7e6bec2226cebee43f784c3c/published/app.tar.gz",
+              "archiveSha256": "bdeb64012cf631c7775489ef0b25263e782040220370f8d1aaa7c722b1d75219",
+              "content": [
+                {
+                  "path": "README.md",
+                  "sha256": "7a63aaf4b8bfd13d87714ebb30ac3758e2ea1db26cac708ccefdb611c15f2535",
+                  "size": 183,
+                  "executable": false
+                },
+                {
+                  "path": "bin/app",
+                  "sha256": "bd7aeec825df61b0136d5800d8505bc32690074bb10691934aa73dd2ae02bf9c",
+                  "size": 113,
+                  "executable": true
+                },
+                {
+                  "path": "source/delta.js",
+                  "sha256": "0eaac035af6c9e50c0f79fddf65a641b752ff97aae468b2786dcc66a50573520",
+                  "size": 39,
+                  "executable": false
+                },
+                {
+                  "path": "source/main.py",
+                  "sha256": "58284da9869f67caee15cffebc40718a431643d88f2b409a6433f5942e489cde",
+                  "size": 156,
+                  "executable": false
+                }
+              ],
+              "manifestSha256": "6cacb92ec8ac4581931bf854fa29f1c7858758079e8d6a750944546b0490b7b1",
+              "candidate": "a8aca0b176eb13337de052388efcf46474a9c6947d001532ebf97c7bf825644e",
+              "baseSha256": "85d2442a9b7d72ae896fc0c53e587e4d63b56c8204f661d0ea74e3b89a841f6a",
+              "elapsedMs": 458,
+              "target": "linux-amd64",
+              "proof": {
+                "generated": [
+                  {
+                    "case": "zero",
+                    "step": 1,
+                    "origin": "plan",
+                    "phase": "release",
+                    "ok": true,
+                    "exit": 0,
+                    "expectedExit": 0,
+                    "stdoutHex": "340A",
+                    "expectedHex": "340A",
+                    "args": [
+                      "0"
+                    ],
+                    "stdinHex": "",
+                    "stderrHex": "",
+                    "observedText": "4\n",
+                    "expectedText": "4\n",
+                    "diagnostic": ""
+                  }
+                ],
+                "independent": []
+              }
+            }
+          },
+          "err": "",
+          "rc": 0,
+          "ms": 482
+        },
+        "export": {
+          "response": {
+            "status": "exported",
+            "run": "7e6bec2226cebee43f784c3c",
+            "destination": "/tmp/nf-d2-p7eyfl82/Polyglot/mutant/released",
+            "archiveSha256": "bdeb64012cf631c7775489ef0b25263e782040220370f8d1aaa7c722b1d75219"
+          },
+          "err": "",
+          "rc": 0,
+          "ms": 39
+        },
+        "oracle_after": [
+          {
+            "x": 0,
+            "out": "340a",
+            "err": "",
+            "rc": 0,
+            "ok": true
+          },
+          {
+            "x": -7,
+            "out": "2d31300a",
+            "err": "",
+            "rc": 0,
+            "ok": false
+          },
+          {
+            "x": 19,
+            "out": "34320a",
+            "err": "",
+            "rc": 0,
+            "ok": false
+          },
+          {
+            "x": 87,
+            "out": "3137380a",
+            "err": "",
+            "rc": 0,
+            "ok": false
+          }
+        ]
+      }
+    },
+    "Pinned": {
+      "reference": {
+        "oracle_before": [
+          {
+            "x": 0,
+            "out": "340a",
+            "err": "",
+            "rc": 0,
+            "ok": true
+          },
+          {
+            "x": -7,
+            "out": "2d31370a",
+            "err": "",
+            "rc": 0,
+            "ok": true
+          },
+          {
+            "x": 19,
+            "out": "36310a",
+            "err": "",
+            "rc": 0,
+            "ok": true
+          },
+          {
+            "x": 87,
+            "out": "3236350a",
+            "err": "",
+            "rc": 0,
+            "ok": true
+          }
+        ],
+        "replay": {
+          "plan-0": {
+            "title": "Pinned",
+            "intent": "Transformer x en 3*x+4",
+            "question": "",
+            "profile": "python",
+            "entry": "main.py",
+            "obligations": [
+              "Calculer 3*x+4"
+            ],
+            "work": [
+              {
+                "name": "compute",
+                "paths": [
+                  "main.py",
+                  "vendor/delta.py",
+                  "delta.lock"
+                ],
+                "dependencies": [],
+                "objective": "Calculer"
+              }
+            ],
+            "probes": [
+              {
+                "name": "zero",
+                "steps": [
+                  {
+                    "args": [
+                      "0"
+                    ],
+                    "exit": 0,
+                    "stdinHex": "",
+                    "stdoutHex": "340a",
+                    "stderrHex": ""
+                  }
+                ]
+              }
+            ]
+          },
+          "code-compute": {
+            "files": [
+              {
+                "path": "main.py",
+                "content": "import os\nos.chdir(os.path.dirname(os.path.abspath(__file__)))\nimport sys,hashlib,pathlib\nassert hashlib.sha256(pathlib.Path(\"vendor/delta.py\").read_bytes()).hexdigest()==pathlib.Path(\"delta.lock\").read_text()\nfrom vendor.delta import delta\nprint(delta(int(sys.argv[1]))+0*int(sys.argv[1]))\n"
+              },
+              {
+                "path": "vendor/delta.py",
+                "content": "def delta(x): return 3*x+4\n"
+              },
+              {
+                "path": "delta.lock",
+                "content": "0457d8b6257c79efbf665f58e699a865adb8db84651ddd5d72aa37a5eefa3f9a"
+              }
+            ]
+          }
+        },
+        "build": {
+          "response": {
+            "run": "2fcd4fc80b36bb386513ced3",
+            "project": "Pinnedreference",
+            "status": "done",
+            "stop": "",
+            "epoch": "1",
+            "events": [
+              {
+                "seq": 1,
+                "time": "2027-01-01T22:43:03Z",
+                "kind": "accepted",
+                "data": {
+                  "project": "Pinnedreference",
+                  "prompt": "Calculer 3*x+4 pour un argument entier, suivi de LF."
+                }
+              },
+              {
+                "seq": 2,
+                "time": "2027-01-01T22:43:03Z",
+                "kind": "planning",
+                "data": {}
+              },
+              {
+                "seq": 3,
+                "time": "2027-01-01T22:43:03Z",
+                "kind": "plan_accepted",
+                "data": {
+                  "profile": "python",
+                  "work": 1,
+                  "checks": 1
+                }
+              },
+              {
+                "seq": 4,
+                "time": "2027-01-01T22:43:03Z",
+                "kind": "coding",
+                "data": {
+                  "title": "Pinned"
+                }
+              },
+              {
+                "seq": 5,
+                "time": "2027-01-01T22:43:03Z",
+                "kind": "work_written",
+                "data": {
+                  "work": "compute",
+                  "paths": [
+                    "main.py",
+                    "vendor/delta.py",
+                    "delta.lock"
+                  ]
+                }
+              },
+              {
+                "seq": 6,
+                "time": "2027-01-01T22:43:03Z",
+                "kind": "verifying",
+                "data": {
+                  "candidate": "40264b1d1a0ada71028dc4b62ad83d42ef537ecff1ae52d79db65002d799d251",
+                  "attempt": 0
+                }
+              },
+              {
+                "seq": 7,
+                "time": "2027-01-01T22:43:04Z",
+                "kind": "build_observed",
+                "data": {
+                  "exit": 0,
+                  "candidate": "40264b1d1a0ada71028dc4b62ad83d42ef537ecff1ae52d79db65002d799d251"
+                }
+              },
+              {
+                "seq": 8,
+                "time": "2027-01-01T22:43:04Z",
+                "kind": "checks_observed",
+                "data": [
+                  {
+                    "case": "zero",
+                    "step": 1,
+                    "origin": "plan",
+                    "phase": "candidate",
+                    "ok": true,
+                    "exit": 0,
+                    "expectedExit": 0,
+                    "stdoutHex": "340A",
+                    "expectedHex": "340A",
+                    "args": [
+                      "0"
+                    ],
+                    "stdinHex": "",
+                    "stderrHex": "",
+                    "observedText": "4\n",
+                    "expectedText": "4\n",
+                    "diagnostic": ""
+                  }
+                ]
+              },
+              {
+                "seq": 9,
+                "time": "2027-01-01T22:43:04Z",
+                "kind": "packaging",
+                "data": {}
+              },
+              {
+                "seq": 10,
+                "time": "2027-01-01T22:43:04Z",
+                "kind": "release_observed",
+                "data": {
+                  "plan": [
+                    {
+                      "case": "zero",
+                      "step": 1,
+                      "origin": "plan",
+                      "phase": "release",
+                      "ok": true,
+                      "exit": 0,
+                      "expectedExit": 0,
+                      "stdoutHex": "340A",
+                      "expectedHex": "340A",
+                      "args": [
+                        "0"
+                      ],
+                      "stdinHex": "",
+                      "stderrHex": "",
+                      "observedText": "4\n",
+                      "expectedText": "4\n",
+                      "diagnostic": ""
+                    }
+                  ],
+                  "oracle": []
+                }
+              },
+              {
+                "seq": 11,
+                "time": "2027-01-01T22:43:04Z",
+                "kind": "done",
+                "data": {
+                  "status": "done",
+                  "run": "2fcd4fc80b36bb386513ced3",
+                  "project": "Pinnedreference",
+                  "model": "replay",
+                  "title": "Pinned",
+                  "profile": "python",
+                  "entry": "bin/app",
+                  "archive": "/tmp/nf-d2-p7eyfl82/Pinned/reference/control/runs/2fcd4fc80b36bb386513ced3/published/app.tar.gz",
+                  "archiveSha256": "c61b73678b38814b13fda1e29ebf1d56a2b3d35faa2971ae650f93b3ccaeefa8",
+                  "content": [
+                    {
+                      "path": "README.md",
+                      "sha256": "f05f18f5a5312213217c1d349274f50b136e1fead375cd7d98f93b9adfa99d77",
+                      "size": 181,
+                      "executable": false
+                    },
+                    {
+                      "path": "bin/app",
+                      "sha256": "bd7aeec825df61b0136d5800d8505bc32690074bb10691934aa73dd2ae02bf9c",
+                      "size": 113,
+                      "executable": true
+                    },
+                    {
+                      "path": "source/delta.lock",
+                      "sha256": "88c4d6013999c51f198426e57499bbe099a3cd613be31490b90dfedb765d870c",
+                      "size": 64,
+                      "executable": false
+                    },
+                    {
+                      "path": "source/main.py",
+                      "sha256": "cfcc308d6a5947c6816411b49280ab8e2c5217cca788ff3a3191554fd8ceba2b",
+                      "size": 291,
+                      "executable": false
+                    },
+                    {
+                      "path": "source/vendor/delta.py",
+                      "sha256": "0457d8b6257c79efbf665f58e699a865adb8db84651ddd5d72aa37a5eefa3f9a",
+                      "size": 27,
+                      "executable": false
+                    }
+                  ],
+                  "manifestSha256": "06b4af758754f5161b83ba231b4a122bbc12fc7f9ddf9654af38edb24fd955bd",
+                  "candidate": "40264b1d1a0ada71028dc4b62ad83d42ef537ecff1ae52d79db65002d799d251",
+                  "baseSha256": "85d2442a9b7d72ae896fc0c53e587e4d63b56c8204f661d0ea74e3b89a841f6a",
+                  "elapsedMs": 331,
+                  "target": "linux-amd64",
+                  "proof": {
+                    "generated": [
+                      {
+                        "case": "zero",
+                        "step": 1,
+                        "origin": "plan",
+                        "phase": "release",
+                        "ok": true,
+                        "exit": 0,
+                        "expectedExit": 0,
+                        "stdoutHex": "340A",
+                        "expectedHex": "340A",
+                        "args": [
+                          "0"
+                        ],
+                        "stdinHex": "",
+                        "stderrHex": "",
+                        "observedText": "4\n",
+                        "expectedText": "4\n",
+                        "diagnostic": ""
+                      }
+                    ],
+                    "independent": []
+                  }
+                }
+              }
+            ],
+            "usage": [],
+            "plan": {
+              "title": "Pinned",
+              "intent": "Transformer x en 3*x+4",
+              "question": "",
+              "profile": "python",
+              "entry": "main.py",
+              "obligations": [
+                "Calculer 3*x+4"
+              ],
+              "work": [
+                {
+                  "name": "compute",
+                  "paths": [
+                    "main.py",
+                    "vendor/delta.py",
+                    "delta.lock"
+                  ],
+                  "dependencies": [],
+                  "objective": "Calculer"
+                }
+              ],
+              "probes": [
+                {
+                  "name": "zero",
+                  "steps": [
+                    {
+                      "args": [
+                        "0"
+                      ],
+                      "exit": 0,
+                      "stdinHex": "",
+                      "stdoutHex": "340a",
+                      "stderrHex": ""
+                    }
+                  ]
+                }
+              ]
+            },
+            "receipt": {
+              "status": "done",
+              "run": "2fcd4fc80b36bb386513ced3",
+              "project": "Pinnedreference",
+              "model": "replay",
+              "title": "Pinned",
+              "profile": "python",
+              "entry": "bin/app",
+              "archive": "/tmp/nf-d2-p7eyfl82/Pinned/reference/control/runs/2fcd4fc80b36bb386513ced3/published/app.tar.gz",
+              "archiveSha256": "c61b73678b38814b13fda1e29ebf1d56a2b3d35faa2971ae650f93b3ccaeefa8",
+              "content": [
+                {
+                  "path": "README.md",
+                  "sha256": "f05f18f5a5312213217c1d349274f50b136e1fead375cd7d98f93b9adfa99d77",
+                  "size": 181,
+                  "executable": false
+                },
+                {
+                  "path": "bin/app",
+                  "sha256": "bd7aeec825df61b0136d5800d8505bc32690074bb10691934aa73dd2ae02bf9c",
+                  "size": 113,
+                  "executable": true
+                },
+                {
+                  "path": "source/delta.lock",
+                  "sha256": "88c4d6013999c51f198426e57499bbe099a3cd613be31490b90dfedb765d870c",
+                  "size": 64,
+                  "executable": false
+                },
+                {
+                  "path": "source/main.py",
+                  "sha256": "cfcc308d6a5947c6816411b49280ab8e2c5217cca788ff3a3191554fd8ceba2b",
+                  "size": 291,
+                  "executable": false
+                },
+                {
+                  "path": "source/vendor/delta.py",
+                  "sha256": "0457d8b6257c79efbf665f58e699a865adb8db84651ddd5d72aa37a5eefa3f9a",
+                  "size": 27,
+                  "executable": false
+                }
+              ],
+              "manifestSha256": "06b4af758754f5161b83ba231b4a122bbc12fc7f9ddf9654af38edb24fd955bd",
+              "candidate": "40264b1d1a0ada71028dc4b62ad83d42ef537ecff1ae52d79db65002d799d251",
+              "baseSha256": "85d2442a9b7d72ae896fc0c53e587e4d63b56c8204f661d0ea74e3b89a841f6a",
+              "elapsedMs": 331,
+              "target": "linux-amd64",
+              "proof": {
+                "generated": [
+                  {
+                    "case": "zero",
+                    "step": 1,
+                    "origin": "plan",
+                    "phase": "release",
+                    "ok": true,
+                    "exit": 0,
+                    "expectedExit": 0,
+                    "stdoutHex": "340A",
+                    "expectedHex": "340A",
+                    "args": [
+                      "0"
+                    ],
+                    "stdinHex": "",
+                    "stderrHex": "",
+                    "observedText": "4\n",
+                    "expectedText": "4\n",
+                    "diagnostic": ""
+                  }
+                ],
+                "independent": []
+              }
+            }
+          },
+          "err": "",
+          "rc": 0,
+          "ms": 351
+        },
+        "export": {
+          "response": {
+            "status": "exported",
+            "run": "2fcd4fc80b36bb386513ced3",
+            "destination": "/tmp/nf-d2-p7eyfl82/Pinned/reference/released",
+            "archiveSha256": "c61b73678b38814b13fda1e29ebf1d56a2b3d35faa2971ae650f93b3ccaeefa8"
+          },
+          "err": "",
+          "rc": 0,
+          "ms": 35
+        },
+        "oracle_after": [
+          {
+            "x": 0,
+            "out": "340a",
+            "err": "",
+            "rc": 0,
+            "ok": true
+          },
+          {
+            "x": -7,
+            "out": "2d31370a",
+            "err": "",
+            "rc": 0,
+            "ok": true
+          },
+          {
+            "x": 19,
+            "out": "36310a",
+            "err": "",
+            "rc": 0,
+            "ok": true
+          },
+          {
+            "x": 87,
+            "out": "3236350a",
+            "err": "",
+            "rc": 0,
+            "ok": true
+          }
+        ]
+      },
+      "mutant": {
+        "oracle_before": [
+          {
+            "x": 0,
+            "out": "340a",
+            "err": "",
+            "rc": 0,
+            "ok": true
+          },
+          {
+            "x": -7,
+            "out": "2d31300a",
+            "err": "",
+            "rc": 0,
+            "ok": false
+          },
+          {
+            "x": 19,
+            "out": "34320a",
+            "err": "",
+            "rc": 0,
+            "ok": false
+          },
+          {
+            "x": 87,
+            "out": "3137380a",
+            "err": "",
+            "rc": 0,
+            "ok": false
+          }
+        ],
+        "replay": {
+          "plan-0": {
+            "title": "Pinned",
+            "intent": "Transformer x en 3*x+4",
+            "question": "",
+            "profile": "python",
+            "entry": "main.py",
+            "obligations": [
+              "Calculer 3*x+4"
+            ],
+            "work": [
+              {
+                "name": "compute",
+                "paths": [
+                  "main.py",
+                  "vendor/delta.py",
+                  "delta.lock"
+                ],
+                "dependencies": [],
+                "objective": "Calculer"
+              }
+            ],
+            "probes": [
+              {
+                "name": "zero",
+                "steps": [
+                  {
+                    "args": [
+                      "0"
+                    ],
+                    "exit": 0,
+                    "stdinHex": "",
+                    "stdoutHex": "340a",
+                    "stderrHex": ""
+                  }
+                ]
+              }
+            ]
+          },
+          "code-compute": {
+            "files": [
+              {
+                "path": "main.py",
+                "content": "import os\nos.chdir(os.path.dirname(os.path.abspath(__file__)))\nimport sys,hashlib,pathlib\nassert hashlib.sha256(pathlib.Path(\"vendor/delta.py\").read_bytes()).hexdigest()==pathlib.Path(\"delta.lock\").read_text()\nfrom vendor.delta import delta\nprint(delta(int(sys.argv[1]))+-1*int(sys.argv[1]))\n"
+              },
+              {
+                "path": "vendor/delta.py",
+                "content": "def delta(x): return 3*x+4\n"
+              },
+              {
+                "path": "delta.lock",
+                "content": "0457d8b6257c79efbf665f58e699a865adb8db84651ddd5d72aa37a5eefa3f9a"
+              }
+            ]
+          }
+        },
+        "build": {
+          "response": {
+            "run": "64f7c008475125bc1be5d21e",
+            "project": "Pinnedmutant",
+            "status": "done",
+            "stop": "",
+            "epoch": "1",
+            "events": [
+              {
+                "seq": 1,
+                "time": "2027-01-01T22:43:06Z",
+                "kind": "accepted",
+                "data": {
+                  "project": "Pinnedmutant",
+                  "prompt": "Calculer 3*x+4 pour un argument entier, suivi de LF."
+                }
+              },
+              {
+                "seq": 2,
+                "time": "2027-01-01T22:43:06Z",
+                "kind": "planning",
+                "data": {}
+              },
+              {
+                "seq": 3,
+                "time": "2027-01-01T22:43:06Z",
+                "kind": "plan_accepted",
+                "data": {
+                  "profile": "python",
+                  "work": 1,
+                  "checks": 1
+                }
+              },
+              {
+                "seq": 4,
+                "time": "2027-01-01T22:43:06Z",
+                "kind": "coding",
+                "data": {
+                  "title": "Pinned"
+                }
+              },
+              {
+                "seq": 5,
+                "time": "2027-01-01T22:43:06Z",
+                "kind": "work_written",
+                "data": {
+                  "work": "compute",
+                  "paths": [
+                    "main.py",
+                    "vendor/delta.py",
+                    "delta.lock"
+                  ]
+                }
+              },
+              {
+                "seq": 6,
+                "time": "2027-01-01T22:43:06Z",
+                "kind": "verifying",
+                "data": {
+                  "candidate": "61d3f5f79a2070a1299f49fefe2b15388bddde69556f03769ea090ef04029a7b",
+                  "attempt": 0
+                }
+              },
+              {
+                "seq": 7,
+                "time": "2027-01-01T22:43:06Z",
+                "kind": "build_observed",
+                "data": {
+                  "exit": 0,
+                  "candidate": "61d3f5f79a2070a1299f49fefe2b15388bddde69556f03769ea090ef04029a7b"
+                }
+              },
+              {
+                "seq": 8,
+                "time": "2027-01-01T22:43:06Z",
+                "kind": "checks_observed",
+                "data": [
+                  {
+                    "case": "zero",
+                    "step": 1,
+                    "origin": "plan",
+                    "phase": "candidate",
+                    "ok": true,
+                    "exit": 0,
+                    "expectedExit": 0,
+                    "stdoutHex": "340A",
+                    "expectedHex": "340A",
+                    "args": [
+                      "0"
+                    ],
+                    "stdinHex": "",
+                    "stderrHex": "",
+                    "observedText": "4\n",
+                    "expectedText": "4\n",
+                    "diagnostic": ""
+                  }
+                ]
+              },
+              {
+                "seq": 9,
+                "time": "2027-01-01T22:43:06Z",
+                "kind": "packaging",
+                "data": {}
+              },
+              {
+                "seq": 10,
+                "time": "2027-01-01T22:43:06Z",
+                "kind": "release_observed",
+                "data": {
+                  "plan": [
+                    {
+                      "case": "zero",
+                      "step": 1,
+                      "origin": "plan",
+                      "phase": "release",
+                      "ok": true,
+                      "exit": 0,
+                      "expectedExit": 0,
+                      "stdoutHex": "340A",
+                      "expectedHex": "340A",
+                      "args": [
+                        "0"
+                      ],
+                      "stdinHex": "",
+                      "stderrHex": "",
+                      "observedText": "4\n",
+                      "expectedText": "4\n",
+                      "diagnostic": ""
+                    }
+                  ],
+                  "oracle": []
+                }
+              },
+              {
+                "seq": 11,
+                "time": "2027-01-01T22:43:06Z",
+                "kind": "done",
+                "data": {
+                  "status": "done",
+                  "run": "64f7c008475125bc1be5d21e",
+                  "project": "Pinnedmutant",
+                  "model": "replay",
+                  "title": "Pinned",
+                  "profile": "python",
+                  "entry": "bin/app",
+                  "archive": "/tmp/nf-d2-p7eyfl82/Pinned/mutant/control/runs/64f7c008475125bc1be5d21e/published/app.tar.gz",
+                  "archiveSha256": "1bcaa71cb9a87e72820a94afd7d1cf5b68785d35a74e84da5dc62358cb23559a",
+                  "content": [
+                    {
+                      "path": "README.md",
+                      "sha256": "f05f18f5a5312213217c1d349274f50b136e1fead375cd7d98f93b9adfa99d77",
+                      "size": 181,
+                      "executable": false
+                    },
+                    {
+                      "path": "bin/app",
+                      "sha256": "bd7aeec825df61b0136d5800d8505bc32690074bb10691934aa73dd2ae02bf9c",
+                      "size": 113,
+                      "executable": true
+                    },
+                    {
+                      "path": "source/delta.lock",
+                      "sha256": "88c4d6013999c51f198426e57499bbe099a3cd613be31490b90dfedb765d870c",
+                      "size": 64,
+                      "executable": false
+                    },
+                    {
+                      "path": "source/main.py",
+                      "sha256": "4b67b4d153f367a2d24f81f570f0b231cfd0cb806a0a5186be234e87434ba5b6",
+                      "size": 292,
+                      "executable": false
+                    },
+                    {
+                      "path": "source/vendor/delta.py",
+                      "sha256": "0457d8b6257c79efbf665f58e699a865adb8db84651ddd5d72aa37a5eefa3f9a",
+                      "size": 27,
+                      "executable": false
+                    }
+                  ],
+                  "manifestSha256": "f01887edc4d9437102bcd4185f703ad88d5b11d8fd5233c74d826a7705fd374a",
+                  "candidate": "61d3f5f79a2070a1299f49fefe2b15388bddde69556f03769ea090ef04029a7b",
+                  "baseSha256": "85d2442a9b7d72ae896fc0c53e587e4d63b56c8204f661d0ea74e3b89a841f6a",
+                  "elapsedMs": 305,
+                  "target": "linux-amd64",
+                  "proof": {
+                    "generated": [
+                      {
+                        "case": "zero",
+                        "step": 1,
+                        "origin": "plan",
+                        "phase": "release",
+                        "ok": true,
+                        "exit": 0,
+                        "expectedExit": 0,
+                        "stdoutHex": "340A",
+                        "expectedHex": "340A",
+                        "args": [
+                          "0"
+                        ],
+                        "stdinHex": "",
+                        "stderrHex": "",
+                        "observedText": "4\n",
+                        "expectedText": "4\n",
+                        "diagnostic": ""
+                      }
+                    ],
+                    "independent": []
+                  }
+                }
+              }
+            ],
+            "usage": [],
+            "plan": {
+              "title": "Pinned",
+              "intent": "Transformer x en 3*x+4",
+              "question": "",
+              "profile": "python",
+              "entry": "main.py",
+              "obligations": [
+                "Calculer 3*x+4"
+              ],
+              "work": [
+                {
+                  "name": "compute",
+                  "paths": [
+                    "main.py",
+                    "vendor/delta.py",
+                    "delta.lock"
+                  ],
+                  "dependencies": [],
+                  "objective": "Calculer"
+                }
+              ],
+              "probes": [
+                {
+                  "name": "zero",
+                  "steps": [
+                    {
+                      "args": [
+                        "0"
+                      ],
+                      "exit": 0,
+                      "stdinHex": "",
+                      "stdoutHex": "340a",
+                      "stderrHex": ""
+                    }
+                  ]
+                }
+              ]
+            },
+            "receipt": {
+              "status": "done",
+              "run": "64f7c008475125bc1be5d21e",
+              "project": "Pinnedmutant",
+              "model": "replay",
+              "title": "Pinned",
+              "profile": "python",
+              "entry": "bin/app",
+              "archive": "/tmp/nf-d2-p7eyfl82/Pinned/mutant/control/runs/64f7c008475125bc1be5d21e/published/app.tar.gz",
+              "archiveSha256": "1bcaa71cb9a87e72820a94afd7d1cf5b68785d35a74e84da5dc62358cb23559a",
+              "content": [
+                {
+                  "path": "README.md",
+                  "sha256": "f05f18f5a5312213217c1d349274f50b136e1fead375cd7d98f93b9adfa99d77",
+                  "size": 181,
+                  "executable": false
+                },
+                {
+                  "path": "bin/app",
+                  "sha256": "bd7aeec825df61b0136d5800d8505bc32690074bb10691934aa73dd2ae02bf9c",
+                  "size": 113,
+                  "executable": true
+                },
+                {
+                  "path": "source/delta.lock",
+                  "sha256": "88c4d6013999c51f198426e57499bbe099a3cd613be31490b90dfedb765d870c",
+                  "size": 64,
+                  "executable": false
+                },
+                {
+                  "path": "source/main.py",
+                  "sha256": "4b67b4d153f367a2d24f81f570f0b231cfd0cb806a0a5186be234e87434ba5b6",
+                  "size": 292,
+                  "executable": false
+                },
+                {
+                  "path": "source/vendor/delta.py",
+                  "sha256": "0457d8b6257c79efbf665f58e699a865adb8db84651ddd5d72aa37a5eefa3f9a",
+                  "size": 27,
+                  "executable": false
+                }
+              ],
+              "manifestSha256": "f01887edc4d9437102bcd4185f703ad88d5b11d8fd5233c74d826a7705fd374a",
+              "candidate": "61d3f5f79a2070a1299f49fefe2b15388bddde69556f03769ea090ef04029a7b",
+              "baseSha256": "85d2442a9b7d72ae896fc0c53e587e4d63b56c8204f661d0ea74e3b89a841f6a",
+              "elapsedMs": 305,
+              "target": "linux-amd64",
+              "proof": {
+                "generated": [
+                  {
+                    "case": "zero",
+                    "step": 1,
+                    "origin": "plan",
+                    "phase": "release",
+                    "ok": true,
+                    "exit": 0,
+                    "expectedExit": 0,
+                    "stdoutHex": "340A",
+                    "expectedHex": "340A",
+                    "args": [
+                      "0"
+                    ],
+                    "stdinHex": "",
+                    "stderrHex": "",
+                    "observedText": "4\n",
+                    "expectedText": "4\n",
+                    "diagnostic": ""
+                  }
+                ],
+                "independent": []
+              }
+            }
+          },
+          "err": "",
+          "rc": 0,
+          "ms": 324
+        },
+        "export": {
+          "response": {
+            "status": "exported",
+            "run": "64f7c008475125bc1be5d21e",
+            "destination": "/tmp/nf-d2-p7eyfl82/Pinned/mutant/released",
+            "archiveSha256": "1bcaa71cb9a87e72820a94afd7d1cf5b68785d35a74e84da5dc62358cb23559a"
+          },
+          "err": "",
+          "rc": 0,
+          "ms": 41
+        },
+        "oracle_after": [
+          {
+            "x": 0,
+            "out": "340a",
+            "err": "",
+            "rc": 0,
+            "ok": true
+          },
+          {
+            "x": -7,
+            "out": "2d31300a",
+            "err": "",
+            "rc": 0,
+            "ok": false
+          },
+          {
+            "x": 19,
+            "out": "34320a",
+            "err": "",
+            "rc": 0,
+            "ok": false
+          },
+          {
+            "x": 87,
+            "out": "3137380a",
+            "err": "",
+            "rc": 0,
+            "ok": false
+          }
+        ]
+      }
+    },
+    "Binary": {
+      "reference": {
+        "oracle_before": [
+          {
+            "x": 0,
+            "out": "340a",
+            "err": "",
+            "rc": 0,
+            "ok": true
+          },
+          {
+            "x": -7,
+            "out": "2d31370a",
+            "err": "",
+            "rc": 0,
+            "ok": true
+          },
+          {
+            "x": 19,
+            "out": "36310a",
+            "err": "",
+            "rc": 0,
+            "ok": true
+          },
+          {
+            "x": 87,
+            "out": "3236350a",
+            "err": "",
+            "rc": 0,
+            "ok": true
+          }
+        ],
+        "replay": {
+          "plan-0": {
+            "title": "Binary",
+            "intent": "Transformer x en 3*x+4",
+            "question": "",
+            "profile": "python",
+            "entry": "main.py",
+            "obligations": [
+              "Calculer 3*x+4"
+            ],
+            "work": [
+              {
+                "name": "compute",
+                "paths": [
+                  "main.py",
+                  "factor.bin"
+                ],
+                "dependencies": [],
+                "objective": "Calculer"
+              }
+            ],
+            "probes": [
+              {
+                "name": "zero",
+                "steps": [
+                  {
+                    "args": [
+                      "0"
+                    ],
+                    "exit": 0,
+                    "stdinHex": "",
+                    "stdoutHex": "340a",
+                    "stderrHex": ""
+                  }
+                ]
+              }
+            ]
+          },
+          "code-compute": {
+            "files": [
+              {
+                "path": "main.py",
+                "content": "import os\nos.chdir(os.path.dirname(os.path.abspath(__file__)))\nimport sys\nb=open(\"factor.bin\",\"rb\").read()\nprint((b[1]+0)*int(sys.argv[1])+b[2])\n"
+              },
+              {
+                "path": "factor.bin",
+                "content": "\u0000\u0003\u0004"
+              }
+            ]
+          }
+        },
+        "build": {
+          "response": {
+            "run": "8e39cd8a39b235ab75a08281",
+            "project": "Binaryreference",
+            "status": "blocked",
+            "stop": "",
+            "epoch": "1",
+            "events": [
+              {
+                "seq": 1,
+                "time": "2027-01-01T22:43:04Z",
+                "kind": "accepted",
+                "data": {
+                  "project": "Binaryreference",
+                  "prompt": "Calculer 3*x+4 pour un argument entier, suivi de LF."
+                }
+              },
+              {
+                "seq": 2,
+                "time": "2027-01-01T22:43:04Z",
+                "kind": "planning",
+                "data": {}
+              },
+              {
+                "seq": 3,
+                "time": "2027-01-01T22:43:04Z",
+                "kind": "plan_accepted",
+                "data": {
+                  "profile": "python",
+                  "work": 1,
+                  "checks": 1
+                }
+              },
+              {
+                "seq": 4,
+                "time": "2027-01-01T22:43:04Z",
+                "kind": "coding",
+                "data": {
+                  "title": "Binary"
+                }
+              },
+              {
+                "seq": 5,
+                "time": "2027-01-01T22:43:04Z",
+                "kind": "blocked",
+                "data": {
+                  "message": "Champ hors limites : content"
+                }
+              }
+            ],
+            "usage": [],
+            "plan": {
+              "title": "Binary",
+              "intent": "Transformer x en 3*x+4",
+              "question": "",
+              "profile": "python",
+              "entry": "main.py",
+              "obligations": [
+                "Calculer 3*x+4"
+              ],
+              "work": [
+                {
+                  "name": "compute",
+                  "paths": [
+                    "main.py",
+                    "factor.bin"
+                  ],
+                  "dependencies": [],
+                  "objective": "Calculer"
+                }
+              ],
+              "probes": [
+                {
+                  "name": "zero",
+                  "steps": [
+                    {
+                      "args": [
+                        "0"
+                      ],
+                      "exit": 0,
+                      "stdinHex": "",
+                      "stdoutHex": "340a",
+                      "stderrHex": ""
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          "err": "",
+          "rc": 3,
+          "ms": 23
+        }
+      },
+      "mutant": {
+        "oracle_before": [
+          {
+            "x": 0,
+            "out": "340a",
+            "err": "",
+            "rc": 0,
+            "ok": true
+          },
+          {
+            "x": -7,
+            "out": "2d31300a",
+            "err": "",
+            "rc": 0,
+            "ok": false
+          },
+          {
+            "x": 19,
+            "out": "34320a",
+            "err": "",
+            "rc": 0,
+            "ok": false
+          },
+          {
+            "x": 87,
+            "out": "3137380a",
+            "err": "",
+            "rc": 0,
+            "ok": false
+          }
+        ],
+        "replay": {
+          "plan-0": {
+            "title": "Binary",
+            "intent": "Transformer x en 3*x+4",
+            "question": "",
+            "profile": "python",
+            "entry": "main.py",
+            "obligations": [
+              "Calculer 3*x+4"
+            ],
+            "work": [
+              {
+                "name": "compute",
+                "paths": [
+                  "main.py",
+                  "factor.bin"
+                ],
+                "dependencies": [],
+                "objective": "Calculer"
+              }
+            ],
+            "probes": [
+              {
+                "name": "zero",
+                "steps": [
+                  {
+                    "args": [
+                      "0"
+                    ],
+                    "exit": 0,
+                    "stdinHex": "",
+                    "stdoutHex": "340a",
+                    "stderrHex": ""
+                  }
+                ]
+              }
+            ]
+          },
+          "code-compute": {
+            "files": [
+              {
+                "path": "main.py",
+                "content": "import os\nos.chdir(os.path.dirname(os.path.abspath(__file__)))\nimport sys\nb=open(\"factor.bin\",\"rb\").read()\nprint((b[1]+-1)*int(sys.argv[1])+b[2])\n"
+              },
+              {
+                "path": "factor.bin",
+                "content": "\u0000\u0003\u0004"
+              }
+            ]
+          }
+        },
+        "build": {
+          "response": {
+            "run": "e489b2bfc4336e9c0b77d4f1",
+            "project": "Binarymutant",
+            "status": "blocked",
+            "stop": "",
+            "epoch": "1",
+            "events": [
+              {
+                "seq": 1,
+                "time": "2027-01-01T22:43:06Z",
+                "kind": "accepted",
+                "data": {
+                  "project": "Binarymutant",
+                  "prompt": "Calculer 3*x+4 pour un argument entier, suivi de LF."
+                }
+              },
+              {
+                "seq": 2,
+                "time": "2027-01-01T22:43:06Z",
+                "kind": "planning",
+                "data": {}
+              },
+              {
+                "seq": 3,
+                "time": "2027-01-01T22:43:06Z",
+                "kind": "plan_accepted",
+                "data": {
+                  "profile": "python",
+                  "work": 1,
+                  "checks": 1
+                }
+              },
+              {
+                "seq": 4,
+                "time": "2027-01-01T22:43:06Z",
+                "kind": "coding",
+                "data": {
+                  "title": "Binary"
+                }
+              },
+              {
+                "seq": 5,
+                "time": "2027-01-01T22:43:06Z",
+                "kind": "blocked",
+                "data": {
+                  "message": "Champ hors limites : content"
+                }
+              }
+            ],
+            "usage": [],
+            "plan": {
+              "title": "Binary",
+              "intent": "Transformer x en 3*x+4",
+              "question": "",
+              "profile": "python",
+              "entry": "main.py",
+              "obligations": [
+                "Calculer 3*x+4"
+              ],
+              "work": [
+                {
+                  "name": "compute",
+                  "paths": [
+                    "main.py",
+                    "factor.bin"
+                  ],
+                  "dependencies": [],
+                  "objective": "Calculer"
+                }
+              ],
+              "probes": [
+                {
+                  "name": "zero",
+                  "steps": [
+                    {
+                      "args": [
+                        "0"
+                      ],
+                      "exit": 0,
+                      "stdinHex": "",
+                      "stdoutHex": "340a",
+                      "stderrHex": ""
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          "err": "",
+          "rc": 3,
+          "ms": 23
+        }
+      }
+    }
+  }
+}

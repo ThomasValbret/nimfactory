@@ -1,0 +1,566 @@
+{
+  "id": "D1_csv",
+  "sha": "c61d726e381c71d4dfe236f7a147155abde94ab5",
+  "mode": "replay",
+  "scenario": "D1_csv",
+  "status": "done",
+  "run": "0cc65c2b72f72f36275a1472",
+  "build": {
+    "rc": 0,
+    "timeout": false,
+    "seconds": 0.1507,
+    "rssKiB": 26952,
+    "cpu": 0.0487,
+    "stderr": "",
+    "response": {
+      "run": "0cc65c2b72f72f36275a1472",
+      "project": "lab",
+      "status": "done",
+      "stop": "",
+      "epoch": "1",
+      "events": [
+        {
+          "seq": 1,
+          "time": "2027-01-01T22:27:34Z",
+          "kind": "accepted",
+          "data": {
+            "project": "lab",
+            "prompt": "Lire CSV standard depuis stdin, imprimer la dernière colonne de chaque ligne non vide suivie de LF. Entrée du programme dans main.py. Respecter exactement stdout, stderr vide, sortie 0 sauf indication contraire. Python 3, bibliothèque standard."
+          }
+        },
+        {
+          "seq": 2,
+          "time": "2027-01-01T22:27:34Z",
+          "kind": "planning",
+          "data": {}
+        },
+        {
+          "seq": 3,
+          "time": "2027-01-01T22:27:34Z",
+          "kind": "plan_accepted",
+          "data": {
+            "profile": "python",
+            "work": 1,
+            "checks": 1
+          }
+        },
+        {
+          "seq": 4,
+          "time": "2027-01-01T22:27:34Z",
+          "kind": "coding",
+          "data": {
+            "title": "Atelier"
+          }
+        },
+        {
+          "seq": 5,
+          "time": "2027-01-01T22:27:34Z",
+          "kind": "work_written",
+          "data": {
+            "work": "core",
+            "paths": [
+              "main.py"
+            ]
+          }
+        },
+        {
+          "seq": 6,
+          "time": "2027-01-01T22:27:34Z",
+          "kind": "verifying",
+          "data": {
+            "candidate": "888c1bf99fbd0c891780f98423d6ccfc34ae8cb1a9374aab43c5703d63a08e04",
+            "attempt": 0
+          }
+        },
+        {
+          "seq": 7,
+          "time": "2027-01-01T22:27:34Z",
+          "kind": "build_observed",
+          "data": {
+            "exit": 0,
+            "candidate": "888c1bf99fbd0c891780f98423d6ccfc34ae8cb1a9374aab43c5703d63a08e04"
+          }
+        },
+        {
+          "seq": 8,
+          "time": "2027-01-01T22:27:34Z",
+          "kind": "checks_observed",
+          "data": [
+            {
+              "case": "public",
+              "step": 1,
+              "origin": "plan",
+              "phase": "candidate",
+              "ok": true,
+              "exit": 0,
+              "expectedExit": 0,
+              "stdoutHex": "620A",
+              "expectedHex": "620A",
+              "args": [],
+              "stdinHex": "612C620A",
+              "stderrHex": "",
+              "observedText": "b\n",
+              "expectedText": "b\n",
+              "diagnostic": ""
+            }
+          ]
+        },
+        {
+          "seq": 9,
+          "time": "2027-01-01T22:27:34Z",
+          "kind": "packaging",
+          "data": {}
+        },
+        {
+          "seq": 10,
+          "time": "2027-01-01T22:27:35Z",
+          "kind": "release_observed",
+          "data": {
+            "plan": [
+              {
+                "case": "public",
+                "step": 1,
+                "origin": "plan",
+                "phase": "release",
+                "ok": true,
+                "exit": 0,
+                "expectedExit": 0,
+                "stdoutHex": "620A",
+                "expectedHex": "620A",
+                "args": [],
+                "stdinHex": "612C620A",
+                "stderrHex": "",
+                "observedText": "b\n",
+                "expectedText": "b\n",
+                "diagnostic": ""
+              }
+            ],
+            "oracle": []
+          }
+        },
+        {
+          "seq": 11,
+          "time": "2027-01-01T22:27:35Z",
+          "kind": "done",
+          "data": {
+            "status": "done",
+            "run": "0cc65c2b72f72f36275a1472",
+            "project": "lab",
+            "model": "replay",
+            "title": "Atelier",
+            "profile": "python",
+            "entry": "bin/app",
+            "archive": "/tmp/nfc27/bench/nf2-D1_csv/registry/runs/0cc65c2b72f72f36275a1472/published/app.tar.gz",
+            "archiveSha256": "ca89e418ec43ec39f7394e822503027c3d1a62e5bc6ccca265bfc6765f581351",
+            "content": [
+              {
+                "path": "README.md",
+                "sha256": "a582adb831470860f5a07edc7ecb636d002d54129611b42dac0f4e87b2a5d6a9",
+                "size": 407,
+                "executable": false
+              },
+              {
+                "path": "bin/app",
+                "sha256": "bd7aeec825df61b0136d5800d8505bc32690074bb10691934aa73dd2ae02bf9c",
+                "size": 113,
+                "executable": true
+              },
+              {
+                "path": "source/main.py",
+                "sha256": "36b18bf4354a6a6a0444df2a0b8e904f272ebeb202b4652e607b0adcba9f9ae1",
+                "size": 71,
+                "executable": false
+              }
+            ],
+            "manifestSha256": "5e315a75a3675f615d946ca4f4e36c978ddcab6b8654a014a07bd7957f092982",
+            "candidate": "888c1bf99fbd0c891780f98423d6ccfc34ae8cb1a9374aab43c5703d63a08e04",
+            "baseSha256": "85d2442a9b7d72ae896fc0c53e587e4d63b56c8204f661d0ea74e3b89a841f6a",
+            "elapsedMs": 134,
+            "target": "linux-amd64",
+            "proof": {
+              "generated": [
+                {
+                  "case": "public",
+                  "step": 1,
+                  "origin": "plan",
+                  "phase": "release",
+                  "ok": true,
+                  "exit": 0,
+                  "expectedExit": 0,
+                  "stdoutHex": "620A",
+                  "expectedHex": "620A",
+                  "args": [],
+                  "stdinHex": "612C620A",
+                  "stderrHex": "",
+                  "observedText": "b\n",
+                  "expectedText": "b\n",
+                  "diagnostic": ""
+                }
+              ],
+              "independent": []
+            }
+          }
+        }
+      ],
+      "usage": [],
+      "plan": {
+        "title": "Atelier",
+        "intent": "Lire CSV standard depuis stdin, imprimer la dernière colonne de chaque ligne non vide suivie de LF. Entrée du programme dans main.py. Respecter exactement stdout, stderr vide, sortie 0 sauf indication contraire. Python 3, bibliothèque standard.",
+        "question": "",
+        "profile": "python",
+        "entry": "main.py",
+        "obligations": [
+          "Lire CSV standard depuis stdin, imprimer la dernière colonne de chaque ligne non vide suivie de LF. Entrée du programme dans main.py. Respecter exactement stdout, stderr vide, sortie 0 sauf indication contraire. Python 3, bibliothèque standard."
+        ],
+        "work": [
+          {
+            "name": "core",
+            "paths": [
+              "main.py"
+            ],
+            "dependencies": [],
+            "objective": "Implement"
+          }
+        ],
+        "probes": [
+          {
+            "name": "public",
+            "steps": [
+              {
+                "args": [],
+                "stdinHex": "612c620a",
+                "stdoutHex": "620a",
+                "stderrHex": "",
+                "exit": 0
+              }
+            ]
+          }
+        ]
+      },
+      "receipt": {
+        "status": "done",
+        "run": "0cc65c2b72f72f36275a1472",
+        "project": "lab",
+        "model": "replay",
+        "title": "Atelier",
+        "profile": "python",
+        "entry": "bin/app",
+        "archive": "/tmp/nfc27/bench/nf2-D1_csv/registry/runs/0cc65c2b72f72f36275a1472/published/app.tar.gz",
+        "archiveSha256": "ca89e418ec43ec39f7394e822503027c3d1a62e5bc6ccca265bfc6765f581351",
+        "content": [
+          {
+            "path": "README.md",
+            "sha256": "a582adb831470860f5a07edc7ecb636d002d54129611b42dac0f4e87b2a5d6a9",
+            "size": 407,
+            "executable": false
+          },
+          {
+            "path": "bin/app",
+            "sha256": "bd7aeec825df61b0136d5800d8505bc32690074bb10691934aa73dd2ae02bf9c",
+            "size": 113,
+            "executable": true
+          },
+          {
+            "path": "source/main.py",
+            "sha256": "36b18bf4354a6a6a0444df2a0b8e904f272ebeb202b4652e607b0adcba9f9ae1",
+            "size": 71,
+            "executable": false
+          }
+        ],
+        "manifestSha256": "5e315a75a3675f615d946ca4f4e36c978ddcab6b8654a014a07bd7957f092982",
+        "candidate": "888c1bf99fbd0c891780f98423d6ccfc34ae8cb1a9374aab43c5703d63a08e04",
+        "baseSha256": "85d2442a9b7d72ae896fc0c53e587e4d63b56c8204f661d0ea74e3b89a841f6a",
+        "elapsedMs": 134,
+        "target": "linux-amd64",
+        "proof": {
+          "generated": [
+            {
+              "case": "public",
+              "step": 1,
+              "origin": "plan",
+              "phase": "release",
+              "ok": true,
+              "exit": 0,
+              "expectedExit": 0,
+              "stdoutHex": "620A",
+              "expectedHex": "620A",
+              "args": [],
+              "stdinHex": "612C620A",
+              "stderrHex": "",
+              "observedText": "b\n",
+              "expectedText": "b\n",
+              "diagnostic": ""
+            }
+          ],
+          "independent": []
+        }
+      }
+    }
+  },
+  "export": {
+    "rc": 0,
+    "timeout": false,
+    "seconds": 0.022,
+    "rssKiB": 26952,
+    "cpu": 0.0158,
+    "stderr": "",
+    "response": {
+      "status": "exported",
+      "run": "0cc65c2b72f72f36275a1472",
+      "destination": "/tmp/nfc27/bench/nf2-D1_csv/output",
+      "archiveSha256": "ca89e418ec43ec39f7394e822503027c3d1a62e5bc6ccca265bfc6765f581351"
+    }
+  },
+  "files": {
+    "contents.json": {
+      "bytes": 383,
+      "sha256": "1ae5fe57d9594c0bd1d0497899d9a922f0c4a31ae43eb5292aec562d2fc02ba5"
+    },
+    "README.md": {
+      "bytes": 407,
+      "sha256": "a582adb831470860f5a07edc7ecb636d002d54129611b42dac0f4e87b2a5d6a9"
+    },
+    "source/main.py": {
+      "bytes": 71,
+      "sha256": "36b18bf4354a6a6a0444df2a0b8e904f272ebeb202b4652e607b0adcba9f9ae1"
+    },
+    "bin/app": {
+      "bytes": 113,
+      "sha256": "bd7aeec825df61b0136d5800d8505bc32690074bb10691934aa73dd2ae02bf9c"
+    }
+  },
+  "oracle": {
+    "passed": true,
+    "observations": [
+      {
+        "ok": true,
+        "exit": 0,
+        "seconds": 0.0442,
+        "stdout": "622c630ae298830a",
+        "stderr": ""
+      },
+      {
+        "ok": true,
+        "exit": 0,
+        "seconds": 0.0367,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "ok": true,
+        "exit": 0,
+        "seconds": 0.0372,
+        "stdout": "0a",
+        "stderr": ""
+      }
+    ]
+  },
+  "events": [
+    {
+      "seq": 1,
+      "kind": "accepted",
+      "data": {
+        "project": "lab",
+        "prompt": "Lire CSV standard depuis stdin, imprimer la dernière colonne de chaque ligne non vide suivie de LF. Entrée du programme dans main.py. Respecter exactement stdout, stderr vide, sortie 0 sauf indication contraire. Python 3, bibliothèque standard."
+      }
+    },
+    {
+      "seq": 2,
+      "kind": "planning",
+      "data": {}
+    },
+    {
+      "seq": 3,
+      "kind": "plan_accepted",
+      "data": {
+        "profile": "python",
+        "work": 1,
+        "checks": 1
+      }
+    },
+    {
+      "seq": 4,
+      "kind": "coding",
+      "data": {
+        "title": "Atelier"
+      }
+    },
+    {
+      "seq": 5,
+      "kind": "work_written",
+      "data": {
+        "work": "core",
+        "paths": [
+          "main.py"
+        ]
+      }
+    },
+    {
+      "seq": 6,
+      "kind": "verifying",
+      "data": {
+        "candidate": "888c1bf99fbd0c891780f98423d6ccfc34ae8cb1a9374aab43c5703d63a08e04",
+        "attempt": 0
+      }
+    },
+    {
+      "seq": 7,
+      "kind": "build_observed",
+      "data": {
+        "exit": 0,
+        "candidate": "888c1bf99fbd0c891780f98423d6ccfc34ae8cb1a9374aab43c5703d63a08e04"
+      }
+    },
+    {
+      "seq": 8,
+      "kind": "checks_observed",
+      "data": [
+        {
+          "case": "public",
+          "step": 1,
+          "origin": "plan",
+          "phase": "candidate",
+          "ok": true,
+          "exit": 0,
+          "expectedExit": 0,
+          "stdoutHex": "620A",
+          "expectedHex": "620A",
+          "args": [],
+          "stdinHex": "612C620A",
+          "stderrHex": "",
+          "observedText": "b\n",
+          "expectedText": "b\n",
+          "diagnostic": ""
+        }
+      ]
+    },
+    {
+      "seq": 9,
+      "kind": "packaging",
+      "data": {}
+    },
+    {
+      "seq": 10,
+      "kind": "release_observed",
+      "data": {
+        "plan": [
+          {
+            "case": "public",
+            "step": 1,
+            "origin": "plan",
+            "phase": "release",
+            "ok": true,
+            "exit": 0,
+            "expectedExit": 0,
+            "stdoutHex": "620A",
+            "expectedHex": "620A",
+            "args": [],
+            "stdinHex": "612C620A",
+            "stderrHex": "",
+            "observedText": "b\n",
+            "expectedText": "b\n",
+            "diagnostic": ""
+          }
+        ],
+        "oracle": []
+      }
+    },
+    {
+      "seq": 11,
+      "kind": "done",
+      "data": {
+        "status": "done",
+        "run": "0cc65c2b72f72f36275a1472",
+        "project": "lab",
+        "model": "replay",
+        "title": "Atelier",
+        "profile": "python",
+        "entry": "bin/app",
+        "archive": "/tmp/nfc27/bench/nf2-D1_csv/registry/runs/0cc65c2b72f72f36275a1472/published/app.tar.gz",
+        "archiveSha256": "ca89e418ec43ec39f7394e822503027c3d1a62e5bc6ccca265bfc6765f581351",
+        "content": [
+          {
+            "path": "README.md",
+            "sha256": "a582adb831470860f5a07edc7ecb636d002d54129611b42dac0f4e87b2a5d6a9",
+            "size": 407,
+            "executable": false
+          },
+          {
+            "path": "bin/app",
+            "sha256": "bd7aeec825df61b0136d5800d8505bc32690074bb10691934aa73dd2ae02bf9c",
+            "size": 113,
+            "executable": true
+          },
+          {
+            "path": "source/main.py",
+            "sha256": "36b18bf4354a6a6a0444df2a0b8e904f272ebeb202b4652e607b0adcba9f9ae1",
+            "size": 71,
+            "executable": false
+          }
+        ],
+        "manifestSha256": "5e315a75a3675f615d946ca4f4e36c978ddcab6b8654a014a07bd7957f092982",
+        "candidate": "888c1bf99fbd0c891780f98423d6ccfc34ae8cb1a9374aab43c5703d63a08e04",
+        "baseSha256": "85d2442a9b7d72ae896fc0c53e587e4d63b56c8204f661d0ea74e3b89a841f6a",
+        "elapsedMs": 134,
+        "target": "linux-amd64",
+        "proof": {
+          "generated": [
+            {
+              "case": "public",
+              "step": 1,
+              "origin": "plan",
+              "phase": "release",
+              "ok": true,
+              "exit": 0,
+              "expectedExit": 0,
+              "stdoutHex": "620A",
+              "expectedHex": "620A",
+              "args": [],
+              "stdinHex": "612C620A",
+              "stderrHex": "",
+              "observedText": "b\n",
+              "expectedText": "b\n",
+              "diagnostic": ""
+            }
+          ],
+          "independent": []
+        }
+      }
+    }
+  ],
+  "plan": {
+    "title": "Atelier",
+    "intent": "Lire CSV standard depuis stdin, imprimer la dernière colonne de chaque ligne non vide suivie de LF. Entrée du programme dans main.py. Respecter exactement stdout, stderr vide, sortie 0 sauf indication contraire. Python 3, bibliothèque standard.",
+    "question": "",
+    "profile": "python",
+    "entry": "main.py",
+    "obligations": [
+      "Lire CSV standard depuis stdin, imprimer la dernière colonne de chaque ligne non vide suivie de LF. Entrée du programme dans main.py. Respecter exactement stdout, stderr vide, sortie 0 sauf indication contraire. Python 3, bibliothèque standard."
+    ],
+    "work": [
+      {
+        "name": "core",
+        "paths": [
+          "main.py"
+        ],
+        "dependencies": [],
+        "objective": "Implement"
+      }
+    ],
+    "probes": [
+      {
+        "name": "public",
+        "steps": [
+          {
+            "args": [],
+            "stdinHex": "612c620a",
+            "stdoutHex": "620a",
+            "stderrHex": "",
+            "exit": 0
+          }
+        ]
+      }
+    ]
+  },
+  "effects": []
+}

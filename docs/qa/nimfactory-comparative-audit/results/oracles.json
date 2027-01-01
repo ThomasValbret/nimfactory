@@ -1,0 +1,460 @@
+{
+  "D1_pairs": {
+    "qualified": true,
+    "correct": {
+      "passed": true,
+      "observations": [
+        {
+          "ok": true,
+          "exit": 0,
+          "seconds": 0.0297,
+          "stdout": "d0962020c3a974c3a920c3a00a",
+          "stderr": ""
+        },
+        {
+          "ok": true,
+          "exit": 0,
+          "seconds": 0.0301,
+          "stdout": "2020780a",
+          "stderr": ""
+        },
+        {
+          "ok": true,
+          "exit": 2,
+          "seconds": 0.0295,
+          "stdout": "",
+          "stderr": ""
+        },
+        {
+          "ok": true,
+          "exit": 2,
+          "seconds": 0.0295,
+          "stdout": "",
+          "stderr": ""
+        },
+        {
+          "ok": true,
+          "exit": 0,
+          "seconds": 0.0291,
+          "stdout": "2079202020250a",
+          "stderr": ""
+        }
+      ]
+    },
+    "mutantsPass": [
+      false,
+      false
+    ],
+    "compilation": null
+  },
+  "D1_binary": {
+    "qualified": true,
+    "correct": {
+      "passed": true,
+      "observations": [
+        {
+          "ok": true,
+          "exit": 0,
+          "seconds": 0.0292,
+          "stdout": "0aff00",
+          "stderr": ""
+        },
+        {
+          "ok": true,
+          "exit": 0,
+          "seconds": 0.029,
+          "stdout": "",
+          "stderr": ""
+        },
+        {
+          "ok": true,
+          "exit": 0,
+          "seconds": 0.0297,
+          "stdout": "fffefdfcfbfaf9f8f7f6f5f4f3f2f1f0efeeedecebeae9e8e7e6e5e4e3e2e1e0dfdedddcdbdad9d8d7d6d5d4d3d2d1d0cfcecdcccbcac9c8c7c6c5c4c3c2c1c0bfbebdbcbbbab9b8b7b6b5b4b3b2b1b0afaeadacabaaa9a8a7a6a5a4a3a2a1a09f9e9d9c9b9a999897969594939291908f8e8d8c8b8a89888786858483828180",
+          "stderr": ""
+        }
+      ]
+    },
+    "mutantsPass": [
+      false,
+      false
+    ],
+    "compilation": null
+  },
+  "D1_csv": {
+    "qualified": true,
+    "correct": {
+      "passed": true,
+      "observations": [
+        {
+          "ok": true,
+          "exit": 0,
+          "seconds": 0.029,
+          "stdout": "622c630ae298830a",
+          "stderr": ""
+        },
+        {
+          "ok": true,
+          "exit": 0,
+          "seconds": 0.0364,
+          "stdout": "",
+          "stderr": ""
+        },
+        {
+          "ok": true,
+          "exit": 0,
+          "seconds": 0.0367,
+          "stdout": "0a",
+          "stderr": ""
+        }
+      ]
+    },
+    "mutantsPass": [
+      false,
+      false
+    ],
+    "compilation": null
+  },
+  "D1_json": {
+    "qualified": true,
+    "correct": {
+      "passed": true,
+      "observations": [
+        {
+          "ok": true,
+          "exit": 0,
+          "seconds": 0.0363,
+          "stdout": "300a",
+          "stderr": ""
+        },
+        {
+          "ok": true,
+          "exit": 0,
+          "seconds": 0.0364,
+          "stdout": "330a",
+          "stderr": ""
+        },
+        {
+          "ok": true,
+          "exit": 2,
+          "seconds": 0.0371,
+          "stdout": "",
+          "stderr": ""
+        },
+        {
+          "ok": true,
+          "exit": 2,
+          "seconds": 0.0437,
+          "stdout": "",
+          "stderr": ""
+        },
+        {
+          "ok": true,
+          "exit": 2,
+          "seconds": 0.0364,
+          "stdout": "",
+          "stderr": ""
+        }
+      ]
+    },
+    "mutantsPass": [
+      false,
+      false
+    ],
+    "compilation": null
+  },
+  "D1_algo": {
+    "qualified": true,
+    "correct": {
+      "passed": true,
+      "observations": [
+        {
+          "ok": true,
+          "exit": 0,
+          "seconds": 0.0363,
+          "stdout": "310a",
+          "stderr": ""
+        },
+        {
+          "ok": true,
+          "exit": 0,
+          "seconds": 0.0293,
+          "stdout": "320a",
+          "stderr": ""
+        },
+        {
+          "ok": true,
+          "exit": 0,
+          "seconds": 0.0292,
+          "stdout": "340a",
+          "stderr": ""
+        },
+        {
+          "ok": true,
+          "exit": 0,
+          "seconds": 0.0292,
+          "stdout": "300a",
+          "stderr": ""
+        }
+      ]
+    },
+    "mutantsPass": [
+      false,
+      false
+    ],
+    "compilation": null
+  },
+  "D1_nim": {
+    "qualified": true,
+    "correct": {
+      "passed": true,
+      "observations": [
+        {
+          "ok": true,
+          "exit": 0,
+          "seconds": 0.0148,
+          "stdout": "2d310a",
+          "stderr": ""
+        },
+        {
+          "ok": true,
+          "exit": 0,
+          "seconds": 0.0148,
+          "stdout": "300a",
+          "stderr": ""
+        },
+        {
+          "ok": true,
+          "exit": 2,
+          "seconds": 0.0152,
+          "stdout": "",
+          "stderr": ""
+        },
+        {
+          "ok": true,
+          "exit": 0,
+          "seconds": 0.0151,
+          "stdout": "35300a",
+          "stderr": ""
+        }
+      ]
+    },
+    "mutantsPass": [
+      false,
+      false
+    ],
+    "compilation": [
+      0,
+      ""
+    ]
+  },
+  "D2_node": {
+    "qualified": true,
+    "correct": {
+      "passed": true,
+      "observations": [
+        {
+          "ok": true,
+          "exit": 0,
+          "seconds": 0.0576,
+          "stdout": "31330a",
+          "stderr": ""
+        }
+      ]
+    },
+    "mutantsPass": [
+      false,
+      false
+    ],
+    "compilation": null
+  },
+  "D2_go": {
+    "qualified": true,
+    "correct": {
+      "passed": true,
+      "observations": [
+        {
+          "ok": true,
+          "exit": 0,
+          "seconds": 0.0149,
+          "stdout": "31330a",
+          "stderr": ""
+        }
+      ]
+    },
+    "mutantsPass": [
+      false,
+      false
+    ],
+    "compilation": [
+      0,
+      ""
+    ]
+  },
+  "D2_nim": {
+    "qualified": true,
+    "correct": {
+      "passed": true,
+      "observations": [
+        {
+          "ok": true,
+          "exit": 0,
+          "seconds": 0.0148,
+          "stdout": "31330a",
+          "stderr": ""
+        }
+      ]
+    },
+    "mutantsPass": [
+      false,
+      false
+    ],
+    "compilation": [
+      0,
+      ""
+    ]
+  },
+  "D2_python": {
+    "qualified": true,
+    "correct": {
+      "passed": true,
+      "observations": [
+        {
+          "ok": true,
+          "exit": 0,
+          "seconds": 0.0292,
+          "stdout": "2d31300a",
+          "stderr": ""
+        },
+        {
+          "ok": true,
+          "exit": 0,
+          "seconds": 0.0295,
+          "stdout": "320a",
+          "stderr": ""
+        }
+      ]
+    },
+    "mutantsPass": [
+      false,
+      false
+    ],
+    "compilation": null
+  },
+  "D3_stock": {
+    "qualified": true,
+    "correct": {
+      "passed": true,
+      "observations": [
+        {
+          "ok": true,
+          "exit": 0,
+          "seconds": 0.0365,
+          "stdout": "300a",
+          "stderr": ""
+        },
+        {
+          "ok": true,
+          "exit": 0,
+          "seconds": 0.0434,
+          "stdout": "370a",
+          "stderr": ""
+        },
+        {
+          "ok": true,
+          "exit": 0,
+          "seconds": 0.0433,
+          "stdout": "340a",
+          "stderr": ""
+        },
+        {
+          "ok": true,
+          "exit": 0,
+          "seconds": 0.0363,
+          "stdout": "350a",
+          "stderr": ""
+        },
+        {
+          "ok": true,
+          "exit": 0,
+          "seconds": 0.0362,
+          "stdout": "340a",
+          "stderr": ""
+        },
+        {
+          "ok": true,
+          "exit": 0,
+          "seconds": 0.0361,
+          "stdout": "350a",
+          "stderr": ""
+        }
+      ]
+    },
+    "mutantsPass": [
+      false,
+      false
+    ],
+    "compilation": null
+  },
+  "D3_tasks": {
+    "qualified": true,
+    "correct": {
+      "passed": true,
+      "observations": [
+        {
+          "ok": true,
+          "exit": 3,
+          "seconds": 0.0517,
+          "stdout": "",
+          "stderr": ""
+        },
+        {
+          "ok": true,
+          "exit": 3,
+          "seconds": 0.0434,
+          "stdout": "",
+          "stderr": ""
+        }
+      ]
+    },
+    "mutantsPass": [
+      false,
+      false
+    ],
+    "compilation": null
+  },
+  "D6_patch": {
+    "qualified": true,
+    "correct": {
+      "passed": true,
+      "observations": [
+        {
+          "ok": true,
+          "exit": 0,
+          "seconds": 0.0364,
+          "stdout": "2d340a",
+          "stderr": ""
+        },
+        {
+          "ok": true,
+          "exit": 0,
+          "seconds": 0.0364,
+          "stdout": "330a",
+          "stderr": ""
+        },
+        {
+          "ok": true,
+          "exit": 0,
+          "seconds": 0.0365,
+          "stdout": "31350a",
+          "stderr": ""
+        }
+      ]
+    },
+    "mutantsPass": [
+      false,
+      false
+    ],
+    "compilation": null
+  }
+}

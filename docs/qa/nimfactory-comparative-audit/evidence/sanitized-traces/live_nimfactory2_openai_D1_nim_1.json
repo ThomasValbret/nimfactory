@@ -1,0 +1,39 @@
+{
+  "branch": "nimfactory2",
+  "sha": "c61d726e381c71d4dfe236f7a147155abde94ab5",
+  "id": "live_nimfactory2_openai_D1_nim_1",
+  "scenario": "D1_nim",
+  "model": "gpt-5.4-mini-2026-03-17",
+  "request": {
+    "workflow": null,
+    "prompt": "Créer une CLI Nim qui lit depuis stdin des entiers décimaux signés séparés par espaces, additionne et imprime le résultat suivi de LF. Vide donne 0 et LF. Tout mot non entier impose le code 2 sans aucune sortie. Exemple 2 5 donne 7 puis LF. Entrée du programme dans main.nim. Respecter exactement stdout, stderr vide, sortie 0 sauf indication contraire. ",
+    "profile": "nim",
+    "base": [],
+    "oracle": [],
+    "script": null,
+    "limit": "1200000"
+  },
+  "settled_content": [
+    {
+      "effect": "plan-0",
+      "request_sha256": "649fa7f68e9ec681bddd5161d15b7c2c5c8f227a739794aa4029987776444a96",
+      "payload": {
+        "content": "{\"title\":\"CLI Nim de somme d'entiers décimaux signés depuis stdin\",\"intent\":\"Lire depuis stdin des entiers décimaux signés séparés par des espaces, calculer leur somme, imprimer le total suivi d’un LF, rendre 0 pour une entrée vide, et échouer avec le code 2 sans aucune sortie si un mot n’est pas un entier valide.\",\"question\":\"\",\"profile\":\"nim\",\"entry\":\"main.nim\",\"obligations\":[\"Entrée standard lue entièrement comme texte.\",\"Les mots sont séparés par des espaces/blancs; chaque mot doit être un entier décimal signé valide.\",\"Additionner tous les entiers valides et écrire le résultat décimal suivi d’un LF.\",\"Si l’entrée ne contient aucun entier, écrire 0 suivi d’un LF.\",\"Si un mot n’est pas un entier valide, quitter avec le code 2 et n’écrire ni stdout ni stderr.\",\"Respecter exactement la sortie: stderr vide dans les cas valides, et aucune sortie en cas d’erreur de validation.\"],\"work\":[{\"name\":\"main\",\"paths\":[\"main.nim\"],\"dependencies\":[],\"objective\":\"Implémenter la CLI Nim complète: parsing des tokens depuis stdin, validation stricte des entiers signés décimaux, somme, gestion du vide, et code 2 sans sortie pour tout token invalide.\"}],\"probes\":[{\"name\":\"sum_examples_and_validation\",\"steps\":[{\"args\":[],\"stdinText\":\"2 5\",\"stdinHex\":\"\",\"stdoutText\":\"7\\n\",\"stderrText\":\"\",\"exit\":0},{\"args\":[],\"stdinText\":\"\",\"stdinHex\":\"\",\"stdoutText\":\"0\\n\",\"stderrText\":\"\",\"exit\":0},{\"args\":[],\"stdinText\":\"12 foo 3\",\"stdinHex\":\"\",\"stdoutText\":\"\",\"stderrText\":\"\",\"exit\":2}]}]}"
+      }
+    },
+    {
+      "effect": "plan-review",
+      "request_sha256": "9ec5f0799c3eba3d94dd0848cd65a090784d9d4fe4778d156a0b9b63529ce809",
+      "payload": {
+        "content": "{\"issues\":[]}"
+      }
+    },
+    {
+      "effect": "code-main",
+      "request_sha256": "f99510f54da7997f191db6b92f694fbbe02cdf5aac32c351ccf806fa6a621e64",
+      "payload": {
+        "content": "{\"files\":[{\"path\":\"main.nim\",\"content\":\"import std/[strutils, os]\\n\\nproc isValidSignedDecimal(tok: string): bool =\\n  if tok.len == 0:\\n    return false\\n  var i = 0\\n  if tok[0] == '+' or tok[0] == '-':\\n    if tok.len == 1:\\n      return false\\n    i = 1\\n  for j in i ..< tok.len:\\n    if tok[j] < '0' or tok[j] > '9':\\n      return false\\n  return true\\n\\nproc parseSignedInt64(tok: string): int64 =\\n  var i = 0\\n  var neg = false\\n  if tok[0] == '+' or tok[0] == '-':\\n    neg = tok[0] == '-'\\n    i = 1\\n  var v: int64 = 0\\n  while i < tok.len:\\n    v = v * 10'i64 + int64(ord(tok[i]) - ord('0'))\\n    inc i\\n  if neg:\\n    result = -v\\n  else:\\n    result = v\\n\\nlet input = readAll(stdin)\\nlet tokens = input.splitWhitespace()\\nvar sum: int64 = 0\\n\\nfor tok in tokens:\\n  if not isValidSignedDecimal(tok):\\n    quit(2)\\n  sum += parseSignedInt64(tok)\\n\\nstdout.write($sum)\\nstdout.write('\\\\n')\\n\"}]}"
+      }
+    }
+  ]
+}

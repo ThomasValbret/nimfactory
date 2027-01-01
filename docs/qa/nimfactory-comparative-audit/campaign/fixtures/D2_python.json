@@ -1,0 +1,5 @@
+{
+  "main.py": "from calc.ops import plus\nimport sys\nprint(plus(int(sys.argv[1])))",
+  "calc/__init__.py": "# package",
+  "calc/ops.py": "def plus(x):return x+2"
+}

@@ -1,0 +1,66 @@
+{
+  "status": "done",
+  "run": "0cc65c2b72f72f36275a1472",
+  "project": "lab",
+  "model": "gpt-5.4-mini-2026-03-17",
+  "title": "Node.js main.js appelle plus.js pour afficher 13",
+  "profile": "node",
+  "entry": "bin/app",
+  "archive": "/tmp/nfc27/bench/live_nimfactory2_openai_D2_node_1/registry/runs/0cc65c2b72f72f36275a1472/published/app.tar.gz",
+  "archiveSha256": "a9b26aee69ac3e27a39e7ff31b87a219ff6ae981c0defd47ba857aa6f14b56e2",
+  "content": [
+    {
+      "path": "README.md",
+      "sha256": "e3c1ee2127db8f6ce9cc0df4bd5cef88a43633966eedfa599b9d3f8666781abf",
+      "size": 387,
+      "executable": false
+    },
+    {
+      "path": "bin/app",
+      "sha256": "91ef339479032dd2fefa418057677660a49582d3d06256301c8d653dc3910ad3",
+      "size": 101,
+      "executable": true
+    },
+    {
+      "path": "source/main.js",
+      "sha256": "6ce86a39c5090fa82bd1d3472060d992f9abf996131d9fd1bbe7e6541cd85672",
+      "size": 79,
+      "executable": false
+    },
+    {
+      "path": "source/plus.js",
+      "sha256": "492ca297d4134225ef88c893792000e7a8eea129f7c27ccdbbc4d75bd292868d",
+      "size": 21,
+      "executable": false
+    }
+  ],
+  "manifestSha256": "52f0562e3f7bb69879754d71496aae08a31a3caf803bbf445a81796af36ec1e4",
+  "candidate": "6c33d57f692a6ec27c17cd1814f6bb98af89bfd033238e8d30117e50f26d7f6b",
+  "baseSha256": "85d2442a9b7d72ae896fc0c53e587e4d63b56c8204f661d0ea74e3b89a841f6a",
+  "elapsedMs": 8661,
+  "target": "linux-amd64",
+  "proof": {
+    "generated": [
+      {
+        "case": "main_outputs_13",
+        "step": 1,
+        "origin": "plan",
+        "phase": "release",
+        "ok": true,
+        "exit": 0,
+        "expectedExit": 0,
+        "stdoutHex": "31330A",
+        "expectedHex": "31330A",
+        "args": [
+          "main.js"
+        ],
+        "stdinHex": "",
+        "stderrHex": "",
+        "observedText": "13\n",
+        "expectedText": "13\n",
+        "diagnostic": ""
+      }
+    ],
+    "independent": []
+  }
+}

@@ -1,0 +1,1678 @@
+{
+  "id": "special_nimfactory2_openai_D5_gtk_1",
+  "sha": "c61d726e381c71d4dfe236f7a147155abde94ab5",
+  "mode": "live",
+  "scenario": "D5_gtk",
+  "provider": "openai",
+  "status": "done",
+  "run": "0cc65c2b72f72f36275a1472",
+  "build": {
+    "rc": 0,
+    "timeout": false,
+    "seconds": 113.7579,
+    "rssKiB": 38860,
+    "cpu": 0.2079,
+    "stderr": "",
+    "response": {
+      "run": "0cc65c2b72f72f36275a1472",
+      "project": "lab",
+      "status": "done",
+      "stop": "",
+      "epoch": "1",
+      "events": [
+        {
+          "seq": 1,
+          "time": "2027-01-01T22:35:49Z",
+          "kind": "accepted",
+          "data": {
+            "project": "lab",
+            "prompt": "Créer dans counter.nim une application GTK4 en Nim. Une entrée pour un entier signé, bouton Add pour l’ajouter au compteur et étiquette Count N, initialement Count 0. Mémoriser au redémarrage dans le répertoire NF_DATA_DIR. --report donne le total et LF, --nf-smoke affiche NF_UI_READY après démarrage. Sans argument, ouvrir la fenêtre interactive."
+          }
+        },
+        {
+          "seq": 2,
+          "time": "2027-01-01T22:35:49Z",
+          "kind": "planning",
+          "data": {}
+        },
+        {
+          "seq": 3,
+          "time": "2027-01-01T22:35:49Z",
+          "kind": "model_dispatched",
+          "data": {
+            "effect": "plan-0",
+            "reservedMicroUsd": "324300"
+          }
+        },
+        {
+          "seq": 4,
+          "time": "2027-01-01T22:35:54Z",
+          "kind": "model_settled",
+          "data": {
+            "effect": "plan-0",
+            "input": 802,
+            "cached": 0,
+            "output": 863,
+            "microUsd": "4485"
+          }
+        },
+        {
+          "seq": 5,
+          "time": "2027-01-01T22:35:54Z",
+          "kind": "model_dispatched",
+          "data": {
+            "effect": "plan-review",
+            "reservedMicroUsd": "308100"
+          }
+        },
+        {
+          "seq": 6,
+          "time": "2027-01-01T22:35:56Z",
+          "kind": "model_settled",
+          "data": {
+            "effect": "plan-review",
+            "input": 670,
+            "cached": 0,
+            "output": 239,
+            "microUsd": "1578"
+          }
+        },
+        {
+          "seq": 7,
+          "time": "2027-01-01T22:35:56Z",
+          "kind": "plan_accepted",
+          "data": {
+            "profile": "desktop",
+            "work": 1,
+            "checks": 2
+          }
+        },
+        {
+          "seq": 8,
+          "time": "2027-01-01T22:35:56Z",
+          "kind": "coding",
+          "data": {
+            "title": "GTK4 compteur persistant en Nim"
+          }
+        },
+        {
+          "seq": 9,
+          "time": "2027-01-01T22:35:56Z",
+          "kind": "model_dispatched",
+          "data": {
+            "effect": "code-counter_app",
+            "reservedMicroUsd": "349500"
+          }
+        },
+        {
+          "seq": 10,
+          "time": "2027-01-01T22:36:08Z",
+          "kind": "model_settled",
+          "data": {
+            "effect": "code-counter_app",
+            "input": 667,
+            "cached": 0,
+            "output": 2546,
+            "microUsd": "11958"
+          }
+        },
+        {
+          "seq": 11,
+          "time": "2027-01-01T22:36:08Z",
+          "kind": "work_written",
+          "data": {
+            "work": "counter_app",
+            "paths": [
+              "counter.nim"
+            ]
+          }
+        },
+        {
+          "seq": 12,
+          "time": "2027-01-01T22:36:08Z",
+          "kind": "verifying",
+          "data": {
+            "candidate": "119017b0706e749b7e65c5ebb8be7fab2cc7bee2180ca70aa19ebcc339fbb072",
+            "attempt": 0
+          }
+        },
+        {
+          "seq": 13,
+          "time": "2027-01-01T22:36:12Z",
+          "kind": "build_observed",
+          "data": {
+            "exit": 0,
+            "candidate": "119017b0706e749b7e65c5ebb8be7fab2cc7bee2180ca70aa19ebcc339fbb072"
+          }
+        },
+        {
+          "seq": 14,
+          "time": "2027-01-01T22:36:26Z",
+          "kind": "checks_observed",
+          "data": [
+            {
+              "case": "report_empty_state",
+              "step": 1,
+              "origin": "plan",
+              "phase": "candidate",
+              "ok": true,
+              "exit": 0,
+              "expectedExit": 0,
+              "stdoutHex": "300A",
+              "expectedHex": "300A",
+              "args": [
+                "--report"
+              ],
+              "stdinHex": "",
+              "stderrHex": "",
+              "observedText": "0\n",
+              "expectedText": "0\n",
+              "diagnostic": ""
+            },
+            {
+              "case": "smoke_window_startup",
+              "step": 1,
+              "origin": "plan",
+              "phase": "candidate",
+              "ok": true,
+              "exit": 0,
+              "expectedExit": 0,
+              "stdoutHex": "4E465F55495F52454144590A",
+              "expectedHex": "4E465F55495F52454144590A",
+              "args": [
+                "--nf-smoke"
+              ],
+              "stdinHex": "",
+              "stderrHex": "4D4553412D45474C3A207761726E696E673A2044524933206572726F723A20436F756C64206E6F74206765742044524933206465766963650A4D4553412D45474C3A207761726E696E673A20456E7375726520796F757220582073657276657220737570706F727473204452493320746F2067657420616363656C6572617465642072656E646572696E670A0A286170703A3135293A20494255532D5741524E494E47202A2A3A2032323A33363A31332E3137353A20556E61626C6520746F206C6F6164202F7661722F6C69622F646275732F6D616368696E652D69643A204661696C656420746F206F70656E2066696C6520E2809C2F766172",
+              "observedText": "NF_UI_READY\n",
+              "expectedText": "NF_UI_READY\n",
+              "diagnostic": "MESA-EGL: warning: DRI3 error: Could not get DRI3 device\nMESA-EGL: warning: Ensure your X server supports DRI3 to get accelerated rendering\n\n(app:15): IBUS-WARNING **: 22:36:13.175: Unable to load /var/lib/dbus/machine-id: Failed to open file “/var/lib/dbus/machine-id”: No such file or directory"
+            },
+            {
+              "case": "native-window",
+              "phase": "candidate",
+              "origin": "host",
+              "ok": true,
+              "exit": 0,
+              "stdout": "NF_UI_READY\n",
+              "stderr": "MESA-EGL: warning: DRI3 error: Could not get DRI3 device\nMESA-EGL: warning: Ensure your X server supports DRI3 to get accelerated rendering\n\n(app:16): IBUS-WARNING **: 22:36:23.153: Unable to load /var/lib/dbus/machine-id: Failed to open file “/var/lib/dbus/machine-id”: No such file or directory\n"
+            }
+          ]
+        },
+        {
+          "seq": 15,
+          "time": "2027-01-01T22:36:26Z",
+          "kind": "model_dispatched",
+          "data": {
+            "effect": "ui-review-0",
+            "reservedMicroUsd": "310350"
+          }
+        },
+        {
+          "seq": 16,
+          "time": "2027-01-01T22:36:29Z",
+          "kind": "model_settled",
+          "data": {
+            "effect": "ui-review-0",
+            "input": 2568,
+            "cached": 0,
+            "output": 562,
+            "microUsd": "4455"
+          }
+        },
+        {
+          "seq": 17,
+          "time": "2027-01-01T22:36:29Z",
+          "kind": "ui_review",
+          "data": {
+            "issues": [
+              "--nf-smoke ne respecte pas l’exigence d’attendre le mapping réel de la fenêtre GTK4 : le code utilise simplement un timeout fixe de 100 ms après `activate`, puis affiche `NF_UI_READY`. Il faut déclencher l’annonce uniquement après que la fenêtre soit effectivement mappée/présentée."
+            ]
+          }
+        },
+        {
+          "seq": 18,
+          "time": "2027-01-01T22:36:29Z",
+          "kind": "repairing",
+          "data": {
+            "attempt": 1,
+            "diagnostic": "Revue de l'interface : [\"--nf-smoke ne respecte pas l’exigence d’attendre le mapping réel de la fenêtre GTK4 : le code utilise simplement un timeout fixe de 100 ms après `activate`, puis affiche `NF_UI_READY`. Il faut déclencher l’annonce uniquement après que la fenêtre soit effectivement mappée/présentée.\"]"
+          }
+        },
+        {
+          "seq": 19,
+          "time": "2027-01-01T22:36:29Z",
+          "kind": "model_dispatched",
+          "data": {
+            "effect": "repair-1",
+            "reservedMicroUsd": "349500"
+          }
+        },
+        {
+          "seq": 20,
+          "time": "2027-01-01T22:36:38Z",
+          "kind": "model_settled",
+          "data": {
+            "effect": "repair-1",
+            "input": 3125,
+            "cached": 0,
+            "output": 2415,
+            "microUsd": "13212"
+          }
+        },
+        {
+          "seq": 21,
+          "time": "2027-01-01T22:36:38Z",
+          "kind": "verifying",
+          "data": {
+            "candidate": "97a55b2ca772114b8628a5e8097e15ab9377782fdd359a7891313dfb2a85945e",
+            "attempt": 1
+          }
+        },
+        {
+          "seq": 22,
+          "time": "2027-01-01T22:36:41Z",
+          "kind": "build_observed",
+          "data": {
+            "exit": 0,
+            "candidate": "97a55b2ca772114b8628a5e8097e15ab9377782fdd359a7891313dfb2a85945e"
+          }
+        },
+        {
+          "seq": 23,
+          "time": "2027-01-01T22:36:45Z",
+          "kind": "checks_observed",
+          "data": [
+            {
+              "case": "report_empty_state",
+              "step": 1,
+              "origin": "plan",
+              "phase": "candidate",
+              "ok": true,
+              "exit": 0,
+              "expectedExit": 0,
+              "stdoutHex": "300A",
+              "expectedHex": "300A",
+              "args": [
+                "--report"
+              ],
+              "stdinHex": "",
+              "stderrHex": "",
+              "observedText": "0\n",
+              "expectedText": "0\n",
+              "diagnostic": ""
+            },
+            {
+              "case": "smoke_window_startup",
+              "step": 1,
+              "origin": "plan",
+              "phase": "candidate",
+              "ok": true,
+              "exit": 0,
+              "expectedExit": 0,
+              "stdoutHex": "4E465F55495F52454144590A",
+              "expectedHex": "4E465F55495F52454144590A",
+              "args": [
+                "--nf-smoke"
+              ],
+              "stdinHex": "",
+              "stderrHex": "4D4553412D45474C3A207761726E696E673A2044524933206572726F723A20436F756C64206E6F74206765742044524933206465766963650A4D4553412D45474C3A207761726E696E673A20456E7375726520796F757220582073657276657220737570706F727473204452493320746F2067657420616363656C6572617465642072656E646572696E670A0A286170703A3135293A20494255532D5741524E494E47202A2A3A2032323A33363A34322E3234323A20556E61626C6520746F206C6F6164202F7661722F6C69622F646275732F6D616368696E652D69643A204661696C656420746F206F70656E2066696C6520E2809C2F766172",
+              "observedText": "NF_UI_READY\n",
+              "expectedText": "NF_UI_READY\n",
+              "diagnostic": "MESA-EGL: warning: DRI3 error: Could not get DRI3 device\nMESA-EGL: warning: Ensure your X server supports DRI3 to get accelerated rendering\n\n(app:15): IBUS-WARNING **: 22:36:42.242: Unable to load /var/lib/dbus/machine-id: Failed to open file “/var/lib/dbus/machine-id”: No such file or directory"
+            },
+            {
+              "case": "native-window",
+              "phase": "candidate",
+              "origin": "host",
+              "ok": false,
+              "exit": 16,
+              "stdout": "NF_UI_READY\n",
+              "stderr": "MESA-EGL: warning: DRI3 error: Could not get DRI3 device\nMESA-EGL: warning: Ensure your X server supports DRI3 to get accelerated rendering\n\n(app:16): IBUS-WARNING **: 22:36:44.232: Unable to load /var/lib/dbus/machine-id: Failed to open file “/var/lib/dbus/machine-id”: No such file or directory\n\n(app:16): Gdk-CRITICAL **: 22:36:45.799: gdk_toplevel_focus: assertion 'GDK_IS_TOPLEVEL (toplevel)' failed\n\n(app:16): Gdk-CRITICAL **: 22:36:45.799: gdk_toplevel_set_startup_id: assertion 'GDK_IS_TOPLEVEL (toplevel)' failed\nAucune fenêtre utilisateur visible\n"
+            }
+          ]
+        },
+        {
+          "seq": 24,
+          "time": "2027-01-01T22:36:45Z",
+          "kind": "repairing",
+          "data": {
+            "attempt": 2,
+            "diagnostic": "{\"failures\":[{\"case\":\"native-window\",\"phase\":\"candidate\",\"origin\":\"host\",\"ok\":false,\"exit\":16,\"stdout\":\"NF_UI_READY\\n\",\"stderr\":\"MESA-EGL: warning: DRI3 error: Could not get DRI3 device\\nMESA-EGL: warning: Ensure your X server supports DRI3 to get accelerated rendering\\n\\n(app:16): IBUS-WARNING **: 22:36:44.232: Unable to load /var/lib/dbus/machine-id: Failed to open file “/var/lib/dbus/machine-id”: No such file or directory\\n\\n(app:16): Gdk-CRITICAL **: 22:36:45.799: gdk_toplevel_focus: assertion 'GDK_IS_TOPLEVEL (toplevel)' failed\\n\\n(app:16): Gdk-CRITICAL **: 22:36:45.799: gdk_toplevel_set_startup_id: assertion 'GDK_IS_TOPLEVEL (toplevel)' failed\\nAucune fenêtre utilisateur visible\\n\"}],\"preservePassing\":[\"report_empty_state\",\"smoke_window_startup\"]}"
+          }
+        },
+        {
+          "seq": 25,
+          "time": "2027-01-01T22:36:45Z",
+          "kind": "model_dispatched",
+          "data": {
+            "effect": "repair-2",
+            "reservedMicroUsd": "349500"
+          }
+        },
+        {
+          "seq": 26,
+          "time": "2027-01-01T22:36:56Z",
+          "kind": "model_settled",
+          "data": {
+            "effect": "repair-2",
+            "input": 3346,
+            "cached": 0,
+            "output": 2542,
+            "microUsd": "13949"
+          }
+        },
+        {
+          "seq": 27,
+          "time": "2027-01-01T22:36:56Z",
+          "kind": "verifying",
+          "data": {
+            "candidate": "f285ece904c169d2c9e0ec17605da4cb8c6a8d4fb11dd1c57874323039ecd127",
+            "attempt": 2
+          }
+        },
+        {
+          "seq": 28,
+          "time": "2027-01-01T22:36:59Z",
+          "kind": "build_observed",
+          "data": {
+            "exit": 1,
+            "candidate": "f285ece904c169d2c9e0ec17605da4cb8c6a8d4fb11dd1c57874323039ecd127"
+          }
+        },
+        {
+          "seq": 29,
+          "time": "2027-01-01T22:36:59Z",
+          "kind": "repairing",
+          "data": {
+            "attempt": 3,
+            "diagnostic": "Compilation (1)\n/src/counter.nim(145, 26) Error: type mismatch\nExpression: g_timeout_add(150'u, smokeReady, data)\n  [1] 150'u: uint\n  [2] smokeReady: proc (data: gpointer): gboolean{.cdecl, gcsafe.}\n  [3] data: gpointer\n\nExpected one of (first mismatch at [position]):\n[1] proc g_timeout_add(interval: guint; function: GSourceFunc; data: gpointer): guint\n\n"
+          }
+        },
+        {
+          "seq": 30,
+          "time": "2027-01-01T22:36:59Z",
+          "kind": "model_dispatched",
+          "data": {
+            "effect": "repair-3",
+            "reservedMicroUsd": "349500"
+          }
+        },
+        {
+          "seq": 31,
+          "time": "2027-01-01T22:37:09Z",
+          "kind": "model_settled",
+          "data": {
+            "effect": "repair-3",
+            "input": 3243,
+            "cached": 0,
+            "output": 2387,
+            "microUsd": "13174"
+          }
+        },
+        {
+          "seq": 32,
+          "time": "2027-01-01T22:37:09Z",
+          "kind": "verifying",
+          "data": {
+            "candidate": "faf90b1d6a00e1bafe5ed07c889665bc2dd140ac158710ab58742adba236efbf",
+            "attempt": 3
+          }
+        },
+        {
+          "seq": 33,
+          "time": "2027-01-01T22:37:19Z",
+          "kind": "build_observed",
+          "data": {
+            "exit": 0,
+            "candidate": "faf90b1d6a00e1bafe5ed07c889665bc2dd140ac158710ab58742adba236efbf"
+          }
+        },
+        {
+          "seq": 34,
+          "time": "2027-01-01T22:37:29Z",
+          "kind": "checks_observed",
+          "data": [
+            {
+              "case": "report_empty_state",
+              "step": 1,
+              "origin": "plan",
+              "phase": "candidate",
+              "ok": true,
+              "exit": 0,
+              "expectedExit": 0,
+              "stdoutHex": "300A",
+              "expectedHex": "300A",
+              "args": [
+                "--report"
+              ],
+              "stdinHex": "",
+              "stderrHex": "",
+              "observedText": "0\n",
+              "expectedText": "0\n",
+              "diagnostic": ""
+            },
+            {
+              "case": "smoke_window_startup",
+              "step": 1,
+              "origin": "plan",
+              "phase": "candidate",
+              "ok": true,
+              "exit": 0,
+              "expectedExit": 0,
+              "stdoutHex": "4E465F55495F52454144590A",
+              "expectedHex": "4E465F55495F52454144590A",
+              "args": [
+                "--nf-smoke"
+              ],
+              "stdinHex": "",
+              "stderrHex": "4D4553412D45474C3A207761726E696E673A2044524933206572726F723A20436F756C64206E6F74206765742044524933206465766963650A4D4553412D45474C3A207761726E696E673A20456E7375726520796F757220582073657276657220737570706F727473204452493320746F2067657420616363656C6572617465642072656E646572696E670A0A286170703A3135293A20494255532D5741524E494E47202A2A3A2032323A33373A32312E3133393A20556E61626C6520746F206C6F6164202F7661722F6C69622F646275732F6D616368696E652D69643A204661696C656420746F206F70656E2066696C6520E2809C2F766172",
+              "observedText": "NF_UI_READY\n",
+              "expectedText": "NF_UI_READY\n",
+              "diagnostic": "MESA-EGL: warning: DRI3 error: Could not get DRI3 device\nMESA-EGL: warning: Ensure your X server supports DRI3 to get accelerated rendering\n\n(app:15): IBUS-WARNING **: 22:37:21.139: Unable to load /var/lib/dbus/machine-id: Failed to open file “/var/lib/dbus/machine-id”: No such file or directory"
+            },
+            {
+              "case": "native-window",
+              "phase": "candidate",
+              "origin": "host",
+              "ok": true,
+              "exit": 0,
+              "stdout": "NF_UI_READY\n",
+              "stderr": "MESA-EGL: warning: DRI3 error: Could not get DRI3 device\nMESA-EGL: warning: Ensure your X server supports DRI3 to get accelerated rendering\n\n(app:16): IBUS-WARNING **: 22:37:25.090: Unable to load /var/lib/dbus/machine-id: Failed to open file “/var/lib/dbus/machine-id”: No such file or directory\n"
+            }
+          ]
+        },
+        {
+          "seq": 35,
+          "time": "2027-01-01T22:37:29Z",
+          "kind": "model_dispatched",
+          "data": {
+            "effect": "ui-review-3",
+            "reservedMicroUsd": "310350"
+          }
+        },
+        {
+          "seq": 36,
+          "time": "2027-01-01T22:37:31Z",
+          "kind": "model_settled",
+          "data": {
+            "effect": "ui-review-3",
+            "input": 2648,
+            "cached": 0,
+            "output": 342,
+            "microUsd": "3525"
+          }
+        },
+        {
+          "seq": 37,
+          "time": "2027-01-01T22:37:31Z",
+          "kind": "ui_review",
+          "data": {
+            "issues": []
+          }
+        },
+        {
+          "seq": 38,
+          "time": "2027-01-01T22:37:31Z",
+          "kind": "packaging",
+          "data": {}
+        },
+        {
+          "seq": 39,
+          "time": "2027-01-01T22:37:43Z",
+          "kind": "release_observed",
+          "data": {
+            "plan": [
+              {
+                "case": "report_empty_state",
+                "step": 1,
+                "origin": "plan",
+                "phase": "release",
+                "ok": true,
+                "exit": 0,
+                "expectedExit": 0,
+                "stdoutHex": "300A",
+                "expectedHex": "300A",
+                "args": [
+                  "--report"
+                ],
+                "stdinHex": "",
+                "stderrHex": "",
+                "observedText": "0\n",
+                "expectedText": "0\n",
+                "diagnostic": ""
+              },
+              {
+                "case": "smoke_window_startup",
+                "step": 1,
+                "origin": "plan",
+                "phase": "release",
+                "ok": true,
+                "exit": 0,
+                "expectedExit": 0,
+                "stdoutHex": "4E465F55495F52454144590A",
+                "expectedHex": "4E465F55495F52454144590A",
+                "args": [
+                  "--nf-smoke"
+                ],
+                "stdinHex": "",
+                "stderrHex": "4D4553412D45474C3A207761726E696E673A2044524933206572726F723A20436F756C64206E6F74206765742044524933206465766963650A4D4553412D45474C3A207761726E696E673A20456E7375726520796F757220582073657276657220737570706F727473204452493320746F2067657420616363656C6572617465642072656E646572696E670A0A286170703A3135293A20494255532D5741524E494E47202A2A3A2032323A33373A33322E3836313A20556E61626C6520746F206C6F6164202F7661722F6C69622F646275732F6D616368696E652D69643A204661696C656420746F206F70656E2066696C6520E2809C2F766172",
+                "observedText": "NF_UI_READY\n",
+                "expectedText": "NF_UI_READY\n",
+                "diagnostic": "MESA-EGL: warning: DRI3 error: Could not get DRI3 device\nMESA-EGL: warning: Ensure your X server supports DRI3 to get accelerated rendering\n\n(app:15): IBUS-WARNING **: 22:37:32.861: Unable to load /var/lib/dbus/machine-id: Failed to open file “/var/lib/dbus/machine-id”: No such file or directory"
+              },
+              {
+                "case": "native-window",
+                "phase": "release",
+                "origin": "host",
+                "ok": true,
+                "exit": 0,
+                "stdout": "NF_UI_READY\n",
+                "stderr": "MESA-EGL: warning: DRI3 error: Could not get DRI3 device\nMESA-EGL: warning: Ensure your X server supports DRI3 to get accelerated rendering\n\n(app:16): IBUS-WARNING **: 22:37:37.889: Unable to load /var/lib/dbus/machine-id: Failed to open file “/var/lib/dbus/machine-id”: No such file or directory\n"
+              }
+            ],
+            "oracle": []
+          }
+        },
+        {
+          "seq": 40,
+          "time": "2027-01-01T22:37:43Z",
+          "kind": "done",
+          "data": {
+            "status": "done",
+            "run": "0cc65c2b72f72f36275a1472",
+            "project": "lab",
+            "model": "gpt-5.4-mini-2026-03-17",
+            "title": "GTK4 compteur persistant en Nim",
+            "profile": "desktop",
+            "entry": "bin/app",
+            "archive": "/tmp/nfc27/bench/special_nimfactory2_openai_D5_gtk_1/registry/runs/0cc65c2b72f72f36275a1472/published/app.tar.gz",
+            "archiveSha256": "1721518027c03e9a554f41043a910f72b4f6df500b4f6374f4f7354247400163",
+            "content": [
+              {
+                "path": "README.md",
+                "sha256": "40365aa10a59746a00dbbcd96b47f0a1530eed730dd8ec61183a5fad47da2abb",
+                "size": 542,
+                "executable": false
+              },
+              {
+                "path": "bin/app",
+                "sha256": "e07ad696f49fed0156a99d4f3d17ca657dd48cbbda2b16850bb25f29b7cfdfd4",
+                "size": 117576,
+                "executable": true
+              },
+              {
+                "path": "source/counter.nim",
+                "sha256": "022cc9884a3c5487ddd8e3a136e9080bc008e9fe945026422aecb04b789c24eb",
+                "size": 7346,
+                "executable": false
+              }
+            ],
+            "manifestSha256": "07ce4b6cc9124ccb56d8ccd75b1bba753d265fc247508af10409b98c4ea64404",
+            "candidate": "faf90b1d6a00e1bafe5ed07c889665bc2dd140ac158710ab58742adba236efbf",
+            "baseSha256": "85d2442a9b7d72ae896fc0c53e587e4d63b56c8204f661d0ea74e3b89a841f6a",
+            "elapsedMs": 113686,
+            "target": "linux-amd64",
+            "proof": {
+              "generated": [
+                {
+                  "case": "report_empty_state",
+                  "step": 1,
+                  "origin": "plan",
+                  "phase": "release",
+                  "ok": true,
+                  "exit": 0,
+                  "expectedExit": 0,
+                  "stdoutHex": "300A",
+                  "expectedHex": "300A",
+                  "args": [
+                    "--report"
+                  ],
+                  "stdinHex": "",
+                  "stderrHex": "",
+                  "observedText": "0\n",
+                  "expectedText": "0\n",
+                  "diagnostic": ""
+                },
+                {
+                  "case": "smoke_window_startup",
+                  "step": 1,
+                  "origin": "plan",
+                  "phase": "release",
+                  "ok": true,
+                  "exit": 0,
+                  "expectedExit": 0,
+                  "stdoutHex": "4E465F55495F52454144590A",
+                  "expectedHex": "4E465F55495F52454144590A",
+                  "args": [
+                    "--nf-smoke"
+                  ],
+                  "stdinHex": "",
+                  "stderrHex": "4D4553412D45474C3A207761726E696E673A2044524933206572726F723A20436F756C64206E6F74206765742044524933206465766963650A4D4553412D45474C3A207761726E696E673A20456E7375726520796F757220582073657276657220737570706F727473204452493320746F2067657420616363656C6572617465642072656E646572696E670A0A286170703A3135293A20494255532D5741524E494E47202A2A3A2032323A33373A33322E3836313A20556E61626C6520746F206C6F6164202F7661722F6C69622F646275732F6D616368696E652D69643A204661696C656420746F206F70656E2066696C6520E2809C2F766172",
+                  "observedText": "NF_UI_READY\n",
+                  "expectedText": "NF_UI_READY\n",
+                  "diagnostic": "MESA-EGL: warning: DRI3 error: Could not get DRI3 device\nMESA-EGL: warning: Ensure your X server supports DRI3 to get accelerated rendering\n\n(app:15): IBUS-WARNING **: 22:37:32.861: Unable to load /var/lib/dbus/machine-id: Failed to open file “/var/lib/dbus/machine-id”: No such file or directory"
+                },
+                {
+                  "case": "native-window",
+                  "phase": "release",
+                  "origin": "host",
+                  "ok": true,
+                  "exit": 0,
+                  "stdout": "NF_UI_READY\n",
+                  "stderr": "MESA-EGL: warning: DRI3 error: Could not get DRI3 device\nMESA-EGL: warning: Ensure your X server supports DRI3 to get accelerated rendering\n\n(app:16): IBUS-WARNING **: 22:37:37.889: Unable to load /var/lib/dbus/machine-id: Failed to open file “/var/lib/dbus/machine-id”: No such file or directory\n"
+                }
+              ],
+              "independent": []
+            }
+          }
+        }
+      ],
+      "usage": [
+        {
+          "effect": "plan-0",
+          "status": "settled",
+          "reserveMicroUsd": "324300",
+          "spentMicroUsd": "4485",
+          "input": 802,
+          "cached": 0,
+          "output": 863
+        },
+        {
+          "effect": "plan-review",
+          "status": "settled",
+          "reserveMicroUsd": "308100",
+          "spentMicroUsd": "1578",
+          "input": 670,
+          "cached": 0,
+          "output": 239
+        },
+        {
+          "effect": "code-counter_app",
+          "status": "settled",
+          "reserveMicroUsd": "349500",
+          "spentMicroUsd": "11958",
+          "input": 667,
+          "cached": 0,
+          "output": 2546
+        },
+        {
+          "effect": "ui-review-0",
+          "status": "settled",
+          "reserveMicroUsd": "310350",
+          "spentMicroUsd": "4455",
+          "input": 2568,
+          "cached": 0,
+          "output": 562
+        },
+        {
+          "effect": "repair-1",
+          "status": "settled",
+          "reserveMicroUsd": "349500",
+          "spentMicroUsd": "13212",
+          "input": 3125,
+          "cached": 0,
+          "output": 2415
+        },
+        {
+          "effect": "repair-2",
+          "status": "settled",
+          "reserveMicroUsd": "349500",
+          "spentMicroUsd": "13949",
+          "input": 3346,
+          "cached": 0,
+          "output": 2542
+        },
+        {
+          "effect": "repair-3",
+          "status": "settled",
+          "reserveMicroUsd": "349500",
+          "spentMicroUsd": "13174",
+          "input": 3243,
+          "cached": 0,
+          "output": 2387
+        },
+        {
+          "effect": "ui-review-3",
+          "status": "settled",
+          "reserveMicroUsd": "310350",
+          "spentMicroUsd": "3525",
+          "input": 2648,
+          "cached": 0,
+          "output": 342
+        }
+      ],
+      "plan": {
+        "title": "GTK4 compteur persistant en Nim",
+        "intent": "Créer une application GTK4 en Nim dans counter.nim avec une fenêtre interactive contenant une entrée pour entier signé, un bouton Add, et une étiquette Count N initialement à Count 0; persister l’état dans NF_DATA_DIR, fournir --report qui affiche le total suivi d’un LF, et --nf-smoke qui affiche NF_UI_READY après le démarrage de la fenêtre.",
+        "question": "",
+        "profile": "desktop",
+        "entry": "counter.nim",
+        "obligations": [
+          "Fenêtre GTK4 interactive sans argument.",
+          "Champ de saisie pour un entier signé.",
+          "Bouton Add qui ajoute la valeur saisie au compteur.",
+          "Étiquette affichant Count N, avec Count 0 au départ.",
+          "Persistance du compteur au redémarrage dans NF_DATA_DIR.",
+          "Option --report qui écrit le total puis un saut de ligne.",
+          "Option --nf-smoke qui crée la vraie fenêtre GTK4, attend le mapping, puis affiche NF_UI_READY et termine automatiquement."
+        ],
+        "work": [
+          {
+            "name": "counter_app",
+            "paths": [
+              "counter.nim"
+            ],
+            "dependencies": [],
+            "objective": "Implémenter toute l’application GTK4 dans un seul fichier Nim, avec UI, persistance, mode --report, et mode --nf-smoke."
+          }
+        ],
+        "probes": [
+          {
+            "name": "report_empty_state",
+            "steps": [
+              {
+                "args": [
+                  "--report"
+                ],
+                "stdinText": "",
+                "stdinHex": "",
+                "stdoutText": "0\n",
+                "stderrText": "",
+                "exit": 0
+              }
+            ]
+          },
+          {
+            "name": "smoke_window_startup",
+            "steps": [
+              {
+                "args": [
+                  "--nf-smoke"
+                ],
+                "stdinText": "",
+                "stdinHex": "",
+                "stdoutText": "NF_UI_READY\n",
+                "stderrText": "",
+                "exit": 0
+              }
+            ]
+          }
+        ]
+      },
+      "receipt": {
+        "status": "done",
+        "run": "0cc65c2b72f72f36275a1472",
+        "project": "lab",
+        "model": "gpt-5.4-mini-2026-03-17",
+        "title": "GTK4 compteur persistant en Nim",
+        "profile": "desktop",
+        "entry": "bin/app",
+        "archive": "/tmp/nfc27/bench/special_nimfactory2_openai_D5_gtk_1/registry/runs/0cc65c2b72f72f36275a1472/published/app.tar.gz",
+        "archiveSha256": "1721518027c03e9a554f41043a910f72b4f6df500b4f6374f4f7354247400163",
+        "content": [
+          {
+            "path": "README.md",
+            "sha256": "40365aa10a59746a00dbbcd96b47f0a1530eed730dd8ec61183a5fad47da2abb",
+            "size": 542,
+            "executable": false
+          },
+          {
+            "path": "bin/app",
+            "sha256": "e07ad696f49fed0156a99d4f3d17ca657dd48cbbda2b16850bb25f29b7cfdfd4",
+            "size": 117576,
+            "executable": true
+          },
+          {
+            "path": "source/counter.nim",
+            "sha256": "022cc9884a3c5487ddd8e3a136e9080bc008e9fe945026422aecb04b789c24eb",
+            "size": 7346,
+            "executable": false
+          }
+        ],
+        "manifestSha256": "07ce4b6cc9124ccb56d8ccd75b1bba753d265fc247508af10409b98c4ea64404",
+        "candidate": "faf90b1d6a00e1bafe5ed07c889665bc2dd140ac158710ab58742adba236efbf",
+        "baseSha256": "85d2442a9b7d72ae896fc0c53e587e4d63b56c8204f661d0ea74e3b89a841f6a",
+        "elapsedMs": 113686,
+        "target": "linux-amd64",
+        "proof": {
+          "generated": [
+            {
+              "case": "report_empty_state",
+              "step": 1,
+              "origin": "plan",
+              "phase": "release",
+              "ok": true,
+              "exit": 0,
+              "expectedExit": 0,
+              "stdoutHex": "300A",
+              "expectedHex": "300A",
+              "args": [
+                "--report"
+              ],
+              "stdinHex": "",
+              "stderrHex": "",
+              "observedText": "0\n",
+              "expectedText": "0\n",
+              "diagnostic": ""
+            },
+            {
+              "case": "smoke_window_startup",
+              "step": 1,
+              "origin": "plan",
+              "phase": "release",
+              "ok": true,
+              "exit": 0,
+              "expectedExit": 0,
+              "stdoutHex": "4E465F55495F52454144590A",
+              "expectedHex": "4E465F55495F52454144590A",
+              "args": [
+                "--nf-smoke"
+              ],
+              "stdinHex": "",
+              "stderrHex": "4D4553412D45474C3A207761726E696E673A2044524933206572726F723A20436F756C64206E6F74206765742044524933206465766963650A4D4553412D45474C3A207761726E696E673A20456E7375726520796F757220582073657276657220737570706F727473204452493320746F2067657420616363656C6572617465642072656E646572696E670A0A286170703A3135293A20494255532D5741524E494E47202A2A3A2032323A33373A33322E3836313A20556E61626C6520746F206C6F6164202F7661722F6C69622F646275732F6D616368696E652D69643A204661696C656420746F206F70656E2066696C6520E2809C2F766172",
+              "observedText": "NF_UI_READY\n",
+              "expectedText": "NF_UI_READY\n",
+              "diagnostic": "MESA-EGL: warning: DRI3 error: Could not get DRI3 device\nMESA-EGL: warning: Ensure your X server supports DRI3 to get accelerated rendering\n\n(app:15): IBUS-WARNING **: 22:37:32.861: Unable to load /var/lib/dbus/machine-id: Failed to open file “/var/lib/dbus/machine-id”: No such file or directory"
+            },
+            {
+              "case": "native-window",
+              "phase": "release",
+              "origin": "host",
+              "ok": true,
+              "exit": 0,
+              "stdout": "NF_UI_READY\n",
+              "stderr": "MESA-EGL: warning: DRI3 error: Could not get DRI3 device\nMESA-EGL: warning: Ensure your X server supports DRI3 to get accelerated rendering\n\n(app:16): IBUS-WARNING **: 22:37:37.889: Unable to load /var/lib/dbus/machine-id: Failed to open file “/var/lib/dbus/machine-id”: No such file or directory\n"
+            }
+          ],
+          "independent": []
+        }
+      }
+    }
+  },
+  "export": {
+    "rc": 0,
+    "timeout": false,
+    "seconds": 0.0421,
+    "rssKiB": 38860,
+    "cpu": 0.0134,
+    "stderr": "",
+    "response": {
+      "status": "exported",
+      "run": "0cc65c2b72f72f36275a1472",
+      "destination": "/tmp/nfc27/bench/special_nimfactory2_openai_D5_gtk_1/output",
+      "archiveSha256": "1721518027c03e9a554f41043a910f72b4f6df500b4f6374f4f7354247400163"
+    }
+  },
+  "files": {
+    "contents.json": {
+      "bytes": 392,
+      "sha256": "d93ab4fa1bd37cd4b6cb3005485e21f2f69c706ef5a200e941ac9cfa61c59af8"
+    },
+    "README.md": {
+      "bytes": 542,
+      "sha256": "40365aa10a59746a00dbbcd96b47f0a1530eed730dd8ec61183a5fad47da2abb"
+    },
+    "source/counter.nim": {
+      "bytes": 7346,
+      "sha256": "022cc9884a3c5487ddd8e3a136e9080bc008e9fe945026422aecb04b789c24eb"
+    },
+    "bin/app": {
+      "bytes": 117576,
+      "sha256": "e07ad696f49fed0156a99d4f3d17ca657dd48cbbda2b16850bb25f29b7cfdfd4"
+    }
+  },
+  "oracle": {
+    "passed": true,
+    "observations": [
+      {
+        "ok": true,
+        "exit": 0,
+        "seconds": 0.2459,
+        "stdout": "300a",
+        "stderr": ""
+      }
+    ]
+  },
+  "events": [
+    {
+      "seq": 1,
+      "kind": "accepted",
+      "data": {
+        "project": "lab",
+        "prompt": "Créer dans counter.nim une application GTK4 en Nim. Une entrée pour un entier signé, bouton Add pour l’ajouter au compteur et étiquette Count N, initialement Count 0. Mémoriser au redémarrage dans le répertoire NF_DATA_DIR. --report donne le total et LF, --nf-smoke affiche NF_UI_READY après démarrage. Sans argument, ouvrir la fenêtre interactive."
+      }
+    },
+    {
+      "seq": 2,
+      "kind": "planning",
+      "data": {}
+    },
+    {
+      "seq": 3,
+      "kind": "model_dispatched",
+      "data": {
+        "effect": "plan-0",
+        "reservedMicroUsd": "324300"
+      }
+    },
+    {
+      "seq": 4,
+      "kind": "model_settled",
+      "data": {
+        "effect": "plan-0",
+        "input": 802,
+        "cached": 0,
+        "output": 863,
+        "microUsd": "4485"
+      }
+    },
+    {
+      "seq": 5,
+      "kind": "model_dispatched",
+      "data": {
+        "effect": "plan-review",
+        "reservedMicroUsd": "308100"
+      }
+    },
+    {
+      "seq": 6,
+      "kind": "model_settled",
+      "data": {
+        "effect": "plan-review",
+        "input": 670,
+        "cached": 0,
+        "output": 239,
+        "microUsd": "1578"
+      }
+    },
+    {
+      "seq": 7,
+      "kind": "plan_accepted",
+      "data": {
+        "profile": "desktop",
+        "work": 1,
+        "checks": 2
+      }
+    },
+    {
+      "seq": 8,
+      "kind": "coding",
+      "data": {
+        "title": "GTK4 compteur persistant en Nim"
+      }
+    },
+    {
+      "seq": 9,
+      "kind": "model_dispatched",
+      "data": {
+        "effect": "code-counter_app",
+        "reservedMicroUsd": "349500"
+      }
+    },
+    {
+      "seq": 10,
+      "kind": "model_settled",
+      "data": {
+        "effect": "code-counter_app",
+        "input": 667,
+        "cached": 0,
+        "output": 2546,
+        "microUsd": "11958"
+      }
+    },
+    {
+      "seq": 11,
+      "kind": "work_written",
+      "data": {
+        "work": "counter_app",
+        "paths": [
+          "counter.nim"
+        ]
+      }
+    },
+    {
+      "seq": 12,
+      "kind": "verifying",
+      "data": {
+        "candidate": "119017b0706e749b7e65c5ebb8be7fab2cc7bee2180ca70aa19ebcc339fbb072",
+        "attempt": 0
+      }
+    },
+    {
+      "seq": 13,
+      "kind": "build_observed",
+      "data": {
+        "exit": 0,
+        "candidate": "119017b0706e749b7e65c5ebb8be7fab2cc7bee2180ca70aa19ebcc339fbb072"
+      }
+    },
+    {
+      "seq": 14,
+      "kind": "checks_observed",
+      "data": [
+        {
+          "case": "report_empty_state",
+          "step": 1,
+          "origin": "plan",
+          "phase": "candidate",
+          "ok": true,
+          "exit": 0,
+          "expectedExit": 0,
+          "stdoutHex": "300A",
+          "expectedHex": "300A",
+          "args": [
+            "--report"
+          ],
+          "stdinHex": "",
+          "stderrHex": "",
+          "observedText": "0\n",
+          "expectedText": "0\n",
+          "diagnostic": ""
+        },
+        {
+          "case": "smoke_window_startup",
+          "step": 1,
+          "origin": "plan",
+          "phase": "candidate",
+          "ok": true,
+          "exit": 0,
+          "expectedExit": 0,
+          "stdoutHex": "4E465F55495F52454144590A",
+          "expectedHex": "4E465F55495F52454144590A",
+          "args": [
+            "--nf-smoke"
+          ],
+          "stdinHex": "",
+          "stderrHex": "4D4553412D45474C3A207761726E696E673A2044524933206572726F723A20436F756C64206E6F74206765742044524933206465766963650A4D4553412D45474C3A207761726E696E673A20456E7375726520796F757220582073657276657220737570706F727473204452493320746F2067657420616363656C6572617465642072656E646572696E670A0A286170703A3135293A20494255532D5741524E494E47202A2A3A2032323A33363A31332E3137353A20556E61626C6520746F206C6F6164202F7661722F6C69622F646275732F6D616368696E652D69643A204661696C656420746F206F70656E2066696C6520E2809C2F766172",
+          "observedText": "NF_UI_READY\n",
+          "expectedText": "NF_UI_READY\n",
+          "diagnostic": "MESA-EGL: warning: DRI3 error: Could not get DRI3 device\nMESA-EGL: warning: Ensure your X server supports DRI3 to get accelerated rendering\n\n(app:15): IBUS-WARNING **: 22:36:13.175: Unable to load /var/lib/dbus/machine-id: Failed to open file “/var/lib/dbus/machine-id”: No such file or directory"
+        },
+        {
+          "case": "native-window",
+          "phase": "candidate",
+          "origin": "host",
+          "ok": true,
+          "exit": 0,
+          "stdout": "NF_UI_READY\n",
+          "stderr": "MESA-EGL: warning: DRI3 error: Could not get DRI3 device\nMESA-EGL: warning: Ensure your X server supports DRI3 to get accelerated rendering\n\n(app:16): IBUS-WARNING **: 22:36:23.153: Unable to load /var/lib/dbus/machine-id: Failed to open file “/var/lib/dbus/machine-id”: No such file or directory\n"
+        }
+      ]
+    },
+    {
+      "seq": 15,
+      "kind": "model_dispatched",
+      "data": {
+        "effect": "ui-review-0",
+        "reservedMicroUsd": "310350"
+      }
+    },
+    {
+      "seq": 16,
+      "kind": "model_settled",
+      "data": {
+        "effect": "ui-review-0",
+        "input": 2568,
+        "cached": 0,
+        "output": 562,
+        "microUsd": "4455"
+      }
+    },
+    {
+      "seq": 17,
+      "kind": "ui_review",
+      "data": {
+        "issues": [
+          "--nf-smoke ne respecte pas l’exigence d’attendre le mapping réel de la fenêtre GTK4 : le code utilise simplement un timeout fixe de 100 ms après `activate`, puis affiche `NF_UI_READY`. Il faut déclencher l’annonce uniquement après que la fenêtre soit effectivement mappée/présentée."
+        ]
+      }
+    },
+    {
+      "seq": 18,
+      "kind": "repairing",
+      "data": {
+        "attempt": 1,
+        "diagnostic": "Revue de l'interface : [\"--nf-smoke ne respecte pas l’exigence d’attendre le mapping réel de la fenêtre GTK4 : le code utilise simplement un timeout fixe de 100 ms après `activate`, puis affiche `NF_UI_READY`. Il faut déclencher l’annonce uniquement après que la fenêtre soit effectivement mappée/présentée.\"]"
+      }
+    },
+    {
+      "seq": 19,
+      "kind": "model_dispatched",
+      "data": {
+        "effect": "repair-1",
+        "reservedMicroUsd": "349500"
+      }
+    },
+    {
+      "seq": 20,
+      "kind": "model_settled",
+      "data": {
+        "effect": "repair-1",
+        "input": 3125,
+        "cached": 0,
+        "output": 2415,
+        "microUsd": "13212"
+      }
+    },
+    {
+      "seq": 21,
+      "kind": "verifying",
+      "data": {
+        "candidate": "97a55b2ca772114b8628a5e8097e15ab9377782fdd359a7891313dfb2a85945e",
+        "attempt": 1
+      }
+    },
+    {
+      "seq": 22,
+      "kind": "build_observed",
+      "data": {
+        "exit": 0,
+        "candidate": "97a55b2ca772114b8628a5e8097e15ab9377782fdd359a7891313dfb2a85945e"
+      }
+    },
+    {
+      "seq": 23,
+      "kind": "checks_observed",
+      "data": [
+        {
+          "case": "report_empty_state",
+          "step": 1,
+          "origin": "plan",
+          "phase": "candidate",
+          "ok": true,
+          "exit": 0,
+          "expectedExit": 0,
+          "stdoutHex": "300A",
+          "expectedHex": "300A",
+          "args": [
+            "--report"
+          ],
+          "stdinHex": "",
+          "stderrHex": "",
+          "observedText": "0\n",
+          "expectedText": "0\n",
+          "diagnostic": ""
+        },
+        {
+          "case": "smoke_window_startup",
+          "step": 1,
+          "origin": "plan",
+          "phase": "candidate",
+          "ok": true,
+          "exit": 0,
+          "expectedExit": 0,
+          "stdoutHex": "4E465F55495F52454144590A",
+          "expectedHex": "4E465F55495F52454144590A",
+          "args": [
+            "--nf-smoke"
+          ],
+          "stdinHex": "",
+          "stderrHex": "4D4553412D45474C3A207761726E696E673A2044524933206572726F723A20436F756C64206E6F74206765742044524933206465766963650A4D4553412D45474C3A207761726E696E673A20456E7375726520796F757220582073657276657220737570706F727473204452493320746F2067657420616363656C6572617465642072656E646572696E670A0A286170703A3135293A20494255532D5741524E494E47202A2A3A2032323A33363A34322E3234323A20556E61626C6520746F206C6F6164202F7661722F6C69622F646275732F6D616368696E652D69643A204661696C656420746F206F70656E2066696C6520E2809C2F766172",
+          "observedText": "NF_UI_READY\n",
+          "expectedText": "NF_UI_READY\n",
+          "diagnostic": "MESA-EGL: warning: DRI3 error: Could not get DRI3 device\nMESA-EGL: warning: Ensure your X server supports DRI3 to get accelerated rendering\n\n(app:15): IBUS-WARNING **: 22:36:42.242: Unable to load /var/lib/dbus/machine-id: Failed to open file “/var/lib/dbus/machine-id”: No such file or directory"
+        },
+        {
+          "case": "native-window",
+          "phase": "candidate",
+          "origin": "host",
+          "ok": false,
+          "exit": 16,
+          "stdout": "NF_UI_READY\n",
+          "stderr": "MESA-EGL: warning: DRI3 error: Could not get DRI3 device\nMESA-EGL: warning: Ensure your X server supports DRI3 to get accelerated rendering\n\n(app:16): IBUS-WARNING **: 22:36:44.232: Unable to load /var/lib/dbus/machine-id: Failed to open file “/var/lib/dbus/machine-id”: No such file or directory\n\n(app:16): Gdk-CRITICAL **: 22:36:45.799: gdk_toplevel_focus: assertion 'GDK_IS_TOPLEVEL (toplevel)' failed\n\n(app:16): Gdk-CRITICAL **: 22:36:45.799: gdk_toplevel_set_startup_id: assertion 'GDK_IS_TOPLEVEL (toplevel)' failed\nAucune fenêtre utilisateur visible\n"
+        }
+      ]
+    },
+    {
+      "seq": 24,
+      "kind": "repairing",
+      "data": {
+        "attempt": 2,
+        "diagnostic": "{\"failures\":[{\"case\":\"native-window\",\"phase\":\"candidate\",\"origin\":\"host\",\"ok\":false,\"exit\":16,\"stdout\":\"NF_UI_READY\\n\",\"stderr\":\"MESA-EGL: warning: DRI3 error: Could not get DRI3 device\\nMESA-EGL: warning: Ensure your X server supports DRI3 to get accelerated rendering\\n\\n(app:16): IBUS-WARNING **: 22:36:44.232: Unable to load /var/lib/dbus/machine-id: Failed to open file “/var/lib/dbus/machine-id”: No such file or directory\\n\\n(app:16): Gdk-CRITICAL **: 22:36:45.799: gdk_toplevel_focus: assertion 'GDK_IS_TOPLEVEL (toplevel)' failed\\n\\n(app:16): Gdk-CRITICAL **: 22:36:45.799: gdk_toplevel_set_startup_id: assertion 'GDK_IS_TOPLEVEL (toplevel)' failed\\nAucune fenêtre utilisateur visible\\n\"}],\"preservePassing\":[\"report_empty_state\",\"smoke_window_startup\"]}"
+      }
+    },
+    {
+      "seq": 25,
+      "kind": "model_dispatched",
+      "data": {
+        "effect": "repair-2",
+        "reservedMicroUsd": "349500"
+      }
+    },
+    {
+      "seq": 26,
+      "kind": "model_settled",
+      "data": {
+        "effect": "repair-2",
+        "input": 3346,
+        "cached": 0,
+        "output": 2542,
+        "microUsd": "13949"
+      }
+    },
+    {
+      "seq": 27,
+      "kind": "verifying",
+      "data": {
+        "candidate": "f285ece904c169d2c9e0ec17605da4cb8c6a8d4fb11dd1c57874323039ecd127",
+        "attempt": 2
+      }
+    },
+    {
+      "seq": 28,
+      "kind": "build_observed",
+      "data": {
+        "exit": 1,
+        "candidate": "f285ece904c169d2c9e0ec17605da4cb8c6a8d4fb11dd1c57874323039ecd127"
+      }
+    },
+    {
+      "seq": 29,
+      "kind": "repairing",
+      "data": {
+        "attempt": 3,
+        "diagnostic": "Compilation (1)\n/src/counter.nim(145, 26) Error: type mismatch\nExpression: g_timeout_add(150'u, smokeReady, data)\n  [1] 150'u: uint\n  [2] smokeReady: proc (data: gpointer): gboolean{.cdecl, gcsafe.}\n  [3] data: gpointer\n\nExpected one of (first mismatch at [position]):\n[1] proc g_timeout_add(interval: guint; function: GSourceFunc; data: gpointer): guint\n\n"
+      }
+    },
+    {
+      "seq": 30,
+      "kind": "model_dispatched",
+      "data": {
+        "effect": "repair-3",
+        "reservedMicroUsd": "349500"
+      }
+    },
+    {
+      "seq": 31,
+      "kind": "model_settled",
+      "data": {
+        "effect": "repair-3",
+        "input": 3243,
+        "cached": 0,
+        "output": 2387,
+        "microUsd": "13174"
+      }
+    },
+    {
+      "seq": 32,
+      "kind": "verifying",
+      "data": {
+        "candidate": "faf90b1d6a00e1bafe5ed07c889665bc2dd140ac158710ab58742adba236efbf",
+        "attempt": 3
+      }
+    },
+    {
+      "seq": 33,
+      "kind": "build_observed",
+      "data": {
+        "exit": 0,
+        "candidate": "faf90b1d6a00e1bafe5ed07c889665bc2dd140ac158710ab58742adba236efbf"
+      }
+    },
+    {
+      "seq": 34,
+      "kind": "checks_observed",
+      "data": [
+        {
+          "case": "report_empty_state",
+          "step": 1,
+          "origin": "plan",
+          "phase": "candidate",
+          "ok": true,
+          "exit": 0,
+          "expectedExit": 0,
+          "stdoutHex": "300A",
+          "expectedHex": "300A",
+          "args": [
+            "--report"
+          ],
+          "stdinHex": "",
+          "stderrHex": "",
+          "observedText": "0\n",
+          "expectedText": "0\n",
+          "diagnostic": ""
+        },
+        {
+          "case": "smoke_window_startup",
+          "step": 1,
+          "origin": "plan",
+          "phase": "candidate",
+          "ok": true,
+          "exit": 0,
+          "expectedExit": 0,
+          "stdoutHex": "4E465F55495F52454144590A",
+          "expectedHex": "4E465F55495F52454144590A",
+          "args": [
+            "--nf-smoke"
+          ],
+          "stdinHex": "",
+          "stderrHex": "4D4553412D45474C3A207761726E696E673A2044524933206572726F723A20436F756C64206E6F74206765742044524933206465766963650A4D4553412D45474C3A207761726E696E673A20456E7375726520796F757220582073657276657220737570706F727473204452493320746F2067657420616363656C6572617465642072656E646572696E670A0A286170703A3135293A20494255532D5741524E494E47202A2A3A2032323A33373A32312E3133393A20556E61626C6520746F206C6F6164202F7661722F6C69622F646275732F6D616368696E652D69643A204661696C656420746F206F70656E2066696C6520E2809C2F766172",
+          "observedText": "NF_UI_READY\n",
+          "expectedText": "NF_UI_READY\n",
+          "diagnostic": "MESA-EGL: warning: DRI3 error: Could not get DRI3 device\nMESA-EGL: warning: Ensure your X server supports DRI3 to get accelerated rendering\n\n(app:15): IBUS-WARNING **: 22:37:21.139: Unable to load /var/lib/dbus/machine-id: Failed to open file “/var/lib/dbus/machine-id”: No such file or directory"
+        },
+        {
+          "case": "native-window",
+          "phase": "candidate",
+          "origin": "host",
+          "ok": true,
+          "exit": 0,
+          "stdout": "NF_UI_READY\n",
+          "stderr": "MESA-EGL: warning: DRI3 error: Could not get DRI3 device\nMESA-EGL: warning: Ensure your X server supports DRI3 to get accelerated rendering\n\n(app:16): IBUS-WARNING **: 22:37:25.090: Unable to load /var/lib/dbus/machine-id: Failed to open file “/var/lib/dbus/machine-id”: No such file or directory\n"
+        }
+      ]
+    },
+    {
+      "seq": 35,
+      "kind": "model_dispatched",
+      "data": {
+        "effect": "ui-review-3",
+        "reservedMicroUsd": "310350"
+      }
+    },
+    {
+      "seq": 36,
+      "kind": "model_settled",
+      "data": {
+        "effect": "ui-review-3",
+        "input": 2648,
+        "cached": 0,
+        "output": 342,
+        "microUsd": "3525"
+      }
+    },
+    {
+      "seq": 37,
+      "kind": "ui_review",
+      "data": {
+        "issues": []
+      }
+    },
+    {
+      "seq": 38,
+      "kind": "packaging",
+      "data": {}
+    },
+    {
+      "seq": 39,
+      "kind": "release_observed",
+      "data": {
+        "plan": [
+          {
+            "case": "report_empty_state",
+            "step": 1,
+            "origin": "plan",
+            "phase": "release",
+            "ok": true,
+            "exit": 0,
+            "expectedExit": 0,
+            "stdoutHex": "300A",
+            "expectedHex": "300A",
+            "args": [
+              "--report"
+            ],
+            "stdinHex": "",
+            "stderrHex": "",
+            "observedText": "0\n",
+            "expectedText": "0\n",
+            "diagnostic": ""
+          },
+          {
+            "case": "smoke_window_startup",
+            "step": 1,
+            "origin": "plan",
+            "phase": "release",
+            "ok": true,
+            "exit": 0,
+            "expectedExit": 0,
+            "stdoutHex": "4E465F55495F52454144590A",
+            "expectedHex": "4E465F55495F52454144590A",
+            "args": [
+              "--nf-smoke"
+            ],
+            "stdinHex": "",
+            "stderrHex": "4D4553412D45474C3A207761726E696E673A2044524933206572726F723A20436F756C64206E6F74206765742044524933206465766963650A4D4553412D45474C3A207761726E696E673A20456E7375726520796F757220582073657276657220737570706F727473204452493320746F2067657420616363656C6572617465642072656E646572696E670A0A286170703A3135293A20494255532D5741524E494E47202A2A3A2032323A33373A33322E3836313A20556E61626C6520746F206C6F6164202F7661722F6C69622F646275732F6D616368696E652D69643A204661696C656420746F206F70656E2066696C6520E2809C2F766172",
+            "observedText": "NF_UI_READY\n",
+            "expectedText": "NF_UI_READY\n",
+            "diagnostic": "MESA-EGL: warning: DRI3 error: Could not get DRI3 device\nMESA-EGL: warning: Ensure your X server supports DRI3 to get accelerated rendering\n\n(app:15): IBUS-WARNING **: 22:37:32.861: Unable to load /var/lib/dbus/machine-id: Failed to open file “/var/lib/dbus/machine-id”: No such file or directory"
+          },
+          {
+            "case": "native-window",
+            "phase": "release",
+            "origin": "host",
+            "ok": true,
+            "exit": 0,
+            "stdout": "NF_UI_READY\n",
+            "stderr": "MESA-EGL: warning: DRI3 error: Could not get DRI3 device\nMESA-EGL: warning: Ensure your X server supports DRI3 to get accelerated rendering\n\n(app:16): IBUS-WARNING **: 22:37:37.889: Unable to load /var/lib/dbus/machine-id: Failed to open file “/var/lib/dbus/machine-id”: No such file or directory\n"
+          }
+        ],
+        "oracle": []
+      }
+    },
+    {
+      "seq": 40,
+      "kind": "done",
+      "data": {
+        "status": "done",
+        "run": "0cc65c2b72f72f36275a1472",
+        "project": "lab",
+        "model": "gpt-5.4-mini-2026-03-17",
+        "title": "GTK4 compteur persistant en Nim",
+        "profile": "desktop",
+        "entry": "bin/app",
+        "archive": "/tmp/nfc27/bench/special_nimfactory2_openai_D5_gtk_1/registry/runs/0cc65c2b72f72f36275a1472/published/app.tar.gz",
+        "archiveSha256": "1721518027c03e9a554f41043a910f72b4f6df500b4f6374f4f7354247400163",
+        "content": [
+          {
+            "path": "README.md",
+            "sha256": "40365aa10a59746a00dbbcd96b47f0a1530eed730dd8ec61183a5fad47da2abb",
+            "size": 542,
+            "executable": false
+          },
+          {
+            "path": "bin/app",
+            "sha256": "e07ad696f49fed0156a99d4f3d17ca657dd48cbbda2b16850bb25f29b7cfdfd4",
+            "size": 117576,
+            "executable": true
+          },
+          {
+            "path": "source/counter.nim",
+            "sha256": "022cc9884a3c5487ddd8e3a136e9080bc008e9fe945026422aecb04b789c24eb",
+            "size": 7346,
+            "executable": false
+          }
+        ],
+        "manifestSha256": "07ce4b6cc9124ccb56d8ccd75b1bba753d265fc247508af10409b98c4ea64404",
+        "candidate": "faf90b1d6a00e1bafe5ed07c889665bc2dd140ac158710ab58742adba236efbf",
+        "baseSha256": "85d2442a9b7d72ae896fc0c53e587e4d63b56c8204f661d0ea74e3b89a841f6a",
+        "elapsedMs": 113686,
+        "target": "linux-amd64",
+        "proof": {
+          "generated": [
+            {
+              "case": "report_empty_state",
+              "step": 1,
+              "origin": "plan",
+              "phase": "release",
+              "ok": true,
+              "exit": 0,
+              "expectedExit": 0,
+              "stdoutHex": "300A",
+              "expectedHex": "300A",
+              "args": [
+                "--report"
+              ],
+              "stdinHex": "",
+              "stderrHex": "",
+              "observedText": "0\n",
+              "expectedText": "0\n",
+              "diagnostic": ""
+            },
+            {
+              "case": "smoke_window_startup",
+              "step": 1,
+              "origin": "plan",
+              "phase": "release",
+              "ok": true,
+              "exit": 0,
+              "expectedExit": 0,
+              "stdoutHex": "4E465F55495F52454144590A",
+              "expectedHex": "4E465F55495F52454144590A",
+              "args": [
+                "--nf-smoke"
+              ],
+              "stdinHex": "",
+              "stderrHex": "4D4553412D45474C3A207761726E696E673A2044524933206572726F723A20436F756C64206E6F74206765742044524933206465766963650A4D4553412D45474C3A207761726E696E673A20456E7375726520796F757220582073657276657220737570706F727473204452493320746F2067657420616363656C6572617465642072656E646572696E670A0A286170703A3135293A20494255532D5741524E494E47202A2A3A2032323A33373A33322E3836313A20556E61626C6520746F206C6F6164202F7661722F6C69622F646275732F6D616368696E652D69643A204661696C656420746F206F70656E2066696C6520E2809C2F766172",
+              "observedText": "NF_UI_READY\n",
+              "expectedText": "NF_UI_READY\n",
+              "diagnostic": "MESA-EGL: warning: DRI3 error: Could not get DRI3 device\nMESA-EGL: warning: Ensure your X server supports DRI3 to get accelerated rendering\n\n(app:15): IBUS-WARNING **: 22:37:32.861: Unable to load /var/lib/dbus/machine-id: Failed to open file “/var/lib/dbus/machine-id”: No such file or directory"
+            },
+            {
+              "case": "native-window",
+              "phase": "release",
+              "origin": "host",
+              "ok": true,
+              "exit": 0,
+              "stdout": "NF_UI_READY\n",
+              "stderr": "MESA-EGL: warning: DRI3 error: Could not get DRI3 device\nMESA-EGL: warning: Ensure your X server supports DRI3 to get accelerated rendering\n\n(app:16): IBUS-WARNING **: 22:37:37.889: Unable to load /var/lib/dbus/machine-id: Failed to open file “/var/lib/dbus/machine-id”: No such file or directory\n"
+            }
+          ],
+          "independent": []
+        }
+      }
+    }
+  ],
+  "plan": {
+    "title": "GTK4 compteur persistant en Nim",
+    "intent": "Créer une application GTK4 en Nim dans counter.nim avec une fenêtre interactive contenant une entrée pour entier signé, un bouton Add, et une étiquette Count N initialement à Count 0; persister l’état dans NF_DATA_DIR, fournir --report qui affiche le total suivi d’un LF, et --nf-smoke qui affiche NF_UI_READY après le démarrage de la fenêtre.",
+    "question": "",
+    "profile": "desktop",
+    "entry": "counter.nim",
+    "obligations": [
+      "Fenêtre GTK4 interactive sans argument.",
+      "Champ de saisie pour un entier signé.",
+      "Bouton Add qui ajoute la valeur saisie au compteur.",
+      "Étiquette affichant Count N, avec Count 0 au départ.",
+      "Persistance du compteur au redémarrage dans NF_DATA_DIR.",
+      "Option --report qui écrit le total puis un saut de ligne.",
+      "Option --nf-smoke qui crée la vraie fenêtre GTK4, attend le mapping, puis affiche NF_UI_READY et termine automatiquement."
+    ],
+    "work": [
+      {
+        "name": "counter_app",
+        "paths": [
+          "counter.nim"
+        ],
+        "dependencies": [],
+        "objective": "Implémenter toute l’application GTK4 dans un seul fichier Nim, avec UI, persistance, mode --report, et mode --nf-smoke."
+      }
+    ],
+    "probes": [
+      {
+        "name": "report_empty_state",
+        "steps": [
+          {
+            "args": [
+              "--report"
+            ],
+            "stdinText": "",
+            "stdinHex": "",
+            "stdoutText": "0\n",
+            "stderrText": "",
+            "exit": 0
+          }
+        ]
+      },
+      {
+        "name": "smoke_window_startup",
+        "steps": [
+          {
+            "args": [
+              "--nf-smoke"
+            ],
+            "stdinText": "",
+            "stdinHex": "",
+            "stdoutText": "NF_UI_READY\n",
+            "stderrText": "",
+            "exit": 0
+          }
+        ]
+      }
+    ]
+  },
+  "effects": [
+    {
+      "id": "code-counter_app",
+      "reserve": 349500,
+      "state": "settled",
+      "input": 667,
+      "cached": 0,
+      "output": 2546,
+      "microUSD": 11958
+    },
+    {
+      "id": "plan-0",
+      "reserve": 324300,
+      "state": "settled",
+      "input": 802,
+      "cached": 0,
+      "output": 863,
+      "microUSD": 4485
+    },
+    {
+      "id": "plan-review",
+      "reserve": 308100,
+      "state": "settled",
+      "input": 670,
+      "cached": 0,
+      "output": 239,
+      "microUSD": 1578
+    },
+    {
+      "id": "repair-1",
+      "reserve": 349500,
+      "state": "settled",
+      "input": 3125,
+      "cached": 0,
+      "output": 2415,
+      "microUSD": 13212
+    },
+    {
+      "id": "repair-2",
+      "reserve": 349500,
+      "state": "settled",
+      "input": 3346,
+      "cached": 0,
+      "output": 2542,
+      "microUSD": 13949
+    },
+    {
+      "id": "repair-3",
+      "reserve": 349500,
+      "state": "settled",
+      "input": 3243,
+      "cached": 0,
+      "output": 2387,
+      "microUSD": 13174
+    },
+    {
+      "id": "ui-review-0",
+      "reserve": 310350,
+      "state": "settled",
+      "input": 2568,
+      "cached": 0,
+      "output": 562,
+      "microUSD": 4455
+    },
+    {
+      "id": "ui-review-3",
+      "reserve": 310350,
+      "state": "settled",
+      "input": 2648,
+      "cached": 0,
+      "output": 342,
+      "microUSD": 3525
+    }
+  ]
+}

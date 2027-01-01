@@ -1,0 +1,8 @@
+{
+  "sha": "10a1b48c9404950ad531e198e226d9785a709b24",
+  "id": "diag-steps-multiRefuseNoWrite",
+  "command": "build/probe-steps multiRefuseNoWrite",
+  "rc": 0,
+  "seconds": 0.654,
+  "log": "evidence/tests/main-diag-steps-multiRefuseNoWrite.log"
+}

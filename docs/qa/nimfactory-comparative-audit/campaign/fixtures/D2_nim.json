@@ -1,0 +1,6 @@
+{
+  "main.nim": "import plus\necho plus(11)",
+  "plus.nim": "proc plus*(x:int):int = x+2",
+  "tests/t.nim": "import ../plus\ndoAssert plus(0)==2",
+  "projet.nimble": "version = \"1.0.0\"\nauthor = \"Lab\"\ndescription = \"Plus\"\nlicense = \"MIT\"\nbin = @[\"main\"]"
+}

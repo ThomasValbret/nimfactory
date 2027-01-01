@@ -1,0 +1,8 @@
+{
+  "sha": "10a1b48c9404950ad531e198e226d9785a709b24",
+  "id": "missing-sdk",
+  "command": "mkdir -p /tmp/missing; cp -r src config.nims SOURCE_REVISION /tmp/missing/; cd /tmp/missing; nim c --noNimblePath --hints:off --warnings:off src/nimfactory_cli.nim",
+  "rc": 1,
+  "seconds": 12.206,
+  "log": "evidence/builds/main-missing-sdk.log"
+}

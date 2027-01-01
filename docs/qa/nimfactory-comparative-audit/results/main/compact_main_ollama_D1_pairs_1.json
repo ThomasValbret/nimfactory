@@ -1,0 +1,3713 @@
+{
+  "id": "compact_main_ollama_D1_pairs_1",
+  "sha": "10a1b48c9404950ad531e198e226d9785a709b24",
+  "mode": "live",
+  "scenario": "D1_pairs",
+  "status": "done",
+  "build": {
+    "rc": 0,
+    "timeout": false,
+    "seconds": 15.7369,
+    "rssKiB": 25892,
+    "cpu": 0.0044,
+    "stderr": "",
+    "response": {
+      "schema": "nimfactory.command-envelope/0.2",
+      "command": "run",
+      "command_id": "start",
+      "project_id": "lab",
+      "ok": true,
+      "verdict": "done",
+      "message": "project run complete; accepted tree ready",
+      "next_action": "done",
+      "current_plan_version": 1,
+      "last_verdict": "done",
+      "blocked_reason": "",
+      "pause_after_step": false,
+      "plan_delta": null,
+      "active_step": null,
+      "historical_provider_calls": 0,
+      "historical_api_calls": 0,
+      "new_provider_calls": 6,
+      "new_api_calls": 6,
+      "provider_calls": 6,
+      "api_calls": 6,
+      "replayed": false,
+      "usage_by_role": {
+        "planner": {
+          "prompt_tokens": 1843,
+          "completion_tokens": 963,
+          "cached_tokens": 0,
+          "reasoning_tokens": 0,
+          "total_tokens": 2806,
+          "calls": 1,
+          "estimated_usd": 0.0,
+          "cost_microusd": "unknown",
+          "known_subtotal_microusd": "0",
+          "accounting_kind": "unknown",
+          "model": "mimo-v2.6-flash",
+          "provider": "ollama-cloud"
+        },
+        "implementer": {
+          "prompt_tokens": 12008,
+          "completion_tokens": 842,
+          "cached_tokens": 0,
+          "reasoning_tokens": 0,
+          "total_tokens": 12850,
+          "calls": 5,
+          "estimated_usd": 0.0,
+          "cost_microusd": "unknown",
+          "known_subtotal_microusd": "0",
+          "accounting_kind": "unknown",
+          "model": "mimo-v2.6-flash",
+          "provider": "ollama-cloud"
+        },
+        "_total": {
+          "calls": 6,
+          "prompt_tokens": 13851,
+          "completion_tokens": 1805,
+          "cached_tokens": 0,
+          "reasoning_tokens": 0,
+          "total_tokens": 15656,
+          "estimated_usd": 0.0,
+          "cost_microusd": "unknown",
+          "accounting_kind": "unknown"
+        }
+      },
+      "usage_by_task": {
+        "s1": {
+          "implementer": {
+            "prompt_tokens": 12008,
+            "completion_tokens": 842,
+            "cached_tokens": 0,
+            "reasoning_tokens": 0,
+            "total_tokens": 12850,
+            "calls": 5,
+            "estimated_usd": 0.0,
+            "cost_microusd": "unknown",
+            "known_subtotal_microusd": "0",
+            "accounting_kind": "unknown",
+            "model": "mimo-v2.6-flash",
+            "provider": "ollama-cloud"
+          },
+          "_total": {
+            "calls": 5,
+            "prompt_tokens": 12008,
+            "completion_tokens": 842,
+            "cached_tokens": 0,
+            "reasoning_tokens": 0,
+            "total_tokens": 12850,
+            "estimated_usd": 0.0,
+            "cost_microusd": "unknown",
+            "accounting_kind": "unknown"
+          }
+        },
+        "ask_plan": {
+          "planner": {
+            "prompt_tokens": 1843,
+            "completion_tokens": 963,
+            "cached_tokens": 0,
+            "reasoning_tokens": 0,
+            "total_tokens": 2806,
+            "calls": 1,
+            "estimated_usd": 0.0,
+            "cost_microusd": "unknown",
+            "known_subtotal_microusd": "0",
+            "accounting_kind": "unknown",
+            "model": "mimo-v2.6-flash",
+            "provider": "ollama-cloud"
+          },
+          "_total": {
+            "calls": 1,
+            "prompt_tokens": 1843,
+            "completion_tokens": 963,
+            "cached_tokens": 0,
+            "reasoning_tokens": 0,
+            "total_tokens": 2806,
+            "estimated_usd": 0.0,
+            "cost_microusd": "unknown",
+            "accounting_kind": "unknown"
+          }
+        }
+      },
+      "steps": [
+        {
+          "id": "s1",
+          "title": "Créer main.py avec la logique d'arité et d'affichage",
+          "depends_on": [],
+          "status": "done",
+          "mandate_key": "mandate_v1",
+          "criteria": [
+            "file_exists:main.py",
+            "python_project_imports:main.py",
+            "command_case:{\"argv\":[\"python3\",\"main.py\",\"a\",\"b\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"b  a\\n\",\"timeout_ms\":5000}",
+            "command_case:{\"argv\":[\"python3\",\"main.py\",\"a  b\",\"c  d\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"c  d  a  b\\n\",\"timeout_ms\":5000}",
+            "command_case:{\"argv\":[\"python3\",\"main.py\",\"a\"],\"exit_code\":2,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"\",\"timeout_ms\":5000}",
+            "command_case:{\"argv\":[\"python3\",\"main.py\"],\"exit_code\":2,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"\",\"timeout_ms\":5000}",
+            "command_case:{\"argv\":[\"python3\",\"main.py\",\"x\",\"y\",\"z\"],\"exit_code\":2,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"\",\"timeout_ms\":5000}"
+          ],
+          "result": {
+            "verify": {
+              "ok": true,
+              "kind": "generic_program",
+              "message": "command_case executed with expected result",
+              "compile_exit": -1,
+              "tree_id": "tree-sha256-f01a02000ee3dded403fc97285867e6cdc9a9199bc8d2609d65b173802409b34",
+              "check_results": [
+                {
+                  "schema": "nimfactory.check-result/0.2",
+                  "check_id": "file_exists:main.py",
+                  "kind": "structural",
+                  "status": "executed",
+                  "outcome": "pass",
+                  "tree_ref": "tree-sha256-f01a02000ee3dded403fc97285867e6cdc9a9199bc8d2609d65b173802409b34",
+                  "observation": "art-sha256-580bd816751b906455f6586bb773d3e5037dada7958cd687607fc8758a383462",
+                  "exit_code": 0,
+                  "ran_at": 1798842777466,
+                  "diagnostic": ""
+                },
+                {
+                  "schema": "nimfactory.check-result/0.2",
+                  "check_id": "python_project_imports:main.py",
+                  "kind": "structural",
+                  "status": "executed",
+                  "outcome": "pass",
+                  "tree_ref": "tree-sha256-f01a02000ee3dded403fc97285867e6cdc9a9199bc8d2609d65b173802409b34",
+                  "observation": "art-sha256-26a43614b7abee337ba6202095517c188e266fa253e1a0abdd4789c93a341385",
+                  "exit_code": 0,
+                  "ran_at": 1798842777466,
+                  "diagnostic": ""
+                },
+                {
+                  "schema": "nimfactory.check-result/0.2",
+                  "check_id": "command_case:{\"argv\":[\"python3\",\"main.py\",\"a\",\"b\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"b  a\\n\",\"timeout_ms\":5000}",
+                  "kind": "command",
+                  "status": "executed",
+                  "outcome": "pass",
+                  "tree_ref": "tree-sha256-f01a02000ee3dded403fc97285867e6cdc9a9199bc8d2609d65b173802409b34",
+                  "observation": "art-sha256-901fd177a2c1bfe19531d942093db60c19bc016f913e77cce7c68607b29c0240",
+                  "exit_code": 0,
+                  "ran_at": 1798842777536,
+                  "diagnostic": ""
+                },
+                {
+                  "schema": "nimfactory.check-result/0.2",
+                  "check_id": "command_case:{\"argv\":[\"python3\",\"main.py\",\"a  b\",\"c  d\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"c  d  a  b\\n\",\"timeout_ms\":5000}",
+                  "kind": "command",
+                  "status": "executed",
+                  "outcome": "pass",
+                  "tree_ref": "tree-sha256-f01a02000ee3dded403fc97285867e6cdc9a9199bc8d2609d65b173802409b34",
+                  "observation": "art-sha256-b0537f155e630d7acac48364a7d9975e88a16ba32aaa5edd23377a2b6a9d695c",
+                  "exit_code": 0,
+                  "ran_at": 1798842777581,
+                  "diagnostic": ""
+                },
+                {
+                  "schema": "nimfactory.check-result/0.2",
+                  "check_id": "command_case:{\"argv\":[\"python3\",\"main.py\",\"a\"],\"exit_code\":2,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"\",\"timeout_ms\":5000}",
+                  "kind": "command",
+                  "status": "executed",
+                  "outcome": "pass",
+                  "tree_ref": "tree-sha256-f01a02000ee3dded403fc97285867e6cdc9a9199bc8d2609d65b173802409b34",
+                  "observation": "art-sha256-e134941b663a6d1c862b612f7a4d53f7f7a9ef0fb49e4fb95b4a207f31ec5d26",
+                  "exit_code": 2,
+                  "ran_at": 1798842777611,
+                  "diagnostic": ""
+                },
+                {
+                  "schema": "nimfactory.check-result/0.2",
+                  "check_id": "command_case:{\"argv\":[\"python3\",\"main.py\"],\"exit_code\":2,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"\",\"timeout_ms\":5000}",
+                  "kind": "command",
+                  "status": "executed",
+                  "outcome": "pass",
+                  "tree_ref": "tree-sha256-f01a02000ee3dded403fc97285867e6cdc9a9199bc8d2609d65b173802409b34",
+                  "observation": "art-sha256-c11f54fecc162ba2dc59f65ae1a99b67075684e520d7161b06b97321821870cf",
+                  "exit_code": 2,
+                  "ran_at": 1798842777639,
+                  "diagnostic": ""
+                },
+                {
+                  "schema": "nimfactory.check-result/0.2",
+                  "check_id": "command_case:{\"argv\":[\"python3\",\"main.py\",\"x\",\"y\",\"z\"],\"exit_code\":2,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"\",\"timeout_ms\":5000}",
+                  "kind": "command",
+                  "status": "executed",
+                  "outcome": "pass",
+                  "tree_ref": "tree-sha256-f01a02000ee3dded403fc97285867e6cdc9a9199bc8d2609d65b173802409b34",
+                  "observation": "art-sha256-aa15825a5b8d5f6a989e5875f43050a57b48d02107734d746c5ab1ef7ba79f34",
+                  "exit_code": 2,
+                  "ran_at": 1798842777668,
+                  "diagnostic": ""
+                }
+              ],
+              "details": {
+                "criteria": [
+                  "file_exists:main.py",
+                  "python_project_imports:main.py",
+                  "command_case:{\"argv\":[\"python3\",\"main.py\",\"a\",\"b\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"b  a\\n\",\"timeout_ms\":5000}",
+                  "command_case:{\"argv\":[\"python3\",\"main.py\",\"a  b\",\"c  d\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"c  d  a  b\\n\",\"timeout_ms\":5000}",
+                  "command_case:{\"argv\":[\"python3\",\"main.py\",\"a\"],\"exit_code\":2,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"\",\"timeout_ms\":5000}",
+                  "command_case:{\"argv\":[\"python3\",\"main.py\"],\"exit_code\":2,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"\",\"timeout_ms\":5000}",
+                  "command_case:{\"argv\":[\"python3\",\"main.py\",\"x\",\"y\",\"z\"],\"exit_code\":2,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"\",\"timeout_ms\":5000}"
+                ],
+                "examined_tree": "/work/wt/candidates/candidate_lab_s1_att-1_dbb5486d8fa0d1cd",
+                "expected_path": "main.py",
+                "observed_path": "main.py",
+                "controls": [
+                  {
+                    "name": "file_exists:main.py",
+                    "ok": true,
+                    "status": "passed",
+                    "observations": "target present: main.py",
+                    "file_fingerprints": {
+                      "main.py": "aa089dd6dd8f0a57f7473c14cdf9a05bb0af6875021ee5f8bc43dcdf916308f1"
+                    },
+                    "attempt": {
+                      "kind": "generic_program",
+                      "worktree": "/work/wt/candidates/candidate_lab_s1_att-1_dbb5486d8fa0d1cd",
+                      "examined_tree": "/work/wt/candidates/candidate_lab_s1_att-1_dbb5486d8fa0d1cd"
+                    },
+                    "expected_path": "main.py",
+                    "observed_path": "main.py",
+                    "examined_tree": "/work/wt/candidates/candidate_lab_s1_att-1_dbb5486d8fa0d1cd"
+                  },
+                  {
+                    "name": "python_project_imports:main.py",
+                    "ok": true,
+                    "status": "passed",
+                    "observations": "",
+                    "file_fingerprints": {
+                      "main.py": "aa089dd6dd8f0a57f7473c14cdf9a05bb0af6875021ee5f8bc43dcdf916308f1"
+                    },
+                    "attempt": {},
+                    "observation_ref": "art-sha256-26a43614b7abee337ba6202095517c188e266fa253e1a0abdd4789c93a341385",
+                    "examined_tree": "/work/wt/candidates/candidate_lab_s1_att-1_dbb5486d8fa0d1cd"
+                  },
+                  {
+                    "name": "command_case:{\"argv\":[\"python3\",\"main.py\",\"a\",\"b\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"b  a\\n\",\"timeout_ms\":5000}",
+                    "ok": true,
+                    "status": "passed",
+                    "observations": "command_case executed with expected result",
+                    "file_fingerprints": {
+                      "main.py": "aa089dd6dd8f0a57f7473c14cdf9a05bb0af6875021ee5f8bc43dcdf916308f1"
+                    },
+                    "attempt": {
+                      "kind": "command_case",
+                      "examined_tree": "/work/wt/candidates/candidate_lab_s1_att-1_dbb5486d8fa0d1cd"
+                    },
+                    "examined_tree": "/work/wt/candidates/candidate_lab_s1_att-1_dbb5486d8fa0d1cd",
+                    "exit": 0,
+                    "observation_ref": "art-sha256-901fd177a2c1bfe19531d942093db60c19bc016f913e77cce7c68607b29c0240",
+                    "arguments": [
+                      "python3",
+                      "main.py",
+                      "a",
+                      "b"
+                    ],
+                    "expected_exit": 0,
+                    "expected_stdout_exact": "b  a\n",
+                    "expected_stderr_exact": "",
+                    "observed_stdout": "b  a\n",
+                    "observed_stderr": ""
+                  },
+                  {
+                    "name": "command_case:{\"argv\":[\"python3\",\"main.py\",\"a  b\",\"c  d\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"c  d  a  b\\n\",\"timeout_ms\":5000}",
+                    "ok": true,
+                    "status": "passed",
+                    "observations": "command_case executed with expected result",
+                    "file_fingerprints": {
+                      "main.py": "aa089dd6dd8f0a57f7473c14cdf9a05bb0af6875021ee5f8bc43dcdf916308f1"
+                    },
+                    "attempt": {
+                      "kind": "command_case",
+                      "examined_tree": "/work/wt/candidates/candidate_lab_s1_att-1_dbb5486d8fa0d1cd"
+                    },
+                    "examined_tree": "/work/wt/candidates/candidate_lab_s1_att-1_dbb5486d8fa0d1cd",
+                    "exit": 0,
+                    "observation_ref": "art-sha256-b0537f155e630d7acac48364a7d9975e88a16ba32aaa5edd23377a2b6a9d695c",
+                    "arguments": [
+                      "python3",
+                      "main.py",
+                      "a  b",
+                      "c  d"
+                    ],
+                    "expected_exit": 0,
+                    "expected_stdout_exact": "c  d  a  b\n",
+                    "expected_stderr_exact": "",
+                    "observed_stdout": "c  d  a  b\n",
+                    "observed_stderr": ""
+                  },
+                  {
+                    "name": "command_case:{\"argv\":[\"python3\",\"main.py\",\"a\"],\"exit_code\":2,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"\",\"timeout_ms\":5000}",
+                    "ok": true,
+                    "status": "passed",
+                    "observations": "command_case executed with expected result",
+                    "file_fingerprints": {
+                      "main.py": "aa089dd6dd8f0a57f7473c14cdf9a05bb0af6875021ee5f8bc43dcdf916308f1"
+                    },
+                    "attempt": {
+                      "kind": "command_case",
+                      "examined_tree": "/work/wt/candidates/candidate_lab_s1_att-1_dbb5486d8fa0d1cd"
+                    },
+                    "examined_tree": "/work/wt/candidates/candidate_lab_s1_att-1_dbb5486d8fa0d1cd",
+                    "exit": 2,
+                    "observation_ref": "art-sha256-e134941b663a6d1c862b612f7a4d53f7f7a9ef0fb49e4fb95b4a207f31ec5d26",
+                    "arguments": [
+                      "python3",
+                      "main.py",
+                      "a"
+                    ],
+                    "expected_exit": 2,
+                    "expected_stdout_exact": "",
+                    "expected_stderr_exact": "",
+                    "observed_stdout": "",
+                    "observed_stderr": ""
+                  },
+                  {
+                    "name": "command_case:{\"argv\":[\"python3\",\"main.py\"],\"exit_code\":2,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"\",\"timeout_ms\":5000}",
+                    "ok": true,
+                    "status": "passed",
+                    "observations": "command_case executed with expected result",
+                    "file_fingerprints": {
+                      "main.py": "aa089dd6dd8f0a57f7473c14cdf9a05bb0af6875021ee5f8bc43dcdf916308f1"
+                    },
+                    "attempt": {
+                      "kind": "command_case",
+                      "examined_tree": "/work/wt/candidates/candidate_lab_s1_att-1_dbb5486d8fa0d1cd"
+                    },
+                    "examined_tree": "/work/wt/candidates/candidate_lab_s1_att-1_dbb5486d8fa0d1cd",
+                    "exit": 2,
+                    "observation_ref": "art-sha256-c11f54fecc162ba2dc59f65ae1a99b67075684e520d7161b06b97321821870cf",
+                    "arguments": [
+                      "python3",
+                      "main.py"
+                    ],
+                    "expected_exit": 2,
+                    "expected_stdout_exact": "",
+                    "expected_stderr_exact": "",
+                    "observed_stdout": "",
+                    "observed_stderr": ""
+                  },
+                  {
+                    "name": "command_case:{\"argv\":[\"python3\",\"main.py\",\"x\",\"y\",\"z\"],\"exit_code\":2,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"\",\"timeout_ms\":5000}",
+                    "ok": true,
+                    "status": "passed",
+                    "observations": "command_case executed with expected result",
+                    "file_fingerprints": {
+                      "main.py": "aa089dd6dd8f0a57f7473c14cdf9a05bb0af6875021ee5f8bc43dcdf916308f1"
+                    },
+                    "attempt": {
+                      "kind": "command_case",
+                      "examined_tree": "/work/wt/candidates/candidate_lab_s1_att-1_dbb5486d8fa0d1cd"
+                    },
+                    "examined_tree": "/work/wt/candidates/candidate_lab_s1_att-1_dbb5486d8fa0d1cd",
+                    "exit": 2,
+                    "observation_ref": "art-sha256-aa15825a5b8d5f6a989e5875f43050a57b48d02107734d746c5ab1ef7ba79f34",
+                    "arguments": [
+                      "python3",
+                      "main.py",
+                      "x",
+                      "y",
+                      "z"
+                    ],
+                    "expected_exit": 2,
+                    "expected_stdout_exact": "",
+                    "expected_stderr_exact": "",
+                    "observed_stdout": "",
+                    "observed_stderr": ""
+                  }
+                ],
+                "tree_identity": {
+                  "before": "f01a02000ee3dded403fc97285867e6cdc9a9199bc8d2609d65b173802409b34",
+                  "after": "f01a02000ee3dded403fc97285867e6cdc9a9199bc8d2609d65b173802409b34",
+                  "reported_tree_id": "tree-sha256-f01a02000ee3dded403fc97285867e6cdc9a9199bc8d2609d65b173802409b34",
+                  "valid": true
+                }
+              },
+              "controls": [
+                {
+                  "name": "file_exists:main.py",
+                  "ok": true,
+                  "status": "passed",
+                  "observations": "target present: main.py",
+                  "file_fingerprints": {
+                    "main.py": "aa089dd6dd8f0a57f7473c14cdf9a05bb0af6875021ee5f8bc43dcdf916308f1"
+                  },
+                  "attempt": {
+                    "kind": "generic_program",
+                    "worktree": "/work/wt/candidates/candidate_lab_s1_att-1_dbb5486d8fa0d1cd",
+                    "examined_tree": "/work/wt/candidates/candidate_lab_s1_att-1_dbb5486d8fa0d1cd"
+                  },
+                  "expected_path": "main.py",
+                  "observed_path": "main.py",
+                  "examined_tree": "/work/wt/candidates/candidate_lab_s1_att-1_dbb5486d8fa0d1cd"
+                },
+                {
+                  "name": "python_project_imports:main.py",
+                  "ok": true,
+                  "status": "passed",
+                  "observations": "",
+                  "file_fingerprints": {
+                    "main.py": "aa089dd6dd8f0a57f7473c14cdf9a05bb0af6875021ee5f8bc43dcdf916308f1"
+                  },
+                  "attempt": {},
+                  "observation_ref": "art-sha256-26a43614b7abee337ba6202095517c188e266fa253e1a0abdd4789c93a341385",
+                  "examined_tree": "/work/wt/candidates/candidate_lab_s1_att-1_dbb5486d8fa0d1cd"
+                },
+                {
+                  "name": "command_case:{\"argv\":[\"python3\",\"main.py\",\"a\",\"b\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"b  a\\n\",\"timeout_ms\":5000}",
+                  "ok": true,
+                  "status": "passed",
+                  "observations": "command_case executed with expected result",
+                  "file_fingerprints": {
+                    "main.py": "aa089dd6dd8f0a57f7473c14cdf9a05bb0af6875021ee5f8bc43dcdf916308f1"
+                  },
+                  "attempt": {
+                    "kind": "command_case",
+                    "examined_tree": "/work/wt/candidates/candidate_lab_s1_att-1_dbb5486d8fa0d1cd"
+                  },
+                  "examined_tree": "/work/wt/candidates/candidate_lab_s1_att-1_dbb5486d8fa0d1cd",
+                  "exit": 0,
+                  "observation_ref": "art-sha256-901fd177a2c1bfe19531d942093db60c19bc016f913e77cce7c68607b29c0240",
+                  "arguments": [
+                    "python3",
+                    "main.py",
+                    "a",
+                    "b"
+                  ],
+                  "expected_exit": 0,
+                  "expected_stdout_exact": "b  a\n",
+                  "expected_stderr_exact": "",
+                  "observed_stdout": "b  a\n",
+                  "observed_stderr": ""
+                },
+                {
+                  "name": "command_case:{\"argv\":[\"python3\",\"main.py\",\"a  b\",\"c  d\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"c  d  a  b\\n\",\"timeout_ms\":5000}",
+                  "ok": true,
+                  "status": "passed",
+                  "observations": "command_case executed with expected result",
+                  "file_fingerprints": {
+                    "main.py": "aa089dd6dd8f0a57f7473c14cdf9a05bb0af6875021ee5f8bc43dcdf916308f1"
+                  },
+                  "attempt": {
+                    "kind": "command_case",
+                    "examined_tree": "/work/wt/candidates/candidate_lab_s1_att-1_dbb5486d8fa0d1cd"
+                  },
+                  "examined_tree": "/work/wt/candidates/candidate_lab_s1_att-1_dbb5486d8fa0d1cd",
+                  "exit": 0,
+                  "observation_ref": "art-sha256-b0537f155e630d7acac48364a7d9975e88a16ba32aaa5edd23377a2b6a9d695c",
+                  "arguments": [
+                    "python3",
+                    "main.py",
+                    "a  b",
+                    "c  d"
+                  ],
+                  "expected_exit": 0,
+                  "expected_stdout_exact": "c  d  a  b\n",
+                  "expected_stderr_exact": "",
+                  "observed_stdout": "c  d  a  b\n",
+                  "observed_stderr": ""
+                },
+                {
+                  "name": "command_case:{\"argv\":[\"python3\",\"main.py\",\"a\"],\"exit_code\":2,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"\",\"timeout_ms\":5000}",
+                  "ok": true,
+                  "status": "passed",
+                  "observations": "command_case executed with expected result",
+                  "file_fingerprints": {
+                    "main.py": "aa089dd6dd8f0a57f7473c14cdf9a05bb0af6875021ee5f8bc43dcdf916308f1"
+                  },
+                  "attempt": {
+                    "kind": "command_case",
+                    "examined_tree": "/work/wt/candidates/candidate_lab_s1_att-1_dbb5486d8fa0d1cd"
+                  },
+                  "examined_tree": "/work/wt/candidates/candidate_lab_s1_att-1_dbb5486d8fa0d1cd",
+                  "exit": 2,
+                  "observation_ref": "art-sha256-e134941b663a6d1c862b612f7a4d53f7f7a9ef0fb49e4fb95b4a207f31ec5d26",
+                  "arguments": [
+                    "python3",
+                    "main.py",
+                    "a"
+                  ],
+                  "expected_exit": 2,
+                  "expected_stdout_exact": "",
+                  "expected_stderr_exact": "",
+                  "observed_stdout": "",
+                  "observed_stderr": ""
+                },
+                {
+                  "name": "command_case:{\"argv\":[\"python3\",\"main.py\"],\"exit_code\":2,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"\",\"timeout_ms\":5000}",
+                  "ok": true,
+                  "status": "passed",
+                  "observations": "command_case executed with expected result",
+                  "file_fingerprints": {
+                    "main.py": "aa089dd6dd8f0a57f7473c14cdf9a05bb0af6875021ee5f8bc43dcdf916308f1"
+                  },
+                  "attempt": {
+                    "kind": "command_case",
+                    "examined_tree": "/work/wt/candidates/candidate_lab_s1_att-1_dbb5486d8fa0d1cd"
+                  },
+                  "examined_tree": "/work/wt/candidates/candidate_lab_s1_att-1_dbb5486d8fa0d1cd",
+                  "exit": 2,
+                  "observation_ref": "art-sha256-c11f54fecc162ba2dc59f65ae1a99b67075684e520d7161b06b97321821870cf",
+                  "arguments": [
+                    "python3",
+                    "main.py"
+                  ],
+                  "expected_exit": 2,
+                  "expected_stdout_exact": "",
+                  "expected_stderr_exact": "",
+                  "observed_stdout": "",
+                  "observed_stderr": ""
+                },
+                {
+                  "name": "command_case:{\"argv\":[\"python3\",\"main.py\",\"x\",\"y\",\"z\"],\"exit_code\":2,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"\",\"timeout_ms\":5000}",
+                  "ok": true,
+                  "status": "passed",
+                  "observations": "command_case executed with expected result",
+                  "file_fingerprints": {
+                    "main.py": "aa089dd6dd8f0a57f7473c14cdf9a05bb0af6875021ee5f8bc43dcdf916308f1"
+                  },
+                  "attempt": {
+                    "kind": "command_case",
+                    "examined_tree": "/work/wt/candidates/candidate_lab_s1_att-1_dbb5486d8fa0d1cd"
+                  },
+                  "examined_tree": "/work/wt/candidates/candidate_lab_s1_att-1_dbb5486d8fa0d1cd",
+                  "exit": 2,
+                  "observation_ref": "art-sha256-aa15825a5b8d5f6a989e5875f43050a57b48d02107734d746c5ab1ef7ba79f34",
+                  "arguments": [
+                    "python3",
+                    "main.py",
+                    "x",
+                    "y",
+                    "z"
+                  ],
+                  "expected_exit": 2,
+                  "expected_stdout_exact": "",
+                  "expected_stderr_exact": "",
+                  "observed_stdout": "",
+                  "observed_stderr": ""
+                }
+              ]
+            },
+            "apply": {
+              "ok": true,
+              "identical_to_original": false,
+              "worktree": "/work/wt/candidates/candidate_lab_s1_att-1_dbb5486d8fa0d1cd",
+              "target_file": "main.py",
+              "changed_files": [
+                "main.py"
+              ],
+              "applied_tree_id": "tree-sha256-2AAA4F3E",
+              "decision": "**Résumé factuel**\n\nÉditions :\n- `main.py` créé (révision `aa089dd6dd8f0a57f7473c14cdf9a05bb0af6875021ee5f8bc43dcdf916308f1`) : CLI Python 3, bibliothèque standard uniquement (`import sys`). Si `len(sys.argv[1:]) != 2` → retourne 2 sans écrire un octet ; sinon écrit `second + \"  \" + first + \"\\n\"` sur stdout, sans toucher aux espaces internes.\n\nContrôles lancés (outils de lecture) :\n- `workRead main.py` : fichier présent, contenu conforme (14 lignes).\n- `workSearch \"import sys\"` : 1 hit dans `main.py` → `python_project_imports` satisfait structurellement.\n- `file_exists:main.py` : confirmé par la création et la relecture.\n\nContrôles restants à faire (non exécutables avec les outils disponibles — aucun outil d'exécution de commande exposé) :\n- Les 5 `command_case` (`a b` → `b  a\\n` ; `a  b`/`c  d` → `c  d  a  b\\n` ; arités 0, 1, 3 → exit 2, stdout/stderr vides). La logique du code les couvre, mais la validation finale appartient au moteur de vérification.\n\nAucun refus d'outil bloquant ; dernier effet confirmé : `main.py` créé et relu avec la révision ci-dessus.",
+              "message": "tooled coder candidate ready (1 file(s))",
+              "before_hash": "811C9DC5",
+              "after_hash": "2AAA4F3E",
+              "mode": "tooled_candidate",
+              "edits_applied": 1,
+              "edit_details": [
+                "main.py"
+              ],
+              "refuse_code": "",
+              "ambiguous_edit_index": 0,
+              "ambiguous_match_count": 0,
+              "ambiguous_old_text": "",
+              "occurrence_contexts": []
+            },
+            "criteria": [
+              "file_exists:main.py",
+              "python_project_imports:main.py",
+              "command_case:{\"argv\":[\"python3\",\"main.py\",\"a\",\"b\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"b  a\\n\",\"timeout_ms\":5000}",
+              "command_case:{\"argv\":[\"python3\",\"main.py\",\"a  b\",\"c  d\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"c  d  a  b\\n\",\"timeout_ms\":5000}",
+              "command_case:{\"argv\":[\"python3\",\"main.py\",\"a\"],\"exit_code\":2,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"\",\"timeout_ms\":5000}",
+              "command_case:{\"argv\":[\"python3\",\"main.py\"],\"exit_code\":2,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"\",\"timeout_ms\":5000}",
+              "command_case:{\"argv\":[\"python3\",\"main.py\",\"x\",\"y\",\"z\"],\"exit_code\":2,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"\",\"timeout_ms\":5000}"
+            ],
+            "accepted_tree_ref": "/work/art/trees/tree-f01a02000ee3dded403fc97285867e6cdc9a9199bc8d2609d65b173802409b34",
+            "accepted_tree_hash": "f01a02000ee3dded403fc97285867e6cdc9a9199bc8d2609d65b173802409b34",
+            "accepted_diff_path": "/work/art/accepted_diff_s1.txt",
+            "readable_diff": "+++ b/main.py\n(new file)\nimport sys\n\n\ndef main() -> int:\n    args = sys.argv[1:]\n    if len(args) != 2:\n        return 2\n    first, second = args\n    sys.stdout.write(second + \"  \" + first + \"\\n\")\n    return 0\n\n\nif __name__ == \"__main__\":\n    sys.exit(main())\n",
+            "source_tree": "/work/repo",
+            "via_recovery": false,
+            "via_compile_repair": false,
+            "local_repair": null,
+            "recovery_reason": "",
+            "provider_attempt": {
+              "status": "completed",
+              "started_at": "2027-01-01T22:32:48Z",
+              "route": "api",
+              "source_tree": "/work/repo",
+              "attempt_id": "att-1",
+              "epoch": 1,
+              "owner": "pid:2:step:s1:1798842768553:3"
+            }
+          },
+          "target_files": [
+            "main.py"
+          ],
+          "assigned_role": "coder"
+        }
+      ],
+      "plan_versions": [
+        {
+          "version": 1,
+          "summary": "Créer main.py : CLI Python 3 à exactement deux arguments texte, affiche le second, deux espaces, le premier puis LF ; arité incorrecte -> code 2 et zéro octet sur stdout/stderr.",
+          "hypothesis": "Le dossier projet est vide ; main.py est le point d'entrée exécuté directement (python3 main.py ...), l'argument système argv[0] ne compte pas dans l'arité, et 'texte' désigne n'importe quelle chaîne d'argument y compris avec espaces internes à préserver.",
+          "steps": [
+            {
+              "id": "s1",
+              "title": "Créer main.py avec la logique d'arité et d'affichage",
+              "depends_on": [],
+              "status": "pending",
+              "mandate_key": "mandate_v1",
+              "criteria": [
+                "file_exists:main.py",
+                "python_project_imports:main.py",
+                "command_case:{\"argv\":[\"python3\",\"main.py\",\"a\",\"b\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"b  a\\n\",\"timeout_ms\":5000}",
+                "command_case:{\"argv\":[\"python3\",\"main.py\",\"a  b\",\"c  d\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"c  d  a  b\\n\",\"timeout_ms\":5000}",
+                "command_case:{\"argv\":[\"python3\",\"main.py\",\"a\"],\"exit_code\":2,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"\",\"timeout_ms\":5000}",
+                "command_case:{\"argv\":[\"python3\",\"main.py\"],\"exit_code\":2,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"\",\"timeout_ms\":5000}",
+                "command_case:{\"argv\":[\"python3\",\"main.py\",\"x\",\"y\",\"z\"],\"exit_code\":2,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"\",\"timeout_ms\":5000}"
+              ],
+              "result": {},
+              "target_files": [
+                "main.py"
+              ],
+              "assigned_role": "coder"
+            }
+          ],
+          "raw": {
+            "summary": "Créer main.py : CLI Python 3 à exactement deux arguments texte, affiche le second, deux espaces, le premier puis LF ; arité incorrecte -> code 2 et zéro octet sur stdout/stderr.",
+            "hypothesis": "Le dossier projet est vide ; main.py est le point d'entrée exécuté directement (python3 main.py ...), l'argument système argv[0] ne compte pas dans l'arité, et 'texte' désigne n'importe quelle chaîne d'argument y compris avec espaces internes à préserver.",
+            "objective_contract": {
+              "schema": "nimfactory.objective/0.1",
+              "goal": "CLI avec exactement deux arguments texte. Imprimer le second, deux espaces, le premier et LF, sans modifier les espaces internes. Si arité incorrecte, sortir 2 sans aucun octet. Exemple a b donne \"b  a\" puis LF. Entrée du programme dans main.py. Respecter exactement stdout, stderr vide, sortie 0 sauf indication contraire. Python 3, bibliothèque standard.",
+              "checks": [
+                "file_exists:main.py",
+                "python_project_imports:main.py",
+                "command_case:{\"argv\":[\"python3\",\"main.py\",\"a\",\"b\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"b  a\\n\",\"timeout_ms\":5000}",
+                "command_case:{\"argv\":[\"python3\",\"main.py\",\"a  b\",\"c  d\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"c  d  a  b\\n\",\"timeout_ms\":5000}",
+                "command_case:{\"argv\":[\"python3\",\"main.py\",\"a\"],\"exit_code\":2,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"\",\"timeout_ms\":5000}",
+                "command_case:{\"argv\":[\"python3\",\"main.py\"],\"exit_code\":2,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"\",\"timeout_ms\":5000}",
+                "command_case:{\"argv\":[\"python3\",\"main.py\",\"x\",\"y\",\"z\"],\"exit_code\":2,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"\",\"timeout_ms\":5000}"
+              ],
+              "expected_files": [
+                "main.py"
+              ],
+              "excluded_paths": [],
+              "toolchain": "python"
+            },
+            "steps": [
+              {
+                "id": "s1",
+                "title": "Créer main.py avec la logique d'arité et d'affichage",
+                "depends_on": [],
+                "target_files": [
+                  "main.py"
+                ],
+                "assigned_role": "coder",
+                "postconditions": [
+                  "file_exists:main.py",
+                  "python_project_imports:main.py",
+                  "command_case:{\"argv\":[\"python3\",\"main.py\",\"a\",\"b\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"b  a\\n\",\"timeout_ms\":5000}",
+                  "command_case:{\"argv\":[\"python3\",\"main.py\",\"a  b\",\"c  d\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"c  d  a  b\\n\",\"timeout_ms\":5000}",
+                  "command_case:{\"argv\":[\"python3\",\"main.py\",\"a\"],\"exit_code\":2,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"\",\"timeout_ms\":5000}",
+                  "command_case:{\"argv\":[\"python3\",\"main.py\"],\"exit_code\":2,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"\",\"timeout_ms\":5000}",
+                  "command_case:{\"argv\":[\"python3\",\"main.py\",\"x\",\"y\",\"z\"],\"exit_code\":2,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"\",\"timeout_ms\":5000}"
+                ]
+              }
+            ],
+            "mandate_sketch": {
+              "goal": "CLI avec exactement deux arguments texte. Imprimer le second, deux espaces, le premier et LF, sans modifier les espaces internes. Si arité incorrecte, sortir 2 sans aucun octet. Exemple a b donne \"b  a\" puis LF. Entrée du programme dans main.py. Respecter exactement stdout, stderr vide, sortie 0 sauf indication contraire. Python 3, bibliothèque standard.",
+              "constraints": [],
+              "exclusions": [],
+              "files_likely": [
+                "main.py"
+              ]
+            },
+            "final_criteria": [
+              "file_exists:main.py",
+              "python_project_imports:main.py",
+              "command_case:{\"argv\":[\"python3\",\"main.py\",\"a\",\"b\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"b  a\\n\",\"timeout_ms\":5000}",
+              "command_case:{\"argv\":[\"python3\",\"main.py\",\"a  b\",\"c  d\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"c  d  a  b\\n\",\"timeout_ms\":5000}",
+              "command_case:{\"argv\":[\"python3\",\"main.py\",\"a\"],\"exit_code\":2,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"\",\"timeout_ms\":5000}",
+              "command_case:{\"argv\":[\"python3\",\"main.py\"],\"exit_code\":2,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"\",\"timeout_ms\":5000}",
+              "command_case:{\"argv\":[\"python3\",\"main.py\",\"x\",\"y\",\"z\"],\"exit_code\":2,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"\",\"timeout_ms\":5000}"
+            ]
+          }
+        }
+      ],
+      "refinements": [],
+      "optional_questions": [],
+      "interventions": [
+        {
+          "kind": "ask",
+          "ok": true,
+          "verdict": "plan_ready",
+          "message": "plan v1 persisted",
+          "api_calls": 1,
+          "provider_calls": 1,
+          "compile_repair_attempted": false,
+          "plan_format_repair_attempted": false,
+          "brief_gap_repair_attempted": false,
+          "initial_plan_rejection": "",
+          "diagnostic": {},
+          "command_case_diagnostic": {
+            "initial": "",
+            "last_observed": ""
+          },
+          "local_repair_attempted": false
+        },
+        {
+          "kind": "step:s1",
+          "ok": true,
+          "verdict": "pass",
+          "message": "command_case executed with expected result",
+          "api_calls": 5,
+          "provider_calls": 5,
+          "compile_repair_attempted": false,
+          "plan_format_repair_attempted": false,
+          "brief_gap_repair_attempted": false,
+          "initial_plan_rejection": "",
+          "diagnostic": {
+            "execution_selected": "tooled",
+            "execution_entered": "tooled"
+          },
+          "command_case_diagnostic": {
+            "initial": "",
+            "last_observed": ""
+          },
+          "local_repair_attempted": false
+        }
+      ],
+      "provider_calls_this_command": 6,
+      "api_calls_this_command": 6,
+      "diff_origin": "model",
+      "attempt": {
+        "kind": "run",
+        "plan_version": 1,
+        "source_tree": "/work/repo",
+        "accepted_tree_ref": "/work/art/trees/tree-f01a02000ee3dded403fc97285867e6cdc9a9199bc8d2609d65b173802409b34",
+        "accepted_tree_hash": "f01a02000ee3dded403fc97285867e6cdc9a9199bc8d2609d65b173802409b34"
+      },
+      "controls_requested": [
+        "file_exists:main.py",
+        "python_project_imports:main.py",
+        "command_case:{\"argv\":[\"python3\",\"main.py\",\"a\",\"b\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"b  a\\n\",\"timeout_ms\":5000}",
+        "command_case:{\"argv\":[\"python3\",\"main.py\",\"a  b\",\"c  d\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"c  d  a  b\\n\",\"timeout_ms\":5000}",
+        "command_case:{\"argv\":[\"python3\",\"main.py\",\"a\"],\"exit_code\":2,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"\",\"timeout_ms\":5000}",
+        "command_case:{\"argv\":[\"python3\",\"main.py\"],\"exit_code\":2,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"\",\"timeout_ms\":5000}",
+        "command_case:{\"argv\":[\"python3\",\"main.py\",\"x\",\"y\",\"z\"],\"exit_code\":2,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"\",\"timeout_ms\":5000}"
+      ],
+      "controls_executed": [
+        {
+          "name": "file_exists:main.py",
+          "ok": true,
+          "status": "passed",
+          "observations": "target present: main.py",
+          "file_fingerprints": {
+            "main.py": "aa089dd6dd8f0a57f7473c14cdf9a05bb0af6875021ee5f8bc43dcdf916308f1"
+          },
+          "attempt": {
+            "status": "completed",
+            "started_at": "2027-01-01T22:32:48Z",
+            "route": "api",
+            "source_tree": "/work/repo",
+            "attempt_id": "att-1",
+            "epoch": 1,
+            "owner": "pid:2:step:s1:1798842768553:3"
+          },
+          "expected_path": "main.py",
+          "observed_path": "main.py",
+          "examined_tree": "/work/wt/candidates/candidate_lab_s1_att-1_dbb5486d8fa0d1cd",
+          "tree_ref": "/work/art/trees/tree-f01a02000ee3dded403fc97285867e6cdc9a9199bc8d2609d65b173802409b34",
+          "tree_hash": "f01a02000ee3dded403fc97285867e6cdc9a9199bc8d2609d65b173802409b34",
+          "step_id": "s1"
+        },
+        {
+          "name": "python_project_imports:main.py",
+          "ok": true,
+          "status": "passed",
+          "observations": "",
+          "file_fingerprints": {
+            "main.py": "aa089dd6dd8f0a57f7473c14cdf9a05bb0af6875021ee5f8bc43dcdf916308f1"
+          },
+          "attempt": {
+            "status": "completed",
+            "started_at": "2027-01-01T22:32:48Z",
+            "route": "api",
+            "source_tree": "/work/repo",
+            "attempt_id": "att-1",
+            "epoch": 1,
+            "owner": "pid:2:step:s1:1798842768553:3"
+          },
+          "observation_ref": "art-sha256-26a43614b7abee337ba6202095517c188e266fa253e1a0abdd4789c93a341385",
+          "examined_tree": "/work/wt/candidates/candidate_lab_s1_att-1_dbb5486d8fa0d1cd",
+          "tree_ref": "/work/art/trees/tree-f01a02000ee3dded403fc97285867e6cdc9a9199bc8d2609d65b173802409b34",
+          "tree_hash": "f01a02000ee3dded403fc97285867e6cdc9a9199bc8d2609d65b173802409b34",
+          "step_id": "s1"
+        },
+        {
+          "name": "command_case:{\"argv\":[\"python3\",\"main.py\",\"a\",\"b\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"b  a\\n\",\"timeout_ms\":5000}",
+          "ok": true,
+          "status": "passed",
+          "observations": "command_case executed with expected result",
+          "file_fingerprints": {
+            "main.py": "aa089dd6dd8f0a57f7473c14cdf9a05bb0af6875021ee5f8bc43dcdf916308f1"
+          },
+          "attempt": {
+            "status": "completed",
+            "started_at": "2027-01-01T22:32:48Z",
+            "route": "api",
+            "source_tree": "/work/repo",
+            "attempt_id": "att-1",
+            "epoch": 1,
+            "owner": "pid:2:step:s1:1798842768553:3"
+          },
+          "examined_tree": "/work/wt/candidates/candidate_lab_s1_att-1_dbb5486d8fa0d1cd",
+          "exit": 0,
+          "observation_ref": "art-sha256-901fd177a2c1bfe19531d942093db60c19bc016f913e77cce7c68607b29c0240",
+          "arguments": [
+            "python3",
+            "main.py",
+            "a",
+            "b"
+          ],
+          "expected_exit": 0,
+          "expected_stdout_exact": "b  a\n",
+          "expected_stderr_exact": "",
+          "observed_stdout": "b  a\n",
+          "observed_stderr": "",
+          "tree_ref": "/work/art/trees/tree-f01a02000ee3dded403fc97285867e6cdc9a9199bc8d2609d65b173802409b34",
+          "tree_hash": "f01a02000ee3dded403fc97285867e6cdc9a9199bc8d2609d65b173802409b34",
+          "step_id": "s1"
+        },
+        {
+          "name": "command_case:{\"argv\":[\"python3\",\"main.py\",\"a  b\",\"c  d\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"c  d  a  b\\n\",\"timeout_ms\":5000}",
+          "ok": true,
+          "status": "passed",
+          "observations": "command_case executed with expected result",
+          "file_fingerprints": {
+            "main.py": "aa089dd6dd8f0a57f7473c14cdf9a05bb0af6875021ee5f8bc43dcdf916308f1"
+          },
+          "attempt": {
+            "status": "completed",
+            "started_at": "2027-01-01T22:32:48Z",
+            "route": "api",
+            "source_tree": "/work/repo",
+            "attempt_id": "att-1",
+            "epoch": 1,
+            "owner": "pid:2:step:s1:1798842768553:3"
+          },
+          "examined_tree": "/work/wt/candidates/candidate_lab_s1_att-1_dbb5486d8fa0d1cd",
+          "exit": 0,
+          "observation_ref": "art-sha256-b0537f155e630d7acac48364a7d9975e88a16ba32aaa5edd23377a2b6a9d695c",
+          "arguments": [
+            "python3",
+            "main.py",
+            "a  b",
+            "c  d"
+          ],
+          "expected_exit": 0,
+          "expected_stdout_exact": "c  d  a  b\n",
+          "expected_stderr_exact": "",
+          "observed_stdout": "c  d  a  b\n",
+          "observed_stderr": "",
+          "tree_ref": "/work/art/trees/tree-f01a02000ee3dded403fc97285867e6cdc9a9199bc8d2609d65b173802409b34",
+          "tree_hash": "f01a02000ee3dded403fc97285867e6cdc9a9199bc8d2609d65b173802409b34",
+          "step_id": "s1"
+        },
+        {
+          "name": "command_case:{\"argv\":[\"python3\",\"main.py\",\"a\"],\"exit_code\":2,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"\",\"timeout_ms\":5000}",
+          "ok": true,
+          "status": "passed",
+          "observations": "command_case executed with expected result",
+          "file_fingerprints": {
+            "main.py": "aa089dd6dd8f0a57f7473c14cdf9a05bb0af6875021ee5f8bc43dcdf916308f1"
+          },
+          "attempt": {
+            "status": "completed",
+            "started_at": "2027-01-01T22:32:48Z",
+            "route": "api",
+            "source_tree": "/work/repo",
+            "attempt_id": "att-1",
+            "epoch": 1,
+            "owner": "pid:2:step:s1:1798842768553:3"
+          },
+          "examined_tree": "/work/wt/candidates/candidate_lab_s1_att-1_dbb5486d8fa0d1cd",
+          "exit": 2,
+          "observation_ref": "art-sha256-e134941b663a6d1c862b612f7a4d53f7f7a9ef0fb49e4fb95b4a207f31ec5d26",
+          "arguments": [
+            "python3",
+            "main.py",
+            "a"
+          ],
+          "expected_exit": 2,
+          "expected_stdout_exact": "",
+          "expected_stderr_exact": "",
+          "observed_stdout": "",
+          "observed_stderr": "",
+          "tree_ref": "/work/art/trees/tree-f01a02000ee3dded403fc97285867e6cdc9a9199bc8d2609d65b173802409b34",
+          "tree_hash": "f01a02000ee3dded403fc97285867e6cdc9a9199bc8d2609d65b173802409b34",
+          "step_id": "s1"
+        },
+        {
+          "name": "command_case:{\"argv\":[\"python3\",\"main.py\"],\"exit_code\":2,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"\",\"timeout_ms\":5000}",
+          "ok": true,
+          "status": "passed",
+          "observations": "command_case executed with expected result",
+          "file_fingerprints": {
+            "main.py": "aa089dd6dd8f0a57f7473c14cdf9a05bb0af6875021ee5f8bc43dcdf916308f1"
+          },
+          "attempt": {
+            "status": "completed",
+            "started_at": "2027-01-01T22:32:48Z",
+            "route": "api",
+            "source_tree": "/work/repo",
+            "attempt_id": "att-1",
+            "epoch": 1,
+            "owner": "pid:2:step:s1:1798842768553:3"
+          },
+          "examined_tree": "/work/wt/candidates/candidate_lab_s1_att-1_dbb5486d8fa0d1cd",
+          "exit": 2,
+          "observation_ref": "art-sha256-c11f54fecc162ba2dc59f65ae1a99b67075684e520d7161b06b97321821870cf",
+          "arguments": [
+            "python3",
+            "main.py"
+          ],
+          "expected_exit": 2,
+          "expected_stdout_exact": "",
+          "expected_stderr_exact": "",
+          "observed_stdout": "",
+          "observed_stderr": "",
+          "tree_ref": "/work/art/trees/tree-f01a02000ee3dded403fc97285867e6cdc9a9199bc8d2609d65b173802409b34",
+          "tree_hash": "f01a02000ee3dded403fc97285867e6cdc9a9199bc8d2609d65b173802409b34",
+          "step_id": "s1"
+        },
+        {
+          "name": "command_case:{\"argv\":[\"python3\",\"main.py\",\"x\",\"y\",\"z\"],\"exit_code\":2,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"\",\"timeout_ms\":5000}",
+          "ok": true,
+          "status": "passed",
+          "observations": "command_case executed with expected result",
+          "file_fingerprints": {
+            "main.py": "aa089dd6dd8f0a57f7473c14cdf9a05bb0af6875021ee5f8bc43dcdf916308f1"
+          },
+          "attempt": {
+            "status": "completed",
+            "started_at": "2027-01-01T22:32:48Z",
+            "route": "api",
+            "source_tree": "/work/repo",
+            "attempt_id": "att-1",
+            "epoch": 1,
+            "owner": "pid:2:step:s1:1798842768553:3"
+          },
+          "examined_tree": "/work/wt/candidates/candidate_lab_s1_att-1_dbb5486d8fa0d1cd",
+          "exit": 2,
+          "observation_ref": "art-sha256-aa15825a5b8d5f6a989e5875f43050a57b48d02107734d746c5ab1ef7ba79f34",
+          "arguments": [
+            "python3",
+            "main.py",
+            "x",
+            "y",
+            "z"
+          ],
+          "expected_exit": 2,
+          "expected_stdout_exact": "",
+          "expected_stderr_exact": "",
+          "observed_stdout": "",
+          "observed_stderr": "",
+          "tree_ref": "/work/art/trees/tree-f01a02000ee3dded403fc97285867e6cdc9a9199bc8d2609d65b173802409b34",
+          "tree_hash": "f01a02000ee3dded403fc97285867e6cdc9a9199bc8d2609d65b173802409b34",
+          "step_id": "s1"
+        }
+      ],
+      "observations": "command_case executed with expected result",
+      "delivered_tree": "/work/art/trees/tree-f01a02000ee3dded403fc97285867e6cdc9a9199bc8d2609d65b173802409b34",
+      "delivered_hash": "f01a02000ee3dded403fc97285867e6cdc9a9199bc8d2609d65b173802409b34",
+      "delivered_tree_kind": "candidate_legacy_alias",
+      "proof_tree_ref": "/work/art/trees/tree-f01a02000ee3dded403fc97285867e6cdc9a9199bc8d2609d65b173802409b34",
+      "proof_tree_hash": "f01a02000ee3dded403fc97285867e6cdc9a9199bc8d2609d65b173802409b34",
+      "delivery_policy": "build_and_verify",
+      "delivery_status": "candidate_only",
+      "candidate_only": true,
+      "materialized_local": false,
+      "destination_tree": "",
+      "destination_hash": "",
+      "destination_verified": false,
+      "destination_preview_verified": false,
+      "destination_proof_scope": "none",
+      "delivery_verdict": {
+        "schema": "nimfactory.delivery-verdict/0.1",
+        "ok": true,
+        "decision": "seal",
+        "reason": "final obligations satisfied on frozen candidate",
+        "plan_version": 1,
+        "tree_id": "tree-sha256-f01a02000ee3dded403fc97285867e6cdc9a9199bc8d2609d65b173802409b34",
+        "tree_hash": "f01a02000ee3dded403fc97285867e6cdc9a9199bc8d2609d65b173802409b34",
+        "tree_ref": "/work/art/trees/tree-f01a02000ee3dded403fc97285867e6cdc9a9199bc8d2609d65b173802409b34",
+        "proof_freshness": "fresh",
+        "obligation_ids": [
+          "file_exists:main.py",
+          "python_project_imports:main.py",
+          "command_case:{\"argv\":[\"python3\",\"main.py\",\"a\",\"b\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"b  a\\n\",\"timeout_ms\":5000}",
+          "command_case:{\"argv\":[\"python3\",\"main.py\",\"a  b\",\"c  d\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"c  d  a  b\\n\",\"timeout_ms\":5000}",
+          "command_case:{\"argv\":[\"python3\",\"main.py\",\"a\"],\"exit_code\":2,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"\",\"timeout_ms\":5000}",
+          "command_case:{\"argv\":[\"python3\",\"main.py\"],\"exit_code\":2,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"\",\"timeout_ms\":5000}",
+          "command_case:{\"argv\":[\"python3\",\"main.py\",\"x\",\"y\",\"z\"],\"exit_code\":2,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"\",\"timeout_ms\":5000}"
+        ],
+        "missing": [],
+        "failed": [],
+        "unknown": [],
+        "candidate_only": false,
+        "evidence": {
+          "requirements": {
+            "schema": "nimfactory.active-requirements/0.1",
+            "revision_id": "plan_v1",
+            "requirements_revision": "requirements-334e0564c810e709e8714a5afe773e2e978954ff9f623b8972e9d57e2351f10e",
+            "objective_amendments": [],
+            "plan_version": 1,
+            "explicit_obligations": [
+              {
+                "id": "file_exists:main.py",
+                "requirement_id": "req-11ae631727beac374a0bcb21d84d44980164480cafd237e4d412e0bf2408cbba",
+                "kind": "expected_file",
+                "source": "expected_files",
+                "plan_version": 1
+              },
+              {
+                "id": "python_project_imports:main.py",
+                "requirement_id": "req-cf93fb47ffc76188f147ecdd411208d0a928514f8b3cf4e021d78d69bacd1620",
+                "kind": "final_check",
+                "source": "objective_contract",
+                "plan_version": 1
+              },
+              {
+                "id": "command_case:{\"argv\":[\"python3\",\"main.py\",\"a\",\"b\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"b  a\\n\",\"timeout_ms\":5000}",
+                "requirement_id": "req-322c024e56462b19f24ed0ab0cd32e55c2b5d635740656ab602474fdf6eb7fb6",
+                "kind": "final_check",
+                "source": "objective_contract",
+                "plan_version": 1
+              },
+              {
+                "id": "command_case:{\"argv\":[\"python3\",\"main.py\",\"a  b\",\"c  d\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"c  d  a  b\\n\",\"timeout_ms\":5000}",
+                "requirement_id": "req-ddc2d584662e8be9d8c59989a5fad2cd80982aa271b6412f7c3385bf24a6e63f",
+                "kind": "final_check",
+                "source": "objective_contract",
+                "plan_version": 1
+              },
+              {
+                "id": "command_case:{\"argv\":[\"python3\",\"main.py\",\"a\"],\"exit_code\":2,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"\",\"timeout_ms\":5000}",
+                "requirement_id": "req-c8f774ea169284cb504535a76c8592a2611257422b8bc5e69b1e1a46bcf2ca7f",
+                "kind": "final_check",
+                "source": "objective_contract",
+                "plan_version": 1
+              },
+              {
+                "id": "command_case:{\"argv\":[\"python3\",\"main.py\"],\"exit_code\":2,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"\",\"timeout_ms\":5000}",
+                "requirement_id": "req-b9ea255abbe6129d5861021a8afe666e0ac84577630ce20819635e2ba50f8a6e",
+                "kind": "final_check",
+                "source": "objective_contract",
+                "plan_version": 1
+              },
+              {
+                "id": "command_case:{\"argv\":[\"python3\",\"main.py\",\"x\",\"y\",\"z\"],\"exit_code\":2,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"\",\"timeout_ms\":5000}",
+                "requirement_id": "req-11a03b72090ecda16d3e445d06d633c57f0da205d54d8f9bde6ed9650d21ba48",
+                "kind": "final_check",
+                "source": "objective_contract",
+                "plan_version": 1
+              }
+            ],
+            "framing_assumptions": [
+              "Le dossier projet est vide ; main.py est le point d'entrée exécuté directement (python3 main.py ...), l'argument système argv[0] ne compte pas dans l'arité, et 'texte' désigne n'importe quelle chaîne d'argument y compris avec espaces internes à préserver."
+            ],
+            "files_likely": [
+              "main.py"
+            ],
+            "step_likely_files": [
+              "main.py"
+            ]
+          },
+          "obligation_ids": [
+            "file_exists:main.py",
+            "python_project_imports:main.py",
+            "command_case:{\"argv\":[\"python3\",\"main.py\",\"a\",\"b\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"b  a\\n\",\"timeout_ms\":5000}",
+            "command_case:{\"argv\":[\"python3\",\"main.py\",\"a  b\",\"c  d\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"c  d  a  b\\n\",\"timeout_ms\":5000}",
+            "command_case:{\"argv\":[\"python3\",\"main.py\",\"a\"],\"exit_code\":2,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"\",\"timeout_ms\":5000}",
+            "command_case:{\"argv\":[\"python3\",\"main.py\"],\"exit_code\":2,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"\",\"timeout_ms\":5000}",
+            "command_case:{\"argv\":[\"python3\",\"main.py\",\"x\",\"y\",\"z\"],\"exit_code\":2,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"\",\"timeout_ms\":5000}"
+          ],
+          "obligations": [
+            {
+              "id": "file_exists:main.py",
+              "kind": "expected_file",
+              "source": "expected_files",
+              "plan_version": 1
+            },
+            {
+              "id": "python_project_imports:main.py",
+              "kind": "final_check",
+              "source": "objective_contract",
+              "plan_version": 1
+            },
+            {
+              "id": "command_case:{\"argv\":[\"python3\",\"main.py\",\"a\",\"b\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"b  a\\n\",\"timeout_ms\":5000}",
+              "kind": "final_check",
+              "source": "objective_contract",
+              "plan_version": 1
+            },
+            {
+              "id": "command_case:{\"argv\":[\"python3\",\"main.py\",\"a  b\",\"c  d\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"c  d  a  b\\n\",\"timeout_ms\":5000}",
+              "kind": "final_check",
+              "source": "objective_contract",
+              "plan_version": 1
+            },
+            {
+              "id": "command_case:{\"argv\":[\"python3\",\"main.py\",\"a\"],\"exit_code\":2,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"\",\"timeout_ms\":5000}",
+              "kind": "final_check",
+              "source": "objective_contract",
+              "plan_version": 1
+            },
+            {
+              "id": "command_case:{\"argv\":[\"python3\",\"main.py\"],\"exit_code\":2,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"\",\"timeout_ms\":5000}",
+              "kind": "final_check",
+              "source": "objective_contract",
+              "plan_version": 1
+            },
+            {
+              "id": "command_case:{\"argv\":[\"python3\",\"main.py\",\"x\",\"y\",\"z\"],\"exit_code\":2,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"\",\"timeout_ms\":5000}",
+              "kind": "final_check",
+              "source": "objective_contract",
+              "plan_version": 1
+            }
+          ],
+          "files_likely": [
+            "main.py"
+          ],
+          "framing_assumptions": [
+            "Le dossier projet est vide ; main.py est le point d'entrée exécuté directement (python3 main.py ...), l'argument système argv[0] ne compte pas dans l'arité, et 'texte' désigne n'importe quelle chaîne d'argument y compris avec espaces internes à préserver."
+          ],
+          "proof_tree_hash": "f01a02000ee3dded403fc97285867e6cdc9a9199bc8d2609d65b173802409b34",
+          "files_current_hash": "f01a02000ee3dded403fc97285867e6cdc9a9199bc8d2609d65b173802409b34",
+          "proof_freshness": "fresh",
+          "plan_version": 1,
+          "revision_id": "plan_v1",
+          "files_hash_after_checks": "f01a02000ee3dded403fc97285867e6cdc9a9199bc8d2609d65b173802409b34",
+          "check_tree_identity": {
+            "before": "f01a02000ee3dded403fc97285867e6cdc9a9199bc8d2609d65b173802409b34",
+            "after": "f01a02000ee3dded403fc97285867e6cdc9a9199bc8d2609d65b173802409b34",
+            "reported_tree_id": "tree-sha256-f01a02000ee3dded403fc97285867e6cdc9a9199bc8d2609d65b173802409b34",
+            "valid": true
+          },
+          "verify_ok": true,
+          "verify_message": "command_case executed with expected result",
+          "missing": [],
+          "failed": [],
+          "unknown": [],
+          "causes": []
+        },
+        "current_verdict_valid": true,
+        "verdict_invalidated": false,
+        "causes": []
+      },
+      "max_workflow_steps": 6,
+      "max_agent_iterations": 12,
+      "tooled_candidate": {
+        "project_id": "lab",
+        "plan_version": 1,
+        "step_id": "s1",
+        "attempt_id": "att-1",
+        "base_commit": "cf10a2ada3f0d8e5ea422acf9d4ebf0c9ee7247a",
+        "candidate_root": "/work/wt/candidates/candidate_lab_s1_att-1_dbb5486d8fa0d1cd",
+        "private_base": "/work/wt/bases/private_base_g5Iy2cQR",
+        "base_tree_hash": "4f87d0970aa43c9e60a48fa0c56443e67afbcb22369b2fdda776e7b014646e2a",
+        "repo_root": "/work/wt/bases/private_base_g5Iy2cQR",
+        "source_root": "/work/repo",
+        "origin_attempt_id": "att-1",
+        "effect_status": "confirmed",
+        "resume_kind": "",
+        "session_continuity": "none",
+        "source_snapshot": {
+          "kind": "git_working_tree",
+          "source_head": "11402129acd348e36b992dbe780f3c81bac12de4",
+          "source_git_status": "",
+          "included_files": [],
+          "excluded_segments": [
+            "nimcache",
+            "build",
+            ".git",
+            "inject",
+            ".nimfactory",
+            "__pycache__",
+            "oracle",
+            "node_modules"
+          ],
+          "ignored_untracked_excluded": true,
+          "tree_hash": "4f87d0970aa43c9e60a48fa0c56443e67afbcb22369b2fdda776e7b014646e2a"
+        },
+        "agent_profile_resolved": {
+          "role": "coder",
+          "tools": [
+            "workSearch",
+            "workRead",
+            "workEdit",
+            "workCreate"
+          ],
+          "profile_id": "coder.create",
+          "profile_version": "1.1.0",
+          "instance_id": "lab/s1/att-1",
+          "unavailable_optional_capability": "",
+          "optional_tools": [],
+          "max_iterations": 8,
+          "max_tool_calls": 64,
+          "host_composition": {
+            "schema": "nimfactory.host-coder-composition/0.1",
+            "profile_id": "coder.create",
+            "profile_version": "1.1.0",
+            "reason": "explicit_single_file_fresh",
+            "scope_count": 1,
+            "missing_count": 1,
+            "needs_create": true,
+            "command_enabled": false,
+            "max_iterations": 8,
+            "max_tool_calls": 64,
+            "max_input_tokens": 8192,
+            "max_output_tokens": 8192,
+            "timeout_ms": 120000
+          },
+          "shell_criteria": [],
+          "write_scope": [
+            "main.py"
+          ],
+          "budget_scope": "default/lab/s1"
+        },
+        "project_knowledge_selection": {
+          "schema": "nimfactory.project-knowledge/0.1",
+          "project_id": "lab",
+          "base_tree_hash": "4f87d0970aa43c9e60a48fa0c56443e67afbcb22369b2fdda776e7b014646e2a",
+          "estimated_tokens": 0,
+          "selected": [],
+          "omitted": []
+        },
+        "capability_resolution": {
+          "schema": "nimfactory.agent-capability-resolution/0.1",
+          "ok": true,
+          "degraded": false,
+          "decisions": [
+            {
+              "id": "modality:text",
+              "required": true,
+              "requested_version": "",
+              "admitted": true,
+              "reason": "admitted",
+              "kind": "ckModality",
+              "version": "1",
+              "origin": "Factory broker message codec",
+              "revision": "7c8ce9233034fec7aa9743d30cd2a341a764c23a",
+              "scope": "",
+              "effects": [],
+              "prerequisites": []
+            },
+            {
+              "id": "provider:ollama-cloud",
+              "required": true,
+              "requested_version": "",
+              "admitted": true,
+              "reason": "admitted",
+              "kind": "ckProvider",
+              "version": "0.5.1",
+              "origin": "BrokerPort",
+              "revision": "7c8ce9233034fec7aa9743d30cd2a341a764c23a",
+              "scope": "default/lab/s1",
+              "effects": [],
+              "prerequisites": []
+            },
+            {
+              "id": "skill:create-files",
+              "required": false,
+              "requested_version": "",
+              "admitted": true,
+              "reason": "admitted",
+              "kind": "ckSkill",
+              "version": "1",
+              "origin": "factory-builtin",
+              "revision": "c954a9f00aca238cb3e044bdf736c6d5198c57091316e498746aa1cb2ae32f7f",
+              "scope": "instruction_only",
+              "effects": [],
+              "prerequisites": [
+                "tool:workCreate"
+              ]
+            },
+            {
+              "id": "tool:workCreate",
+              "required": true,
+              "requested_version": "",
+              "admitted": true,
+              "reason": "admitted",
+              "kind": "ckTool",
+              "version": "0.5.1",
+              "origin": "worktools",
+              "revision": "7c8ce9233034fec7aa9743d30cd2a341a764c23a",
+              "scope": "/work/wt/candidates/candidate_lab_s1_att-1_dbb5486d8fa0d1cd",
+              "effects": [
+                "ceWrite"
+              ],
+              "prerequisites": []
+            },
+            {
+              "id": "tool:workEdit",
+              "required": true,
+              "requested_version": "",
+              "admitted": true,
+              "reason": "admitted",
+              "kind": "ckTool",
+              "version": "0.5.1",
+              "origin": "worktools",
+              "revision": "7c8ce9233034fec7aa9743d30cd2a341a764c23a",
+              "scope": "/work/wt/candidates/candidate_lab_s1_att-1_dbb5486d8fa0d1cd",
+              "effects": [
+                "ceWrite"
+              ],
+              "prerequisites": []
+            },
+            {
+              "id": "tool:workRead",
+              "required": true,
+              "requested_version": "",
+              "admitted": true,
+              "reason": "admitted",
+              "kind": "ckTool",
+              "version": "0.5.1",
+              "origin": "worktools",
+              "revision": "7c8ce9233034fec7aa9743d30cd2a341a764c23a",
+              "scope": "/work/wt/candidates/candidate_lab_s1_att-1_dbb5486d8fa0d1cd",
+              "effects": [
+                "ceRead"
+              ],
+              "prerequisites": []
+            },
+            {
+              "id": "tool:workSearch",
+              "required": true,
+              "requested_version": "",
+              "admitted": true,
+              "reason": "admitted",
+              "kind": "ckTool",
+              "version": "0.5.1",
+              "origin": "worktools",
+              "revision": "7c8ce9233034fec7aa9743d30cd2a341a764c23a",
+              "scope": "/work/wt/candidates/candidate_lab_s1_att-1_dbb5486d8fa0d1cd",
+              "effects": [
+                "ceRead"
+              ],
+              "prerequisites": []
+            }
+          ],
+          "role": "coder",
+          "mandate": "mandate_v1",
+          "budget_scope": "default/lab/s1",
+          "provider": "ollama-cloud",
+          "model": "mimo-v2.6-flash",
+          "provider_verified_live": false,
+          "sdk_revision": "7c8ce9233034fec7aa9743d30cd2a341a764c23a",
+          "scope": "/work/wt/candidates/candidate_lab_s1_att-1_dbb5486d8fa0d1cd",
+          "excluded_paths": [],
+          "max_steps": 8,
+          "max_tokens": 8192,
+          "timeout_ms": 120000,
+          "selected_tools": [
+            "workCreate",
+            "workEdit",
+            "workRead",
+            "workSearch"
+          ],
+          "selected_skills": [
+            {
+              "id": "create-files",
+              "version": "1",
+              "revision": "c954a9f00aca238cb3e044bdf736c6d5198c57091316e498746aa1cb2ae32f7f"
+            }
+          ],
+          "agent_kind": "tooled",
+          "assembled": true,
+          "profile_admission": {
+            "schema": "nimfactory.native-profile-admission/1.0",
+            "admitted": true,
+            "profiled": true,
+            "homologated": false,
+            "profile_id": "coder.create",
+            "profile_version": "1.1.0",
+            "instance_id": "lab/s1/att-1",
+            "reason": "native_envelope_admitted_pending_qualification",
+            "composition": {
+              "schema": "nimfactory.agent-composition/1.0",
+              "profile_id": "coder.create",
+              "profile_version": "1.1.0",
+              "instance_id": "lab/s1/att-1",
+              "mandate_ref": "mandate_v1",
+              "budget_scope": "default/lab/s1",
+              "execution_mode": "react",
+              "lifecycle": "fresh",
+              "result_schema": "nimfactory.agent-result/0.1",
+              "capabilities": [
+                {
+                  "id": "file.create",
+                  "version": "1",
+                  "required": true
+                },
+                {
+                  "id": "file.edit",
+                  "version": "1",
+                  "required": true
+                },
+                {
+                  "id": "file.read",
+                  "version": "1",
+                  "required": true
+                },
+                {
+                  "id": "file.search",
+                  "version": "1",
+                  "required": true
+                },
+                {
+                  "id": "model.text",
+                  "version": "1",
+                  "required": true
+                },
+                {
+                  "id": "skill.select",
+                  "version": "1",
+                  "required": false
+                }
+              ],
+              "allowed_effects": [
+                "ceRead",
+                "ceWrite"
+              ],
+              "limits": {
+                "max_inferences": 8,
+                "max_tool_calls": 64,
+                "max_input_tokens": 8192,
+                "max_output_tokens": 8192,
+                "max_child_depth": 0,
+                "max_children": 0,
+                "max_messages": 0,
+                "max_reflection_rounds": 0,
+                "max_transitions": 0,
+                "timeout_ms": 120000
+              }
+            },
+            "catalog_fingerprint": "49c7aadfe0f2ef649bf34ecd1d7cc754d066d8e30ca769e7142938f5abe29b57",
+            "profile_fingerprint": "d607806497da97eeb681b2b417cef4f86322b9d04f0423f2526f624d30294144",
+            "native_tools": [
+              "workCreate",
+              "workEdit",
+              "workRead",
+              "workSearch"
+            ],
+            "compatibility_lock": {
+              "schema": "nimfactory.profile-lock-admission/1.0",
+              "mode": "candidate",
+              "matched": false,
+              "homologated": false,
+              "reason": "candidate_unlocked"
+            },
+            "physical_broker_invokes": 5,
+            "tool_dispatch_attempts": 7,
+            "input_estimate_kind": "factory_native_message_estimate/1.0",
+            "max_attempted_input_estimate": 2616,
+            "input_estimate_refusals": 0,
+            "elapsed_ms": 8740,
+            "effect_guard_failure_phase": "",
+            "effect_guard_failure_reason": ""
+          },
+          "tool_normalization": {
+            "schema": "nimfactory.native-tool-normalization/0.1",
+            "profile": "",
+            "enabled": false,
+            "homologated": false,
+            "max_bytes": 65536,
+            "source": "sdk_session_and_journal_with_factory_validation",
+            "adapter": "nimfactory.structured-normalization/0.1",
+            "rules": [],
+            "calls": [],
+            "events": [],
+            "admitted": true,
+            "reason": "disabled"
+          },
+          "native_request_options": [
+            {
+              "attempt_id": "att-coder-196057345121429-1-1",
+              "requested": {
+                "max_output_tokens": 8192,
+                "timeout_ms": 60000,
+                "max_retries": 2
+              },
+              "effective": {
+                "max_output_tokens": 8192,
+                "timeout_ms": 60000,
+                "max_retries": 0
+              },
+              "adaptations": [
+                {
+                  "id": "native.no-hidden-retry",
+                  "version": "1",
+                  "field": "max_retries",
+                  "requested": 2,
+                  "effective": 0,
+                  "reason": "one_reserved_attempt_per_broker_invocation"
+                }
+              ],
+              "transport_observer": "not_requested"
+            },
+            {
+              "attempt_id": "att-coder-196058295571856-2-2",
+              "requested": {
+                "max_output_tokens": 8192,
+                "timeout_ms": 60000,
+                "max_retries": 2
+              },
+              "effective": {
+                "max_output_tokens": 8192,
+                "timeout_ms": 60000,
+                "max_retries": 0
+              },
+              "adaptations": [
+                {
+                  "id": "native.no-hidden-retry",
+                  "version": "1",
+                  "field": "max_retries",
+                  "requested": 2,
+                  "effective": 0,
+                  "reason": "one_reserved_attempt_per_broker_invocation"
+                }
+              ],
+              "transport_observer": "not_requested"
+            },
+            {
+              "attempt_id": "att-coder-196060370557085-3-3",
+              "requested": {
+                "max_output_tokens": 8192,
+                "timeout_ms": 60000,
+                "max_retries": 2
+              },
+              "effective": {
+                "max_output_tokens": 8192,
+                "timeout_ms": 60000,
+                "max_retries": 0
+              },
+              "adaptations": [
+                {
+                  "id": "native.no-hidden-retry",
+                  "version": "1",
+                  "field": "max_retries",
+                  "requested": 2,
+                  "effective": 0,
+                  "reason": "one_reserved_attempt_per_broker_invocation"
+                }
+              ],
+              "transport_observer": "not_requested"
+            },
+            {
+              "attempt_id": "att-coder-196061992524358-4-4",
+              "requested": {
+                "max_output_tokens": 8192,
+                "timeout_ms": 60000,
+                "max_retries": 2
+              },
+              "effective": {
+                "max_output_tokens": 8192,
+                "timeout_ms": 60000,
+                "max_retries": 0
+              },
+              "adaptations": [
+                {
+                  "id": "native.no-hidden-retry",
+                  "version": "1",
+                  "field": "max_retries",
+                  "requested": 2,
+                  "effective": 0,
+                  "reason": "one_reserved_attempt_per_broker_invocation"
+                }
+              ],
+              "transport_observer": "not_requested"
+            },
+            {
+              "attempt_id": "att-coder-196063570661277-5-5",
+              "requested": {
+                "max_output_tokens": 8192,
+                "timeout_ms": 60000,
+                "max_retries": 2
+              },
+              "effective": {
+                "max_output_tokens": 8192,
+                "timeout_ms": 60000,
+                "max_retries": 0
+              },
+              "adaptations": [
+                {
+                  "id": "native.no-hidden-retry",
+                  "version": "1",
+                  "field": "max_retries",
+                  "requested": 2,
+                  "effective": 0,
+                  "reason": "one_reserved_attempt_per_broker_invocation"
+                }
+              ],
+              "transport_observer": "not_requested"
+            }
+          ],
+          "fingerprint": "008b5183eafdf7a3f9b231380554ca1be8d54bf396beac42a701dbb5092e3e69"
+        },
+        "sdk_context_manifest": {
+          "manifestId": "man_0010",
+          "sessionId": "sess_1798842768692_1",
+          "runId": "run_0001",
+          "step": 5,
+          "model": "mimo-v2.6-flash",
+          "stablePrefixBytes": 1749,
+          "stablePrefixSha256": "1b37d6a737612d98c1e92a66ce3b395ae5065199f9d2e5e99fd9133fbc22eb93",
+          "toolSchemaSha256": "5eb60016d3ff579a04167e9d051a1ac39b24983d87091d2f9635dad8ef105c2d",
+          "preparations": {
+            "factory-optional-skills": {
+              "status": "reused",
+              "us": 2
+            }
+          },
+          "roleId": "",
+          "roleRevision": "",
+          "decisionId": "dec_man_0010",
+          "decisionPurpose": "task_decision",
+          "decisionMode": "explore",
+          "inferenceActionId": "",
+          "policyId": "",
+          "maxContextTokens": 16384,
+          "usableInputBudget": 12288,
+          "reservedOutputTokens": 4096,
+          "fixedOverheadTokens": 2137,
+          "indispensableTokens": 2137,
+          "toolsSchemaTokens": 321,
+          "estimatedPromptTokens": 2278,
+          "budgetFailureCode": "",
+          "selectedMessageIds": [
+            "msg_0001",
+            "msg_0002",
+            "msg_0003",
+            "msg_0004",
+            "msg_0005",
+            "msg_0006",
+            "msg_0007",
+            "msg_0008",
+            "msg_0009",
+            "msg_0010",
+            "msg_0011",
+            "msg_0012"
+          ],
+          "selectedTurnIds": [
+            1
+          ],
+          "omittedTurnIds": [],
+          "includedFragments": [
+            {
+              "contributorId": "factory-optional-skills",
+              "fragmentId": "source:factory-skill/create-files/v1",
+              "sourceUri": "factory-skill/create-files/v1",
+              "revision": "c954a9f00aca238cb3e044bdf736c6d5198c57091316e498746aa1cb2ae32f7f",
+              "scope": "factory-optional-skills",
+              "startLine": 1,
+              "endLine": 1,
+              "totalLines": 1,
+              "artifactId": "ctx_source_factory-skill_cre_c954a9f00aca_60f19d902923e670",
+              "selectionReason": "contributor:factory-optional-skills",
+              "estimatedTokens": 134,
+              "completeSource": true,
+              "completeLines": true,
+              "isContradiction": false
+            }
+          ],
+          "omittedFragments": [],
+          "selectedToolNames": [
+            "workEdit",
+            "workSearch",
+            "workRead",
+            "workCreate"
+          ],
+          "omittedToolNames": [],
+          "openContradictionIds": [],
+          "staleConclusionIds": [],
+          "summaryVersion": 0,
+          "summaryId": "",
+          "artifactRefs": [
+            "ctx_source_factory-skill_cre_c954a9f00aca_60f19d902923e670"
+          ],
+          "ragSourceIds": [],
+          "skillNames": [],
+          "compactionTriggered": false,
+          "compactionFallbackUsed": false,
+          "reportedUsage": {
+            "promptTokens": 0,
+            "completionTokens": 0,
+            "totalTokens": 0
+          },
+          "timestampMs": 1798842774913
+        },
+        "provider_executions": [
+          {
+            "schema": "nimfactory.provider-execution/0.1",
+            "requested": {
+              "selection": {
+                "provider": "ollama-cloud",
+                "base_url": "http://127.0.0.1:18587",
+                "model": "mimo-v2.6-flash"
+              },
+              "options": {
+                "max_output_tokens": 8192,
+                "timeout_ms": 60000,
+                "max_retries": 0,
+                "force_json": false
+              }
+            },
+            "effective": {
+              "selection": {
+                "provider": "ollama-cloud",
+                "base_url": "http://127.0.0.1:18587",
+                "model": "mimo-v2.6-flash"
+              },
+              "protocol": "ollama",
+              "route": "api",
+              "options": {
+                "temperature": 0.1,
+                "max_output_tokens": 8192,
+                "timeout_ms": 60000,
+                "max_retries": 0,
+                "context_window": 8192,
+                "force_json": false,
+                "use_max_completion_tokens": false,
+                "final_normalization_profile": "off"
+              },
+              "output_mode": "text",
+              "output_token_parameter": "num_predict"
+            },
+            "capabilities": [
+              {
+                "id": "transport.generation_options",
+                "required": true,
+                "support": "supported",
+                "resolution": "native",
+                "evidence_ref": "sdk:7c8ce9233034fec7aa9743d30cd2a341a764c23a:ollama"
+              },
+              {
+                "id": "model.runtime_behavior",
+                "required": false,
+                "support": "unknown",
+                "resolution": "unverified",
+                "evidence_ref": "no_live_qualification_claim"
+              },
+              {
+                "id": "transport.tools",
+                "required": true,
+                "support": "supported",
+                "resolution": "native",
+                "evidence_ref": "sdk:7c8ce9233034fec7aa9743d30cd2a341a764c23a:ollama"
+              }
+            ],
+            "adaptations": [
+              {
+                "id": "generation.resolve",
+                "version": "1",
+                "field": "options.temperature",
+                "requested": null,
+                "effective": 0.1,
+                "reason": "explicit host/SDK default or protocol translation; no model support inferred"
+              },
+              {
+                "id": "generation.resolve",
+                "version": "1",
+                "field": "options.context_window",
+                "requested": null,
+                "effective": 8192,
+                "reason": "explicit host/SDK default or protocol translation; no model support inferred"
+              },
+              {
+                "id": "generation.resolve",
+                "version": "1",
+                "field": "options.use_max_completion_tokens",
+                "requested": null,
+                "effective": false,
+                "reason": "explicit host/SDK default or protocol translation; no model support inferred"
+              },
+              {
+                "id": "generation.resolve",
+                "version": "1",
+                "field": "options.final_normalization_profile",
+                "requested": null,
+                "effective": "off",
+                "reason": "explicit host/SDK default or protocol translation; no model support inferred"
+              },
+              {
+                "id": "generation.output_parameter",
+                "version": "1",
+                "field": "output_token_parameter",
+                "requested": "max_output_tokens",
+                "effective": "num_predict",
+                "reason": "exact parameter emitted by the selected SDK protocol"
+              }
+            ],
+            "admitted": true,
+            "reason": "configuration_resolved_not_live_qualified",
+            "fingerprint": "331614759d03e671812f1d66569e0f4ac75c4180018e477bde84d0ce749aa782"
+          },
+          {
+            "schema": "nimfactory.provider-execution/0.1",
+            "requested": {
+              "selection": {
+                "provider": "ollama-cloud",
+                "base_url": "http://127.0.0.1:18587",
+                "model": "mimo-v2.6-flash"
+              },
+              "options": {
+                "max_output_tokens": 8192,
+                "timeout_ms": 60000,
+                "max_retries": 0,
+                "force_json": false
+              }
+            },
+            "effective": {
+              "selection": {
+                "provider": "ollama-cloud",
+                "base_url": "http://127.0.0.1:18587",
+                "model": "mimo-v2.6-flash"
+              },
+              "protocol": "ollama",
+              "route": "api",
+              "options": {
+                "temperature": 0.1,
+                "max_output_tokens": 8192,
+                "timeout_ms": 60000,
+                "max_retries": 0,
+                "context_window": 8192,
+                "force_json": false,
+                "use_max_completion_tokens": false,
+                "final_normalization_profile": "off"
+              },
+              "output_mode": "text",
+              "output_token_parameter": "num_predict"
+            },
+            "capabilities": [
+              {
+                "id": "transport.generation_options",
+                "required": true,
+                "support": "supported",
+                "resolution": "native",
+                "evidence_ref": "sdk:7c8ce9233034fec7aa9743d30cd2a341a764c23a:ollama"
+              },
+              {
+                "id": "model.runtime_behavior",
+                "required": false,
+                "support": "unknown",
+                "resolution": "unverified",
+                "evidence_ref": "no_live_qualification_claim"
+              },
+              {
+                "id": "transport.tools",
+                "required": true,
+                "support": "supported",
+                "resolution": "native",
+                "evidence_ref": "sdk:7c8ce9233034fec7aa9743d30cd2a341a764c23a:ollama"
+              }
+            ],
+            "adaptations": [
+              {
+                "id": "generation.resolve",
+                "version": "1",
+                "field": "options.temperature",
+                "requested": null,
+                "effective": 0.1,
+                "reason": "explicit host/SDK default or protocol translation; no model support inferred"
+              },
+              {
+                "id": "generation.resolve",
+                "version": "1",
+                "field": "options.context_window",
+                "requested": null,
+                "effective": 8192,
+                "reason": "explicit host/SDK default or protocol translation; no model support inferred"
+              },
+              {
+                "id": "generation.resolve",
+                "version": "1",
+                "field": "options.use_max_completion_tokens",
+                "requested": null,
+                "effective": false,
+                "reason": "explicit host/SDK default or protocol translation; no model support inferred"
+              },
+              {
+                "id": "generation.resolve",
+                "version": "1",
+                "field": "options.final_normalization_profile",
+                "requested": null,
+                "effective": "off",
+                "reason": "explicit host/SDK default or protocol translation; no model support inferred"
+              },
+              {
+                "id": "generation.output_parameter",
+                "version": "1",
+                "field": "output_token_parameter",
+                "requested": "max_output_tokens",
+                "effective": "num_predict",
+                "reason": "exact parameter emitted by the selected SDK protocol"
+              }
+            ],
+            "admitted": true,
+            "reason": "configuration_resolved_not_live_qualified",
+            "fingerprint": "331614759d03e671812f1d66569e0f4ac75c4180018e477bde84d0ce749aa782"
+          },
+          {
+            "schema": "nimfactory.provider-execution/0.1",
+            "requested": {
+              "selection": {
+                "provider": "ollama-cloud",
+                "base_url": "http://127.0.0.1:18587",
+                "model": "mimo-v2.6-flash"
+              },
+              "options": {
+                "max_output_tokens": 8192,
+                "timeout_ms": 60000,
+                "max_retries": 0,
+                "force_json": false
+              }
+            },
+            "effective": {
+              "selection": {
+                "provider": "ollama-cloud",
+                "base_url": "http://127.0.0.1:18587",
+                "model": "mimo-v2.6-flash"
+              },
+              "protocol": "ollama",
+              "route": "api",
+              "options": {
+                "temperature": 0.1,
+                "max_output_tokens": 8192,
+                "timeout_ms": 60000,
+                "max_retries": 0,
+                "context_window": 8192,
+                "force_json": false,
+                "use_max_completion_tokens": false,
+                "final_normalization_profile": "off"
+              },
+              "output_mode": "text",
+              "output_token_parameter": "num_predict"
+            },
+            "capabilities": [
+              {
+                "id": "transport.generation_options",
+                "required": true,
+                "support": "supported",
+                "resolution": "native",
+                "evidence_ref": "sdk:7c8ce9233034fec7aa9743d30cd2a341a764c23a:ollama"
+              },
+              {
+                "id": "model.runtime_behavior",
+                "required": false,
+                "support": "unknown",
+                "resolution": "unverified",
+                "evidence_ref": "no_live_qualification_claim"
+              },
+              {
+                "id": "transport.tools",
+                "required": true,
+                "support": "supported",
+                "resolution": "native",
+                "evidence_ref": "sdk:7c8ce9233034fec7aa9743d30cd2a341a764c23a:ollama"
+              }
+            ],
+            "adaptations": [
+              {
+                "id": "generation.resolve",
+                "version": "1",
+                "field": "options.temperature",
+                "requested": null,
+                "effective": 0.1,
+                "reason": "explicit host/SDK default or protocol translation; no model support inferred"
+              },
+              {
+                "id": "generation.resolve",
+                "version": "1",
+                "field": "options.context_window",
+                "requested": null,
+                "effective": 8192,
+                "reason": "explicit host/SDK default or protocol translation; no model support inferred"
+              },
+              {
+                "id": "generation.resolve",
+                "version": "1",
+                "field": "options.use_max_completion_tokens",
+                "requested": null,
+                "effective": false,
+                "reason": "explicit host/SDK default or protocol translation; no model support inferred"
+              },
+              {
+                "id": "generation.resolve",
+                "version": "1",
+                "field": "options.final_normalization_profile",
+                "requested": null,
+                "effective": "off",
+                "reason": "explicit host/SDK default or protocol translation; no model support inferred"
+              },
+              {
+                "id": "generation.output_parameter",
+                "version": "1",
+                "field": "output_token_parameter",
+                "requested": "max_output_tokens",
+                "effective": "num_predict",
+                "reason": "exact parameter emitted by the selected SDK protocol"
+              }
+            ],
+            "admitted": true,
+            "reason": "configuration_resolved_not_live_qualified",
+            "fingerprint": "331614759d03e671812f1d66569e0f4ac75c4180018e477bde84d0ce749aa782"
+          },
+          {
+            "schema": "nimfactory.provider-execution/0.1",
+            "requested": {
+              "selection": {
+                "provider": "ollama-cloud",
+                "base_url": "http://127.0.0.1:18587",
+                "model": "mimo-v2.6-flash"
+              },
+              "options": {
+                "max_output_tokens": 8192,
+                "timeout_ms": 60000,
+                "max_retries": 0,
+                "force_json": false
+              }
+            },
+            "effective": {
+              "selection": {
+                "provider": "ollama-cloud",
+                "base_url": "http://127.0.0.1:18587",
+                "model": "mimo-v2.6-flash"
+              },
+              "protocol": "ollama",
+              "route": "api",
+              "options": {
+                "temperature": 0.1,
+                "max_output_tokens": 8192,
+                "timeout_ms": 60000,
+                "max_retries": 0,
+                "context_window": 8192,
+                "force_json": false,
+                "use_max_completion_tokens": false,
+                "final_normalization_profile": "off"
+              },
+              "output_mode": "text",
+              "output_token_parameter": "num_predict"
+            },
+            "capabilities": [
+              {
+                "id": "transport.generation_options",
+                "required": true,
+                "support": "supported",
+                "resolution": "native",
+                "evidence_ref": "sdk:7c8ce9233034fec7aa9743d30cd2a341a764c23a:ollama"
+              },
+              {
+                "id": "model.runtime_behavior",
+                "required": false,
+                "support": "unknown",
+                "resolution": "unverified",
+                "evidence_ref": "no_live_qualification_claim"
+              },
+              {
+                "id": "transport.tools",
+                "required": true,
+                "support": "supported",
+                "resolution": "native",
+                "evidence_ref": "sdk:7c8ce9233034fec7aa9743d30cd2a341a764c23a:ollama"
+              }
+            ],
+            "adaptations": [
+              {
+                "id": "generation.resolve",
+                "version": "1",
+                "field": "options.temperature",
+                "requested": null,
+                "effective": 0.1,
+                "reason": "explicit host/SDK default or protocol translation; no model support inferred"
+              },
+              {
+                "id": "generation.resolve",
+                "version": "1",
+                "field": "options.context_window",
+                "requested": null,
+                "effective": 8192,
+                "reason": "explicit host/SDK default or protocol translation; no model support inferred"
+              },
+              {
+                "id": "generation.resolve",
+                "version": "1",
+                "field": "options.use_max_completion_tokens",
+                "requested": null,
+                "effective": false,
+                "reason": "explicit host/SDK default or protocol translation; no model support inferred"
+              },
+              {
+                "id": "generation.resolve",
+                "version": "1",
+                "field": "options.final_normalization_profile",
+                "requested": null,
+                "effective": "off",
+                "reason": "explicit host/SDK default or protocol translation; no model support inferred"
+              },
+              {
+                "id": "generation.output_parameter",
+                "version": "1",
+                "field": "output_token_parameter",
+                "requested": "max_output_tokens",
+                "effective": "num_predict",
+                "reason": "exact parameter emitted by the selected SDK protocol"
+              }
+            ],
+            "admitted": true,
+            "reason": "configuration_resolved_not_live_qualified",
+            "fingerprint": "331614759d03e671812f1d66569e0f4ac75c4180018e477bde84d0ce749aa782"
+          },
+          {
+            "schema": "nimfactory.provider-execution/0.1",
+            "requested": {
+              "selection": {
+                "provider": "ollama-cloud",
+                "base_url": "http://127.0.0.1:18587",
+                "model": "mimo-v2.6-flash"
+              },
+              "options": {
+                "max_output_tokens": 8192,
+                "timeout_ms": 60000,
+                "max_retries": 0,
+                "force_json": false
+              }
+            },
+            "effective": {
+              "selection": {
+                "provider": "ollama-cloud",
+                "base_url": "http://127.0.0.1:18587",
+                "model": "mimo-v2.6-flash"
+              },
+              "protocol": "ollama",
+              "route": "api",
+              "options": {
+                "temperature": 0.1,
+                "max_output_tokens": 8192,
+                "timeout_ms": 60000,
+                "max_retries": 0,
+                "context_window": 8192,
+                "force_json": false,
+                "use_max_completion_tokens": false,
+                "final_normalization_profile": "off"
+              },
+              "output_mode": "text",
+              "output_token_parameter": "num_predict"
+            },
+            "capabilities": [
+              {
+                "id": "transport.generation_options",
+                "required": true,
+                "support": "supported",
+                "resolution": "native",
+                "evidence_ref": "sdk:7c8ce9233034fec7aa9743d30cd2a341a764c23a:ollama"
+              },
+              {
+                "id": "model.runtime_behavior",
+                "required": false,
+                "support": "unknown",
+                "resolution": "unverified",
+                "evidence_ref": "no_live_qualification_claim"
+              },
+              {
+                "id": "transport.tools",
+                "required": true,
+                "support": "supported",
+                "resolution": "native",
+                "evidence_ref": "sdk:7c8ce9233034fec7aa9743d30cd2a341a764c23a:ollama"
+              }
+            ],
+            "adaptations": [
+              {
+                "id": "generation.resolve",
+                "version": "1",
+                "field": "options.temperature",
+                "requested": null,
+                "effective": 0.1,
+                "reason": "explicit host/SDK default or protocol translation; no model support inferred"
+              },
+              {
+                "id": "generation.resolve",
+                "version": "1",
+                "field": "options.context_window",
+                "requested": null,
+                "effective": 8192,
+                "reason": "explicit host/SDK default or protocol translation; no model support inferred"
+              },
+              {
+                "id": "generation.resolve",
+                "version": "1",
+                "field": "options.use_max_completion_tokens",
+                "requested": null,
+                "effective": false,
+                "reason": "explicit host/SDK default or protocol translation; no model support inferred"
+              },
+              {
+                "id": "generation.resolve",
+                "version": "1",
+                "field": "options.final_normalization_profile",
+                "requested": null,
+                "effective": "off",
+                "reason": "explicit host/SDK default or protocol translation; no model support inferred"
+              },
+              {
+                "id": "generation.output_parameter",
+                "version": "1",
+                "field": "output_token_parameter",
+                "requested": "max_output_tokens",
+                "effective": "num_predict",
+                "reason": "exact parameter emitted by the selected SDK protocol"
+              }
+            ],
+            "admitted": true,
+            "reason": "configuration_resolved_not_live_qualified",
+            "fingerprint": "331614759d03e671812f1d66569e0f4ac75c4180018e477bde84d0ce749aa782"
+          }
+        ],
+        "normalization": {
+          "schema": "nimfactory.native-tool-normalization/0.1",
+          "profile": "",
+          "enabled": false,
+          "homologated": false,
+          "max_bytes": 65536,
+          "source": "sdk_session_and_journal_with_factory_validation",
+          "adapter": "nimfactory.structured-normalization/0.1",
+          "rules": [],
+          "calls": [],
+          "events": [],
+          "admitted": true,
+          "reason": "disabled",
+          "final_responses": []
+        },
+        "candidate_tree_hash": "f01a02000ee3dded403fc97285867e6cdc9a9199bc8d2609d65b173802409b34",
+        "agent_status": "completed",
+        "agent_stop_reason": "",
+        "verify_suspended_candidate": false,
+        "agent_usage": {
+          "broker_sends": 5,
+          "cost_known": false,
+          "cost_microusd": "unknown",
+          "accounting_kind": "unknown",
+          "prompt_tokens": 12008,
+          "completion_tokens": 842
+        },
+        "changed_files": [
+          "main.py"
+        ],
+        "confirmed_effects": [
+          {
+            "path": "main.py",
+            "status": "confirmed"
+          }
+        ],
+        "epoch": 1,
+        "owner": "pid:2:step:s1:1798842768553:3"
+      },
+      "candidate_history": {
+        "/work/wt/candidates/candidate_lab_s1_att-1_dbb5486d8fa0d1cd:": {
+          "project_id": "lab",
+          "plan_version": 1,
+          "step_id": "s1",
+          "attempt_id": "att-1",
+          "base_commit": "cf10a2ada3f0d8e5ea422acf9d4ebf0c9ee7247a",
+          "candidate_root": "/work/wt/candidates/candidate_lab_s1_att-1_dbb5486d8fa0d1cd",
+          "private_base": "/work/wt/bases/private_base_g5Iy2cQR",
+          "base_tree_hash": "4f87d0970aa43c9e60a48fa0c56443e67afbcb22369b2fdda776e7b014646e2a",
+          "repo_root": "/work/wt/bases/private_base_g5Iy2cQR",
+          "source_root": "/work/repo",
+          "origin_attempt_id": "att-1",
+          "effect_status": "indeterminate",
+          "resume_kind": "",
+          "session_continuity": "none",
+          "source_snapshot": {
+            "kind": "git_working_tree",
+            "source_head": "11402129acd348e36b992dbe780f3c81bac12de4",
+            "source_git_status": "",
+            "included_files": [],
+            "excluded_segments": [
+              "nimcache",
+              "build",
+              ".git",
+              "inject",
+              ".nimfactory",
+              "__pycache__",
+              "oracle",
+              "node_modules"
+            ],
+            "ignored_untracked_excluded": true,
+            "tree_hash": "4f87d0970aa43c9e60a48fa0c56443e67afbcb22369b2fdda776e7b014646e2a"
+          },
+          "agent_profile_resolved": {
+            "role": "coder",
+            "tools": [
+              "workSearch",
+              "workRead",
+              "workEdit",
+              "workCreate"
+            ],
+            "profile_id": "coder.create",
+            "profile_version": "1.1.0",
+            "instance_id": "lab/s1/att-1",
+            "unavailable_optional_capability": "",
+            "optional_tools": [],
+            "max_iterations": 8,
+            "max_tool_calls": 64,
+            "host_composition": {
+              "schema": "nimfactory.host-coder-composition/0.1",
+              "profile_id": "coder.create",
+              "profile_version": "1.1.0",
+              "reason": "explicit_single_file_fresh",
+              "scope_count": 1,
+              "missing_count": 1,
+              "needs_create": true,
+              "command_enabled": false,
+              "max_iterations": 8,
+              "max_tool_calls": 64,
+              "max_input_tokens": 8192,
+              "max_output_tokens": 8192,
+              "timeout_ms": 120000
+            },
+            "shell_criteria": [],
+            "write_scope": [
+              "main.py"
+            ],
+            "budget_scope": "default/lab/s1"
+          },
+          "project_knowledge_selection": {
+            "schema": "nimfactory.project-knowledge/0.1",
+            "project_id": "lab",
+            "base_tree_hash": "4f87d0970aa43c9e60a48fa0c56443e67afbcb22369b2fdda776e7b014646e2a",
+            "estimated_tokens": 0,
+            "selected": [],
+            "omitted": []
+          },
+          "epoch": 1,
+          "owner": "pid:2:step:s1:1798842768553:3",
+          "pre_effect_only": false
+        },
+        "/work/wt/candidates/candidate_lab_s1_att-1_dbb5486d8fa0d1cd:f01a02000ee3dded403fc97285867e6cdc9a9199bc8d2609d65b173802409b34": {
+          "project_id": "lab",
+          "plan_version": 1,
+          "step_id": "s1",
+          "attempt_id": "att-1",
+          "base_commit": "cf10a2ada3f0d8e5ea422acf9d4ebf0c9ee7247a",
+          "candidate_root": "/work/wt/candidates/candidate_lab_s1_att-1_dbb5486d8fa0d1cd",
+          "private_base": "/work/wt/bases/private_base_g5Iy2cQR",
+          "base_tree_hash": "4f87d0970aa43c9e60a48fa0c56443e67afbcb22369b2fdda776e7b014646e2a",
+          "repo_root": "/work/wt/bases/private_base_g5Iy2cQR",
+          "source_root": "/work/repo",
+          "origin_attempt_id": "att-1",
+          "effect_status": "confirmed",
+          "resume_kind": "",
+          "session_continuity": "none",
+          "source_snapshot": {
+            "kind": "git_working_tree",
+            "source_head": "11402129acd348e36b992dbe780f3c81bac12de4",
+            "source_git_status": "",
+            "included_files": [],
+            "excluded_segments": [
+              "nimcache",
+              "build",
+              ".git",
+              "inject",
+              ".nimfactory",
+              "__pycache__",
+              "oracle",
+              "node_modules"
+            ],
+            "ignored_untracked_excluded": true,
+            "tree_hash": "4f87d0970aa43c9e60a48fa0c56443e67afbcb22369b2fdda776e7b014646e2a"
+          },
+          "agent_profile_resolved": {
+            "role": "coder",
+            "tools": [
+              "workSearch",
+              "workRead",
+              "workEdit",
+              "workCreate"
+            ],
+            "profile_id": "coder.create",
+            "profile_version": "1.1.0",
+            "instance_id": "lab/s1/att-1",
+            "unavailable_optional_capability": "",
+            "optional_tools": [],
+            "max_iterations": 8,
+            "max_tool_calls": 64,
+            "host_composition": {
+              "schema": "nimfactory.host-coder-composition/0.1",
+              "profile_id": "coder.create",
+              "profile_version": "1.1.0",
+              "reason": "explicit_single_file_fresh",
+              "scope_count": 1,
+              "missing_count": 1,
+              "needs_create": true,
+              "command_enabled": false,
+              "max_iterations": 8,
+              "max_tool_calls": 64,
+              "max_input_tokens": 8192,
+              "max_output_tokens": 8192,
+              "timeout_ms": 120000
+            },
+            "shell_criteria": [],
+            "write_scope": [
+              "main.py"
+            ],
+            "budget_scope": "default/lab/s1"
+          },
+          "project_knowledge_selection": {
+            "schema": "nimfactory.project-knowledge/0.1",
+            "project_id": "lab",
+            "base_tree_hash": "4f87d0970aa43c9e60a48fa0c56443e67afbcb22369b2fdda776e7b014646e2a",
+            "estimated_tokens": 0,
+            "selected": [],
+            "omitted": []
+          },
+          "capability_resolution": {
+            "schema": "nimfactory.agent-capability-resolution/0.1",
+            "ok": true,
+            "degraded": false,
+            "decisions": [
+              {
+                "id": "modality:text",
+                "required": true,
+                "requested_version": "",
+                "admitted": true,
+                "reason": "admitted",
+                "kind": "ckModality",
+                "version": "1",
+                "origin": "Factory broker message codec",
+                "revision": "7c8ce9233034fec7aa9743d30cd2a341a764c23a",
+                "scope": "",
+                "effects": [],
+                "prerequisites": []
+              },
+              {
+                "id": "provider:ollama-cloud",
+                "required": true,
+                "requested_version": "",
+                "admitted": true,
+                "reason": "admitted",
+                "kind": "ckProvider",
+                "version": "0.5.1",
+                "origin": "BrokerPort",
+                "revision": "7c8ce9233034fec7aa9743d30cd2a341a764c23a",
+                "scope": "default/lab/s1",
+                "effects": [],
+                "prerequisites": []
+              },
+              {
+                "id": "skill:create-files",
+                "required": false,
+                "requested_version": "",
+                "admitted": true,
+                "reason": "admitted",
+                "kind": "ckSkill",
+                "version": "1",
+                "origin": "factory-builtin",
+                "revision": "c954a9f00aca238cb3e044bdf736c6d5198c57091316e498746aa1cb2ae32f7f",
+                "scope": "instruction_only",
+                "effects": [],
+                "prerequisites": [
+                  "tool:workCreate"
+                ]
+              },
+              {
+                "id": "tool:workCreate",
+                "required": true,
+                "requested_version": "",
+                "admitted": true,
+                "reason": "admitted",
+                "kind": "ckTool",
+                "version": "0.5.1",
+                "origin": "worktools",
+                "revision": "7c8ce9233034fec7aa9743d30cd2a341a764c23a",
+                "scope": "/work/wt/candidates/candidate_lab_s1_att-1_dbb5486d8fa0d1cd",
+                "effects": [
+                  "ceWrite"
+                ],
+                "prerequisites": []
+              },
+              {
+                "id": "tool:workEdit",
+                "required": true,
+                "requested_version": "",
+                "admitted": true,
+                "reason": "admitted",
+                "kind": "ckTool",
+                "version": "0.5.1",
+                "origin": "worktools",
+                "revision": "7c8ce9233034fec7aa9743d30cd2a341a764c23a",
+                "scope": "/work/wt/candidates/candidate_lab_s1_att-1_dbb5486d8fa0d1cd",
+                "effects": [
+                  "ceWrite"
+                ],
+                "prerequisites": []
+              },
+              {
+                "id": "tool:workRead",
+                "required": true,
+                "requested_version": "",
+                "admitted": true,
+                "reason": "admitted",
+                "kind": "ckTool",
+                "version": "0.5.1",
+                "origin": "worktools",
+                "revision": "7c8ce9233034fec7aa9743d30cd2a341a764c23a",
+                "scope": "/work/wt/candidates/candidate_lab_s1_att-1_dbb5486d8fa0d1cd",
+                "effects": [
+                  "ceRead"
+                ],
+                "prerequisites": []
+              },
+              {
+                "id": "tool:workSearch",
+                "required": true,
+                "requested_version": "",
+                "admitted": true,
+                "reason": "admitted",
+                "kind": "ckTool",
+                "version": "0.5.1",
+                "origin": "worktools",
+                "revision": "7c8ce9233034fec7aa9743d30cd2a341a764c23a",
+                "scope": "/work/wt/candidates/candidate_lab_s1_att-1_dbb5486d8fa0d1cd",
+                "effects": [
+                  "ceRead"
+                ],
+                "prerequisites": []
+              }
+            ],
+            "role": "coder",
+            "mandate": "mandate_v1",
+            "budget_scope": "default/lab/s1",
+            "provider": "ollama-cloud",
+            "model": "mimo-v2.6-flash",
+            "provider_verified_live": false,
+            "sdk_revision": "7c8ce9233034fec7aa9743d30cd2a341a764c23a",
+            "scope": "/work/wt/candidates/candidate_lab_s1_att-1_dbb5486d8fa0d1cd",
+            "excluded_paths": [],
+            "max_steps": 8,
+            "max_tokens": 8192,
+            "timeout_ms": 120000,
+            "selected_tools": [
+              "workCreate",
+              "workEdit",
+              "workRead",
+              "workSearch"
+            ],
+            "selected_skills": [
+              {
+                "id": "create-files",
+                "version": "1",
+                "revision": "c954a9f00aca238cb3e044bdf736c6d5198c57091316e498746aa1cb2ae32f7f"
+              }
+            ],
+            "agent_kind": "tooled",
+            "assembled": true,
+            "profile_admission": {
+              "schema": "nimfactory.native-profile-admission/1.0",
+              "admitted": true,
+              "profiled": true,
+              "homologated": false,
+              "profile_id": "coder.create",
+              "profile_version": "1.1.0",
+              "instance_id": "lab/s1/att-1",
+              "reason": "native_envelope_admitted_pending_qualification",
+              "composition": {
+                "schema": "nimfactory.agent-composition/1.0",
+                "profile_id": "coder.create",
+                "profile_version": "1.1.0",
+                "instance_id": "lab/s1/att-1",
+                "mandate_ref": "mandate_v1",
+                "budget_scope": "default/lab/s1",
+                "execution_mode": "react",
+                "lifecycle": "fresh",
+                "result_schema": "nimfactory.agent-result/0.1",
+                "capabilities": [
+                  {
+                    "id": "file.create",
+                    "version": "1",
+                    "required": true
+                  },
+                  {
+                    "id": "file.edit",
+                    "version": "1",
+                    "required": true
+                  },
+                  {
+                    "id": "file.read",
+                    "version": "1",
+                    "required": true
+                  },
+                  {
+                    "id": "file.search",
+                    "version": "1",
+                    "required": true
+                  },
+                  {
+                    "id": "model.text",
+                    "version": "1",
+                    "required": true
+                  },
+                  {
+                    "id": "skill.select",
+                    "version": "1",
+                    "required": false
+                  }
+                ],
+                "allowed_effects": [
+                  "ceRead",
+                  "ceWrite"
+                ],
+                "limits": {
+                  "max_inferences": 8,
+                  "max_tool_calls": 64,
+                  "max_input_tokens": 8192,
+                  "max_output_tokens": 8192,
+                  "max_child_depth": 0,
+                  "max_children": 0,
+                  "max_messages": 0,
+                  "max_reflection_rounds": 0,
+                  "max_transitions": 0,
+                  "timeout_ms": 120000
+                }
+              },
+              "catalog_fingerprint": "49c7aadfe0f2ef649bf34ecd1d7cc754d066d8e30ca769e7142938f5abe29b57",
+              "profile_fingerprint": "d607806497da97eeb681b2b417cef4f86322b9d04f0423f2526f624d30294144",
+              "native_tools": [
+                "workCreate",
+                "workEdit",
+                "workRead",
+                "workSearch"
+              ],
+              "compatibility_lock": {
+                "schema": "nimfactory.profile-lock-admission/1.0",
+                "mode": "candidate",
+                "matched": false,
+                "homologated": false,
+                "reason": "candidate_unlocked"
+              },
+              "physical_broker_invokes": 5,
+              "tool_dispatch_attempts": 7,
+              "input_estimate_kind": "factory_native_message_estimate/1.0",
+              "max_attempted_input_estimate": 2616,
+              "input_estimate_refusals": 0,
+              "elapsed_ms": 8740,
+              "effect_guard_failure_phase": "",
+              "effect_guard_failure_reason": ""
+            },
+            "tool_normalization": {
+              "schema": "nimfactory.native-tool-normalization/0.1",
+              "profile": "",
+              "enabled": false,
+              "homologated": false,
+              "max_bytes": 65536,
+              "source": "sdk_session_and_journal_with_factory_validation",
+              "adapter": "nimfactory.structured-normalization/0.1",
+              "rules": [],
+              "calls": [],
+              "events": [],
+              "admitted": true,
+              "reason": "disabled"
+            },
+            "native_request_options": [
+              {
+                "attempt_id": "att-coder-196057345121429-1-1",
+                "requested": {
+                  "max_output_tokens": 8192,
+                  "timeout_ms": 60000,
+                  "max_retries": 2
+                },
+                "effective": {
+                  "max_output_tokens": 8192,
+                  "timeout_ms": 60000,
+                  "max_retries": 0
+                },
+                "adaptations": [
+                  {
+                    "id": "native.no-hidden-retry",
+                    "version": "1",
+                    "field": "max_retries",
+                    "requested": 2,
+                    "effective": 0,
+                    "reason": "one_reserved_attempt_per_broker_invocation"
+                  }
+                ],
+                "transport_observer": "not_requested"
+              },
+              {
+                "attempt_id": "att-coder-196058295571856-2-2",
+                "requested": {
+                  "max_output_tokens": 8192,
+                  "timeout_ms": 60000,
+                  "max_retries": 2
+                },
+                "effective": {
+                  "max_output_tokens": 8192,
+                  "timeout_ms": 60000,
+                  "max_retries": 0
+                },
+                "adaptations": [
+                  {
+                    "id": "native.no-hidden-retry",
+                    "version": "1",
+                    "field": "max_retries",
+                    "requested": 2,
+                    "effective": 0,
+                    "reason": "one_reserved_attempt_per_broker_invocation"
+                  }
+                ],
+                "transport_observer": "not_requested"
+              },
+              {
+                "attempt_id": "att-coder-196060370557085-3-3",
+                "requested": {
+                  "max_output_tokens": 8192,
+                  "timeout_ms": 60000,
+                  "max_retries": 2
+                },
+                "effective": {
+                  "max_output_tokens": 8192,
+                  "timeout_ms": 60000,
+                  "max_retries": 0
+                },
+                "adaptations": [
+                  {
+                    "id": "native.no-hidden-retry",
+                    "version": "1",
+                    "field": "max_retries",
+                    "requested": 2,
+                    "effective": 0,
+                    "reason": "one_reserved_attempt_per_broker_invocation"
+                  }
+                ],
+                "transport_observer": "not_requested"
+              },
+              {
+                "attempt_id": "att-coder-196061992524358-4-4",
+                "requested": {
+                  "max_output_tokens": 8192,
+                  "timeout_ms": 60000,
+                  "max_retries": 2
+                },
+                "effective": {
+                  "max_output_tokens": 8192,
+                  "timeout_ms": 60000,
+                  "max_retries": 0
+                },
+                "adaptations": [
+                  {
+                    "id": "native.no-hidden-retry",
+                    "version": "1",
+                    "field": "max_retries",
+                    "requested": 2,
+                    "effective": 0,
+                    "reason": "one_reserved_attempt_per_broker_invocation"
+                  }
+                ],
+                "transport_observer": "not_requested"
+              },
+              {
+                "attempt_id": "att-coder-196063570661277-5-5",
+                "requested": {
+                  "max_output_tokens": 8192,
+                  "timeout_ms": 60000,
+                  "max_retries": 2
+                },
+                "effective": {
+                  "max_output_tokens": 8192,
+                  "timeout_ms": 60000,
+                  "max_retries": 0
+                },
+                "adaptations": [
+                  {
+                    "id": "native.no-hidden-retry",
+                    "version": "1",
+                    "field": "max_retries",
+                    "requested": 2,
+                    "effective": 0,
+                    "reason": "one_reserved_attempt_per_broker_invocation"
+                  }
+                ],
+                "transport_observer": "not_requested"
+              }
+            ],
+            "fingerprint": "008b5183eafdf7a3f9b231380554ca1be8d54bf396beac42a701dbb5092e3e69"
+          },
+          "sdk_context_manifest": {
+            "manifestId": "man_0010",
+            "sessionId": "sess_1798842768692_1",
+            "runId": "run_0001",
+            "step": 5,
+            "model": "mimo-v2.6-flash",
+            "stablePrefixBytes": 1749,
+            "stablePrefixSha256": "1b37d6a737612d98c1e92a66ce3b395ae5065199f9d2e5e99fd9133fbc22eb93",
+            "toolSchemaSha256": "5eb60016d3ff579a04167e9d051a1ac39b24983d87091d2f9635dad8ef105c2d",
+            "preparations": {
+              "factory-optional-skills": {
+                "status": "reused",
+                "us": 2
+              }
+            },
+            "roleId": "",
+            "roleRevision": "",
+            "decisionId": "dec_man_0010",
+            "decisionPurpose": "task_decision",
+            "decisionMode": "explore",
+            "inferenceActionId": "",
+            "policyId": "",
+            "maxContextTokens": 16384,
+            "usableInputBudget": 12288,
+            "reservedOutputTokens": 4096,
+            "fixedOverheadTokens": 2137,
+            "indispensableTokens": 2137,
+            "toolsSchemaTokens": 321,
+            "estimatedPromptTokens": 2278,
+            "budgetFailureCode": "",
+            "selectedMessageIds": [
+              "msg_0001",
+              "msg_0002",
+              "msg_0003",
+              "msg_0004",
+              "msg_0005",
+              "msg_0006",
+              "msg_0007",
+              "msg_0008",
+              "msg_0009",
+              "msg_0010",
+              "msg_0011",
+              "msg_0012"
+            ],
+            "selectedTurnIds": [
+              1
+            ],
+            "omittedTurnIds": [],
+            "includedFragments": [
+              {
+                "contributorId": "factory-optional-skills",
+                "fragmentId": "source:factory-skill/create-files/v1",
+                "sourceUri": "factory-skill/create-files/v1",
+                "revision": "c954a9f00aca238cb3e044bdf736c6d5198c57091316e498746aa1cb2ae32f7f",
+                "scope": "factory-optional-skills",
+                "startLine": 1,
+                "endLine": 1,
+                "totalLines": 1,
+                "artifactId": "ctx_source_factory-skill_cre_c954a9f00aca_60f19d902923e670",
+                "selectionReason": "contributor:factory-optional-skills",
+                "estimatedTokens": 134,
+                "completeSource": true,
+                "completeLines": true,
+                "isContradiction": false
+              }
+            ],
+            "omittedFragments": [],
+            "selectedToolNames": [
+              "workEdit",
+              "workSearch",
+              "workRead",
+              "workCreate"
+            ],
+            "omittedToolNames": [],
+            "openContradictionIds": [],
+            "staleConclusionIds": [],
+            "summaryVersion": 0,
+            "summaryId": "",
+            "artifactRefs": [
+              "ctx_source_factory-skill_cre_c954a9f00aca_60f19d902923e670"
+            ],
+            "ragSourceIds": [],
+            "skillNames": [],
+            "compactionTriggered": false,
+            "compactionFallbackUsed": false,
+            "reportedUsage": {
+              "promptTokens": 0,
+              "completionTokens": 0,
+              "totalTokens": 0
+            },
+            "timestampMs": 1798842774913
+          },
+          "provider_executions": [
+            {
+              "schema": "nimfactory.provider-execution/0.1",
+              "requested": {
+                "selection": {
+                  "provider": "ollama-cloud",
+                  "base_url": "http://127.0.0.1:18587",
+                  "model": "mimo-v2.6-flash"
+                },
+                "options": {
+                  "max_output_tokens": 8192,
+                  "timeout_ms": 60000,
+                  "max_retries": 0,
+                  "force_json": false
+                }
+              },
+              "effective": {
+                "selection": {
+                  "provider": "ollama-cloud",
+                  "base_url": "http://127.0.0.1:18587",
+                  "model": "mimo-v2.6-flash"
+                },
+                "protocol": "ollama",
+                "route": "api",
+                "options": {
+                  "temperature": 0.1,
+                  "max_output_tokens": 8192,
+                  "timeout_ms": 60000,
+                  "max_retries": 0,
+                  "context_window": 8192,
+                  "force_json": false,
+                  "use_max_completion_tokens": false,
+                  "final_normalization_profile": "off"
+                },
+                "output_mode": "text",
+                "output_token_parameter": "num_predict"
+              },
+              "capabilities": [
+                {
+                  "id": "transport.generation_options",
+                  "required": true,
+                  "support": "supported",
+                  "resolution": "native",
+                  "evidence_ref": "sdk:7c8ce9233034fec7aa9743d30cd2a341a764c23a:ollama"
+                },
+                {
+                  "id": "model.runtime_behavior",
+                  "required": false,
+                  "support": "unknown",
+                  "resolution": "unverified",
+                  "evidence_ref": "no_live_qualification_claim"
+                },
+                {
+                  "id": "transport.tools",
+                  "required": true,
+                  "support": "supported",
+                  "resolution": "native",
+                  "evidence_ref": "sdk:7c8ce9233034fec7aa9743d30cd2a341a764c23a:ollama"
+                }
+              ],
+              "adaptations": [
+                {
+                  "id": "generation.resolve",
+                  "version": "1",
+                  "field": "options.temperature",
+                  "requested": null,
+                  "effective": 0.1,
+                  "reason": "explicit host/SDK default or protocol translation; no model support inferred"
+                },
+                {
+                  "id": "generation.resolve",
+                  "version": "1",
+                  "field": "options.context_window",
+                  "requested": null,
+                  "effective": 8192,
+                  "reason": "explicit host/SDK default or protocol translation; no model support inferred"
+                },
+                {
+                  "id": "generation.resolve",
+                  "version": "1",
+                  "field": "options.use_max_completion_tokens",
+                  "requested": null,
+                  "effective": false,
+                  "reason": "explicit host/SDK default or protocol translation; no model support inferred"
+                },
+                {
+                  "id": "generation.resolve",
+                  "version": "1",
+                  "field": "options.final_normalization_profile",
+                  "requested": null,
+                  "effective": "off",
+                  "reason": "explicit host/SDK default or protocol translation; no model support inferred"
+                },
+                {
+                  "id": "generation.output_parameter",
+                  "version": "1",
+                  "field": "output_token_parameter",
+                  "requested": "max_output_tokens",
+                  "effective": "num_predict",
+                  "reason": "exact parameter emitted by the selected SDK protocol"
+                }
+              ],
+              "admitted": true,
+              "reason": "configuration_resolved_not_live_qualified",
+              "fingerprint": "331614759d03e671812f1d66569e0f4ac75c4180018e477bde84d0ce749aa782"
+            },
+            {
+              "schema": "nimfactory.provider-execution/0.1",
+              "requested": {
+                "selection": {
+                  "provider": "ollama-cloud",
+                  "base_url": "http://127.0.0.1:18587",
+                  "model": "mimo-v2.6-flash"
+                },
+                "options": {
+                  "max_output_tokens": 8192,
+                  "timeout_ms": 60000,
+                  "max_retries": 0,
+                  "force_json": false
+                }
+              },
+              "effective": {
+                "selection": {
+                  "provider": "ollama-cloud",
+                  "base_url": "http://127.0.0.1:18587",
+                  "model": "mimo-v2.6-flash"
+                },
+                "protocol": "ollama",
+                "route": "api",
+                "options": {
+                  "temperature": 0.1,
+                  "max_output_tokens": 8192,
+                  "timeout_ms": 60000,
+                  "max_retries": 0,
+                  "context_window": 8192,
+                  "force_json": false,
+                  "use_max_completion_tokens": false,
+                  "final_normalization_profile": "off"
+                },
+                "output_mode": "text",
+                "output_token_parameter": "num_predict"
+              },
+              "capabilities": [
+                {
+                  "id": "transport.generation_options",
+                  "required": true,
+                  "support": "supported",
+                  "resolution": "native",
+                  "evidence_ref": "sdk:7c8ce9233034fec7aa9743d30cd2a341a764c23a:ollama"
+                },
+                {
+                  "id": "model.runtime_behavior",
+                  "required": false,
+                  "support": "unknown",
+                  "resolution": "unverified",
+                  "evidence_ref": "no_live_qualification_claim"
+                },
+                {
+                  "id": "transport.tools",
+                  "required": true,
+                  "support": "supported",
+                  "resolution": "native",
+                  "evidence_ref": "sdk:7c8ce9233034fec7aa9743d30cd2a341a764c23a:ollama"
+                }
+              ],
+              "adaptations": [
+                {
+                  "id": "generation.resolve",
+                  "version": "1",
+                  "field": "options.temperature",
+                  "requested": null,
+                  "effective": 0.1,
+                  "reason": "explicit host/SDK default or protocol translation; no model support inferred"
+                },
+                {
+                  "id": "generation.resolve",
+                  "version": "1",
+                  "field": "options.context_window",
+                  "requested": null,
+                  "effective": 8192,
+                  "reason": "explicit host/SDK default or protocol translation; no model support inferred"
+                },
+                {
+                  "id": "generation.resolve",
+                  "version": "1",
+                  "field": "options.use_max_completion_tokens",
+                  "requested": null,
+                  "effective": false,
+                  "reason": "explicit host/SDK default or protocol translation; no model support inferred"
+                },
+                {
+                  "id": "generation.resolve",
+                  "version": "1",
+                  "field": "options.final_normalization_profile",
+                  "requested": null,
+                  "effective": "off",
+                  "reason": "explicit host/SDK default or protocol translation; no model support inferred"
+                },
+                {
+                  "id": "generation.output_parameter",
+                  "version": "1",
+                  "field": "output_token_parameter",
+                  "requested": "max_output_tokens",
+                  "effective": "num_predict",
+                  "reason": "exact parameter emitted by the selected SDK protocol"
+                }
+              ],
+              "admitted": true,
+              "reason": "configuration_resolved_not_live_qualified",
+              "fingerprint": "331614759d03e671812f1d66569e0f4ac75c4180018e477bde84d0ce749aa782"
+            },
+            {
+              "schema": "nimfactory.provider-execution/0.1",
+              "requested": {
+                "selection": {
+                  "provider": "ollama-cloud",
+                  "base_url": "http://127.0.0.1:18587",
+                  "model": "mimo-v2.6-flash"
+                },
+                "options": {
+                  "max_output_tokens": 8192,
+                  "timeout_ms": 60000,
+                  "max_retries": 0,
+                  "force_json": false
+                }
+              },
+              "effective": {
+                "selection": {
+                  "provider": "ollama-cloud",
+                  "base_url": "http://127.0.0.1:18587",
+                  "model": "mimo-v2.6-flash"
+                },
+                "protocol": "ollama",
+                "route": "api",
+                "options": {
+                  "temperature": 0.1,
+                  "max_output_tokens": 8192,
+                  "timeout_ms": 60000,
+                  "max_retries": 0,
+                  "context_window": 8192,
+                  "force_json": false,
+                  "use_max_completion_tokens": false,
+                  "final_normalization_profile": "off"
+                },
+                "output_mode": "text",
+                "output_token_parameter": "num_predict"
+              },
+              "capabilities": [
+                {
+                  "id": "transport.generation_options",
+                  "required": true,
+                  "support": "supported",
+                  "resolution": "native",
+                  "evidence_ref": "sdk:7c8ce9233034fec7aa9743d30cd2a341a764c23a:ollama"
+                },
+                {
+                  "id": "model.runtime_behavior",
+                  "required": false,
+                  "support": "unknown",
+                  "resolution": "unverified",
+                  "evidence_ref": "no_live_qualification_claim"
+                },
+                {
+                  "id": "transport.tools",
+                  "required": true,
+                  "support": "supported",
+                  "resolution": "native",
+                  "evidence_ref": "sdk:7c8ce9233034fec7aa9743d30cd2a341a764c23a:ollama"
+                }
+              ],
+              "adaptations": [
+                {
+                  "id": "generation.resolve",
+                  "version": "1",
+                  "field": "options.temperature",
+                  "requested": null,
+                  "effective": 0.1,
+                  "reason": "explicit host/SDK default or protocol translation; no model support inferred"
+                },
+                {
+                  "id": "generation.resolve",
+                  "version": "1",
+                  "field": "options.context_window",
+                  "requested": null,
+                  "effective": 8192,
+                  "reason": "explicit host/SDK default or protocol translation; no model support inferred"
+                },
+                {
+                  "id": "generation.resolve",
+                  "version": "1",
+                  "field": "options.use_max_completion_tokens",
+                  "requested": null,
+                  "effective": false,
+                  "reason": "explicit host/SDK default or protocol translation; no model support inferred"
+                },
+                {
+                  "id": "generation.resolve",
+                  "version": "1",
+                  "field": "options.final_normalization_profile",
+                  "requested": null,
+                  "effective": "off",
+                  "reason": "explicit host/SDK default or protocol translation; no model support inferred"
+                },
+                {
+                  "id": "generation.output_parameter",
+                  "version": "1",
+                  "field": "output_token_parameter",
+                  "requested": "max_output_tokens",
+                  "effective": "num_predict",
+                  "reason": "exact parameter emitted by the selected SDK protocol"
+                }
+              ],
+              "admitted": true,
+              "reason": "configuration_resolved_not_live_qualified",
+              "fingerprint": "331614759d03e671812f1d66569e0f4ac75c4180018e477bde84d0ce749aa782"
+            },
+            {
+              "schema": "nimfactory.provider-execution/0.1",
+              "requested": {
+                "selection": {
+                  "provider": "ollama-cloud",
+                  "base_url": "http://127.0.0.1:18587",
+                  "model": "mimo-v2.6-flash"
+                },
+                "options": {
+                  "max_output_tokens": 8192,
+                  "timeout_ms": 60000,
+                  "max_retries": 0,
+                  "force_json": false
+                }
+              },
+              "effective": {
+                "selection": {
+                  "provider": "ollama-cloud",
+                  "base_url": "http://127.0.0.1:18587",
+                  "model": "mimo-v2.6-flash"
+                },
+                "protocol": "ollama",
+                "route": "api",
+                "options": {
+                  "temperature": 0.1,
+                  "max_output_tokens": 8192,
+                  "timeout_ms": 60000,
+                  "max_retries": 0,
+                  "context_window": 8192,
+                  "force_json": false,
+                  "use_max_completion_tokens": false,
+                  "final_normalization_profile": "off"
+                },
+                "output_mode": "text",
+                "output_token_parameter": "num_predict"
+              },
+              "capabilities": [
+                {
+                  "id": "transport.generation_options",
+                  "required": true,
+                  "support": "supported",
+                  "resolution": "native",
+                  "evidence_ref": "sdk:7c8ce9233034fec7aa9743d30cd2a341a764c23a:ollama"
+                },
+                {
+                  "id": "model.runtime_behavior",
+                  "required": false,
+                  "support": "unknown",
+                  "resolution": "unverified",
+                  "evidence_ref": "no_live_qualification_claim"
+                },
+                {
+                  "id": "transport.tools",
+                  "required": true,
+                  "support": "supported",
+                  "resolution": "native",
+                  "evidence_ref": "sdk:7c8ce9233034fec7aa9743d30cd2a341a764c23a:ollama"
+                }
+              ],
+              "adaptations": [
+                {
+                  "id": "generation.resolve",
+                  "version": "1",
+                  "field": "options.temperature",
+                  "requested": null,
+                  "effective": 0.1,
+                  "reason": "explicit host/SDK default or protocol translation; no model support inferred"
+                },
+                {
+                  "id": "generation.resolve",
+                  "version": "1",
+                  "field": "options.context_window",
+                  "requested": null,
+                  "effective": 8192,
+                  "reason": "explicit host/SDK default or protocol translation; no model support inferred"
+                },
+                {
+                  "id": "generation.resolve",
+                  "version": "1",
+                  "field": "options.use_max_completion_tokens",
+                  "requested": null,
+                  "effective": false,
+                  "reason": "explicit host/SDK default or protocol translation; no model support inferred"
+                },
+                {
+                  "id": "generation.resolve",
+                  "version": "1",
+                  "field": "options.final_normalization_profile",
+                  "requested": null,
+                  "effective": "off",
+                  "reason": "explicit host/SDK default or protocol translation; no model support inferred"
+                },
+                {
+                  "id": "generation.output_parameter",
+                  "version": "1",
+                  "field": "output_token_parameter",
+                  "requested": "max_output_tokens",
+                  "effective": "num_predict",
+                  "reason": "exact parameter emitted by the selected SDK protocol"
+                }
+              ],
+              "admitted": true,
+              "reason": "configuration_resolved_not_live_qualified",
+              "fingerprint": "331614759d03e671812f1d66569e0f4ac75c4180018e477bde84d0ce749aa782"
+            },
+            {
+              "schema": "nimfactory.provider-execution/0.1",
+              "requested": {
+                "selection": {
+                  "provider": "ollama-cloud",
+                  "base_url": "http://127.0.0.1:18587",
+                  "model": "mimo-v2.6-flash"
+                },
+                "options": {
+                  "max_output_tokens": 8192,
+                  "timeout_ms": 60000,
+                  "max_retries": 0,
+                  "force_json": false
+                }
+              },
+              "effective": {
+                "selection": {
+                  "provider": "ollama-cloud",
+                  "base_url": "http://127.0.0.1:18587",
+                  "model": "mimo-v2.6-flash"
+                },
+                "protocol": "ollama",
+                "route": "api",
+                "options": {
+                  "temperature": 0.1,
+                  "max_output_tokens": 8192,
+                  "timeout_ms": 60000,
+                  "max_retries": 0,
+                  "context_window": 8192,
+                  "force_json": false,
+                  "use_max_completion_tokens": false,
+                  "final_normalization_profile": "off"
+                },
+                "output_mode": "text",
+                "output_token_parameter": "num_predict"
+              },
+              "capabilities": [
+                {
+                  "id": "transport.generation_options",
+                  "required": true,
+                  "support": "supported",
+                  "resolution": "native",
+                  "evidence_ref": "sdk:7c8ce9233034fec7aa9743d30cd2a341a764c23a:ollama"
+                },
+                {
+                  "id": "model.runtime_behavior",
+                  "required": false,
+                  "support": "unknown",
+                  "resolution": "unverified",
+                  "evidence_ref": "no_live_qualification_claim"
+                },
+                {
+                  "id": "transport.tools",
+                  "required": true,
+                  "support": "supported",
+                  "resolution": "native",
+                  "evidence_ref": "sdk:7c8ce9233034fec7aa9743d30cd2a341a764c23a:ollama"
+                }
+              ],
+              "adaptations": [
+                {
+                  "id": "generation.resolve",
+                  "version": "1",
+                  "field": "options.temperature",
+                  "requested": null,
+                  "effective": 0.1,
+                  "reason": "explicit host/SDK default or protocol translation; no model support inferred"
+                },
+                {
+                  "id": "generation.resolve",
+                  "version": "1",
+                  "field": "options.context_window",
+                  "requested": null,
+                  "effective": 8192,
+                  "reason": "explicit host/SDK default or protocol translation; no model support inferred"
+                },
+                {
+                  "id": "generation.resolve",
+                  "version": "1",
+                  "field": "options.use_max_completion_tokens",
+                  "requested": null,
+                  "effective": false,
+                  "reason": "explicit host/SDK default or protocol translation; no model support inferred"
+                },
+                {
+                  "id": "generation.resolve",
+                  "version": "1",
+                  "field": "options.final_normalization_profile",
+                  "requested": null,
+                  "effective": "off",
+                  "reason": "explicit host/SDK default or protocol translation; no model support inferred"
+                },
+                {
+                  "id": "generation.output_parameter",
+                  "version": "1",
+                  "field": "output_token_parameter",
+                  "requested": "max_output_tokens",
+                  "effective": "num_predict",
+                  "reason": "exact parameter emitted by the selected SDK protocol"
+                }
+              ],
+              "admitted": true,
+              "reason": "configuration_resolved_not_live_qualified",
+              "fingerprint": "331614759d03e671812f1d66569e0f4ac75c4180018e477bde84d0ce749aa782"
+            }
+          ],
+          "normalization": {
+            "schema": "nimfactory.native-tool-normalization/0.1",
+            "profile": "",
+            "enabled": false,
+            "homologated": false,
+            "max_bytes": 65536,
+            "source": "sdk_session_and_journal_with_factory_validation",
+            "adapter": "nimfactory.structured-normalization/0.1",
+            "rules": [],
+            "calls": [],
+            "events": [],
+            "admitted": true,
+            "reason": "disabled",
+            "final_responses": []
+          },
+          "candidate_tree_hash": "f01a02000ee3dded403fc97285867e6cdc9a9199bc8d2609d65b173802409b34",
+          "agent_status": "completed",
+          "agent_stop_reason": "",
+          "verify_suspended_candidate": false,
+          "agent_usage": {
+            "broker_sends": 5,
+            "cost_known": false,
+            "cost_microusd": "unknown",
+            "accounting_kind": "unknown",
+            "prompt_tokens": 12008,
+            "completion_tokens": 842
+          },
+          "changed_files": [
+            "main.py"
+          ],
+          "confirmed_effects": [
+            {
+              "path": "main.py",
+              "status": "confirmed"
+            }
+          ],
+          "epoch": 1,
+          "owner": "pid:2:step:s1:1798842768553:3"
+        },
+        "/work/art/trees/tree-f01a02000ee3dded403fc97285867e6cdc9a9199bc8d2609d65b173802409b34:f01a02000ee3dded403fc97285867e6cdc9a9199bc8d2609d65b173802409b34": {
+          "candidate_root": "/work/art/trees/tree-f01a02000ee3dded403fc97285867e6cdc9a9199bc8d2609d65b173802409b34",
+          "candidate_tree_hash": "f01a02000ee3dded403fc97285867e6cdc9a9199bc8d2609d65b173802409b34",
+          "step_id": "s1",
+          "plan_version": 1,
+          "observation": "historically_accepted"
+        }
+      },
+      "files_current_hash": "f01a02000ee3dded403fc97285867e6cdc9a9199bc8d2609d65b173802409b34",
+      "proof_matches_files": true,
+      "proof_freshness": "fresh",
+      "accepted_tree_ref": "/work/art/trees/tree-f01a02000ee3dded403fc97285867e6cdc9a9199bc8d2609d65b173802409b34",
+      "accepted_tree_hash": "f01a02000ee3dded403fc97285867e6cdc9a9199bc8d2609d65b173802409b34",
+      "accepted_step_id": "s1",
+      "last_diff": "+++ b/main.py\n(new file)\nimport sys\n\n\ndef main() -> int:\n    args = sys.argv[1:]\n    if len(args) != 2:\n        return 2\n    first, second = args\n    sys.stdout.write(second + \"  \" + first + \"\\n\")\n    return 0\n\n\nif __name__ == \"__main__\":\n    sys.exit(main())\n",
+      "paused": false,
+      "pause_requested": false,
+      "aborted": false,
+      "abort_reason": "",
+      "confirmations": [],
+      "pending_confirmations": [],
+      "human_gates": [],
+      "pending_human_gates": [],
+      "cwd": "/work/repo",
+      "objective": "CLI avec exactement deux arguments texte. Imprimer le second, deux espaces, le premier et LF, sans modifier les espaces internes. Si arité incorrecte, sortir 2 sans aucun octet. Exemple a b donne \"b  a\" puis LF. Entrée du programme dans main.py. Respecter exactement stdout, stderr vide, sortie 0 sauf indication contraire. Python 3, bibliothèque standard.",
+      "worktree": "/work/wt/candidates/candidate_lab_s1_att-1_dbb5486d8fa0d1cd",
+      "sub": "run",
+      "reflection_attempts": 0,
+      "identical_revise_count": 0,
+      "reflection_policy": {
+        "max_identical_revises": 1,
+        "max_attempts": 3,
+        "on_exhausted": "escalate_user"
+      },
+      "requirements": {
+        "schema": "nimfactory.active-requirements/0.1",
+        "revision_id": "plan_v1",
+        "requirements_revision": "requirements-334e0564c810e709e8714a5afe773e2e978954ff9f623b8972e9d57e2351f10e",
+        "objective_amendments": [],
+        "plan_version": 1,
+        "explicit_obligations": [
+          {
+            "id": "file_exists:main.py",
+            "requirement_id": "req-11ae631727beac374a0bcb21d84d44980164480cafd237e4d412e0bf2408cbba",
+            "kind": "expected_file",
+            "source": "expected_files",
+            "plan_version": 1
+          },
+          {
+            "id": "python_project_imports:main.py",
+            "requirement_id": "req-cf93fb47ffc76188f147ecdd411208d0a928514f8b3cf4e021d78d69bacd1620",
+            "kind": "final_check",
+            "source": "objective_contract",
+            "plan_version": 1
+          },
+          {
+            "id": "command_case:{\"argv\":[\"python3\",\"main.py\",\"a\",\"b\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"b  a\\n\",\"timeout_ms\":5000}",
+            "requirement_id": "req-322c024e56462b19f24ed0ab0cd32e55c2b5d635740656ab602474fdf6eb7fb6",
+            "kind": "final_check",
+            "source": "objective_contract",
+            "plan_version": 1
+          },
+          {
+            "id": "command_case:{\"argv\":[\"python3\",\"main.py\",\"a  b\",\"c  d\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"c  d  a  b\\n\",\"timeout_ms\":5000}",
+            "requirement_id": "req-ddc2d584662e8be9d8c59989a5fad2cd80982aa271b6412f7c3385bf24a6e63f",
+            "kind": "final_check",
+            "source": "objective_contract",
+            "plan_version": 1
+          },
+          {
+            "id": "command_case:{\"argv\":[\"python3\",\"main.py\",\"a\"],\"exit_code\":2,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"\",\"timeout_ms\":5000}",
+            "requirement_id": "req-c8f774ea169284cb504535a76c8592a2611257422b8bc5e69b1e1a46bcf2ca7f",
+            "kind": "final_check",
+            "source": "objective_contract",
+            "plan_version": 1
+          },
+          {
+            "id": "command_case:{\"argv\":[\"python3\",\"main.py\"],\"exit_code\":2,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"\",\"timeout_ms\":5000}",
+            "requirement_id": "req-b9ea255abbe6129d5861021a8afe666e0ac84577630ce20819635e2ba50f8a6e",
+            "kind": "final_check",
+            "source": "objective_contract",
+            "plan_version": 1
+          },
+          {
+            "id": "command_case:{\"argv\":[\"python3\",\"main.py\",\"x\",\"y\",\"z\"],\"exit_code\":2,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"\",\"timeout_ms\":5000}",
+            "requirement_id": "req-11a03b72090ecda16d3e445d06d633c57f0da205d54d8f9bde6ed9650d21ba48",
+            "kind": "final_check",
+            "source": "objective_contract",
+            "plan_version": 1
+          }
+        ],
+        "framing_assumptions": [
+          "Le dossier projet est vide ; main.py est le point d'entrée exécuté directement (python3 main.py ...), l'argument système argv[0] ne compte pas dans l'arité, et 'texte' désigne n'importe quelle chaîne d'argument y compris avec espaces internes à préserver."
+        ],
+        "files_likely": [
+          "main.py"
+        ],
+        "step_likely_files": [
+          "main.py"
+        ]
+      },
+      "run_id": "project:lab"
+    }
+  },
+  "calls": [
+    {
+      "path": "/api/chat",
+      "model": "mimo-v2.6-flash",
+      "bytes": 7468,
+      "fingerprint": "0be1bec1a4ea8cc6ed654943fb9a9ae3ab7c1fe485f9964a81416b5d71be9cd2",
+      "status": 200,
+      "input": 1843,
+      "output": 963
+    },
+    {
+      "path": "/api/chat",
+      "model": "mimo-v2.6-flash",
+      "bytes": 7698,
+      "fingerprint": "a1f44f334aee32ce34fd0349d66553415185d6bacea05f76582976a072bbdf52",
+      "status": 200,
+      "input": 2047,
+      "output": 77
+    },
+    {
+      "path": "/api/chat",
+      "model": "mimo-v2.6-flash",
+      "bytes": 8557,
+      "fingerprint": "29401b7a82fa3aef85247c8bb802a0a65bb6883bff9eba8f5432c4a7bfb04f7a",
+      "status": 200,
+      "input": 2207,
+      "output": 55
+    },
+    {
+      "path": "/api/chat",
+      "model": "mimo-v2.6-flash",
+      "bytes": 9296,
+      "fingerprint": "5e7663b3f43ee91fe31537735ce6c78b0c755ae07d25f2fe7d433b6a6ca85a63",
+      "status": 200,
+      "input": 2331,
+      "output": 108
+    },
+    {
+      "path": "/api/chat",
+      "model": "mimo-v2.6-flash",
+      "bytes": 10063,
+      "fingerprint": "1bf740fc1ab75c456529195d066c5de647998bca053bcc5058b74169b5400b05",
+      "status": 200,
+      "input": 2533,
+      "output": 159
+    },
+    {
+      "path": "/api/chat",
+      "model": "mimo-v2.6-flash",
+      "bytes": 11351,
+      "fingerprint": "72479a7c6b8922dea83a834adc7ce225b848de9a2149a1cf7382c3c43c3183ec",
+      "status": 200,
+      "input": 2890,
+      "output": 443
+    }
+  ],
+  "provider": "ollama",
+  "files": {
+    "main.py": {
+      "bytes": 235,
+      "sha256": "aa089dd6dd8f0a57f7473c14cdf9a05bb0af6875021ee5f8bc43dcdf916308f1"
+    }
+  },
+  "oracle": {
+    "passed": true,
+    "observations": [
+      {
+        "ok": true,
+        "exit": 0,
+        "seconds": 0.0675,
+        "stdout": "d0962020c3a974c3a920c3a00a",
+        "stderr": ""
+      },
+      {
+        "ok": true,
+        "exit": 0,
+        "seconds": 0.0488,
+        "stdout": "2020780a",
+        "stderr": ""
+      },
+      {
+        "ok": true,
+        "exit": 2,
+        "seconds": 0.0458,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "ok": true,
+        "exit": 2,
+        "seconds": 0.0453,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "ok": true,
+        "exit": 0,
+        "seconds": 0.0377,
+        "stdout": "2079202020250a",
+        "stderr": ""
+      }
+    ]
+  }
+}

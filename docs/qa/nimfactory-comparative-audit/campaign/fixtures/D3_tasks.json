@@ -1,0 +1,3 @@
+{
+  "main.py": "import sys,json,pathlib\np=pathlib.Path('tasks.json')\ntry:x=json.loads(p.read_text()) if p.exists() else []\nexcept (OSError,ValueError):sys.exit(3)\na=sys.argv[1]\nif a==\"list\":\n for i in x:print(i)\nif a==\"export\":print(json.dumps(x,separators=(',',':'),ensure_ascii=False))\nif a==\"import\":p.write_text(sys.stdin.read())"
+}

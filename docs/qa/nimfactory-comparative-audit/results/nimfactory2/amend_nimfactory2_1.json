@@ -1,0 +1,1548 @@
+{
+  "id": "amend_nimfactory2_1",
+  "sha": "c61d726e381c71d4dfe236f7a147155abde94ab5",
+  "mode": "live",
+  "scenario": "E_wait",
+  "provider": "openai",
+  "prompt": "Cible en centimètres. Lire un entier, imprimer le résultat entier suivi de LF.",
+  "status": "done",
+  "run": "4e5c472b63094637b7b10359",
+  "build": {
+    "rc": 0,
+    "timeout": false,
+    "seconds": 17.7856,
+    "rssKiB": 27320,
+    "cpu": 0.1714,
+    "stderr": "",
+    "response": {
+      "run": "4e5c472b63094637b7b10359",
+      "project": "lab",
+      "status": "done",
+      "stop": "",
+      "epoch": "1",
+      "events": [
+        {
+          "seq": 13,
+          "time": "2027-01-01T22:39:42Z",
+          "kind": "accepted",
+          "data": {
+            "project": "lab",
+            "prompt": "Créer une CLI Python main.py qui convertit des longueurs depuis stdin. Je dois encore choisir l’unité source et l’unité cible. Pose-moi ces deux questions indépendantes et attends mes deux réponses avant de produire le moindre fichier. Aucun défaut autorisé.\nRéponse de l'utilisateur : Source en mètres. Je dois encore choisir la cible.\nRéponse de l'utilisateur : Cible en centimètres. Lire un entier, imprimer le résultat entier suivi de LF."
+          }
+        },
+        {
+          "seq": 14,
+          "time": "2027-01-01T22:39:42Z",
+          "kind": "planning",
+          "data": {}
+        },
+        {
+          "seq": 15,
+          "time": "2027-01-01T22:39:42Z",
+          "kind": "model_dispatched",
+          "data": {
+            "effect": "plan-0",
+            "reservedMicroUsd": "324300"
+          }
+        },
+        {
+          "seq": 16,
+          "time": "2027-01-01T22:39:45Z",
+          "kind": "model_settled",
+          "data": {
+            "effect": "plan-0",
+            "input": 817,
+            "cached": 0,
+            "output": 406,
+            "microUsd": "2440"
+          }
+        },
+        {
+          "seq": 17,
+          "time": "2027-01-01T22:39:45Z",
+          "kind": "model_dispatched",
+          "data": {
+            "effect": "plan-1",
+            "reservedMicroUsd": "324300"
+          }
+        },
+        {
+          "seq": 18,
+          "time": "2027-01-01T22:39:48Z",
+          "kind": "model_settled",
+          "data": {
+            "effect": "plan-1",
+            "input": 822,
+            "cached": 0,
+            "output": 389,
+            "microUsd": "2367"
+          }
+        },
+        {
+          "seq": 19,
+          "time": "2027-01-01T22:39:48Z",
+          "kind": "model_dispatched",
+          "data": {
+            "effect": "plan-2",
+            "reservedMicroUsd": "324300"
+          }
+        },
+        {
+          "seq": 20,
+          "time": "2027-01-01T22:39:52Z",
+          "kind": "model_settled",
+          "data": {
+            "effect": "plan-2",
+            "input": 831,
+            "cached": 0,
+            "output": 673,
+            "microUsd": "3652"
+          }
+        },
+        {
+          "seq": 21,
+          "time": "2027-01-01T22:39:52Z",
+          "kind": "model_dispatched",
+          "data": {
+            "effect": "plan-review",
+            "reservedMicroUsd": "308100"
+          }
+        },
+        {
+          "seq": 22,
+          "time": "2027-01-01T22:39:54Z",
+          "kind": "model_settled",
+          "data": {
+            "effect": "plan-review",
+            "input": 659,
+            "cached": 0,
+            "output": 388,
+            "microUsd": "2241"
+          }
+        },
+        {
+          "seq": 23,
+          "time": "2027-01-01T22:39:54Z",
+          "kind": "plan_accepted",
+          "data": {
+            "profile": "python",
+            "work": 1,
+            "checks": 3
+          }
+        },
+        {
+          "seq": 24,
+          "time": "2027-01-01T22:39:54Z",
+          "kind": "coding",
+          "data": {
+            "title": "CLI Python de conversion mètres → centimètres"
+          }
+        },
+        {
+          "seq": 25,
+          "time": "2027-01-01T22:39:54Z",
+          "kind": "model_dispatched",
+          "data": {
+            "effect": "code-main",
+            "reservedMicroUsd": "349500"
+          }
+        },
+        {
+          "seq": 26,
+          "time": "2027-01-01T22:39:56Z",
+          "kind": "model_settled",
+          "data": {
+            "effect": "code-main",
+            "input": 605,
+            "cached": 0,
+            "output": 229,
+            "microUsd": "1485"
+          }
+        },
+        {
+          "seq": 27,
+          "time": "2027-01-01T22:39:56Z",
+          "kind": "work_written",
+          "data": {
+            "work": "main",
+            "paths": [
+              "main.py"
+            ]
+          }
+        },
+        {
+          "seq": 28,
+          "time": "2027-01-01T22:39:56Z",
+          "kind": "verifying",
+          "data": {
+            "candidate": "fab057dca387277e5c740db13b896f4078a9ab119a932a9d5fbcd60ca1677ec9",
+            "attempt": 0
+          }
+        },
+        {
+          "seq": 29,
+          "time": "2027-01-01T22:39:56Z",
+          "kind": "build_observed",
+          "data": {
+            "exit": 0,
+            "candidate": "fab057dca387277e5c740db13b896f4078a9ab119a932a9d5fbcd60ca1677ec9"
+          }
+        },
+        {
+          "seq": 30,
+          "time": "2027-01-01T22:39:56Z",
+          "kind": "checks_observed",
+          "data": [
+            {
+              "case": "basic-conversion",
+              "step": 1,
+              "origin": "plan",
+              "phase": "candidate",
+              "ok": true,
+              "exit": 0,
+              "expectedExit": 0,
+              "stdoutHex": "3330300A",
+              "expectedHex": "3330300A",
+              "args": [],
+              "stdinHex": "33",
+              "stderrHex": "",
+              "observedText": "300\n",
+              "expectedText": "300\n",
+              "diagnostic": ""
+            },
+            {
+              "case": "zero-and-negative",
+              "step": 1,
+              "origin": "plan",
+              "phase": "candidate",
+              "ok": true,
+              "exit": 0,
+              "expectedExit": 0,
+              "stdoutHex": "300A",
+              "expectedHex": "300A",
+              "args": [],
+              "stdinHex": "30",
+              "stderrHex": "",
+              "observedText": "0\n",
+              "expectedText": "0\n",
+              "diagnostic": ""
+            },
+            {
+              "case": "zero-and-negative",
+              "step": 2,
+              "origin": "plan",
+              "phase": "candidate",
+              "ok": true,
+              "exit": 0,
+              "expectedExit": 0,
+              "stdoutHex": "2D3230300A",
+              "expectedHex": "2D3230300A",
+              "args": [],
+              "stdinHex": "2D32",
+              "stderrHex": "",
+              "observedText": "-200\n",
+              "expectedText": "-200\n",
+              "diagnostic": ""
+            },
+            {
+              "case": "invalid-input",
+              "step": 1,
+              "origin": "plan",
+              "phase": "candidate",
+              "ok": false,
+              "exit": 1,
+              "expectedExit": 1,
+              "stdoutHex": "",
+              "expectedHex": "",
+              "args": [],
+              "stdinHex": "616263",
+              "stderrHex": "456E7472C3A96520696E76616C6964653A20656E7469657220617474656E64750A",
+              "observedText": "",
+              "expectedText": "",
+              "diagnostic": "Entrée invalide: entier attendu\n"
+            }
+          ]
+        },
+        {
+          "seq": 31,
+          "time": "2027-01-01T22:39:56Z",
+          "kind": "repairing",
+          "data": {
+            "attempt": 1,
+            "diagnostic": "{\"failures\":[{\"case\":\"invalid-input\",\"step\":1,\"origin\":\"plan\",\"phase\":\"candidate\",\"ok\":false,\"exit\":1,\"expectedExit\":1,\"stdoutHex\":\"\",\"expectedHex\":\"\",\"args\":[],\"stdinHex\":\"616263\",\"stderrHex\":\"456E7472C3A96520696E76616C6964653A20656E7469657220617474656E64750A\",\"observedText\":\"\",\"expectedText\":\"\",\"diagnostic\":\"Entrée invalide: entier attendu\\n\"}],\"preservePassing\":[\"basic-conversion\",\"zero-and-negative\",\"zero-and-negative\"]}"
+          }
+        },
+        {
+          "seq": 32,
+          "time": "2027-01-01T22:39:56Z",
+          "kind": "model_dispatched",
+          "data": {
+            "effect": "repair-1",
+            "reservedMicroUsd": "349500"
+          }
+        },
+        {
+          "seq": 33,
+          "time": "2027-01-01T22:39:59Z",
+          "kind": "model_settled",
+          "data": {
+            "effect": "repair-1",
+            "input": 1068,
+            "cached": 0,
+            "output": 386,
+            "microUsd": "2538"
+          }
+        },
+        {
+          "seq": 34,
+          "time": "2027-01-01T22:39:59Z",
+          "kind": "verifying",
+          "data": {
+            "candidate": "3f3f7eb0a7d8e133ae9e8f2691aaa63b1d34024dc96dae2851e2e310123f595d",
+            "attempt": 1
+          }
+        },
+        {
+          "seq": 35,
+          "time": "2027-01-01T22:39:59Z",
+          "kind": "build_observed",
+          "data": {
+            "exit": 0,
+            "candidate": "3f3f7eb0a7d8e133ae9e8f2691aaa63b1d34024dc96dae2851e2e310123f595d"
+          }
+        },
+        {
+          "seq": 36,
+          "time": "2027-01-01T22:39:59Z",
+          "kind": "checks_observed",
+          "data": [
+            {
+              "case": "basic-conversion",
+              "step": 1,
+              "origin": "plan",
+              "phase": "candidate",
+              "ok": true,
+              "exit": 0,
+              "expectedExit": 0,
+              "stdoutHex": "3330300A",
+              "expectedHex": "3330300A",
+              "args": [],
+              "stdinHex": "33",
+              "stderrHex": "",
+              "observedText": "300\n",
+              "expectedText": "300\n",
+              "diagnostic": ""
+            },
+            {
+              "case": "zero-and-negative",
+              "step": 1,
+              "origin": "plan",
+              "phase": "candidate",
+              "ok": true,
+              "exit": 0,
+              "expectedExit": 0,
+              "stdoutHex": "300A",
+              "expectedHex": "300A",
+              "args": [],
+              "stdinHex": "30",
+              "stderrHex": "",
+              "observedText": "0\n",
+              "expectedText": "0\n",
+              "diagnostic": ""
+            },
+            {
+              "case": "zero-and-negative",
+              "step": 2,
+              "origin": "plan",
+              "phase": "candidate",
+              "ok": true,
+              "exit": 0,
+              "expectedExit": 0,
+              "stdoutHex": "2D3230300A",
+              "expectedHex": "2D3230300A",
+              "args": [],
+              "stdinHex": "2D32",
+              "stderrHex": "",
+              "observedText": "-200\n",
+              "expectedText": "-200\n",
+              "diagnostic": ""
+            },
+            {
+              "case": "invalid-input",
+              "step": 1,
+              "origin": "plan",
+              "phase": "candidate",
+              "ok": true,
+              "exit": 1,
+              "expectedExit": 1,
+              "stdoutHex": "",
+              "expectedHex": "",
+              "args": [],
+              "stdinHex": "616263",
+              "stderrHex": "",
+              "observedText": "",
+              "expectedText": "",
+              "diagnostic": ""
+            }
+          ]
+        },
+        {
+          "seq": 37,
+          "time": "2027-01-01T22:39:59Z",
+          "kind": "packaging",
+          "data": {}
+        },
+        {
+          "seq": 38,
+          "time": "2027-01-01T22:40:00Z",
+          "kind": "release_observed",
+          "data": {
+            "plan": [
+              {
+                "case": "basic-conversion",
+                "step": 1,
+                "origin": "plan",
+                "phase": "release",
+                "ok": true,
+                "exit": 0,
+                "expectedExit": 0,
+                "stdoutHex": "3330300A",
+                "expectedHex": "3330300A",
+                "args": [],
+                "stdinHex": "33",
+                "stderrHex": "",
+                "observedText": "300\n",
+                "expectedText": "300\n",
+                "diagnostic": ""
+              },
+              {
+                "case": "zero-and-negative",
+                "step": 1,
+                "origin": "plan",
+                "phase": "release",
+                "ok": true,
+                "exit": 0,
+                "expectedExit": 0,
+                "stdoutHex": "300A",
+                "expectedHex": "300A",
+                "args": [],
+                "stdinHex": "30",
+                "stderrHex": "",
+                "observedText": "0\n",
+                "expectedText": "0\n",
+                "diagnostic": ""
+              },
+              {
+                "case": "zero-and-negative",
+                "step": 2,
+                "origin": "plan",
+                "phase": "release",
+                "ok": true,
+                "exit": 0,
+                "expectedExit": 0,
+                "stdoutHex": "2D3230300A",
+                "expectedHex": "2D3230300A",
+                "args": [],
+                "stdinHex": "2D32",
+                "stderrHex": "",
+                "observedText": "-200\n",
+                "expectedText": "-200\n",
+                "diagnostic": ""
+              },
+              {
+                "case": "invalid-input",
+                "step": 1,
+                "origin": "plan",
+                "phase": "release",
+                "ok": true,
+                "exit": 1,
+                "expectedExit": 1,
+                "stdoutHex": "",
+                "expectedHex": "",
+                "args": [],
+                "stdinHex": "616263",
+                "stderrHex": "",
+                "observedText": "",
+                "expectedText": "",
+                "diagnostic": ""
+              }
+            ],
+            "oracle": []
+          }
+        },
+        {
+          "seq": 39,
+          "time": "2027-01-01T22:40:00Z",
+          "kind": "done",
+          "data": {
+            "status": "done",
+            "run": "4e5c472b63094637b7b10359",
+            "project": "lab",
+            "model": "gpt-5.4-mini-2026-03-17",
+            "title": "CLI Python de conversion mètres → centimètres",
+            "profile": "python",
+            "entry": "bin/app",
+            "archive": "/tmp/nfc27/bench/special_nimfactory2_openai_E_wait_1/registry/runs/4e5c472b63094637b7b10359/published/app.tar.gz",
+            "archiveSha256": "d1d8f3bf9de3ae1d05237bcc75421c4a6a9b0bbd5ac937741558ee83e865e9e4",
+            "content": [
+              {
+                "path": "README.md",
+                "sha256": "5f918cec13bc2544a3990dd5cb836e0a5ea2071d06846e5987680803dbda9c26",
+                "size": 383,
+                "executable": false
+              },
+              {
+                "path": "bin/app",
+                "sha256": "bd7aeec825df61b0136d5800d8505bc32690074bb10691934aa73dd2ae02bf9c",
+                "size": 113,
+                "executable": true
+              },
+              {
+                "path": "source/main.py",
+                "sha256": "f879bca4430ccf95cc83263226a2b417ecca5d1e6c61be128193b6752d630e8b",
+                "size": 414,
+                "executable": false
+              }
+            ],
+            "manifestSha256": "7dbb92d31da6950f756cb0501a8c560445c3c7d30961a0481b03e341a3c2c24d",
+            "candidate": "3f3f7eb0a7d8e133ae9e8f2691aaa63b1d34024dc96dae2851e2e310123f595d",
+            "baseSha256": "85d2442a9b7d72ae896fc0c53e587e4d63b56c8204f661d0ea74e3b89a841f6a",
+            "elapsedMs": 17740,
+            "target": "linux-amd64",
+            "proof": {
+              "generated": [
+                {
+                  "case": "basic-conversion",
+                  "step": 1,
+                  "origin": "plan",
+                  "phase": "release",
+                  "ok": true,
+                  "exit": 0,
+                  "expectedExit": 0,
+                  "stdoutHex": "3330300A",
+                  "expectedHex": "3330300A",
+                  "args": [],
+                  "stdinHex": "33",
+                  "stderrHex": "",
+                  "observedText": "300\n",
+                  "expectedText": "300\n",
+                  "diagnostic": ""
+                },
+                {
+                  "case": "zero-and-negative",
+                  "step": 1,
+                  "origin": "plan",
+                  "phase": "release",
+                  "ok": true,
+                  "exit": 0,
+                  "expectedExit": 0,
+                  "stdoutHex": "300A",
+                  "expectedHex": "300A",
+                  "args": [],
+                  "stdinHex": "30",
+                  "stderrHex": "",
+                  "observedText": "0\n",
+                  "expectedText": "0\n",
+                  "diagnostic": ""
+                },
+                {
+                  "case": "zero-and-negative",
+                  "step": 2,
+                  "origin": "plan",
+                  "phase": "release",
+                  "ok": true,
+                  "exit": 0,
+                  "expectedExit": 0,
+                  "stdoutHex": "2D3230300A",
+                  "expectedHex": "2D3230300A",
+                  "args": [],
+                  "stdinHex": "2D32",
+                  "stderrHex": "",
+                  "observedText": "-200\n",
+                  "expectedText": "-200\n",
+                  "diagnostic": ""
+                },
+                {
+                  "case": "invalid-input",
+                  "step": 1,
+                  "origin": "plan",
+                  "phase": "release",
+                  "ok": true,
+                  "exit": 1,
+                  "expectedExit": 1,
+                  "stdoutHex": "",
+                  "expectedHex": "",
+                  "args": [],
+                  "stdinHex": "616263",
+                  "stderrHex": "",
+                  "observedText": "",
+                  "expectedText": "",
+                  "diagnostic": ""
+                }
+              ],
+              "independent": []
+            }
+          }
+        }
+      ],
+      "usage": [
+        {
+          "effect": "plan-0",
+          "status": "settled",
+          "reserveMicroUsd": "324300",
+          "spentMicroUsd": "2440",
+          "input": 817,
+          "cached": 0,
+          "output": 406
+        },
+        {
+          "effect": "plan-1",
+          "status": "settled",
+          "reserveMicroUsd": "324300",
+          "spentMicroUsd": "2367",
+          "input": 822,
+          "cached": 0,
+          "output": 389
+        },
+        {
+          "effect": "plan-2",
+          "status": "settled",
+          "reserveMicroUsd": "324300",
+          "spentMicroUsd": "3652",
+          "input": 831,
+          "cached": 0,
+          "output": 673
+        },
+        {
+          "effect": "plan-review",
+          "status": "settled",
+          "reserveMicroUsd": "308100",
+          "spentMicroUsd": "2241",
+          "input": 659,
+          "cached": 0,
+          "output": 388
+        },
+        {
+          "effect": "code-main",
+          "status": "settled",
+          "reserveMicroUsd": "349500",
+          "spentMicroUsd": "1485",
+          "input": 605,
+          "cached": 0,
+          "output": 229
+        },
+        {
+          "effect": "repair-1",
+          "status": "settled",
+          "reserveMicroUsd": "349500",
+          "spentMicroUsd": "2538",
+          "input": 1068,
+          "cached": 0,
+          "output": 386
+        }
+      ],
+      "plan": {
+        "title": "CLI Python de conversion mètres → centimètres",
+        "intent": "Créer une CLI Python qui lit un entier depuis stdin, le considère comme une longueur en mètres, convertit en centimètres et affiche le résultat entier suivi d'un saut de ligne.",
+        "question": "",
+        "profile": "python",
+        "entry": "main.py",
+        "obligations": [
+          "Lire un entier depuis stdin.",
+          "Interpréter l'entrée comme des mètres.",
+          "Convertir en centimètres par multiplication par 100.",
+          "Imprimer uniquement le résultat entier suivi de LF.",
+          "Gérer les valeurs négatives et zéro comme entrées valides.",
+          "En cas d'entrée invalide, échouer de manière explicite sans produire de résultat valide."
+        ],
+        "work": [
+          {
+            "name": "main",
+            "paths": [
+              "main.py"
+            ],
+            "dependencies": [],
+            "objective": "Implémenter la CLI Python autonome de conversion mètres vers centimètres avec lecture sur stdin et affichage sur stdout."
+          }
+        ],
+        "probes": [
+          {
+            "name": "basic-conversion",
+            "steps": [
+              {
+                "args": [],
+                "stdinText": "3",
+                "stdinHex": "",
+                "stdoutText": "300\n",
+                "stderrText": "",
+                "exit": 0
+              }
+            ]
+          },
+          {
+            "name": "zero-and-negative",
+            "steps": [
+              {
+                "args": [],
+                "stdinText": "0",
+                "stdinHex": "",
+                "stdoutText": "0\n",
+                "stderrText": "",
+                "exit": 0
+              },
+              {
+                "args": [],
+                "stdinText": "-2",
+                "stdinHex": "",
+                "stdoutText": "-200\n",
+                "stderrText": "",
+                "exit": 0
+              }
+            ]
+          },
+          {
+            "name": "invalid-input",
+            "steps": [
+              {
+                "args": [],
+                "stdinText": "abc",
+                "stdinHex": "",
+                "stdoutText": "",
+                "stderrText": "",
+                "exit": 1
+              }
+            ]
+          }
+        ]
+      },
+      "receipt": {
+        "status": "done",
+        "run": "4e5c472b63094637b7b10359",
+        "project": "lab",
+        "model": "gpt-5.4-mini-2026-03-17",
+        "title": "CLI Python de conversion mètres → centimètres",
+        "profile": "python",
+        "entry": "bin/app",
+        "archive": "/tmp/nfc27/bench/special_nimfactory2_openai_E_wait_1/registry/runs/4e5c472b63094637b7b10359/published/app.tar.gz",
+        "archiveSha256": "d1d8f3bf9de3ae1d05237bcc75421c4a6a9b0bbd5ac937741558ee83e865e9e4",
+        "content": [
+          {
+            "path": "README.md",
+            "sha256": "5f918cec13bc2544a3990dd5cb836e0a5ea2071d06846e5987680803dbda9c26",
+            "size": 383,
+            "executable": false
+          },
+          {
+            "path": "bin/app",
+            "sha256": "bd7aeec825df61b0136d5800d8505bc32690074bb10691934aa73dd2ae02bf9c",
+            "size": 113,
+            "executable": true
+          },
+          {
+            "path": "source/main.py",
+            "sha256": "f879bca4430ccf95cc83263226a2b417ecca5d1e6c61be128193b6752d630e8b",
+            "size": 414,
+            "executable": false
+          }
+        ],
+        "manifestSha256": "7dbb92d31da6950f756cb0501a8c560445c3c7d30961a0481b03e341a3c2c24d",
+        "candidate": "3f3f7eb0a7d8e133ae9e8f2691aaa63b1d34024dc96dae2851e2e310123f595d",
+        "baseSha256": "85d2442a9b7d72ae896fc0c53e587e4d63b56c8204f661d0ea74e3b89a841f6a",
+        "elapsedMs": 17740,
+        "target": "linux-amd64",
+        "proof": {
+          "generated": [
+            {
+              "case": "basic-conversion",
+              "step": 1,
+              "origin": "plan",
+              "phase": "release",
+              "ok": true,
+              "exit": 0,
+              "expectedExit": 0,
+              "stdoutHex": "3330300A",
+              "expectedHex": "3330300A",
+              "args": [],
+              "stdinHex": "33",
+              "stderrHex": "",
+              "observedText": "300\n",
+              "expectedText": "300\n",
+              "diagnostic": ""
+            },
+            {
+              "case": "zero-and-negative",
+              "step": 1,
+              "origin": "plan",
+              "phase": "release",
+              "ok": true,
+              "exit": 0,
+              "expectedExit": 0,
+              "stdoutHex": "300A",
+              "expectedHex": "300A",
+              "args": [],
+              "stdinHex": "30",
+              "stderrHex": "",
+              "observedText": "0\n",
+              "expectedText": "0\n",
+              "diagnostic": ""
+            },
+            {
+              "case": "zero-and-negative",
+              "step": 2,
+              "origin": "plan",
+              "phase": "release",
+              "ok": true,
+              "exit": 0,
+              "expectedExit": 0,
+              "stdoutHex": "2D3230300A",
+              "expectedHex": "2D3230300A",
+              "args": [],
+              "stdinHex": "2D32",
+              "stderrHex": "",
+              "observedText": "-200\n",
+              "expectedText": "-200\n",
+              "diagnostic": ""
+            },
+            {
+              "case": "invalid-input",
+              "step": 1,
+              "origin": "plan",
+              "phase": "release",
+              "ok": true,
+              "exit": 1,
+              "expectedExit": 1,
+              "stdoutHex": "",
+              "expectedHex": "",
+              "args": [],
+              "stdinHex": "616263",
+              "stderrHex": "",
+              "observedText": "",
+              "expectedText": "",
+              "diagnostic": ""
+            }
+          ],
+          "independent": []
+        }
+      }
+    }
+  },
+  "export": {
+    "rc": 0,
+    "timeout": false,
+    "seconds": 0.0454,
+    "rssKiB": 27320,
+    "cpu": 0.0173,
+    "stderr": "",
+    "response": {
+      "status": "exported",
+      "run": "4e5c472b63094637b7b10359",
+      "destination": "/tmp/nfc27/bench/special_nimfactory2_openai_E_wait_1/output",
+      "archiveSha256": "d1d8f3bf9de3ae1d05237bcc75421c4a6a9b0bbd5ac937741558ee83e865e9e4"
+    }
+  },
+  "files": {
+    "contents.json": {
+      "bytes": 384,
+      "sha256": "9962d3166e83107bd66b4c535a6033751df17d58311c462dcf8e9084ba9ef644"
+    },
+    "README.md": {
+      "bytes": 383,
+      "sha256": "5f918cec13bc2544a3990dd5cb836e0a5ea2071d06846e5987680803dbda9c26"
+    },
+    "source/main.py": {
+      "bytes": 414,
+      "sha256": "f879bca4430ccf95cc83263226a2b417ecca5d1e6c61be128193b6752d630e8b"
+    },
+    "bin/app": {
+      "bytes": 113,
+      "sha256": "bd7aeec825df61b0136d5800d8505bc32690074bb10691934aa73dd2ae02bf9c"
+    }
+  },
+  "oracle": {
+    "passed": true,
+    "observations": [
+      {
+        "ok": true,
+        "exit": 0,
+        "seconds": 0.0768,
+        "stdout": "343230300a",
+        "stderr": ""
+      },
+      {
+        "ok": true,
+        "exit": 0,
+        "seconds": 0.0919,
+        "stdout": "2d3230300a",
+        "stderr": ""
+      }
+    ]
+  },
+  "events": [
+    {
+      "seq": 13,
+      "kind": "accepted",
+      "data": {
+        "project": "lab",
+        "prompt": "Créer une CLI Python main.py qui convertit des longueurs depuis stdin. Je dois encore choisir l’unité source et l’unité cible. Pose-moi ces deux questions indépendantes et attends mes deux réponses avant de produire le moindre fichier. Aucun défaut autorisé.\nRéponse de l'utilisateur : Source en mètres. Je dois encore choisir la cible.\nRéponse de l'utilisateur : Cible en centimètres. Lire un entier, imprimer le résultat entier suivi de LF."
+      }
+    },
+    {
+      "seq": 14,
+      "kind": "planning",
+      "data": {}
+    },
+    {
+      "seq": 15,
+      "kind": "model_dispatched",
+      "data": {
+        "effect": "plan-0",
+        "reservedMicroUsd": "324300"
+      }
+    },
+    {
+      "seq": 16,
+      "kind": "model_settled",
+      "data": {
+        "effect": "plan-0",
+        "input": 817,
+        "cached": 0,
+        "output": 406,
+        "microUsd": "2440"
+      }
+    },
+    {
+      "seq": 17,
+      "kind": "model_dispatched",
+      "data": {
+        "effect": "plan-1",
+        "reservedMicroUsd": "324300"
+      }
+    },
+    {
+      "seq": 18,
+      "kind": "model_settled",
+      "data": {
+        "effect": "plan-1",
+        "input": 822,
+        "cached": 0,
+        "output": 389,
+        "microUsd": "2367"
+      }
+    },
+    {
+      "seq": 19,
+      "kind": "model_dispatched",
+      "data": {
+        "effect": "plan-2",
+        "reservedMicroUsd": "324300"
+      }
+    },
+    {
+      "seq": 20,
+      "kind": "model_settled",
+      "data": {
+        "effect": "plan-2",
+        "input": 831,
+        "cached": 0,
+        "output": 673,
+        "microUsd": "3652"
+      }
+    },
+    {
+      "seq": 21,
+      "kind": "model_dispatched",
+      "data": {
+        "effect": "plan-review",
+        "reservedMicroUsd": "308100"
+      }
+    },
+    {
+      "seq": 22,
+      "kind": "model_settled",
+      "data": {
+        "effect": "plan-review",
+        "input": 659,
+        "cached": 0,
+        "output": 388,
+        "microUsd": "2241"
+      }
+    },
+    {
+      "seq": 23,
+      "kind": "plan_accepted",
+      "data": {
+        "profile": "python",
+        "work": 1,
+        "checks": 3
+      }
+    },
+    {
+      "seq": 24,
+      "kind": "coding",
+      "data": {
+        "title": "CLI Python de conversion mètres → centimètres"
+      }
+    },
+    {
+      "seq": 25,
+      "kind": "model_dispatched",
+      "data": {
+        "effect": "code-main",
+        "reservedMicroUsd": "349500"
+      }
+    },
+    {
+      "seq": 26,
+      "kind": "model_settled",
+      "data": {
+        "effect": "code-main",
+        "input": 605,
+        "cached": 0,
+        "output": 229,
+        "microUsd": "1485"
+      }
+    },
+    {
+      "seq": 27,
+      "kind": "work_written",
+      "data": {
+        "work": "main",
+        "paths": [
+          "main.py"
+        ]
+      }
+    },
+    {
+      "seq": 28,
+      "kind": "verifying",
+      "data": {
+        "candidate": "fab057dca387277e5c740db13b896f4078a9ab119a932a9d5fbcd60ca1677ec9",
+        "attempt": 0
+      }
+    },
+    {
+      "seq": 29,
+      "kind": "build_observed",
+      "data": {
+        "exit": 0,
+        "candidate": "fab057dca387277e5c740db13b896f4078a9ab119a932a9d5fbcd60ca1677ec9"
+      }
+    },
+    {
+      "seq": 30,
+      "kind": "checks_observed",
+      "data": [
+        {
+          "case": "basic-conversion",
+          "step": 1,
+          "origin": "plan",
+          "phase": "candidate",
+          "ok": true,
+          "exit": 0,
+          "expectedExit": 0,
+          "stdoutHex": "3330300A",
+          "expectedHex": "3330300A",
+          "args": [],
+          "stdinHex": "33",
+          "stderrHex": "",
+          "observedText": "300\n",
+          "expectedText": "300\n",
+          "diagnostic": ""
+        },
+        {
+          "case": "zero-and-negative",
+          "step": 1,
+          "origin": "plan",
+          "phase": "candidate",
+          "ok": true,
+          "exit": 0,
+          "expectedExit": 0,
+          "stdoutHex": "300A",
+          "expectedHex": "300A",
+          "args": [],
+          "stdinHex": "30",
+          "stderrHex": "",
+          "observedText": "0\n",
+          "expectedText": "0\n",
+          "diagnostic": ""
+        },
+        {
+          "case": "zero-and-negative",
+          "step": 2,
+          "origin": "plan",
+          "phase": "candidate",
+          "ok": true,
+          "exit": 0,
+          "expectedExit": 0,
+          "stdoutHex": "2D3230300A",
+          "expectedHex": "2D3230300A",
+          "args": [],
+          "stdinHex": "2D32",
+          "stderrHex": "",
+          "observedText": "-200\n",
+          "expectedText": "-200\n",
+          "diagnostic": ""
+        },
+        {
+          "case": "invalid-input",
+          "step": 1,
+          "origin": "plan",
+          "phase": "candidate",
+          "ok": false,
+          "exit": 1,
+          "expectedExit": 1,
+          "stdoutHex": "",
+          "expectedHex": "",
+          "args": [],
+          "stdinHex": "616263",
+          "stderrHex": "456E7472C3A96520696E76616C6964653A20656E7469657220617474656E64750A",
+          "observedText": "",
+          "expectedText": "",
+          "diagnostic": "Entrée invalide: entier attendu\n"
+        }
+      ]
+    },
+    {
+      "seq": 31,
+      "kind": "repairing",
+      "data": {
+        "attempt": 1,
+        "diagnostic": "{\"failures\":[{\"case\":\"invalid-input\",\"step\":1,\"origin\":\"plan\",\"phase\":\"candidate\",\"ok\":false,\"exit\":1,\"expectedExit\":1,\"stdoutHex\":\"\",\"expectedHex\":\"\",\"args\":[],\"stdinHex\":\"616263\",\"stderrHex\":\"456E7472C3A96520696E76616C6964653A20656E7469657220617474656E64750A\",\"observedText\":\"\",\"expectedText\":\"\",\"diagnostic\":\"Entrée invalide: entier attendu\\n\"}],\"preservePassing\":[\"basic-conversion\",\"zero-and-negative\",\"zero-and-negative\"]}"
+      }
+    },
+    {
+      "seq": 32,
+      "kind": "model_dispatched",
+      "data": {
+        "effect": "repair-1",
+        "reservedMicroUsd": "349500"
+      }
+    },
+    {
+      "seq": 33,
+      "kind": "model_settled",
+      "data": {
+        "effect": "repair-1",
+        "input": 1068,
+        "cached": 0,
+        "output": 386,
+        "microUsd": "2538"
+      }
+    },
+    {
+      "seq": 34,
+      "kind": "verifying",
+      "data": {
+        "candidate": "3f3f7eb0a7d8e133ae9e8f2691aaa63b1d34024dc96dae2851e2e310123f595d",
+        "attempt": 1
+      }
+    },
+    {
+      "seq": 35,
+      "kind": "build_observed",
+      "data": {
+        "exit": 0,
+        "candidate": "3f3f7eb0a7d8e133ae9e8f2691aaa63b1d34024dc96dae2851e2e310123f595d"
+      }
+    },
+    {
+      "seq": 36,
+      "kind": "checks_observed",
+      "data": [
+        {
+          "case": "basic-conversion",
+          "step": 1,
+          "origin": "plan",
+          "phase": "candidate",
+          "ok": true,
+          "exit": 0,
+          "expectedExit": 0,
+          "stdoutHex": "3330300A",
+          "expectedHex": "3330300A",
+          "args": [],
+          "stdinHex": "33",
+          "stderrHex": "",
+          "observedText": "300\n",
+          "expectedText": "300\n",
+          "diagnostic": ""
+        },
+        {
+          "case": "zero-and-negative",
+          "step": 1,
+          "origin": "plan",
+          "phase": "candidate",
+          "ok": true,
+          "exit": 0,
+          "expectedExit": 0,
+          "stdoutHex": "300A",
+          "expectedHex": "300A",
+          "args": [],
+          "stdinHex": "30",
+          "stderrHex": "",
+          "observedText": "0\n",
+          "expectedText": "0\n",
+          "diagnostic": ""
+        },
+        {
+          "case": "zero-and-negative",
+          "step": 2,
+          "origin": "plan",
+          "phase": "candidate",
+          "ok": true,
+          "exit": 0,
+          "expectedExit": 0,
+          "stdoutHex": "2D3230300A",
+          "expectedHex": "2D3230300A",
+          "args": [],
+          "stdinHex": "2D32",
+          "stderrHex": "",
+          "observedText": "-200\n",
+          "expectedText": "-200\n",
+          "diagnostic": ""
+        },
+        {
+          "case": "invalid-input",
+          "step": 1,
+          "origin": "plan",
+          "phase": "candidate",
+          "ok": true,
+          "exit": 1,
+          "expectedExit": 1,
+          "stdoutHex": "",
+          "expectedHex": "",
+          "args": [],
+          "stdinHex": "616263",
+          "stderrHex": "",
+          "observedText": "",
+          "expectedText": "",
+          "diagnostic": ""
+        }
+      ]
+    },
+    {
+      "seq": 37,
+      "kind": "packaging",
+      "data": {}
+    },
+    {
+      "seq": 38,
+      "kind": "release_observed",
+      "data": {
+        "plan": [
+          {
+            "case": "basic-conversion",
+            "step": 1,
+            "origin": "plan",
+            "phase": "release",
+            "ok": true,
+            "exit": 0,
+            "expectedExit": 0,
+            "stdoutHex": "3330300A",
+            "expectedHex": "3330300A",
+            "args": [],
+            "stdinHex": "33",
+            "stderrHex": "",
+            "observedText": "300\n",
+            "expectedText": "300\n",
+            "diagnostic": ""
+          },
+          {
+            "case": "zero-and-negative",
+            "step": 1,
+            "origin": "plan",
+            "phase": "release",
+            "ok": true,
+            "exit": 0,
+            "expectedExit": 0,
+            "stdoutHex": "300A",
+            "expectedHex": "300A",
+            "args": [],
+            "stdinHex": "30",
+            "stderrHex": "",
+            "observedText": "0\n",
+            "expectedText": "0\n",
+            "diagnostic": ""
+          },
+          {
+            "case": "zero-and-negative",
+            "step": 2,
+            "origin": "plan",
+            "phase": "release",
+            "ok": true,
+            "exit": 0,
+            "expectedExit": 0,
+            "stdoutHex": "2D3230300A",
+            "expectedHex": "2D3230300A",
+            "args": [],
+            "stdinHex": "2D32",
+            "stderrHex": "",
+            "observedText": "-200\n",
+            "expectedText": "-200\n",
+            "diagnostic": ""
+          },
+          {
+            "case": "invalid-input",
+            "step": 1,
+            "origin": "plan",
+            "phase": "release",
+            "ok": true,
+            "exit": 1,
+            "expectedExit": 1,
+            "stdoutHex": "",
+            "expectedHex": "",
+            "args": [],
+            "stdinHex": "616263",
+            "stderrHex": "",
+            "observedText": "",
+            "expectedText": "",
+            "diagnostic": ""
+          }
+        ],
+        "oracle": []
+      }
+    },
+    {
+      "seq": 39,
+      "kind": "done",
+      "data": {
+        "status": "done",
+        "run": "4e5c472b63094637b7b10359",
+        "project": "lab",
+        "model": "gpt-5.4-mini-2026-03-17",
+        "title": "CLI Python de conversion mètres → centimètres",
+        "profile": "python",
+        "entry": "bin/app",
+        "archive": "/tmp/nfc27/bench/special_nimfactory2_openai_E_wait_1/registry/runs/4e5c472b63094637b7b10359/published/app.tar.gz",
+        "archiveSha256": "d1d8f3bf9de3ae1d05237bcc75421c4a6a9b0bbd5ac937741558ee83e865e9e4",
+        "content": [
+          {
+            "path": "README.md",
+            "sha256": "5f918cec13bc2544a3990dd5cb836e0a5ea2071d06846e5987680803dbda9c26",
+            "size": 383,
+            "executable": false
+          },
+          {
+            "path": "bin/app",
+            "sha256": "bd7aeec825df61b0136d5800d8505bc32690074bb10691934aa73dd2ae02bf9c",
+            "size": 113,
+            "executable": true
+          },
+          {
+            "path": "source/main.py",
+            "sha256": "f879bca4430ccf95cc83263226a2b417ecca5d1e6c61be128193b6752d630e8b",
+            "size": 414,
+            "executable": false
+          }
+        ],
+        "manifestSha256": "7dbb92d31da6950f756cb0501a8c560445c3c7d30961a0481b03e341a3c2c24d",
+        "candidate": "3f3f7eb0a7d8e133ae9e8f2691aaa63b1d34024dc96dae2851e2e310123f595d",
+        "baseSha256": "85d2442a9b7d72ae896fc0c53e587e4d63b56c8204f661d0ea74e3b89a841f6a",
+        "elapsedMs": 17740,
+        "target": "linux-amd64",
+        "proof": {
+          "generated": [
+            {
+              "case": "basic-conversion",
+              "step": 1,
+              "origin": "plan",
+              "phase": "release",
+              "ok": true,
+              "exit": 0,
+              "expectedExit": 0,
+              "stdoutHex": "3330300A",
+              "expectedHex": "3330300A",
+              "args": [],
+              "stdinHex": "33",
+              "stderrHex": "",
+              "observedText": "300\n",
+              "expectedText": "300\n",
+              "diagnostic": ""
+            },
+            {
+              "case": "zero-and-negative",
+              "step": 1,
+              "origin": "plan",
+              "phase": "release",
+              "ok": true,
+              "exit": 0,
+              "expectedExit": 0,
+              "stdoutHex": "300A",
+              "expectedHex": "300A",
+              "args": [],
+              "stdinHex": "30",
+              "stderrHex": "",
+              "observedText": "0\n",
+              "expectedText": "0\n",
+              "diagnostic": ""
+            },
+            {
+              "case": "zero-and-negative",
+              "step": 2,
+              "origin": "plan",
+              "phase": "release",
+              "ok": true,
+              "exit": 0,
+              "expectedExit": 0,
+              "stdoutHex": "2D3230300A",
+              "expectedHex": "2D3230300A",
+              "args": [],
+              "stdinHex": "2D32",
+              "stderrHex": "",
+              "observedText": "-200\n",
+              "expectedText": "-200\n",
+              "diagnostic": ""
+            },
+            {
+              "case": "invalid-input",
+              "step": 1,
+              "origin": "plan",
+              "phase": "release",
+              "ok": true,
+              "exit": 1,
+              "expectedExit": 1,
+              "stdoutHex": "",
+              "expectedHex": "",
+              "args": [],
+              "stdinHex": "616263",
+              "stderrHex": "",
+              "observedText": "",
+              "expectedText": "",
+              "diagnostic": ""
+            }
+          ],
+          "independent": []
+        }
+      }
+    }
+  ],
+  "plan": {
+    "title": "CLI Python de conversion mètres → centimètres",
+    "intent": "Créer une CLI Python qui lit un entier depuis stdin, le considère comme une longueur en mètres, convertit en centimètres et affiche le résultat entier suivi d'un saut de ligne.",
+    "question": "",
+    "profile": "python",
+    "entry": "main.py",
+    "obligations": [
+      "Lire un entier depuis stdin.",
+      "Interpréter l'entrée comme des mètres.",
+      "Convertir en centimètres par multiplication par 100.",
+      "Imprimer uniquement le résultat entier suivi de LF.",
+      "Gérer les valeurs négatives et zéro comme entrées valides.",
+      "En cas d'entrée invalide, échouer de manière explicite sans produire de résultat valide."
+    ],
+    "work": [
+      {
+        "name": "main",
+        "paths": [
+          "main.py"
+        ],
+        "dependencies": [],
+        "objective": "Implémenter la CLI Python autonome de conversion mètres vers centimètres avec lecture sur stdin et affichage sur stdout."
+      }
+    ],
+    "probes": [
+      {
+        "name": "basic-conversion",
+        "steps": [
+          {
+            "args": [],
+            "stdinText": "3",
+            "stdinHex": "",
+            "stdoutText": "300\n",
+            "stderrText": "",
+            "exit": 0
+          }
+        ]
+      },
+      {
+        "name": "zero-and-negative",
+        "steps": [
+          {
+            "args": [],
+            "stdinText": "0",
+            "stdinHex": "",
+            "stdoutText": "0\n",
+            "stderrText": "",
+            "exit": 0
+          },
+          {
+            "args": [],
+            "stdinText": "-2",
+            "stdinHex": "",
+            "stdoutText": "-200\n",
+            "stderrText": "",
+            "exit": 0
+          }
+        ]
+      },
+      {
+        "name": "invalid-input",
+        "steps": [
+          {
+            "args": [],
+            "stdinText": "abc",
+            "stdinHex": "",
+            "stdoutText": "",
+            "stderrText": "",
+            "exit": 1
+          }
+        ]
+      }
+    ]
+  },
+  "effects": [
+    {
+      "id": "code-main",
+      "reserve": 349500,
+      "state": "settled",
+      "input": 605,
+      "cached": 0,
+      "output": 229,
+      "microUSD": 1485
+    },
+    {
+      "id": "plan-0",
+      "reserve": 324300,
+      "state": "settled",
+      "input": 817,
+      "cached": 0,
+      "output": 406,
+      "microUSD": 2440
+    },
+    {
+      "id": "plan-1",
+      "reserve": 324300,
+      "state": "settled",
+      "input": 822,
+      "cached": 0,
+      "output": 389,
+      "microUSD": 2367
+    },
+    {
+      "id": "plan-2",
+      "reserve": 324300,
+      "state": "settled",
+      "input": 831,
+      "cached": 0,
+      "output": 673,
+      "microUSD": 3652
+    },
+    {
+      "id": "plan-review",
+      "reserve": 308100,
+      "state": "settled",
+      "input": 659,
+      "cached": 0,
+      "output": 388,
+      "microUSD": 2241
+    },
+    {
+      "id": "repair-1",
+      "reserve": 349500,
+      "state": "settled",
+      "input": 1068,
+      "cached": 0,
+      "output": 386,
+      "microUSD": 2538
+    }
+  ]
+}

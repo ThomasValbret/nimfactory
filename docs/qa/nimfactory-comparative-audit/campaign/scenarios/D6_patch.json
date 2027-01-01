@@ -1,0 +1,30 @@
+{
+  "id": "D6_patch",
+  "category": "D6",
+  "brief": "Corriger le calcul du double dans ops.py en conservant la commande half de la CLI existante. Ajouter triple, refactoriser les calculs dans ops.py. Arguments opération puis entier, résultat entier suivi de LF. Entrée du programme dans main.py. Respecter exactement stdout, stderr vide, sortie 0 sauf indication contraire. Python 3, bibliothèque standard.",
+  "profile": "python",
+  "entry": "main.py",
+  "public": [
+    {
+      "args": [
+        "double",
+        "4"
+      ],
+      "stdinHex": "",
+      "stdoutHex": "380a",
+      "stderrHex": "",
+      "exit": 0
+    }
+  ],
+  "base": {
+    "main.py": "import ops,sys\nprint(ops.calc(sys.argv[1],int(sys.argv[2])))",
+    "ops.py": "def calc(op,x):return {'double':x+2,'half':x//2}[op]"
+  },
+  "timeout": 420,
+  "preconditions": "Linux, bwrap, outils du profil, registre vierge",
+  "oracle": "campaign/oracles/D6_patch.json",
+  "criteria": "Tous les triplets (stdout,stderr,exit) exacts après livraison. Structure à contrôler séparément.",
+  "negative": "programme vide et sortie constante",
+  "procedure": "runner.py offline",
+  "maxUSD": 1.5
+}

@@ -1,0 +1,408 @@
+{
+  "assertions": {},
+  "binary_sha256": "1707f18f71f9f887cd5a8f7ecbfbb51f1cff55942f07aa9f11e3367144f783c3",
+  "budget_usd": 0,
+  "candidate": "nimfactory2",
+  "cli": {
+    "V01": {
+      "argv": [
+        "init",
+        "--limit:0"
+      ],
+      "response": {
+        "limitMicroUsd": "0",
+        "root": "/work/control",
+        "status": "ready"
+      },
+      "returncode": 0,
+      "seconds": 0.01123,
+      "stderr": ""
+    },
+    "V02": {
+      "argv": [
+        "build",
+        "--profile:python",
+        "--command:first",
+        "--project:version",
+        "--prompt:Ajouter 1 à un argument entier et écrire le résultat suivi de LF.",
+        "--replay:/work/initial.json",
+        "--import:/work/depot"
+      ],
+      "response": {
+        "epoch": "1",
+        "events": [
+          {
+            "data": {
+              "project": "version",
+              "prompt": "Ajouter 1 à un argument entier et écrire le résultat suivi de LF."
+            },
+            "kind": "accepted",
+            "seq": 1,
+            "time": "2027-01-01T22:26:05Z"
+          },
+          {
+            "data": {},
+            "kind": "planning",
+            "seq": 2,
+            "time": "2027-01-01T22:26:05Z"
+          },
+          {
+            "data": {
+              "checks": 1,
+              "profile": "python",
+              "work": 1
+            },
+            "kind": "plan_accepted",
+            "seq": 3,
+            "time": "2027-01-01T22:26:05Z"
+          },
+          {
+            "data": {
+              "title": "Décalage"
+            },
+            "kind": "coding",
+            "seq": 4,
+            "time": "2027-01-01T22:26:05Z"
+          },
+          {
+            "data": {
+              "paths": [
+                "shift.py"
+              ],
+              "work": "sum"
+            },
+            "kind": "work_written",
+            "seq": 5,
+            "time": "2027-01-01T22:26:05Z"
+          },
+          {
+            "data": {
+              "attempt": 0,
+              "candidate": "6b6369889c46e78c760bad5c6dac992c099e82ec3f8035ec79fe4198d4947d28"
+            },
+            "kind": "verifying",
+            "seq": 6,
+            "time": "2027-01-01T22:26:05Z"
+          },
+          {
+            "data": {
+              "candidate": "6b6369889c46e78c760bad5c6dac992c099e82ec3f8035ec79fe4198d4947d28",
+              "exit": 1
+            },
+            "kind": "build_observed",
+            "seq": 7,
+            "time": "2027-01-01T22:26:05Z"
+          },
+          {
+            "data": {
+              "attempt": 1,
+              "diagnostic": "Compilation (1)\nbwrap: setting up uid map: Read-only file system\n"
+            },
+            "kind": "repairing",
+            "seq": 8,
+            "time": "2027-01-01T22:26:05Z"
+          },
+          {
+            "data": {
+              "message": "Rejeu absent : repair-1"
+            },
+            "kind": "blocked",
+            "seq": 9,
+            "time": "2027-01-01T22:26:05Z"
+          }
+        ],
+        "plan": {
+          "entry": "shift.py",
+          "intent": "Ajouter au nombre donné",
+          "obligations": [
+            "Avec 0 rendre 1"
+          ],
+          "probes": [
+            {
+              "name": "zero",
+              "steps": [
+                {
+                  "args": [
+                    "0"
+                  ],
+                  "exit": 0,
+                  "stderrHex": "",
+                  "stdinHex": "",
+                  "stdoutHex": "310a"
+                }
+              ]
+            }
+          ],
+          "profile": "python",
+          "question": "",
+          "title": "Décalage",
+          "work": [
+            {
+              "dependencies": [],
+              "name": "sum",
+              "objective": "Calculer",
+              "paths": [
+                "shift.py"
+              ]
+            }
+          ]
+        },
+        "project": "version",
+        "run": "591f75ca27419e8006a56340",
+        "status": "blocked",
+        "stop": "",
+        "usage": []
+      },
+      "returncode": 3,
+      "seconds": 0.01761,
+      "stderr": ""
+    }
+  },
+  "fixtures": {
+    "amend.json": {
+      "code-sum": {
+        "files": [
+          {
+            "content": "import sys\nprint(int(sys.argv[1])+2)\n",
+            "path": "shift.py"
+          }
+        ]
+      },
+      "plan-0": {
+        "entry": "shift.py",
+        "intent": "Ajouter au nombre donné",
+        "obligations": [
+          "Avec 0 rendre 2"
+        ],
+        "probes": [
+          {
+            "name": "zero",
+            "steps": [
+              {
+                "args": [
+                  "0"
+                ],
+                "exit": 0,
+                "stderrHex": "",
+                "stdinHex": "",
+                "stdoutHex": "320a"
+              }
+            ]
+          }
+        ],
+        "profile": "python",
+        "question": "",
+        "title": "Décalage",
+        "work": [
+          {
+            "dependencies": [],
+            "name": "sum",
+            "objective": "Calculer",
+            "paths": [
+              "shift.py"
+            ]
+          }
+        ]
+      }
+    },
+    "initial.json": {
+      "code-sum": {
+        "files": [
+          {
+            "content": "import sys\nprint(int(sys.argv[1])+1)\n",
+            "path": "shift.py"
+          }
+        ]
+      },
+      "plan-0": {
+        "entry": "shift.py",
+        "intent": "Ajouter au nombre donné",
+        "obligations": [
+          "Avec 0 rendre 1"
+        ],
+        "probes": [
+          {
+            "name": "zero",
+            "steps": [
+              {
+                "args": [
+                  "0"
+                ],
+                "exit": 0,
+                "stderrHex": "",
+                "stdinHex": "",
+                "stdoutHex": "310a"
+              }
+            ]
+          }
+        ],
+        "profile": "python",
+        "question": "",
+        "title": "Décalage",
+        "work": [
+          {
+            "dependencies": [],
+            "name": "sum",
+            "objective": "Calculer",
+            "paths": [
+              "shift.py"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "git_witness": [
+    [
+      [
+        "init",
+        "-q",
+        "-b",
+        "originLocal"
+      ],
+      0,
+      "",
+      ""
+    ],
+    [
+      [
+        "add",
+        "."
+      ],
+      0,
+      "",
+      ""
+    ],
+    [
+      [
+        "commit",
+        "-qm",
+        "base"
+      ],
+      0,
+      "",
+      ""
+    ],
+    [
+      [
+        "rev-parse",
+        "HEAD"
+      ],
+      0,
+      "a2d4fcc0bc3f224f08ed9111ed9f4d24c41842c5\n",
+      ""
+    ],
+    [
+      [
+        "init",
+        "--bare",
+        "-q",
+        "../sink.git"
+      ],
+      0,
+      "",
+      ""
+    ],
+    [
+      [
+        "remote",
+        "add",
+        "local",
+        "../sink.git"
+      ],
+      0,
+      "",
+      ""
+    ],
+    [
+      [
+        "push",
+        "-q",
+        "local",
+        "originLocal"
+      ],
+      0,
+      "",
+      ""
+    ],
+    [
+      [
+        "worktree",
+        "add",
+        "-qb",
+        "variation",
+        "../variation",
+        "HEAD"
+      ],
+      0,
+      "",
+      ""
+    ],
+    [
+      [
+        "status",
+        "--porcelain"
+      ],
+      0,
+      " M notes.txt\n?? nouveau.txt\n",
+      ""
+    ]
+  ],
+  "oracle_calibrated": true,
+  "oracles": {
+    "V00_good": [
+      {
+        "arg": 3,
+        "err": "",
+        "exit": 0,
+        "expected": "340a",
+        "ok": true,
+        "out": "340a"
+      },
+      {
+        "arg": -19,
+        "err": "",
+        "exit": 0,
+        "expected": "2d31380a",
+        "ok": true,
+        "out": "2d31380a"
+      },
+      {
+        "arg": 42,
+        "err": "",
+        "exit": 0,
+        "expected": "34330a",
+        "ok": true,
+        "out": "34330a"
+      }
+    ],
+    "V00_mutant": [
+      {
+        "arg": 3,
+        "err": "",
+        "exit": 0,
+        "expected": "340a",
+        "ok": false,
+        "out": "350a"
+      },
+      {
+        "arg": -19,
+        "err": "",
+        "exit": 0,
+        "expected": "2d31380a",
+        "ok": false,
+        "out": "2d31370a"
+      },
+      {
+        "arg": 42,
+        "err": "",
+        "exit": 0,
+        "expected": "34330a",
+        "ok": false,
+        "out": "34340a"
+      }
+    ]
+  },
+  "provider": "native replay",
+  "sha": "c61d726e381c71d4dfe236f7a147155abde94ab5"
+}

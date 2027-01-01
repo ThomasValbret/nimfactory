@@ -1,0 +1,27 @@
+id,branch,sha,frontier,evidence,remaining
+G01,main,10a1b48c9404950ad531e198e226d9785a709b24,avant admission,NON TESTÉ en coupure ciblée,"Tester SIGKILL natif à la frontière exacte et confronter reçu, effets et ancien livrable"
+G01,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,avant admission,NON TESTÉ en coupure ciblée,"Tester SIGKILL natif à la frontière exacte et confronter reçu, effets et ancien livrable"
+G02,main,10a1b48c9404950ad531e198e226d9785a709b24,pendant planification,"SIGKILL en requête simulée, commande active",Répéter sous concurrence et vérifier ancien livrable
+G02,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,pendant planification,variante réseau kill_plan,"Tester SIGKILL natif à la frontière exacte et confronter reçu, effets et ancien livrable"
+G03,main,10a1b48c9404950ad531e198e226d9785a709b24,avant réservation,NON TESTÉ en coupure ciblée,"Tester SIGKILL natif à la frontière exacte et confronter reçu, effets et ancien livrable"
+G03,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,avant réservation,NON TESTÉ en coupure ciblée,"Tester SIGKILL natif à la frontière exacte et confronter reçu, effets et ancien livrable"
+G04,main,10a1b48c9404950ad531e198e226d9785a709b24,après réservation,NON TESTÉ en coupure ciblée,"Tester SIGKILL natif à la frontière exacte et confronter reçu, effets et ancien livrable"
+G04,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,après réservation,"variante réseau, observation après réception côté serveur","Tester SIGKILL natif à la frontière exacte et confronter reçu, effets et ancien livrable"
+G05,main,10a1b48c9404950ad531e198e226d9785a709b24,pendant inférence,SIGKILL en requête simulée plan et code,Répéter sous concurrence et vérifier ancien livrable
+G05,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,pendant inférence,variante réseau kill_code,"Tester SIGKILL natif à la frontière exacte et confronter reçu, effets et ancien livrable"
+G06,main,10a1b48c9404950ad531e198e226d9785a709b24,après réception,NON TESTÉ en coupure ciblée,"Tester SIGKILL natif à la frontière exacte et confronter reçu, effets et ancien livrable"
+G06,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,après réception,NON TESTÉ en coupure ciblée,"Tester SIGKILL natif à la frontière exacte et confronter reçu, effets et ancien livrable"
+G07,main,10a1b48c9404950ad531e198e226d9785a709b24,pendant écriture,NON TESTÉ en coupure ciblée,"Tester SIGKILL natif à la frontière exacte et confronter reçu, effets et ancien livrable"
+G07,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,pendant écriture,"natif, apparition fichier",Répéter sous concurrence et vérifier ancien livrable
+G08,main,10a1b48c9404950ad531e198e226d9785a709b24,pendant compilation,NON TESTÉ en coupure ciblée,"Tester SIGKILL natif à la frontière exacte et confronter reçu, effets et ancien livrable"
+G08,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,pendant compilation,"natif, phase verifying + délai",Répéter sous concurrence et vérifier ancien livrable
+G09,main,10a1b48c9404950ad531e198e226d9785a709b24,pendant contrôle,NON TESTÉ en coupure ciblée,"Tester SIGKILL natif à la frontière exacte et confronter reçu, effets et ancien livrable"
+G09,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,pendant contrôle,"natif, checks candidat et release",Répéter sous concurrence et vérifier ancien livrable
+G10,main,10a1b48c9404950ad531e198e226d9785a709b24,pendant réparation,NON TESTÉ en coupure ciblée,"Tester SIGKILL natif à la frontière exacte et confronter reçu, effets et ancien livrable"
+G10,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,pendant réparation,variante réseau kill_repair,"Tester SIGKILL natif à la frontière exacte et confronter reçu, effets et ancien livrable"
+G11,main,10a1b48c9404950ad531e198e226d9785a709b24,pendant conditionnement,NON TESTÉ en coupure ciblée,"Tester SIGKILL natif à la frontière exacte et confronter reçu, effets et ancien livrable"
+G11,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,pendant conditionnement,"natif, phase packaging",Répéter sous concurrence et vérifier ancien livrable
+G12,main,10a1b48c9404950ad531e198e226d9785a709b24,pendant publication,NON TESTÉ en coupure ciblée,"Tester SIGKILL natif à la frontière exacte et confronter reçu, effets et ancien livrable"
+G12,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,pendant publication,NON TESTÉ en coupure ciblée,"Tester SIGKILL natif à la frontière exacte et confronter reçu, effets et ancien livrable"
+G13,main,10a1b48c9404950ad531e198e226d9785a709b24,entre publication et verdict,NON TESTÉ en coupure ciblée,"Tester SIGKILL natif à la frontière exacte et confronter reçu, effets et ancien livrable"
+G13,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,entre publication et verdict,"fenêtre manquée en natif, variante sleep avant seal","Tester SIGKILL natif à la frontière exacte et confronter reçu, effets et ancien livrable"

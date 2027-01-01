@@ -1,0 +1,4 @@
+seed_assembler_contract: ok
+cache_read_set_and_negative_deps: ok
+FRUGAL_BENCHMARK_JSON={"total_naive_tokens":6479,"total_frugal_tokens":5347,"total_savings_pct":17.5,"corpuses":[{"corpus":"demo_tasks_cli (Nim)","naive_files":6,"naive_tokens":1714,"frugal_tokens":1869,"included_fragments":7,"omitted_fragments":0,"savings_pct":-9.0},{"corpus":"loan_notebook (Python)","naive_files":7,"naive_tokens":2690,"frugal_tokens":1822,"included_fragments":5,"omitted_fragments":3,"savings_pct":32.3},{"corpus":"industrial_suite (Multi-lang)","naive_files":6,"naive_tokens":1223,"frugal_tokens":736,"included_fragments":5,"omitted_fragments":0,"savings_pct":39.8},{"corpus":"oversized_context_py (Python oversized)","naive_files":4,"naive_tokens":852,"frugal_tokens":920,"included_fragments":7,"omitted_fragments":0,"savings_pct":-8.0}]}
+frugal_benchmark: ok

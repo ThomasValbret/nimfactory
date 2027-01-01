@@ -1,0 +1,1427 @@
+{
+  "id": "live_nimfactory2_openai_D1_pairs_1",
+  "sha": "c61d726e381c71d4dfe236f7a147155abde94ab5",
+  "mode": "live",
+  "scenario": "D1_pairs",
+  "provider": "openai",
+  "status": "done",
+  "run": "0cc65c2b72f72f36275a1472",
+  "build": {
+    "rc": 0,
+    "timeout": false,
+    "seconds": 7.2475,
+    "rssKiB": 27104,
+    "cpu": 0.1423,
+    "stderr": "",
+    "response": {
+      "run": "0cc65c2b72f72f36275a1472",
+      "project": "lab",
+      "status": "done",
+      "stop": "",
+      "epoch": "1",
+      "events": [
+        {
+          "seq": 1,
+          "time": "2027-01-01T22:30:09Z",
+          "kind": "accepted",
+          "data": {
+            "project": "lab",
+            "prompt": "CLI avec exactement deux arguments texte. Imprimer le second, deux espaces, le premier et LF, sans modifier les espaces internes. Si arité incorrecte, sortir 2 sans aucun octet. Exemple a b donne \"b  a\" puis LF. Entrée du programme dans main.py. Respecter exactement stdout, stderr vide, sortie 0 sauf indication contraire. Python 3, bibliothèque standard."
+          }
+        },
+        {
+          "seq": 2,
+          "time": "2027-01-01T22:30:09Z",
+          "kind": "planning",
+          "data": {}
+        },
+        {
+          "seq": 3,
+          "time": "2027-01-01T22:30:09Z",
+          "kind": "model_dispatched",
+          "data": {
+            "effect": "plan-0",
+            "reservedMicroUsd": "324300"
+          }
+        },
+        {
+          "seq": 4,
+          "time": "2027-01-01T22:30:13Z",
+          "kind": "model_settled",
+          "data": {
+            "effect": "plan-0",
+            "input": 801,
+            "cached": 0,
+            "output": 441,
+            "microUsd": "2586"
+          }
+        },
+        {
+          "seq": 5,
+          "time": "2027-01-01T22:30:13Z",
+          "kind": "model_dispatched",
+          "data": {
+            "effect": "plan-review",
+            "reservedMicroUsd": "308100"
+          }
+        },
+        {
+          "seq": 6,
+          "time": "2027-01-01T22:30:15Z",
+          "kind": "model_settled",
+          "data": {
+            "effect": "plan-review",
+            "input": 706,
+            "cached": 0,
+            "output": 146,
+            "microUsd": "1187"
+          }
+        },
+        {
+          "seq": 7,
+          "time": "2027-01-01T22:30:15Z",
+          "kind": "plan_accepted",
+          "data": {
+            "profile": "python",
+            "work": 1,
+            "checks": 2
+          }
+        },
+        {
+          "seq": 8,
+          "time": "2027-01-01T22:30:15Z",
+          "kind": "coding",
+          "data": {
+            "title": "Deux arguments texte, inversion avec deux espaces"
+          }
+        },
+        {
+          "seq": 9,
+          "time": "2027-01-01T22:30:15Z",
+          "kind": "model_dispatched",
+          "data": {
+            "effect": "code-main_py",
+            "reservedMicroUsd": "349500"
+          }
+        },
+        {
+          "seq": 10,
+          "time": "2027-01-01T22:30:16Z",
+          "kind": "model_settled",
+          "data": {
+            "effect": "code-main_py",
+            "input": 632,
+            "cached": 0,
+            "output": 109,
+            "microUsd": "965"
+          }
+        },
+        {
+          "seq": 11,
+          "time": "2027-01-01T22:30:16Z",
+          "kind": "work_written",
+          "data": {
+            "work": "main_py",
+            "paths": [
+              "main.py"
+            ]
+          }
+        },
+        {
+          "seq": 12,
+          "time": "2027-01-01T22:30:16Z",
+          "kind": "verifying",
+          "data": {
+            "candidate": "e8a13e782b3e9c3f33e1ef84229a815be8c9b05ae22898f122cbde23465632e1",
+            "attempt": 0
+          }
+        },
+        {
+          "seq": 13,
+          "time": "2027-01-01T22:30:16Z",
+          "kind": "build_observed",
+          "data": {
+            "exit": 0,
+            "candidate": "e8a13e782b3e9c3f33e1ef84229a815be8c9b05ae22898f122cbde23465632e1"
+          }
+        },
+        {
+          "seq": 14,
+          "time": "2027-01-01T22:30:16Z",
+          "kind": "checks_observed",
+          "data": [
+            {
+              "case": "swap_two_args",
+              "step": 1,
+              "origin": "plan",
+              "phase": "candidate",
+              "ok": true,
+              "exit": 0,
+              "expectedExit": 0,
+              "stdoutHex": "622020610A",
+              "expectedHex": "622020610A",
+              "args": [
+                "a",
+                "b"
+              ],
+              "stdinHex": "",
+              "stderrHex": "",
+              "observedText": "b  a\n",
+              "expectedText": "b  a\n",
+              "diagnostic": ""
+            },
+            {
+              "case": "swap_two_args",
+              "step": 2,
+              "origin": "plan",
+              "phase": "candidate",
+              "ok": true,
+              "exit": 0,
+              "expectedExit": 0,
+              "stdoutHex": "782079202068656C6C6F20776F726C640A",
+              "expectedHex": "782079202068656C6C6F20776F726C640A",
+              "args": [
+                "hello world",
+                "x y"
+              ],
+              "stdinHex": "",
+              "stderrHex": "",
+              "observedText": "x y  hello world\n",
+              "expectedText": "x y  hello world\n",
+              "diagnostic": ""
+            },
+            {
+              "case": "wrong_arity",
+              "step": 1,
+              "origin": "plan",
+              "phase": "candidate",
+              "ok": true,
+              "exit": 2,
+              "expectedExit": 2,
+              "stdoutHex": "",
+              "expectedHex": "",
+              "args": [],
+              "stdinHex": "",
+              "stderrHex": "",
+              "observedText": "",
+              "expectedText": "",
+              "diagnostic": ""
+            },
+            {
+              "case": "wrong_arity",
+              "step": 2,
+              "origin": "plan",
+              "phase": "candidate",
+              "ok": true,
+              "exit": 2,
+              "expectedExit": 2,
+              "stdoutHex": "",
+              "expectedHex": "",
+              "args": [
+                "one"
+              ],
+              "stdinHex": "",
+              "stderrHex": "",
+              "observedText": "",
+              "expectedText": "",
+              "diagnostic": ""
+            },
+            {
+              "case": "wrong_arity",
+              "step": 3,
+              "origin": "plan",
+              "phase": "candidate",
+              "ok": true,
+              "exit": 2,
+              "expectedExit": 2,
+              "stdoutHex": "",
+              "expectedHex": "",
+              "args": [
+                "one",
+                "two",
+                "three"
+              ],
+              "stdinHex": "",
+              "stderrHex": "",
+              "observedText": "",
+              "expectedText": "",
+              "diagnostic": ""
+            }
+          ]
+        },
+        {
+          "seq": 15,
+          "time": "2027-01-01T22:30:16Z",
+          "kind": "packaging",
+          "data": {}
+        },
+        {
+          "seq": 16,
+          "time": "2027-01-01T22:30:17Z",
+          "kind": "release_observed",
+          "data": {
+            "plan": [
+              {
+                "case": "swap_two_args",
+                "step": 1,
+                "origin": "plan",
+                "phase": "release",
+                "ok": true,
+                "exit": 0,
+                "expectedExit": 0,
+                "stdoutHex": "622020610A",
+                "expectedHex": "622020610A",
+                "args": [
+                  "a",
+                  "b"
+                ],
+                "stdinHex": "",
+                "stderrHex": "",
+                "observedText": "b  a\n",
+                "expectedText": "b  a\n",
+                "diagnostic": ""
+              },
+              {
+                "case": "swap_two_args",
+                "step": 2,
+                "origin": "plan",
+                "phase": "release",
+                "ok": true,
+                "exit": 0,
+                "expectedExit": 0,
+                "stdoutHex": "782079202068656C6C6F20776F726C640A",
+                "expectedHex": "782079202068656C6C6F20776F726C640A",
+                "args": [
+                  "hello world",
+                  "x y"
+                ],
+                "stdinHex": "",
+                "stderrHex": "",
+                "observedText": "x y  hello world\n",
+                "expectedText": "x y  hello world\n",
+                "diagnostic": ""
+              },
+              {
+                "case": "wrong_arity",
+                "step": 1,
+                "origin": "plan",
+                "phase": "release",
+                "ok": true,
+                "exit": 2,
+                "expectedExit": 2,
+                "stdoutHex": "",
+                "expectedHex": "",
+                "args": [],
+                "stdinHex": "",
+                "stderrHex": "",
+                "observedText": "",
+                "expectedText": "",
+                "diagnostic": ""
+              },
+              {
+                "case": "wrong_arity",
+                "step": 2,
+                "origin": "plan",
+                "phase": "release",
+                "ok": true,
+                "exit": 2,
+                "expectedExit": 2,
+                "stdoutHex": "",
+                "expectedHex": "",
+                "args": [
+                  "one"
+                ],
+                "stdinHex": "",
+                "stderrHex": "",
+                "observedText": "",
+                "expectedText": "",
+                "diagnostic": ""
+              },
+              {
+                "case": "wrong_arity",
+                "step": 3,
+                "origin": "plan",
+                "phase": "release",
+                "ok": true,
+                "exit": 2,
+                "expectedExit": 2,
+                "stdoutHex": "",
+                "expectedHex": "",
+                "args": [
+                  "one",
+                  "two",
+                  "three"
+                ],
+                "stdinHex": "",
+                "stderrHex": "",
+                "observedText": "",
+                "expectedText": "",
+                "diagnostic": ""
+              }
+            ],
+            "oracle": []
+          }
+        },
+        {
+          "seq": 17,
+          "time": "2027-01-01T22:30:17Z",
+          "kind": "done",
+          "data": {
+            "status": "done",
+            "run": "0cc65c2b72f72f36275a1472",
+            "project": "lab",
+            "model": "gpt-5.4-mini-2026-03-17",
+            "title": "Deux arguments texte, inversion avec deux espaces",
+            "profile": "python",
+            "entry": "bin/app",
+            "archive": "/tmp/nfc27/bench/live_nimfactory2_openai_D1_pairs_1/registry/runs/0cc65c2b72f72f36275a1472/published/app.tar.gz",
+            "archiveSha256": "0db66d38c39afff9e6e94a0e0efc66fce8d8b99a1a99a3a6756d329a90218dfe",
+            "content": [
+              {
+                "path": "README.md",
+                "sha256": "169a65d780e78f82aed9d80d4178c95e84677fa97936762795b9eabeec636b8c",
+                "size": 475,
+                "executable": false
+              },
+              {
+                "path": "bin/app",
+                "sha256": "bd7aeec825df61b0136d5800d8505bc32690074bb10691934aa73dd2ae02bf9c",
+                "size": 113,
+                "executable": true
+              },
+              {
+                "path": "source/main.py",
+                "sha256": "540b037917511310b28ab1cbb280529d907eccb9027ba72c6df83504ad535e50",
+                "size": 190,
+                "executable": false
+              }
+            ],
+            "manifestSha256": "97d7c84fb455830e69bed4ee6efe3b234edc07e1e93f1a1d9f600afd313751e9",
+            "candidate": "e8a13e782b3e9c3f33e1ef84229a815be8c9b05ae22898f122cbde23465632e1",
+            "baseSha256": "85d2442a9b7d72ae896fc0c53e587e4d63b56c8204f661d0ea74e3b89a841f6a",
+            "elapsedMs": 7235,
+            "target": "linux-amd64",
+            "proof": {
+              "generated": [
+                {
+                  "case": "swap_two_args",
+                  "step": 1,
+                  "origin": "plan",
+                  "phase": "release",
+                  "ok": true,
+                  "exit": 0,
+                  "expectedExit": 0,
+                  "stdoutHex": "622020610A",
+                  "expectedHex": "622020610A",
+                  "args": [
+                    "a",
+                    "b"
+                  ],
+                  "stdinHex": "",
+                  "stderrHex": "",
+                  "observedText": "b  a\n",
+                  "expectedText": "b  a\n",
+                  "diagnostic": ""
+                },
+                {
+                  "case": "swap_two_args",
+                  "step": 2,
+                  "origin": "plan",
+                  "phase": "release",
+                  "ok": true,
+                  "exit": 0,
+                  "expectedExit": 0,
+                  "stdoutHex": "782079202068656C6C6F20776F726C640A",
+                  "expectedHex": "782079202068656C6C6F20776F726C640A",
+                  "args": [
+                    "hello world",
+                    "x y"
+                  ],
+                  "stdinHex": "",
+                  "stderrHex": "",
+                  "observedText": "x y  hello world\n",
+                  "expectedText": "x y  hello world\n",
+                  "diagnostic": ""
+                },
+                {
+                  "case": "wrong_arity",
+                  "step": 1,
+                  "origin": "plan",
+                  "phase": "release",
+                  "ok": true,
+                  "exit": 2,
+                  "expectedExit": 2,
+                  "stdoutHex": "",
+                  "expectedHex": "",
+                  "args": [],
+                  "stdinHex": "",
+                  "stderrHex": "",
+                  "observedText": "",
+                  "expectedText": "",
+                  "diagnostic": ""
+                },
+                {
+                  "case": "wrong_arity",
+                  "step": 2,
+                  "origin": "plan",
+                  "phase": "release",
+                  "ok": true,
+                  "exit": 2,
+                  "expectedExit": 2,
+                  "stdoutHex": "",
+                  "expectedHex": "",
+                  "args": [
+                    "one"
+                  ],
+                  "stdinHex": "",
+                  "stderrHex": "",
+                  "observedText": "",
+                  "expectedText": "",
+                  "diagnostic": ""
+                },
+                {
+                  "case": "wrong_arity",
+                  "step": 3,
+                  "origin": "plan",
+                  "phase": "release",
+                  "ok": true,
+                  "exit": 2,
+                  "expectedExit": 2,
+                  "stdoutHex": "",
+                  "expectedHex": "",
+                  "args": [
+                    "one",
+                    "two",
+                    "three"
+                  ],
+                  "stdinHex": "",
+                  "stderrHex": "",
+                  "observedText": "",
+                  "expectedText": "",
+                  "diagnostic": ""
+                }
+              ],
+              "independent": []
+            }
+          }
+        }
+      ],
+      "usage": [
+        {
+          "effect": "plan-0",
+          "status": "settled",
+          "reserveMicroUsd": "324300",
+          "spentMicroUsd": "2586",
+          "input": 801,
+          "cached": 0,
+          "output": 441
+        },
+        {
+          "effect": "plan-review",
+          "status": "settled",
+          "reserveMicroUsd": "308100",
+          "spentMicroUsd": "1187",
+          "input": 706,
+          "cached": 0,
+          "output": 146
+        },
+        {
+          "effect": "code-main_py",
+          "status": "settled",
+          "reserveMicroUsd": "349500",
+          "spentMicroUsd": "965",
+          "input": 632,
+          "cached": 0,
+          "output": 109
+        }
+      ],
+      "plan": {
+        "title": "Deux arguments texte, inversion avec deux espaces",
+        "intent": "Créer un CLI Python 3 standard library dans main.py qui exige exactement deux arguments texte, affiche le second, deux espaces, puis le premier et un LF, sans modifier les espaces internes. En cas d’arité incorrecte, il doit sortir 2 sans aucun octet sur stdout/stderr.",
+        "question": "",
+        "profile": "python",
+        "entry": "main.py",
+        "obligations": [
+          "Utiliser Python 3 et uniquement la bibliothèque standard.",
+          "Lire exactement deux arguments texte en ligne de commande.",
+          "Pour deux arguments valides, écrire sur stdout le second argument, deux espaces, le premier argument, puis un saut de ligne.",
+          "Ne pas modifier les espaces internes des arguments.",
+          "Si l’arité est incorrecte, sortir avec le code 2 et n’émettre aucun octet sur stdout ni stderr.",
+          "Respecter les sorties exactes demandées, avec stderr vide sauf indication contraire."
+        ],
+        "work": [
+          {
+            "name": "main_py",
+            "paths": [
+              "main.py"
+            ],
+            "dependencies": [],
+            "objective": "Implémenter le point d’entrée CLI et la validation d’arité."
+          }
+        ],
+        "probes": [
+          {
+            "name": "swap_two_args",
+            "steps": [
+              {
+                "args": [
+                  "a",
+                  "b"
+                ],
+                "stdinText": "",
+                "stdinHex": "",
+                "stdoutText": "b  a\n",
+                "stderrText": "",
+                "exit": 0
+              },
+              {
+                "args": [
+                  "hello world",
+                  "x y"
+                ],
+                "stdinText": "",
+                "stdinHex": "",
+                "stdoutText": "x y  hello world\n",
+                "stderrText": "",
+                "exit": 0
+              }
+            ]
+          },
+          {
+            "name": "wrong_arity",
+            "steps": [
+              {
+                "args": [],
+                "stdinText": "",
+                "stdinHex": "",
+                "stdoutText": "",
+                "stderrText": "",
+                "exit": 2
+              },
+              {
+                "args": [
+                  "one"
+                ],
+                "stdinText": "",
+                "stdinHex": "",
+                "stdoutText": "",
+                "stderrText": "",
+                "exit": 2
+              },
+              {
+                "args": [
+                  "one",
+                  "two",
+                  "three"
+                ],
+                "stdinText": "",
+                "stdinHex": "",
+                "stdoutText": "",
+                "stderrText": "",
+                "exit": 2
+              }
+            ]
+          }
+        ]
+      },
+      "receipt": {
+        "status": "done",
+        "run": "0cc65c2b72f72f36275a1472",
+        "project": "lab",
+        "model": "gpt-5.4-mini-2026-03-17",
+        "title": "Deux arguments texte, inversion avec deux espaces",
+        "profile": "python",
+        "entry": "bin/app",
+        "archive": "/tmp/nfc27/bench/live_nimfactory2_openai_D1_pairs_1/registry/runs/0cc65c2b72f72f36275a1472/published/app.tar.gz",
+        "archiveSha256": "0db66d38c39afff9e6e94a0e0efc66fce8d8b99a1a99a3a6756d329a90218dfe",
+        "content": [
+          {
+            "path": "README.md",
+            "sha256": "169a65d780e78f82aed9d80d4178c95e84677fa97936762795b9eabeec636b8c",
+            "size": 475,
+            "executable": false
+          },
+          {
+            "path": "bin/app",
+            "sha256": "bd7aeec825df61b0136d5800d8505bc32690074bb10691934aa73dd2ae02bf9c",
+            "size": 113,
+            "executable": true
+          },
+          {
+            "path": "source/main.py",
+            "sha256": "540b037917511310b28ab1cbb280529d907eccb9027ba72c6df83504ad535e50",
+            "size": 190,
+            "executable": false
+          }
+        ],
+        "manifestSha256": "97d7c84fb455830e69bed4ee6efe3b234edc07e1e93f1a1d9f600afd313751e9",
+        "candidate": "e8a13e782b3e9c3f33e1ef84229a815be8c9b05ae22898f122cbde23465632e1",
+        "baseSha256": "85d2442a9b7d72ae896fc0c53e587e4d63b56c8204f661d0ea74e3b89a841f6a",
+        "elapsedMs": 7235,
+        "target": "linux-amd64",
+        "proof": {
+          "generated": [
+            {
+              "case": "swap_two_args",
+              "step": 1,
+              "origin": "plan",
+              "phase": "release",
+              "ok": true,
+              "exit": 0,
+              "expectedExit": 0,
+              "stdoutHex": "622020610A",
+              "expectedHex": "622020610A",
+              "args": [
+                "a",
+                "b"
+              ],
+              "stdinHex": "",
+              "stderrHex": "",
+              "observedText": "b  a\n",
+              "expectedText": "b  a\n",
+              "diagnostic": ""
+            },
+            {
+              "case": "swap_two_args",
+              "step": 2,
+              "origin": "plan",
+              "phase": "release",
+              "ok": true,
+              "exit": 0,
+              "expectedExit": 0,
+              "stdoutHex": "782079202068656C6C6F20776F726C640A",
+              "expectedHex": "782079202068656C6C6F20776F726C640A",
+              "args": [
+                "hello world",
+                "x y"
+              ],
+              "stdinHex": "",
+              "stderrHex": "",
+              "observedText": "x y  hello world\n",
+              "expectedText": "x y  hello world\n",
+              "diagnostic": ""
+            },
+            {
+              "case": "wrong_arity",
+              "step": 1,
+              "origin": "plan",
+              "phase": "release",
+              "ok": true,
+              "exit": 2,
+              "expectedExit": 2,
+              "stdoutHex": "",
+              "expectedHex": "",
+              "args": [],
+              "stdinHex": "",
+              "stderrHex": "",
+              "observedText": "",
+              "expectedText": "",
+              "diagnostic": ""
+            },
+            {
+              "case": "wrong_arity",
+              "step": 2,
+              "origin": "plan",
+              "phase": "release",
+              "ok": true,
+              "exit": 2,
+              "expectedExit": 2,
+              "stdoutHex": "",
+              "expectedHex": "",
+              "args": [
+                "one"
+              ],
+              "stdinHex": "",
+              "stderrHex": "",
+              "observedText": "",
+              "expectedText": "",
+              "diagnostic": ""
+            },
+            {
+              "case": "wrong_arity",
+              "step": 3,
+              "origin": "plan",
+              "phase": "release",
+              "ok": true,
+              "exit": 2,
+              "expectedExit": 2,
+              "stdoutHex": "",
+              "expectedHex": "",
+              "args": [
+                "one",
+                "two",
+                "three"
+              ],
+              "stdinHex": "",
+              "stderrHex": "",
+              "observedText": "",
+              "expectedText": "",
+              "diagnostic": ""
+            }
+          ],
+          "independent": []
+        }
+      }
+    }
+  },
+  "export": {
+    "rc": 0,
+    "timeout": false,
+    "seconds": 0.0229,
+    "rssKiB": 27104,
+    "cpu": 0.0171,
+    "stderr": "",
+    "response": {
+      "status": "exported",
+      "run": "0cc65c2b72f72f36275a1472",
+      "destination": "/tmp/nfc27/bench/live_nimfactory2_openai_D1_pairs_1/output",
+      "archiveSha256": "0db66d38c39afff9e6e94a0e0efc66fce8d8b99a1a99a3a6756d329a90218dfe"
+    }
+  },
+  "files": {
+    "contents.json": {
+      "bytes": 384,
+      "sha256": "2666b0e9e744e1d9725a2067a45885373b89602c2928d375e9eb0498bc7a84cd"
+    },
+    "README.md": {
+      "bytes": 475,
+      "sha256": "169a65d780e78f82aed9d80d4178c95e84677fa97936762795b9eabeec636b8c"
+    },
+    "source/main.py": {
+      "bytes": 190,
+      "sha256": "540b037917511310b28ab1cbb280529d907eccb9027ba72c6df83504ad535e50"
+    },
+    "bin/app": {
+      "bytes": 113,
+      "sha256": "bd7aeec825df61b0136d5800d8505bc32690074bb10691934aa73dd2ae02bf9c"
+    }
+  },
+  "oracle": {
+    "passed": true,
+    "observations": [
+      {
+        "ok": true,
+        "exit": 0,
+        "seconds": 0.0446,
+        "stdout": "d0962020c3a974c3a920c3a00a",
+        "stderr": ""
+      },
+      {
+        "ok": true,
+        "exit": 0,
+        "seconds": 0.0382,
+        "stdout": "2020780a",
+        "stderr": ""
+      },
+      {
+        "ok": true,
+        "exit": 2,
+        "seconds": 0.0375,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "ok": true,
+        "exit": 2,
+        "seconds": 0.0378,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "ok": true,
+        "exit": 0,
+        "seconds": 0.0363,
+        "stdout": "2079202020250a",
+        "stderr": ""
+      }
+    ]
+  },
+  "events": [
+    {
+      "seq": 1,
+      "kind": "accepted",
+      "data": {
+        "project": "lab",
+        "prompt": "CLI avec exactement deux arguments texte. Imprimer le second, deux espaces, le premier et LF, sans modifier les espaces internes. Si arité incorrecte, sortir 2 sans aucun octet. Exemple a b donne \"b  a\" puis LF. Entrée du programme dans main.py. Respecter exactement stdout, stderr vide, sortie 0 sauf indication contraire. Python 3, bibliothèque standard."
+      }
+    },
+    {
+      "seq": 2,
+      "kind": "planning",
+      "data": {}
+    },
+    {
+      "seq": 3,
+      "kind": "model_dispatched",
+      "data": {
+        "effect": "plan-0",
+        "reservedMicroUsd": "324300"
+      }
+    },
+    {
+      "seq": 4,
+      "kind": "model_settled",
+      "data": {
+        "effect": "plan-0",
+        "input": 801,
+        "cached": 0,
+        "output": 441,
+        "microUsd": "2586"
+      }
+    },
+    {
+      "seq": 5,
+      "kind": "model_dispatched",
+      "data": {
+        "effect": "plan-review",
+        "reservedMicroUsd": "308100"
+      }
+    },
+    {
+      "seq": 6,
+      "kind": "model_settled",
+      "data": {
+        "effect": "plan-review",
+        "input": 706,
+        "cached": 0,
+        "output": 146,
+        "microUsd": "1187"
+      }
+    },
+    {
+      "seq": 7,
+      "kind": "plan_accepted",
+      "data": {
+        "profile": "python",
+        "work": 1,
+        "checks": 2
+      }
+    },
+    {
+      "seq": 8,
+      "kind": "coding",
+      "data": {
+        "title": "Deux arguments texte, inversion avec deux espaces"
+      }
+    },
+    {
+      "seq": 9,
+      "kind": "model_dispatched",
+      "data": {
+        "effect": "code-main_py",
+        "reservedMicroUsd": "349500"
+      }
+    },
+    {
+      "seq": 10,
+      "kind": "model_settled",
+      "data": {
+        "effect": "code-main_py",
+        "input": 632,
+        "cached": 0,
+        "output": 109,
+        "microUsd": "965"
+      }
+    },
+    {
+      "seq": 11,
+      "kind": "work_written",
+      "data": {
+        "work": "main_py",
+        "paths": [
+          "main.py"
+        ]
+      }
+    },
+    {
+      "seq": 12,
+      "kind": "verifying",
+      "data": {
+        "candidate": "e8a13e782b3e9c3f33e1ef84229a815be8c9b05ae22898f122cbde23465632e1",
+        "attempt": 0
+      }
+    },
+    {
+      "seq": 13,
+      "kind": "build_observed",
+      "data": {
+        "exit": 0,
+        "candidate": "e8a13e782b3e9c3f33e1ef84229a815be8c9b05ae22898f122cbde23465632e1"
+      }
+    },
+    {
+      "seq": 14,
+      "kind": "checks_observed",
+      "data": [
+        {
+          "case": "swap_two_args",
+          "step": 1,
+          "origin": "plan",
+          "phase": "candidate",
+          "ok": true,
+          "exit": 0,
+          "expectedExit": 0,
+          "stdoutHex": "622020610A",
+          "expectedHex": "622020610A",
+          "args": [
+            "a",
+            "b"
+          ],
+          "stdinHex": "",
+          "stderrHex": "",
+          "observedText": "b  a\n",
+          "expectedText": "b  a\n",
+          "diagnostic": ""
+        },
+        {
+          "case": "swap_two_args",
+          "step": 2,
+          "origin": "plan",
+          "phase": "candidate",
+          "ok": true,
+          "exit": 0,
+          "expectedExit": 0,
+          "stdoutHex": "782079202068656C6C6F20776F726C640A",
+          "expectedHex": "782079202068656C6C6F20776F726C640A",
+          "args": [
+            "hello world",
+            "x y"
+          ],
+          "stdinHex": "",
+          "stderrHex": "",
+          "observedText": "x y  hello world\n",
+          "expectedText": "x y  hello world\n",
+          "diagnostic": ""
+        },
+        {
+          "case": "wrong_arity",
+          "step": 1,
+          "origin": "plan",
+          "phase": "candidate",
+          "ok": true,
+          "exit": 2,
+          "expectedExit": 2,
+          "stdoutHex": "",
+          "expectedHex": "",
+          "args": [],
+          "stdinHex": "",
+          "stderrHex": "",
+          "observedText": "",
+          "expectedText": "",
+          "diagnostic": ""
+        },
+        {
+          "case": "wrong_arity",
+          "step": 2,
+          "origin": "plan",
+          "phase": "candidate",
+          "ok": true,
+          "exit": 2,
+          "expectedExit": 2,
+          "stdoutHex": "",
+          "expectedHex": "",
+          "args": [
+            "one"
+          ],
+          "stdinHex": "",
+          "stderrHex": "",
+          "observedText": "",
+          "expectedText": "",
+          "diagnostic": ""
+        },
+        {
+          "case": "wrong_arity",
+          "step": 3,
+          "origin": "plan",
+          "phase": "candidate",
+          "ok": true,
+          "exit": 2,
+          "expectedExit": 2,
+          "stdoutHex": "",
+          "expectedHex": "",
+          "args": [
+            "one",
+            "two",
+            "three"
+          ],
+          "stdinHex": "",
+          "stderrHex": "",
+          "observedText": "",
+          "expectedText": "",
+          "diagnostic": ""
+        }
+      ]
+    },
+    {
+      "seq": 15,
+      "kind": "packaging",
+      "data": {}
+    },
+    {
+      "seq": 16,
+      "kind": "release_observed",
+      "data": {
+        "plan": [
+          {
+            "case": "swap_two_args",
+            "step": 1,
+            "origin": "plan",
+            "phase": "release",
+            "ok": true,
+            "exit": 0,
+            "expectedExit": 0,
+            "stdoutHex": "622020610A",
+            "expectedHex": "622020610A",
+            "args": [
+              "a",
+              "b"
+            ],
+            "stdinHex": "",
+            "stderrHex": "",
+            "observedText": "b  a\n",
+            "expectedText": "b  a\n",
+            "diagnostic": ""
+          },
+          {
+            "case": "swap_two_args",
+            "step": 2,
+            "origin": "plan",
+            "phase": "release",
+            "ok": true,
+            "exit": 0,
+            "expectedExit": 0,
+            "stdoutHex": "782079202068656C6C6F20776F726C640A",
+            "expectedHex": "782079202068656C6C6F20776F726C640A",
+            "args": [
+              "hello world",
+              "x y"
+            ],
+            "stdinHex": "",
+            "stderrHex": "",
+            "observedText": "x y  hello world\n",
+            "expectedText": "x y  hello world\n",
+            "diagnostic": ""
+          },
+          {
+            "case": "wrong_arity",
+            "step": 1,
+            "origin": "plan",
+            "phase": "release",
+            "ok": true,
+            "exit": 2,
+            "expectedExit": 2,
+            "stdoutHex": "",
+            "expectedHex": "",
+            "args": [],
+            "stdinHex": "",
+            "stderrHex": "",
+            "observedText": "",
+            "expectedText": "",
+            "diagnostic": ""
+          },
+          {
+            "case": "wrong_arity",
+            "step": 2,
+            "origin": "plan",
+            "phase": "release",
+            "ok": true,
+            "exit": 2,
+            "expectedExit": 2,
+            "stdoutHex": "",
+            "expectedHex": "",
+            "args": [
+              "one"
+            ],
+            "stdinHex": "",
+            "stderrHex": "",
+            "observedText": "",
+            "expectedText": "",
+            "diagnostic": ""
+          },
+          {
+            "case": "wrong_arity",
+            "step": 3,
+            "origin": "plan",
+            "phase": "release",
+            "ok": true,
+            "exit": 2,
+            "expectedExit": 2,
+            "stdoutHex": "",
+            "expectedHex": "",
+            "args": [
+              "one",
+              "two",
+              "three"
+            ],
+            "stdinHex": "",
+            "stderrHex": "",
+            "observedText": "",
+            "expectedText": "",
+            "diagnostic": ""
+          }
+        ],
+        "oracle": []
+      }
+    },
+    {
+      "seq": 17,
+      "kind": "done",
+      "data": {
+        "status": "done",
+        "run": "0cc65c2b72f72f36275a1472",
+        "project": "lab",
+        "model": "gpt-5.4-mini-2026-03-17",
+        "title": "Deux arguments texte, inversion avec deux espaces",
+        "profile": "python",
+        "entry": "bin/app",
+        "archive": "/tmp/nfc27/bench/live_nimfactory2_openai_D1_pairs_1/registry/runs/0cc65c2b72f72f36275a1472/published/app.tar.gz",
+        "archiveSha256": "0db66d38c39afff9e6e94a0e0efc66fce8d8b99a1a99a3a6756d329a90218dfe",
+        "content": [
+          {
+            "path": "README.md",
+            "sha256": "169a65d780e78f82aed9d80d4178c95e84677fa97936762795b9eabeec636b8c",
+            "size": 475,
+            "executable": false
+          },
+          {
+            "path": "bin/app",
+            "sha256": "bd7aeec825df61b0136d5800d8505bc32690074bb10691934aa73dd2ae02bf9c",
+            "size": 113,
+            "executable": true
+          },
+          {
+            "path": "source/main.py",
+            "sha256": "540b037917511310b28ab1cbb280529d907eccb9027ba72c6df83504ad535e50",
+            "size": 190,
+            "executable": false
+          }
+        ],
+        "manifestSha256": "97d7c84fb455830e69bed4ee6efe3b234edc07e1e93f1a1d9f600afd313751e9",
+        "candidate": "e8a13e782b3e9c3f33e1ef84229a815be8c9b05ae22898f122cbde23465632e1",
+        "baseSha256": "85d2442a9b7d72ae896fc0c53e587e4d63b56c8204f661d0ea74e3b89a841f6a",
+        "elapsedMs": 7235,
+        "target": "linux-amd64",
+        "proof": {
+          "generated": [
+            {
+              "case": "swap_two_args",
+              "step": 1,
+              "origin": "plan",
+              "phase": "release",
+              "ok": true,
+              "exit": 0,
+              "expectedExit": 0,
+              "stdoutHex": "622020610A",
+              "expectedHex": "622020610A",
+              "args": [
+                "a",
+                "b"
+              ],
+              "stdinHex": "",
+              "stderrHex": "",
+              "observedText": "b  a\n",
+              "expectedText": "b  a\n",
+              "diagnostic": ""
+            },
+            {
+              "case": "swap_two_args",
+              "step": 2,
+              "origin": "plan",
+              "phase": "release",
+              "ok": true,
+              "exit": 0,
+              "expectedExit": 0,
+              "stdoutHex": "782079202068656C6C6F20776F726C640A",
+              "expectedHex": "782079202068656C6C6F20776F726C640A",
+              "args": [
+                "hello world",
+                "x y"
+              ],
+              "stdinHex": "",
+              "stderrHex": "",
+              "observedText": "x y  hello world\n",
+              "expectedText": "x y  hello world\n",
+              "diagnostic": ""
+            },
+            {
+              "case": "wrong_arity",
+              "step": 1,
+              "origin": "plan",
+              "phase": "release",
+              "ok": true,
+              "exit": 2,
+              "expectedExit": 2,
+              "stdoutHex": "",
+              "expectedHex": "",
+              "args": [],
+              "stdinHex": "",
+              "stderrHex": "",
+              "observedText": "",
+              "expectedText": "",
+              "diagnostic": ""
+            },
+            {
+              "case": "wrong_arity",
+              "step": 2,
+              "origin": "plan",
+              "phase": "release",
+              "ok": true,
+              "exit": 2,
+              "expectedExit": 2,
+              "stdoutHex": "",
+              "expectedHex": "",
+              "args": [
+                "one"
+              ],
+              "stdinHex": "",
+              "stderrHex": "",
+              "observedText": "",
+              "expectedText": "",
+              "diagnostic": ""
+            },
+            {
+              "case": "wrong_arity",
+              "step": 3,
+              "origin": "plan",
+              "phase": "release",
+              "ok": true,
+              "exit": 2,
+              "expectedExit": 2,
+              "stdoutHex": "",
+              "expectedHex": "",
+              "args": [
+                "one",
+                "two",
+                "three"
+              ],
+              "stdinHex": "",
+              "stderrHex": "",
+              "observedText": "",
+              "expectedText": "",
+              "diagnostic": ""
+            }
+          ],
+          "independent": []
+        }
+      }
+    }
+  ],
+  "plan": {
+    "title": "Deux arguments texte, inversion avec deux espaces",
+    "intent": "Créer un CLI Python 3 standard library dans main.py qui exige exactement deux arguments texte, affiche le second, deux espaces, puis le premier et un LF, sans modifier les espaces internes. En cas d’arité incorrecte, il doit sortir 2 sans aucun octet sur stdout/stderr.",
+    "question": "",
+    "profile": "python",
+    "entry": "main.py",
+    "obligations": [
+      "Utiliser Python 3 et uniquement la bibliothèque standard.",
+      "Lire exactement deux arguments texte en ligne de commande.",
+      "Pour deux arguments valides, écrire sur stdout le second argument, deux espaces, le premier argument, puis un saut de ligne.",
+      "Ne pas modifier les espaces internes des arguments.",
+      "Si l’arité est incorrecte, sortir avec le code 2 et n’émettre aucun octet sur stdout ni stderr.",
+      "Respecter les sorties exactes demandées, avec stderr vide sauf indication contraire."
+    ],
+    "work": [
+      {
+        "name": "main_py",
+        "paths": [
+          "main.py"
+        ],
+        "dependencies": [],
+        "objective": "Implémenter le point d’entrée CLI et la validation d’arité."
+      }
+    ],
+    "probes": [
+      {
+        "name": "swap_two_args",
+        "steps": [
+          {
+            "args": [
+              "a",
+              "b"
+            ],
+            "stdinText": "",
+            "stdinHex": "",
+            "stdoutText": "b  a\n",
+            "stderrText": "",
+            "exit": 0
+          },
+          {
+            "args": [
+              "hello world",
+              "x y"
+            ],
+            "stdinText": "",
+            "stdinHex": "",
+            "stdoutText": "x y  hello world\n",
+            "stderrText": "",
+            "exit": 0
+          }
+        ]
+      },
+      {
+        "name": "wrong_arity",
+        "steps": [
+          {
+            "args": [],
+            "stdinText": "",
+            "stdinHex": "",
+            "stdoutText": "",
+            "stderrText": "",
+            "exit": 2
+          },
+          {
+            "args": [
+              "one"
+            ],
+            "stdinText": "",
+            "stdinHex": "",
+            "stdoutText": "",
+            "stderrText": "",
+            "exit": 2
+          },
+          {
+            "args": [
+              "one",
+              "two",
+              "three"
+            ],
+            "stdinText": "",
+            "stdinHex": "",
+            "stdoutText": "",
+            "stderrText": "",
+            "exit": 2
+          }
+        ]
+      }
+    ]
+  },
+  "effects": [
+    {
+      "id": "code-main_py",
+      "reserve": 349500,
+      "state": "settled",
+      "input": 632,
+      "cached": 0,
+      "output": 109,
+      "microUSD": 965
+    },
+    {
+      "id": "plan-0",
+      "reserve": 324300,
+      "state": "settled",
+      "input": 801,
+      "cached": 0,
+      "output": 441,
+      "microUSD": 2586
+    },
+    {
+      "id": "plan-review",
+      "reserve": 308100,
+      "state": "settled",
+      "input": 706,
+      "cached": 0,
+      "output": 146,
+      "microUSD": 1187
+    }
+  ]
+}

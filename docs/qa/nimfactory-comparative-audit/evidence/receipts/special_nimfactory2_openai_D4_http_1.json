@@ -1,0 +1,60 @@
+{
+  "status": "done",
+  "run": "0cc65c2b72f72f36275a1472",
+  "project": "lab",
+  "model": "gpt-5.4-mini-2026-03-17",
+  "title": "SQLite counter HTTP server with offline HTML UI",
+  "profile": "python",
+  "entry": "bin/app",
+  "archive": "/tmp/nfc27/bench/special_nimfactory2_openai_D4_http_1/registry/runs/0cc65c2b72f72f36275a1472/published/app.tar.gz",
+  "archiveSha256": "93a6c42d65b48b97ae5bf37730565526fd31b59f5ec7f04d0f22be538564d20b",
+  "content": [
+    {
+      "path": "README.md",
+      "sha256": "62bb2d8dbc856f2a09c4d4baf2ebc389c5dc4dba51185e0cf07b0d0588febeda",
+      "size": 591,
+      "executable": false
+    },
+    {
+      "path": "bin/app",
+      "sha256": "bd7aeec825df61b0136d5800d8505bc32690074bb10691934aa73dd2ae02bf9c",
+      "size": 113,
+      "executable": true
+    },
+    {
+      "path": "source/main.py",
+      "sha256": "cb1ad6c42ab414f0b81c38bc15824bbbe58c88493b95b6ffc72c015c910de833",
+      "size": 5171,
+      "executable": false
+    }
+  ],
+  "manifestSha256": "c00defacbd0ad47e4223b5dcfba81ac0ecd394aa29f75025a3ecdbb851ed2e30",
+  "candidate": "7ac11692f926b11f51b66c153df707fda680cc0d83318fd1e992be4a2cb209c4",
+  "baseSha256": "85d2442a9b7d72ae896fc0c53e587e4d63b56c8204f661d0ea74e3b89a841f6a",
+  "elapsedMs": 17832,
+  "target": "linux-amd64",
+  "proof": {
+    "generated": [
+      {
+        "case": "check-mode",
+        "step": 1,
+        "origin": "plan",
+        "phase": "release",
+        "ok": true,
+        "exit": 0,
+        "expectedExit": 0,
+        "stdoutHex": "72656164790A",
+        "expectedHex": "72656164790A",
+        "args": [
+          "--check"
+        ],
+        "stdinHex": "",
+        "stderrHex": "",
+        "observedText": "ready\n",
+        "expectedText": "ready\n",
+        "diagnostic": ""
+      }
+    ],
+    "independent": []
+  }
+}

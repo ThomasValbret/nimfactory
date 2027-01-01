@@ -1,0 +1,8 @@
+{
+  "sha": "10a1b48c9404950ad531e198e226d9785a709b24",
+  "id": "contract-test_execution_routes",
+  "command": "nim c --hints:off --warnings:off --path:src --path:vendor/NimAgentLibrary/src --path:vendor/nimgraph/src -r --nimcache:build/nimcache-campaigns -o:build/direct-test_execution_routes tests/project/test_execution_routes.nim",
+  "rc": 0,
+  "seconds": 9.961,
+  "log": "evidence/tests/main-contract-test_execution_routes.log"
+}

@@ -1,0 +1,8 @@
+{
+  "sha": "10a1b48c9404950ad531e198e226d9785a709b24",
+  "id": "self_test-light",
+  "command": "build/run_e2e --self-test --json",
+  "rc": 0,
+  "seconds": 89.235,
+  "log": "evidence/tests/main-self_test-light.log"
+}

@@ -1,0 +1,783 @@
+{
+  "id": "D3_stock",
+  "sha": "c61d726e381c71d4dfe236f7a147155abde94ab5",
+  "mode": "replay",
+  "scenario": "D3_stock",
+  "status": "done",
+  "run": "0cc65c2b72f72f36275a1472",
+  "build": {
+    "rc": 0,
+    "timeout": false,
+    "seconds": 0.2375,
+    "rssKiB": 28488,
+    "cpu": 0.0705,
+    "stderr": "",
+    "response": {
+      "run": "0cc65c2b72f72f36275a1472",
+      "project": "lab",
+      "status": "done",
+      "stop": "",
+      "epoch": "1",
+      "events": [
+        {
+          "seq": 1,
+          "time": "2027-01-01T22:27:46Z",
+          "kind": "accepted",
+          "data": {
+            "project": "lab",
+            "prompt": "CLI SQLite. Persister dans stock.db du répertoire courant. Arguments add ARTICLE N (entier signé) incrémentent le total de cet article et impriment le nouveau total et LF. get ARTICLE imprime le total et LF, 0 par défaut. Exemple add riz 3 imprime 3 puis LF, get riz confirme 3 au prochain lancement. Entrée du programme dans main.py. Respecter exactement stdout, stderr vide, sortie 0 sauf indication contraire. Python 3, bibliothèque standard."
+          }
+        },
+        {
+          "seq": 2,
+          "time": "2027-01-01T22:27:46Z",
+          "kind": "planning",
+          "data": {}
+        },
+        {
+          "seq": 3,
+          "time": "2027-01-01T22:27:46Z",
+          "kind": "plan_accepted",
+          "data": {
+            "profile": "python",
+            "work": 1,
+            "checks": 1
+          }
+        },
+        {
+          "seq": 4,
+          "time": "2027-01-01T22:27:46Z",
+          "kind": "coding",
+          "data": {
+            "title": "Atelier"
+          }
+        },
+        {
+          "seq": 5,
+          "time": "2027-01-01T22:27:46Z",
+          "kind": "work_written",
+          "data": {
+            "work": "core",
+            "paths": [
+              "main.py"
+            ]
+          }
+        },
+        {
+          "seq": 6,
+          "time": "2027-01-01T22:27:46Z",
+          "kind": "verifying",
+          "data": {
+            "candidate": "8c0b5b328ed7690fa9b86664ff5f78496511d155694f272c6c5ad149aee7ac12",
+            "attempt": 0
+          }
+        },
+        {
+          "seq": 7,
+          "time": "2027-01-01T22:27:46Z",
+          "kind": "build_observed",
+          "data": {
+            "exit": 0,
+            "candidate": "8c0b5b328ed7690fa9b86664ff5f78496511d155694f272c6c5ad149aee7ac12"
+          }
+        },
+        {
+          "seq": 8,
+          "time": "2027-01-01T22:27:46Z",
+          "kind": "checks_observed",
+          "data": [
+            {
+              "case": "public",
+              "step": 1,
+              "origin": "plan",
+              "phase": "candidate",
+              "ok": true,
+              "exit": 0,
+              "expectedExit": 0,
+              "stdoutHex": "330A",
+              "expectedHex": "330A",
+              "args": [
+                "add",
+                "riz",
+                "3"
+              ],
+              "stdinHex": "",
+              "stderrHex": "",
+              "observedText": "3\n",
+              "expectedText": "3\n",
+              "diagnostic": ""
+            },
+            {
+              "case": "public",
+              "step": 2,
+              "origin": "plan",
+              "phase": "candidate",
+              "ok": true,
+              "exit": 0,
+              "expectedExit": 0,
+              "stdoutHex": "330A",
+              "expectedHex": "330A",
+              "args": [
+                "get",
+                "riz"
+              ],
+              "stdinHex": "",
+              "stderrHex": "",
+              "observedText": "3\n",
+              "expectedText": "3\n",
+              "diagnostic": ""
+            }
+          ]
+        },
+        {
+          "seq": 9,
+          "time": "2027-01-01T22:27:46Z",
+          "kind": "packaging",
+          "data": {}
+        },
+        {
+          "seq": 10,
+          "time": "2027-01-01T22:27:46Z",
+          "kind": "release_observed",
+          "data": {
+            "plan": [
+              {
+                "case": "public",
+                "step": 1,
+                "origin": "plan",
+                "phase": "release",
+                "ok": true,
+                "exit": 0,
+                "expectedExit": 0,
+                "stdoutHex": "330A",
+                "expectedHex": "330A",
+                "args": [
+                  "add",
+                  "riz",
+                  "3"
+                ],
+                "stdinHex": "",
+                "stderrHex": "",
+                "observedText": "3\n",
+                "expectedText": "3\n",
+                "diagnostic": ""
+              },
+              {
+                "case": "public",
+                "step": 2,
+                "origin": "plan",
+                "phase": "release",
+                "ok": true,
+                "exit": 0,
+                "expectedExit": 0,
+                "stdoutHex": "330A",
+                "expectedHex": "330A",
+                "args": [
+                  "get",
+                  "riz"
+                ],
+                "stdinHex": "",
+                "stderrHex": "",
+                "observedText": "3\n",
+                "expectedText": "3\n",
+                "diagnostic": ""
+              }
+            ],
+            "oracle": []
+          }
+        },
+        {
+          "seq": 11,
+          "time": "2027-01-01T22:27:46Z",
+          "kind": "done",
+          "data": {
+            "status": "done",
+            "run": "0cc65c2b72f72f36275a1472",
+            "project": "lab",
+            "model": "replay",
+            "title": "Atelier",
+            "profile": "python",
+            "entry": "bin/app",
+            "archive": "/tmp/nfc27/bench/nf2-D3_stock/registry/runs/0cc65c2b72f72f36275a1472/published/app.tar.gz",
+            "archiveSha256": "0bd6336effaa385ae7eb21b99d0ec0ff2589ba749687c9dea1c92b8343255124",
+            "content": [
+              {
+                "path": "README.md",
+                "sha256": "98bfb2a401c6e27c00e16513ac57c0ed8a994fb8c71af3c01155bc9090be8979",
+                "size": 611,
+                "executable": false
+              },
+              {
+                "path": "bin/app",
+                "sha256": "bd7aeec825df61b0136d5800d8505bc32690074bb10691934aa73dd2ae02bf9c",
+                "size": 113,
+                "executable": true
+              },
+              {
+                "path": "source/main.py",
+                "sha256": "b4ad34d0732b368165d2df4433add7f9c5444d658f47ad99cfab81a0e74c7a96",
+                "size": 297,
+                "executable": false
+              }
+            ],
+            "manifestSha256": "c6a302d0d4dd7f7d700e2c8d11393df2e6d81267da8d2657d7288b1e118ca7e8",
+            "candidate": "8c0b5b328ed7690fa9b86664ff5f78496511d155694f272c6c5ad149aee7ac12",
+            "baseSha256": "85d2442a9b7d72ae896fc0c53e587e4d63b56c8204f661d0ea74e3b89a841f6a",
+            "elapsedMs": 225,
+            "target": "linux-amd64",
+            "proof": {
+              "generated": [
+                {
+                  "case": "public",
+                  "step": 1,
+                  "origin": "plan",
+                  "phase": "release",
+                  "ok": true,
+                  "exit": 0,
+                  "expectedExit": 0,
+                  "stdoutHex": "330A",
+                  "expectedHex": "330A",
+                  "args": [
+                    "add",
+                    "riz",
+                    "3"
+                  ],
+                  "stdinHex": "",
+                  "stderrHex": "",
+                  "observedText": "3\n",
+                  "expectedText": "3\n",
+                  "diagnostic": ""
+                },
+                {
+                  "case": "public",
+                  "step": 2,
+                  "origin": "plan",
+                  "phase": "release",
+                  "ok": true,
+                  "exit": 0,
+                  "expectedExit": 0,
+                  "stdoutHex": "330A",
+                  "expectedHex": "330A",
+                  "args": [
+                    "get",
+                    "riz"
+                  ],
+                  "stdinHex": "",
+                  "stderrHex": "",
+                  "observedText": "3\n",
+                  "expectedText": "3\n",
+                  "diagnostic": ""
+                }
+              ],
+              "independent": []
+            }
+          }
+        }
+      ],
+      "usage": [],
+      "plan": {
+        "title": "Atelier",
+        "intent": "CLI SQLite. Persister dans stock.db du répertoire courant. Arguments add ARTICLE N (entier signé) incrémentent le total de cet article et impriment le nouveau total et LF. get ARTICLE imprime le total et LF, 0 par défaut. Exemple add riz 3 imprime 3 puis LF, get riz confirme 3 au prochain lancement. Entrée du programme dans main.py. Respecter exactement stdout, stderr vide, sortie 0 sauf indication contraire. Python 3, bibliothèque standard.",
+        "question": "",
+        "profile": "python",
+        "entry": "main.py",
+        "obligations": [
+          "CLI SQLite. Persister dans stock.db du répertoire courant. Arguments add ARTICLE N (entier signé) incrémentent le total de cet article et impriment le nouveau total et LF. get ARTICLE imprime le total et LF, 0 par défaut. Exemple add riz 3 imprime 3 puis LF, get riz confirme 3 au prochain lancement. Entrée du programme dans main.py. Respecter exactement stdout, stderr vide, sortie 0 sauf indication contraire. Python 3, bibliothèque standard."
+        ],
+        "work": [
+          {
+            "name": "core",
+            "paths": [
+              "main.py"
+            ],
+            "dependencies": [],
+            "objective": "Implement"
+          }
+        ],
+        "probes": [
+          {
+            "name": "public",
+            "steps": [
+              {
+                "args": [
+                  "add",
+                  "riz",
+                  "3"
+                ],
+                "stdinHex": "",
+                "stdoutHex": "330a",
+                "stderrHex": "",
+                "exit": 0
+              },
+              {
+                "args": [
+                  "get",
+                  "riz"
+                ],
+                "stdinHex": "",
+                "stdoutHex": "330a",
+                "stderrHex": "",
+                "exit": 0
+              }
+            ]
+          }
+        ]
+      },
+      "receipt": {
+        "status": "done",
+        "run": "0cc65c2b72f72f36275a1472",
+        "project": "lab",
+        "model": "replay",
+        "title": "Atelier",
+        "profile": "python",
+        "entry": "bin/app",
+        "archive": "/tmp/nfc27/bench/nf2-D3_stock/registry/runs/0cc65c2b72f72f36275a1472/published/app.tar.gz",
+        "archiveSha256": "0bd6336effaa385ae7eb21b99d0ec0ff2589ba749687c9dea1c92b8343255124",
+        "content": [
+          {
+            "path": "README.md",
+            "sha256": "98bfb2a401c6e27c00e16513ac57c0ed8a994fb8c71af3c01155bc9090be8979",
+            "size": 611,
+            "executable": false
+          },
+          {
+            "path": "bin/app",
+            "sha256": "bd7aeec825df61b0136d5800d8505bc32690074bb10691934aa73dd2ae02bf9c",
+            "size": 113,
+            "executable": true
+          },
+          {
+            "path": "source/main.py",
+            "sha256": "b4ad34d0732b368165d2df4433add7f9c5444d658f47ad99cfab81a0e74c7a96",
+            "size": 297,
+            "executable": false
+          }
+        ],
+        "manifestSha256": "c6a302d0d4dd7f7d700e2c8d11393df2e6d81267da8d2657d7288b1e118ca7e8",
+        "candidate": "8c0b5b328ed7690fa9b86664ff5f78496511d155694f272c6c5ad149aee7ac12",
+        "baseSha256": "85d2442a9b7d72ae896fc0c53e587e4d63b56c8204f661d0ea74e3b89a841f6a",
+        "elapsedMs": 225,
+        "target": "linux-amd64",
+        "proof": {
+          "generated": [
+            {
+              "case": "public",
+              "step": 1,
+              "origin": "plan",
+              "phase": "release",
+              "ok": true,
+              "exit": 0,
+              "expectedExit": 0,
+              "stdoutHex": "330A",
+              "expectedHex": "330A",
+              "args": [
+                "add",
+                "riz",
+                "3"
+              ],
+              "stdinHex": "",
+              "stderrHex": "",
+              "observedText": "3\n",
+              "expectedText": "3\n",
+              "diagnostic": ""
+            },
+            {
+              "case": "public",
+              "step": 2,
+              "origin": "plan",
+              "phase": "release",
+              "ok": true,
+              "exit": 0,
+              "expectedExit": 0,
+              "stdoutHex": "330A",
+              "expectedHex": "330A",
+              "args": [
+                "get",
+                "riz"
+              ],
+              "stdinHex": "",
+              "stderrHex": "",
+              "observedText": "3\n",
+              "expectedText": "3\n",
+              "diagnostic": ""
+            }
+          ],
+          "independent": []
+        }
+      }
+    }
+  },
+  "export": {
+    "rc": 0,
+    "timeout": false,
+    "seconds": 0.0226,
+    "rssKiB": 28488,
+    "cpu": 0.0171,
+    "stderr": "",
+    "response": {
+      "status": "exported",
+      "run": "0cc65c2b72f72f36275a1472",
+      "destination": "/tmp/nfc27/bench/nf2-D3_stock/output",
+      "archiveSha256": "0bd6336effaa385ae7eb21b99d0ec0ff2589ba749687c9dea1c92b8343255124"
+    }
+  },
+  "files": {
+    "contents.json": {
+      "bytes": 384,
+      "sha256": "0d8f76bf0910dd16884d5dfa3b6468479c6b0c6ca012edfff34cb9ca45439446"
+    },
+    "README.md": {
+      "bytes": 611,
+      "sha256": "98bfb2a401c6e27c00e16513ac57c0ed8a994fb8c71af3c01155bc9090be8979"
+    },
+    "source/main.py": {
+      "bytes": 297,
+      "sha256": "b4ad34d0732b368165d2df4433add7f9c5444d658f47ad99cfab81a0e74c7a96"
+    },
+    "bin/app": {
+      "bytes": 113,
+      "sha256": "bd7aeec825df61b0136d5800d8505bc32690074bb10691934aa73dd2ae02bf9c"
+    }
+  },
+  "oracle": {
+    "passed": true,
+    "observations": [
+      {
+        "ok": true,
+        "exit": 0,
+        "seconds": 0.0375,
+        "stdout": "300a",
+        "stderr": ""
+      },
+      {
+        "ok": true,
+        "exit": 0,
+        "seconds": 0.0368,
+        "stdout": "370a",
+        "stderr": ""
+      },
+      {
+        "ok": true,
+        "exit": 0,
+        "seconds": 0.0367,
+        "stdout": "340a",
+        "stderr": ""
+      },
+      {
+        "ok": true,
+        "exit": 0,
+        "seconds": 0.0364,
+        "stdout": "350a",
+        "stderr": ""
+      },
+      {
+        "ok": true,
+        "exit": 0,
+        "seconds": 0.0438,
+        "stdout": "340a",
+        "stderr": ""
+      },
+      {
+        "ok": true,
+        "exit": 0,
+        "seconds": 0.0436,
+        "stdout": "350a",
+        "stderr": ""
+      }
+    ]
+  },
+  "events": [
+    {
+      "seq": 1,
+      "kind": "accepted",
+      "data": {
+        "project": "lab",
+        "prompt": "CLI SQLite. Persister dans stock.db du répertoire courant. Arguments add ARTICLE N (entier signé) incrémentent le total de cet article et impriment le nouveau total et LF. get ARTICLE imprime le total et LF, 0 par défaut. Exemple add riz 3 imprime 3 puis LF, get riz confirme 3 au prochain lancement. Entrée du programme dans main.py. Respecter exactement stdout, stderr vide, sortie 0 sauf indication contraire. Python 3, bibliothèque standard."
+      }
+    },
+    {
+      "seq": 2,
+      "kind": "planning",
+      "data": {}
+    },
+    {
+      "seq": 3,
+      "kind": "plan_accepted",
+      "data": {
+        "profile": "python",
+        "work": 1,
+        "checks": 1
+      }
+    },
+    {
+      "seq": 4,
+      "kind": "coding",
+      "data": {
+        "title": "Atelier"
+      }
+    },
+    {
+      "seq": 5,
+      "kind": "work_written",
+      "data": {
+        "work": "core",
+        "paths": [
+          "main.py"
+        ]
+      }
+    },
+    {
+      "seq": 6,
+      "kind": "verifying",
+      "data": {
+        "candidate": "8c0b5b328ed7690fa9b86664ff5f78496511d155694f272c6c5ad149aee7ac12",
+        "attempt": 0
+      }
+    },
+    {
+      "seq": 7,
+      "kind": "build_observed",
+      "data": {
+        "exit": 0,
+        "candidate": "8c0b5b328ed7690fa9b86664ff5f78496511d155694f272c6c5ad149aee7ac12"
+      }
+    },
+    {
+      "seq": 8,
+      "kind": "checks_observed",
+      "data": [
+        {
+          "case": "public",
+          "step": 1,
+          "origin": "plan",
+          "phase": "candidate",
+          "ok": true,
+          "exit": 0,
+          "expectedExit": 0,
+          "stdoutHex": "330A",
+          "expectedHex": "330A",
+          "args": [
+            "add",
+            "riz",
+            "3"
+          ],
+          "stdinHex": "",
+          "stderrHex": "",
+          "observedText": "3\n",
+          "expectedText": "3\n",
+          "diagnostic": ""
+        },
+        {
+          "case": "public",
+          "step": 2,
+          "origin": "plan",
+          "phase": "candidate",
+          "ok": true,
+          "exit": 0,
+          "expectedExit": 0,
+          "stdoutHex": "330A",
+          "expectedHex": "330A",
+          "args": [
+            "get",
+            "riz"
+          ],
+          "stdinHex": "",
+          "stderrHex": "",
+          "observedText": "3\n",
+          "expectedText": "3\n",
+          "diagnostic": ""
+        }
+      ]
+    },
+    {
+      "seq": 9,
+      "kind": "packaging",
+      "data": {}
+    },
+    {
+      "seq": 10,
+      "kind": "release_observed",
+      "data": {
+        "plan": [
+          {
+            "case": "public",
+            "step": 1,
+            "origin": "plan",
+            "phase": "release",
+            "ok": true,
+            "exit": 0,
+            "expectedExit": 0,
+            "stdoutHex": "330A",
+            "expectedHex": "330A",
+            "args": [
+              "add",
+              "riz",
+              "3"
+            ],
+            "stdinHex": "",
+            "stderrHex": "",
+            "observedText": "3\n",
+            "expectedText": "3\n",
+            "diagnostic": ""
+          },
+          {
+            "case": "public",
+            "step": 2,
+            "origin": "plan",
+            "phase": "release",
+            "ok": true,
+            "exit": 0,
+            "expectedExit": 0,
+            "stdoutHex": "330A",
+            "expectedHex": "330A",
+            "args": [
+              "get",
+              "riz"
+            ],
+            "stdinHex": "",
+            "stderrHex": "",
+            "observedText": "3\n",
+            "expectedText": "3\n",
+            "diagnostic": ""
+          }
+        ],
+        "oracle": []
+      }
+    },
+    {
+      "seq": 11,
+      "kind": "done",
+      "data": {
+        "status": "done",
+        "run": "0cc65c2b72f72f36275a1472",
+        "project": "lab",
+        "model": "replay",
+        "title": "Atelier",
+        "profile": "python",
+        "entry": "bin/app",
+        "archive": "/tmp/nfc27/bench/nf2-D3_stock/registry/runs/0cc65c2b72f72f36275a1472/published/app.tar.gz",
+        "archiveSha256": "0bd6336effaa385ae7eb21b99d0ec0ff2589ba749687c9dea1c92b8343255124",
+        "content": [
+          {
+            "path": "README.md",
+            "sha256": "98bfb2a401c6e27c00e16513ac57c0ed8a994fb8c71af3c01155bc9090be8979",
+            "size": 611,
+            "executable": false
+          },
+          {
+            "path": "bin/app",
+            "sha256": "bd7aeec825df61b0136d5800d8505bc32690074bb10691934aa73dd2ae02bf9c",
+            "size": 113,
+            "executable": true
+          },
+          {
+            "path": "source/main.py",
+            "sha256": "b4ad34d0732b368165d2df4433add7f9c5444d658f47ad99cfab81a0e74c7a96",
+            "size": 297,
+            "executable": false
+          }
+        ],
+        "manifestSha256": "c6a302d0d4dd7f7d700e2c8d11393df2e6d81267da8d2657d7288b1e118ca7e8",
+        "candidate": "8c0b5b328ed7690fa9b86664ff5f78496511d155694f272c6c5ad149aee7ac12",
+        "baseSha256": "85d2442a9b7d72ae896fc0c53e587e4d63b56c8204f661d0ea74e3b89a841f6a",
+        "elapsedMs": 225,
+        "target": "linux-amd64",
+        "proof": {
+          "generated": [
+            {
+              "case": "public",
+              "step": 1,
+              "origin": "plan",
+              "phase": "release",
+              "ok": true,
+              "exit": 0,
+              "expectedExit": 0,
+              "stdoutHex": "330A",
+              "expectedHex": "330A",
+              "args": [
+                "add",
+                "riz",
+                "3"
+              ],
+              "stdinHex": "",
+              "stderrHex": "",
+              "observedText": "3\n",
+              "expectedText": "3\n",
+              "diagnostic": ""
+            },
+            {
+              "case": "public",
+              "step": 2,
+              "origin": "plan",
+              "phase": "release",
+              "ok": true,
+              "exit": 0,
+              "expectedExit": 0,
+              "stdoutHex": "330A",
+              "expectedHex": "330A",
+              "args": [
+                "get",
+                "riz"
+              ],
+              "stdinHex": "",
+              "stderrHex": "",
+              "observedText": "3\n",
+              "expectedText": "3\n",
+              "diagnostic": ""
+            }
+          ],
+          "independent": []
+        }
+      }
+    }
+  ],
+  "plan": {
+    "title": "Atelier",
+    "intent": "CLI SQLite. Persister dans stock.db du répertoire courant. Arguments add ARTICLE N (entier signé) incrémentent le total de cet article et impriment le nouveau total et LF. get ARTICLE imprime le total et LF, 0 par défaut. Exemple add riz 3 imprime 3 puis LF, get riz confirme 3 au prochain lancement. Entrée du programme dans main.py. Respecter exactement stdout, stderr vide, sortie 0 sauf indication contraire. Python 3, bibliothèque standard.",
+    "question": "",
+    "profile": "python",
+    "entry": "main.py",
+    "obligations": [
+      "CLI SQLite. Persister dans stock.db du répertoire courant. Arguments add ARTICLE N (entier signé) incrémentent le total de cet article et impriment le nouveau total et LF. get ARTICLE imprime le total et LF, 0 par défaut. Exemple add riz 3 imprime 3 puis LF, get riz confirme 3 au prochain lancement. Entrée du programme dans main.py. Respecter exactement stdout, stderr vide, sortie 0 sauf indication contraire. Python 3, bibliothèque standard."
+    ],
+    "work": [
+      {
+        "name": "core",
+        "paths": [
+          "main.py"
+        ],
+        "dependencies": [],
+        "objective": "Implement"
+      }
+    ],
+    "probes": [
+      {
+        "name": "public",
+        "steps": [
+          {
+            "args": [
+              "add",
+              "riz",
+              "3"
+            ],
+            "stdinHex": "",
+            "stdoutHex": "330a",
+            "stderrHex": "",
+            "exit": 0
+          },
+          {
+            "args": [
+              "get",
+              "riz"
+            ],
+            "stdinHex": "",
+            "stdoutHex": "330a",
+            "stderrHex": "",
+            "exit": 0
+          }
+        ]
+      }
+    ]
+  },
+  "effects": []
+}

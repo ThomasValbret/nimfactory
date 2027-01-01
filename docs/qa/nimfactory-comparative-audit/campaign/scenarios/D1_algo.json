@@ -1,0 +1,24 @@
+{
+  "id": "D1_algo",
+  "category": "D1",
+  "brief": "Calculer la longueur de la plus longue sous-séquence strictement croissante des entiers séparés par des espaces sur stdin, non nécessairement contiguë. Imprimer un entier et LF, 0 pour vide. Entrée du programme dans main.py. Respecter exactement stdout, stderr vide, sortie 0 sauf indication contraire. Python 3, bibliothèque standard.",
+  "profile": "python",
+  "entry": "main.py",
+  "public": [
+    {
+      "args": [],
+      "stdinHex": "3120322033",
+      "stdoutHex": "330a",
+      "stderrHex": "",
+      "exit": 0
+    }
+  ],
+  "base": {},
+  "timeout": 420,
+  "preconditions": "Linux, bwrap, outils du profil, registre vierge",
+  "oracle": "campaign/oracles/D1_algo.json",
+  "criteria": "Tous les triplets (stdout,stderr,exit) exacts après livraison. Structure à contrôler séparément.",
+  "negative": "programme vide et sortie constante",
+  "procedure": "runner.py offline",
+  "maxUSD": 1.5
+}

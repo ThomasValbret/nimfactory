@@ -1,0 +1,2 @@
+could not load: libsqlite3.so.0
+(compile with -d:nimDebugDlOpen for more information)

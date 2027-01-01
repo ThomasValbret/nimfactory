@@ -1,0 +1,2054 @@
+{
+  "id": "compact_main_openai_D3_stock_1",
+  "sha": "10a1b48c9404950ad531e198e226d9785a709b24",
+  "mode": "live",
+  "scenario": "D3_stock",
+  "status": "revise_equivalent",
+  "build": {
+    "rc": 3,
+    "timeout": false,
+    "seconds": 30.1965,
+    "rssKiB": 33724,
+    "cpu": 0.0041,
+    "stderr": "",
+    "response": {
+      "schema": "nimfactory.command-envelope/0.2",
+      "command": "run",
+      "command_id": "start",
+      "project_id": "lab",
+      "ok": false,
+      "verdict": "revise_equivalent",
+      "message": "repeated structurally equivalent revision blocked by ReflectionPolicy",
+      "next_action": "revise",
+      "current_plan_version": 2,
+      "last_verdict": "revise_equivalent",
+      "blocked_reason": "verification tree identity changed or unavailable; proofs invalidated | command_case:{\"argv\":[\"python3\",\"main.py\",\"add\",\"riz\",\"3\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"3\\n\",\"timeout_ms\":5000}:integrity:command_case changed candidate tree during verification | command_case:{\"argv\":[\"python3\",\"main.py\",\"get\",\"riz\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"0\\n\",\"timeout_ms\":5000}:command_case tree identity changed before execution | command_case:{\"argv\":[\"python3\",\"main.py\",\"add\",\"riz\",\"-2\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"-2\\n\",\"timeout_ms\":5000}:command_case tree identity changed before execution | command_case:{\"argv\":[\"python3\",\"main.py\",\"add\",\"riz\",\"5\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"5\\n\",\"timeout_ms\":5000}:command_case tree identity changed before execution | command_case:{\"argv\":[\"python3\",\"main.py\",\"get\",\"riz\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"5\\n\",\"timeout_ms\":5000}:command_case tree identity changed before execution | command_case:{\"argv\":[\"python3\",\"main.py\",\"add\",\"riz\",\"abc\"],\"exit_code\":2,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"timeout_ms\":5000}:command_case tree identity changed before execution | command_case:{\"argv\":[\"python3\",\"main.py\"],\"exit_code\":2,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"timeout_ms\":5000}:command_case tree identity changed before execution | command_case:{\"argv\":[\"python3\",\"main.py\",\"add\",\"riz\",\"3\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"3\\n\",\"timeout_ms\":5000}:integrity:command_case changed candidate tree during verification | command_case:{\"argv\":[\"python3\",\"main.py\",\"get\",\"riz\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"0\\n\",\"timeout_ms\":5000}:command_case tree identity changed before execution | command_case:{\"argv\":[\"python3\",\"main.py\",\"add\",\"riz\",\"-2\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"-2\\n\",\"timeout_ms\":5000}:command_case tree identity changed before execution | command_case:{\"argv\":[\"python3\",\"main.py\",\"add\",\"riz\",\"5\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"5\\n\",\"timeout_ms\":5000}:command_case tree identity changed before execution | command_case:{\"argv\":[\"python3\",\"main.py\",\"get\",\"riz\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"5\\n\",\"timeout_ms\":5000}:command_case tree identity changed before execution | command_case:{\"argv\":[\"python3\",\"main.py\",\"add\",\"riz\",\"abc\"],\"exit_code\":2,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"timeout_ms\":5000}:command_case tree identity changed before execution | command_case:{\"argv\":[\"python3\",\"main.py\"],\"exit_code\":2,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"timeout_ms\":5000}:command_case tree identity changed before execution",
+      "pause_after_step": false,
+      "plan_delta": null,
+      "active_step": null,
+      "historical_provider_calls": 0,
+      "historical_api_calls": 0,
+      "new_provider_calls": 16,
+      "new_api_calls": 16,
+      "provider_calls": 16,
+      "api_calls": 16,
+      "replayed": false,
+      "usage_by_role": {
+        "planner": {
+          "prompt_tokens": 1693,
+          "completion_tokens": 600,
+          "cached_tokens": 0,
+          "reasoning_tokens": 0,
+          "total_tokens": 2293,
+          "calls": 1,
+          "estimated_usd": 0.0,
+          "cost_microusd": "unknown",
+          "known_subtotal_microusd": "0",
+          "accounting_kind": "unknown",
+          "model": "gpt-5.4-mini-2026-03-17",
+          "provider": "openai"
+        },
+        "implementer": {
+          "prompt_tokens": 39930,
+          "completion_tokens": 2643,
+          "cached_tokens": 0,
+          "reasoning_tokens": 0,
+          "total_tokens": 42573,
+          "calls": 13,
+          "estimated_usd": 0.0,
+          "cost_microusd": "unknown",
+          "known_subtotal_microusd": "0",
+          "accounting_kind": "unknown",
+          "model": "gpt-5.4-mini-2026-03-17",
+          "provider": "openai"
+        },
+        "reviser": {
+          "prompt_tokens": 12266,
+          "completion_tokens": 467,
+          "cached_tokens": 2688,
+          "reasoning_tokens": 0,
+          "total_tokens": 12733,
+          "calls": 2,
+          "estimated_usd": 0.0,
+          "cost_microusd": "unknown",
+          "known_subtotal_microusd": "0",
+          "accounting_kind": "unknown",
+          "model": "gpt-5.4-mini-2026-03-17",
+          "provider": "openai"
+        },
+        "_total": {
+          "calls": 16,
+          "prompt_tokens": 53889,
+          "completion_tokens": 3710,
+          "cached_tokens": 2688,
+          "reasoning_tokens": 0,
+          "total_tokens": 57599,
+          "estimated_usd": 0.0,
+          "cost_microusd": "unknown",
+          "accounting_kind": "unknown"
+        }
+      },
+      "usage_by_task": {
+        "s1": {
+          "implementer": {
+            "prompt_tokens": 39930,
+            "completion_tokens": 2643,
+            "cached_tokens": 0,
+            "reasoning_tokens": 0,
+            "total_tokens": 42573,
+            "calls": 13,
+            "estimated_usd": 0.0,
+            "cost_microusd": "unknown",
+            "known_subtotal_microusd": "0",
+            "accounting_kind": "unknown",
+            "model": "gpt-5.4-mini-2026-03-17",
+            "provider": "openai"
+          },
+          "_total": {
+            "calls": 13,
+            "prompt_tokens": 39930,
+            "completion_tokens": 2643,
+            "cached_tokens": 0,
+            "reasoning_tokens": 0,
+            "total_tokens": 42573,
+            "estimated_usd": 0.0,
+            "cost_microusd": "unknown",
+            "accounting_kind": "unknown"
+          }
+        },
+        "revise": {
+          "reviser": {
+            "prompt_tokens": 12266,
+            "completion_tokens": 467,
+            "cached_tokens": 2688,
+            "reasoning_tokens": 0,
+            "total_tokens": 12733,
+            "calls": 2,
+            "estimated_usd": 0.0,
+            "cost_microusd": "unknown",
+            "known_subtotal_microusd": "0",
+            "accounting_kind": "unknown",
+            "model": "gpt-5.4-mini-2026-03-17",
+            "provider": "openai"
+          },
+          "_total": {
+            "calls": 2,
+            "prompt_tokens": 12266,
+            "completion_tokens": 467,
+            "cached_tokens": 2688,
+            "reasoning_tokens": 0,
+            "total_tokens": 12733,
+            "estimated_usd": 0.0,
+            "cost_microusd": "unknown",
+            "accounting_kind": "unknown"
+          }
+        },
+        "ask_plan": {
+          "planner": {
+            "prompt_tokens": 1693,
+            "completion_tokens": 600,
+            "cached_tokens": 0,
+            "reasoning_tokens": 0,
+            "total_tokens": 2293,
+            "calls": 1,
+            "estimated_usd": 0.0,
+            "cost_microusd": "unknown",
+            "known_subtotal_microusd": "0",
+            "accounting_kind": "unknown",
+            "model": "gpt-5.4-mini-2026-03-17",
+            "provider": "openai"
+          },
+          "_total": {
+            "calls": 1,
+            "prompt_tokens": 1693,
+            "completion_tokens": 600,
+            "cached_tokens": 0,
+            "reasoning_tokens": 0,
+            "total_tokens": 2293,
+            "estimated_usd": 0.0,
+            "cost_microusd": "unknown",
+            "accounting_kind": "unknown"
+          }
+        }
+      },
+      "steps": [
+        {
+          "id": "s1",
+          "title": "Créer l'entrée CLI et la persistance SQLite",
+          "depends_on": [],
+          "status": "pending",
+          "mandate_key": "mandate_v2",
+          "criteria": [
+            "file_exists:main.py",
+            "command_case:{\"argv\":[\"python3\",\"main.py\",\"add\",\"riz\",\"3\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"3\\n\",\"timeout_ms\":5000}",
+            "command_case:{\"argv\":[\"python3\",\"main.py\",\"get\",\"riz\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"0\\n\",\"timeout_ms\":5000}",
+            "command_case:{\"argv\":[\"python3\",\"main.py\",\"add\",\"riz\",\"-2\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"-2\\n\",\"timeout_ms\":5000}",
+            "command_case:{\"argv\":[\"python3\",\"main.py\",\"add\",\"riz\",\"5\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"5\\n\",\"timeout_ms\":5000}",
+            "command_case:{\"argv\":[\"python3\",\"main.py\",\"get\",\"riz\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"5\\n\",\"timeout_ms\":5000}",
+            "command_case:{\"argv\":[\"python3\",\"main.py\",\"add\",\"riz\",\"abc\"],\"exit_code\":2,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"timeout_ms\":5000}",
+            "command_case:{\"argv\":[\"python3\",\"main.py\"],\"exit_code\":2,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"timeout_ms\":5000}"
+          ],
+          "result": {
+            "verify": {
+              "ok": false,
+              "kind": "generic_program",
+              "message": "verification tree identity changed or unavailable; proofs invalidated | command_case:{\"argv\":[\"python3\",\"main.py\",\"add\",\"riz\",\"3\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"3\\n\",\"timeout_ms\":5000}:integrity:command_case changed candidate tree during verification | command_case:{\"argv\":[\"python3\",\"main.py\",\"get\",\"riz\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"0\\n\",\"timeout_ms\":5000}:command_case tree identity changed before execution | command_case:{\"argv\":[\"python3\",\"main.py\",\"add\",\"riz\",\"-2\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"-2\\n\",\"timeout_ms\":5000}:command_case tree identity changed before execution | command_case:{\"argv\":[\"python3\",\"main.py\",\"add\",\"riz\",\"5\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"5\\n\",\"timeout_ms\":5000}:command_case tree identity changed before execution | command_case:{\"argv\":[\"python3\",\"main.py\",\"get\",\"riz\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"5\\n\",\"timeout_ms\":5000}:command_case tree identity changed before execution | command_case:{\"argv\":[\"python3\",\"main.py\",\"add\",\"riz\",\"abc\"],\"exit_code\":2,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"timeout_ms\":5000}:command_case tree identity changed before execution | command_case:{\"argv\":[\"python3\",\"main.py\"],\"exit_code\":2,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"timeout_ms\":5000}:command_case tree identity changed before execution | command_case:{\"argv\":[\"python3\",\"main.py\",\"add\",\"riz\",\"3\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"3\\n\",\"timeout_ms\":5000}:integrity:command_case changed candidate tree during verification | command_case:{\"argv\":[\"python3\",\"main.py\",\"get\",\"riz\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"0\\n\",\"timeout_ms\":5000}:command_case tree identity changed before execution | command_case:{\"argv\":[\"python3\",\"main.py\",\"add\",\"riz\",\"-2\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"-2\\n\",\"timeout_ms\":5000}:command_case tree identity changed before execution | command_case:{\"argv\":[\"python3\",\"main.py\",\"add\",\"riz\",\"5\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"5\\n\",\"timeout_ms\":5000}:command_case tree identity changed before execution | command_case:{\"argv\":[\"python3\",\"main.py\",\"get\",\"riz\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"5\\n\",\"timeout_ms\":5000}:command_case tree identity changed before execution | command_case:{\"argv\":[\"python3\",\"main.py\",\"add\",\"riz\",\"abc\"],\"exit_code\":2,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"timeout_ms\":5000}:command_case tree identity changed before execution | command_case:{\"argv\":[\"python3\",\"main.py\"],\"exit_code\":2,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"timeout_ms\":5000}:command_case tree identity changed before execution",
+              "compile_exit": -1,
+              "tree_id": "tree-sha256-f87996bf50e4278f45d9bbfac52d5c1ea7b0379ffbddfe1cf44fb670b3b9a631",
+              "check_results": [],
+              "details": {
+                "criteria": [
+                  "file_exists:main.py",
+                  "command_case:{\"argv\":[\"python3\",\"main.py\",\"add\",\"riz\",\"3\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"3\\n\",\"timeout_ms\":5000}",
+                  "command_case:{\"argv\":[\"python3\",\"main.py\",\"get\",\"riz\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"0\\n\",\"timeout_ms\":5000}",
+                  "command_case:{\"argv\":[\"python3\",\"main.py\",\"add\",\"riz\",\"-2\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"-2\\n\",\"timeout_ms\":5000}",
+                  "command_case:{\"argv\":[\"python3\",\"main.py\",\"add\",\"riz\",\"5\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"5\\n\",\"timeout_ms\":5000}",
+                  "command_case:{\"argv\":[\"python3\",\"main.py\",\"get\",\"riz\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"5\\n\",\"timeout_ms\":5000}",
+                  "command_case:{\"argv\":[\"python3\",\"main.py\",\"add\",\"riz\",\"abc\"],\"exit_code\":2,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"timeout_ms\":5000}",
+                  "command_case:{\"argv\":[\"python3\",\"main.py\"],\"exit_code\":2,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"timeout_ms\":5000}"
+                ],
+                "examined_tree": "/work/wt/candidates/candidate_lab_s1_att-1_691c173bf5c63c65",
+                "expected_path": "main.py",
+                "observed_path": "main.py",
+                "controls": [
+                  {
+                    "name": "file_exists:main.py",
+                    "ok": true,
+                    "status": "passed",
+                    "observations": "target present: main.py",
+                    "file_fingerprints": {
+                      "main.py": "f4f9cef2dd2674f87b3a04dc5d59a604f573ff0a4ebb5f7a185d5caef0b383c4"
+                    },
+                    "attempt": {
+                      "kind": "generic_program",
+                      "worktree": "/work/wt/candidates/candidate_lab_s1_att-1_691c173bf5c63c65",
+                      "examined_tree": "/work/wt/candidates/candidate_lab_s1_att-1_691c173bf5c63c65"
+                    },
+                    "expected_path": "main.py",
+                    "observed_path": "main.py",
+                    "examined_tree": "/work/wt/candidates/candidate_lab_s1_att-1_691c173bf5c63c65"
+                  },
+                  {
+                    "name": "command_case:{\"argv\":[\"python3\",\"main.py\",\"add\",\"riz\",\"3\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"3\\n\",\"timeout_ms\":5000}",
+                    "ok": false,
+                    "status": "failed",
+                    "observations": "integrity:command_case changed candidate tree during verification",
+                    "file_fingerprints": {
+                      "main.py": "f4f9cef2dd2674f87b3a04dc5d59a604f573ff0a4ebb5f7a185d5caef0b383c4",
+                      "stock.db": "4eeecb302b518f8ed7f08e9fdef79d69817fc5564833fc4cdcc32acb7debe90c"
+                    },
+                    "attempt": {
+                      "kind": "command_case",
+                      "examined_tree": "/work/wt/candidates/candidate_lab_s1_att-1_691c173bf5c63c65"
+                    },
+                    "examined_tree": "/work/wt/candidates/candidate_lab_s1_att-1_691c173bf5c63c65",
+                    "exit": 0,
+                    "observation_ref": "art-sha256-ed50dd57720e94339a7df3599ac871dcaa1dafff71531afc948e50df90a20e95",
+                    "arguments": [
+                      "python3",
+                      "main.py",
+                      "add",
+                      "riz",
+                      "3"
+                    ],
+                    "expected_exit": 0,
+                    "expected_stdout_exact": "3\n",
+                    "expected_stderr_exact": "",
+                    "observed_stdout": "3\n",
+                    "observed_stderr": ""
+                  },
+                  {
+                    "name": "command_case:{\"argv\":[\"python3\",\"main.py\",\"get\",\"riz\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"0\\n\",\"timeout_ms\":5000}",
+                    "ok": false,
+                    "status": "unexecuted",
+                    "observations": "command_case tree identity changed before execution",
+                    "file_fingerprints": {
+                      "main.py": "f4f9cef2dd2674f87b3a04dc5d59a604f573ff0a4ebb5f7a185d5caef0b383c4",
+                      "stock.db": "4eeecb302b518f8ed7f08e9fdef79d69817fc5564833fc4cdcc32acb7debe90c"
+                    },
+                    "attempt": {
+                      "kind": "command_case",
+                      "examined_tree": "/work/wt/candidates/candidate_lab_s1_att-1_691c173bf5c63c65"
+                    },
+                    "examined_tree": "/work/wt/candidates/candidate_lab_s1_att-1_691c173bf5c63c65",
+                    "exit": -1,
+                    "observation_ref": "art-sha256-8d39680f9a611314504efbb0414b40c50bc2b884e44b98878da201095a399605",
+                    "arguments": [
+                      "python3",
+                      "main.py",
+                      "get",
+                      "riz"
+                    ],
+                    "expected_exit": 0,
+                    "expected_stdout_exact": "0\n",
+                    "expected_stderr_exact": ""
+                  },
+                  {
+                    "name": "command_case:{\"argv\":[\"python3\",\"main.py\",\"add\",\"riz\",\"-2\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"-2\\n\",\"timeout_ms\":5000}",
+                    "ok": false,
+                    "status": "unexecuted",
+                    "observations": "command_case tree identity changed before execution",
+                    "file_fingerprints": {
+                      "main.py": "f4f9cef2dd2674f87b3a04dc5d59a604f573ff0a4ebb5f7a185d5caef0b383c4",
+                      "stock.db": "4eeecb302b518f8ed7f08e9fdef79d69817fc5564833fc4cdcc32acb7debe90c"
+                    },
+                    "attempt": {
+                      "kind": "command_case",
+                      "examined_tree": "/work/wt/candidates/candidate_lab_s1_att-1_691c173bf5c63c65"
+                    },
+                    "examined_tree": "/work/wt/candidates/candidate_lab_s1_att-1_691c173bf5c63c65",
+                    "exit": -1,
+                    "observation_ref": "art-sha256-74821f751dd8ea2748c367b05774b3cbb3fc745182920d6b24cf3fe6817f9f5c",
+                    "arguments": [
+                      "python3",
+                      "main.py",
+                      "add",
+                      "riz",
+                      "-2"
+                    ],
+                    "expected_exit": 0,
+                    "expected_stdout_exact": "-2\n",
+                    "expected_stderr_exact": ""
+                  },
+                  {
+                    "name": "command_case:{\"argv\":[\"python3\",\"main.py\",\"add\",\"riz\",\"5\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"5\\n\",\"timeout_ms\":5000}",
+                    "ok": false,
+                    "status": "unexecuted",
+                    "observations": "command_case tree identity changed before execution",
+                    "file_fingerprints": {
+                      "main.py": "f4f9cef2dd2674f87b3a04dc5d59a604f573ff0a4ebb5f7a185d5caef0b383c4",
+                      "stock.db": "4eeecb302b518f8ed7f08e9fdef79d69817fc5564833fc4cdcc32acb7debe90c"
+                    },
+                    "attempt": {
+                      "kind": "command_case",
+                      "examined_tree": "/work/wt/candidates/candidate_lab_s1_att-1_691c173bf5c63c65"
+                    },
+                    "examined_tree": "/work/wt/candidates/candidate_lab_s1_att-1_691c173bf5c63c65",
+                    "exit": -1,
+                    "observation_ref": "art-sha256-b4efeb94c82c355ba8cc7de56bfab59a81231f608b9baea922849666851069bf",
+                    "arguments": [
+                      "python3",
+                      "main.py",
+                      "add",
+                      "riz",
+                      "5"
+                    ],
+                    "expected_exit": 0,
+                    "expected_stdout_exact": "5\n",
+                    "expected_stderr_exact": ""
+                  },
+                  {
+                    "name": "command_case:{\"argv\":[\"python3\",\"main.py\",\"get\",\"riz\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"5\\n\",\"timeout_ms\":5000}",
+                    "ok": false,
+                    "status": "unexecuted",
+                    "observations": "command_case tree identity changed before execution",
+                    "file_fingerprints": {
+                      "main.py": "f4f9cef2dd2674f87b3a04dc5d59a604f573ff0a4ebb5f7a185d5caef0b383c4",
+                      "stock.db": "4eeecb302b518f8ed7f08e9fdef79d69817fc5564833fc4cdcc32acb7debe90c"
+                    },
+                    "attempt": {
+                      "kind": "command_case",
+                      "examined_tree": "/work/wt/candidates/candidate_lab_s1_att-1_691c173bf5c63c65"
+                    },
+                    "examined_tree": "/work/wt/candidates/candidate_lab_s1_att-1_691c173bf5c63c65",
+                    "exit": -1,
+                    "observation_ref": "art-sha256-6f6b67aa56c8bf8f5e73674a32c90464a00c24cfa03dd9561aeb0dd69d56d8eb",
+                    "arguments": [
+                      "python3",
+                      "main.py",
+                      "get",
+                      "riz"
+                    ],
+                    "expected_exit": 0,
+                    "expected_stdout_exact": "5\n",
+                    "expected_stderr_exact": ""
+                  },
+                  {
+                    "name": "command_case:{\"argv\":[\"python3\",\"main.py\",\"add\",\"riz\",\"abc\"],\"exit_code\":2,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"timeout_ms\":5000}",
+                    "ok": false,
+                    "status": "unexecuted",
+                    "observations": "command_case tree identity changed before execution",
+                    "file_fingerprints": {
+                      "main.py": "f4f9cef2dd2674f87b3a04dc5d59a604f573ff0a4ebb5f7a185d5caef0b383c4",
+                      "stock.db": "4eeecb302b518f8ed7f08e9fdef79d69817fc5564833fc4cdcc32acb7debe90c"
+                    },
+                    "attempt": {
+                      "kind": "command_case",
+                      "examined_tree": "/work/wt/candidates/candidate_lab_s1_att-1_691c173bf5c63c65"
+                    },
+                    "examined_tree": "/work/wt/candidates/candidate_lab_s1_att-1_691c173bf5c63c65",
+                    "exit": -1,
+                    "observation_ref": "art-sha256-a10f8a491de313fe41f7d60c14666741ac56705ad03b09435773a013fae7adc2",
+                    "arguments": [
+                      "python3",
+                      "main.py",
+                      "add",
+                      "riz",
+                      "abc"
+                    ],
+                    "expected_exit": 2,
+                    "expected_stderr_exact": ""
+                  },
+                  {
+                    "name": "command_case:{\"argv\":[\"python3\",\"main.py\"],\"exit_code\":2,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"timeout_ms\":5000}",
+                    "ok": false,
+                    "status": "unexecuted",
+                    "observations": "command_case tree identity changed before execution",
+                    "file_fingerprints": {
+                      "main.py": "f4f9cef2dd2674f87b3a04dc5d59a604f573ff0a4ebb5f7a185d5caef0b383c4",
+                      "stock.db": "4eeecb302b518f8ed7f08e9fdef79d69817fc5564833fc4cdcc32acb7debe90c"
+                    },
+                    "attempt": {
+                      "kind": "command_case",
+                      "examined_tree": "/work/wt/candidates/candidate_lab_s1_att-1_691c173bf5c63c65"
+                    },
+                    "examined_tree": "/work/wt/candidates/candidate_lab_s1_att-1_691c173bf5c63c65",
+                    "exit": -1,
+                    "observation_ref": "art-sha256-434fab501fe419e9df994495f707c6de4a7445270098f9d79847b8a67362c183",
+                    "arguments": [
+                      "python3",
+                      "main.py"
+                    ],
+                    "expected_exit": 2,
+                    "expected_stderr_exact": ""
+                  }
+                ],
+                "tree_identity": {
+                  "before": "f87996bf50e4278f45d9bbfac52d5c1ea7b0379ffbddfe1cf44fb670b3b9a631",
+                  "after": "4b3025f4de5a88d4a7e772b6ab1232b759c387a9fe04178e38422cffbacbf6ea",
+                  "reported_tree_id": "tree-sha256-f87996bf50e4278f45d9bbfac52d5c1ea7b0379ffbddfe1cf44fb670b3b9a631",
+                  "valid": false
+                },
+                "observed_verify_ok": false,
+                "observed_verify_message": "command_case:{\"argv\":[\"python3\",\"main.py\",\"add\",\"riz\",\"3\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"3\\n\",\"timeout_ms\":5000}:integrity:command_case changed candidate tree during verification | command_case:{\"argv\":[\"python3\",\"main.py\",\"get\",\"riz\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"0\\n\",\"timeout_ms\":5000}:command_case tree identity changed before execution | command_case:{\"argv\":[\"python3\",\"main.py\",\"add\",\"riz\",\"-2\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"-2\\n\",\"timeout_ms\":5000}:command_case tree identity changed before execution | command_case:{\"argv\":[\"python3\",\"main.py\",\"add\",\"riz\",\"5\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"5\\n\",\"timeout_ms\":5000}:command_case tree identity changed before execution | command_case:{\"argv\":[\"python3\",\"main.py\",\"get\",\"riz\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"5\\n\",\"timeout_ms\":5000}:command_case tree identity changed before execution | command_case:{\"argv\":[\"python3\",\"main.py\",\"add\",\"riz\",\"abc\"],\"exit_code\":2,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"timeout_ms\":5000}:command_case tree identity changed before execution | command_case:{\"argv\":[\"python3\",\"main.py\"],\"exit_code\":2,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"timeout_ms\":5000}:command_case tree identity changed before execution | command_case:{\"argv\":[\"python3\",\"main.py\",\"add\",\"riz\",\"3\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"3\\n\",\"timeout_ms\":5000}:integrity:command_case changed candidate tree during verification | command_case:{\"argv\":[\"python3\",\"main.py\",\"get\",\"riz\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"0\\n\",\"timeout_ms\":5000}:command_case tree identity changed before execution | command_case:{\"argv\":[\"python3\",\"main.py\",\"add\",\"riz\",\"-2\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"-2\\n\",\"timeout_ms\":5000}:command_case tree identity changed before execution | command_case:{\"argv\":[\"python3\",\"main.py\",\"add\",\"riz\",\"5\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"5\\n\",\"timeout_ms\":5000}:command_case tree identity changed before execution | command_case:{\"argv\":[\"python3\",\"main.py\",\"get\",\"riz\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"5\\n\",\"timeout_ms\":5000}:command_case tree identity changed before execution | command_case:{\"argv\":[\"python3\",\"main.py\",\"add\",\"riz\",\"abc\"],\"exit_code\":2,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"timeout_ms\":5000}:command_case tree identity changed before execution | command_case:{\"argv\":[\"python3\",\"main.py\"],\"exit_code\":2,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"timeout_ms\":5000}:command_case tree identity changed before execution",
+                "invalidated_check_results": [
+                  {
+                    "schema": "nimfactory.check-result/0.2",
+                    "check_id": "file_exists:main.py",
+                    "kind": "structural",
+                    "status": "executed",
+                    "outcome": "pass",
+                    "tree_ref": "tree-sha256-f87996bf50e4278f45d9bbfac52d5c1ea7b0379ffbddfe1cf44fb670b3b9a631",
+                    "observation": "art-sha256-2b61b67321eeab82ad88d761f91125bb9a3cac6c158dc69a3aca3f89a538022c",
+                    "exit_code": 0,
+                    "ran_at": 1798842800929,
+                    "diagnostic": ""
+                  },
+                  {
+                    "schema": "nimfactory.check-result/0.2",
+                    "check_id": "command_case:{\"argv\":[\"python3\",\"main.py\",\"add\",\"riz\",\"3\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"3\\n\",\"timeout_ms\":5000}",
+                    "kind": "command",
+                    "status": "failed",
+                    "outcome": "fail",
+                    "tree_ref": "tree-sha256-f87996bf50e4278f45d9bbfac52d5c1ea7b0379ffbddfe1cf44fb670b3b9a631",
+                    "observation": "art-sha256-ed50dd57720e94339a7df3599ac871dcaa1dafff71531afc948e50df90a20e95",
+                    "exit_code": 0,
+                    "ran_at": 1798842800929,
+                    "diagnostic": "integrity:command_case changed candidate tree during verification"
+                  },
+                  {
+                    "schema": "nimfactory.check-result/0.2",
+                    "check_id": "command_case:{\"argv\":[\"python3\",\"main.py\",\"get\",\"riz\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"0\\n\",\"timeout_ms\":5000}",
+                    "kind": "command",
+                    "status": "not_executed",
+                    "outcome": "fail",
+                    "tree_ref": "tree-sha256-f87996bf50e4278f45d9bbfac52d5c1ea7b0379ffbddfe1cf44fb670b3b9a631",
+                    "observation": "art-sha256-8d39680f9a611314504efbb0414b40c50bc2b884e44b98878da201095a399605",
+                    "exit_code": -1,
+                    "ran_at": 1798842800957,
+                    "diagnostic": "command_case tree identity changed before execution"
+                  },
+                  {
+                    "schema": "nimfactory.check-result/0.2",
+                    "check_id": "command_case:{\"argv\":[\"python3\",\"main.py\",\"add\",\"riz\",\"-2\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"-2\\n\",\"timeout_ms\":5000}",
+                    "kind": "command",
+                    "status": "not_executed",
+                    "outcome": "fail",
+                    "tree_ref": "tree-sha256-f87996bf50e4278f45d9bbfac52d5c1ea7b0379ffbddfe1cf44fb670b3b9a631",
+                    "observation": "art-sha256-74821f751dd8ea2748c367b05774b3cbb3fc745182920d6b24cf3fe6817f9f5c",
+                    "exit_code": -1,
+                    "ran_at": 1798842800957,
+                    "diagnostic": "command_case tree identity changed before execution"
+                  },
+                  {
+                    "schema": "nimfactory.check-result/0.2",
+                    "check_id": "command_case:{\"argv\":[\"python3\",\"main.py\",\"add\",\"riz\",\"5\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"5\\n\",\"timeout_ms\":5000}",
+                    "kind": "command",
+                    "status": "not_executed",
+                    "outcome": "fail",
+                    "tree_ref": "tree-sha256-f87996bf50e4278f45d9bbfac52d5c1ea7b0379ffbddfe1cf44fb670b3b9a631",
+                    "observation": "art-sha256-b4efeb94c82c355ba8cc7de56bfab59a81231f608b9baea922849666851069bf",
+                    "exit_code": -1,
+                    "ran_at": 1798842800958,
+                    "diagnostic": "command_case tree identity changed before execution"
+                  },
+                  {
+                    "schema": "nimfactory.check-result/0.2",
+                    "check_id": "command_case:{\"argv\":[\"python3\",\"main.py\",\"get\",\"riz\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"5\\n\",\"timeout_ms\":5000}",
+                    "kind": "command",
+                    "status": "not_executed",
+                    "outcome": "fail",
+                    "tree_ref": "tree-sha256-f87996bf50e4278f45d9bbfac52d5c1ea7b0379ffbddfe1cf44fb670b3b9a631",
+                    "observation": "art-sha256-6f6b67aa56c8bf8f5e73674a32c90464a00c24cfa03dd9561aeb0dd69d56d8eb",
+                    "exit_code": -1,
+                    "ran_at": 1798842800958,
+                    "diagnostic": "command_case tree identity changed before execution"
+                  },
+                  {
+                    "schema": "nimfactory.check-result/0.2",
+                    "check_id": "command_case:{\"argv\":[\"python3\",\"main.py\",\"add\",\"riz\",\"abc\"],\"exit_code\":2,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"timeout_ms\":5000}",
+                    "kind": "command",
+                    "status": "not_executed",
+                    "outcome": "fail",
+                    "tree_ref": "tree-sha256-f87996bf50e4278f45d9bbfac52d5c1ea7b0379ffbddfe1cf44fb670b3b9a631",
+                    "observation": "art-sha256-a10f8a491de313fe41f7d60c14666741ac56705ad03b09435773a013fae7adc2",
+                    "exit_code": -1,
+                    "ran_at": 1798842800959,
+                    "diagnostic": "command_case tree identity changed before execution"
+                  },
+                  {
+                    "schema": "nimfactory.check-result/0.2",
+                    "check_id": "command_case:{\"argv\":[\"python3\",\"main.py\"],\"exit_code\":2,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"timeout_ms\":5000}",
+                    "kind": "command",
+                    "status": "not_executed",
+                    "outcome": "fail",
+                    "tree_ref": "tree-sha256-f87996bf50e4278f45d9bbfac52d5c1ea7b0379ffbddfe1cf44fb670b3b9a631",
+                    "observation": "art-sha256-434fab501fe419e9df994495f707c6de4a7445270098f9d79847b8a67362c183",
+                    "exit_code": -1,
+                    "ran_at": 1798842800959,
+                    "diagnostic": "command_case tree identity changed before execution"
+                  }
+                ]
+              },
+              "controls": [
+                {
+                  "name": "file_exists:main.py",
+                  "ok": true,
+                  "status": "passed",
+                  "observations": "target present: main.py",
+                  "file_fingerprints": {
+                    "main.py": "f4f9cef2dd2674f87b3a04dc5d59a604f573ff0a4ebb5f7a185d5caef0b383c4"
+                  },
+                  "attempt": {
+                    "kind": "generic_program",
+                    "worktree": "/work/wt/candidates/candidate_lab_s1_att-1_691c173bf5c63c65",
+                    "examined_tree": "/work/wt/candidates/candidate_lab_s1_att-1_691c173bf5c63c65"
+                  },
+                  "expected_path": "main.py",
+                  "observed_path": "main.py",
+                  "examined_tree": "/work/wt/candidates/candidate_lab_s1_att-1_691c173bf5c63c65"
+                },
+                {
+                  "name": "command_case:{\"argv\":[\"python3\",\"main.py\",\"add\",\"riz\",\"3\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"3\\n\",\"timeout_ms\":5000}",
+                  "ok": false,
+                  "status": "failed",
+                  "observations": "integrity:command_case changed candidate tree during verification",
+                  "file_fingerprints": {
+                    "main.py": "f4f9cef2dd2674f87b3a04dc5d59a604f573ff0a4ebb5f7a185d5caef0b383c4",
+                    "stock.db": "4eeecb302b518f8ed7f08e9fdef79d69817fc5564833fc4cdcc32acb7debe90c"
+                  },
+                  "attempt": {
+                    "kind": "command_case",
+                    "examined_tree": "/work/wt/candidates/candidate_lab_s1_att-1_691c173bf5c63c65"
+                  },
+                  "examined_tree": "/work/wt/candidates/candidate_lab_s1_att-1_691c173bf5c63c65",
+                  "exit": 0,
+                  "observation_ref": "art-sha256-ed50dd57720e94339a7df3599ac871dcaa1dafff71531afc948e50df90a20e95",
+                  "arguments": [
+                    "python3",
+                    "main.py",
+                    "add",
+                    "riz",
+                    "3"
+                  ],
+                  "expected_exit": 0,
+                  "expected_stdout_exact": "3\n",
+                  "expected_stderr_exact": "",
+                  "observed_stdout": "3\n",
+                  "observed_stderr": ""
+                },
+                {
+                  "name": "command_case:{\"argv\":[\"python3\",\"main.py\",\"get\",\"riz\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"0\\n\",\"timeout_ms\":5000}",
+                  "ok": false,
+                  "status": "unexecuted",
+                  "observations": "command_case tree identity changed before execution",
+                  "file_fingerprints": {
+                    "main.py": "f4f9cef2dd2674f87b3a04dc5d59a604f573ff0a4ebb5f7a185d5caef0b383c4",
+                    "stock.db": "4eeecb302b518f8ed7f08e9fdef79d69817fc5564833fc4cdcc32acb7debe90c"
+                  },
+                  "attempt": {
+                    "kind": "command_case",
+                    "examined_tree": "/work/wt/candidates/candidate_lab_s1_att-1_691c173bf5c63c65"
+                  },
+                  "examined_tree": "/work/wt/candidates/candidate_lab_s1_att-1_691c173bf5c63c65",
+                  "exit": -1,
+                  "observation_ref": "art-sha256-8d39680f9a611314504efbb0414b40c50bc2b884e44b98878da201095a399605",
+                  "arguments": [
+                    "python3",
+                    "main.py",
+                    "get",
+                    "riz"
+                  ],
+                  "expected_exit": 0,
+                  "expected_stdout_exact": "0\n",
+                  "expected_stderr_exact": ""
+                },
+                {
+                  "name": "command_case:{\"argv\":[\"python3\",\"main.py\",\"add\",\"riz\",\"-2\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"-2\\n\",\"timeout_ms\":5000}",
+                  "ok": false,
+                  "status": "unexecuted",
+                  "observations": "command_case tree identity changed before execution",
+                  "file_fingerprints": {
+                    "main.py": "f4f9cef2dd2674f87b3a04dc5d59a604f573ff0a4ebb5f7a185d5caef0b383c4",
+                    "stock.db": "4eeecb302b518f8ed7f08e9fdef79d69817fc5564833fc4cdcc32acb7debe90c"
+                  },
+                  "attempt": {
+                    "kind": "command_case",
+                    "examined_tree": "/work/wt/candidates/candidate_lab_s1_att-1_691c173bf5c63c65"
+                  },
+                  "examined_tree": "/work/wt/candidates/candidate_lab_s1_att-1_691c173bf5c63c65",
+                  "exit": -1,
+                  "observation_ref": "art-sha256-74821f751dd8ea2748c367b05774b3cbb3fc745182920d6b24cf3fe6817f9f5c",
+                  "arguments": [
+                    "python3",
+                    "main.py",
+                    "add",
+                    "riz",
+                    "-2"
+                  ],
+                  "expected_exit": 0,
+                  "expected_stdout_exact": "-2\n",
+                  "expected_stderr_exact": ""
+                },
+                {
+                  "name": "command_case:{\"argv\":[\"python3\",\"main.py\",\"add\",\"riz\",\"5\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"5\\n\",\"timeout_ms\":5000}",
+                  "ok": false,
+                  "status": "unexecuted",
+                  "observations": "command_case tree identity changed before execution",
+                  "file_fingerprints": {
+                    "main.py": "f4f9cef2dd2674f87b3a04dc5d59a604f573ff0a4ebb5f7a185d5caef0b383c4",
+                    "stock.db": "4eeecb302b518f8ed7f08e9fdef79d69817fc5564833fc4cdcc32acb7debe90c"
+                  },
+                  "attempt": {
+                    "kind": "command_case",
+                    "examined_tree": "/work/wt/candidates/candidate_lab_s1_att-1_691c173bf5c63c65"
+                  },
+                  "examined_tree": "/work/wt/candidates/candidate_lab_s1_att-1_691c173bf5c63c65",
+                  "exit": -1,
+                  "observation_ref": "art-sha256-b4efeb94c82c355ba8cc7de56bfab59a81231f608b9baea922849666851069bf",
+                  "arguments": [
+                    "python3",
+                    "main.py",
+                    "add",
+                    "riz",
+                    "5"
+                  ],
+                  "expected_exit": 0,
+                  "expected_stdout_exact": "5\n",
+                  "expected_stderr_exact": ""
+                },
+                {
+                  "name": "command_case:{\"argv\":[\"python3\",\"main.py\",\"get\",\"riz\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"5\\n\",\"timeout_ms\":5000}",
+                  "ok": false,
+                  "status": "unexecuted",
+                  "observations": "command_case tree identity changed before execution",
+                  "file_fingerprints": {
+                    "main.py": "f4f9cef2dd2674f87b3a04dc5d59a604f573ff0a4ebb5f7a185d5caef0b383c4",
+                    "stock.db": "4eeecb302b518f8ed7f08e9fdef79d69817fc5564833fc4cdcc32acb7debe90c"
+                  },
+                  "attempt": {
+                    "kind": "command_case",
+                    "examined_tree": "/work/wt/candidates/candidate_lab_s1_att-1_691c173bf5c63c65"
+                  },
+                  "examined_tree": "/work/wt/candidates/candidate_lab_s1_att-1_691c173bf5c63c65",
+                  "exit": -1,
+                  "observation_ref": "art-sha256-6f6b67aa56c8bf8f5e73674a32c90464a00c24cfa03dd9561aeb0dd69d56d8eb",
+                  "arguments": [
+                    "python3",
+                    "main.py",
+                    "get",
+                    "riz"
+                  ],
+                  "expected_exit": 0,
+                  "expected_stdout_exact": "5\n",
+                  "expected_stderr_exact": ""
+                },
+                {
+                  "name": "command_case:{\"argv\":[\"python3\",\"main.py\",\"add\",\"riz\",\"abc\"],\"exit_code\":2,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"timeout_ms\":5000}",
+                  "ok": false,
+                  "status": "unexecuted",
+                  "observations": "command_case tree identity changed before execution",
+                  "file_fingerprints": {
+                    "main.py": "f4f9cef2dd2674f87b3a04dc5d59a604f573ff0a4ebb5f7a185d5caef0b383c4",
+                    "stock.db": "4eeecb302b518f8ed7f08e9fdef79d69817fc5564833fc4cdcc32acb7debe90c"
+                  },
+                  "attempt": {
+                    "kind": "command_case",
+                    "examined_tree": "/work/wt/candidates/candidate_lab_s1_att-1_691c173bf5c63c65"
+                  },
+                  "examined_tree": "/work/wt/candidates/candidate_lab_s1_att-1_691c173bf5c63c65",
+                  "exit": -1,
+                  "observation_ref": "art-sha256-a10f8a491de313fe41f7d60c14666741ac56705ad03b09435773a013fae7adc2",
+                  "arguments": [
+                    "python3",
+                    "main.py",
+                    "add",
+                    "riz",
+                    "abc"
+                  ],
+                  "expected_exit": 2,
+                  "expected_stderr_exact": ""
+                },
+                {
+                  "name": "command_case:{\"argv\":[\"python3\",\"main.py\"],\"exit_code\":2,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"timeout_ms\":5000}",
+                  "ok": false,
+                  "status": "unexecuted",
+                  "observations": "command_case tree identity changed before execution",
+                  "file_fingerprints": {
+                    "main.py": "f4f9cef2dd2674f87b3a04dc5d59a604f573ff0a4ebb5f7a185d5caef0b383c4",
+                    "stock.db": "4eeecb302b518f8ed7f08e9fdef79d69817fc5564833fc4cdcc32acb7debe90c"
+                  },
+                  "attempt": {
+                    "kind": "command_case",
+                    "examined_tree": "/work/wt/candidates/candidate_lab_s1_att-1_691c173bf5c63c65"
+                  },
+                  "examined_tree": "/work/wt/candidates/candidate_lab_s1_att-1_691c173bf5c63c65",
+                  "exit": -1,
+                  "observation_ref": "art-sha256-434fab501fe419e9df994495f707c6de4a7445270098f9d79847b8a67362c183",
+                  "arguments": [
+                    "python3",
+                    "main.py"
+                  ],
+                  "expected_exit": 2,
+                  "expected_stderr_exact": ""
+                }
+              ]
+            },
+            "apply": {
+              "ok": true,
+              "identical_to_original": false,
+              "worktree": "/work/wt/candidates/candidate_lab_s1_att-1_691c173bf5c63c65",
+              "target_file": "main.py",
+              "changed_files": [
+                "main.py"
+              ],
+              "applied_tree_id": "tree-sha256-89C66E7B",
+              "decision": "J’ai créé `main.py` et implémenté la CLI SQLite demandée.\n\nRésumé factuel :\n- Base SQLite persistante dans `stock.db` au répertoire courant.\n- Commandes gérées :\n  - `add ARTICLE N` : lit le total courant, ajoute `N`, enregistre, imprime le nouveau total.\n  - `get ARTICLE` : imprime le total courant, `0` si absent.\n- Validation d’argument :\n  - nombre d’arguments invalide → sortie `2`\n  - entier invalide pour `add` → sortie `2`\n- Entrée du programme : `main.py`\n- Bibliothèque standard uniquement\n\nRévision lue/modifiée :\n- `main.py` initialement créé à la révision `907d5ca6484bf1bcd51fbff8f25eddb0ceebfac345443ec2215bed111f01b1c1`\n- révision courante après ajustement : `f4f9cef2dd2674f87b3a04dc5d59a604f573ff0a4ebb5f7a185d5caef0b383c4`\n\nContrôles effectués :\n- Lecture de `main.py` : OK\n- Création du fichier : OK\n- Relecture après modification : OK\n\nContrôles restant à faire :\n- Exécuter les cas imposés de la CLI pour confirmer exactement stdout/stderr/codes de sortie et la persistance entre lancements.",
+              "message": "tooled coder candidate ready (1 file(s))",
+              "before_hash": "811C9DC5",
+              "after_hash": "89C66E7B",
+              "mode": "tooled_candidate",
+              "edits_applied": 1,
+              "edit_details": [
+                "main.py"
+              ],
+              "refuse_code": "",
+              "ambiguous_edit_index": 0,
+              "ambiguous_match_count": 0,
+              "ambiguous_old_text": "",
+              "occurrence_contexts": []
+            },
+            "readable_diff": "+++ b/main.py\n(new file)\nimport os\nimport sqlite3\nimport sys\n\nDB_PATH = os.path.join(os.getcwd(), \"stock.db\")\n\n\ndef connect_db():\n    conn = sqlite3.connect(DB_PATH)\n    conn.execute(\n        \"CREATE TABLE IF NOT EXISTS stock (article TEXT PRIMARY KEY, total INTEGER NOT NULL)\"\n    )\n    return conn\n\n\ndef get_total(conn, article):\n    cur = conn.execute(\"SELECT total FROM stock WHERE article = ?\", (article,))\n    row = cur.fetchone()\n    return row[0] if row else 0\n\n\ndef set_total(conn, article, total):\n    conn.execute(\n        \"INSERT INTO stock(article, total) VALUES(?, ?) \"\n        \"ON CONFLICT(article) DO UPDATE SET total = excluded.total\",\n        (article, total),\n    )\n    conn.commit()\n\n\ndef main():\n    if len(sys.argv) < 3:\n        sys.exit(2)\n\n    cmd = sys.argv[1]\n    article = sys.argv[2]\n\n    conn = connect_db()\n    try:\n        if cmd == \"get\" and len(sys.argv) == 3:\n            print(get_total(conn, article))\n        elif cmd == \"add\" and len(sys.argv) == 4:\n            try:\n                delta = int(sys.argv[3])\n            except ValueError:\n                sys.exit(2)\n            total = get_total(conn, article) + delta\n            set_total(conn, article, total)\n            print(total)\n        else:\n            sys.exit(2)\n    finally:\n        conn.close()\n\n\nif __name__ == \"__main__\":\n    main()\n",
+            "source_tree": "/work/repo",
+            "via_recovery": false,
+            "via_compile_repair": false,
+            "local_repair": {
+              "eligible": false,
+              "attempted": false,
+              "skip": "unconfirmed_candidate",
+              "confirmation_failures": [
+                "cost_unknown"
+              ]
+            },
+            "compile_diagnosis": "Localized compile diagnosis (language-agnostic).",
+            "provider_attempt": {
+              "status": "completed",
+              "started_at": "2027-01-01T22:33:07Z",
+              "route": "api",
+              "source_tree": "/work/repo",
+              "attempt_id": "att-1",
+              "epoch": 1,
+              "owner": "pid:2:step:s1:1798842787594:5"
+            }
+          },
+          "target_files": [
+            "main.py"
+          ],
+          "task_goal": "Diagnostiquer et corriger l'invalidation de preuves en réécrivant la méthode de vérification pour éviter toute mutation ou réinitialisation implicite de l'arbre candidat pendant les cas add/get. Vérifier la persistance via une base SQLite créée sous un chemin fixe lié au répertoire courant, puis exécuter les cas dans un ordre séparé par état propre pour confirmer que l'identité du tree reste stable entre exécutions.",
+          "assigned_role": "coder"
+        },
+        {
+          "id": "s2",
+          "title": "Ajouter des tests de régression couvrant add/get, valeurs signées et rejets d'usage",
+          "depends_on": [
+            "s1"
+          ],
+          "status": "pending",
+          "mandate_key": "mandate_v2",
+          "criteria": [
+            "command_case:{\"argv\":[\"python3\",\"main.py\",\"add\",\"riz\",\"3\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"3\\n\",\"timeout_ms\":5000}",
+            "command_case:{\"argv\":[\"python3\",\"main.py\",\"get\",\"riz\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"0\\n\",\"timeout_ms\":5000}",
+            "command_case:{\"argv\":[\"python3\",\"main.py\",\"add\",\"riz\",\"-2\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"-2\\n\",\"timeout_ms\":5000}",
+            "command_case:{\"argv\":[\"python3\",\"main.py\",\"add\",\"riz\",\"5\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"5\\n\",\"timeout_ms\":5000}",
+            "command_case:{\"argv\":[\"python3\",\"main.py\",\"get\",\"riz\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"5\\n\",\"timeout_ms\":5000}",
+            "command_case:{\"argv\":[\"python3\",\"main.py\",\"add\",\"riz\",\"abc\"],\"exit_code\":2,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"timeout_ms\":5000}",
+            "command_case:{\"argv\":[\"python3\",\"main.py\"],\"exit_code\":2,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"timeout_ms\":5000}",
+            "file_exists:main.py"
+          ],
+          "result": {},
+          "target_files": [
+            "test_main.py"
+          ],
+          "assigned_role": "coder"
+        }
+      ],
+      "plan_versions": [
+        {
+          "version": 1,
+          "summary": "Créer une CLI SQLite Python 3 dans main.py, avec persistance dans stock.db au répertoire courant, support des commandes add ARTICLE N et get ARTICLE, sortie standard exacte et stderr vide, code de retour 0 en usage normal.",
+          "hypothesis": "Le brief impose un programme autonome en Python 3 utilisant uniquement la bibliothèque standard, sans autres contraintes fonctionnelles que la persistance SQLite dans stock.db, l’entrée en main.py, et le format exact de sortie. Le dépôt étant vide, le plan crée les premiers fichiers nécessaires pour livrer la fonctionnalité et ses tests de régression.",
+          "steps": [
+            {
+              "id": "s1",
+              "title": "Créer l'entrée CLI et la persistance SQLite",
+              "depends_on": [],
+              "status": "pending",
+              "mandate_key": "mandate_v1",
+              "criteria": [
+                "file_exists:main.py",
+                "command_case:{\"argv\":[\"python3\",\"main.py\",\"add\",\"riz\",\"3\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"3\\n\",\"timeout_ms\":5000}",
+                "command_case:{\"argv\":[\"python3\",\"main.py\",\"get\",\"riz\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"0\\n\",\"timeout_ms\":5000}",
+                "command_case:{\"argv\":[\"python3\",\"main.py\",\"add\",\"riz\",\"-2\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"-2\\n\",\"timeout_ms\":5000}",
+                "command_case:{\"argv\":[\"python3\",\"main.py\",\"add\",\"riz\",\"5\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"5\\n\",\"timeout_ms\":5000}",
+                "command_case:{\"argv\":[\"python3\",\"main.py\",\"get\",\"riz\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"5\\n\",\"timeout_ms\":5000}",
+                "command_case:{\"argv\":[\"python3\",\"main.py\",\"add\",\"riz\",\"abc\"],\"exit_code\":2,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"timeout_ms\":5000}",
+                "command_case:{\"argv\":[\"python3\",\"main.py\"],\"exit_code\":2,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"timeout_ms\":5000}"
+              ],
+              "result": {},
+              "target_files": [
+                "main.py"
+              ],
+              "assigned_role": "coder"
+            },
+            {
+              "id": "s2",
+              "title": "Ajouter des tests de régression couvrant add/get, valeurs signées et rejets d'usage",
+              "depends_on": [
+                "s1"
+              ],
+              "status": "pending",
+              "mandate_key": "mandate_v1",
+              "criteria": [
+                "command_case:{\"argv\":[\"python3\",\"main.py\",\"add\",\"riz\",\"3\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"3\\n\",\"timeout_ms\":5000}",
+                "command_case:{\"argv\":[\"python3\",\"main.py\",\"get\",\"riz\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"0\\n\",\"timeout_ms\":5000}",
+                "command_case:{\"argv\":[\"python3\",\"main.py\",\"add\",\"riz\",\"-2\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"-2\\n\",\"timeout_ms\":5000}",
+                "command_case:{\"argv\":[\"python3\",\"main.py\",\"add\",\"riz\",\"5\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"5\\n\",\"timeout_ms\":5000}",
+                "command_case:{\"argv\":[\"python3\",\"main.py\",\"get\",\"riz\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"5\\n\",\"timeout_ms\":5000}",
+                "command_case:{\"argv\":[\"python3\",\"main.py\",\"add\",\"riz\",\"abc\"],\"exit_code\":2,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"timeout_ms\":5000}",
+                "command_case:{\"argv\":[\"python3\",\"main.py\"],\"exit_code\":2,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"timeout_ms\":5000}",
+                "file_exists:main.py"
+              ],
+              "result": {},
+              "target_files": [
+                "test_main.py"
+              ],
+              "assigned_role": "coder"
+            }
+          ],
+          "raw": {
+            "summary": "Créer une CLI SQLite Python 3 dans main.py, avec persistance dans stock.db au répertoire courant, support des commandes add ARTICLE N et get ARTICLE, sortie standard exacte et stderr vide, code de retour 0 en usage normal.",
+            "hypothesis": "Le brief impose un programme autonome en Python 3 utilisant uniquement la bibliothèque standard, sans autres contraintes fonctionnelles que la persistance SQLite dans stock.db, l’entrée en main.py, et le format exact de sortie. Le dépôt étant vide, le plan crée les premiers fichiers nécessaires pour livrer la fonctionnalité et ses tests de régression.",
+            "objective_contract": {
+              "schema": "nimfactory.objective/0.1",
+              "goal": "CLI SQLite. Persister dans stock.db du répertoire courant. Arguments add ARTICLE N (entier signé) incrémentent le total de cet article et impriment le nouveau total et LF. get ARTICLE imprime le total et LF, 0 par défaut. Exemple add riz 3 imprime 3 puis LF, get riz confirme 3 au prochain lancement. Entrée du programme dans main.py. Respecter exactement stdout, stderr vide, sortie 0 sauf indication contraire. Python 3, bibliothèque standard.",
+              "checks": [
+                "file_exists:main.py",
+                "command_case:{\"argv\":[\"python3\",\"main.py\",\"add\",\"riz\",\"3\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"3\\n\",\"timeout_ms\":5000}",
+                "command_case:{\"argv\":[\"python3\",\"main.py\",\"get\",\"riz\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"0\\n\",\"timeout_ms\":5000}",
+                "command_case:{\"argv\":[\"python3\",\"main.py\",\"add\",\"riz\",\"-2\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"-2\\n\",\"timeout_ms\":5000}",
+                "command_case:{\"argv\":[\"python3\",\"main.py\",\"add\",\"riz\",\"5\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"5\\n\",\"timeout_ms\":5000}",
+                "command_case:{\"argv\":[\"python3\",\"main.py\",\"get\",\"riz\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"5\\n\",\"timeout_ms\":5000}",
+                "command_case:{\"argv\":[\"python3\",\"main.py\",\"add\",\"riz\",\"abc\"],\"exit_code\":2,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"timeout_ms\":5000}",
+                "command_case:{\"argv\":[\"python3\",\"main.py\"],\"exit_code\":2,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"timeout_ms\":5000}"
+              ],
+              "expected_files": [
+                "main.py",
+                "test_main.py"
+              ],
+              "excluded_paths": [],
+              "toolchain": "python"
+            },
+            "steps": [
+              {
+                "id": "s1",
+                "title": "Créer l'entrée CLI et la persistance SQLite",
+                "depends_on": [],
+                "target_files": [
+                  "main.py"
+                ],
+                "assigned_role": "coder",
+                "postconditions": [
+                  "file_exists:main.py",
+                  "command_case:{\"argv\":[\"python3\",\"main.py\",\"add\",\"riz\",\"3\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"3\\n\",\"timeout_ms\":5000}",
+                  "command_case:{\"argv\":[\"python3\",\"main.py\",\"get\",\"riz\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"0\\n\",\"timeout_ms\":5000}",
+                  "command_case:{\"argv\":[\"python3\",\"main.py\",\"add\",\"riz\",\"-2\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"-2\\n\",\"timeout_ms\":5000}",
+                  "command_case:{\"argv\":[\"python3\",\"main.py\",\"add\",\"riz\",\"5\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"5\\n\",\"timeout_ms\":5000}",
+                  "command_case:{\"argv\":[\"python3\",\"main.py\",\"get\",\"riz\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"5\\n\",\"timeout_ms\":5000}",
+                  "command_case:{\"argv\":[\"python3\",\"main.py\",\"add\",\"riz\",\"abc\"],\"exit_code\":2,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"timeout_ms\":5000}",
+                  "command_case:{\"argv\":[\"python3\",\"main.py\"],\"exit_code\":2,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"timeout_ms\":5000}"
+                ]
+              },
+              {
+                "id": "s2",
+                "title": "Ajouter des tests de régression couvrant add/get, valeurs signées et rejets d'usage",
+                "depends_on": [
+                  "s1"
+                ],
+                "target_files": [
+                  "test_main.py"
+                ],
+                "assigned_role": "coder",
+                "postconditions": [
+                  "command_case:{\"argv\":[\"python3\",\"main.py\",\"add\",\"riz\",\"3\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"3\\n\",\"timeout_ms\":5000}",
+                  "command_case:{\"argv\":[\"python3\",\"main.py\",\"get\",\"riz\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"0\\n\",\"timeout_ms\":5000}",
+                  "command_case:{\"argv\":[\"python3\",\"main.py\",\"add\",\"riz\",\"-2\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"-2\\n\",\"timeout_ms\":5000}",
+                  "command_case:{\"argv\":[\"python3\",\"main.py\",\"add\",\"riz\",\"5\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"5\\n\",\"timeout_ms\":5000}",
+                  "command_case:{\"argv\":[\"python3\",\"main.py\",\"get\",\"riz\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"5\\n\",\"timeout_ms\":5000}",
+                  "command_case:{\"argv\":[\"python3\",\"main.py\",\"add\",\"riz\",\"abc\"],\"exit_code\":2,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"timeout_ms\":5000}",
+                  "command_case:{\"argv\":[\"python3\",\"main.py\"],\"exit_code\":2,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"timeout_ms\":5000}"
+                ]
+              }
+            ],
+            "mandate_sketch": {
+              "goal": "CLI SQLite. Persister dans stock.db du répertoire courant. Arguments add ARTICLE N (entier signé) incrémentent le total de cet article et impriment le nouveau total et LF. get ARTICLE imprime le total et LF, 0 par défaut. Exemple add riz 3 imprime 3 puis LF, get riz confirme 3 au prochain lancement. Entrée du programme dans main.py. Respecter exactement stdout, stderr vide, sortie 0 sauf indication contraire. Python 3, bibliothèque standard.",
+              "constraints": [],
+              "exclusions": [],
+              "files_likely": [
+                "main.py",
+                "test_main.py"
+              ]
+            },
+            "final_criteria": [
+              "file_exists:main.py",
+              "command_case:{\"argv\":[\"python3\",\"main.py\",\"add\",\"riz\",\"3\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"3\\n\",\"timeout_ms\":5000}",
+              "command_case:{\"argv\":[\"python3\",\"main.py\",\"get\",\"riz\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"0\\n\",\"timeout_ms\":5000}",
+              "command_case:{\"argv\":[\"python3\",\"main.py\",\"add\",\"riz\",\"-2\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"-2\\n\",\"timeout_ms\":5000}",
+              "command_case:{\"argv\":[\"python3\",\"main.py\",\"add\",\"riz\",\"5\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"5\\n\",\"timeout_ms\":5000}",
+              "command_case:{\"argv\":[\"python3\",\"main.py\",\"get\",\"riz\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"5\\n\",\"timeout_ms\":5000}",
+              "command_case:{\"argv\":[\"python3\",\"main.py\",\"add\",\"riz\",\"abc\"],\"exit_code\":2,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"timeout_ms\":5000}",
+              "command_case:{\"argv\":[\"python3\",\"main.py\"],\"exit_code\":2,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"timeout_ms\":5000}"
+            ]
+          }
+        },
+        {
+          "version": 2,
+          "summary": "Créer une CLI SQLite Python 3 dans main.py, avec persistance dans stock.db au répertoire courant, support des commandes add ARTICLE N et get ARTICLE, sortie standard exacte et stderr vide, code de retour 0 en usage normal.",
+          "hypothesis": "Le brief impose un programme autonome en Python 3 utilisant uniquement la bibliothèque standard, sans autres contraintes fonctionnelles que la persistance SQLite dans stock.db, l’entrée en main.py, et le format exact de sortie. Le dépôt étant vide, le plan crée les premiers fichiers nécessaires pour livrer la fonctionnalité et ses tests de régression.",
+          "steps": [
+            {
+              "id": "s1",
+              "title": "Créer l'entrée CLI et la persistance SQLite",
+              "depends_on": [],
+              "status": "pending",
+              "mandate_key": "mandate_v2",
+              "criteria": [
+                "file_exists:main.py",
+                "command_case:{\"argv\":[\"python3\",\"main.py\",\"add\",\"riz\",\"3\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"3\\n\",\"timeout_ms\":5000}",
+                "command_case:{\"argv\":[\"python3\",\"main.py\",\"get\",\"riz\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"0\\n\",\"timeout_ms\":5000}",
+                "command_case:{\"argv\":[\"python3\",\"main.py\",\"add\",\"riz\",\"-2\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"-2\\n\",\"timeout_ms\":5000}",
+                "command_case:{\"argv\":[\"python3\",\"main.py\",\"add\",\"riz\",\"5\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"5\\n\",\"timeout_ms\":5000}",
+                "command_case:{\"argv\":[\"python3\",\"main.py\",\"get\",\"riz\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"5\\n\",\"timeout_ms\":5000}",
+                "command_case:{\"argv\":[\"python3\",\"main.py\",\"add\",\"riz\",\"abc\"],\"exit_code\":2,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"timeout_ms\":5000}",
+                "command_case:{\"argv\":[\"python3\",\"main.py\"],\"exit_code\":2,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"timeout_ms\":5000}"
+              ],
+              "result": {},
+              "target_files": [
+                "main.py"
+              ],
+              "task_goal": "Diagnostiquer et corriger l'invalidation de preuves en réécrivant la méthode de vérification pour éviter toute mutation ou réinitialisation implicite de l'arbre candidat pendant les cas add/get. Vérifier la persistance via une base SQLite créée sous un chemin fixe lié au répertoire courant, puis exécuter les cas dans un ordre séparé par état propre pour confirmer que l'identité du tree reste stable entre exécutions.",
+              "assigned_role": "coder"
+            },
+            {
+              "id": "s2",
+              "title": "Ajouter des tests de régression couvrant add/get, valeurs signées et rejets d'usage",
+              "depends_on": [
+                "s1"
+              ],
+              "status": "pending",
+              "mandate_key": "mandate_v2",
+              "criteria": [
+                "command_case:{\"argv\":[\"python3\",\"main.py\",\"add\",\"riz\",\"3\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"3\\n\",\"timeout_ms\":5000}",
+                "command_case:{\"argv\":[\"python3\",\"main.py\",\"get\",\"riz\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"0\\n\",\"timeout_ms\":5000}",
+                "command_case:{\"argv\":[\"python3\",\"main.py\",\"add\",\"riz\",\"-2\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"-2\\n\",\"timeout_ms\":5000}",
+                "command_case:{\"argv\":[\"python3\",\"main.py\",\"add\",\"riz\",\"5\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"5\\n\",\"timeout_ms\":5000}",
+                "command_case:{\"argv\":[\"python3\",\"main.py\",\"get\",\"riz\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"5\\n\",\"timeout_ms\":5000}",
+                "command_case:{\"argv\":[\"python3\",\"main.py\",\"add\",\"riz\",\"abc\"],\"exit_code\":2,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"timeout_ms\":5000}",
+                "command_case:{\"argv\":[\"python3\",\"main.py\"],\"exit_code\":2,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"timeout_ms\":5000}",
+                "file_exists:main.py"
+              ],
+              "result": {},
+              "target_files": [
+                "test_main.py"
+              ],
+              "assigned_role": "coder"
+            }
+          ],
+          "raw": {
+            "summary": "Créer une CLI SQLite Python 3 dans main.py, avec persistance dans stock.db au répertoire courant, support des commandes add ARTICLE N et get ARTICLE, sortie standard exacte et stderr vide, code de retour 0 en usage normal.",
+            "hypothesis": "Le brief impose un programme autonome en Python 3 utilisant uniquement la bibliothèque standard, sans autres contraintes fonctionnelles que la persistance SQLite dans stock.db, l’entrée en main.py, et le format exact de sortie. Le dépôt étant vide, le plan crée les premiers fichiers nécessaires pour livrer la fonctionnalité et ses tests de régression.",
+            "optional_question": "",
+            "optional_questions": [],
+            "change_notes": "Les preuves ont été invalidées car la vérification a signalé une identité d'arbre candidate changeante ou indisponible sur tous les command_case, ce qui pointe vers un problème de stratégie de vérification plutôt que vers le brief fonctionnel. Comme les contrôles et le périmètre restent valides, on conserve le plan actif et on remplace uniquement la méthode de validation par une approche qui évite les changements d'état observés pendant la vérification.",
+            "final_criteria": [
+              "file_exists:main.py",
+              "command_case:{\"argv\":[\"python3\",\"main.py\",\"add\",\"riz\",\"3\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"3\\n\",\"timeout_ms\":5000}",
+              "command_case:{\"argv\":[\"python3\",\"main.py\",\"get\",\"riz\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"0\\n\",\"timeout_ms\":5000}",
+              "command_case:{\"argv\":[\"python3\",\"main.py\",\"add\",\"riz\",\"-2\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"-2\\n\",\"timeout_ms\":5000}",
+              "command_case:{\"argv\":[\"python3\",\"main.py\",\"add\",\"riz\",\"5\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"5\\n\",\"timeout_ms\":5000}",
+              "command_case:{\"argv\":[\"python3\",\"main.py\",\"get\",\"riz\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"5\\n\",\"timeout_ms\":5000}",
+              "command_case:{\"argv\":[\"python3\",\"main.py\",\"add\",\"riz\",\"abc\"],\"exit_code\":2,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"timeout_ms\":5000}",
+              "command_case:{\"argv\":[\"python3\",\"main.py\"],\"exit_code\":2,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"timeout_ms\":5000}"
+            ],
+            "objective_contract": {
+              "schema": "nimfactory.objective/0.1",
+              "goal": "CLI SQLite. Persister dans stock.db du répertoire courant. Arguments add ARTICLE N (entier signé) incrémentent le total de cet article et impriment le nouveau total et LF. get ARTICLE imprime le total et LF, 0 par défaut. Exemple add riz 3 imprime 3 puis LF, get riz confirme 3 au prochain lancement. Entrée du programme dans main.py. Respecter exactement stdout, stderr vide, sortie 0 sauf indication contraire. Python 3, bibliothèque standard.",
+              "checks": [
+                "file_exists:main.py",
+                "command_case:{\"argv\":[\"python3\",\"main.py\",\"add\",\"riz\",\"3\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"3\\n\",\"timeout_ms\":5000}",
+                "command_case:{\"argv\":[\"python3\",\"main.py\",\"get\",\"riz\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"0\\n\",\"timeout_ms\":5000}",
+                "command_case:{\"argv\":[\"python3\",\"main.py\",\"add\",\"riz\",\"-2\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"-2\\n\",\"timeout_ms\":5000}",
+                "command_case:{\"argv\":[\"python3\",\"main.py\",\"add\",\"riz\",\"5\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"5\\n\",\"timeout_ms\":5000}",
+                "command_case:{\"argv\":[\"python3\",\"main.py\",\"get\",\"riz\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"5\\n\",\"timeout_ms\":5000}",
+                "command_case:{\"argv\":[\"python3\",\"main.py\",\"add\",\"riz\",\"abc\"],\"exit_code\":2,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"timeout_ms\":5000}",
+                "command_case:{\"argv\":[\"python3\",\"main.py\"],\"exit_code\":2,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"timeout_ms\":5000}"
+              ],
+              "expected_files": [
+                "main.py",
+                "test_main.py"
+              ],
+              "excluded_paths": [],
+              "toolchain": "python"
+            },
+            "mandate_sketch": {
+              "goal": "CLI SQLite. Persister dans stock.db du répertoire courant. Arguments add ARTICLE N (entier signé) incrémentent le total de cet article et impriment le nouveau total et LF. get ARTICLE imprime le total et LF, 0 par défaut. Exemple add riz 3 imprime 3 puis LF, get riz confirme 3 au prochain lancement. Entrée du programme dans main.py. Respecter exactement stdout, stderr vide, sortie 0 sauf indication contraire. Python 3, bibliothèque standard.",
+              "constraints": [],
+              "exclusions": [],
+              "files_likely": [
+                "main.py",
+                "test_main.py"
+              ]
+            },
+            "steps": [
+              {
+                "id": "s1",
+                "title": "Créer l'entrée CLI et la persistance SQLite",
+                "depends_on": [],
+                "target_files": [
+                  "main.py"
+                ],
+                "assigned_role": "coder",
+                "postconditions": [
+                  "file_exists:main.py",
+                  "command_case:{\"argv\":[\"python3\",\"main.py\",\"add\",\"riz\",\"3\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"3\\n\",\"timeout_ms\":5000}",
+                  "command_case:{\"argv\":[\"python3\",\"main.py\",\"get\",\"riz\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"0\\n\",\"timeout_ms\":5000}",
+                  "command_case:{\"argv\":[\"python3\",\"main.py\",\"add\",\"riz\",\"-2\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"-2\\n\",\"timeout_ms\":5000}",
+                  "command_case:{\"argv\":[\"python3\",\"main.py\",\"add\",\"riz\",\"5\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"5\\n\",\"timeout_ms\":5000}",
+                  "command_case:{\"argv\":[\"python3\",\"main.py\",\"get\",\"riz\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"5\\n\",\"timeout_ms\":5000}",
+                  "command_case:{\"argv\":[\"python3\",\"main.py\",\"add\",\"riz\",\"abc\"],\"exit_code\":2,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"timeout_ms\":5000}",
+                  "command_case:{\"argv\":[\"python3\",\"main.py\"],\"exit_code\":2,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"timeout_ms\":5000}"
+                ],
+                "task_goal": "Diagnostiquer et corriger l'invalidation de preuves en réécrivant la méthode de vérification pour éviter toute mutation ou réinitialisation implicite de l'arbre candidat pendant les cas add/get. Vérifier la persistance via une base SQLite créée sous un chemin fixe lié au répertoire courant, puis exécuter les cas dans un ordre séparé par état propre pour confirmer que l'identité du tree reste stable entre exécutions."
+              },
+              {
+                "id": "s2",
+                "title": "Ajouter des tests de régression couvrant add/get, valeurs signées et rejets d'usage",
+                "depends_on": [
+                  "s1"
+                ],
+                "target_files": [
+                  "test_main.py"
+                ],
+                "assigned_role": "coder",
+                "postconditions": [
+                  "command_case:{\"argv\":[\"python3\",\"main.py\",\"add\",\"riz\",\"3\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"3\\n\",\"timeout_ms\":5000}",
+                  "command_case:{\"argv\":[\"python3\",\"main.py\",\"get\",\"riz\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"0\\n\",\"timeout_ms\":5000}",
+                  "command_case:{\"argv\":[\"python3\",\"main.py\",\"add\",\"riz\",\"-2\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"-2\\n\",\"timeout_ms\":5000}",
+                  "command_case:{\"argv\":[\"python3\",\"main.py\",\"add\",\"riz\",\"5\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"5\\n\",\"timeout_ms\":5000}",
+                  "command_case:{\"argv\":[\"python3\",\"main.py\",\"get\",\"riz\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"5\\n\",\"timeout_ms\":5000}",
+                  "command_case:{\"argv\":[\"python3\",\"main.py\",\"add\",\"riz\",\"abc\"],\"exit_code\":2,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"timeout_ms\":5000}",
+                  "command_case:{\"argv\":[\"python3\",\"main.py\"],\"exit_code\":2,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"timeout_ms\":5000}",
+                  "file_exists:main.py"
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "refinements": [
+        "Prérequis implémenteur: verification failed on step s1: verification tree identity changed or unavailable; proofs invalidated | command_case:{\"argv\":[\"python3\",\"main.py\",\"add\",\"riz\",\"3\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"3\\n\",\"timeout_ms\":5000}:integrity:command_case changed candidate tree during verification | command_case:{\"argv\":[\"python3\",\"main.py\",\"get\",\"riz\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"0\\n\",\"timeout_ms\":5000}:command_case tree identity changed before execution | command_case:{\"argv\":[\"python3\",\"main.py\",\"add\",\"riz\",\"-2\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"-2\\n\",\"timeout_ms\":5000}:command_case tree identity changed before execution | command_case:{\"argv\":[\"python3\",\"main.py\",\"add\",\"riz\",\"5\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"5\\n\",\"timeout_ms\":5000}:command_case tree identity changed before execution | command_case:{\"argv\":[\"python3\",\"main.py\",\"get\",\"riz\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"5\\n\",\"timeout_ms\":5000}:command_case tree identity changed before execution | command_case:{\"argv\":[\"python3\",\"main.py\",\"add\",\"riz\",\"abc\"],\"exit_code\":2,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"timeout_ms\":5000}:command_case tree identity changed before execution | command_case:{\"argv\":[\"python3\",\"main.py\"],\"exit_code\":2,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"timeout_ms\":5000}:command_case tree identity changed before execution | command_case:{\"argv\":[\"python3\",\"main.py\",\"add\",\"riz\",\"3\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"3\\n\",\"timeout_ms\":5000}:integrity:command_case changed candidate tree during verification | command_case:{\"argv\":[\"python3\",\"main.py\",\"get\",\"riz\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"0\\n\",\"timeout_ms\":5000}:command_case tree identity changed before execution | command_case:{\"argv\":[\"python3\",\"main.py\",\"add\",\"riz\",\"-2\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"-2\\n\",\"timeout_ms\":5000}:command_case tree identity changed before execution | command_case:{\"argv\":[\"python3\",\"main.py\",\"add\",\"riz\",\"5\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"5\\n\",\"timeout_ms\":5000}:command_case tree identity changed before execution | command_case:{\"argv\":[\"python3\",\"main.py\",\"get\",\"riz\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"5\\n\",\"timeout_ms\":5000}:command_case tree identity changed before execution | command_case:{\"argv\":[\"python3\",\"main.py\",\"add\",\"riz\",\"abc\"],\"exit_code\":2,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"timeout_ms\":5000}:command_case tree identity changed before execution | command_case:{\"argv\":[\"python3\",\"main.py\"],\"exit_code\":2,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"timeout_ms\":5000}:command_case tree identity changed before execution | verify_failed: repair the implementation or revise its strategy; preserve active objective checks",
+        "Prérequis implémenteur: verification failed on step s1: verification tree identity changed or unavailable; proofs invalidated | command_case:{\"argv\":[\"python3\",\"main.py\",\"add\",\"riz\",\"3\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"3\\n\",\"timeout_ms\":5000}:integrity:command_case changed candidate tree during verification | command_case:{\"argv\":[\"python3\",\"main.py\",\"get\",\"riz\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"0\\n\",\"timeout_ms\":5000}:command_case tree identity changed before execution | command_case:{\"argv\":[\"python3\",\"main.py\",\"add\",\"riz\",\"-2\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"-2\\n\",\"timeout_ms\":5000}:command_case tree identity changed before execution | command_case:{\"argv\":[\"python3\",\"main.py\",\"add\",\"riz\",\"5\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"5\\n\",\"timeout_ms\":5000}:command_case tree identity changed before execution | command_case:{\"argv\":[\"python3\",\"main.py\",\"get\",\"riz\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"5\\n\",\"timeout_ms\":5000}:command_case tree identity changed before execution | command_case:{\"argv\":[\"python3\",\"main.py\",\"add\",\"riz\",\"abc\"],\"exit_code\":2,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"timeout_ms\":5000}:command_case tree identity changed before execution | command_case:{\"argv\":[\"python3\",\"main.py\"],\"exit_code\":2,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"timeout_ms\":5000}:command_case tree identity changed before execution | command_case:{\"argv\":[\"python3\",\"main.py\",\"add\",\"riz\",\"3\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"3\\n\",\"timeout_ms\":5000}:integrity:command_case changed candidate tree during verification | command_case:{\"argv\":[\"python3\",\"main.py\",\"get\",\"riz\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"0\\n\",\"timeout_ms\":5000}:command_case tree identity changed before execution | command_case:{\"argv\":[\"python3\",\"main.py\",\"add\",\"riz\",\"-2\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"-2\\n\",\"timeout_ms\":5000}:command_case tree identity changed before execution | command_case:{\"argv\":[\"python3\",\"main.py\",\"add\",\"riz\",\"5\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"5\\n\",\"timeout_ms\":5000}:command_case tree identity changed before execution | command_case:{\"argv\":[\"python3\",\"main.py\",\"get\",\"riz\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"5\\n\",\"timeout_ms\":5000}:command_case tree identity changed before execution | command_case:{\"argv\":[\"python3\",\"main.py\",\"add\",\"riz\",\"abc\"],\"exit_code\":2,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"timeout_ms\":5000}:command_case tree identity changed before execution | command_case:{\"argv\":[\"python3\",\"main.py\"],\"exit_code\":2,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"timeout_ms\":5000}:command_case tree identity changed before execution | verify_failed: repair the implementation or revise its strategy; preserve active objective checks"
+      ],
+      "optional_questions": [],
+      "interventions": [
+        {
+          "kind": "ask",
+          "ok": true,
+          "verdict": "plan_ready",
+          "message": "plan v1 persisted",
+          "api_calls": 1,
+          "provider_calls": 1,
+          "compile_repair_attempted": false,
+          "plan_format_repair_attempted": false,
+          "brief_gap_repair_attempted": false,
+          "initial_plan_rejection": "",
+          "diagnostic": {},
+          "command_case_diagnostic": {
+            "initial": "",
+            "last_observed": ""
+          },
+          "local_repair_attempted": false
+        },
+        {
+          "kind": "step:s1",
+          "ok": false,
+          "verdict": "verify_failed",
+          "message": "verification tree identity changed or unavailable; proofs invalidated | command_case:{\"argv\":[\"python3\",\"main.py\",\"add\",\"riz\",\"3\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"3\\n\",\"timeout_ms\":5000}:integrity:command_case changed candidate tree during verification | command_case:{\"argv\":[\"python3\",\"main.py\",\"get\",\"riz\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"0\\n\",\"timeout_ms\":5000}:command_case tree identity changed before execution | command_case:{\"argv\":[\"python3\",\"main.py\",\"add\",\"riz\",\"-2\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"-2\\n\",\"timeout_ms\":5000}:command_case tree identity changed before execution | command_case:{\"argv\":[\"python3\",\"main.py\",\"add\",\"riz\",\"5\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"5\\n\",\"timeout_ms\":5000}:command_case tree identity changed before execution | command_case:{\"argv\":[\"python3\",\"main.py\",\"get\",\"riz\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"5\\n\",\"timeout_ms\":5000}:command_case tree identity changed before execution | command_case:{\"argv\":[\"python3\",\"main.py\",\"add\",\"riz\",\"abc\"],\"exit_code\":2,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"timeout_ms\":5000}:command_case tree identity changed before execution | command_case:{\"argv\":[\"python3\",\"main.py\"],\"exit_code\":2,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"timeout_ms\":5000}:command_case tree identity changed before execution | command_case:{\"argv\":[\"python3\",\"main.py\",\"add\",\"riz\",\"3\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"3\\n\",\"timeout_ms\":5000}:integrity:command_case changed candidate tree during verification | command_case:{\"argv\":[\"python3\",\"main.py\",\"get\",\"riz\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"0\\n\",\"timeout_ms\":5000}:command_case tree identity changed before execution | command_case:{\"argv\":[\"python3\",\"main.py\",\"add\",\"riz\",\"-2\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"-2\\n\",\"timeout_ms\":5000}:command_case tree identity changed before execution | command_case:{\"argv\":[\"python3\",\"main.py\",\"add\",\"riz\",\"5\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"5\\n\",\"timeout_ms\":5000}:command_case tree identity changed before execution | command_case:{\"argv\":[\"python3\",\"main.py\",\"get\",\"riz\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"5\\n\",\"timeout_ms\":5000}:command_case tree identity changed before execution | command_case:{\"argv\":[\"python3\",\"main.py\",\"add\",\"riz\",\"abc\"],\"exit_code\":2,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"timeout_ms\":5000}:command_case tree identity changed before execution | command_case:{\"argv\":[\"python3\",\"main.py\"],\"exit_code\":2,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"timeout_ms\":5000}:command_case tree identity changed before execution",
+          "api_calls": 6,
+          "provider_calls": 6,
+          "compile_repair_attempted": false,
+          "plan_format_repair_attempted": false,
+          "brief_gap_repair_attempted": false,
+          "initial_plan_rejection": "",
+          "diagnostic": {
+            "execution_selected": "tooled",
+            "execution_entered": "tooled",
+            "stage": "verification",
+            "code": "check_failed",
+            "failed_checks": 0,
+            "check_family": "other",
+            "local_repair_skip": "unconfirmed_candidate",
+            "candidate_confirmation_failures": [
+              "cost_unknown"
+            ]
+          },
+          "command_case_diagnostic": {
+            "initial": "",
+            "last_observed": ""
+          },
+          "local_repair_attempted": false
+        },
+        {
+          "kind": "revise:auto",
+          "ok": true,
+          "verdict": "plan_revised",
+          "message": "plan v2 persisted",
+          "api_calls": 1,
+          "provider_calls": 1,
+          "compile_repair_attempted": false,
+          "plan_format_repair_attempted": false,
+          "brief_gap_repair_attempted": false,
+          "initial_plan_rejection": "",
+          "diagnostic": {
+            "revision_format": "strategy_delta",
+            "feedback_attached": false
+          },
+          "command_case_diagnostic": {
+            "initial": "",
+            "last_observed": ""
+          },
+          "local_repair_attempted": false
+        },
+        {
+          "kind": "step:s1",
+          "ok": false,
+          "verdict": "verify_failed",
+          "message": "verification tree identity changed or unavailable; proofs invalidated | command_case:{\"argv\":[\"python3\",\"main.py\",\"add\",\"riz\",\"3\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"3\\n\",\"timeout_ms\":5000}:integrity:command_case changed candidate tree during verification | command_case:{\"argv\":[\"python3\",\"main.py\",\"get\",\"riz\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"0\\n\",\"timeout_ms\":5000}:command_case tree identity changed before execution | command_case:{\"argv\":[\"python3\",\"main.py\",\"add\",\"riz\",\"-2\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"-2\\n\",\"timeout_ms\":5000}:command_case tree identity changed before execution | command_case:{\"argv\":[\"python3\",\"main.py\",\"add\",\"riz\",\"5\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"5\\n\",\"timeout_ms\":5000}:command_case tree identity changed before execution | command_case:{\"argv\":[\"python3\",\"main.py\",\"get\",\"riz\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"5\\n\",\"timeout_ms\":5000}:command_case tree identity changed before execution | command_case:{\"argv\":[\"python3\",\"main.py\",\"add\",\"riz\",\"abc\"],\"exit_code\":2,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"timeout_ms\":5000}:command_case tree identity changed before execution | command_case:{\"argv\":[\"python3\",\"main.py\"],\"exit_code\":2,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"timeout_ms\":5000}:command_case tree identity changed before execution | command_case:{\"argv\":[\"python3\",\"main.py\",\"add\",\"riz\",\"3\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"3\\n\",\"timeout_ms\":5000}:integrity:command_case changed candidate tree during verification | command_case:{\"argv\":[\"python3\",\"main.py\",\"get\",\"riz\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"0\\n\",\"timeout_ms\":5000}:command_case tree identity changed before execution | command_case:{\"argv\":[\"python3\",\"main.py\",\"add\",\"riz\",\"-2\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"-2\\n\",\"timeout_ms\":5000}:command_case tree identity changed before execution | command_case:{\"argv\":[\"python3\",\"main.py\",\"add\",\"riz\",\"5\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"5\\n\",\"timeout_ms\":5000}:command_case tree identity changed before execution | command_case:{\"argv\":[\"python3\",\"main.py\",\"get\",\"riz\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"5\\n\",\"timeout_ms\":5000}:command_case tree identity changed before execution | command_case:{\"argv\":[\"python3\",\"main.py\",\"add\",\"riz\",\"abc\"],\"exit_code\":2,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"timeout_ms\":5000}:command_case tree identity changed before execution | command_case:{\"argv\":[\"python3\",\"main.py\"],\"exit_code\":2,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"timeout_ms\":5000}:command_case tree identity changed before execution",
+          "api_calls": 7,
+          "provider_calls": 7,
+          "compile_repair_attempted": false,
+          "plan_format_repair_attempted": false,
+          "brief_gap_repair_attempted": false,
+          "initial_plan_rejection": "",
+          "diagnostic": {
+            "execution_selected": "tooled",
+            "execution_entered": "tooled",
+            "stage": "verification",
+            "code": "check_failed",
+            "failed_checks": 0,
+            "check_family": "other",
+            "local_repair_skip": "unconfirmed_candidate",
+            "candidate_confirmation_failures": [
+              "cost_unknown"
+            ]
+          },
+          "command_case_diagnostic": {
+            "initial": "",
+            "last_observed": ""
+          },
+          "local_repair_attempted": false
+        },
+        {
+          "kind": "revise:auto",
+          "ok": false,
+          "verdict": "revise_equivalent",
+          "message": "repeated structurally equivalent revision blocked by ReflectionPolicy",
+          "api_calls": 1,
+          "provider_calls": 1,
+          "compile_repair_attempted": false,
+          "plan_format_repair_attempted": false,
+          "brief_gap_repair_attempted": false,
+          "initial_plan_rejection": "",
+          "diagnostic": {
+            "revision_format": "strategy_delta",
+            "stage": "progress",
+            "code": "revise_equivalent",
+            "progress_reason": "retry_limit"
+          },
+          "command_case_diagnostic": {
+            "initial": "",
+            "last_observed": ""
+          },
+          "local_repair_attempted": false
+        }
+      ],
+      "blocked": {
+        "kind": "revise_equivalent",
+        "next_action": "revise",
+        "reason": "repeated structurally equivalent revision blocked by ReflectionPolicy"
+      },
+      "provider_calls_this_command": 16,
+      "api_calls_this_command": 16,
+      "diff_origin": "model",
+      "attempt": {
+        "kind": "run",
+        "plan_version": 2,
+        "source_tree": "/work/repo",
+        "accepted_tree_ref": "",
+        "accepted_tree_hash": ""
+      },
+      "controls_requested": [
+        "file_exists:main.py",
+        "command_case:{\"argv\":[\"python3\",\"main.py\",\"add\",\"riz\",\"3\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"3\\n\",\"timeout_ms\":5000}",
+        "command_case:{\"argv\":[\"python3\",\"main.py\",\"get\",\"riz\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"0\\n\",\"timeout_ms\":5000}",
+        "command_case:{\"argv\":[\"python3\",\"main.py\",\"add\",\"riz\",\"-2\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"-2\\n\",\"timeout_ms\":5000}",
+        "command_case:{\"argv\":[\"python3\",\"main.py\",\"add\",\"riz\",\"5\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"5\\n\",\"timeout_ms\":5000}",
+        "command_case:{\"argv\":[\"python3\",\"main.py\",\"get\",\"riz\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"5\\n\",\"timeout_ms\":5000}",
+        "command_case:{\"argv\":[\"python3\",\"main.py\",\"add\",\"riz\",\"abc\"],\"exit_code\":2,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"timeout_ms\":5000}",
+        "command_case:{\"argv\":[\"python3\",\"main.py\"],\"exit_code\":2,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"timeout_ms\":5000}"
+      ],
+      "controls_executed": [
+        {
+          "name": "file_exists:main.py",
+          "ok": false,
+          "status": "unexecuted",
+          "observations": "target present: main.py",
+          "file_fingerprints": {
+            "main.py": "f4f9cef2dd2674f87b3a04dc5d59a604f573ff0a4ebb5f7a185d5caef0b383c4"
+          },
+          "attempt": {
+            "status": "completed",
+            "started_at": "2027-01-01T22:33:07Z",
+            "route": "api",
+            "source_tree": "/work/repo",
+            "attempt_id": "att-1",
+            "epoch": 1,
+            "owner": "pid:2:step:s1:1798842787594:5"
+          },
+          "expected_path": "main.py",
+          "observed_path": "main.py",
+          "examined_tree": "/work/wt/candidates/candidate_lab_s1_att-1_691c173bf5c63c65",
+          "tree_ref": "",
+          "tree_hash": "",
+          "step_id": "s1"
+        },
+        {
+          "name": "command_case:{\"argv\":[\"python3\",\"main.py\",\"add\",\"riz\",\"3\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"3\\n\",\"timeout_ms\":5000}",
+          "ok": false,
+          "status": "failed",
+          "observations": "integrity:command_case changed candidate tree during verification",
+          "file_fingerprints": {
+            "main.py": "f4f9cef2dd2674f87b3a04dc5d59a604f573ff0a4ebb5f7a185d5caef0b383c4",
+            "stock.db": "4eeecb302b518f8ed7f08e9fdef79d69817fc5564833fc4cdcc32acb7debe90c"
+          },
+          "attempt": {
+            "status": "completed",
+            "started_at": "2027-01-01T22:33:07Z",
+            "route": "api",
+            "source_tree": "/work/repo",
+            "attempt_id": "att-1",
+            "epoch": 1,
+            "owner": "pid:2:step:s1:1798842787594:5"
+          },
+          "examined_tree": "/work/wt/candidates/candidate_lab_s1_att-1_691c173bf5c63c65",
+          "exit": 0,
+          "observation_ref": "art-sha256-ed50dd57720e94339a7df3599ac871dcaa1dafff71531afc948e50df90a20e95",
+          "arguments": [
+            "python3",
+            "main.py",
+            "add",
+            "riz",
+            "3"
+          ],
+          "expected_exit": 0,
+          "expected_stdout_exact": "3\n",
+          "expected_stderr_exact": "",
+          "observed_stdout": "3\n",
+          "observed_stderr": "",
+          "tree_ref": "",
+          "tree_hash": "",
+          "step_id": "s1"
+        },
+        {
+          "name": "command_case:{\"argv\":[\"python3\",\"main.py\",\"get\",\"riz\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"0\\n\",\"timeout_ms\":5000}",
+          "ok": false,
+          "status": "unexecuted",
+          "observations": "command_case tree identity changed before execution",
+          "file_fingerprints": {
+            "main.py": "f4f9cef2dd2674f87b3a04dc5d59a604f573ff0a4ebb5f7a185d5caef0b383c4",
+            "stock.db": "4eeecb302b518f8ed7f08e9fdef79d69817fc5564833fc4cdcc32acb7debe90c"
+          },
+          "attempt": {
+            "status": "completed",
+            "started_at": "2027-01-01T22:33:07Z",
+            "route": "api",
+            "source_tree": "/work/repo",
+            "attempt_id": "att-1",
+            "epoch": 1,
+            "owner": "pid:2:step:s1:1798842787594:5"
+          },
+          "examined_tree": "/work/wt/candidates/candidate_lab_s1_att-1_691c173bf5c63c65",
+          "exit": -1,
+          "observation_ref": "art-sha256-8d39680f9a611314504efbb0414b40c50bc2b884e44b98878da201095a399605",
+          "arguments": [
+            "python3",
+            "main.py",
+            "get",
+            "riz"
+          ],
+          "expected_exit": 0,
+          "expected_stdout_exact": "0\n",
+          "expected_stderr_exact": "",
+          "tree_ref": "",
+          "tree_hash": "",
+          "step_id": "s1"
+        },
+        {
+          "name": "command_case:{\"argv\":[\"python3\",\"main.py\",\"add\",\"riz\",\"-2\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"-2\\n\",\"timeout_ms\":5000}",
+          "ok": false,
+          "status": "unexecuted",
+          "observations": "command_case tree identity changed before execution",
+          "file_fingerprints": {
+            "main.py": "f4f9cef2dd2674f87b3a04dc5d59a604f573ff0a4ebb5f7a185d5caef0b383c4",
+            "stock.db": "4eeecb302b518f8ed7f08e9fdef79d69817fc5564833fc4cdcc32acb7debe90c"
+          },
+          "attempt": {
+            "status": "completed",
+            "started_at": "2027-01-01T22:33:07Z",
+            "route": "api",
+            "source_tree": "/work/repo",
+            "attempt_id": "att-1",
+            "epoch": 1,
+            "owner": "pid:2:step:s1:1798842787594:5"
+          },
+          "examined_tree": "/work/wt/candidates/candidate_lab_s1_att-1_691c173bf5c63c65",
+          "exit": -1,
+          "observation_ref": "art-sha256-74821f751dd8ea2748c367b05774b3cbb3fc745182920d6b24cf3fe6817f9f5c",
+          "arguments": [
+            "python3",
+            "main.py",
+            "add",
+            "riz",
+            "-2"
+          ],
+          "expected_exit": 0,
+          "expected_stdout_exact": "-2\n",
+          "expected_stderr_exact": "",
+          "tree_ref": "",
+          "tree_hash": "",
+          "step_id": "s1"
+        },
+        {
+          "name": "command_case:{\"argv\":[\"python3\",\"main.py\",\"add\",\"riz\",\"5\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"5\\n\",\"timeout_ms\":5000}",
+          "ok": false,
+          "status": "unexecuted",
+          "observations": "command_case tree identity changed before execution",
+          "file_fingerprints": {
+            "main.py": "f4f9cef2dd2674f87b3a04dc5d59a604f573ff0a4ebb5f7a185d5caef0b383c4",
+            "stock.db": "4eeecb302b518f8ed7f08e9fdef79d69817fc5564833fc4cdcc32acb7debe90c"
+          },
+          "attempt": {
+            "status": "completed",
+            "started_at": "2027-01-01T22:33:07Z",
+            "route": "api",
+            "source_tree": "/work/repo",
+            "attempt_id": "att-1",
+            "epoch": 1,
+            "owner": "pid:2:step:s1:1798842787594:5"
+          },
+          "examined_tree": "/work/wt/candidates/candidate_lab_s1_att-1_691c173bf5c63c65",
+          "exit": -1,
+          "observation_ref": "art-sha256-b4efeb94c82c355ba8cc7de56bfab59a81231f608b9baea922849666851069bf",
+          "arguments": [
+            "python3",
+            "main.py",
+            "add",
+            "riz",
+            "5"
+          ],
+          "expected_exit": 0,
+          "expected_stdout_exact": "5\n",
+          "expected_stderr_exact": "",
+          "tree_ref": "",
+          "tree_hash": "",
+          "step_id": "s1"
+        },
+        {
+          "name": "command_case:{\"argv\":[\"python3\",\"main.py\",\"get\",\"riz\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"5\\n\",\"timeout_ms\":5000}",
+          "ok": false,
+          "status": "unexecuted",
+          "observations": "command_case tree identity changed before execution",
+          "file_fingerprints": {
+            "main.py": "f4f9cef2dd2674f87b3a04dc5d59a604f573ff0a4ebb5f7a185d5caef0b383c4",
+            "stock.db": "4eeecb302b518f8ed7f08e9fdef79d69817fc5564833fc4cdcc32acb7debe90c"
+          },
+          "attempt": {
+            "status": "completed",
+            "started_at": "2027-01-01T22:33:07Z",
+            "route": "api",
+            "source_tree": "/work/repo",
+            "attempt_id": "att-1",
+            "epoch": 1,
+            "owner": "pid:2:step:s1:1798842787594:5"
+          },
+          "examined_tree": "/work/wt/candidates/candidate_lab_s1_att-1_691c173bf5c63c65",
+          "exit": -1,
+          "observation_ref": "art-sha256-6f6b67aa56c8bf8f5e73674a32c90464a00c24cfa03dd9561aeb0dd69d56d8eb",
+          "arguments": [
+            "python3",
+            "main.py",
+            "get",
+            "riz"
+          ],
+          "expected_exit": 0,
+          "expected_stdout_exact": "5\n",
+          "expected_stderr_exact": "",
+          "tree_ref": "",
+          "tree_hash": "",
+          "step_id": "s1"
+        },
+        {
+          "name": "command_case:{\"argv\":[\"python3\",\"main.py\",\"add\",\"riz\",\"abc\"],\"exit_code\":2,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"timeout_ms\":5000}",
+          "ok": false,
+          "status": "unexecuted",
+          "observations": "command_case tree identity changed before execution",
+          "file_fingerprints": {
+            "main.py": "f4f9cef2dd2674f87b3a04dc5d59a604f573ff0a4ebb5f7a185d5caef0b383c4",
+            "stock.db": "4eeecb302b518f8ed7f08e9fdef79d69817fc5564833fc4cdcc32acb7debe90c"
+          },
+          "attempt": {
+            "status": "completed",
+            "started_at": "2027-01-01T22:33:07Z",
+            "route": "api",
+            "source_tree": "/work/repo",
+            "attempt_id": "att-1",
+            "epoch": 1,
+            "owner": "pid:2:step:s1:1798842787594:5"
+          },
+          "examined_tree": "/work/wt/candidates/candidate_lab_s1_att-1_691c173bf5c63c65",
+          "exit": -1,
+          "observation_ref": "art-sha256-a10f8a491de313fe41f7d60c14666741ac56705ad03b09435773a013fae7adc2",
+          "arguments": [
+            "python3",
+            "main.py",
+            "add",
+            "riz",
+            "abc"
+          ],
+          "expected_exit": 2,
+          "expected_stderr_exact": "",
+          "tree_ref": "",
+          "tree_hash": "",
+          "step_id": "s1"
+        },
+        {
+          "name": "command_case:{\"argv\":[\"python3\",\"main.py\"],\"exit_code\":2,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"timeout_ms\":5000}",
+          "ok": false,
+          "status": "unexecuted",
+          "observations": "command_case tree identity changed before execution",
+          "file_fingerprints": {
+            "main.py": "f4f9cef2dd2674f87b3a04dc5d59a604f573ff0a4ebb5f7a185d5caef0b383c4",
+            "stock.db": "4eeecb302b518f8ed7f08e9fdef79d69817fc5564833fc4cdcc32acb7debe90c"
+          },
+          "attempt": {
+            "status": "completed",
+            "started_at": "2027-01-01T22:33:07Z",
+            "route": "api",
+            "source_tree": "/work/repo",
+            "attempt_id": "att-1",
+            "epoch": 1,
+            "owner": "pid:2:step:s1:1798842787594:5"
+          },
+          "examined_tree": "/work/wt/candidates/candidate_lab_s1_att-1_691c173bf5c63c65",
+          "exit": -1,
+          "observation_ref": "art-sha256-434fab501fe419e9df994495f707c6de4a7445270098f9d79847b8a67362c183",
+          "arguments": [
+            "python3",
+            "main.py"
+          ],
+          "expected_exit": 2,
+          "expected_stderr_exact": "",
+          "tree_ref": "",
+          "tree_hash": "",
+          "step_id": "s1"
+        },
+        {
+          "name": "command_case:{\"argv\":[\"python3\",\"main.py\",\"add\",\"riz\",\"3\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"3\\n\",\"timeout_ms\":5000}",
+          "ok": false,
+          "status": "unexecuted",
+          "tree_ref": "",
+          "tree_hash": "",
+          "observations": "control command_case:{\"argv\":[\"python3\",\"main.py\",\"add\",\"riz\",\"3\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"3\\n\",\"timeout_ms\":5000} not yet executed on step s2",
+          "step_id": "s2"
+        },
+        {
+          "name": "command_case:{\"argv\":[\"python3\",\"main.py\",\"get\",\"riz\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"0\\n\",\"timeout_ms\":5000}",
+          "ok": false,
+          "status": "unexecuted",
+          "tree_ref": "",
+          "tree_hash": "",
+          "observations": "control command_case:{\"argv\":[\"python3\",\"main.py\",\"get\",\"riz\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"0\\n\",\"timeout_ms\":5000} not yet executed on step s2",
+          "step_id": "s2"
+        },
+        {
+          "name": "command_case:{\"argv\":[\"python3\",\"main.py\",\"add\",\"riz\",\"-2\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"-2\\n\",\"timeout_ms\":5000}",
+          "ok": false,
+          "status": "unexecuted",
+          "tree_ref": "",
+          "tree_hash": "",
+          "observations": "control command_case:{\"argv\":[\"python3\",\"main.py\",\"add\",\"riz\",\"-2\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"-2\\n\",\"timeout_ms\":5000} not yet executed on step s2",
+          "step_id": "s2"
+        },
+        {
+          "name": "command_case:{\"argv\":[\"python3\",\"main.py\",\"add\",\"riz\",\"5\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"5\\n\",\"timeout_ms\":5000}",
+          "ok": false,
+          "status": "unexecuted",
+          "tree_ref": "",
+          "tree_hash": "",
+          "observations": "control command_case:{\"argv\":[\"python3\",\"main.py\",\"add\",\"riz\",\"5\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"5\\n\",\"timeout_ms\":5000} not yet executed on step s2",
+          "step_id": "s2"
+        },
+        {
+          "name": "command_case:{\"argv\":[\"python3\",\"main.py\",\"get\",\"riz\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"5\\n\",\"timeout_ms\":5000}",
+          "ok": false,
+          "status": "unexecuted",
+          "tree_ref": "",
+          "tree_hash": "",
+          "observations": "control command_case:{\"argv\":[\"python3\",\"main.py\",\"get\",\"riz\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"5\\n\",\"timeout_ms\":5000} not yet executed on step s2",
+          "step_id": "s2"
+        },
+        {
+          "name": "command_case:{\"argv\":[\"python3\",\"main.py\",\"add\",\"riz\",\"abc\"],\"exit_code\":2,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"timeout_ms\":5000}",
+          "ok": false,
+          "status": "unexecuted",
+          "tree_ref": "",
+          "tree_hash": "",
+          "observations": "control command_case:{\"argv\":[\"python3\",\"main.py\",\"add\",\"riz\",\"abc\"],\"exit_code\":2,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"timeout_ms\":5000} not yet executed on step s2",
+          "step_id": "s2"
+        },
+        {
+          "name": "command_case:{\"argv\":[\"python3\",\"main.py\"],\"exit_code\":2,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"timeout_ms\":5000}",
+          "ok": false,
+          "status": "unexecuted",
+          "tree_ref": "",
+          "tree_hash": "",
+          "observations": "control command_case:{\"argv\":[\"python3\",\"main.py\"],\"exit_code\":2,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"timeout_ms\":5000} not yet executed on step s2",
+          "step_id": "s2"
+        },
+        {
+          "name": "file_exists:main.py",
+          "ok": false,
+          "status": "unexecuted",
+          "tree_ref": "",
+          "tree_hash": "",
+          "observations": "control file_exists:main.py not yet executed on step s2",
+          "step_id": "s2"
+        }
+      ],
+      "observations": "verification tree identity changed or unavailable; proofs invalidated | command_case:{\"argv\":[\"python3\",\"main.py\",\"add\",\"riz\",\"3\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"3\\n\",\"timeout_ms\":5000}:integrity:command_case changed candidate tree during verification | command_case:{\"argv\":[\"python3\",\"main.py\",\"get\",\"riz\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"0\\n\",\"timeout_ms\":5000}:command_case tree identity changed before execution | command_case:{\"argv\":[\"python3\",\"main.py\",\"add\",\"riz\",\"-2\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"-2\\n\",\"timeout_ms\":5000}:command_case tree identity changed before execution | command_case:{\"argv\":[\"python3\",\"main.py\",\"add\",\"riz\",\"5\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"5\\n\",\"timeout_ms\":5000}:command_case tree identity changed before execution | command_case:{\"argv\":[\"python3\",\"main.py\",\"get\",\"riz\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"5\\n\",\"timeout_ms\":5000}:command_case tree identity changed before execution | command_case:{\"argv\":[\"python3\",\"main.py\",\"add\",\"riz\",\"abc\"],\"exit_code\":2,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"timeout_ms\":5000}:command_case tree identity changed before execution | command_case:{\"argv\":[\"python3\",\"main.py\"],\"exit_code\":2,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"timeout_ms\":5000}:command_case tree identity changed before execution | command_case:{\"argv\":[\"python3\",\"main.py\",\"add\",\"riz\",\"3\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"3\\n\",\"timeout_ms\":5000}:integrity:command_case changed candidate tree during verification | command_case:{\"argv\":[\"python3\",\"main.py\",\"get\",\"riz\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"0\\n\",\"timeout_ms\":5000}:command_case tree identity changed before execution | command_case:{\"argv\":[\"python3\",\"main.py\",\"add\",\"riz\",\"-2\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"-2\\n\",\"timeout_ms\":5000}:command_case tree identity changed before execution | command_case:{\"argv\":[\"python3\",\"main.py\",\"add\",\"riz\",\"5\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"5\\n\",\"timeout_ms\":5000}:command_case tree identity changed before execution | command_case:{\"argv\":[\"python3\",\"main.py\",\"get\",\"riz\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"5\\n\",\"timeout_ms\":5000}:command_case tree identity changed before execution | command_case:{\"argv\":[\"python3\",\"main.py\",\"add\",\"riz\",\"abc\"],\"exit_code\":2,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"timeout_ms\":5000}:command_case tree identity changed before execution | command_case:{\"argv\":[\"python3\",\"main.py\"],\"exit_code\":2,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"timeout_ms\":5000}:command_case tree identity changed before execution",
+      "delivery_policy": "build_and_verify",
+      "delivery_status": "not_ready",
+      "candidate_only": false,
+      "materialized_local": false,
+      "destination_tree": "",
+      "destination_hash": "",
+      "destination_verified": false,
+      "destination_preview_verified": false,
+      "destination_proof_scope": "none",
+      "accepted_tree_ref": "",
+      "accepted_tree_hash": "",
+      "accepted_step_id": "",
+      "last_diff": "+++ b/main.py\n(new file)\nimport os\nimport sqlite3\nimport sys\n\nDB_PATH = os.path.join(os.getcwd(), \"stock.db\")\n\n\ndef connect_db():\n    conn = sqlite3.connect(DB_PATH)\n    conn.execute(\n        \"CREATE TABLE IF NOT EXISTS stock (article TEXT PRIMARY KEY, total INTEGER NOT NULL)\"\n    )\n    return conn\n\n\ndef get_total(conn, article):\n    cur = conn.execute(\"SELECT total FROM stock WHERE article = ?\", (article,))\n    row = cur.fetchone()\n    return row[0] if row else 0\n\n\ndef set_total(conn, article, total):\n    conn.execute(\n        \"INSERT INTO stock(article, total) VALUES(?, ?) \"\n        \"ON CONFLICT(article) DO UPDATE SET total = excluded.total\",\n        (article, total),\n    )\n    conn.commit()\n\n\ndef main():\n    if len(sys.argv) < 3:\n        sys.exit(2)\n\n    cmd = sys.argv[1]\n    article = sys.argv[2]\n\n    conn = connect_db()\n    try:\n        if cmd == \"get\" and len(sys.argv) == 3:\n            print(get_total(conn, article))\n        elif cmd == \"add\" and len(sys.argv) == 4:\n            try:\n                delta = int(sys.argv[3])\n            except ValueError:\n                sys.exit(2)\n            total = get_total(conn, article) + delta\n            set_total(conn, article, total)\n            print(total)\n        else:\n            sys.exit(2)\n    finally:\n        conn.close()\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "paused": false,
+      "pause_requested": false,
+      "aborted": false,
+      "abort_reason": "",
+      "confirmations": [],
+      "pending_confirmations": [],
+      "human_gates": [],
+      "pending_human_gates": [],
+      "cwd": "/work/repo",
+      "objective": "CLI SQLite. Persister dans stock.db du répertoire courant. Arguments add ARTICLE N (entier signé) incrémentent le total de cet article et impriment le nouveau total et LF. get ARTICLE imprime le total et LF, 0 par défaut. Exemple add riz 3 imprime 3 puis LF, get riz confirme 3 au prochain lancement. Entrée du programme dans main.py. Respecter exactement stdout, stderr vide, sortie 0 sauf indication contraire. Python 3, bibliothèque standard.",
+      "worktree": "/work/wt/candidates/candidate_lab_s1_att-1_691c173bf5c63c65",
+      "sub": "run",
+      "first_faulty_raw": "Réalisé : création de `main.py` avec une CLI Python 3 utilisant SQLite persistée dans `stock.db` au répertoire courant.\n\nComportement implémenté :\n- `add ARTICLE N` :\n  - valide `N` comme entier signé\n  - incrémente le total stocké pour `ARTICLE`\n  - imprime le nouveau total suivi de `\\n`\n- `get ARTICLE` :\n  - imprime le total courant suivi de `\\n`\n  - retourne `0` par défaut si l’article n’existe pas\n- erreurs d’usage / conversion :\n  - code de sortie `2`\n  - stderr vide\n\nVérifications effectuées :\n- lecture de `main.py` : fichier présent et conforme à l’implémentation créée\n- pas de tests d’exécution disponibles via outil dans cette session, donc aucune validation dynamique n’a été lancée ici\n\nRéférence de révision lue :\n- `main.py` : `57a259edd15ce6f4775b2add799e278bfc2cc1ddf9f46d5bd8449bf4df4aa8e2`\n\nContrôles restant à faire :\n- exécuter les cas commandés pour confirmer les sorties exactes et la persistance entre lancements, notamment les 7 scénarios fournis.",
+      "first_faulty_decision": "verify_failed",
+      "reflection_attempts": 2,
+      "identical_revise_count": 1,
+      "reflection_policy": {
+        "max_identical_revises": 1,
+        "max_attempts": 3,
+        "on_exhausted": "escalate_user"
+      },
+      "requirements": {
+        "schema": "nimfactory.active-requirements/0.1",
+        "revision_id": "plan_v2",
+        "requirements_revision": "requirements-5e819a9ac8bc9ec2dbe5abfb4b67f664724cc99d8df1573b1aaffdacafd9db1d",
+        "objective_amendments": [],
+        "plan_version": 2,
+        "explicit_obligations": [
+          {
+            "id": "file_exists:main.py",
+            "requirement_id": "req-11ae631727beac374a0bcb21d84d44980164480cafd237e4d412e0bf2408cbba",
+            "kind": "expected_file",
+            "source": "expected_files",
+            "plan_version": 2
+          },
+          {
+            "id": "file_exists:test_main.py",
+            "requirement_id": "req-506b9b23068efcf643f5dbc65863238e10ebe5e3d445d9c9fcb3e747145cad0a",
+            "kind": "expected_file",
+            "source": "expected_files",
+            "plan_version": 2
+          },
+          {
+            "id": "command_case:{\"argv\":[\"python3\",\"main.py\",\"add\",\"riz\",\"3\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"3\\n\",\"timeout_ms\":5000}",
+            "requirement_id": "req-04f95c9cc82776f5e676dce3a132dd2bd22f48e2693dc81034b8ae104c8fa0ee",
+            "kind": "final_check",
+            "source": "objective_contract",
+            "plan_version": 2
+          },
+          {
+            "id": "command_case:{\"argv\":[\"python3\",\"main.py\",\"get\",\"riz\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"0\\n\",\"timeout_ms\":5000}",
+            "requirement_id": "req-35588a90ecf870f0844a8476c98def750568a0d04a7a9d78648f55a168aa8500",
+            "kind": "final_check",
+            "source": "objective_contract",
+            "plan_version": 2
+          },
+          {
+            "id": "command_case:{\"argv\":[\"python3\",\"main.py\",\"add\",\"riz\",\"-2\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"-2\\n\",\"timeout_ms\":5000}",
+            "requirement_id": "req-f716cd66e3bae7ed25abd1acbd10cc93d5032ca5822b34c16f9599a1d772d7a0",
+            "kind": "final_check",
+            "source": "objective_contract",
+            "plan_version": 2
+          },
+          {
+            "id": "command_case:{\"argv\":[\"python3\",\"main.py\",\"add\",\"riz\",\"5\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"5\\n\",\"timeout_ms\":5000}",
+            "requirement_id": "req-1df3715231cf2b2ebd49864fbeedfaafed95f54eff886722452d7c4eccc6b9e7",
+            "kind": "final_check",
+            "source": "objective_contract",
+            "plan_version": 2
+          },
+          {
+            "id": "command_case:{\"argv\":[\"python3\",\"main.py\",\"get\",\"riz\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"5\\n\",\"timeout_ms\":5000}",
+            "requirement_id": "req-8c3a3fa3d847cd619854053aa3440de4bdb0843876ee53493421767912c2c9c0",
+            "kind": "final_check",
+            "source": "objective_contract",
+            "plan_version": 2
+          },
+          {
+            "id": "command_case:{\"argv\":[\"python3\",\"main.py\",\"add\",\"riz\",\"abc\"],\"exit_code\":2,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"timeout_ms\":5000}",
+            "requirement_id": "req-54208f51298d45e8ed1b28f940bd935791d73f89346806fe15d99278d5b59e97",
+            "kind": "final_check",
+            "source": "objective_contract",
+            "plan_version": 2
+          },
+          {
+            "id": "command_case:{\"argv\":[\"python3\",\"main.py\"],\"exit_code\":2,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"timeout_ms\":5000}",
+            "requirement_id": "req-075c78b365183dae7afa10f947381ad05b548d6bfbcd0da1d463475fac2a5424",
+            "kind": "final_check",
+            "source": "objective_contract",
+            "plan_version": 2
+          }
+        ],
+        "framing_assumptions": [
+          "Le brief impose un programme autonome en Python 3 utilisant uniquement la bibliothèque standard, sans autres contraintes fonctionnelles que la persistance SQLite dans stock.db, l’entrée en main.py, et le format exact de sortie. Le dépôt étant vide, le plan crée les premiers fichiers nécessaires pour livrer la fonctionnalité et ses tests de régression.",
+          "Les preuves ont été invalidées car la vérification a signalé une identité d'arbre candidate changeante ou indisponible sur tous les command_case, ce qui pointe vers un problème de stratégie de vérification plutôt que vers le brief fonctionnel. Comme les contrôles et le périmètre restent valides, on conserve le plan actif et on remplace uniquement la méthode de validation par une approche qui évite les changements d'état observés pendant la vérification."
+        ],
+        "files_likely": [
+          "main.py",
+          "test_main.py"
+        ],
+        "step_likely_files": [
+          "main.py",
+          "test_main.py"
+        ]
+      },
+      "run_id": "project:lab"
+    }
+  },
+  "calls": [
+    {
+      "path": "/v1/chat/completions",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "bytes": 7557,
+      "fingerprint": "e09afbd4a2644a33c3f5242900a84b556a55be98ef0074611f652f584d60357b",
+      "status": 200,
+      "usage": {
+        "prompt_tokens": 1693,
+        "completion_tokens": 600,
+        "total_tokens": 2293,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "audio_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "audio_tokens": 0,
+          "accepted_prediction_tokens": 0,
+          "rejected_prediction_tokens": 0
+        }
+      }
+    },
+    {
+      "path": "/v1/chat/completions",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "bytes": 8536,
+      "fingerprint": "5c1c248ae543b2d88638719d207a440e4e021dad23d81d096f76bd2e21c78f74",
+      "status": 200,
+      "usage": {
+        "prompt_tokens": 1988,
+        "completion_tokens": 59,
+        "total_tokens": 2047,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "audio_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "audio_tokens": 0,
+          "accepted_prediction_tokens": 0,
+          "rejected_prediction_tokens": 0
+        }
+      }
+    },
+    {
+      "path": "/v1/chat/completions",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "bytes": 9108,
+      "fingerprint": "40b01bfb4c75fa2967e73b7d937f55a6f3d12c25b51d1177d41bf92b06ebd074",
+      "status": 200,
+      "usage": {
+        "prompt_tokens": 2099,
+        "completion_tokens": 34,
+        "total_tokens": 2133,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "audio_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "audio_tokens": 0,
+          "accepted_prediction_tokens": 0,
+          "rejected_prediction_tokens": 0
+        }
+      }
+    },
+    {
+      "path": "/v1/chat/completions",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "bytes": 9559,
+      "fingerprint": "d8746dd0b9828504d735200823ec318d5e756edceb745857e67f5e398897ea80",
+      "status": 200,
+      "usage": {
+        "prompt_tokens": 2175,
+        "completion_tokens": 522,
+        "total_tokens": 2697,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "audio_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "audio_tokens": 0,
+          "accepted_prediction_tokens": 0,
+          "rejected_prediction_tokens": 0
+        }
+      }
+    },
+    {
+      "path": "/v1/chat/completions",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "bytes": 11920,
+      "fingerprint": "b3a3fe59cd5a214d16b05bac2073fd3b295ff9fdbfadfb66e4942d6ff3098edd",
+      "status": 200,
+      "usage": {
+        "prompt_tokens": 2788,
+        "completion_tokens": 18,
+        "total_tokens": 2806,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "audio_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "audio_tokens": 0,
+          "accepted_prediction_tokens": 0,
+          "rejected_prediction_tokens": 0
+        }
+      }
+    },
+    {
+      "path": "/v1/chat/completions",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "bytes": 12351,
+      "fingerprint": "c76c85e6c7d761b83002b564508a5f207c7ee913763e120d62b0d063f7227c5d",
+      "status": 200,
+      "usage": {
+        "prompt_tokens": 2864,
+        "completion_tokens": 50,
+        "total_tokens": 2914,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "audio_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "audio_tokens": 0,
+          "accepted_prediction_tokens": 0,
+          "rejected_prediction_tokens": 0
+        }
+      }
+    },
+    {
+      "path": "/v1/chat/completions",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "bytes": 14750,
+      "fingerprint": "cc7974ec8419a95e4d6b8654cb5bbc4b582949857cfb70b772dcf53c8d023504",
+      "status": 200,
+      "usage": {
+        "prompt_tokens": 3496,
+        "completion_tokens": 280,
+        "total_tokens": 3776,
+        "prompt_tokens_details": {
+          "cached_tokens": 2560,
+          "audio_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "audio_tokens": 0,
+          "accepted_prediction_tokens": 0,
+          "rejected_prediction_tokens": 0
+        }
+      }
+    },
+    {
+      "path": "/v1/chat/completions",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "bytes": 24563,
+      "fingerprint": "c502116b0ab7da938f31f53b323da83266cc0ad362671c40da7f6b5bdf519cd5",
+      "status": 200,
+      "usage": {
+        "prompt_tokens": 5619,
+        "completion_tokens": 222,
+        "total_tokens": 5841,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "audio_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "audio_tokens": 0,
+          "accepted_prediction_tokens": 0,
+          "rejected_prediction_tokens": 0
+        }
+      }
+    },
+    {
+      "path": "/v1/chat/completions",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "bytes": 8985,
+      "fingerprint": "5edb08a4526a7a8803e96cacd9c51830cf7934fff283d3a9f76b21f0baa4503b",
+      "status": 200,
+      "usage": {
+        "prompt_tokens": 2081,
+        "completion_tokens": 83,
+        "total_tokens": 2164,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "audio_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "audio_tokens": 0,
+          "accepted_prediction_tokens": 0,
+          "rejected_prediction_tokens": 0
+        }
+      }
+    },
+    {
+      "path": "/v1/chat/completions",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "bytes": 9914,
+      "fingerprint": "bd683c58132cf70bf18166305115019f7b2c856b4a936c096cd7370f0e802f06",
+      "status": 200,
+      "usage": {
+        "prompt_tokens": 2288,
+        "completion_tokens": 59,
+        "total_tokens": 2347,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "audio_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "audio_tokens": 0,
+          "accepted_prediction_tokens": 0,
+          "rejected_prediction_tokens": 0
+        }
+      }
+    },
+    {
+      "path": "/v1/chat/completions",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "bytes": 10721,
+      "fingerprint": "ca2194399e6e8f8fd86a77f864a93b10fa174146eb36525fd8805e4c6ee45278",
+      "status": 200,
+      "usage": {
+        "prompt_tokens": 2461,
+        "completion_tokens": 418,
+        "total_tokens": 2879,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "audio_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "audio_tokens": 0,
+          "accepted_prediction_tokens": 0,
+          "rejected_prediction_tokens": 0
+        }
+      }
+    },
+    {
+      "path": "/v1/chat/completions",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "bytes": 12751,
+      "fingerprint": "12650f2f1e91af70ad8e6ce611f7bac86796e123f538602325143d100f406f9c",
+      "status": 200,
+      "usage": {
+        "prompt_tokens": 2966,
+        "completion_tokens": 69,
+        "total_tokens": 3035,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "audio_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "audio_tokens": 0,
+          "accepted_prediction_tokens": 0,
+          "rejected_prediction_tokens": 0
+        }
+      }
+    },
+    {
+      "path": "/v1/chat/completions",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "bytes": 16794,
+      "fingerprint": "f2ca83c100f6d50a8fb7bfac95486d984bccb863901458ab90952eaa2b667202",
+      "status": 200,
+      "usage": {
+        "prompt_tokens": 4041,
+        "completion_tokens": 709,
+        "total_tokens": 4750,
+        "prompt_tokens_details": {
+          "cached_tokens": 2560,
+          "audio_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "audio_tokens": 0,
+          "accepted_prediction_tokens": 0,
+          "rejected_prediction_tokens": 0
+        }
+      }
+    },
+    {
+      "path": "/v1/chat/completions",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "bytes": 20626,
+      "fingerprint": "0c55a238694d0703636ab2de8df376f7b1d2f339fe81f2c55e8a645f373297a8",
+      "status": 200,
+      "usage": {
+        "prompt_tokens": 5083,
+        "completion_tokens": 28,
+        "total_tokens": 5111,
+        "prompt_tokens_details": {
+          "cached_tokens": 2560,
+          "audio_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "audio_tokens": 0,
+          "accepted_prediction_tokens": 0,
+          "rejected_prediction_tokens": 0
+        }
+      }
+    },
+    {
+      "path": "/v1/chat/completions",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "bytes": 22644,
+      "fingerprint": "0bc97b0d500dba6ac9874940be58a9e83240b4a27a8b6432c46dec5aed20be3f",
+      "status": 200,
+      "usage": {
+        "prompt_tokens": 5600,
+        "completion_tokens": 314,
+        "total_tokens": 5914,
+        "prompt_tokens_details": {
+          "cached_tokens": 4608,
+          "audio_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "audio_tokens": 0,
+          "accepted_prediction_tokens": 0,
+          "rejected_prediction_tokens": 0
+        }
+      }
+    },
+    {
+      "path": "/v1/chat/completions",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "bytes": 29236,
+      "fingerprint": "ede06f09b0e137ccec13aba5b38088c633f8af32f73701e49abad0f7d16bece0",
+      "status": 200,
+      "usage": {
+        "prompt_tokens": 6647,
+        "completion_tokens": 245,
+        "total_tokens": 6892,
+        "prompt_tokens_details": {
+          "cached_tokens": 2688,
+          "audio_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "audio_tokens": 0,
+          "accepted_prediction_tokens": 0,
+          "rejected_prediction_tokens": 0
+        }
+      }
+    }
+  ],
+  "provider": "openai"
+}

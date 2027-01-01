@@ -1,0 +1,46 @@
+{
+  "branch": "nimfactory2",
+  "sha": "c61d726e381c71d4dfe236f7a147155abde94ab5",
+  "id": "live_nimfactory2_openai_D3_tasks_1",
+  "scenario": "D3_tasks",
+  "model": "gpt-5.4-mini-2026-03-17",
+  "request": {
+    "workflow": null,
+    "prompt": "CLI tâches, état dans tasks.json du dossier courant. list affiche une tâche par ligne avec LF. import remplace par la liste JSON lue sur stdin. export imprime JSON compact Unicode et LF. Fichier illisible ou JSON corrompu doit donner code 3 sans écrire. Entrée du programme dans main.py. Respecter exactement stdout, stderr vide, sortie 0 sauf indication contraire. Python 3, bibliothèque standard.",
+    "profile": "python",
+    "base": [],
+    "oracle": [],
+    "script": null,
+    "limit": "1200000"
+  },
+  "settled_content": [
+    {
+      "effect": "plan-0",
+      "request_sha256": "8502e630ef109c958b2aaf3255eca5266fe2edd29b7dbb82d3220b54886d5c72",
+      "payload": {
+        "content": "{\"title\":\"tasks.json CLI state manager\",\"intent\":\"Implement a Python 3 standard-library CLI in main.py that manages task state in tasks.json in the current directory with list/import/export commands, exact stdout/stderr behavior, and exit codes as specified.\",\"question\":\"\",\"profile\":\"python\",\"entry\":\"main.py\",\"obligations\":[\"Use only the Python 3 standard library.\",\"Store state in tasks.json in the current working directory.\",\"list must print one task per line with LF separators.\",\"import must replace the file contents with the JSON array read from stdin.\",\"export must print compact Unicode JSON followed by a single trailing LF.\",\"If tasks.json is unreadable or the input JSON is corrupted, exit 3 and write nothing to stdout or stderr.\",\"Keep stderr empty for all specified behaviors.\",\"Exit 0 for successful operations unless otherwise specified.\"],\"work\":[{\"name\":\"main_py\",\"paths\":[\"main.py\"],\"dependencies\":[],\"objective\":\"Implement the CLI, file I/O, JSON parsing/serialization, and exit-code behavior for list, import, and export.\"}],\"probes\":[{\"name\":\"cli_behaviors\",\"steps\":[{\"args\":[\"list\"],\"stdinText\":\"\",\"stdinHex\":\"\",\"stdoutText\":\"\\n\",\"stderrText\":\"\",\"exit\":0},{\"args\":[\"import\"],\"stdinText\":\"[\\\"alpha\\\",\\\"β\\\"]\",\"stdinHex\":\"\",\"stdoutText\":\"\",\"stderrText\":\"\",\"exit\":0},{\"args\":[\"list\"],\"stdinText\":\"\",\"stdinHex\":\"\",\"stdoutText\":\"alpha\\nβ\\n\",\"stderrText\":\"\",\"exit\":0},{\"args\":[\"export\"],\"stdinText\":\"\",\"stdinHex\":\"\",\"stdoutText\":\"[\\\"alpha\\\",\\\"β\\\"]\\n\",\"stderrText\":\"\",\"exit\":0}]},{\"name\":\"bad_input_and_unreadable_state\",\"steps\":[{\"args\":[\"import\"],\"stdinText\":\"not-json\",\"stdinHex\":\"\",\"stdoutText\":\"\",\"stderrText\":\"\",\"exit\":3}]}]}"
+      }
+    },
+    {
+      "effect": "plan-review",
+      "request_sha256": "3a579b54ace3e2aa29a4d1ca2538154c14d2764d3c987ed5d9fde0612ead191c",
+      "payload": {
+        "content": "{\"issues\":[\"La probe `list` sur état vide attend `stdoutText` égal à `\\\"\\\\n\\\"`, ce qui impose une ligne vide donc une tâche vide; cela contredit `list affiche une tâche par ligne` et devrait produire zéro ligne quand il n’y a aucune tâche.\",\"Le comportement requis `Fichier illisible ... doit donner code 3 sans écrire` n’est pas couvert par une probe sur `tasks.json` absent/illisible; la seule probe d’erreur teste seulement un JSON stdin corrompu pour `import`.\"]}"
+      }
+    },
+    {
+      "effect": "plan-reviewed",
+      "request_sha256": "8df3ffebd26df21ffe66e1da5f23db235c77f8e7dd2e183a54b5ecf0f7180e81",
+      "payload": {
+        "content": "{\"title\":\"tasks.json CLI state manager\",\"intent\":\"Implement a Python 3 standard-library CLI in main.py that manages task state in tasks.json in the current working directory with list/import/export commands, exact stdout/stderr behavior, and exit codes as specified.\",\"question\":\"\",\"profile\":\"python\",\"entry\":\"main.py\",\"obligations\":[\"Use only the Python 3 standard library.\",\"Store state in tasks.json in the current working directory.\",\"list must print one task per line with LF separators and print nothing for an empty list.\",\"import must replace the file contents with the JSON array read from stdin.\",\"export must print compact Unicode JSON followed by a single trailing LF.\",\"If tasks.json is unreadable or the input JSON is corrupted, exit 3 and write nothing to stdout or stderr.\",\"Keep stderr empty for all specified behaviors.\",\"Exit 0 for successful operations unless otherwise specified.\"],\"work\":[{\"name\":\"main_py\",\"paths\":[\"main.py\"],\"dependencies\":[],\"objective\":\"Implement the CLI, file I/O, JSON parsing/serialization, and exit-code behavior for list, import, and export.\"}],\"probes\":[{\"name\":\"cli_behaviors\",\"steps\":[{\"args\":[\"list\"],\"stdinText\":\"\",\"stdinHex\":\"\",\"stdoutText\":\"\",\"stderrText\":\"\",\"exit\":0},{\"args\":[\"import\"],\"stdinText\":\"[\\\"alpha\\\",\\\"β\\\"]\",\"stdinHex\":\"\",\"stdoutText\":\"\",\"stderrText\":\"\",\"exit\":0},{\"args\":[\"list\"],\"stdinText\":\"\",\"stdinHex\":\"\",\"stdoutText\":\"alpha\\nβ\\n\",\"stderrText\":\"\",\"exit\":0},{\"args\":[\"export\"],\"stdinText\":\"\",\"stdinHex\":\"\",\"stdoutText\":\"[\\\"alpha\\\",\\\"β\\\"]\\n\",\"stderrText\":\"\",\"exit\":0}]},{\"name\":\"bad_input_and_state_errors\",\"steps\":[{\"args\":[\"import\"],\"stdinText\":\"not-json\",\"stdinHex\":\"\",\"stdoutText\":\"\",\"stderrText\":\"\",\"exit\":3},{\"args\":[\"list\"],\"stdinText\":\"\",\"stdinHex\":\"\",\"stdoutText\":\"\",\"stderrText\":\"\",\"exit\":3},{\"args\":[\"export\"],\"stdinText\":\"\",\"stdinHex\":\"\",\"stdoutText\":\"\",\"stderrText\":\"\",\"exit\":3}]}]}"
+      }
+    },
+    {
+      "effect": "plan-recheck",
+      "request_sha256": "c4e5772daeee9766a3a693e2d599ceead98fab967beff3fe06cd8c828e60ac41",
+      "payload": {
+        "content": "{\"issues\":[\"The test plan does not include a case with an existing tasks.json that is unreadable or contains corrupted JSON before running list/export. The current code-3 checks only follow a failed import, which can collapse the required unreadable/corrupted-file behavior into a missing-file case and leaves that obligation unverified.\"]}"
+      }
+    }
+  ]
+}

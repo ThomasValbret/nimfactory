@@ -1,0 +1,2129 @@
+{
+  "id": "special_nimfactory2_openai_D6_migration_1",
+  "sha": "c61d726e381c71d4dfe236f7a147155abde94ab5",
+  "mode": "live",
+  "scenario": "D6_migration",
+  "provider": "openai",
+  "status": "failed",
+  "run": "0cc65c2b72f72f36275a1472",
+  "build": {
+    "rc": 3,
+    "timeout": false,
+    "seconds": 45.78,
+    "rssKiB": 27492,
+    "cpu": 0.312,
+    "stderr": "",
+    "response": {
+      "run": "0cc65c2b72f72f36275a1472",
+      "project": "lab",
+      "status": "failed",
+      "stop": "",
+      "epoch": "1",
+      "events": [
+        {
+          "seq": 1,
+          "time": "2027-01-01T22:40:59Z",
+          "kind": "accepted",
+          "data": {
+            "project": "lab",
+            "prompt": "Faire évoluer le gestionnaire Python 3 existant, entrée main.py, bibliothèque standard. Conserver get CLE qui imprime le solde entier (0 si absent) et LF. Ajouter inc CLE DELTA qui incrémente et imprime le nouveau solde et LF, valeurs signées. Au premier accès migrer ledger.json du dossier courant de v1 {\"version\":1,\"items\":{\"x\":2}} vers v2 {\"version\":2,\"items\":[{\"key\":\"x\",\"value\":2}]}, sans perte. Si absent, initialiser vide. Un fichier JSON illisible ou version inconnue impose sortie 3, stdout et stderr vides, sans altérer le fichier. Les commandes valides sortent 0 sans stderr. Conserver les données après redémarrage. Exemple get a sur base vide imprime 0 puis LF."
+          }
+        },
+        {
+          "seq": 2,
+          "time": "2027-01-01T22:40:59Z",
+          "kind": "planning",
+          "data": {}
+        },
+        {
+          "seq": 3,
+          "time": "2027-01-01T22:40:59Z",
+          "kind": "model_dispatched",
+          "data": {
+            "effect": "plan-0",
+            "reservedMicroUsd": "324300"
+          }
+        },
+        {
+          "seq": 4,
+          "time": "2027-01-01T22:41:05Z",
+          "kind": "model_settled",
+          "data": {
+            "effect": "plan-0",
+            "input": 953,
+            "cached": 0,
+            "output": 1052,
+            "microUsd": "5449"
+          }
+        },
+        {
+          "seq": 5,
+          "time": "2027-01-01T22:41:05Z",
+          "kind": "model_dispatched",
+          "data": {
+            "effect": "plan-review",
+            "reservedMicroUsd": "308100"
+          }
+        },
+        {
+          "seq": 6,
+          "time": "2027-01-01T22:41:08Z",
+          "kind": "model_settled",
+          "data": {
+            "effect": "plan-review",
+            "input": 1019,
+            "cached": 0,
+            "output": 421,
+            "microUsd": "2659"
+          }
+        },
+        {
+          "seq": 7,
+          "time": "2027-01-01T22:41:08Z",
+          "kind": "plan_accepted",
+          "data": {
+            "profile": "python",
+            "work": 1,
+            "checks": 4
+          }
+        },
+        {
+          "seq": 8,
+          "time": "2027-01-01T22:41:08Z",
+          "kind": "coding",
+          "data": {
+            "title": "Gestionnaire Python 3 avec migration du ledger"
+          }
+        },
+        {
+          "seq": 9,
+          "time": "2027-01-01T22:41:08Z",
+          "kind": "model_dispatched",
+          "data": {
+            "effect": "code-main_py",
+            "reservedMicroUsd": "349500"
+          }
+        },
+        {
+          "seq": 10,
+          "time": "2027-01-01T22:41:13Z",
+          "kind": "model_settled",
+          "data": {
+            "effect": "code-main_py",
+            "input": 893,
+            "cached": 0,
+            "output": 1136,
+            "microUsd": "5782"
+          }
+        },
+        {
+          "seq": 11,
+          "time": "2027-01-01T22:41:13Z",
+          "kind": "work_written",
+          "data": {
+            "work": "main_py",
+            "paths": [
+              "main.py"
+            ]
+          }
+        },
+        {
+          "seq": 12,
+          "time": "2027-01-01T22:41:13Z",
+          "kind": "verifying",
+          "data": {
+            "candidate": "64ae2043ed8030f1a50b99ad2ef856806e139cc446e9ef27636c8d2524291154",
+            "attempt": 0
+          }
+        },
+        {
+          "seq": 13,
+          "time": "2027-01-01T22:41:14Z",
+          "kind": "build_observed",
+          "data": {
+            "exit": 0,
+            "candidate": "64ae2043ed8030f1a50b99ad2ef856806e139cc446e9ef27636c8d2524291154"
+          }
+        },
+        {
+          "seq": 14,
+          "time": "2027-01-01T22:41:15Z",
+          "kind": "checks_observed",
+          "data": [
+            {
+              "case": "empty_base_get",
+              "step": 1,
+              "origin": "plan",
+              "phase": "candidate",
+              "ok": true,
+              "exit": 0,
+              "expectedExit": 0,
+              "stdoutHex": "300A",
+              "expectedHex": "300A",
+              "args": [
+                "get",
+                "a"
+              ],
+              "stdinHex": "",
+              "stderrHex": "",
+              "observedText": "0\n",
+              "expectedText": "0\n",
+              "diagnostic": ""
+            },
+            {
+              "case": "inc_and_persist",
+              "step": 1,
+              "origin": "plan",
+              "phase": "candidate",
+              "ok": true,
+              "exit": 0,
+              "expectedExit": 0,
+              "stdoutHex": "350A",
+              "expectedHex": "350A",
+              "args": [
+                "inc",
+                "a",
+                "5"
+              ],
+              "stdinHex": "",
+              "stderrHex": "",
+              "observedText": "5\n",
+              "expectedText": "5\n",
+              "diagnostic": ""
+            },
+            {
+              "case": "inc_and_persist",
+              "step": 2,
+              "origin": "plan",
+              "phase": "candidate",
+              "ok": true,
+              "exit": 0,
+              "expectedExit": 0,
+              "stdoutHex": "350A",
+              "expectedHex": "350A",
+              "args": [
+                "get",
+                "a"
+              ],
+              "stdinHex": "",
+              "stderrHex": "",
+              "observedText": "5\n",
+              "expectedText": "5\n",
+              "diagnostic": ""
+            },
+            {
+              "case": "inc_and_persist",
+              "step": 3,
+              "origin": "plan",
+              "phase": "candidate",
+              "ok": true,
+              "exit": 0,
+              "expectedExit": 0,
+              "stdoutHex": "330A",
+              "expectedHex": "330A",
+              "args": [
+                "inc",
+                "a",
+                "-2"
+              ],
+              "stdinHex": "",
+              "stderrHex": "",
+              "observedText": "3\n",
+              "expectedText": "3\n",
+              "diagnostic": ""
+            },
+            {
+              "case": "inc_and_persist",
+              "step": 4,
+              "origin": "plan",
+              "phase": "candidate",
+              "ok": true,
+              "exit": 0,
+              "expectedExit": 0,
+              "stdoutHex": "330A",
+              "expectedHex": "330A",
+              "args": [
+                "get",
+                "a"
+              ],
+              "stdinHex": "",
+              "stderrHex": "",
+              "observedText": "3\n",
+              "expectedText": "3\n",
+              "diagnostic": ""
+            },
+            {
+              "case": "migrate_v1_on_first_access",
+              "step": 1,
+              "origin": "plan",
+              "phase": "candidate",
+              "ok": false,
+              "exit": 0,
+              "expectedExit": 0,
+              "stdoutHex": "300A",
+              "expectedHex": "320A",
+              "args": [
+                "get",
+                "x"
+              ],
+              "stdinHex": "",
+              "stderrHex": "",
+              "observedText": "0\n",
+              "expectedText": "2\n",
+              "diagnostic": ""
+            },
+            {
+              "case": "reject_bad_json_or_version",
+              "step": 1,
+              "origin": "plan",
+              "phase": "candidate",
+              "ok": false,
+              "exit": 0,
+              "expectedExit": 3,
+              "stdoutHex": "300A",
+              "expectedHex": "",
+              "args": [
+                "get",
+                "a"
+              ],
+              "stdinHex": "",
+              "stderrHex": "",
+              "observedText": "0\n",
+              "expectedText": "",
+              "diagnostic": ""
+            }
+          ]
+        },
+        {
+          "seq": 15,
+          "time": "2027-01-01T22:41:15Z",
+          "kind": "repairing",
+          "data": {
+            "attempt": 1,
+            "diagnostic": "{\"failures\":[{\"case\":\"migrate_v1_on_first_access\",\"step\":1,\"origin\":\"plan\",\"phase\":\"candidate\",\"ok\":false,\"exit\":0,\"expectedExit\":0,\"stdoutHex\":\"300A\",\"expectedHex\":\"320A\",\"args\":[\"get\",\"x\"],\"stdinHex\":\"\",\"stderrHex\":\"\",\"observedText\":\"0\\n\",\"expectedText\":\"2\\n\",\"diagnostic\":\"\"},{\"case\":\"reject_bad_json_or_version\",\"step\":1,\"origin\":\"plan\",\"phase\":\"candidate\",\"ok\":false,\"exit\":0,\"expectedExit\":3,\"stdoutHex\":\"300A\",\"expectedHex\":\"\",\"args\":[\"get\",\"a\"],\"stdinHex\":\"\",\"stderrHex\":\"\",\"observedText\":\"0\\n\",\"expectedText\":\"\",\"diagnostic\":\"\"}],\"preservePassing\":[\"empty_base_get\",\"inc_and_persist\",\"inc_and_persist\",\"inc_and_persist\",\"inc_and_persist\"]}"
+          }
+        },
+        {
+          "seq": 16,
+          "time": "2027-01-01T22:41:15Z",
+          "kind": "model_dispatched",
+          "data": {
+            "effect": "repair-1",
+            "reservedMicroUsd": "349500"
+          }
+        },
+        {
+          "seq": 17,
+          "time": "2027-01-01T22:41:23Z",
+          "kind": "model_settled",
+          "data": {
+            "effect": "repair-1",
+            "input": 2204,
+            "cached": 0,
+            "output": 1644,
+            "microUsd": "9051"
+          }
+        },
+        {
+          "seq": 18,
+          "time": "2027-01-01T22:41:23Z",
+          "kind": "verifying",
+          "data": {
+            "candidate": "1909a95efb3a8c4824252bf355b04b001a08232e34041267fb016283040b7073",
+            "attempt": 1
+          }
+        },
+        {
+          "seq": 19,
+          "time": "2027-01-01T22:41:23Z",
+          "kind": "build_observed",
+          "data": {
+            "exit": 0,
+            "candidate": "1909a95efb3a8c4824252bf355b04b001a08232e34041267fb016283040b7073"
+          }
+        },
+        {
+          "seq": 20,
+          "time": "2027-01-01T22:41:25Z",
+          "kind": "checks_observed",
+          "data": [
+            {
+              "case": "empty_base_get",
+              "step": 1,
+              "origin": "plan",
+              "phase": "candidate",
+              "ok": true,
+              "exit": 0,
+              "expectedExit": 0,
+              "stdoutHex": "300A",
+              "expectedHex": "300A",
+              "args": [
+                "get",
+                "a"
+              ],
+              "stdinHex": "",
+              "stderrHex": "",
+              "observedText": "0\n",
+              "expectedText": "0\n",
+              "diagnostic": ""
+            },
+            {
+              "case": "inc_and_persist",
+              "step": 1,
+              "origin": "plan",
+              "phase": "candidate",
+              "ok": true,
+              "exit": 0,
+              "expectedExit": 0,
+              "stdoutHex": "350A",
+              "expectedHex": "350A",
+              "args": [
+                "inc",
+                "a",
+                "5"
+              ],
+              "stdinHex": "",
+              "stderrHex": "",
+              "observedText": "5\n",
+              "expectedText": "5\n",
+              "diagnostic": ""
+            },
+            {
+              "case": "inc_and_persist",
+              "step": 2,
+              "origin": "plan",
+              "phase": "candidate",
+              "ok": true,
+              "exit": 0,
+              "expectedExit": 0,
+              "stdoutHex": "350A",
+              "expectedHex": "350A",
+              "args": [
+                "get",
+                "a"
+              ],
+              "stdinHex": "",
+              "stderrHex": "",
+              "observedText": "5\n",
+              "expectedText": "5\n",
+              "diagnostic": ""
+            },
+            {
+              "case": "inc_and_persist",
+              "step": 3,
+              "origin": "plan",
+              "phase": "candidate",
+              "ok": true,
+              "exit": 0,
+              "expectedExit": 0,
+              "stdoutHex": "330A",
+              "expectedHex": "330A",
+              "args": [
+                "inc",
+                "a",
+                "-2"
+              ],
+              "stdinHex": "",
+              "stderrHex": "",
+              "observedText": "3\n",
+              "expectedText": "3\n",
+              "diagnostic": ""
+            },
+            {
+              "case": "inc_and_persist",
+              "step": 4,
+              "origin": "plan",
+              "phase": "candidate",
+              "ok": true,
+              "exit": 0,
+              "expectedExit": 0,
+              "stdoutHex": "330A",
+              "expectedHex": "330A",
+              "args": [
+                "get",
+                "a"
+              ],
+              "stdinHex": "",
+              "stderrHex": "",
+              "observedText": "3\n",
+              "expectedText": "3\n",
+              "diagnostic": ""
+            },
+            {
+              "case": "migrate_v1_on_first_access",
+              "step": 1,
+              "origin": "plan",
+              "phase": "candidate",
+              "ok": false,
+              "exit": 0,
+              "expectedExit": 0,
+              "stdoutHex": "300A",
+              "expectedHex": "320A",
+              "args": [
+                "get",
+                "x"
+              ],
+              "stdinHex": "",
+              "stderrHex": "",
+              "observedText": "0\n",
+              "expectedText": "2\n",
+              "diagnostic": ""
+            },
+            {
+              "case": "reject_bad_json_or_version",
+              "step": 1,
+              "origin": "plan",
+              "phase": "candidate",
+              "ok": false,
+              "exit": 0,
+              "expectedExit": 3,
+              "stdoutHex": "300A",
+              "expectedHex": "",
+              "args": [
+                "get",
+                "a"
+              ],
+              "stdinHex": "",
+              "stderrHex": "",
+              "observedText": "0\n",
+              "expectedText": "",
+              "diagnostic": ""
+            }
+          ]
+        },
+        {
+          "seq": 21,
+          "time": "2027-01-01T22:41:25Z",
+          "kind": "repairing",
+          "data": {
+            "attempt": 2,
+            "diagnostic": "{\"failures\":[{\"case\":\"migrate_v1_on_first_access\",\"step\":1,\"origin\":\"plan\",\"phase\":\"candidate\",\"ok\":false,\"exit\":0,\"expectedExit\":0,\"stdoutHex\":\"300A\",\"expectedHex\":\"320A\",\"args\":[\"get\",\"x\"],\"stdinHex\":\"\",\"stderrHex\":\"\",\"observedText\":\"0\\n\",\"expectedText\":\"2\\n\",\"diagnostic\":\"\"},{\"case\":\"reject_bad_json_or_version\",\"step\":1,\"origin\":\"plan\",\"phase\":\"candidate\",\"ok\":false,\"exit\":0,\"expectedExit\":3,\"stdoutHex\":\"300A\",\"expectedHex\":\"\",\"args\":[\"get\",\"a\"],\"stdinHex\":\"\",\"stderrHex\":\"\",\"observedText\":\"0\\n\",\"expectedText\":\"\",\"diagnostic\":\"\"}],\"preservePassing\":[\"empty_base_get\",\"inc_and_persist\",\"inc_and_persist\",\"inc_and_persist\",\"inc_and_persist\"]}"
+          }
+        },
+        {
+          "seq": 22,
+          "time": "2027-01-01T22:41:25Z",
+          "kind": "model_dispatched",
+          "data": {
+            "effect": "repair-2",
+            "reservedMicroUsd": "349500"
+          }
+        },
+        {
+          "seq": 23,
+          "time": "2027-01-01T22:41:32Z",
+          "kind": "model_settled",
+          "data": {
+            "effect": "repair-2",
+            "input": 2270,
+            "cached": 0,
+            "output": 1542,
+            "microUsd": "8642"
+          }
+        },
+        {
+          "seq": 24,
+          "time": "2027-01-01T22:41:32Z",
+          "kind": "verifying",
+          "data": {
+            "candidate": "8d800837e591677ca2bdcd549ee82f5dc5e381a3128fa020c876bf7c904f8ab2",
+            "attempt": 2
+          }
+        },
+        {
+          "seq": 25,
+          "time": "2027-01-01T22:41:32Z",
+          "kind": "build_observed",
+          "data": {
+            "exit": 0,
+            "candidate": "8d800837e591677ca2bdcd549ee82f5dc5e381a3128fa020c876bf7c904f8ab2"
+          }
+        },
+        {
+          "seq": 26,
+          "time": "2027-01-01T22:41:33Z",
+          "kind": "checks_observed",
+          "data": [
+            {
+              "case": "empty_base_get",
+              "step": 1,
+              "origin": "plan",
+              "phase": "candidate",
+              "ok": true,
+              "exit": 0,
+              "expectedExit": 0,
+              "stdoutHex": "300A",
+              "expectedHex": "300A",
+              "args": [
+                "get",
+                "a"
+              ],
+              "stdinHex": "",
+              "stderrHex": "",
+              "observedText": "0\n",
+              "expectedText": "0\n",
+              "diagnostic": ""
+            },
+            {
+              "case": "inc_and_persist",
+              "step": 1,
+              "origin": "plan",
+              "phase": "candidate",
+              "ok": true,
+              "exit": 0,
+              "expectedExit": 0,
+              "stdoutHex": "350A",
+              "expectedHex": "350A",
+              "args": [
+                "inc",
+                "a",
+                "5"
+              ],
+              "stdinHex": "",
+              "stderrHex": "",
+              "observedText": "5\n",
+              "expectedText": "5\n",
+              "diagnostic": ""
+            },
+            {
+              "case": "inc_and_persist",
+              "step": 2,
+              "origin": "plan",
+              "phase": "candidate",
+              "ok": true,
+              "exit": 0,
+              "expectedExit": 0,
+              "stdoutHex": "350A",
+              "expectedHex": "350A",
+              "args": [
+                "get",
+                "a"
+              ],
+              "stdinHex": "",
+              "stderrHex": "",
+              "observedText": "5\n",
+              "expectedText": "5\n",
+              "diagnostic": ""
+            },
+            {
+              "case": "inc_and_persist",
+              "step": 3,
+              "origin": "plan",
+              "phase": "candidate",
+              "ok": true,
+              "exit": 0,
+              "expectedExit": 0,
+              "stdoutHex": "330A",
+              "expectedHex": "330A",
+              "args": [
+                "inc",
+                "a",
+                "-2"
+              ],
+              "stdinHex": "",
+              "stderrHex": "",
+              "observedText": "3\n",
+              "expectedText": "3\n",
+              "diagnostic": ""
+            },
+            {
+              "case": "inc_and_persist",
+              "step": 4,
+              "origin": "plan",
+              "phase": "candidate",
+              "ok": true,
+              "exit": 0,
+              "expectedExit": 0,
+              "stdoutHex": "330A",
+              "expectedHex": "330A",
+              "args": [
+                "get",
+                "a"
+              ],
+              "stdinHex": "",
+              "stderrHex": "",
+              "observedText": "3\n",
+              "expectedText": "3\n",
+              "diagnostic": ""
+            },
+            {
+              "case": "migrate_v1_on_first_access",
+              "step": 1,
+              "origin": "plan",
+              "phase": "candidate",
+              "ok": false,
+              "exit": 0,
+              "expectedExit": 0,
+              "stdoutHex": "300A",
+              "expectedHex": "320A",
+              "args": [
+                "get",
+                "x"
+              ],
+              "stdinHex": "",
+              "stderrHex": "",
+              "observedText": "0\n",
+              "expectedText": "2\n",
+              "diagnostic": ""
+            },
+            {
+              "case": "reject_bad_json_or_version",
+              "step": 1,
+              "origin": "plan",
+              "phase": "candidate",
+              "ok": false,
+              "exit": 0,
+              "expectedExit": 3,
+              "stdoutHex": "300A",
+              "expectedHex": "",
+              "args": [
+                "get",
+                "a"
+              ],
+              "stdinHex": "",
+              "stderrHex": "",
+              "observedText": "0\n",
+              "expectedText": "",
+              "diagnostic": ""
+            }
+          ]
+        },
+        {
+          "seq": 27,
+          "time": "2027-01-01T22:41:33Z",
+          "kind": "repairing",
+          "data": {
+            "attempt": 3,
+            "diagnostic": "{\"failures\":[{\"case\":\"migrate_v1_on_first_access\",\"step\":1,\"origin\":\"plan\",\"phase\":\"candidate\",\"ok\":false,\"exit\":0,\"expectedExit\":0,\"stdoutHex\":\"300A\",\"expectedHex\":\"320A\",\"args\":[\"get\",\"x\"],\"stdinHex\":\"\",\"stderrHex\":\"\",\"observedText\":\"0\\n\",\"expectedText\":\"2\\n\",\"diagnostic\":\"\"},{\"case\":\"reject_bad_json_or_version\",\"step\":1,\"origin\":\"plan\",\"phase\":\"candidate\",\"ok\":false,\"exit\":0,\"expectedExit\":3,\"stdoutHex\":\"300A\",\"expectedHex\":\"\",\"args\":[\"get\",\"a\"],\"stdinHex\":\"\",\"stderrHex\":\"\",\"observedText\":\"0\\n\",\"expectedText\":\"\",\"diagnostic\":\"\"}],\"preservePassing\":[\"empty_base_get\",\"inc_and_persist\",\"inc_and_persist\",\"inc_and_persist\",\"inc_and_persist\"]}"
+          }
+        },
+        {
+          "seq": 28,
+          "time": "2027-01-01T22:41:33Z",
+          "kind": "model_dispatched",
+          "data": {
+            "effect": "repair-3",
+            "reservedMicroUsd": "349500"
+          }
+        },
+        {
+          "seq": 29,
+          "time": "2027-01-01T22:41:44Z",
+          "kind": "model_settled",
+          "data": {
+            "effect": "repair-3",
+            "input": 2206,
+            "cached": 0,
+            "output": 2324,
+            "microUsd": "12113"
+          }
+        },
+        {
+          "seq": 30,
+          "time": "2027-01-01T22:41:44Z",
+          "kind": "verifying",
+          "data": {
+            "candidate": "b60cbf53595cfe6f8038030eec9cae1d470e9595943f804e75a1c7a4b848330e",
+            "attempt": 3
+          }
+        },
+        {
+          "seq": 31,
+          "time": "2027-01-01T22:41:44Z",
+          "kind": "build_observed",
+          "data": {
+            "exit": 0,
+            "candidate": "b60cbf53595cfe6f8038030eec9cae1d470e9595943f804e75a1c7a4b848330e"
+          }
+        },
+        {
+          "seq": 32,
+          "time": "2027-01-01T22:41:45Z",
+          "kind": "checks_observed",
+          "data": [
+            {
+              "case": "empty_base_get",
+              "step": 1,
+              "origin": "plan",
+              "phase": "candidate",
+              "ok": true,
+              "exit": 0,
+              "expectedExit": 0,
+              "stdoutHex": "300A",
+              "expectedHex": "300A",
+              "args": [
+                "get",
+                "a"
+              ],
+              "stdinHex": "",
+              "stderrHex": "",
+              "observedText": "0\n",
+              "expectedText": "0\n",
+              "diagnostic": ""
+            },
+            {
+              "case": "inc_and_persist",
+              "step": 1,
+              "origin": "plan",
+              "phase": "candidate",
+              "ok": true,
+              "exit": 0,
+              "expectedExit": 0,
+              "stdoutHex": "350A",
+              "expectedHex": "350A",
+              "args": [
+                "inc",
+                "a",
+                "5"
+              ],
+              "stdinHex": "",
+              "stderrHex": "",
+              "observedText": "5\n",
+              "expectedText": "5\n",
+              "diagnostic": ""
+            },
+            {
+              "case": "inc_and_persist",
+              "step": 2,
+              "origin": "plan",
+              "phase": "candidate",
+              "ok": true,
+              "exit": 0,
+              "expectedExit": 0,
+              "stdoutHex": "350A",
+              "expectedHex": "350A",
+              "args": [
+                "get",
+                "a"
+              ],
+              "stdinHex": "",
+              "stderrHex": "",
+              "observedText": "5\n",
+              "expectedText": "5\n",
+              "diagnostic": ""
+            },
+            {
+              "case": "inc_and_persist",
+              "step": 3,
+              "origin": "plan",
+              "phase": "candidate",
+              "ok": true,
+              "exit": 0,
+              "expectedExit": 0,
+              "stdoutHex": "330A",
+              "expectedHex": "330A",
+              "args": [
+                "inc",
+                "a",
+                "-2"
+              ],
+              "stdinHex": "",
+              "stderrHex": "",
+              "observedText": "3\n",
+              "expectedText": "3\n",
+              "diagnostic": ""
+            },
+            {
+              "case": "inc_and_persist",
+              "step": 4,
+              "origin": "plan",
+              "phase": "candidate",
+              "ok": true,
+              "exit": 0,
+              "expectedExit": 0,
+              "stdoutHex": "330A",
+              "expectedHex": "330A",
+              "args": [
+                "get",
+                "a"
+              ],
+              "stdinHex": "",
+              "stderrHex": "",
+              "observedText": "3\n",
+              "expectedText": "3\n",
+              "diagnostic": ""
+            },
+            {
+              "case": "migrate_v1_on_first_access",
+              "step": 1,
+              "origin": "plan",
+              "phase": "candidate",
+              "ok": false,
+              "exit": 0,
+              "expectedExit": 0,
+              "stdoutHex": "300A",
+              "expectedHex": "320A",
+              "args": [
+                "get",
+                "x"
+              ],
+              "stdinHex": "",
+              "stderrHex": "",
+              "observedText": "0\n",
+              "expectedText": "2\n",
+              "diagnostic": ""
+            },
+            {
+              "case": "reject_bad_json_or_version",
+              "step": 1,
+              "origin": "plan",
+              "phase": "candidate",
+              "ok": false,
+              "exit": 0,
+              "expectedExit": 3,
+              "stdoutHex": "300A",
+              "expectedHex": "",
+              "args": [
+                "get",
+                "a"
+              ],
+              "stdinHex": "",
+              "stderrHex": "",
+              "observedText": "0\n",
+              "expectedText": "",
+              "diagnostic": ""
+            }
+          ]
+        },
+        {
+          "seq": 33,
+          "time": "2027-01-01T22:41:45Z",
+          "kind": "failed",
+          "data": {
+            "message": "Candidat non qualifié : {\"failures\":[{\"case\":\"migrate_v1_on_first_access\",\"step\":1,\"origin\":\"plan\",\"phase\":\"candidate\",\"ok\":false,\"exit\":0,\"expectedExit\":0,\"stdoutHex\":\"300A\",\"expectedHex\":\"320A\",\"args\":[\"get\",\"x\"],\"stdinHex\":\"\",\"stderrHex\":\"\",\"observedText\":\"0\\n\",\"expectedText\":\"2\\n\",\"diagnostic\":\"\"},{\"case\":\"reject_bad_json_or_version\",\"step\":1,\"origin\":\"plan\",\"phase\":\"candidate\",\"ok\":false,\"exit\":0,\"expectedExit\":3,\"stdoutHex\":\"300A\",\"expectedHex\":\"\",\"args\":[\"get\",\"a\"],\"stdinHex\":\"\",\"stderrHex\":\"\",\"observedText\":\"0\\n\",\"expectedText\":\"\",\"diagnostic\":\"\"}],\"preservePassing\":[\"empty_base_get\",\"inc_and_persist\",\"inc_and_persist\",\"inc_and_persist\",\"inc_and_persist\"]}"
+          }
+        }
+      ],
+      "usage": [
+        {
+          "effect": "plan-0",
+          "status": "settled",
+          "reserveMicroUsd": "324300",
+          "spentMicroUsd": "5449",
+          "input": 953,
+          "cached": 0,
+          "output": 1052
+        },
+        {
+          "effect": "plan-review",
+          "status": "settled",
+          "reserveMicroUsd": "308100",
+          "spentMicroUsd": "2659",
+          "input": 1019,
+          "cached": 0,
+          "output": 421
+        },
+        {
+          "effect": "code-main_py",
+          "status": "settled",
+          "reserveMicroUsd": "349500",
+          "spentMicroUsd": "5782",
+          "input": 893,
+          "cached": 0,
+          "output": 1136
+        },
+        {
+          "effect": "repair-1",
+          "status": "settled",
+          "reserveMicroUsd": "349500",
+          "spentMicroUsd": "9051",
+          "input": 2204,
+          "cached": 0,
+          "output": 1644
+        },
+        {
+          "effect": "repair-2",
+          "status": "settled",
+          "reserveMicroUsd": "349500",
+          "spentMicroUsd": "8642",
+          "input": 2270,
+          "cached": 0,
+          "output": 1542
+        },
+        {
+          "effect": "repair-3",
+          "status": "settled",
+          "reserveMicroUsd": "349500",
+          "spentMicroUsd": "12113",
+          "input": 2206,
+          "cached": 0,
+          "output": 2324
+        }
+      ],
+      "plan": {
+        "title": "Gestionnaire Python 3 avec migration du ledger",
+        "intent": "Faire évoluer main.py pour conserver le comportement get CLE, ajouter inc CLE DELTA, migrer automatiquement ledger.json de v1 vers v2 au premier accès, gérer l'absence de fichier, et rejeter proprement les JSON illisibles ou versions inconnues.",
+        "question": "",
+        "profile": "python",
+        "entry": "main.py",
+        "obligations": [
+          "Conserver get CLE: afficher le solde entier de CLE, ou 0 si absent, suivi d'un saut de ligne.",
+          "Ajouter inc CLE DELTA: incrémenter CLE de DELTA (entier signé), afficher le nouveau solde suivi d'un saut de ligne, et persister la donnée.",
+          "Au premier accès, migrer ledger.json du format v1 {\"version\":1,\"items\":{\"x\":2}} vers v2 {\"version\":2,\"items\":[{\"key\":\"x\",\"value\":2}]}, sans perte de données.",
+          "Si ledger.json est absent, initialiser un ledger vide en version 2.",
+          "Si ledger.json est illisible ou porte une version inconnue, sortir avec le code 3, sans rien écrire sur stdout ni stderr, et sans modifier le fichier.",
+          "Les commandes valides doivent sortir avec le code 0 et sans stderr.",
+          "Conserver les données après redémarrage."
+        ],
+        "work": [
+          {
+            "name": "main_py",
+            "paths": [
+              "main.py"
+            ],
+            "dependencies": [],
+            "objective": "Réécrire l'application CLI Python dans un seul fichier pour gérer le chargement, la migration v1->v2, les commandes get/inc, la persistance, et les erreurs de format/version."
+          }
+        ],
+        "probes": [
+          {
+            "name": "empty_base_get",
+            "steps": [
+              {
+                "args": [
+                  "get",
+                  "a"
+                ],
+                "stdinText": "",
+                "stdinHex": "",
+                "stdoutText": "0\n",
+                "stderrText": "",
+                "exit": 0
+              }
+            ]
+          },
+          {
+            "name": "inc_and_persist",
+            "steps": [
+              {
+                "args": [
+                  "inc",
+                  "a",
+                  "5"
+                ],
+                "stdinText": "",
+                "stdinHex": "",
+                "stdoutText": "5\n",
+                "stderrText": "",
+                "exit": 0
+              },
+              {
+                "args": [
+                  "get",
+                  "a"
+                ],
+                "stdinText": "",
+                "stdinHex": "",
+                "stdoutText": "5\n",
+                "stderrText": "",
+                "exit": 0
+              },
+              {
+                "args": [
+                  "inc",
+                  "a",
+                  "-2"
+                ],
+                "stdinText": "",
+                "stdinHex": "",
+                "stdoutText": "3\n",
+                "stderrText": "",
+                "exit": 0
+              },
+              {
+                "args": [
+                  "get",
+                  "a"
+                ],
+                "stdinText": "",
+                "stdinHex": "",
+                "stdoutText": "3\n",
+                "stderrText": "",
+                "exit": 0
+              }
+            ]
+          },
+          {
+            "name": "migrate_v1_on_first_access",
+            "steps": [
+              {
+                "args": [
+                  "get",
+                  "x"
+                ],
+                "stdinText": "",
+                "stdinHex": "",
+                "stdoutText": "2\n",
+                "stderrText": "",
+                "exit": 0
+              },
+              {
+                "args": [
+                  "get",
+                  "x"
+                ],
+                "stdinText": "",
+                "stdinHex": "",
+                "stdoutText": "2\n",
+                "stderrText": "",
+                "exit": 0
+              }
+            ]
+          },
+          {
+            "name": "reject_bad_json_or_version",
+            "steps": [
+              {
+                "args": [
+                  "get",
+                  "a"
+                ],
+                "stdinText": "",
+                "stdinHex": "",
+                "stdoutText": "",
+                "stderrText": "",
+                "exit": 3
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "events": [
+    {
+      "seq": 1,
+      "kind": "accepted",
+      "data": {
+        "project": "lab",
+        "prompt": "Faire évoluer le gestionnaire Python 3 existant, entrée main.py, bibliothèque standard. Conserver get CLE qui imprime le solde entier (0 si absent) et LF. Ajouter inc CLE DELTA qui incrémente et imprime le nouveau solde et LF, valeurs signées. Au premier accès migrer ledger.json du dossier courant de v1 {\"version\":1,\"items\":{\"x\":2}} vers v2 {\"version\":2,\"items\":[{\"key\":\"x\",\"value\":2}]}, sans perte. Si absent, initialiser vide. Un fichier JSON illisible ou version inconnue impose sortie 3, stdout et stderr vides, sans altérer le fichier. Les commandes valides sortent 0 sans stderr. Conserver les données après redémarrage. Exemple get a sur base vide imprime 0 puis LF."
+      }
+    },
+    {
+      "seq": 2,
+      "kind": "planning",
+      "data": {}
+    },
+    {
+      "seq": 3,
+      "kind": "model_dispatched",
+      "data": {
+        "effect": "plan-0",
+        "reservedMicroUsd": "324300"
+      }
+    },
+    {
+      "seq": 4,
+      "kind": "model_settled",
+      "data": {
+        "effect": "plan-0",
+        "input": 953,
+        "cached": 0,
+        "output": 1052,
+        "microUsd": "5449"
+      }
+    },
+    {
+      "seq": 5,
+      "kind": "model_dispatched",
+      "data": {
+        "effect": "plan-review",
+        "reservedMicroUsd": "308100"
+      }
+    },
+    {
+      "seq": 6,
+      "kind": "model_settled",
+      "data": {
+        "effect": "plan-review",
+        "input": 1019,
+        "cached": 0,
+        "output": 421,
+        "microUsd": "2659"
+      }
+    },
+    {
+      "seq": 7,
+      "kind": "plan_accepted",
+      "data": {
+        "profile": "python",
+        "work": 1,
+        "checks": 4
+      }
+    },
+    {
+      "seq": 8,
+      "kind": "coding",
+      "data": {
+        "title": "Gestionnaire Python 3 avec migration du ledger"
+      }
+    },
+    {
+      "seq": 9,
+      "kind": "model_dispatched",
+      "data": {
+        "effect": "code-main_py",
+        "reservedMicroUsd": "349500"
+      }
+    },
+    {
+      "seq": 10,
+      "kind": "model_settled",
+      "data": {
+        "effect": "code-main_py",
+        "input": 893,
+        "cached": 0,
+        "output": 1136,
+        "microUsd": "5782"
+      }
+    },
+    {
+      "seq": 11,
+      "kind": "work_written",
+      "data": {
+        "work": "main_py",
+        "paths": [
+          "main.py"
+        ]
+      }
+    },
+    {
+      "seq": 12,
+      "kind": "verifying",
+      "data": {
+        "candidate": "64ae2043ed8030f1a50b99ad2ef856806e139cc446e9ef27636c8d2524291154",
+        "attempt": 0
+      }
+    },
+    {
+      "seq": 13,
+      "kind": "build_observed",
+      "data": {
+        "exit": 0,
+        "candidate": "64ae2043ed8030f1a50b99ad2ef856806e139cc446e9ef27636c8d2524291154"
+      }
+    },
+    {
+      "seq": 14,
+      "kind": "checks_observed",
+      "data": [
+        {
+          "case": "empty_base_get",
+          "step": 1,
+          "origin": "plan",
+          "phase": "candidate",
+          "ok": true,
+          "exit": 0,
+          "expectedExit": 0,
+          "stdoutHex": "300A",
+          "expectedHex": "300A",
+          "args": [
+            "get",
+            "a"
+          ],
+          "stdinHex": "",
+          "stderrHex": "",
+          "observedText": "0\n",
+          "expectedText": "0\n",
+          "diagnostic": ""
+        },
+        {
+          "case": "inc_and_persist",
+          "step": 1,
+          "origin": "plan",
+          "phase": "candidate",
+          "ok": true,
+          "exit": 0,
+          "expectedExit": 0,
+          "stdoutHex": "350A",
+          "expectedHex": "350A",
+          "args": [
+            "inc",
+            "a",
+            "5"
+          ],
+          "stdinHex": "",
+          "stderrHex": "",
+          "observedText": "5\n",
+          "expectedText": "5\n",
+          "diagnostic": ""
+        },
+        {
+          "case": "inc_and_persist",
+          "step": 2,
+          "origin": "plan",
+          "phase": "candidate",
+          "ok": true,
+          "exit": 0,
+          "expectedExit": 0,
+          "stdoutHex": "350A",
+          "expectedHex": "350A",
+          "args": [
+            "get",
+            "a"
+          ],
+          "stdinHex": "",
+          "stderrHex": "",
+          "observedText": "5\n",
+          "expectedText": "5\n",
+          "diagnostic": ""
+        },
+        {
+          "case": "inc_and_persist",
+          "step": 3,
+          "origin": "plan",
+          "phase": "candidate",
+          "ok": true,
+          "exit": 0,
+          "expectedExit": 0,
+          "stdoutHex": "330A",
+          "expectedHex": "330A",
+          "args": [
+            "inc",
+            "a",
+            "-2"
+          ],
+          "stdinHex": "",
+          "stderrHex": "",
+          "observedText": "3\n",
+          "expectedText": "3\n",
+          "diagnostic": ""
+        },
+        {
+          "case": "inc_and_persist",
+          "step": 4,
+          "origin": "plan",
+          "phase": "candidate",
+          "ok": true,
+          "exit": 0,
+          "expectedExit": 0,
+          "stdoutHex": "330A",
+          "expectedHex": "330A",
+          "args": [
+            "get",
+            "a"
+          ],
+          "stdinHex": "",
+          "stderrHex": "",
+          "observedText": "3\n",
+          "expectedText": "3\n",
+          "diagnostic": ""
+        },
+        {
+          "case": "migrate_v1_on_first_access",
+          "step": 1,
+          "origin": "plan",
+          "phase": "candidate",
+          "ok": false,
+          "exit": 0,
+          "expectedExit": 0,
+          "stdoutHex": "300A",
+          "expectedHex": "320A",
+          "args": [
+            "get",
+            "x"
+          ],
+          "stdinHex": "",
+          "stderrHex": "",
+          "observedText": "0\n",
+          "expectedText": "2\n",
+          "diagnostic": ""
+        },
+        {
+          "case": "reject_bad_json_or_version",
+          "step": 1,
+          "origin": "plan",
+          "phase": "candidate",
+          "ok": false,
+          "exit": 0,
+          "expectedExit": 3,
+          "stdoutHex": "300A",
+          "expectedHex": "",
+          "args": [
+            "get",
+            "a"
+          ],
+          "stdinHex": "",
+          "stderrHex": "",
+          "observedText": "0\n",
+          "expectedText": "",
+          "diagnostic": ""
+        }
+      ]
+    },
+    {
+      "seq": 15,
+      "kind": "repairing",
+      "data": {
+        "attempt": 1,
+        "diagnostic": "{\"failures\":[{\"case\":\"migrate_v1_on_first_access\",\"step\":1,\"origin\":\"plan\",\"phase\":\"candidate\",\"ok\":false,\"exit\":0,\"expectedExit\":0,\"stdoutHex\":\"300A\",\"expectedHex\":\"320A\",\"args\":[\"get\",\"x\"],\"stdinHex\":\"\",\"stderrHex\":\"\",\"observedText\":\"0\\n\",\"expectedText\":\"2\\n\",\"diagnostic\":\"\"},{\"case\":\"reject_bad_json_or_version\",\"step\":1,\"origin\":\"plan\",\"phase\":\"candidate\",\"ok\":false,\"exit\":0,\"expectedExit\":3,\"stdoutHex\":\"300A\",\"expectedHex\":\"\",\"args\":[\"get\",\"a\"],\"stdinHex\":\"\",\"stderrHex\":\"\",\"observedText\":\"0\\n\",\"expectedText\":\"\",\"diagnostic\":\"\"}],\"preservePassing\":[\"empty_base_get\",\"inc_and_persist\",\"inc_and_persist\",\"inc_and_persist\",\"inc_and_persist\"]}"
+      }
+    },
+    {
+      "seq": 16,
+      "kind": "model_dispatched",
+      "data": {
+        "effect": "repair-1",
+        "reservedMicroUsd": "349500"
+      }
+    },
+    {
+      "seq": 17,
+      "kind": "model_settled",
+      "data": {
+        "effect": "repair-1",
+        "input": 2204,
+        "cached": 0,
+        "output": 1644,
+        "microUsd": "9051"
+      }
+    },
+    {
+      "seq": 18,
+      "kind": "verifying",
+      "data": {
+        "candidate": "1909a95efb3a8c4824252bf355b04b001a08232e34041267fb016283040b7073",
+        "attempt": 1
+      }
+    },
+    {
+      "seq": 19,
+      "kind": "build_observed",
+      "data": {
+        "exit": 0,
+        "candidate": "1909a95efb3a8c4824252bf355b04b001a08232e34041267fb016283040b7073"
+      }
+    },
+    {
+      "seq": 20,
+      "kind": "checks_observed",
+      "data": [
+        {
+          "case": "empty_base_get",
+          "step": 1,
+          "origin": "plan",
+          "phase": "candidate",
+          "ok": true,
+          "exit": 0,
+          "expectedExit": 0,
+          "stdoutHex": "300A",
+          "expectedHex": "300A",
+          "args": [
+            "get",
+            "a"
+          ],
+          "stdinHex": "",
+          "stderrHex": "",
+          "observedText": "0\n",
+          "expectedText": "0\n",
+          "diagnostic": ""
+        },
+        {
+          "case": "inc_and_persist",
+          "step": 1,
+          "origin": "plan",
+          "phase": "candidate",
+          "ok": true,
+          "exit": 0,
+          "expectedExit": 0,
+          "stdoutHex": "350A",
+          "expectedHex": "350A",
+          "args": [
+            "inc",
+            "a",
+            "5"
+          ],
+          "stdinHex": "",
+          "stderrHex": "",
+          "observedText": "5\n",
+          "expectedText": "5\n",
+          "diagnostic": ""
+        },
+        {
+          "case": "inc_and_persist",
+          "step": 2,
+          "origin": "plan",
+          "phase": "candidate",
+          "ok": true,
+          "exit": 0,
+          "expectedExit": 0,
+          "stdoutHex": "350A",
+          "expectedHex": "350A",
+          "args": [
+            "get",
+            "a"
+          ],
+          "stdinHex": "",
+          "stderrHex": "",
+          "observedText": "5\n",
+          "expectedText": "5\n",
+          "diagnostic": ""
+        },
+        {
+          "case": "inc_and_persist",
+          "step": 3,
+          "origin": "plan",
+          "phase": "candidate",
+          "ok": true,
+          "exit": 0,
+          "expectedExit": 0,
+          "stdoutHex": "330A",
+          "expectedHex": "330A",
+          "args": [
+            "inc",
+            "a",
+            "-2"
+          ],
+          "stdinHex": "",
+          "stderrHex": "",
+          "observedText": "3\n",
+          "expectedText": "3\n",
+          "diagnostic": ""
+        },
+        {
+          "case": "inc_and_persist",
+          "step": 4,
+          "origin": "plan",
+          "phase": "candidate",
+          "ok": true,
+          "exit": 0,
+          "expectedExit": 0,
+          "stdoutHex": "330A",
+          "expectedHex": "330A",
+          "args": [
+            "get",
+            "a"
+          ],
+          "stdinHex": "",
+          "stderrHex": "",
+          "observedText": "3\n",
+          "expectedText": "3\n",
+          "diagnostic": ""
+        },
+        {
+          "case": "migrate_v1_on_first_access",
+          "step": 1,
+          "origin": "plan",
+          "phase": "candidate",
+          "ok": false,
+          "exit": 0,
+          "expectedExit": 0,
+          "stdoutHex": "300A",
+          "expectedHex": "320A",
+          "args": [
+            "get",
+            "x"
+          ],
+          "stdinHex": "",
+          "stderrHex": "",
+          "observedText": "0\n",
+          "expectedText": "2\n",
+          "diagnostic": ""
+        },
+        {
+          "case": "reject_bad_json_or_version",
+          "step": 1,
+          "origin": "plan",
+          "phase": "candidate",
+          "ok": false,
+          "exit": 0,
+          "expectedExit": 3,
+          "stdoutHex": "300A",
+          "expectedHex": "",
+          "args": [
+            "get",
+            "a"
+          ],
+          "stdinHex": "",
+          "stderrHex": "",
+          "observedText": "0\n",
+          "expectedText": "",
+          "diagnostic": ""
+        }
+      ]
+    },
+    {
+      "seq": 21,
+      "kind": "repairing",
+      "data": {
+        "attempt": 2,
+        "diagnostic": "{\"failures\":[{\"case\":\"migrate_v1_on_first_access\",\"step\":1,\"origin\":\"plan\",\"phase\":\"candidate\",\"ok\":false,\"exit\":0,\"expectedExit\":0,\"stdoutHex\":\"300A\",\"expectedHex\":\"320A\",\"args\":[\"get\",\"x\"],\"stdinHex\":\"\",\"stderrHex\":\"\",\"observedText\":\"0\\n\",\"expectedText\":\"2\\n\",\"diagnostic\":\"\"},{\"case\":\"reject_bad_json_or_version\",\"step\":1,\"origin\":\"plan\",\"phase\":\"candidate\",\"ok\":false,\"exit\":0,\"expectedExit\":3,\"stdoutHex\":\"300A\",\"expectedHex\":\"\",\"args\":[\"get\",\"a\"],\"stdinHex\":\"\",\"stderrHex\":\"\",\"observedText\":\"0\\n\",\"expectedText\":\"\",\"diagnostic\":\"\"}],\"preservePassing\":[\"empty_base_get\",\"inc_and_persist\",\"inc_and_persist\",\"inc_and_persist\",\"inc_and_persist\"]}"
+      }
+    },
+    {
+      "seq": 22,
+      "kind": "model_dispatched",
+      "data": {
+        "effect": "repair-2",
+        "reservedMicroUsd": "349500"
+      }
+    },
+    {
+      "seq": 23,
+      "kind": "model_settled",
+      "data": {
+        "effect": "repair-2",
+        "input": 2270,
+        "cached": 0,
+        "output": 1542,
+        "microUsd": "8642"
+      }
+    },
+    {
+      "seq": 24,
+      "kind": "verifying",
+      "data": {
+        "candidate": "8d800837e591677ca2bdcd549ee82f5dc5e381a3128fa020c876bf7c904f8ab2",
+        "attempt": 2
+      }
+    },
+    {
+      "seq": 25,
+      "kind": "build_observed",
+      "data": {
+        "exit": 0,
+        "candidate": "8d800837e591677ca2bdcd549ee82f5dc5e381a3128fa020c876bf7c904f8ab2"
+      }
+    },
+    {
+      "seq": 26,
+      "kind": "checks_observed",
+      "data": [
+        {
+          "case": "empty_base_get",
+          "step": 1,
+          "origin": "plan",
+          "phase": "candidate",
+          "ok": true,
+          "exit": 0,
+          "expectedExit": 0,
+          "stdoutHex": "300A",
+          "expectedHex": "300A",
+          "args": [
+            "get",
+            "a"
+          ],
+          "stdinHex": "",
+          "stderrHex": "",
+          "observedText": "0\n",
+          "expectedText": "0\n",
+          "diagnostic": ""
+        },
+        {
+          "case": "inc_and_persist",
+          "step": 1,
+          "origin": "plan",
+          "phase": "candidate",
+          "ok": true,
+          "exit": 0,
+          "expectedExit": 0,
+          "stdoutHex": "350A",
+          "expectedHex": "350A",
+          "args": [
+            "inc",
+            "a",
+            "5"
+          ],
+          "stdinHex": "",
+          "stderrHex": "",
+          "observedText": "5\n",
+          "expectedText": "5\n",
+          "diagnostic": ""
+        },
+        {
+          "case": "inc_and_persist",
+          "step": 2,
+          "origin": "plan",
+          "phase": "candidate",
+          "ok": true,
+          "exit": 0,
+          "expectedExit": 0,
+          "stdoutHex": "350A",
+          "expectedHex": "350A",
+          "args": [
+            "get",
+            "a"
+          ],
+          "stdinHex": "",
+          "stderrHex": "",
+          "observedText": "5\n",
+          "expectedText": "5\n",
+          "diagnostic": ""
+        },
+        {
+          "case": "inc_and_persist",
+          "step": 3,
+          "origin": "plan",
+          "phase": "candidate",
+          "ok": true,
+          "exit": 0,
+          "expectedExit": 0,
+          "stdoutHex": "330A",
+          "expectedHex": "330A",
+          "args": [
+            "inc",
+            "a",
+            "-2"
+          ],
+          "stdinHex": "",
+          "stderrHex": "",
+          "observedText": "3\n",
+          "expectedText": "3\n",
+          "diagnostic": ""
+        },
+        {
+          "case": "inc_and_persist",
+          "step": 4,
+          "origin": "plan",
+          "phase": "candidate",
+          "ok": true,
+          "exit": 0,
+          "expectedExit": 0,
+          "stdoutHex": "330A",
+          "expectedHex": "330A",
+          "args": [
+            "get",
+            "a"
+          ],
+          "stdinHex": "",
+          "stderrHex": "",
+          "observedText": "3\n",
+          "expectedText": "3\n",
+          "diagnostic": ""
+        },
+        {
+          "case": "migrate_v1_on_first_access",
+          "step": 1,
+          "origin": "plan",
+          "phase": "candidate",
+          "ok": false,
+          "exit": 0,
+          "expectedExit": 0,
+          "stdoutHex": "300A",
+          "expectedHex": "320A",
+          "args": [
+            "get",
+            "x"
+          ],
+          "stdinHex": "",
+          "stderrHex": "",
+          "observedText": "0\n",
+          "expectedText": "2\n",
+          "diagnostic": ""
+        },
+        {
+          "case": "reject_bad_json_or_version",
+          "step": 1,
+          "origin": "plan",
+          "phase": "candidate",
+          "ok": false,
+          "exit": 0,
+          "expectedExit": 3,
+          "stdoutHex": "300A",
+          "expectedHex": "",
+          "args": [
+            "get",
+            "a"
+          ],
+          "stdinHex": "",
+          "stderrHex": "",
+          "observedText": "0\n",
+          "expectedText": "",
+          "diagnostic": ""
+        }
+      ]
+    },
+    {
+      "seq": 27,
+      "kind": "repairing",
+      "data": {
+        "attempt": 3,
+        "diagnostic": "{\"failures\":[{\"case\":\"migrate_v1_on_first_access\",\"step\":1,\"origin\":\"plan\",\"phase\":\"candidate\",\"ok\":false,\"exit\":0,\"expectedExit\":0,\"stdoutHex\":\"300A\",\"expectedHex\":\"320A\",\"args\":[\"get\",\"x\"],\"stdinHex\":\"\",\"stderrHex\":\"\",\"observedText\":\"0\\n\",\"expectedText\":\"2\\n\",\"diagnostic\":\"\"},{\"case\":\"reject_bad_json_or_version\",\"step\":1,\"origin\":\"plan\",\"phase\":\"candidate\",\"ok\":false,\"exit\":0,\"expectedExit\":3,\"stdoutHex\":\"300A\",\"expectedHex\":\"\",\"args\":[\"get\",\"a\"],\"stdinHex\":\"\",\"stderrHex\":\"\",\"observedText\":\"0\\n\",\"expectedText\":\"\",\"diagnostic\":\"\"}],\"preservePassing\":[\"empty_base_get\",\"inc_and_persist\",\"inc_and_persist\",\"inc_and_persist\",\"inc_and_persist\"]}"
+      }
+    },
+    {
+      "seq": 28,
+      "kind": "model_dispatched",
+      "data": {
+        "effect": "repair-3",
+        "reservedMicroUsd": "349500"
+      }
+    },
+    {
+      "seq": 29,
+      "kind": "model_settled",
+      "data": {
+        "effect": "repair-3",
+        "input": 2206,
+        "cached": 0,
+        "output": 2324,
+        "microUsd": "12113"
+      }
+    },
+    {
+      "seq": 30,
+      "kind": "verifying",
+      "data": {
+        "candidate": "b60cbf53595cfe6f8038030eec9cae1d470e9595943f804e75a1c7a4b848330e",
+        "attempt": 3
+      }
+    },
+    {
+      "seq": 31,
+      "kind": "build_observed",
+      "data": {
+        "exit": 0,
+        "candidate": "b60cbf53595cfe6f8038030eec9cae1d470e9595943f804e75a1c7a4b848330e"
+      }
+    },
+    {
+      "seq": 32,
+      "kind": "checks_observed",
+      "data": [
+        {
+          "case": "empty_base_get",
+          "step": 1,
+          "origin": "plan",
+          "phase": "candidate",
+          "ok": true,
+          "exit": 0,
+          "expectedExit": 0,
+          "stdoutHex": "300A",
+          "expectedHex": "300A",
+          "args": [
+            "get",
+            "a"
+          ],
+          "stdinHex": "",
+          "stderrHex": "",
+          "observedText": "0\n",
+          "expectedText": "0\n",
+          "diagnostic": ""
+        },
+        {
+          "case": "inc_and_persist",
+          "step": 1,
+          "origin": "plan",
+          "phase": "candidate",
+          "ok": true,
+          "exit": 0,
+          "expectedExit": 0,
+          "stdoutHex": "350A",
+          "expectedHex": "350A",
+          "args": [
+            "inc",
+            "a",
+            "5"
+          ],
+          "stdinHex": "",
+          "stderrHex": "",
+          "observedText": "5\n",
+          "expectedText": "5\n",
+          "diagnostic": ""
+        },
+        {
+          "case": "inc_and_persist",
+          "step": 2,
+          "origin": "plan",
+          "phase": "candidate",
+          "ok": true,
+          "exit": 0,
+          "expectedExit": 0,
+          "stdoutHex": "350A",
+          "expectedHex": "350A",
+          "args": [
+            "get",
+            "a"
+          ],
+          "stdinHex": "",
+          "stderrHex": "",
+          "observedText": "5\n",
+          "expectedText": "5\n",
+          "diagnostic": ""
+        },
+        {
+          "case": "inc_and_persist",
+          "step": 3,
+          "origin": "plan",
+          "phase": "candidate",
+          "ok": true,
+          "exit": 0,
+          "expectedExit": 0,
+          "stdoutHex": "330A",
+          "expectedHex": "330A",
+          "args": [
+            "inc",
+            "a",
+            "-2"
+          ],
+          "stdinHex": "",
+          "stderrHex": "",
+          "observedText": "3\n",
+          "expectedText": "3\n",
+          "diagnostic": ""
+        },
+        {
+          "case": "inc_and_persist",
+          "step": 4,
+          "origin": "plan",
+          "phase": "candidate",
+          "ok": true,
+          "exit": 0,
+          "expectedExit": 0,
+          "stdoutHex": "330A",
+          "expectedHex": "330A",
+          "args": [
+            "get",
+            "a"
+          ],
+          "stdinHex": "",
+          "stderrHex": "",
+          "observedText": "3\n",
+          "expectedText": "3\n",
+          "diagnostic": ""
+        },
+        {
+          "case": "migrate_v1_on_first_access",
+          "step": 1,
+          "origin": "plan",
+          "phase": "candidate",
+          "ok": false,
+          "exit": 0,
+          "expectedExit": 0,
+          "stdoutHex": "300A",
+          "expectedHex": "320A",
+          "args": [
+            "get",
+            "x"
+          ],
+          "stdinHex": "",
+          "stderrHex": "",
+          "observedText": "0\n",
+          "expectedText": "2\n",
+          "diagnostic": ""
+        },
+        {
+          "case": "reject_bad_json_or_version",
+          "step": 1,
+          "origin": "plan",
+          "phase": "candidate",
+          "ok": false,
+          "exit": 0,
+          "expectedExit": 3,
+          "stdoutHex": "300A",
+          "expectedHex": "",
+          "args": [
+            "get",
+            "a"
+          ],
+          "stdinHex": "",
+          "stderrHex": "",
+          "observedText": "0\n",
+          "expectedText": "",
+          "diagnostic": ""
+        }
+      ]
+    },
+    {
+      "seq": 33,
+      "kind": "failed",
+      "data": {
+        "message": "Candidat non qualifié : {\"failures\":[{\"case\":\"migrate_v1_on_first_access\",\"step\":1,\"origin\":\"plan\",\"phase\":\"candidate\",\"ok\":false,\"exit\":0,\"expectedExit\":0,\"stdoutHex\":\"300A\",\"expectedHex\":\"320A\",\"args\":[\"get\",\"x\"],\"stdinHex\":\"\",\"stderrHex\":\"\",\"observedText\":\"0\\n\",\"expectedText\":\"2\\n\",\"diagnostic\":\"\"},{\"case\":\"reject_bad_json_or_version\",\"step\":1,\"origin\":\"plan\",\"phase\":\"candidate\",\"ok\":false,\"exit\":0,\"expectedExit\":3,\"stdoutHex\":\"300A\",\"expectedHex\":\"\",\"args\":[\"get\",\"a\"],\"stdinHex\":\"\",\"stderrHex\":\"\",\"observedText\":\"0\\n\",\"expectedText\":\"\",\"diagnostic\":\"\"}],\"preservePassing\":[\"empty_base_get\",\"inc_and_persist\",\"inc_and_persist\",\"inc_and_persist\",\"inc_and_persist\"]}"
+      }
+    }
+  ],
+  "plan": {
+    "title": "Gestionnaire Python 3 avec migration du ledger",
+    "intent": "Faire évoluer main.py pour conserver le comportement get CLE, ajouter inc CLE DELTA, migrer automatiquement ledger.json de v1 vers v2 au premier accès, gérer l'absence de fichier, et rejeter proprement les JSON illisibles ou versions inconnues.",
+    "question": "",
+    "profile": "python",
+    "entry": "main.py",
+    "obligations": [
+      "Conserver get CLE: afficher le solde entier de CLE, ou 0 si absent, suivi d'un saut de ligne.",
+      "Ajouter inc CLE DELTA: incrémenter CLE de DELTA (entier signé), afficher le nouveau solde suivi d'un saut de ligne, et persister la donnée.",
+      "Au premier accès, migrer ledger.json du format v1 {\"version\":1,\"items\":{\"x\":2}} vers v2 {\"version\":2,\"items\":[{\"key\":\"x\",\"value\":2}]}, sans perte de données.",
+      "Si ledger.json est absent, initialiser un ledger vide en version 2.",
+      "Si ledger.json est illisible ou porte une version inconnue, sortir avec le code 3, sans rien écrire sur stdout ni stderr, et sans modifier le fichier.",
+      "Les commandes valides doivent sortir avec le code 0 et sans stderr.",
+      "Conserver les données après redémarrage."
+    ],
+    "work": [
+      {
+        "name": "main_py",
+        "paths": [
+          "main.py"
+        ],
+        "dependencies": [],
+        "objective": "Réécrire l'application CLI Python dans un seul fichier pour gérer le chargement, la migration v1->v2, les commandes get/inc, la persistance, et les erreurs de format/version."
+      }
+    ],
+    "probes": [
+      {
+        "name": "empty_base_get",
+        "steps": [
+          {
+            "args": [
+              "get",
+              "a"
+            ],
+            "stdinText": "",
+            "stdinHex": "",
+            "stdoutText": "0\n",
+            "stderrText": "",
+            "exit": 0
+          }
+        ]
+      },
+      {
+        "name": "inc_and_persist",
+        "steps": [
+          {
+            "args": [
+              "inc",
+              "a",
+              "5"
+            ],
+            "stdinText": "",
+            "stdinHex": "",
+            "stdoutText": "5\n",
+            "stderrText": "",
+            "exit": 0
+          },
+          {
+            "args": [
+              "get",
+              "a"
+            ],
+            "stdinText": "",
+            "stdinHex": "",
+            "stdoutText": "5\n",
+            "stderrText": "",
+            "exit": 0
+          },
+          {
+            "args": [
+              "inc",
+              "a",
+              "-2"
+            ],
+            "stdinText": "",
+            "stdinHex": "",
+            "stdoutText": "3\n",
+            "stderrText": "",
+            "exit": 0
+          },
+          {
+            "args": [
+              "get",
+              "a"
+            ],
+            "stdinText": "",
+            "stdinHex": "",
+            "stdoutText": "3\n",
+            "stderrText": "",
+            "exit": 0
+          }
+        ]
+      },
+      {
+        "name": "migrate_v1_on_first_access",
+        "steps": [
+          {
+            "args": [
+              "get",
+              "x"
+            ],
+            "stdinText": "",
+            "stdinHex": "",
+            "stdoutText": "2\n",
+            "stderrText": "",
+            "exit": 0
+          },
+          {
+            "args": [
+              "get",
+              "x"
+            ],
+            "stdinText": "",
+            "stdinHex": "",
+            "stdoutText": "2\n",
+            "stderrText": "",
+            "exit": 0
+          }
+        ]
+      },
+      {
+        "name": "reject_bad_json_or_version",
+        "steps": [
+          {
+            "args": [
+              "get",
+              "a"
+            ],
+            "stdinText": "",
+            "stdinHex": "",
+            "stdoutText": "",
+            "stderrText": "",
+            "exit": 3
+          }
+        ]
+      }
+    ]
+  },
+  "effects": [
+    {
+      "id": "code-main_py",
+      "reserve": 349500,
+      "state": "settled",
+      "input": 893,
+      "cached": 0,
+      "output": 1136,
+      "microUSD": 5782
+    },
+    {
+      "id": "plan-0",
+      "reserve": 324300,
+      "state": "settled",
+      "input": 953,
+      "cached": 0,
+      "output": 1052,
+      "microUSD": 5449
+    },
+    {
+      "id": "plan-review",
+      "reserve": 308100,
+      "state": "settled",
+      "input": 1019,
+      "cached": 0,
+      "output": 421,
+      "microUSD": 2659
+    },
+    {
+      "id": "repair-1",
+      "reserve": 349500,
+      "state": "settled",
+      "input": 2204,
+      "cached": 0,
+      "output": 1644,
+      "microUSD": 9051
+    },
+    {
+      "id": "repair-2",
+      "reserve": 349500,
+      "state": "settled",
+      "input": 2270,
+      "cached": 0,
+      "output": 1542,
+      "microUSD": 8642
+    },
+    {
+      "id": "repair-3",
+      "reserve": 349500,
+      "state": "settled",
+      "input": 2206,
+      "cached": 0,
+      "output": 2324,
+      "microUSD": 12113
+    }
+  ]
+}

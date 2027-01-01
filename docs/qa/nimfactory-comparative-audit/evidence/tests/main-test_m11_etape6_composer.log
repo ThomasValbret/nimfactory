@@ -1,0 +1,8 @@
+
+[Suite] M11 étape 6 composer / IDE edit
+  [OK] illegal edge and unsequenced writers refused before publish
+  [OK] parallel read branch + join validates; save and publish draft
+  [OK] stale draft concurrent save refused
+  [OK] candidate user edit invalidates proof and requires matching hash
+  [OK] malformed dependencies and incomplete convergence rejected
+  [OK] graph mutations persist as a typed recipe without presentation metadata

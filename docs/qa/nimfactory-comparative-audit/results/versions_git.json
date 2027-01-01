@@ -1,0 +1,722 @@
+{
+  "candidate": "main",
+  "sha": "10a1b48c9404950ad531e198e226d9785a709b24",
+  "mode": "module in synthetic conflict",
+  "probe_sha256": "8b7e6af3b90a9a9e547266d23f20905b83f68a80718e4970cf48108c356dde0d",
+  "cost_usd": 0,
+  "git_witness": [
+    {
+      "argv": [
+        "init",
+        "-qb",
+        "primary"
+      ],
+      "cwd": "a",
+      "out": "",
+      "err": "",
+      "rc": 0
+    },
+    {
+      "argv": [
+        "add",
+        "."
+      ],
+      "cwd": "a",
+      "out": "",
+      "err": "",
+      "rc": 0
+    },
+    {
+      "argv": [
+        "commit",
+        "-qm",
+        "base"
+      ],
+      "cwd": "a",
+      "out": "",
+      "err": "",
+      "rc": 0
+    },
+    {
+      "argv": [
+        "rev-parse",
+        "HEAD"
+      ],
+      "cwd": "a",
+      "out": "3a88143c3d389a38d40ec80f0649ab0159502333",
+      "err": "",
+      "rc": 0
+    },
+    {
+      "argv": [
+        "init",
+        "-q",
+        "--bare",
+        "../sink.git"
+      ],
+      "cwd": "a",
+      "out": "",
+      "err": "",
+      "rc": 0
+    },
+    {
+      "argv": [
+        "remote",
+        "add",
+        "local",
+        "<TMP>/scratch/sink.git"
+      ],
+      "cwd": "a",
+      "out": "",
+      "err": "",
+      "rc": 0
+    },
+    {
+      "argv": [
+        "push",
+        "local",
+        "primary"
+      ],
+      "cwd": "a",
+      "out": "",
+      "err": "To <TMP>/scratch/sink.git\n * [new branch]      primary -> primary\n",
+      "rc": 0
+    },
+    {
+      "argv": [
+        "worktree",
+        "add",
+        "-qb",
+        "other",
+        "../b",
+        "3a88143c3d389a38d40ec80f0649ab0159502333"
+      ],
+      "cwd": "a",
+      "out": "",
+      "err": "",
+      "rc": 0
+    },
+    {
+      "argv": [
+        "commit",
+        "-qam",
+        "set 6"
+      ],
+      "cwd": "a",
+      "out": "",
+      "err": "",
+      "rc": 0
+    },
+    {
+      "argv": [
+        "commit",
+        "-qam",
+        "set 9"
+      ],
+      "cwd": "b",
+      "out": "",
+      "err": "",
+      "rc": 0
+    },
+    {
+      "argv": [
+        "push",
+        "local",
+        "primary"
+      ],
+      "cwd": "a",
+      "out": "",
+      "err": "To <TMP>/scratch/sink.git\n   3a88143..963cb62  primary -> primary\n",
+      "rc": 0
+    },
+    {
+      "argv": [
+        "rev-parse",
+        "HEAD"
+      ],
+      "cwd": "a",
+      "out": "963cb6246c279aa0734e2734ee898a2535b9c9fb",
+      "err": "",
+      "rc": 0
+    },
+    {
+      "argv": [
+        "push",
+        "local",
+        "other:primary"
+      ],
+      "cwd": "b",
+      "out": "",
+      "err": "To <TMP>/scratch/sink.git\n ! [rejected]        other -> primary (non-fast-forward)\nerror: failed to push some refs to '<TMP>/scratch/sink.git'\nhint: Updates were rejected because a pushed branch tip is behind its remote\nhint: counterpart. If you want to integrate the remote changes, use 'git pull'\nhint: before pushing again.\nhint: See the 'Note about fast-forwards' in 'git push --help' for details.\n",
+      "rc": 1
+    },
+    {
+      "argv": [
+        "--git-dir=../sink.git",
+        "rev-parse",
+        "primary"
+      ],
+      "cwd": "a",
+      "out": "963cb6246c279aa0734e2734ee898a2535b9c9fb",
+      "err": "",
+      "rc": 0
+    },
+    {
+      "argv": [
+        "merge-tree",
+        "--write-tree",
+        "HEAD",
+        "other"
+      ],
+      "cwd": "a",
+      "out": "de3aeddd9dff857cdabef4d3b52f8ef96260da24\n100644 573541ac9702dd3969c9bc859d2b91ec1f7e6e56 1\tshift.txt\n100644 1e8b314962144c26d5e0e50fd29d2ca327864913 2\tshift.txt\n100644 ec635144f60048986bc560c5576355344005e6e7 3\tshift.txt\n\nAuto-merging shift.txt\nCONFLICT (content): Merge conflict in shift.txt",
+      "err": "",
+      "rc": 1
+    },
+    {
+      "argv": [
+        "read-tree",
+        "-m",
+        "3a88143c3d389a38d40ec80f0649ab0159502333",
+        "HEAD",
+        "other"
+      ],
+      "cwd": "a",
+      "out": "",
+      "err": "",
+      "rc": 0
+    },
+    {
+      "argv": [
+        "ls-files",
+        "--unmerged"
+      ],
+      "cwd": "a",
+      "out": "100644 573541ac9702dd3969c9bc859d2b91ec1f7e6e56 1\tshift.txt\n100644 1e8b314962144c26d5e0e50fd29d2ca327864913 2\tshift.txt\n100644 ec635144f60048986bc560c5576355344005e6e7 3\tshift.txt",
+      "err": "",
+      "rc": 0
+    },
+    {
+      "argv": [
+        "branch",
+        "--show-current"
+      ],
+      "cwd": "a",
+      "out": "primary",
+      "err": "",
+      "rc": 0
+    },
+    {
+      "argv": [
+        "rev-parse",
+        "HEAD"
+      ],
+      "cwd": "a",
+      "out": "963cb6246c279aa0734e2734ee898a2535b9c9fb",
+      "err": "",
+      "rc": 0
+    },
+    {
+      "argv": [
+        "status",
+        "--porcelain"
+      ],
+      "cwd": "a",
+      "out": "UU shift.txt",
+      "err": "",
+      "rc": 0
+    },
+    {
+      "argv": [
+        "ls-files",
+        "--unmerged"
+      ],
+      "cwd": "a",
+      "out": "100644 573541ac9702dd3969c9bc859d2b91ec1f7e6e56 1\tshift.txt\n100644 1e8b314962144c26d5e0e50fd29d2ca327864913 2\tshift.txt\n100644 ec635144f60048986bc560c5576355344005e6e7 3\tshift.txt",
+      "err": "",
+      "rc": 0
+    },
+    {
+      "argv": [
+        "--git-dir=../sink.git",
+        "rev-parse",
+        "primary"
+      ],
+      "cwd": "a",
+      "out": "963cb6246c279aa0734e2734ee898a2535b9c9fb",
+      "err": "",
+      "rc": 0
+    },
+    {
+      "argv": [
+        "log",
+        "--format=%s"
+      ],
+      "cwd": "a",
+      "out": "set 6\nbase",
+      "err": "",
+      "rc": 0
+    },
+    {
+      "argv": [
+        "branch",
+        "--show-current"
+      ],
+      "cwd": "a",
+      "out": "primary",
+      "err": "",
+      "rc": 0
+    },
+    {
+      "argv": [
+        "rev-parse",
+        "HEAD"
+      ],
+      "cwd": "a",
+      "out": "963cb6246c279aa0734e2734ee898a2535b9c9fb",
+      "err": "",
+      "rc": 0
+    },
+    {
+      "argv": [
+        "status",
+        "--porcelain"
+      ],
+      "cwd": "a",
+      "out": "UU shift.txt",
+      "err": "",
+      "rc": 0
+    },
+    {
+      "argv": [
+        "ls-files",
+        "--unmerged"
+      ],
+      "cwd": "a",
+      "out": "100644 573541ac9702dd3969c9bc859d2b91ec1f7e6e56 1\tshift.txt\n100644 1e8b314962144c26d5e0e50fd29d2ca327864913 2\tshift.txt\n100644 ec635144f60048986bc560c5576355344005e6e7 3\tshift.txt",
+      "err": "",
+      "rc": 0
+    },
+    {
+      "argv": [
+        "--git-dir=../sink.git",
+        "rev-parse",
+        "primary"
+      ],
+      "cwd": "a",
+      "out": "963cb6246c279aa0734e2734ee898a2535b9c9fb",
+      "err": "",
+      "rc": 0
+    },
+    {
+      "argv": [
+        "log",
+        "--format=%s"
+      ],
+      "cwd": "a",
+      "out": "set 6\nbase",
+      "err": "",
+      "rc": 0
+    },
+    {
+      "argv": [
+        "add",
+        "shift.txt"
+      ],
+      "cwd": "a",
+      "out": "",
+      "err": "",
+      "rc": 0
+    },
+    {
+      "argv": [
+        "status",
+        "--porcelain"
+      ],
+      "cwd": "a",
+      "out": "",
+      "err": "",
+      "rc": 0
+    },
+    {
+      "argv": [
+        "branch",
+        "--show-current"
+      ],
+      "cwd": "a",
+      "out": "primary",
+      "err": "",
+      "rc": 0
+    },
+    {
+      "argv": [
+        "rev-parse",
+        "HEAD"
+      ],
+      "cwd": "a",
+      "out": "963cb6246c279aa0734e2734ee898a2535b9c9fb",
+      "err": "",
+      "rc": 0
+    },
+    {
+      "argv": [
+        "status",
+        "--porcelain"
+      ],
+      "cwd": "a",
+      "out": "",
+      "err": "",
+      "rc": 0
+    },
+    {
+      "argv": [
+        "ls-files",
+        "--unmerged"
+      ],
+      "cwd": "a",
+      "out": "",
+      "err": "",
+      "rc": 0
+    },
+    {
+      "argv": [
+        "--git-dir=../sink.git",
+        "rev-parse",
+        "primary"
+      ],
+      "cwd": "a",
+      "out": "963cb6246c279aa0734e2734ee898a2535b9c9fb",
+      "err": "",
+      "rc": 0
+    },
+    {
+      "argv": [
+        "log",
+        "--format=%s"
+      ],
+      "cwd": "a",
+      "out": "set 6\nbase",
+      "err": "",
+      "rc": 0
+    },
+    {
+      "argv": [
+        "branch",
+        "--show-current"
+      ],
+      "cwd": "a",
+      "out": "audit-delivery",
+      "err": "",
+      "rc": 0
+    },
+    {
+      "argv": [
+        "rev-parse",
+        "HEAD"
+      ],
+      "cwd": "a",
+      "out": "26052030dcb4800377f3b0c1b3f18e89f33cbb0d",
+      "err": "",
+      "rc": 0
+    },
+    {
+      "argv": [
+        "status",
+        "--porcelain"
+      ],
+      "cwd": "a",
+      "out": "",
+      "err": "",
+      "rc": 0
+    },
+    {
+      "argv": [
+        "ls-files",
+        "--unmerged"
+      ],
+      "cwd": "a",
+      "out": "",
+      "err": "",
+      "rc": 0
+    },
+    {
+      "argv": [
+        "--git-dir=../sink.git",
+        "rev-parse",
+        "primary"
+      ],
+      "cwd": "a",
+      "out": "963cb6246c279aa0734e2734ee898a2535b9c9fb",
+      "err": "",
+      "rc": 0
+    },
+    {
+      "argv": [
+        "log",
+        "--format=%s"
+      ],
+      "cwd": "a",
+      "out": "nf-local-rollback 314b73313dd4684d550bf01abd00f1230fb4a234\nnf-local-delivery cand-6defdec39748 6defdec39748549d8334d35e77eebcfed2e861becfe005fcc0646f590b366bc0\nset 6\nbase",
+      "err": "",
+      "rc": 0
+    },
+    {
+      "argv": [
+        "rev-parse",
+        "HEAD^{tree}"
+      ],
+      "cwd": "a",
+      "out": "985c962307b3dc640c7c7a5844a20f0998fa2f95",
+      "err": "",
+      "rc": 0
+    },
+    {
+      "argv": [
+        "rev-parse",
+        "primary^{tree}"
+      ],
+      "cwd": "a",
+      "out": "985c962307b3dc640c7c7a5844a20f0998fa2f95",
+      "err": "",
+      "rc": 0
+    },
+    {
+      "argv": [
+        "switch",
+        "primary"
+      ],
+      "cwd": "a",
+      "out": "",
+      "err": "Switched to branch 'primary'\n",
+      "rc": 0
+    },
+    {
+      "argv": [
+        "revert",
+        "--no-edit",
+        "HEAD"
+      ],
+      "cwd": "a",
+      "out": "[primary dc8673e] Revert \"set 6\"\n Date: Wed Jan 1 10:00:00 2025 +0000\n 1 file changed, 1 insertion(+), 1 deletion(-)",
+      "err": "",
+      "rc": 0
+    },
+    {
+      "argv": [
+        "push",
+        "local",
+        "primary"
+      ],
+      "cwd": "a",
+      "out": "",
+      "err": "To <TMP>/scratch/sink.git\n   963cb62..dc8673e  primary -> primary\n",
+      "rc": 0
+    },
+    {
+      "argv": [
+        "branch",
+        "--show-current"
+      ],
+      "cwd": "a",
+      "out": "primary",
+      "err": "",
+      "rc": 0
+    },
+    {
+      "argv": [
+        "rev-parse",
+        "HEAD"
+      ],
+      "cwd": "a",
+      "out": "dc8673efd6dd40de247e540d27e6136d2e196252",
+      "err": "",
+      "rc": 0
+    },
+    {
+      "argv": [
+        "status",
+        "--porcelain"
+      ],
+      "cwd": "a",
+      "out": "",
+      "err": "",
+      "rc": 0
+    },
+    {
+      "argv": [
+        "ls-files",
+        "--unmerged"
+      ],
+      "cwd": "a",
+      "out": "",
+      "err": "",
+      "rc": 0
+    },
+    {
+      "argv": [
+        "--git-dir=../sink.git",
+        "rev-parse",
+        "primary"
+      ],
+      "cwd": "a",
+      "out": "dc8673efd6dd40de247e540d27e6136d2e196252",
+      "err": "",
+      "rc": 0
+    },
+    {
+      "argv": [
+        "log",
+        "--format=%s"
+      ],
+      "cwd": "a",
+      "out": "Revert \"set 6\"\nset 6\nbase",
+      "err": "",
+      "rc": 0
+    },
+    {
+      "argv": [
+        "rev-parse",
+        "HEAD^{tree}"
+      ],
+      "cwd": "a",
+      "out": "6401c79c574c6ace700555e83fef0a3a5393652a",
+      "err": "",
+      "rc": 0
+    },
+    {
+      "argv": [
+        "rev-parse",
+        "3a88143c3d389a38d40ec80f0649ab0159502333^{tree}"
+      ],
+      "cwd": "a",
+      "out": "6401c79c574c6ace700555e83fef0a3a5393652a",
+      "err": "",
+      "rc": 0
+    }
+  ],
+  "stages": {
+    "unresolved": {
+      "before": {
+        "branch": "primary",
+        "head": "963cb6246c279aa0734e2734ee898a2535b9c9fb",
+        "status": "UU shift.txt",
+        "unresolved": "100644 573541ac9702dd3969c9bc859d2b91ec1f7e6e56 1\tshift.txt\n100644 1e8b314962144c26d5e0e50fd29d2ca327864913 2\tshift.txt\n100644 ec635144f60048986bc560c5576355344005e6e7 3\tshift.txt",
+        "files": {
+          "notes.txt": "stable\n",
+          "shift.txt": "6\n"
+        },
+        "remote": "963cb6246c279aa0734e2734ee898a2535b9c9fb",
+        "history": [
+          "set 6",
+          "base"
+        ]
+      },
+      "ms": 313,
+      "observation": {
+        "inspected": "inspected",
+        "diffCount": 1,
+        "preview": "executed",
+        "previewOk": true,
+        "previewOracle": "PASS",
+        "accepted": "accepted",
+        "refused": "delivery requires an empty staged diff; user index left unchanged"
+      },
+      "err": "",
+      "after": {
+        "branch": "primary",
+        "head": "963cb6246c279aa0734e2734ee898a2535b9c9fb",
+        "status": "UU shift.txt",
+        "unresolved": "100644 573541ac9702dd3969c9bc859d2b91ec1f7e6e56 1\tshift.txt\n100644 1e8b314962144c26d5e0e50fd29d2ca327864913 2\tshift.txt\n100644 ec635144f60048986bc560c5576355344005e6e7 3\tshift.txt",
+        "files": {
+          "notes.txt": "stable\n",
+          "shift.txt": "6\n"
+        },
+        "remote": "963cb6246c279aa0734e2734ee898a2535b9c9fb",
+        "history": [
+          "set 6",
+          "base"
+        ]
+      }
+    },
+    "resolved": {
+      "before": {
+        "branch": "primary",
+        "head": "963cb6246c279aa0734e2734ee898a2535b9c9fb",
+        "status": "",
+        "unresolved": "",
+        "files": {
+          "notes.txt": "stable\n",
+          "shift.txt": "6\n"
+        },
+        "remote": "963cb6246c279aa0734e2734ee898a2535b9c9fb",
+        "history": [
+          "set 6",
+          "base"
+        ]
+      },
+      "ms": 804,
+      "observation": {
+        "inspected": "inspected",
+        "diffCount": 1,
+        "preview": "executed",
+        "previewOk": true,
+        "previewOracle": "PASS",
+        "accepted": "accepted",
+        "delivery": "delivered",
+        "head": "314b73313dd4684d550bf01abd00f1230fb4a234",
+        "destination": {
+          "ok": true,
+          "root": "<TMP>/scratch/a",
+          "tree_hash": "6defdec39748549d8334d35e77eebcfed2e861becfe005fcc0646f590b366bc0",
+          "proof_scope": "preview_command_or_oracle",
+          "tree_role": "destination",
+          "preview_verified": true,
+          "mission_verified": false,
+          "candidate_tree_hash": "6defdec39748549d8334d35e77eebcfed2e861becfe005fcc0646f590b366bc0",
+          "oracle_path": "<TMP>/scratch/judge.py",
+          "oracle_hash": "43bd94c22d187ec9a01c2ec7d14a7849354e89bddabd7f1a1a7ec29c10f949f0",
+          "oracle_output": "PASS",
+          "stdout": "",
+          "exit_code": 0,
+          "verified_at": "2027-01-01T22:46:52Z"
+        },
+        "rollback": "inspected"
+      },
+      "err": "",
+      "after": {
+        "branch": "audit-delivery",
+        "head": "26052030dcb4800377f3b0c1b3f18e89f33cbb0d",
+        "status": "",
+        "unresolved": "",
+        "files": {
+          "notes.txt": "stable\n",
+          "shift.txt": "6\n"
+        },
+        "remote": "963cb6246c279aa0734e2734ee898a2535b9c9fb",
+        "history": [
+          "nf-local-rollback 314b73313dd4684d550bf01abd00f1230fb4a234",
+          "nf-local-delivery cand-6defdec39748 6defdec39748549d8334d35e77eebcfed2e861becfe005fcc0646f590b366bc0",
+          "set 6",
+          "base"
+        ]
+      }
+    }
+  },
+  "binary_sha256": "888176c0084df42ba514429bae24ab05e4b6fb5396c65b3ae52c7fad24f8099e",
+  "final": {
+    "branch": "primary",
+    "head": "dc8673efd6dd40de247e540d27e6136d2e196252",
+    "status": "",
+    "unresolved": "",
+    "files": {
+      "notes.txt": "stable\n",
+      "shift.txt": "0\n"
+    },
+    "remote": "dc8673efd6dd40de247e540d27e6136d2e196252",
+    "history": [
+      "Revert \"set 6\"",
+      "set 6",
+      "base"
+    ]
+  }
+}

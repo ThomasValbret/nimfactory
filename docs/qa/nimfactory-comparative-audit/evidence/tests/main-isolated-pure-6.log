@@ -1,0 +1,35 @@
+
+[Suite] Campaign pure contract
+  [OK] recovery requires its own gate and freezes the faulty proposal
+  [OK] strict defaults and complete roundtrip
+  [OK] all 15 provider presets are selectable with exact models
+  [OK] aliases and API-root spelling produce the same canonical identity
+  [OK] provider model endpoint and generation changes invalidate target identity
+  [OK] zero false empty effort and explicit schema clear survive the campaign codec
+  [OK] schema and option values are copied independently
+  [OK] candidate source and oracle changes invalidate the campaign identity
+  [OK] closed fields at every campaign boundary
+  [OK] duplicate JSON keys unsupported schema and top-level arrays are refused
+  [OK] safe bounded ids and exact source SHA are required
+  [OK] duplicate and empty target or scenario collections are refused
+  [OK] unknown provider missing model and ambiguous endpoint are refused
+  [OK] strict price input and explicit exploratory mode are distinct
+  [OK] local-only admission requires a local preset endpoint and non-cloud model
+  [OK] money is a bounded canonical integer string and sends are positive integers
+  [OK] main requires prequalification and the phase is closed
+  [OK] scenario execution bounds and modes are explicit
+  [OK] main requires prequalification of the same agent mode
+  [OK] adaptive mode requires a distinct adaptive gate and sealed identity
+  [OK] oracle is mandatory executable bounded and has a concrete expectation
+  [OK] programmatic construction is revalidated before serialization
+  [OK] delivery, protected edits and amendment are bound before inference
+  [OK] bounded generation policy is explicit and fingerprinted
+  [OK] plan format recovery is explicit and changes campaign identity
+  [OK] scenario rounds are an exact sealed permutation of main scenarios
+NF_CAMPAIGN_CONTRACT_OK presets=15
+[OK] series budgets seal one exact allocation per scenario under the root
+[OK] target isolation is explicit, strict, and sealed with existing series budgets
+[OK] transport identity groups repetitions and aliases but not different models or endpoints
+[OK] verifier repair is host opt-in and requires its own compatible gate
+[OK] pre-delivery oracle is sealed and requires compatible strict delivery gates
+[OK] transactional destination oracle is an explicit strict policy with a compatible gate

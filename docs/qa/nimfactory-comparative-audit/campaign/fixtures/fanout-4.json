@@ -1,0 +1,102 @@
+{
+  "schema": "nimfactory.graph/0.1",
+  "graph_id": "audit4",
+  "version": 1,
+  "nodes": [
+    {
+      "id": "fork",
+      "kind": "map",
+      "control": {
+        "branches": [
+          "lane0",
+          "lane1",
+          "lane2",
+          "lane3"
+        ]
+      }
+    },
+    {
+      "id": "lane0",
+      "handler": "demo.slow@0.1"
+    },
+    {
+      "id": "lane1",
+      "handler": "demo.slow@0.1"
+    },
+    {
+      "id": "lane2",
+      "handler": "demo.slow@0.1"
+    },
+    {
+      "id": "lane3",
+      "handler": "demo.slow@0.1"
+    },
+    {
+      "id": "barrier",
+      "kind": "join",
+      "control": {
+        "policy": "all_required",
+        "on_failure": "fail",
+        "on_late": "discard",
+        "on_cancel": "fail"
+      }
+    },
+    {
+      "id": "finish",
+      "kind": "reduce",
+      "control": {
+        "function": "concat",
+        "stable_order": true,
+        "commutative": false
+      }
+    }
+  ],
+  "entrypoints": [
+    {
+      "input": "start",
+      "to": "fork.in"
+    }
+  ],
+  "edges": [
+    {
+      "from": "fork.branch",
+      "to": "lane0.in"
+    },
+    {
+      "from": "lane0.out",
+      "to": "barrier.in_lane0"
+    },
+    {
+      "from": "fork.branch",
+      "to": "lane1.in"
+    },
+    {
+      "from": "lane1.out",
+      "to": "barrier.in_lane1"
+    },
+    {
+      "from": "fork.branch",
+      "to": "lane2.in"
+    },
+    {
+      "from": "lane2.out",
+      "to": "barrier.in_lane2"
+    },
+    {
+      "from": "fork.branch",
+      "to": "lane3.in"
+    },
+    {
+      "from": "lane3.out",
+      "to": "barrier.in_lane3"
+    },
+    {
+      "from": "barrier.out",
+      "to": "finish.in"
+    }
+  ],
+  "outputs": {
+    "out": "finish.out"
+  },
+  "loop_specs": []
+}

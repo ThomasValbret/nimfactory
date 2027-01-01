@@ -1,0 +1,8 @@
+{
+  "sha": "10a1b48c9404950ad531e198e226d9785a709b24",
+  "id": "loan-oracle",
+  "command": "python3 tests/project/test_loan_oracle.py",
+  "rc": 0,
+  "seconds": 11.0,
+  "log": "evidence/tests/main-loan-oracle.log"
+}

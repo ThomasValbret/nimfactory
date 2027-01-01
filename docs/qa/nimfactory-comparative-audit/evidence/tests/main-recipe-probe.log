@@ -1,0 +1,18 @@
+Traceback (most recent call last)
+/src/build/main_native_recipe.nim(23) main_native_recipe
+/opt/nim-2.4.2/lib/pure/json.nim(830) $
+/opt/nim-2.4.2/lib/pure/json.nim(733) toUgly
+/opt/nim-2.4.2/lib/pure/json.nim(718) toUgly
+SIGSEGV: Illegal storage access. (Attempt to read from nil?)
+{"output": "736f6c6172", "external": true, "attempt": 1, "target": "solar", "sha256": "9c89e3dfe91dc0a161feb93301eb4f37c9878a7a4145e87ddc0749cdbceb64ce", "verifier": {"result": false, "message": "verification tree identity changed or unavailable; proofs invalidated | exit=0 stdout=solar", "tree": {"before": "614477c384f8da9ea10cec59052e1b6970e46fddf1805b606ae98f4d9b685737", "after": "29ad8711b731626aa0acaeb2983be5ca88b23caf61817f0db4e113cb87a9455f", "reported_tree_id": "tree-sha256-614477c384f8da9ea10cec59052e1b6970e46fddf1805b606ae98f4d9b685737", "valid": false}, "prior_ok": true, "proofs": 0}}
+Traceback (most recent call last):
+  File "<stdin>", line 10, in <module>
+  File "/usr/lib/python3.14/subprocess.py", line 473, in check_output
+    return run(*popenargs, stdout=PIPE, timeout=timeout, check=True,
+           ~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+               **kwargs).stdout
+               ^^^^^^^^^
+  File "/usr/lib/python3.14/subprocess.py", line 578, in run
+    raise CalledProcessError(retcode, process.args,
+                             output=stdout, stderr=stderr)
+subprocess.CalledProcessError: Command '['build/probe-recipe', PosixPath('/tmp/tmpbvvx0vug'), 'solar']' died with <Signals.SIGSEGV: 11>.

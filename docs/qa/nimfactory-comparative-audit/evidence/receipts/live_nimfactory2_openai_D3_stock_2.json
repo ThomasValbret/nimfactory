@@ -1,0 +1,143 @@
+{
+  "status": "done",
+  "run": "0cc65c2b72f72f36275a1472",
+  "project": "lab",
+  "model": "gpt-5.4-mini-2026-03-17",
+  "title": "CLI SQLite persistante pour totaux d’articles",
+  "profile": "python",
+  "entry": "bin/app",
+  "archive": "/tmp/nfc27/bench/live_nimfactory2_openai_D3_stock_2/registry/runs/0cc65c2b72f72f36275a1472/published/app.tar.gz",
+  "archiveSha256": "573b7d30283e5370015b7d4fbb10870c7592ce17dfd3088b8c2c9f334d318b70",
+  "content": [
+    {
+      "path": "README.md",
+      "sha256": "c42c31b46223c9a553dbbe9277a1e2543742b54090dd5e5a5728a62b31f83d8d",
+      "size": 383,
+      "executable": false
+    },
+    {
+      "path": "bin/app",
+      "sha256": "bd7aeec825df61b0136d5800d8505bc32690074bb10691934aa73dd2ae02bf9c",
+      "size": 113,
+      "executable": true
+    },
+    {
+      "path": "source/main.py",
+      "sha256": "a6e93b734940d58c233244ec7de41519558d7ed6b3d90a8251f44f03533a6b95",
+      "size": 2149,
+      "executable": false
+    }
+  ],
+  "manifestSha256": "11b3061241b1d486be5bf78c351dd8bfa31f5a33d9d3cf2c2c5d708d416bbb91",
+  "candidate": "5e8d4db38fc3330cda7dd933e958c77e81b8f22d5dd76223951969f22980498d",
+  "baseSha256": "85d2442a9b7d72ae896fc0c53e587e4d63b56c8204f661d0ea74e3b89a841f6a",
+  "elapsedMs": 8687,
+  "target": "linux-amd64",
+  "proof": {
+    "generated": [
+      {
+        "case": "cli-behavior-and-persistence",
+        "step": 1,
+        "origin": "plan",
+        "phase": "release",
+        "ok": true,
+        "exit": 0,
+        "expectedExit": 0,
+        "stdoutHex": "330A",
+        "expectedHex": "330A",
+        "args": [
+          "add",
+          "riz",
+          "3"
+        ],
+        "stdinHex": "",
+        "stderrHex": "",
+        "observedText": "3\n",
+        "expectedText": "3\n",
+        "diagnostic": ""
+      },
+      {
+        "case": "cli-behavior-and-persistence",
+        "step": 2,
+        "origin": "plan",
+        "phase": "release",
+        "ok": true,
+        "exit": 0,
+        "expectedExit": 0,
+        "stdoutHex": "330A",
+        "expectedHex": "330A",
+        "args": [
+          "get",
+          "riz"
+        ],
+        "stdinHex": "",
+        "stderrHex": "",
+        "observedText": "3\n",
+        "expectedText": "3\n",
+        "diagnostic": ""
+      },
+      {
+        "case": "cli-behavior-and-persistence",
+        "step": 3,
+        "origin": "plan",
+        "phase": "release",
+        "ok": true,
+        "exit": 0,
+        "expectedExit": 0,
+        "stdoutHex": "320A",
+        "expectedHex": "320A",
+        "args": [
+          "add",
+          "riz",
+          "-1"
+        ],
+        "stdinHex": "",
+        "stderrHex": "",
+        "observedText": "2\n",
+        "expectedText": "2\n",
+        "diagnostic": ""
+      },
+      {
+        "case": "cli-behavior-and-persistence",
+        "step": 4,
+        "origin": "plan",
+        "phase": "release",
+        "ok": true,
+        "exit": 0,
+        "expectedExit": 0,
+        "stdoutHex": "320A",
+        "expectedHex": "320A",
+        "args": [
+          "get",
+          "riz"
+        ],
+        "stdinHex": "",
+        "stderrHex": "",
+        "observedText": "2\n",
+        "expectedText": "2\n",
+        "diagnostic": ""
+      },
+      {
+        "case": "cli-behavior-and-persistence",
+        "step": 5,
+        "origin": "plan",
+        "phase": "release",
+        "ok": true,
+        "exit": 0,
+        "expectedExit": 0,
+        "stdoutHex": "300A",
+        "expectedHex": "300A",
+        "args": [
+          "get",
+          "inconnu"
+        ],
+        "stdinHex": "",
+        "stderrHex": "",
+        "observedText": "0\n",
+        "expectedText": "0\n",
+        "diagnostic": ""
+      }
+    ],
+    "independent": []
+  }
+}

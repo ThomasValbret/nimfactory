@@ -1,0 +1,489 @@
+{
+  "id": "live_main_openai_D6_patch_2",
+  "sha": "10a1b48c9404950ad531e198e226d9785a709b24",
+  "mode": "live",
+  "scenario": "D6_patch",
+  "status": "plan_failed",
+  "build": {
+    "rc": 3,
+    "timeout": false,
+    "seconds": 6.0318,
+    "rssKiB": 30916,
+    "cpu": 0.0067,
+    "stderr": "",
+    "response": {
+      "schema": "nimfactory.command-envelope/0.2",
+      "command": "run",
+      "command_id": "start",
+      "project_id": "lab",
+      "ok": false,
+      "verdict": "plan_failed",
+      "message": "step-2: deterministic_verify requires verifier role, no assigned agent, write scope or agent profile",
+      "next_action": "ask",
+      "current_plan_version": 0,
+      "last_verdict": "",
+      "blocked_reason": "",
+      "pause_after_step": false,
+      "plan_delta": null,
+      "active_step": null,
+      "historical_provider_calls": 0,
+      "historical_api_calls": 0,
+      "new_provider_calls": 1,
+      "new_api_calls": 1,
+      "provider_calls": 1,
+      "api_calls": 1,
+      "replayed": false,
+      "provider": {
+        "ok": true,
+        "available": true,
+        "route": "api",
+        "model": "gpt-5.4-mini-2026-03-17",
+        "provider_kind": "openai",
+        "provider_protocol": "openai",
+        "structured_output_mode": "native_json",
+        "status": "rsCompleted",
+        "code": "",
+        "message": "",
+        "raw_text": "{\n  \"summary\": \"Plan pour corriger ops.py, conserver half, ajouter triple, et vérifier la CLI Python existante avec sortie exacte.\",\n  \"hypothesis\": \"Le comportement attendu est une CLI Python standard où main.py lit deux arguments positionnels (opération puis entier) et écrit le résultat entier suivi d'un saut de ligne, sans stderr, code de sortie 0.\",\n  \"optional_question\": \"\",\n  \"optional_questions\": [],\n  \"final_criteria\": [\n    {\n      \"schema\": \"nimfactory.command-case/0.1\",\n      \"argv\": [\"python3\", \"main.py\", \"double\", \"3\"],\n      \"exit_code\": 0,\n      \"timeout_ms\": 5000,\n      \"stdout_exact\": \"6\\n\",\n      \"stderr_exact\": \"\"\n    },\n    {\n      \"schema\": \"nimfactory.command-case/0.1\",\n      \"argv\": [\"python3\", \"main.py\", \"half\", \"5\"],\n      \"exit_code\": 0,\n      \"timeout_ms\": 5000,\n      \"stdout_exact\": \"2\\n\",\n      \"stderr_exact\": \"\"\n    },\n    {\n      \"schema\": \"nimfactory.command-case/0.1\",\n      \"argv\": [\"python3\", \"main.py\", \"triple\", \"4\"],\n      \"exit_code\": 0,\n      \"timeout_ms\": 5000,\n      \"stdout_exact\": \"12\\n\",\n      \"stderr_exact\": \"\"\n    }\n  ],\n  \"objective_contract\": {\n    \"schema\": \"nimfactory.objective/0.1\",\n    \"goal\": \"Corriger le calcul de double dans ops.py, conserver half, ajouter triple, et valider la CLI existante avec arguments opération puis entier.\",\n    \"checks\": [\n      {\n        \"schema\": \"nimfactory.command-case/0.1\",\n        \"argv\": [\"python3\", \"main.py\", \"double\", \"3\"],\n        \"exit_code\": 0,\n        \"timeout_ms\": 5000,\n        \"stdout_exact\": \"6\\n\",\n        \"stderr_exact\": \"\"\n      },\n      {\n        \"schema\": \"nimfactory.command-case/0.1\",\n        \"argv\": [\"python3\", \"main.py\", \"half\", \"5\"],\n        \"exit_code\": 0,\n        \"timeout_ms\": 5000,\n        \"stdout_exact\": \"2\\n\",\n        \"stderr_exact\": \"\"\n      },\n      {\n        \"schema\": \"nimfactory.command-case/0.1\",\n        \"argv\": [\"python3\", \"main.py\", \"triple\", \"4\"],\n        \"exit_code\": 0,\n        \"timeout_ms\": 5000,\n        \"stdout_exact\": \"12\\n\",\n        \"stderr_exact\": \"\"\n      }\n    ],\n    \"expected_files\": [\"ops.py\", \"main.py\"],\n    \"excluded_paths\": [],\n    \"toolchain\": \"Python 3, bibliothèque standard\"\n  },\n  \"steps\": [\n    {\n      \"id\": \"step-1\",\n      \"title\": \"Refactoriser les opérations dans ops.py\",\n      \"depends_on\": [],\n      \"postconditions\": [\n        {\n          \"schema\": \"nimfactory.command-case/0.1\",\n          \"argv\": [\"python3\", \"main.py\", \"double\", \"3\"],\n          \"exit_code\": 0,\n          \"timeout_ms\": 5000,\n          \"stdout_exact\": \"6\\n\",\n          \"stderr_exact\": \"\"\n        },\n        {\n          \"schema\": \"nimfactory.command-case/0.1\",\n          \"argv\": [\"python3\", \"main.py\", \"half\", \"5\"],\n          \"exit_code\": 0,\n          \"timeout_ms\": 5000,\n          \"stdout_exact\": \"2\\n\",\n          \"stderr_exact\": \"\"\n        },\n        {\n          \"schema\": \"nimfactory.command-case/0.1\",\n          \"argv\": [\"python3\", \"main.py\", \"triple\", \"4\"],\n          \"exit_code\": 0,\n          \"timeout_ms\": 5000,\n          \"stdout_exact\": \"12\\n\",\n          \"stderr_exact\": \"\"\n        }\n      ],\n      \"group_path\": [\"CLI Python\", \"calculs\"],\n      \"task_goal\": \"Mettre à jour la logique de calc pour corriger double, conserver half et ajouter triple dans ops.py.\",\n      \"target_files\": [\"ops.py\"],\n      \"assigned_role\": \"coder\",\n      \"execution_mode\": \"tooled\",\n      \"agent_profile\": {\n        \"max_iterations\": 1,\n        \"max_tool_calls\": 4,\n        \"max_output_tokens\": 1024,\n        \"allow_shell\": false,\n        \"skills\": [\"create-files\"],\n        \"required_skills\": [\"create-files\"]\n      }\n    },\n    {\n      \"id\": \"step-2\",\n      \"title\": \"Conserver l'interface CLI de main.py\",\n      \"depends_on\": [\"step-1\"],\n      \"postconditions\": [\n        {\n          \"schema\": \"nimfactory.command-case/0.1\",\n          \"argv\": [\"python3\", \"main.py\", \"double\", \"3\"],\n          \"exit_code\": 0,\n          \"timeout_ms\": 5000,\n          \"stdout_exact\": \"6\\n\",\n          \"stderr_exact\": \"\"\n        },\n        {\n          \"schema\": \"nimfactory.command-case/0.1\",\n          \"argv\": [\"python3\", \"main.py\", \"half\", \"5\"],\n          \"exit_code\": 0,\n          \"timeout_ms\": 5000,\n          \"stdout_exact\": \"2\\n\",\n          \"stderr_exact\": \"\"\n        },\n        {\n          \"schema\": \"nimfactory.command-case/0.1\",\n          \"argv\": [\"python3\", \"main.py\", \"triple\", \"4\"],\n          \"exit_code\": 0,\n          \"timeout_ms\": 5000,\n          \"stdout_exact\": \"12\\n\",\n          \"stderr_exact\": \"\"\n        }\n      ],\n      \"group_path\": [\"CLI Python\", \"entrée programme\"],\n      \"task_goal\": \"Vérifier que main.py transmet l'opération et l'entier à ops.py et imprime le résultat avec LF.\",\n      \"target_files\": [\"main.py\"],\n      \"assigned_role\": \"verifier\",\n      \"execution_mode\": \"deterministic_verify\"\n    }\n  ],\n  \"mandate_sketch\": {\n    \"goal\": \"Corriger le calcul de double, ajouter triple, et préserver la commande half de la CLI Python existante.\",\n    \"constraints\": [\n      \"Arguments dans l'ordre opération puis entier\",\n      \"Résultat entier suivi d'un saut de ligne\",\n      \"stderr vide\",\n      \"code de sortie 0 sauf indication contraire\",\n      \"Python 3 et bibliothèque standard uniquement\"\n    ],\n    \"exclusions\": [\n      \"Ne pas modifier le contrat CLI existant de main.py au-delà du besoin demandé\",\n      \"Ne pas ajouter de dépendance externe\",\n      \"Ne pas introduire de contrôle fictif\"\n    ],\n    \"files_likely\": [\"ops.py\", \"main.py\"]\n  }\n}",
+        "normalized_text": "{\n  \"summary\": \"Plan pour corriger ops.py, conserver half, ajouter triple, et vérifier la CLI Python existante avec sortie exacte.\",\n  \"hypothesis\": \"Le comportement attendu est une CLI Python standard où main.py lit deux arguments positionnels (opération puis entier) et écrit le résultat entier suivi d'un saut de ligne, sans stderr, code de sortie 0.\",\n  \"optional_question\": \"\",\n  \"optional_questions\": [],\n  \"final_criteria\": [\n    {\n      \"schema\": \"nimfactory.command-case/0.1\",\n      \"argv\": [\"python3\", \"main.py\", \"double\", \"3\"],\n      \"exit_code\": 0,\n      \"timeout_ms\": 5000,\n      \"stdout_exact\": \"6\\n\",\n      \"stderr_exact\": \"\"\n    },\n    {\n      \"schema\": \"nimfactory.command-case/0.1\",\n      \"argv\": [\"python3\", \"main.py\", \"half\", \"5\"],\n      \"exit_code\": 0,\n      \"timeout_ms\": 5000,\n      \"stdout_exact\": \"2\\n\",\n      \"stderr_exact\": \"\"\n    },\n    {\n      \"schema\": \"nimfactory.command-case/0.1\",\n      \"argv\": [\"python3\", \"main.py\", \"triple\", \"4\"],\n      \"exit_code\": 0,\n      \"timeout_ms\": 5000,\n      \"stdout_exact\": \"12\\n\",\n      \"stderr_exact\": \"\"\n    }\n  ],\n  \"objective_contract\": {\n    \"schema\": \"nimfactory.objective/0.1\",\n    \"goal\": \"Corriger le calcul de double dans ops.py, conserver half, ajouter triple, et valider la CLI existante avec arguments opération puis entier.\",\n    \"checks\": [\n      {\n        \"schema\": \"nimfactory.command-case/0.1\",\n        \"argv\": [\"python3\", \"main.py\", \"double\", \"3\"],\n        \"exit_code\": 0,\n        \"timeout_ms\": 5000,\n        \"stdout_exact\": \"6\\n\",\n        \"stderr_exact\": \"\"\n      },\n      {\n        \"schema\": \"nimfactory.command-case/0.1\",\n        \"argv\": [\"python3\", \"main.py\", \"half\", \"5\"],\n        \"exit_code\": 0,\n        \"timeout_ms\": 5000,\n        \"stdout_exact\": \"2\\n\",\n        \"stderr_exact\": \"\"\n      },\n      {\n        \"schema\": \"nimfactory.command-case/0.1\",\n        \"argv\": [\"python3\", \"main.py\", \"triple\", \"4\"],\n        \"exit_code\": 0,\n        \"timeout_ms\": 5000,\n        \"stdout_exact\": \"12\\n\",\n        \"stderr_exact\": \"\"\n      }\n    ],\n    \"expected_files\": [\"ops.py\", \"main.py\"],\n    \"excluded_paths\": [],\n    \"toolchain\": \"Python 3, bibliothèque standard\"\n  },\n  \"steps\": [\n    {\n      \"id\": \"step-1\",\n      \"title\": \"Refactoriser les opérations dans ops.py\",\n      \"depends_on\": [],\n      \"postconditions\": [\n        {\n          \"schema\": \"nimfactory.command-case/0.1\",\n          \"argv\": [\"python3\", \"main.py\", \"double\", \"3\"],\n          \"exit_code\": 0,\n          \"timeout_ms\": 5000,\n          \"stdout_exact\": \"6\\n\",\n          \"stderr_exact\": \"\"\n        },\n        {\n          \"schema\": \"nimfactory.command-case/0.1\",\n          \"argv\": [\"python3\", \"main.py\", \"half\", \"5\"],\n          \"exit_code\": 0,\n          \"timeout_ms\": 5000,\n          \"stdout_exact\": \"2\\n\",\n          \"stderr_exact\": \"\"\n        },\n        {\n          \"schema\": \"nimfactory.command-case/0.1\",\n          \"argv\": [\"python3\", \"main.py\", \"triple\", \"4\"],\n          \"exit_code\": 0,\n          \"timeout_ms\": 5000,\n          \"stdout_exact\": \"12\\n\",\n          \"stderr_exact\": \"\"\n        }\n      ],\n      \"group_path\": [\"CLI Python\", \"calculs\"],\n      \"task_goal\": \"Mettre à jour la logique de calc pour corriger double, conserver half et ajouter triple dans ops.py.\",\n      \"target_files\": [\"ops.py\"],\n      \"assigned_role\": \"coder\",\n      \"execution_mode\": \"tooled\",\n      \"agent_profile\": {\n        \"max_iterations\": 1,\n        \"max_tool_calls\": 4,\n        \"max_output_tokens\": 1024,\n        \"allow_shell\": false,\n        \"skills\": [\"create-files\"],\n        \"required_skills\": [\"create-files\"]\n      }\n    },\n    {\n      \"id\": \"step-2\",\n      \"title\": \"Conserver l'interface CLI de main.py\",\n      \"depends_on\": [\"step-1\"],\n      \"postconditions\": [\n        {\n          \"schema\": \"nimfactory.command-case/0.1\",\n          \"argv\": [\"python3\", \"main.py\", \"double\", \"3\"],\n          \"exit_code\": 0,\n          \"timeout_ms\": 5000,\n          \"stdout_exact\": \"6\\n\",\n          \"stderr_exact\": \"\"\n        },\n        {\n          \"schema\": \"nimfactory.command-case/0.1\",\n          \"argv\": [\"python3\", \"main.py\", \"half\", \"5\"],\n          \"exit_code\": 0,\n          \"timeout_ms\": 5000,\n          \"stdout_exact\": \"2\\n\",\n          \"stderr_exact\": \"\"\n        },\n        {\n          \"schema\": \"nimfactory.command-case/0.1\",\n          \"argv\": [\"python3\", \"main.py\", \"triple\", \"4\"],\n          \"exit_code\": 0,\n          \"timeout_ms\": 5000,\n          \"stdout_exact\": \"12\\n\",\n          \"stderr_exact\": \"\"\n        }\n      ],\n      \"group_path\": [\"CLI Python\", \"entrée programme\"],\n      \"task_goal\": \"Vérifier que main.py transmet l'opération et l'entier à ops.py et imprime le résultat avec LF.\",\n      \"target_files\": [\"main.py\"],\n      \"assigned_role\": \"verifier\",\n      \"execution_mode\": \"deterministic_verify\"\n    }\n  ],\n  \"mandate_sketch\": {\n    \"goal\": \"Corriger le calcul de double, ajouter triple, et préserver la commande half de la CLI Python existante.\",\n    \"constraints\": [\n      \"Arguments dans l'ordre opération puis entier\",\n      \"Résultat entier suivi d'un saut de ligne\",\n      \"stderr vide\",\n      \"code de sortie 0 sauf indication contraire\",\n      \"Python 3 et bibliothèque standard uniquement\"\n    ],\n    \"exclusions\": [\n      \"Ne pas modifier le contrat CLI existant de main.py au-delà du besoin demandé\",\n      \"Ne pas ajouter de dépendance externe\",\n      \"Ne pas introduire de contrôle fictif\"\n    ],\n    \"files_likely\": [\"ops.py\", \"main.py\"]\n  }\n}",
+        "provider_execution": {
+          "schema": "nimfactory.provider-execution/0.1",
+          "requested": {
+            "selection": {
+              "provider": "openai",
+              "base_url": "http://127.0.0.1:18587/v1",
+              "model": "gpt-5.4-mini-2026-03-17"
+            },
+            "options": {
+              "max_output_tokens": 4096,
+              "timeout_ms": 120000,
+              "max_retries": 0,
+              "force_json": true
+            }
+          },
+          "effective": {
+            "selection": {
+              "provider": "openai",
+              "base_url": "http://127.0.0.1:18587/v1",
+              "model": "gpt-5.4-mini-2026-03-17"
+            },
+            "protocol": "openai",
+            "route": "api",
+            "options": {
+              "max_output_tokens": 4096,
+              "timeout_ms": 120000,
+              "max_retries": 0,
+              "force_json": true,
+              "use_max_completion_tokens": true,
+              "final_normalization_profile": "off"
+            },
+            "output_mode": "native_json",
+            "output_token_parameter": "max_completion_tokens"
+          },
+          "capabilities": [
+            {
+              "id": "transport.generation_options",
+              "required": true,
+              "support": "supported",
+              "resolution": "native",
+              "evidence_ref": "sdk:7c8ce9233034fec7aa9743d30cd2a341a764c23a:openai"
+            },
+            {
+              "id": "model.runtime_behavior",
+              "required": false,
+              "support": "unknown",
+              "resolution": "unverified",
+              "evidence_ref": "no_live_qualification_claim"
+            },
+            {
+              "id": "consumer.structured_result",
+              "required": true,
+              "support": "supported",
+              "resolution": "adapted",
+              "evidence_ref": "nimfactory.generation/0.1:strict_json_and_schema_validation"
+            }
+          ],
+          "adaptations": [
+            {
+              "id": "generation.resolve",
+              "version": "1",
+              "field": "options.use_max_completion_tokens",
+              "requested": null,
+              "effective": true,
+              "reason": "explicit host/SDK default or protocol translation; no model support inferred"
+            },
+            {
+              "id": "generation.resolve",
+              "version": "1",
+              "field": "options.final_normalization_profile",
+              "requested": null,
+              "effective": "off",
+              "reason": "explicit host/SDK default or protocol translation; no model support inferred"
+            },
+            {
+              "id": "generation.output_parameter",
+              "version": "1",
+              "field": "output_token_parameter",
+              "requested": "max_output_tokens",
+              "effective": "max_completion_tokens",
+              "reason": "exact parameter emitted by the selected SDK protocol"
+            }
+          ],
+          "admitted": true,
+          "reason": "configuration_resolved_not_live_qualified",
+          "fingerprint": "5e91e1f8defbf9757ffd5b3c801eba2e6ca08579dae2fc27f0b26bfa2bbe3e87"
+        },
+        "normalization": {
+          "schema": "nimfactory.provider-normalization/0.1",
+          "profile": "off",
+          "rules": [],
+          "changed": false,
+          "accepted": true,
+          "reason": "",
+          "input_bytes": 5417,
+          "output_bytes": 5417,
+          "raw_sha256": "a3ee04bb3ee6dd41084feb0e2fbb2786bc71e15a2fe3c12df38d057121c2fca7",
+          "normalized_sha256": "a3ee04bb3ee6dd41084feb0e2fbb2786bc71e15a2fe3c12df38d057121c2fca7"
+        },
+        "provider_usage": {
+          "schema": "nimfactory.provider-usage/0.1",
+          "reported": true,
+          "counter_presence": [
+            "input_tokens",
+            "output_tokens",
+            "total_tokens",
+            "cached_tokens",
+            "reasoning_tokens"
+          ],
+          "counters": {
+            "input_tokens": 1923,
+            "output_tokens": 1470,
+            "total_tokens": 3393,
+            "cached_tokens": 1792,
+            "reasoning_tokens": 0
+          },
+          "complete_for_token_quote": true
+        },
+        "prompt_tokens": 1923,
+        "completion_tokens": 1470,
+        "cached_tokens": 1792,
+        "reasoning_tokens": 0,
+        "usage_reported": true,
+        "cost_known": false,
+        "cost_microusd": "unknown",
+        "accounting_kind": "unknown",
+        "cost_note": "no_fresh_endpoint_price",
+        "direct_profile_admission": {
+          "schema": "nimfactory.direct-profile-admission/1.0",
+          "admitted": true,
+          "homologated": false,
+          "broker_invoked": true,
+          "input_estimate": 2068,
+          "input_accounting": "estimated",
+          "profile_id": "planner",
+          "profile_version": "1.1.0",
+          "composition": {
+            "schema": "nimfactory.agent-composition/1.0",
+            "profile_id": "planner",
+            "profile_version": "1.1.0",
+            "instance_id": "start:planner:1:1798842782074219",
+            "mandate_ref": "project/lab/planner",
+            "budget_scope": "default/lab",
+            "execution_mode": "direct",
+            "lifecycle": "fresh",
+            "result_schema": "nimfactory.plan/target-v1",
+            "capabilities": [
+              {
+                "id": "model.structured",
+                "version": "1",
+                "required": true
+              }
+            ],
+            "allowed_effects": [],
+            "limits": {
+              "max_inferences": 1,
+              "max_tool_calls": 0,
+              "max_input_tokens": 128000,
+              "max_output_tokens": 4096,
+              "max_child_depth": 0,
+              "max_children": 0,
+              "max_messages": 0,
+              "max_reflection_rounds": 0,
+              "max_transitions": 0,
+              "timeout_ms": 120000
+            }
+          },
+          "catalog_fingerprint": "49c7aadfe0f2ef649bf34ecd1d7cc754d066d8e30ca769e7142938f5abe29b57",
+          "profile_fingerprint": "047b73db9700d49f91c64dc874ae7e1e4833bc6e8d9815f1af44b7d015a44934",
+          "compatibility_lock": {
+            "schema": "nimfactory.profile-lock-admission/1.0",
+            "mode": "candidate",
+            "matched": false,
+            "homologated": false,
+            "reason": "candidate_unlocked"
+          },
+          "reason": "direct_envelope_admitted_pending_qualification",
+          "result_validation": "downstream_domain_parser",
+          "attempt_id": "start:planner:1:1798842782074219",
+          "provider_protocol": "openai",
+          "structured_output_mode": "native_json",
+          "provider_execution": {
+            "schema": "nimfactory.provider-execution/0.1",
+            "requested": {
+              "selection": {
+                "provider": "openai",
+                "base_url": "http://127.0.0.1:18587/v1",
+                "model": "gpt-5.4-mini-2026-03-17"
+              },
+              "options": {
+                "max_output_tokens": 4096,
+                "timeout_ms": 120000,
+                "max_retries": 0,
+                "force_json": true
+              }
+            },
+            "effective": {
+              "selection": {
+                "provider": "openai",
+                "base_url": "http://127.0.0.1:18587/v1",
+                "model": "gpt-5.4-mini-2026-03-17"
+              },
+              "protocol": "openai",
+              "route": "api",
+              "options": {
+                "max_output_tokens": 4096,
+                "timeout_ms": 120000,
+                "max_retries": 0,
+                "force_json": true,
+                "use_max_completion_tokens": true,
+                "final_normalization_profile": "off"
+              },
+              "output_mode": "native_json",
+              "output_token_parameter": "max_completion_tokens"
+            },
+            "capabilities": [
+              {
+                "id": "transport.generation_options",
+                "required": true,
+                "support": "supported",
+                "resolution": "native",
+                "evidence_ref": "sdk:7c8ce9233034fec7aa9743d30cd2a341a764c23a:openai"
+              },
+              {
+                "id": "model.runtime_behavior",
+                "required": false,
+                "support": "unknown",
+                "resolution": "unverified",
+                "evidence_ref": "no_live_qualification_claim"
+              },
+              {
+                "id": "consumer.structured_result",
+                "required": true,
+                "support": "supported",
+                "resolution": "adapted",
+                "evidence_ref": "nimfactory.generation/0.1:strict_json_and_schema_validation"
+              }
+            ],
+            "adaptations": [
+              {
+                "id": "generation.resolve",
+                "version": "1",
+                "field": "options.use_max_completion_tokens",
+                "requested": null,
+                "effective": true,
+                "reason": "explicit host/SDK default or protocol translation; no model support inferred"
+              },
+              {
+                "id": "generation.resolve",
+                "version": "1",
+                "field": "options.final_normalization_profile",
+                "requested": null,
+                "effective": "off",
+                "reason": "explicit host/SDK default or protocol translation; no model support inferred"
+              },
+              {
+                "id": "generation.output_parameter",
+                "version": "1",
+                "field": "output_token_parameter",
+                "requested": "max_output_tokens",
+                "effective": "max_completion_tokens",
+                "reason": "exact parameter emitted by the selected SDK protocol"
+              }
+            ],
+            "admitted": true,
+            "reason": "configuration_resolved_not_live_qualified",
+            "fingerprint": "5e91e1f8defbf9757ffd5b3c801eba2e6ca08579dae2fc27f0b26bfa2bbe3e87"
+          }
+        }
+      },
+      "usage_by_role": {
+        "planner": {
+          "prompt_tokens": 1923,
+          "completion_tokens": 1470,
+          "cached_tokens": 1792,
+          "reasoning_tokens": 0,
+          "total_tokens": 3393,
+          "calls": 1,
+          "estimated_usd": 0.0,
+          "cost_microusd": "unknown",
+          "known_subtotal_microusd": "0",
+          "accounting_kind": "unknown",
+          "model": "gpt-5.4-mini-2026-03-17",
+          "provider": "openai"
+        },
+        "_total": {
+          "calls": 1,
+          "prompt_tokens": 1923,
+          "completion_tokens": 1470,
+          "cached_tokens": 1792,
+          "reasoning_tokens": 0,
+          "total_tokens": 3393,
+          "estimated_usd": 0.0,
+          "cost_microusd": "unknown",
+          "accounting_kind": "unknown"
+        }
+      },
+      "usage_by_task": {
+        "ask_plan": {
+          "planner": {
+            "prompt_tokens": 1923,
+            "completion_tokens": 1470,
+            "cached_tokens": 1792,
+            "reasoning_tokens": 0,
+            "total_tokens": 3393,
+            "calls": 1,
+            "estimated_usd": 0.0,
+            "cost_microusd": "unknown",
+            "known_subtotal_microusd": "0",
+            "accounting_kind": "unknown",
+            "model": "gpt-5.4-mini-2026-03-17",
+            "provider": "openai"
+          },
+          "_total": {
+            "calls": 1,
+            "prompt_tokens": 1923,
+            "completion_tokens": 1470,
+            "cached_tokens": 1792,
+            "reasoning_tokens": 0,
+            "total_tokens": 3393,
+            "estimated_usd": 0.0,
+            "cost_microusd": "unknown",
+            "accounting_kind": "unknown"
+          }
+        }
+      },
+      "steps": [],
+      "plan_versions": [],
+      "refinements": [],
+      "optional_questions": [],
+      "interventions": [
+        {
+          "kind": "ask",
+          "ok": false,
+          "verdict": "plan_failed",
+          "message": "step-2: deterministic_verify requires verifier role, no assigned agent, write scope or agent profile",
+          "api_calls": 1,
+          "provider_calls": 1,
+          "compile_repair_attempted": false,
+          "plan_format_repair_attempted": false,
+          "brief_gap_repair_attempted": false,
+          "initial_plan_rejection": "domain_validation",
+          "diagnostic": {
+            "initial_plan_rejection": "domain_validation",
+            "initial_plan_detail": "invalid_verifier",
+            "plan_format_repair_attempted": false,
+            "stage": "plan_validation",
+            "code": "invalid_verifier"
+          },
+          "command_case_diagnostic": {
+            "initial": "",
+            "last_observed": ""
+          },
+          "local_repair_attempted": false
+        }
+      ],
+      "provider_calls_this_command": 1,
+      "api_calls_this_command": 1,
+      "diff_origin": "model",
+      "attempt": {
+        "kind": "ask",
+        "plan_version": 0,
+        "source_tree": "/work/repo",
+        "accepted_tree_ref": "",
+        "accepted_tree_hash": ""
+      },
+      "controls_requested": [],
+      "controls_executed": [],
+      "observations": "",
+      "delivery_policy": "build_and_verify",
+      "delivery_status": "not_ready",
+      "candidate_only": false,
+      "materialized_local": false,
+      "destination_tree": "",
+      "destination_hash": "",
+      "destination_verified": false,
+      "destination_preview_verified": false,
+      "destination_proof_scope": "none",
+      "accepted_tree_ref": "",
+      "accepted_tree_hash": "",
+      "accepted_step_id": "",
+      "last_diff": "",
+      "paused": false,
+      "pause_requested": false,
+      "aborted": false,
+      "abort_reason": "",
+      "confirmations": [],
+      "pending_confirmations": [],
+      "human_gates": [],
+      "pending_human_gates": [],
+      "cwd": "/work/repo",
+      "objective": "Corriger le calcul du double dans ops.py en conservant la commande half de la CLI existante. Ajouter triple, refactoriser les calculs dans ops.py. Arguments opération puis entier, résultat entier suivi de LF. Entrée du programme dans main.py. Respecter exactement stdout, stderr vide, sortie 0 sauf indication contraire. Python 3, bibliothèque standard.",
+      "worktree": "",
+      "sub": "run",
+      "reflection_attempts": 0,
+      "identical_revise_count": 0,
+      "reflection_policy": {
+        "max_identical_revises": 1,
+        "max_attempts": 3,
+        "on_exhausted": "escalate_user"
+      },
+      "requirements": {
+        "schema": "nimfactory.active-requirements/0.1",
+        "revision_id": "plan_v0",
+        "requirements_revision": "",
+        "objective_amendments": [],
+        "plan_version": 0,
+        "explicit_obligations": [],
+        "framing_assumptions": [],
+        "files_likely": [],
+        "step_likely_files": []
+      },
+      "run_id": "project:lab"
+    }
+  },
+  "calls": [
+    {
+      "path": "/v1/chat/completions",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "bytes": 8510,
+      "fingerprint": "df60897cb7e6b2dfd9b874b71646aad43ba260ada106412800c23d9ff3914bd1",
+      "status": 200,
+      "usage": {
+        "prompt_tokens": 1923,
+        "completion_tokens": 1470,
+        "total_tokens": 3393,
+        "prompt_tokens_details": {
+          "cached_tokens": 1792,
+          "audio_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "audio_tokens": 0,
+          "accepted_prediction_tokens": 0,
+          "rejected_prediction_tokens": 0
+        }
+      }
+    }
+  ],
+  "provider": "openai"
+}

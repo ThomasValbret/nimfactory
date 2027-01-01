@@ -1,0 +1,39 @@
+{
+  "branch": "nimfactory2",
+  "sha": "c61d726e381c71d4dfe236f7a147155abde94ab5",
+  "id": "live_nimfactory2_openai_D1_nim_2",
+  "scenario": "D1_nim",
+  "model": "gpt-5.4-mini-2026-03-17",
+  "request": {
+    "workflow": null,
+    "prompt": "Créer une CLI Nim qui lit depuis stdin des entiers décimaux signés séparés par espaces, additionne et imprime le résultat suivi de LF. Vide donne 0 et LF. Tout mot non entier impose le code 2 sans aucune sortie. Exemple 2 5 donne 7 puis LF. Entrée du programme dans main.nim. Respecter exactement stdout, stderr vide, sortie 0 sauf indication contraire. ",
+    "profile": "nim",
+    "base": [],
+    "oracle": [],
+    "script": null,
+    "limit": "1200000"
+  },
+  "settled_content": [
+    {
+      "effect": "plan-0",
+      "request_sha256": "649fa7f68e9ec681bddd5161d15b7c2c5c8f227a739794aa4029987776444a96",
+      "payload": {
+        "content": "{\"title\":\"Somme d'entiers décimaux depuis stdin\",\"intent\":\"Créer une CLI Nim qui lit sur stdin des entiers décimaux signés séparés par des espaces, calcule leur somme, puis affiche le résultat suivi d'un LF. Une entrée vide doit produire `0` puis LF. Tout mot non entier doit faire quitter le programme avec le code 2, sans aucune sortie sur stdout ni stderr.\",\"question\":\"\",\"profile\":\"nim\",\"entry\":\"main.nim\",\"obligations\":[\"Lire tout l'entrée standard comme du texte.\",\"Découper l'entrée selon les espaces blancs.\",\"Accepter uniquement des entiers décimaux signés valides.\",\"Additionner tous les entiers valides et afficher la somme suivie d'un LF.\",\"Si l'entrée est vide ou ne contient que des espaces blancs, produire `0\\\\n`.\",\"Si au moins un mot n'est pas un entier valide, quitter avec le code 2 sans sortie.\",\"Respecter exactement stdout et stderr vides pour les rejets.\",\"Conserver l'interface CLI simple, avec toute la logique dans main.nim.\"],\"work\":[{\"name\":\"main-nim\",\"paths\":[\"main.nim\"],\"dependencies\":[],\"objective\":\"Implémenter le parseur de mots, la validation stricte des entiers signés décimaux, l'addition, et les codes de sortie demandés.\"}],\"probes\":[{\"name\":\"sum-basic-and-empty\",\"steps\":[{\"args\":[],\"stdinText\":\"2 5\",\"stdinHex\":\"\",\"stdoutText\":\"7\\n\",\"stderrText\":\"\",\"exit\":0},{\"args\":[],\"stdinText\":\"\",\"stdinHex\":\"\",\"stdoutText\":\"0\\n\",\"stderrText\":\"\",\"exit\":0},{\"args\":[],\"stdinText\":\"   \\n\\t\",\"stdinHex\":\"\",\"stdoutText\":\"0\\n\",\"stderrText\":\"\",\"exit\":0}]},{\"name\":\"sum-negative-and-reject-invalid\",\"steps\":[{\"args\":[],\"stdinText\":\"-3 10 +4\",\"stdinHex\":\"\",\"stdoutText\":\"11\\n\",\"stderrText\":\"\",\"exit\":0},{\"args\":[],\"stdinText\":\"12 abc 3\",\"stdinHex\":\"\",\"stdoutText\":\"\",\"stderrText\":\"\",\"exit\":2},{\"args\":[],\"stdinText\":\"1 2.5 3\",\"stdinHex\":\"\",\"stdoutText\":\"\",\"stderrText\":\"\",\"exit\":2}]}]}"
+      }
+    },
+    {
+      "effect": "plan-review",
+      "request_sha256": "e29e9dd5201896002d5af69a4fa1260002fb289295f57d43a11de4b033ea40c1",
+      "payload": {
+        "content": "{\"issues\":[]}"
+      }
+    },
+    {
+      "effect": "code-main-nim",
+      "request_sha256": "d2c77bcbae8d8cbd0db0738684be7cbb2177cc7c17533c8c056f7c2886f17e55",
+      "payload": {
+        "content": "{\"files\":[{\"path\":\"main.nim\",\"content\":\"import std/[strutils, os]\\n\\nproc isSignedDecimalInteger(token: string): bool =\\n  ## Accepts only decimal signed integers in canonical form:\\n  ## optional leading +/-, followed by at least one digit.\\n  if token.len == 0:\\n    return false\\n\\n  var i = 0\\n  if token[0] == '+' or token[0] == '-':\\n    if token.len == 1:\\n      return false\\n    i = 1\\n\\n  for j in i ..< token.len:\\n    if token[j] < '0' or token[j] > '9':\\n      return false\\n\\n  true\\n\\nproc main() =\\n  let input = stdin.readAll()\\n  let parts = input.splitWhitespace()\\n\\n  if parts.len == 0:\\n    stdout.write(\\\"0\\\\n\\\")\\n    return\\n\\n  var sum: int64 = 0\\n  for token in parts:\\n    if not isSignedDecimalInteger(token):\\n      quit(2)\\n    sum += parseInt(token).int64\\n\\n  stdout.write($sum)\\n  stdout.write('\\\\n')\\n\\nwhen isMainModule:\\n  main()\\n\"}]}"
+      }
+    }
+  ]
+}

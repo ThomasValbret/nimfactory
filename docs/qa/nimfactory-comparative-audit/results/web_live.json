@@ -1,0 +1,26 @@
+{
+  "nimfactory2": {
+    "fresh": [
+      200,
+      "{\"total\":0}"
+    ],
+    "missing": [
+      404,
+      "<!DOCTYPE HTML>\n<html lang=\"en\">\n    <head>\n        <meta charset=\"utf-8\">\n        <style type=\"text/css\">\n            :root {\n                color-scheme: light dark;\n            }\n        </style>\n        <title>Error response</title>\n    </head>\n    <body>\n        <h1>Error response</h1>\n        <p>Error code: 404</p>\n        <p>Message: Not Found.</p>\n        <p>Error code explanation: 404 - Nothing matches the given URI.</p>\n    </body>\n</html>\n"
+    ],
+    "post": [
+      200,
+      "{\"total\":1}"
+    ],
+    "restart": [
+      200,
+      "{\"total\":1}"
+    ],
+    "click": "2",
+    "offline": "2",
+    "passed": false
+  },
+  "main": {
+    "unavailable": "apply_failed"
+  }
+}

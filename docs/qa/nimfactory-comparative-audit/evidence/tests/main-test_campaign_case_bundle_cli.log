@@ -1,0 +1,10 @@
+test_http500_keeps_unknown_and_reserved_cost_unchanged (__main__.CaseBundleCLI.test_http500_keeps_unknown_and_reserved_cost_unchanged) ... ok
+test_refused_delivery_exports_evidence_without_reexecution (__main__.CaseBundleCLI.test_refused_delivery_exports_evidence_without_reexecution) ... ok
+test_changed_verdict_cannot_pass_negative_witness (__main__.CaseBundleInspection.test_changed_verdict_cannot_pass_negative_witness) ... ok
+test_failed_inspection_cannot_count_as_success (__main__.CaseBundleInspection.test_failed_inspection_cannot_count_as_success) ... ok
+test_readable_negative_states_remain_negative (__main__.CaseBundleInspection.test_readable_negative_states_remain_negative) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 8.652s
+
+OK

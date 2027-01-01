@@ -1,0 +1,8 @@
+{
+  "sha": "10a1b48c9404950ad531e198e226d9785a709b24",
+  "id": "no-article-10000",
+  "command": "build/probe-repomap build/ablation-10000 'Fix compute_polar_balance for negative values. Preserve existing checksum.'",
+  "rc": 0,
+  "seconds": 1.317,
+  "log": "evidence/tests/main-no-article-10000.log"
+}

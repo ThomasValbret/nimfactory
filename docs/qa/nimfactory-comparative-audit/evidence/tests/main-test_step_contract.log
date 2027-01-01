@@ -1,0 +1,7 @@
+count_fix_proposals: ok
+/src/tests/project/test_step_contract.nim(88) test_step_contract
+/opt/nim-2.4.2/lib/std/assertions.nim(45) failedAssertImpl
+/opt/nim-2.4.2/lib/std/assertions.nim(40) raiseAssert
+/opt/nim-2.4.2/lib/system/fatal.nim(62) sysFatal
+Error: unhandled exception: /src/tests/project/test_step_contract.nim(88, 5) `r.verdict == "multi_proposal_refused"` recovery_exhausted [AssertionDefect]
+Error: execution of an external program failed: '/src/build/direct-test_step_contract'

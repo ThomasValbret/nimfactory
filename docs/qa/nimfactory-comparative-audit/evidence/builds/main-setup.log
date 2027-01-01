@@ -1,0 +1,7 @@
+Cloning into '/tmp/nfc27/main/vendor/NimAgentLibrary'...
+HEAD is now at 7c8ce923 Merge pull request #147 from ThomasValbret/feat/tui-declared-completion
+NimAgentLibrary at 7c8ce9233034fec7aa9743d30cd2a341a764c23a
+Cloning into '/tmp/nfc27/main/vendor/nimgraph'...
+nimgraph at ea802b771f04369fd9227ddc15984e25f15f5a81
+    Prompt: No local packages.json found, download it from internet? -> [forced no]
+      Info: using /opt/nim-2.4.2/bin/nim for compilation

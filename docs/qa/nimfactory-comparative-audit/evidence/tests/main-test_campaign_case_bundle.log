@@ -1,0 +1,34 @@
+test_bundle_integrity_and_extra_file (__main__.BundleTests.test_bundle_integrity_and_extra_file) ... ok
+test_cannot_execute_an_oracle_during_export (__main__.BundleTests.test_cannot_execute_an_oracle_during_export) ... ok
+test_does_not_create_a_missing_journal (__main__.BundleTests.test_does_not_create_a_missing_journal) ... ok
+test_exports_original_failure_and_preserves_every_source_byte (__main__.BundleTests.test_exports_original_failure_and_preserves_every_source_byte) ... ok
+test_failed_write_leaves_no_apparently_complete_bundle (__main__.BundleTests.test_failed_write_leaves_no_apparently_complete_bundle) ... ok
+test_inspector_uses_only_readonly_command_without_inherited_credentials (__main__.BundleTests.test_inspector_uses_only_readonly_command_without_inherited_credentials) ... ok
+test_invalid_selection_before_inspection (__main__.BundleTests.test_invalid_selection_before_inspection) ... ok
+test_inventory_mismatch_fails_closed (__main__.BundleTests.test_inventory_mismatch_fails_closed) ... ok
+test_manifest_is_deterministic_for_identical_sources (__main__.BundleTests.test_manifest_is_deterministic_for_identical_sources) ... ok
+test_missing_evidence_is_partial_not_zero_or_success (__main__.BundleTests.test_missing_evidence_is_partial_not_zero_or_success) ... ok
+test_missing_recorded_oracle_is_partial (__main__.BundleTests.test_missing_recorded_oracle_is_partial) ... ok
+test_native_identity_and_case_binding_required (__main__.BundleTests.test_native_identity_and_case_binding_required) ... ok
+test_new_bundle_schema_rejects_unknown_field (__main__.BundleTests.test_new_bundle_schema_rejects_unknown_field) ... ok
+test_output_must_be_disjoint_and_new (__main__.BundleTests.test_output_must_be_disjoint_and_new) ... ok
+test_plan_and_binary_identity_required (__main__.BundleTests.test_plan_and_binary_identity_required) ... ok
+test_refuses_duplicate_json_keys (__main__.BundleTests.test_refuses_duplicate_json_keys) ... ok
+test_refuses_oversized_file (__main__.BundleTests.test_refuses_oversized_file) ... ok
+test_refuses_running_controller (__main__.BundleTests.test_refuses_running_controller) ... ok
+test_refuses_without_private_consent_before_inspection (__main__.BundleTests.test_refuses_without_private_consent_before_inspection) ... ok
+test_rejects_symlink_and_hardlink_sources (__main__.BundleTests.test_rejects_symlink_and_hardlink_sources) ... ok
+test_rejects_symlink_parent (__main__.BundleTests.test_rejects_symlink_parent) ... ok
+test_replaced_output_parent_cannot_redirect_private_writes (__main__.BundleTests.test_replaced_output_parent_cannot_redirect_private_writes) ... ok
+test_source_change_after_inspect_refused (__main__.BundleTests.test_source_change_after_inspect_refused) ... ok
+test_special_file_is_refused_without_blocking (__main__.BundleTests.test_special_file_is_refused_without_blocking) ... ok
+test_state_change_during_export_refused (__main__.BundleTests.test_state_change_during_export_refused) ... ok
+test_trace_contents_require_separate_opt_in (__main__.BundleTests.test_trace_contents_require_separate_opt_in) ... ok
+test_unexpected_error_is_a_fixed_secret_free_cli_refusal (__main__.BundleTests.test_unexpected_error_is_a_fixed_secret_free_cli_refusal) ... ok
+test_unknown_attempt_is_not_replayed_or_reclassified (__main__.BundleTests.test_unknown_attempt_is_not_replayed_or_reclassified) ... ok
+test_unselected_case_private_contents_are_not_exported (__main__.BundleTests.test_unselected_case_private_contents_are_not_exported) ... ok
+
+----------------------------------------------------------------------
+Ran 29 tests in 0.180s
+
+OK

@@ -1,0 +1,381 @@
+{
+  "sha": "10a1b48c9404950ad531e198e226d9785a709b24",
+  "case": "L-web",
+  "events": [
+    [
+      "chromium",
+      "156.0.8078.129"
+    ],
+    [
+      "csp header",
+      "default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'"
+    ],
+    [
+      "initial",
+      "NimFactory\nWorkflows\nNouveau\nPlan\nCompositeur\nIDE\nCode\nFournisseurs\nPALETTE\nMousse\nForge · orange/noir\nArdoise · bleu\nSable · cuivre\nConnecté · start\nWORKFLOW ACTIF\nstart\nstart\nv0\nSESSION LOCALE\nConsultation en direct (start)\nWORKFLOW — start\n\nverdict moteurprêt\nétape activeaucune\nprochaine décisionask\nsceau livraisonaucun\ncoder prévu/réel- / -\ncurseur événements0\njetons / coûtinconnu tok · coût inconnu\nbudget restant10000000 µUSD\n\nProposition du moteur : Saisir une demande pour obtenir un aperçu local du plan.\n\nPREUVES OBTENUES\n\naucune preuve\n\nEN ATTENTE DE VÉRIFICATION\n\naucune\n\n_total\ninconnu tok · coût inconnu\nentrée inconnu · sortie inconnu · cache inconnu\nPRÉCISER / RÉVISER LE PLAN v0\nRéviser le plan\nAUCUNE ÉTAPE\n\nAucun plan pour start. Utilisez l’onglet Nouveau pour générer un plan.\n\nSélectionnez une étape.\n\nPARCOURS MOTEUR\nproposition → diff → revue → résultat → reprise\nProposition\nDiff\nRevue\nRésultat\nReprise\nétape parcoursask\nworkerinactif\n\nAucun événement moteur pour ce parcou"
+    ],
+    [
+      "command create_workflow",
+      {
+        "command": "create_project",
+        "command_id": "create_project-mydkshq2-g6pcvhji",
+        "status": "done",
+        "ok": true,
+        "verdict": "project_created",
+        "message": "project created",
+        "provider_calls_this_command": 0,
+        "api_calls_this_command": 0
+      }
+    ],
+    [
+      "128 nodes",
+      [
+        128,
+        1,
+        758
+      ]
+    ],
+    [
+      "129 nodes",
+      "NIMFACTORY / GRAPH LAB\nCompositeur de workflows\n\ngamma · plan v0 · brouillon r0\n\nJSON expert\nRecharger\nValider / enregistrer\nPublier\nMODIFICATIONS LOCALES\n\nJSON non représentable : visual editor supports at most 128 nodes"
+    ],
+    [
+      "gamma draft",
+      [
+        {
+          "id": "read",
+          "kind": "prep",
+          "title": "Choisir le fichier",
+          "depends_on": [],
+          "framing_questions": [
+            "Quel fichier ?",
+            "Quel format ?"
+          ],
+          "evidence_ports": [
+            {
+              "name": "value",
+              "schema": "text/plain",
+              "required": true
+            }
+          ]
+        },
+        {
+          "id": "decide",
+          "kind": "decision",
+          "title": "Clore",
+          "depends_on": [
+            "read"
+          ],
+          "dependency_ports": [
+            {
+              "name": "value",
+              "schema": "image/png",
+              "required": true
+            }
+          ]
+        }
+      ]
+    ],
+    [
+      "command save_workflow_draft",
+      {
+        "command": "save_workflow_draft",
+        "command_id": "save_workflow_draft-mydksk8f-948jxxmu",
+        "status": "done",
+        "ok": true,
+        "verdict": "draft_saved",
+        "message": "workflow draft saved",
+        "provider_calls_this_command": 0,
+        "api_calls_this_command": 0
+      }
+    ],
+    [
+      "gamma dag",
+      {
+        "project_id": "gamma",
+        "current_plan_version": 0,
+        "last_verdict": "draft_saved",
+        "next_action": "publish_workflow_draft",
+        "capabilities": {
+          "commands": [
+            "create_project",
+            "attach_typed_recipe",
+            "ask_plan",
+            "run",
+            "inspect_candidate",
+            "compare_tracks",
+            "promote_recipe",
+            "invalidate_convention",
+            "save_workflow_draft",
+            "publish_workflow_draft"
+          ],
+          "disabled_commands": [
+            {
+              "name": "preview_candidate",
+              "reason": "sceau candidat ou état du moteur insuffisant"
+            },
+            {
+              "name": "accept_candidate",
+              "reason": "sceau candidat ou état du moteur insuffisant"
+            },
+            {
+              "name": "deliver_local",
+              "reason": "sceau candidat ou état du moteur insuffisant"
+            },
+            {
+              "name": "rollback_local",
+              "reason": "sceau candidat ou état du moteur insuffisant"
+            },
+            {
+              "name": "edit_candidate_file",
+              "reason": "aucun arbre candidat"
+            }
+          ],
+          "revise_plan_pending": false,
+          "revise_plan_reason": "",
+          "revise_plan_step_id": "",
+          "revise_plan_at_version": 0,
+          "recovery_exhausted": false,
+          "recovery_exhausted_reason": "",
+          "recovery_exhausted_step_id": "",
+          "worker_active": false
+        },
+        "paused": false,
+        "aborted": false,
+        "objective": "Présenter le fichier choisi avec le format choisi.",
+        "draft": {
+          "validation_ok": true,
+          "validation_errors": [],
+          "draft_revision": 1,
+          "published": null
+        },
+        "steps": []
+      }
+    ],
+    [
+      "command publish_workflow_draft",
+      {
+        "command": "publish_workflow_draft",
+        "command_id": "publish_workflow_draft-mydkslif-7c8dcnzn",
+        "status": "done",
+        "ok": true,
+        "verdict": "workflow_draft_published",
+        "message": "workflow draft published as typed recipe",
+        "provider_calls_this_command": 0,
+        "api_calls_this_command": 0
+      }
+    ],
+    [
+      "javascript error",
+      "TypeError: Cannot read properties of null (reading 'kind')\n    at newProjectPanel_u0__client (http://127.0.0.1:18885/studio.js:5147:28)\n    at render_u0__client (http://127.0.0.1:18885/studio.js:8443:156)\n    at finishTracked_u0__client (http://127.0.0.1:18885/studio.js:9769:5)\n    at Object.finish_u7__client (http://127.0.0.1:18885/studio.js:9795:5)"
+    ],
+    [
+      "command ask",
+      {
+        "command": "ask_plan",
+        "command_id": "ask_plan-mydksmtw-phxph7p3",
+        "status": "done",
+        "ok": false,
+        "verdict": "blocked_framing",
+        "message": "framing questions open; no planner spend",
+        "provider_calls_this_command": 0,
+        "api_calls_this_command": 0
+      }
+    ],
+    [
+      "javascript error",
+      "TypeError: Cannot read properties of null (reading 'kind')\n    at newProjectPanel_u0__client (http://127.0.0.1:18885/studio.js:5147:28)\n    at render_u0__client (http://127.0.0.1:18885/studio.js:8443:156)\n    at Object.finish_u6__client (http://127.0.0.1:18885/studio.js:9622:5)"
+    ],
+    [
+      "javascript error",
+      "TypeError: Cannot read properties of null (reading 'kind')\n    at newProjectPanel_u0__client (http://127.0.0.1:18885/studio.js:5147:28)\n    at render_u0__client (http://127.0.0.1:18885/studio.js:8443:156)\n    at Object.finish_u5__client (http://127.0.0.1:18885/studio.js:9647:5)"
+    ],
+    [
+      "before switch",
+      "ask_plan\nCommande prise en charge\nask_plan-mydksmtw-phxph7p3\nWORKFLOW — gamma\n\nPrésenter le fichier choisi avec le format choisi.\n\nExécuterPublier révisionAttacher recetteInspecter diff\nverdict moteurworkflow_draft_published\nétape activeaucune\nprochaine décisionpublish_revision\nsceau livraisonaucun\nsource/tmp/browser-6svq8z5g/source\ncoder prévu/réel /\ncurseur événements12\njetons / coûtinconnu tok · coût inconnu\nbudget restant10000000 µUSD\n\nProposition du moteur : workflow_draft_published\n\nPREUVES OBTENUES\n\naucune preuve\n\nEN ATTENTE DE VÉRIFICATION\n\naucune\n\n_total\ninconnu tok · coût inconnu\nentrée inconnu · sortie"
+    ],
+    [
+      "after switch",
+      "WORKFLOW — gamma\n\nPrésenter le fichier choisi avec le format choisi.\n\nExécuterPublier révisionRépondre cadrageAttacher recetteInspecter diff\nverdict moteurworkflow_draft_published\nétape activeaucune\nprochaine décisionpublish_revision\nsceau livraisonaucun\nsource/tmp/browser-6svq8z5g/source\ncoder prévu/réel /\ncurseur événements16\njetons / coûtinconnu tok · coût inconnu\nbudget restant10000000 µUSD\nPARCOURS BLOQUÉ / CANDIDAT\n\nframing: Quel fichier ? | Quel format ?\n\nfreshness preuveabsent\ncandidat seulnon\nlivraisonnot_ready\nCADRAGE (RÉPONSE EXPLICITE)\n\nQuel fichier ?\n\nProposition du moteur : framing: Quel fichier ? | Quel format ?\n\nPREUVES OBTENUES\n\naucune preuve\n\nEN ATTENTE DE VÉRIFICATION\n\naucune\n\n_total\ninconnu tok · coût inconnu\nentrée inconnu · sortie inconnu · cache inconnu\nREÇU COMMANDEask_plan — blocked_framingrejoué (0 nouvel appel)\n\nframing questions open; no planner spend\n\nproject_idgamma\ncommand_idask_plan-mydksmtw-phxph7p3\nappels ce tour"
+    ],
+    [
+      "questions",
+      [
+        [
+          "Quel fichier ?",
+          "Quel format ?"
+        ],
+        "workflow_draft_published"
+      ]
+    ],
+    [
+      "command clarify_framing",
+      {
+        "command": "clarify_framing",
+        "command_id": "clarify_framing-mydksp7b-2zd6svx8",
+        "status": "done",
+        "ok": false,
+        "verdict": "blocked_framing",
+        "message": "framing still blocked",
+        "provider_calls_this_command": 0,
+        "api_calls_this_command": 0
+      }
+    ],
+    [
+      "questions",
+      [
+        [
+          "Quel format ?"
+        ],
+        "workflow_draft_published"
+      ]
+    ],
+    [
+      "command clarify_framing",
+      {
+        "command": "clarify_framing",
+        "command_id": "clarify_framing-mydksqjr-w9u9aft3",
+        "status": "done",
+        "ok": true,
+        "verdict": "ready",
+        "message": "framing clarified; ready to publish",
+        "provider_calls_this_command": 0,
+        "api_calls_this_command": 0
+      }
+    ],
+    [
+      "gamma questions",
+      {
+        "project_id": "gamma",
+        "current_plan_version": 2,
+        "last_verdict": "workflow_draft_published",
+        "next_action": "publish_revision",
+        "capabilities": {
+          "commands": [
+            "create_project",
+            "attach_typed_recipe",
+            "publish_revision",
+            "run",
+            "pause_after_step",
+            "pause",
+            "revise_plan",
+            "reassign_step",
+            "abort",
+            "confirm_response",
+            "inspect_candidate",
+            "compare_tracks",
+            "promote_recipe",
+            "invalidate_convention",
+            "save_workflow_draft"
+          ],
+          "disabled_commands": [
+            {
+              "name": "preview_candidate",
+              "reason": "sceau candidat ou état du moteur insuffisant"
+            },
+            {
+              "name": "accept_candidate",
+              "reason": "sceau candidat ou état du moteur insuffisant"
+            },
+            {
+              "name": "deliver_local",
+              "reason": "sceau candidat ou état du moteur insuffisant"
+            },
+            {
+              "name": "rollback_local",
+              "reason": "sceau candidat ou état du moteur insuffisant"
+            },
+            {
+              "name": "publish_workflow_draft",
+              "reason": "brouillon absent ou invalide"
+            },
+            {
+              "name": "edit_candidate_file",
+              "reason": "aucun arbre candidat"
+            }
+          ],
+          "revise_plan_pending": false,
+          "revise_plan_reason": "",
+          "revise_plan_step_id": "",
+          "revise_plan_at_version": 0,
+          "recovery_exhausted": false,
+          "recovery_exhausted_reason": "",
+          "recovery_exhausted_step_id": "",
+          "worker_active": false
+        },
+        "paused": false,
+        "aborted": false,
+        "objective": "Présenter le fichier choisi avec le format choisi.",
+        "draft": {
+          "validation_ok": true,
+          "validation_errors": [],
+          "draft_revision": 1,
+          "published": true
+        },
+        "steps": []
+      }
+    ],
+    [
+      "gamma final",
+      [
+        [],
+        {
+          "schema": "nimfactory.qualified-execution/0.1",
+          "recipe_id": "composer-1",
+          "recipe_version": 3,
+          "plan_version": 2,
+          "status": "ready",
+          "framing_questions": [],
+          "retained_hypothesis": "read: text/plain",
+          "topology": [
+            {
+              "id": "read",
+              "kind": "prep",
+              "depends_on": []
+            },
+            {
+              "id": "decide",
+              "kind": "decision",
+              "depends_on": [
+                "read"
+              ]
+            }
+          ],
+          "observations": [
+            {
+              "node_id": "read",
+              "kind": "prep",
+              "status": "pending",
+              "mandate_goal": "Choisir le fichier",
+              "tool_calls": [],
+              "diff": "",
+              "evidence": [],
+              "cost_microusd": "0",
+              "stop_reason": "",
+              "input_fingerprint": "3af0665dac0b32a2d406e7b9dff28a2fd14f9568bcc8f2b95475bfd1a9552a36",
+              "result_valid": false
+            },
+            {
+              "node_id": "decide",
+              "kind": "decision",
+              "status": "pending",
+              "mandate_goal": "Clore",
+              "tool_calls": [],
+              "diff": "",
+              "evidence": [],
+              "cost_microusd": "0",
+              "stop_reason": "",
+              "input_fingerprint": "7ae1f2321d02e1fcb2388d77bbe92bec3c37a1f572ff8d7705df7fb131c1ce9b",
+              "result_valid": false
+            }
+          ],
+          "unresolved_bindings": [],
+          "unsatisfied_ports": [],
+          "stop_reason": "ready_with_hypothesis",
+          "reserved_budget_microusd": "0",
+          "fingerprint": "3cf9c45a33db7ba121a09393337fc4293fdf4a41c442da06124656c88f1b8950"
+        }
+      ]
+    ]
+  ]
+}

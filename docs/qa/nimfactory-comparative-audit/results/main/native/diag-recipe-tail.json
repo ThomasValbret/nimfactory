@@ -1,0 +1,8 @@
+{
+  "sha": "10a1b48c9404950ad531e198e226d9785a709b24",
+  "id": "diag-recipe-tail",
+  "command": "nim c --hints:off --warnings:off --path:src --path:vendor/NimAgentLibrary/src --path:vendor/nimgraph/src  -r -o:build/probe-recipe-tail build/diagnostic_recipe.nim",
+  "rc": 0,
+  "seconds": 4.53,
+  "log": "evidence/tests/main-diag-recipe-tail.log"
+}

@@ -1,0 +1,440 @@
+.
+----------------------------------------------------------------------
+Ran 1 test in 10.569s
+
+OK
+{
+  "witness_summaries": [
+    {
+      "name": "comment",
+      "ok": false,
+      "loan_id": 1,
+      "returned_on_after_restart": null,
+      "served_tree_hash": "231859FEE92A648D",
+      "controls": [
+        {
+          "name": "before_return_absent",
+          "status": "passed",
+          "observation": {
+            "checks": [
+              {
+                "name": "server_starts",
+                "ok": true
+              },
+              {
+                "name": "create_identifiable_loan",
+                "ok": true,
+                "loan_id": 1,
+                "note": "oracle-witness-shared"
+              },
+              {
+                "name": "mark_returned_control",
+                "ok": true,
+                "return_succeeded": false,
+                "expected_success": false,
+                "detail": {
+                  "ok": false,
+                  "message": "not found"
+                },
+                "loan_id": 1
+              }
+            ],
+            "loan_id": 1
+          }
+        },
+        {
+          "name": "mark_returned_effect",
+          "status": "failed",
+          "observation": {
+            "name": "mark_returned_control",
+            "ok": false,
+            "return_succeeded": false,
+            "expected_success": true,
+            "detail": {
+              "ok": false,
+              "message": "not found"
+            },
+            "loan_id": 1
+          }
+        },
+        {
+          "name": "persistence_after_restart",
+          "status": "not_run",
+          "observation": "skipped because effect failed"
+        },
+        {
+          "name": "served_tree_identity",
+          "status": "passed",
+          "observation": {
+            "root": "/tmp/loan-wit-63p_qs0u",
+            "hash": "231859FEE92A648D",
+            "file_count": 3,
+            "files": [
+              "skeleton/app.py",
+              "skeleton/requirements.txt",
+              "skeleton/schema.sql"
+            ],
+            "claimed_tree_sha": "",
+            "claimed_matches_recomputed": true
+          }
+        }
+      ]
+    },
+    {
+      "name": "no_change",
+      "ok": false,
+      "loan_id": 1,
+      "returned_on_after_restart": null,
+      "served_tree_hash": "741AA98368AE80A9",
+      "controls": [
+        {
+          "name": "before_return_absent",
+          "status": "passed",
+          "observation": {
+            "checks": [
+              {
+                "name": "server_starts",
+                "ok": true
+              },
+              {
+                "name": "create_identifiable_loan",
+                "ok": true,
+                "loan_id": 1,
+                "note": "oracle-witness-shared"
+              },
+              {
+                "name": "mark_returned_control",
+                "ok": true,
+                "return_succeeded": false,
+                "expected_success": false,
+                "detail": {
+                  "ok": false,
+                  "message": "not found"
+                },
+                "loan_id": 1
+              }
+            ],
+            "loan_id": 1
+          }
+        },
+        {
+          "name": "mark_returned_effect",
+          "status": "passed",
+          "observation": {
+            "name": "mark_returned_control",
+            "ok": true,
+            "return_succeeded": true,
+            "expected_success": true,
+            "detail": {
+              "ok": true,
+              "id": 1
+            },
+            "loan_id": 1
+          }
+        },
+        {
+          "name": "persistence_after_restart",
+          "status": "failed",
+          "observation": {
+            "checks": [
+              {
+                "name": "http_same_loan_returned_after_restart",
+                "ok": false,
+                "returned_on": null
+              },
+              {
+                "name": "sqlite_same_loan_returned",
+                "ok": false,
+                "returned_on": null
+              }
+            ],
+            "loan_id": 1
+          }
+        },
+        {
+          "name": "served_tree_identity",
+          "status": "passed",
+          "observation": {
+            "root": "/tmp/loan-wit-zw8bcu83",
+            "hash": "741AA98368AE80A9",
+            "file_count": 3,
+            "files": [
+              "skeleton/app.py",
+              "skeleton/requirements.txt",
+              "skeleton/schema.sql"
+            ],
+            "claimed_tree_sha": "",
+            "claimed_matches_recomputed": true
+          }
+        }
+      ]
+    },
+    {
+      "name": "abort_tx",
+      "ok": false,
+      "loan_id": 1,
+      "returned_on_after_restart": null,
+      "served_tree_hash": "AFB43B84A0562E9C",
+      "controls": [
+        {
+          "name": "before_return_absent",
+          "status": "passed",
+          "observation": {
+            "checks": [
+              {
+                "name": "server_starts",
+                "ok": true
+              },
+              {
+                "name": "create_identifiable_loan",
+                "ok": true,
+                "loan_id": 1,
+                "note": "oracle-witness-shared"
+              },
+              {
+                "name": "mark_returned_control",
+                "ok": true,
+                "return_succeeded": false,
+                "expected_success": false,
+                "detail": {
+                  "ok": false,
+                  "message": "not found"
+                },
+                "loan_id": 1
+              }
+            ],
+            "loan_id": 1
+          }
+        },
+        {
+          "name": "mark_returned_effect",
+          "status": "passed",
+          "observation": {
+            "name": "mark_returned_control",
+            "ok": true,
+            "return_succeeded": true,
+            "expected_success": true,
+            "detail": {
+              "ok": true,
+              "id": 1
+            },
+            "loan_id": 1
+          }
+        },
+        {
+          "name": "persistence_after_restart",
+          "status": "failed",
+          "observation": {
+            "checks": [
+              {
+                "name": "http_same_loan_returned_after_restart",
+                "ok": false,
+                "returned_on": null
+              },
+              {
+                "name": "sqlite_same_loan_returned",
+                "ok": false,
+                "returned_on": null
+              }
+            ],
+            "loan_id": 1
+          }
+        },
+        {
+          "name": "served_tree_identity",
+          "status": "passed",
+          "observation": {
+            "root": "/tmp/loan-wit-p509y0lo",
+            "hash": "AFB43B84A0562E9C",
+            "file_count": 3,
+            "files": [
+              "skeleton/app.py",
+              "skeleton/requirements.txt",
+              "skeleton/schema.sql"
+            ],
+            "claimed_tree_sha": "",
+            "claimed_matches_recomputed": true
+          }
+        }
+      ]
+    },
+    {
+      "name": "current_date",
+      "ok": true,
+      "loan_id": 1,
+      "returned_on_after_restart": "2027-01-01",
+      "served_tree_hash": "947780A350AC2016",
+      "controls": [
+        {
+          "name": "before_return_absent",
+          "status": "passed",
+          "observation": {
+            "checks": [
+              {
+                "name": "server_starts",
+                "ok": true
+              },
+              {
+                "name": "create_identifiable_loan",
+                "ok": true,
+                "loan_id": 1,
+                "note": "oracle-witness-shared"
+              },
+              {
+                "name": "mark_returned_control",
+                "ok": true,
+                "return_succeeded": false,
+                "expected_success": false,
+                "detail": {
+                  "ok": false,
+                  "message": "not found"
+                },
+                "loan_id": 1
+              }
+            ],
+            "loan_id": 1
+          }
+        },
+        {
+          "name": "mark_returned_effect",
+          "status": "passed",
+          "observation": {
+            "name": "mark_returned_control",
+            "ok": true,
+            "return_succeeded": true,
+            "expected_success": true,
+            "detail": {
+              "ok": true,
+              "id": 1
+            },
+            "loan_id": 1
+          }
+        },
+        {
+          "name": "persistence_after_restart",
+          "status": "passed",
+          "observation": {
+            "checks": [
+              {
+                "name": "http_same_loan_returned_after_restart",
+                "ok": true,
+                "returned_on": "2027-01-01"
+              },
+              {
+                "name": "sqlite_same_loan_returned",
+                "ok": true,
+                "returned_on": "2027-01-01"
+              }
+            ],
+            "loan_id": 1
+          }
+        },
+        {
+          "name": "served_tree_identity",
+          "status": "passed",
+          "observation": {
+            "root": "/tmp/loan-wit-620uqp03",
+            "hash": "947780A350AC2016",
+            "file_count": 3,
+            "files": [
+              "skeleton/app.py",
+              "skeleton/requirements.txt",
+              "skeleton/schema.sql"
+            ],
+            "claimed_tree_sha": "",
+            "claimed_matches_recomputed": true
+          }
+        }
+      ]
+    },
+    {
+      "name": "correct",
+      "ok": true,
+      "loan_id": 1,
+      "returned_on_after_restart": "2027-01-01",
+      "served_tree_hash": "50206A213736FEB7",
+      "controls": [
+        {
+          "name": "before_return_absent",
+          "status": "passed",
+          "observation": {
+            "checks": [
+              {
+                "name": "server_starts",
+                "ok": true
+              },
+              {
+                "name": "create_identifiable_loan",
+                "ok": true,
+                "loan_id": 1,
+                "note": "oracle-witness-shared"
+              },
+              {
+                "name": "mark_returned_control",
+                "ok": true,
+                "return_succeeded": false,
+                "expected_success": false,
+                "detail": {
+                  "ok": false,
+                  "message": "not found"
+                },
+                "loan_id": 1
+              }
+            ],
+            "loan_id": 1
+          }
+        },
+        {
+          "name": "mark_returned_effect",
+          "status": "passed",
+          "observation": {
+            "name": "mark_returned_control",
+            "ok": true,
+            "return_succeeded": true,
+            "expected_success": true,
+            "detail": {
+              "ok": true,
+              "id": 1
+            },
+            "loan_id": 1
+          }
+        },
+        {
+          "name": "persistence_after_restart",
+          "status": "passed",
+          "observation": {
+            "checks": [
+              {
+                "name": "http_same_loan_returned_after_restart",
+                "ok": true,
+                "returned_on": "2027-01-01"
+              },
+              {
+                "name": "sqlite_same_loan_returned",
+                "ok": true,
+                "returned_on": "2027-01-01"
+              }
+            ],
+            "loan_id": 1
+          }
+        },
+        {
+          "name": "served_tree_identity",
+          "status": "passed",
+          "observation": {
+            "root": "/tmp/loan-wit-cc3wq7a_",
+            "hash": "50206A213736FEB7",
+            "file_count": 3,
+            "files": [
+              "skeleton/app.py",
+              "skeleton/requirements.txt",
+              "skeleton/schema.sql"
+            ],
+            "claimed_tree_sha": "",
+            "claimed_matches_recomputed": true
+          }
+        }
+      ]
+    }
+  ]
+}

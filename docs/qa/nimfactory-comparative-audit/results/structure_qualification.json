@@ -1,0 +1,66 @@
+{
+  "D2_node": {
+    "good": {
+      "appel du second module": true
+    },
+    "bad": {
+      "appel du second module": false
+    }
+  },
+  "D2_go": {
+    "good": {
+      "plus.go définit plus": true,
+      "main.go appelle plus": true
+    },
+    "bad": {
+      "plus.go définit plus": false,
+      "main.go appelle plus": false
+    }
+  },
+  "D2_nim": {
+    "good": {
+      "bibliothèque exportée": true,
+      "test": true,
+      "nimble": true,
+      "appel": true
+    },
+    "bad": {
+      "bibliothèque exportée": false,
+      "test": true,
+      "nimble": true,
+      "appel": false
+    }
+  },
+  "D2_python": {
+    "good": {
+      "calc/ops.py": true
+    },
+    "bad": {
+      "calc/ops.py": false
+    }
+  },
+  "D3_stock": {
+    "good": {
+      "stock.db SQLite": true
+    },
+    "bad": {
+      "stock.db SQLite": false
+    }
+  },
+  "D3_tasks": {
+    "good": {
+      "import/export": true
+    },
+    "bad": {
+      "import/export": false
+    }
+  },
+  "D6_patch": {
+    "good": {
+      "ops.py conditionne la CLI": true
+    },
+    "bad": {
+      "ops.py conditionne la CLI": false
+    }
+  }
+}

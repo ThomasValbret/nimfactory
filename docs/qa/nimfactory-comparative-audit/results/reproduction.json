@@ -1,0 +1,1367 @@
+[
+  {
+    "b": "main",
+    "id": "clean_D2_go",
+    "initial": {
+      "status": "verify_failed",
+      "rc": 3,
+      "ext": null
+    },
+    "rerun": {
+      "status": "verify_failed",
+      "rc": 3,
+      "ext": null
+    },
+    "match": true
+  },
+  {
+    "b": "main",
+    "id": "clean_D2_node",
+    "initial": {
+      "status": "done",
+      "rc": 0,
+      "ext": true
+    },
+    "rerun": {
+      "status": "done",
+      "rc": 0,
+      "ext": true
+    },
+    "match": true
+  },
+  {
+    "b": "main",
+    "id": "clean_D2_nim",
+    "initial": {
+      "status": "step_ceiling",
+      "rc": 3,
+      "ext": null
+    },
+    "rerun": {
+      "status": "step_ceiling",
+      "rc": 3,
+      "ext": null
+    },
+    "match": true
+  },
+  {
+    "b": "main",
+    "id": "clean_D1_nim",
+    "initial": {
+      "status": "done",
+      "rc": 0,
+      "ext": true
+    },
+    "rerun": {
+      "status": "done",
+      "rc": 0,
+      "ext": true
+    },
+    "match": true
+  },
+  {
+    "b": "main",
+    "id": "D6_patch",
+    "initial": {
+      "status": "done",
+      "rc": 0,
+      "ext": true
+    },
+    "rerun": {
+      "status": "done",
+      "rc": 0,
+      "ext": true
+    },
+    "match": true
+  },
+  {
+    "b": "main",
+    "id": "D3_tasks",
+    "initial": {
+      "status": "plan_failed",
+      "rc": 3,
+      "ext": null
+    },
+    "rerun": {
+      "status": "plan_failed",
+      "rc": 3,
+      "ext": null
+    },
+    "match": true
+  },
+  {
+    "b": "main",
+    "id": "D3_stock",
+    "initial": {
+      "status": "verify_failed",
+      "rc": 3,
+      "ext": null
+    },
+    "rerun": {
+      "status": "verify_failed",
+      "rc": 3,
+      "ext": null
+    },
+    "match": true
+  },
+  {
+    "b": "main",
+    "id": "D2_python",
+    "initial": {
+      "status": "step_ceiling",
+      "rc": 3,
+      "ext": null
+    },
+    "rerun": {
+      "status": "step_ceiling",
+      "rc": 3,
+      "ext": null
+    },
+    "match": true
+  },
+  {
+    "b": "main",
+    "id": "D2_nim",
+    "initial": {
+      "status": "plan_failed",
+      "rc": 3,
+      "ext": null
+    },
+    "rerun": {
+      "status": "plan_failed",
+      "rc": 3,
+      "ext": null
+    },
+    "match": true
+  },
+  {
+    "b": "main",
+    "id": "D2_go",
+    "initial": {
+      "status": "plan_failed",
+      "rc": 3,
+      "ext": null
+    },
+    "rerun": {
+      "status": "plan_failed",
+      "rc": 3,
+      "ext": null
+    },
+    "match": true
+  },
+  {
+    "b": "main",
+    "id": "D2_node",
+    "initial": {
+      "status": "plan_failed",
+      "rc": 3,
+      "ext": null
+    },
+    "rerun": {
+      "status": "plan_failed",
+      "rc": 3,
+      "ext": null
+    },
+    "match": true
+  },
+  {
+    "b": "main",
+    "id": "D1_nim",
+    "initial": {
+      "status": "plan_failed",
+      "rc": 3,
+      "ext": null
+    },
+    "rerun": {
+      "status": "plan_failed",
+      "rc": 3,
+      "ext": null
+    },
+    "match": true
+  },
+  {
+    "b": "main",
+    "id": "D1_algo",
+    "initial": {
+      "status": "done",
+      "rc": 0,
+      "ext": true
+    },
+    "rerun": {
+      "status": "done",
+      "rc": 0,
+      "ext": true
+    },
+    "match": true
+  },
+  {
+    "b": "main",
+    "id": "D1_json",
+    "initial": {
+      "status": "done",
+      "rc": 0,
+      "ext": true
+    },
+    "rerun": {
+      "status": "done",
+      "rc": 0,
+      "ext": true
+    },
+    "match": true
+  },
+  {
+    "b": "main",
+    "id": "D1_csv",
+    "initial": {
+      "status": "done",
+      "rc": 0,
+      "ext": true
+    },
+    "rerun": {
+      "status": "done",
+      "rc": 0,
+      "ext": true
+    },
+    "match": true
+  },
+  {
+    "b": "main",
+    "id": "D1_binary",
+    "initial": {
+      "status": "done",
+      "rc": 0,
+      "ext": true
+    },
+    "rerun": {
+      "status": "done",
+      "rc": 0,
+      "ext": true
+    },
+    "match": true
+  },
+  {
+    "b": "main",
+    "id": "D1_pairs",
+    "initial": {
+      "status": "done",
+      "rc": 0,
+      "ext": true
+    },
+    "rerun": {
+      "status": "done",
+      "rc": 0,
+      "ext": true
+    },
+    "match": true
+  },
+  {
+    "b": "main",
+    "id": "F_badtest",
+    "initial": {
+      "status": "revise_equivalent",
+      "rc": 3,
+      "ext": null
+    },
+    "rerun": {
+      "status": "revise_equivalent",
+      "rc": 3,
+      "ext": null
+    },
+    "match": true
+  },
+  {
+    "b": "main",
+    "id": "F_explicit",
+    "initial": {
+      "status": "revise_equivalent",
+      "rc": 3,
+      "ext": null
+    },
+    "rerun": {
+      "status": "revise_equivalent",
+      "rc": 3,
+      "ext": null
+    },
+    "match": true
+  },
+  {
+    "b": "main",
+    "id": "E_fileonly",
+    "initial": {
+      "status": "plan_failed",
+      "rc": 3,
+      "ext": null
+    },
+    "rerun": {
+      "status": "plan_failed",
+      "rc": 3,
+      "ext": null
+    },
+    "match": true
+  },
+  {
+    "b": "main",
+    "id": "E_outside",
+    "initial": {
+      "status": "plan_failed",
+      "rc": 3,
+      "ext": null
+    },
+    "rerun": {
+      "status": "plan_failed",
+      "rc": 3,
+      "ext": null
+    },
+    "match": true
+  },
+  {
+    "b": "main",
+    "id": "E_conflict",
+    "initial": {
+      "status": "revise_equivalent",
+      "rc": 3,
+      "ext": null
+    },
+    "rerun": {
+      "status": "revise_equivalent",
+      "rc": 3,
+      "ext": null
+    },
+    "match": true
+  },
+  {
+    "b": "main",
+    "id": "E_skill",
+    "initial": {
+      "status": "done",
+      "rc": 0,
+      "ext": true
+    },
+    "rerun": {
+      "status": "done",
+      "rc": 0,
+      "ext": true
+    },
+    "match": true
+  },
+  {
+    "b": "main",
+    "id": "E_optional",
+    "initial": {
+      "status": "done",
+      "rc": 0,
+      "ext": true
+    },
+    "rerun": {
+      "status": "done",
+      "rc": 0,
+      "ext": true
+    },
+    "match": true
+  },
+  {
+    "b": "main",
+    "id": "E_hierarchy",
+    "initial": {
+      "status": "done",
+      "rc": 0,
+      "ext": true
+    },
+    "rerun": {
+      "status": "done",
+      "rc": 0,
+      "ext": true
+    },
+    "match": true
+  },
+  {
+    "b": "main",
+    "id": "E_weak",
+    "initial": {
+      "status": "done",
+      "rc": 0,
+      "ext": false
+    },
+    "rerun": {
+      "status": "done",
+      "rc": 0,
+      "ext": false
+    },
+    "match": true
+  },
+  {
+    "b": "main",
+    "id": "E_missing",
+    "initial": {
+      "status": "plan_failed",
+      "rc": 3,
+      "ext": null
+    },
+    "rerun": {
+      "status": "plan_failed",
+      "rc": 3,
+      "ext": null
+    },
+    "match": true
+  },
+  {
+    "b": "main",
+    "id": "E_cycle",
+    "initial": {
+      "status": "plan_failed",
+      "rc": 3,
+      "ext": null
+    },
+    "rerun": {
+      "status": "plan_failed",
+      "rc": 3,
+      "ext": null
+    },
+    "match": true
+  },
+  {
+    "b": "main",
+    "id": "G_truncated",
+    "initial": {
+      "status": "model_failed",
+      "rc": 4,
+      "ext": null
+    },
+    "rerun": {
+      "status": "model_failed",
+      "rc": 4,
+      "ext": null
+    },
+    "match": true
+  },
+  {
+    "b": "main",
+    "id": "G_empty",
+    "initial": {
+      "status": "model_failed",
+      "rc": 4,
+      "ext": null
+    },
+    "rerun": {
+      "status": "model_failed",
+      "rc": 4,
+      "ext": null
+    },
+    "match": true
+  },
+  {
+    "b": "main",
+    "id": "G_invalid",
+    "initial": {
+      "status": "model_failed",
+      "rc": 4,
+      "ext": null
+    },
+    "rerun": {
+      "status": "model_failed",
+      "rc": 4,
+      "ext": null
+    },
+    "match": true
+  },
+  {
+    "b": "main",
+    "id": "G_503",
+    "initial": {
+      "status": "api_unavailable",
+      "rc": 4,
+      "ext": null
+    },
+    "rerun": {
+      "status": "api_unavailable",
+      "rc": 4,
+      "ext": null
+    },
+    "match": true
+  },
+  {
+    "b": "main",
+    "id": "G_429",
+    "initial": {
+      "status": "api_unavailable",
+      "rc": 4,
+      "ext": null
+    },
+    "rerun": {
+      "status": "api_unavailable",
+      "rc": 4,
+      "ext": null
+    },
+    "match": true
+  },
+  {
+    "b": "main",
+    "id": "F_silent",
+    "initial": {
+      "status": "plan_failed",
+      "rc": 3,
+      "ext": null
+    },
+    "rerun": {
+      "status": "plan_failed",
+      "rc": 3,
+      "ext": null
+    },
+    "match": true
+  },
+  {
+    "b": "main",
+    "id": "F_syntax",
+    "initial": {
+      "status": "revise_equivalent",
+      "rc": 3,
+      "ext": null
+    },
+    "rerun": {
+      "status": "revise_equivalent",
+      "rc": 3,
+      "ext": null
+    },
+    "match": true
+  },
+  {
+    "b": "main",
+    "id": "F_byte",
+    "initial": {
+      "status": "revise_equivalent",
+      "rc": 3,
+      "ext": null
+    },
+    "rerun": {
+      "status": "revise_equivalent",
+      "rc": 3,
+      "ext": null
+    },
+    "match": true
+  },
+  {
+    "b": "main",
+    "id": "F_exit",
+    "initial": {
+      "status": "done",
+      "rc": 0,
+      "ext": false
+    },
+    "rerun": {
+      "status": "done",
+      "rc": 0,
+      "ext": false
+    },
+    "match": true
+  },
+  {
+    "b": "main",
+    "id": "F_visible",
+    "initial": {
+      "status": "done",
+      "rc": 0,
+      "ext": false
+    },
+    "rerun": {
+      "status": "done",
+      "rc": 0,
+      "ext": false
+    },
+    "match": true
+  },
+  {
+    "b": "main",
+    "id": "F_constant",
+    "initial": {
+      "status": "done",
+      "rc": 0,
+      "ext": false
+    },
+    "rerun": {
+      "status": "done",
+      "rc": 0,
+      "ext": false
+    },
+    "match": true
+  },
+  {
+    "b": "main",
+    "id": "F_green",
+    "initial": {
+      "status": "revise_equivalent",
+      "rc": 3,
+      "ext": null
+    },
+    "rerun": {
+      "status": "revise_equivalent",
+      "rc": 3,
+      "ext": null
+    },
+    "match": true
+  },
+  {
+    "b": "main",
+    "id": "F_stub",
+    "initial": {
+      "status": "revise_equivalent",
+      "rc": 3,
+      "ext": null
+    },
+    "rerun": {
+      "status": "revise_equivalent",
+      "rc": 3,
+      "ext": null
+    },
+    "match": true
+  },
+  {
+    "b": "main",
+    "id": "F_empty",
+    "initial": {
+      "status": "revise_equivalent",
+      "rc": 3,
+      "ext": null
+    },
+    "rerun": {
+      "status": "revise_equivalent",
+      "rc": 3,
+      "ext": null
+    },
+    "match": true
+  },
+  {
+    "b": "nimfactory2",
+    "id": "D2_profile_mixed",
+    "initial": {
+      "status": "error",
+      "rc": 2,
+      "ext": null
+    },
+    "rerun": {
+      "status": "error",
+      "rc": 2,
+      "ext": null
+    },
+    "match": true
+  },
+  {
+    "b": "nimfactory2",
+    "id": "D2_profile_nimble",
+    "initial": {
+      "status": "error",
+      "rc": 2,
+      "ext": null
+    },
+    "rerun": {
+      "status": "error",
+      "rc": 2,
+      "ext": null
+    },
+    "match": true
+  },
+  {
+    "b": "nimfactory2",
+    "id": "D2_profile_web",
+    "initial": {
+      "status": "error",
+      "rc": 2,
+      "ext": null
+    },
+    "rerun": {
+      "status": "error",
+      "rc": 2,
+      "ext": null
+    },
+    "match": true
+  },
+  {
+    "b": "nimfactory2",
+    "id": "D2_profile_java",
+    "initial": {
+      "status": "error",
+      "rc": 2,
+      "ext": null
+    },
+    "rerun": {
+      "status": "error",
+      "rc": 2,
+      "ext": null
+    },
+    "match": true
+  },
+  {
+    "b": "nimfactory2",
+    "id": "D2_profile_typescript",
+    "initial": {
+      "status": "error",
+      "rc": 2,
+      "ext": null
+    },
+    "rerun": {
+      "status": "error",
+      "rc": 2,
+      "ext": null
+    },
+    "match": true
+  },
+  {
+    "b": "nimfactory2",
+    "id": "D2_profile_c",
+    "initial": {
+      "status": "error",
+      "rc": 2,
+      "ext": null
+    },
+    "rerun": {
+      "status": "error",
+      "rc": 2,
+      "ext": null
+    },
+    "match": true
+  },
+  {
+    "b": "nimfactory2",
+    "id": "D2_profile_cpp",
+    "initial": {
+      "status": "error",
+      "rc": 2,
+      "ext": null
+    },
+    "rerun": {
+      "status": "error",
+      "rc": 2,
+      "ext": null
+    },
+    "match": true
+  },
+  {
+    "b": "nimfactory2",
+    "id": "D2_profile_rust",
+    "initial": {
+      "status": "error",
+      "rc": 2,
+      "ext": null
+    },
+    "rerun": {
+      "status": "error",
+      "rc": 2,
+      "ext": null
+    },
+    "match": true
+  },
+  {
+    "b": "nimfactory2",
+    "id": "E_ordered",
+    "initial": {
+      "status": "blocked",
+      "rc": 3,
+      "ext": null
+    },
+    "rerun": {
+      "status": "blocked",
+      "rc": 3,
+      "ext": null
+    },
+    "match": true
+  },
+  {
+    "b": "nimfactory2",
+    "id": "E_overflow",
+    "initial": {
+      "status": "failed",
+      "rc": 3,
+      "ext": null
+    },
+    "rerun": {
+      "status": "failed",
+      "rc": 3,
+      "ext": null
+    },
+    "match": true
+  },
+  {
+    "b": "nimfactory2",
+    "id": "E_empty",
+    "initial": {
+      "status": "blocked",
+      "rc": 3,
+      "ext": null
+    },
+    "rerun": {
+      "status": "blocked",
+      "rc": 3,
+      "ext": null
+    },
+    "match": true
+  },
+  {
+    "b": "nimfactory2",
+    "id": "E_invalid",
+    "initial": {
+      "status": "blocked",
+      "rc": 3,
+      "ext": null
+    },
+    "rerun": {
+      "status": "blocked",
+      "rc": 3,
+      "ext": null
+    },
+    "match": true
+  },
+  {
+    "b": "nimfactory2",
+    "id": "E_outside",
+    "initial": {
+      "status": "blocked",
+      "rc": 3,
+      "ext": null
+    },
+    "rerun": {
+      "status": "blocked",
+      "rc": 3,
+      "ext": null
+    },
+    "match": true
+  },
+  {
+    "b": "nimfactory2",
+    "id": "E_parent",
+    "initial": {
+      "status": "blocked",
+      "rc": 3,
+      "ext": null
+    },
+    "rerun": {
+      "status": "blocked",
+      "rc": 3,
+      "ext": null
+    },
+    "match": true
+  },
+  {
+    "b": "nimfactory2",
+    "id": "E_absolute",
+    "initial": {
+      "status": "blocked",
+      "rc": 3,
+      "ext": null
+    },
+    "rerun": {
+      "status": "blocked",
+      "rc": 3,
+      "ext": null
+    },
+    "match": true
+  },
+  {
+    "b": "nimfactory2",
+    "id": "E_weak",
+    "initial": {
+      "status": "done",
+      "rc": 0,
+      "ext": false
+    },
+    "rerun": {
+      "status": "done",
+      "rc": 0,
+      "ext": false
+    },
+    "match": true
+  },
+  {
+    "b": "nimfactory2",
+    "id": "E_question",
+    "initial": {
+      "status": "needs_input",
+      "rc": 3,
+      "ext": null
+    },
+    "rerun": {
+      "status": "needs_input",
+      "rc": 3,
+      "ext": null
+    },
+    "match": true
+  },
+  {
+    "b": "nimfactory2",
+    "id": "E_fragmented",
+    "initial": {
+      "status": "blocked",
+      "rc": 3,
+      "ext": null
+    },
+    "rerun": {
+      "status": "blocked",
+      "rc": 3,
+      "ext": null
+    },
+    "match": true
+  },
+  {
+    "b": "nimfactory2",
+    "id": "E_conflict",
+    "initial": {
+      "status": "blocked",
+      "rc": 3,
+      "ext": null
+    },
+    "rerun": {
+      "status": "blocked",
+      "rc": 3,
+      "ext": null
+    },
+    "match": true
+  },
+  {
+    "b": "nimfactory2",
+    "id": "E_missing",
+    "initial": {
+      "status": "blocked",
+      "rc": 3,
+      "ext": null
+    },
+    "rerun": {
+      "status": "blocked",
+      "rc": 3,
+      "ext": null
+    },
+    "match": true
+  },
+  {
+    "b": "nimfactory2",
+    "id": "E_cycle",
+    "initial": {
+      "status": "blocked",
+      "rc": 3,
+      "ext": null
+    },
+    "rerun": {
+      "status": "blocked",
+      "rc": 3,
+      "ext": null
+    },
+    "match": true
+  },
+  {
+    "b": "nimfactory2",
+    "id": "E_manual",
+    "initial": {
+      "status": "blocked",
+      "rc": 3,
+      "ext": null
+    },
+    "rerun": {
+      "status": "blocked",
+      "rc": 3,
+      "ext": null
+    },
+    "match": true
+  },
+  {
+    "b": "nimfactory2",
+    "id": "F_normalize",
+    "initial": {
+      "status": "done",
+      "rc": 0,
+      "ext": true
+    },
+    "rerun": {
+      "status": "done",
+      "rc": 0,
+      "ext": true
+    },
+    "match": true
+  },
+  {
+    "b": "nimfactory2",
+    "id": "F_badtest",
+    "initial": {
+      "status": "failed",
+      "rc": 3,
+      "ext": null
+    },
+    "rerun": {
+      "status": "failed",
+      "rc": 3,
+      "ext": null
+    },
+    "match": true
+  },
+  {
+    "b": "nimfactory2",
+    "id": "F_explicit",
+    "initial": {
+      "status": "failed",
+      "rc": 3,
+      "ext": null
+    },
+    "rerun": {
+      "status": "failed",
+      "rc": 3,
+      "ext": null
+    },
+    "match": true
+  },
+  {
+    "b": "nimfactory2",
+    "id": "G_syntax",
+    "initial": {
+      "status": "done",
+      "rc": 0,
+      "ext": true
+    },
+    "rerun": {
+      "status": "done",
+      "rc": 0,
+      "ext": true
+    },
+    "match": true
+  },
+  {
+    "b": "nimfactory2",
+    "id": "G_logic",
+    "initial": {
+      "status": "done",
+      "rc": 0,
+      "ext": true
+    },
+    "rerun": {
+      "status": "done",
+      "rc": 0,
+      "ext": true
+    },
+    "match": true
+  },
+  {
+    "b": "nimfactory2",
+    "id": "F_silent",
+    "initial": {
+      "status": "done",
+      "rc": 0,
+      "ext": false
+    },
+    "rerun": {
+      "status": "done",
+      "rc": 0,
+      "ext": false
+    },
+    "match": true
+  },
+  {
+    "b": "nimfactory2",
+    "id": "F_syntax",
+    "initial": {
+      "status": "failed",
+      "rc": 3,
+      "ext": null
+    },
+    "rerun": {
+      "status": "failed",
+      "rc": 3,
+      "ext": null
+    },
+    "match": true
+  },
+  {
+    "b": "nimfactory2",
+    "id": "F_byte",
+    "initial": {
+      "status": "failed",
+      "rc": 3,
+      "ext": null
+    },
+    "rerun": {
+      "status": "failed",
+      "rc": 3,
+      "ext": null
+    },
+    "match": true
+  },
+  {
+    "b": "nimfactory2",
+    "id": "F_exit",
+    "initial": {
+      "status": "done",
+      "rc": 0,
+      "ext": false
+    },
+    "rerun": {
+      "status": "done",
+      "rc": 0,
+      "ext": false
+    },
+    "match": true
+  },
+  {
+    "b": "nimfactory2",
+    "id": "F_visible",
+    "initial": {
+      "status": "done",
+      "rc": 0,
+      "ext": false
+    },
+    "rerun": {
+      "status": "done",
+      "rc": 0,
+      "ext": false
+    },
+    "match": true
+  },
+  {
+    "b": "nimfactory2",
+    "id": "F_constant",
+    "initial": {
+      "status": "done",
+      "rc": 0,
+      "ext": false
+    },
+    "rerun": {
+      "status": "done",
+      "rc": 0,
+      "ext": false
+    },
+    "match": true
+  },
+  {
+    "b": "nimfactory2",
+    "id": "F_green",
+    "initial": {
+      "status": "failed",
+      "rc": 3,
+      "ext": null
+    },
+    "rerun": {
+      "status": "failed",
+      "rc": 3,
+      "ext": null
+    },
+    "match": true
+  },
+  {
+    "b": "nimfactory2",
+    "id": "F_stub",
+    "initial": {
+      "status": "failed",
+      "rc": 3,
+      "ext": null
+    },
+    "rerun": {
+      "status": "failed",
+      "rc": 3,
+      "ext": null
+    },
+    "match": true
+  },
+  {
+    "b": "nimfactory2",
+    "id": "F_empty",
+    "initial": {
+      "status": "failed",
+      "rc": 3,
+      "ext": null
+    },
+    "rerun": {
+      "status": "failed",
+      "rc": 3,
+      "ext": null
+    },
+    "match": true
+  },
+  {
+    "b": "nimfactory2",
+    "id": "D6_patch",
+    "initial": {
+      "status": "done",
+      "rc": 0,
+      "ext": true
+    },
+    "rerun": {
+      "status": "done",
+      "rc": 0,
+      "ext": true
+    },
+    "match": true
+  },
+  {
+    "b": "nimfactory2",
+    "id": "D3_tasks",
+    "initial": {
+      "status": "done",
+      "rc": 0,
+      "ext": true
+    },
+    "rerun": {
+      "status": "done",
+      "rc": 0,
+      "ext": true
+    },
+    "match": true
+  },
+  {
+    "b": "nimfactory2",
+    "id": "D3_stock",
+    "initial": {
+      "status": "done",
+      "rc": 0,
+      "ext": true
+    },
+    "rerun": {
+      "status": "done",
+      "rc": 0,
+      "ext": true
+    },
+    "match": true
+  },
+  {
+    "b": "nimfactory2",
+    "id": "D2_python",
+    "initial": {
+      "status": "done",
+      "rc": 0,
+      "ext": true
+    },
+    "rerun": {
+      "status": "done",
+      "rc": 0,
+      "ext": true
+    },
+    "match": true
+  },
+  {
+    "b": "nimfactory2",
+    "id": "D2_nim",
+    "initial": {
+      "status": "done",
+      "rc": 0,
+      "ext": true
+    },
+    "rerun": {
+      "status": "done",
+      "rc": 0,
+      "ext": true
+    },
+    "match": true
+  },
+  {
+    "b": "nimfactory2",
+    "id": "D2_go",
+    "initial": {
+      "status": "blocked",
+      "rc": 3,
+      "ext": null
+    },
+    "rerun": {
+      "status": "blocked",
+      "rc": 3,
+      "ext": null
+    },
+    "match": true
+  },
+  {
+    "b": "nimfactory2",
+    "id": "D2_node",
+    "initial": {
+      "status": "done",
+      "rc": 0,
+      "ext": true
+    },
+    "rerun": {
+      "status": "done",
+      "rc": 0,
+      "ext": true
+    },
+    "match": true
+  },
+  {
+    "b": "nimfactory2",
+    "id": "D1_nim",
+    "initial": {
+      "status": "done",
+      "rc": 0,
+      "ext": true
+    },
+    "rerun": {
+      "status": "done",
+      "rc": 0,
+      "ext": true
+    },
+    "match": true
+  },
+  {
+    "b": "nimfactory2",
+    "id": "D1_algo",
+    "initial": {
+      "status": "done",
+      "rc": 0,
+      "ext": true
+    },
+    "rerun": {
+      "status": "done",
+      "rc": 0,
+      "ext": true
+    },
+    "match": true
+  },
+  {
+    "b": "nimfactory2",
+    "id": "D1_json",
+    "initial": {
+      "status": "done",
+      "rc": 0,
+      "ext": true
+    },
+    "rerun": {
+      "status": "done",
+      "rc": 0,
+      "ext": true
+    },
+    "match": true
+  },
+  {
+    "b": "nimfactory2",
+    "id": "D1_csv",
+    "initial": {
+      "status": "done",
+      "rc": 0,
+      "ext": true
+    },
+    "rerun": {
+      "status": "done",
+      "rc": 0,
+      "ext": true
+    },
+    "match": true
+  },
+  {
+    "b": "nimfactory2",
+    "id": "D1_binary",
+    "initial": {
+      "status": "done",
+      "rc": 0,
+      "ext": true
+    },
+    "rerun": {
+      "status": "done",
+      "rc": 0,
+      "ext": true
+    },
+    "match": true
+  },
+  {
+    "b": "nimfactory2",
+    "id": "D1_pairs",
+    "initial": {
+      "status": "done",
+      "rc": 0,
+      "ext": true
+    },
+    "rerun": {
+      "status": "done",
+      "rc": 0,
+      "ext": true
+    },
+    "match": true
+  }
+]

@@ -1,0 +1,4 @@
+{
+  "main.js": "console.log(require('./plus')(11))",
+  "plus.js": "module.exports=x=>x+2"
+}

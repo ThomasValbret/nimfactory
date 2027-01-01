@@ -1,0 +1,26 @@
+{
+  "cases": [
+    {
+      "args": [],
+      "stdinHex": "612c22622c63220d0a0a312ce29883",
+      "stdoutHex": "622c630ae298830a",
+      "stderrHex": "",
+      "exit": 0
+    },
+    {
+      "args": [],
+      "stdinHex": "",
+      "stdoutHex": "",
+      "stderrHex": "",
+      "exit": 0
+    },
+    {
+      "args": [],
+      "stdinHex": "782c0a",
+      "stdoutHex": "0a",
+      "stderrHex": "",
+      "exit": 0
+    }
+  ],
+  "seed": null
+}

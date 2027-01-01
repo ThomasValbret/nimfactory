@@ -1,0 +1,8 @@
+{
+  "sha": "10a1b48c9404950ad531e198e226d9785a709b24",
+  "id": "test_compact_verifier_cli",
+  "command": "python3 -B tests/service/test_compact_verifier_cli.py /src/build/nimfactory_cli",
+  "rc": 0,
+  "seconds": 42.516,
+  "log": "evidence/tests/main-test_compact_verifier_cli.log"
+}

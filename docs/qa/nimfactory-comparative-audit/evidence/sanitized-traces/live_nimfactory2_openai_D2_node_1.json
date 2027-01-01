@@ -1,0 +1,46 @@
+{
+  "branch": "nimfactory2",
+  "sha": "c61d726e381c71d4dfe236f7a147155abde94ab5",
+  "id": "live_nimfactory2_openai_D2_node_1",
+  "scenario": "D2_node",
+  "model": "gpt-5.4-mini-2026-03-17",
+  "request": {
+    "workflow": null,
+    "prompt": "Node.js, créer deux modules. main.js imprime 13 suivi de LF en appelant plus.js. Entrée du programme dans main.js. Respecter exactement stdout, stderr vide, sortie 0 sauf indication contraire. ",
+    "profile": "node",
+    "base": [],
+    "oracle": [],
+    "script": null,
+    "limit": "1200000"
+  },
+  "settled_content": [
+    {
+      "effect": "plan-0",
+      "request_sha256": "d964707123f39634f0ffda688578c9e87dcc9d5965535604f1c6667f54128e72",
+      "payload": {
+        "content": "{\"title\":\"Node.js main.js appelle plus.js pour afficher 13\",\"intent\":\"Créer deux modules Node.js. main.js est le point d’entrée et imprime exactement \\\"13\\\\n\\\" en appelant plus.js. stderr doit rester vide et la sortie doit être 0 sauf indication contraire.\",\"question\":\"\",\"profile\":\"node\",\"entry\":\"main.js\",\"obligations\":[\"Respecter exactement la sortie standard attendue: 13 suivi d'une LF.\",\"Laisser stderr vide.\",\"Sortir avec le code 0 sauf indication contraire.\",\"main.js doit être le point d'entrée du programme.\",\"main.js doit appeler plus.js.\"],\"work\":[{\"name\":\"module_plus\",\"paths\":[\"plus.js\"],\"dependencies\":[],\"objective\":\"Implémenter le module plus.js utilisé par main.js pour produire la valeur 13.\"},{\"name\":\"module_main\",\"paths\":[\"main.js\"],\"dependencies\":[\"module_plus\"],\"objective\":\"Implémenter le point d'entrée main.js qui appelle plus.js et imprime exactement 13 suivi d'une nouvelle ligne.\"}],\"probes\":[{\"name\":\"main_outputs_13\",\"steps\":[{\"args\":[\"main.js\"],\"stdinText\":\"\",\"stdinHex\":\"\",\"stdoutText\":\"13\\n\",\"stderrText\":\"\",\"exit\":0}]}]}"
+      }
+    },
+    {
+      "effect": "plan-review",
+      "request_sha256": "9f1548f82a9e65590eea2d084398339eb9549d2e8c38bd117daa513ab79a10f9",
+      "payload": {
+        "content": "{\"issues\":[]}"
+      }
+    },
+    {
+      "effect": "code-module_plus",
+      "request_sha256": "27c2cd30f35e236e75693100e46a28c06c0cd98eebf1803ccd6cc45bf4d30e93",
+      "payload": {
+        "content": "{\"files\":[{\"path\":\"plus.js\",\"content\":\"module.exports = 13;\\n\"}]}"
+      }
+    },
+    {
+      "effect": "code-module_main",
+      "request_sha256": "37ea96fbb123976fbc888598a651052648d729b575461421d3cee51d099952b2",
+      "payload": {
+        "content": "{\"files\":[{\"path\":\"main.js\",\"content\":\"const plus = require('./plus.js');\\n\\nprocess.stdout.write(String(plus) + '\\\\n');\\n\"}]}"
+      }
+    }
+  ]
+}

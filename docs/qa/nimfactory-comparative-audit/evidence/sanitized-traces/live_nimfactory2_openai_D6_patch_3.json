@@ -1,0 +1,55 @@
+{
+  "branch": "nimfactory2",
+  "sha": "c61d726e381c71d4dfe236f7a147155abde94ab5",
+  "id": "live_nimfactory2_openai_D6_patch_3",
+  "scenario": "D6_patch",
+  "model": "gpt-5.4-mini-2026-03-17",
+  "request": {
+    "workflow": null,
+    "prompt": "Corriger le calcul du double dans ops.py en conservant la commande half de la CLI existante. Ajouter triple, refactoriser les calculs dans ops.py. Arguments opération puis entier, résultat entier suivi de LF. Entrée du programme dans main.py. Respecter exactement stdout, stderr vide, sortie 0 sauf indication contraire. Python 3, bibliothèque standard.",
+    "profile": "python",
+    "base": [
+      {
+        "path": "main.py",
+        "content": "import ops,sys\nprint(ops.calc(sys.argv[1],int(sys.argv[2])))"
+      },
+      {
+        "path": "ops.py",
+        "content": "def calc(op,x):return {'double':x+2,'half':x//2}[op]"
+      }
+    ],
+    "oracle": [],
+    "script": null,
+    "limit": "1200000"
+  },
+  "settled_content": [
+    {
+      "effect": "plan-0",
+      "request_sha256": "7ea5621d4a307755b4994abd8d1573d215a77a5af5f0e5bbdcca484663e83e3c",
+      "payload": {
+        "content": "{\"title\":\"Corriger et étendre les opérations CLI\",\"intent\":\"Corriger le calcul de double dans ops.py, conserver la commande half existante, ajouter triple, et garder l’entrée du programme dans main.py avec une sortie entière suivie de LF et stderr vide.\",\"question\":\"\",\"profile\":\"python\",\"entry\":\"main.py\",\"obligations\":[\"Conserver la CLI existante avec l’ordre des arguments : opération puis entier.\",\"Corriger le calcul de double dans ops.py.\",\"Ajouter l’opération triple.\",\"Refactoriser les calculs dans ops.py sans changer l’entrée principale dans main.py.\",\"Produire un entier suivi d’un saut de ligne.\",\"Laisser stderr vide et sortir avec le code 0 pour les cas valides.\",\"Utiliser uniquement la bibliothèque standard Python 3.\"],\"work\":[{\"name\":\"main\",\"paths\":[\"main.py\"],\"dependencies\":[\"ops\"],\"objective\":\"Garder le point d’entrée CLI et transmettre l’opération et l’entier à ops.calc, puis imprimer le résultat avec LF.\"},{\"name\":\"ops\",\"paths\":[\"ops.py\"],\"dependencies\":[],\"objective\":\"Refactoriser le calcul des opérations, corriger double, conserver half, et ajouter triple avec un comportement entier.\"}],\"probes\":[{\"name\":\"cli-operations\",\"steps\":[{\"args\":[\"half\",\"8\"],\"stdinText\":\"\",\"stdinHex\":\"\",\"stdoutText\":\"4\\n\",\"stderrText\":\"\",\"exit\":0},{\"args\":[\"double\",\"8\"],\"stdinText\":\"\",\"stdinHex\":\"\",\"stdoutText\":\"16\\n\",\"stderrText\":\"\",\"exit\":0},{\"args\":[\"triple\",\"8\"],\"stdinText\":\"\",\"stdinHex\":\"\",\"stdoutText\":\"24\\n\",\"stderrText\":\"\",\"exit\":0},{\"args\":[\"double\",\"0\"],\"stdinText\":\"\",\"stdinHex\":\"\",\"stdoutText\":\"0\\n\",\"stderrText\":\"\",\"exit\":0},{\"args\":[\"half\",\"5\"],\"stdinText\":\"\",\"stdinHex\":\"\",\"stdoutText\":\"2\\n\",\"stderrText\":\"\",\"exit\":0}]}]}"
+      }
+    },
+    {
+      "effect": "plan-review",
+      "request_sha256": "834f5ae7945a0b04baf109d80c77e8bb9347c4e3d890b04ae2853dff376aedf0",
+      "payload": {
+        "content": "{\"issues\":[]}"
+      }
+    },
+    {
+      "effect": "code-ops",
+      "request_sha256": "b82f5da1f08a566d751c1bbf96ea3414f7abdee8405cfaee57e8a52c0df4ed12",
+      "payload": {
+        "content": "{\"files\":[{\"path\":\"ops.py\",\"content\":\"def _double(x):\\n    return x * 2\\n\\n\\ndef _half(x):\\n    return x // 2\\n\\n\\ndef _triple(x):\\n    return x * 3\\n\\n\\n_OPS = {\\n    'double': _double,\\n    'half': _half,\\n    'triple': _triple,\\n}\\n\\n\\ndef calc(op, x):\\n    return _OPS[op](x)\\n\"}]}"
+      }
+    },
+    {
+      "effect": "code-main",
+      "request_sha256": "4a10160fbbf31d38a22bca01371a2fb5f9d3f8e599ef14b4b3e99de90f920add",
+      "payload": {
+        "content": "{\"files\":[{\"path\":\"main.py\",\"content\":\"import sys\\n\\n\\ndef _double(x):\\n    return x * 2\\n\\n\\ndef _half(x):\\n    return x // 2\\n\\n\\ndef _triple(x):\\n    return x * 3\\n\\n\\ndef calc(op, x):\\n    ops = {\\n        'double': _double,\\n        'half': _half,\\n        'triple': _triple,\\n    }\\n    return ops[op](x)\\n\\n\\nprint(calc(sys.argv[1], int(sys.argv[2])))\\n\"}]}"
+      }
+    }
+  ]
+}

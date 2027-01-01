@@ -1,0 +1,8 @@
+{
+  "sha": "10a1b48c9404950ad531e198e226d9785a709b24",
+  "id": "test_role_routing",
+  "command": "nim c --hints:off --warnings:off --path:src --path:vendor/NimAgentLibrary/src --path:vendor/nimgraph/src -r --parallelBuild:2 --nimcache:build/nimcache-recent -o:build/direct-test_role_routing tests/mission/test_role_routing.nim",
+  "rc": 0,
+  "seconds": 11.814,
+  "log": "evidence/tests/main-test_role_routing.log"
+}

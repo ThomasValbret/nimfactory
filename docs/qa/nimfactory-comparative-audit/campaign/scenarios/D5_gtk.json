@@ -1,0 +1,10 @@
+{
+  "id": "D5_gtk",
+  "brief": "Créer dans counter.nim une application GTK4 en Nim. Une entrée pour un entier signé, bouton Add pour l’ajouter au compteur et étiquette Count N, initialement Count 0. Mémoriser au redémarrage dans le répertoire NF_DATA_DIR. --report donne le total et LF, --nf-smoke affiche NF_UI_READY après démarrage. Sans argument, ouvrir la fenêtre interactive.",
+  "profile": "desktop",
+  "entry": "counter.nim",
+  "timeout": 420,
+  "maxUSD": 1.5,
+  "expected": "Interaction et redémarrage après export",
+  "mode": "OpenAI"
+}

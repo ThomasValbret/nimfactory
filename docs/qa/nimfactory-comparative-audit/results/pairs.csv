@@ -1,0 +1,6 @@
+left,right,n,left_only,right_only,both,neither,left_microUSD_both,right_microUSD_both,both_ids
+standard,NF2,25,0,19,1,5,29996,7118,D2_python#1
+compact,NF2,25,3,10,10,2,199360,66139,D1_algo#1 D1_csv#1 D1_json#1 D1_json#3 D1_pairs#2 D1_pairs#3 D2_node#1 D2_python#2 D2_python#3 D6_patch#2
+standard,compact,25,1,13,0,11,0,0,
+cloud,NF2,18,1,6,10,1,39808,63446,D1_json#1 D1_json#2 D1_json#3 D1_pairs#1 D1_pairs#2 D1_pairs#3 D2_python#1 D2_python#2 D2_python#3 D6_patch#2
+cloud,compact,18,3,1,8,6,35280,170918,D1_json#1 D1_json#3 D1_pairs#2 D1_pairs#3 D2_python#2 D2_python#3 D6_patch#1 D6_patch#2

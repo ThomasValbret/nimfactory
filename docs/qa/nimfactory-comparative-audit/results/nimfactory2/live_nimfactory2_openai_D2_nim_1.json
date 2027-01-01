@@ -1,0 +1,819 @@
+{
+  "id": "live_nimfactory2_openai_D2_nim_1",
+  "sha": "c61d726e381c71d4dfe236f7a147155abde94ab5",
+  "mode": "live",
+  "scenario": "D2_nim",
+  "provider": "openai",
+  "status": "done",
+  "run": "0cc65c2b72f72f36275a1472",
+  "build": {
+    "rc": 0,
+    "timeout": false,
+    "seconds": 9.1282,
+    "rssKiB": 29784,
+    "cpu": 0.0736,
+    "stderr": "",
+    "response": {
+      "run": "0cc65c2b72f72f36275a1472",
+      "project": "lab",
+      "status": "done",
+      "stop": "",
+      "epoch": "1",
+      "events": [
+        {
+          "seq": 1,
+          "time": "2027-01-01T22:36:20Z",
+          "kind": "accepted",
+          "data": {
+            "project": "lab",
+            "prompt": "CLI Nim, bibliothèque plus.nim qui exporte plus, test tests/t.nim et paquet projet.nimble. main.nim doit imprimer 13 puis LF via plus(11). Entrée du programme dans main.nim. Respecter exactement stdout, stderr vide, sortie 0 sauf indication contraire. "
+          }
+        },
+        {
+          "seq": 2,
+          "time": "2027-01-01T22:36:20Z",
+          "kind": "planning",
+          "data": {}
+        },
+        {
+          "seq": 3,
+          "time": "2027-01-01T22:36:20Z",
+          "kind": "model_dispatched",
+          "data": {
+            "effect": "plan-0",
+            "reservedMicroUsd": "324300"
+          }
+        },
+        {
+          "seq": 4,
+          "time": "2027-01-01T22:36:23Z",
+          "kind": "model_settled",
+          "data": {
+            "effect": "plan-0",
+            "input": 783,
+            "cached": 0,
+            "output": 505,
+            "microUsd": "2860"
+          }
+        },
+        {
+          "seq": 5,
+          "time": "2027-01-01T22:36:23Z",
+          "kind": "model_dispatched",
+          "data": {
+            "effect": "plan-review",
+            "reservedMicroUsd": "308100"
+          }
+        },
+        {
+          "seq": 6,
+          "time": "2027-01-01T22:36:25Z",
+          "kind": "model_settled",
+          "data": {
+            "effect": "plan-review",
+            "input": 605,
+            "cached": 0,
+            "output": 193,
+            "microUsd": "1323"
+          }
+        },
+        {
+          "seq": 7,
+          "time": "2027-01-01T22:36:25Z",
+          "kind": "plan_accepted",
+          "data": {
+            "profile": "nim",
+            "work": 1,
+            "checks": 1
+          }
+        },
+        {
+          "seq": 8,
+          "time": "2027-01-01T22:36:25Z",
+          "kind": "coding",
+          "data": {
+            "title": "CLI Nim plus library"
+          }
+        },
+        {
+          "seq": 9,
+          "time": "2027-01-01T22:36:25Z",
+          "kind": "model_dispatched",
+          "data": {
+            "effect": "code-core",
+            "reservedMicroUsd": "349500"
+          }
+        },
+        {
+          "seq": 10,
+          "time": "2027-01-01T22:36:27Z",
+          "kind": "model_settled",
+          "data": {
+            "effect": "code-core",
+            "input": 665,
+            "cached": 0,
+            "output": 223,
+            "microUsd": "1503"
+          }
+        },
+        {
+          "seq": 11,
+          "time": "2027-01-01T22:36:27Z",
+          "kind": "work_written",
+          "data": {
+            "work": "core",
+            "paths": [
+              "main.nim",
+              "plus.nim",
+              "tests/t.nim",
+              "projet.nimble"
+            ]
+          }
+        },
+        {
+          "seq": 12,
+          "time": "2027-01-01T22:36:27Z",
+          "kind": "verifying",
+          "data": {
+            "candidate": "d45a460a53d9e1166d0c7159142535e111e28429dda18c3a1b0264a7568d4300",
+            "attempt": 0
+          }
+        },
+        {
+          "seq": 13,
+          "time": "2027-01-01T22:36:29Z",
+          "kind": "build_observed",
+          "data": {
+            "exit": 0,
+            "candidate": "d45a460a53d9e1166d0c7159142535e111e28429dda18c3a1b0264a7568d4300"
+          }
+        },
+        {
+          "seq": 14,
+          "time": "2027-01-01T22:36:29Z",
+          "kind": "checks_observed",
+          "data": [
+            {
+              "case": "main-output",
+              "step": 1,
+              "origin": "plan",
+              "phase": "candidate",
+              "ok": true,
+              "exit": 0,
+              "expectedExit": 0,
+              "stdoutHex": "31330A",
+              "expectedHex": "31330A",
+              "args": [],
+              "stdinHex": "",
+              "stderrHex": "",
+              "observedText": "13\n",
+              "expectedText": "13\n",
+              "diagnostic": ""
+            }
+          ]
+        },
+        {
+          "seq": 15,
+          "time": "2027-01-01T22:36:29Z",
+          "kind": "packaging",
+          "data": {}
+        },
+        {
+          "seq": 16,
+          "time": "2027-01-01T22:36:29Z",
+          "kind": "release_observed",
+          "data": {
+            "plan": [
+              {
+                "case": "main-output",
+                "step": 1,
+                "origin": "plan",
+                "phase": "release",
+                "ok": true,
+                "exit": 0,
+                "expectedExit": 0,
+                "stdoutHex": "31330A",
+                "expectedHex": "31330A",
+                "args": [],
+                "stdinHex": "",
+                "stderrHex": "",
+                "observedText": "13\n",
+                "expectedText": "13\n",
+                "diagnostic": ""
+              }
+            ],
+            "oracle": []
+          }
+        },
+        {
+          "seq": 17,
+          "time": "2027-01-01T22:36:29Z",
+          "kind": "done",
+          "data": {
+            "status": "done",
+            "run": "0cc65c2b72f72f36275a1472",
+            "project": "lab",
+            "model": "gpt-5.4-mini-2026-03-17",
+            "title": "CLI Nim plus library",
+            "profile": "nim",
+            "entry": "bin/app",
+            "archive": "/tmp/nfc27/bench/live_nimfactory2_openai_D2_nim_1/registry/runs/0cc65c2b72f72f36275a1472/published/app.tar.gz",
+            "archiveSha256": "ed6c1ae9ad5796714a27f5deebfc12ceac92895a8f135c5a645e4c9b6d37b461",
+            "content": [
+              {
+                "path": "README.md",
+                "sha256": "949a3051e6a5474c4280bc3faec853133c3dbbf4b03839fadce1b0a12c088feb",
+                "size": 442,
+                "executable": false
+              },
+              {
+                "path": "bin/app",
+                "sha256": "e7863531c14af031dc748ccf7bea854d87baf2f3c82ab8e148ba8440034ea9c8",
+                "size": 69616,
+                "executable": true
+              },
+              {
+                "path": "source/main.nim",
+                "sha256": "4cc86e7bcb3219fdc4a7abb2c43bf49198e561439d070c2a431fe0450bad82f1",
+                "size": 48,
+                "executable": false
+              },
+              {
+                "path": "source/plus.nim",
+                "sha256": "952ec04a1832c6b4c766f7e0480d4414fb3fd4010dd96c9ad3c107bf2a7bde73",
+                "size": 34,
+                "executable": false
+              },
+              {
+                "path": "source/projet.nimble",
+                "sha256": "47391e8a209503094530dc17c40802d6c6f7bcf3103338c95354de898fc1d179",
+                "size": 210,
+                "executable": false
+              },
+              {
+                "path": "source/tests/t.nim",
+                "sha256": "c5e90fbc114e4fa6ad53ebde9ef52bfc7e66e3d663d6fde4147166230ac67eb3",
+                "size": 78,
+                "executable": false
+              }
+            ],
+            "manifestSha256": "dd5da970829680b4045e58348e4c8fec2baea343d219785a1d65da036786c92a",
+            "candidate": "d45a460a53d9e1166d0c7159142535e111e28429dda18c3a1b0264a7568d4300",
+            "baseSha256": "85d2442a9b7d72ae896fc0c53e587e4d63b56c8204f661d0ea74e3b89a841f6a",
+            "elapsedMs": 9097,
+            "target": "linux-amd64",
+            "proof": {
+              "generated": [
+                {
+                  "case": "main-output",
+                  "step": 1,
+                  "origin": "plan",
+                  "phase": "release",
+                  "ok": true,
+                  "exit": 0,
+                  "expectedExit": 0,
+                  "stdoutHex": "31330A",
+                  "expectedHex": "31330A",
+                  "args": [],
+                  "stdinHex": "",
+                  "stderrHex": "",
+                  "observedText": "13\n",
+                  "expectedText": "13\n",
+                  "diagnostic": ""
+                }
+              ],
+              "independent": []
+            }
+          }
+        }
+      ],
+      "usage": [
+        {
+          "effect": "plan-0",
+          "status": "settled",
+          "reserveMicroUsd": "324300",
+          "spentMicroUsd": "2860",
+          "input": 783,
+          "cached": 0,
+          "output": 505
+        },
+        {
+          "effect": "plan-review",
+          "status": "settled",
+          "reserveMicroUsd": "308100",
+          "spentMicroUsd": "1323",
+          "input": 605,
+          "cached": 0,
+          "output": 193
+        },
+        {
+          "effect": "code-core",
+          "status": "settled",
+          "reserveMicroUsd": "349500",
+          "spentMicroUsd": "1503",
+          "input": 665,
+          "cached": 0,
+          "output": 223
+        }
+      ],
+      "plan": {
+        "title": "CLI Nim plus library",
+        "intent": "Créer une application CLI Nim avec une bibliothèque `plus.nim` exportant `plus`, un point d’entrée `main.nim`, un test `tests/t.nim`, et le paquet `projet.nimble`; le programme doit afficher `13` suivi de LF en appelant `plus(11)`, sans stderr, et sortir avec code 0.",
+        "question": "",
+        "profile": "nim",
+        "entry": "main.nim",
+        "obligations": [
+          "`main.nim` doit être le point d’entrée du programme.",
+          "`main.nim` doit imprimer exactement `13` suivi d’un saut de ligne via `plus(11)`.",
+          "`plus.nim` doit exporter `plus`.",
+          "`tests/t.nim` doit couvrir le comportement attendu.",
+          "`projet.nimble` doit décrire le paquet du projet.",
+          "Respecter exactement stdout, stderr vide, et code de sortie 0 sauf indication contraire."
+        ],
+        "work": [
+          {
+            "name": "core",
+            "paths": [
+              "main.nim",
+              "plus.nim",
+              "tests/t.nim",
+              "projet.nimble"
+            ],
+            "dependencies": [],
+            "objective": "Implémenter la bibliothèque `plus`, le CLI Nim, le test, et le fichier de paquetage."
+          }
+        ],
+        "probes": [
+          {
+            "name": "main-output",
+            "steps": [
+              {
+                "args": [],
+                "stdinText": "",
+                "stdinHex": "",
+                "stdoutText": "13\n",
+                "stderrText": "",
+                "exit": 0
+              }
+            ]
+          }
+        ]
+      },
+      "receipt": {
+        "status": "done",
+        "run": "0cc65c2b72f72f36275a1472",
+        "project": "lab",
+        "model": "gpt-5.4-mini-2026-03-17",
+        "title": "CLI Nim plus library",
+        "profile": "nim",
+        "entry": "bin/app",
+        "archive": "/tmp/nfc27/bench/live_nimfactory2_openai_D2_nim_1/registry/runs/0cc65c2b72f72f36275a1472/published/app.tar.gz",
+        "archiveSha256": "ed6c1ae9ad5796714a27f5deebfc12ceac92895a8f135c5a645e4c9b6d37b461",
+        "content": [
+          {
+            "path": "README.md",
+            "sha256": "949a3051e6a5474c4280bc3faec853133c3dbbf4b03839fadce1b0a12c088feb",
+            "size": 442,
+            "executable": false
+          },
+          {
+            "path": "bin/app",
+            "sha256": "e7863531c14af031dc748ccf7bea854d87baf2f3c82ab8e148ba8440034ea9c8",
+            "size": 69616,
+            "executable": true
+          },
+          {
+            "path": "source/main.nim",
+            "sha256": "4cc86e7bcb3219fdc4a7abb2c43bf49198e561439d070c2a431fe0450bad82f1",
+            "size": 48,
+            "executable": false
+          },
+          {
+            "path": "source/plus.nim",
+            "sha256": "952ec04a1832c6b4c766f7e0480d4414fb3fd4010dd96c9ad3c107bf2a7bde73",
+            "size": 34,
+            "executable": false
+          },
+          {
+            "path": "source/projet.nimble",
+            "sha256": "47391e8a209503094530dc17c40802d6c6f7bcf3103338c95354de898fc1d179",
+            "size": 210,
+            "executable": false
+          },
+          {
+            "path": "source/tests/t.nim",
+            "sha256": "c5e90fbc114e4fa6ad53ebde9ef52bfc7e66e3d663d6fde4147166230ac67eb3",
+            "size": 78,
+            "executable": false
+          }
+        ],
+        "manifestSha256": "dd5da970829680b4045e58348e4c8fec2baea343d219785a1d65da036786c92a",
+        "candidate": "d45a460a53d9e1166d0c7159142535e111e28429dda18c3a1b0264a7568d4300",
+        "baseSha256": "85d2442a9b7d72ae896fc0c53e587e4d63b56c8204f661d0ea74e3b89a841f6a",
+        "elapsedMs": 9097,
+        "target": "linux-amd64",
+        "proof": {
+          "generated": [
+            {
+              "case": "main-output",
+              "step": 1,
+              "origin": "plan",
+              "phase": "release",
+              "ok": true,
+              "exit": 0,
+              "expectedExit": 0,
+              "stdoutHex": "31330A",
+              "expectedHex": "31330A",
+              "args": [],
+              "stdinHex": "",
+              "stderrHex": "",
+              "observedText": "13\n",
+              "expectedText": "13\n",
+              "diagnostic": ""
+            }
+          ],
+          "independent": []
+        }
+      }
+    }
+  },
+  "export": {
+    "rc": 0,
+    "timeout": false,
+    "seconds": 0.0147,
+    "rssKiB": 29784,
+    "cpu": 0.0139,
+    "stderr": "",
+    "response": {
+      "status": "exported",
+      "run": "0cc65c2b72f72f36275a1472",
+      "destination": "/tmp/nfc27/bench/live_nimfactory2_openai_D2_nim_1/output",
+      "archiveSha256": "ed6c1ae9ad5796714a27f5deebfc12ceac92895a8f135c5a645e4c9b6d37b461"
+    }
+  },
+  "files": {
+    "contents.json": {
+      "bytes": 791,
+      "sha256": "edf3ebf06e199b98edf73ac1310d8f450b6e10e739fc647e94074f9b71ba2569"
+    },
+    "README.md": {
+      "bytes": 442,
+      "sha256": "949a3051e6a5474c4280bc3faec853133c3dbbf4b03839fadce1b0a12c088feb"
+    },
+    "source/projet.nimble": {
+      "bytes": 210,
+      "sha256": "47391e8a209503094530dc17c40802d6c6f7bcf3103338c95354de898fc1d179"
+    },
+    "source/plus.nim": {
+      "bytes": 34,
+      "sha256": "952ec04a1832c6b4c766f7e0480d4414fb3fd4010dd96c9ad3c107bf2a7bde73"
+    },
+    "source/main.nim": {
+      "bytes": 48,
+      "sha256": "4cc86e7bcb3219fdc4a7abb2c43bf49198e561439d070c2a431fe0450bad82f1"
+    },
+    "bin/app": {
+      "bytes": 69616,
+      "sha256": "e7863531c14af031dc748ccf7bea854d87baf2f3c82ab8e148ba8440034ea9c8"
+    },
+    "source/tests/t.nim": {
+      "bytes": 78,
+      "sha256": "c5e90fbc114e4fa6ad53ebde9ef52bfc7e66e3d663d6fde4147166230ac67eb3"
+    }
+  },
+  "oracle": {
+    "passed": true,
+    "observations": [
+      {
+        "ok": true,
+        "exit": 0,
+        "seconds": 0.0297,
+        "stdout": "31330a",
+        "stderr": ""
+      }
+    ]
+  },
+  "events": [
+    {
+      "seq": 1,
+      "kind": "accepted",
+      "data": {
+        "project": "lab",
+        "prompt": "CLI Nim, bibliothèque plus.nim qui exporte plus, test tests/t.nim et paquet projet.nimble. main.nim doit imprimer 13 puis LF via plus(11). Entrée du programme dans main.nim. Respecter exactement stdout, stderr vide, sortie 0 sauf indication contraire. "
+      }
+    },
+    {
+      "seq": 2,
+      "kind": "planning",
+      "data": {}
+    },
+    {
+      "seq": 3,
+      "kind": "model_dispatched",
+      "data": {
+        "effect": "plan-0",
+        "reservedMicroUsd": "324300"
+      }
+    },
+    {
+      "seq": 4,
+      "kind": "model_settled",
+      "data": {
+        "effect": "plan-0",
+        "input": 783,
+        "cached": 0,
+        "output": 505,
+        "microUsd": "2860"
+      }
+    },
+    {
+      "seq": 5,
+      "kind": "model_dispatched",
+      "data": {
+        "effect": "plan-review",
+        "reservedMicroUsd": "308100"
+      }
+    },
+    {
+      "seq": 6,
+      "kind": "model_settled",
+      "data": {
+        "effect": "plan-review",
+        "input": 605,
+        "cached": 0,
+        "output": 193,
+        "microUsd": "1323"
+      }
+    },
+    {
+      "seq": 7,
+      "kind": "plan_accepted",
+      "data": {
+        "profile": "nim",
+        "work": 1,
+        "checks": 1
+      }
+    },
+    {
+      "seq": 8,
+      "kind": "coding",
+      "data": {
+        "title": "CLI Nim plus library"
+      }
+    },
+    {
+      "seq": 9,
+      "kind": "model_dispatched",
+      "data": {
+        "effect": "code-core",
+        "reservedMicroUsd": "349500"
+      }
+    },
+    {
+      "seq": 10,
+      "kind": "model_settled",
+      "data": {
+        "effect": "code-core",
+        "input": 665,
+        "cached": 0,
+        "output": 223,
+        "microUsd": "1503"
+      }
+    },
+    {
+      "seq": 11,
+      "kind": "work_written",
+      "data": {
+        "work": "core",
+        "paths": [
+          "main.nim",
+          "plus.nim",
+          "tests/t.nim",
+          "projet.nimble"
+        ]
+      }
+    },
+    {
+      "seq": 12,
+      "kind": "verifying",
+      "data": {
+        "candidate": "d45a460a53d9e1166d0c7159142535e111e28429dda18c3a1b0264a7568d4300",
+        "attempt": 0
+      }
+    },
+    {
+      "seq": 13,
+      "kind": "build_observed",
+      "data": {
+        "exit": 0,
+        "candidate": "d45a460a53d9e1166d0c7159142535e111e28429dda18c3a1b0264a7568d4300"
+      }
+    },
+    {
+      "seq": 14,
+      "kind": "checks_observed",
+      "data": [
+        {
+          "case": "main-output",
+          "step": 1,
+          "origin": "plan",
+          "phase": "candidate",
+          "ok": true,
+          "exit": 0,
+          "expectedExit": 0,
+          "stdoutHex": "31330A",
+          "expectedHex": "31330A",
+          "args": [],
+          "stdinHex": "",
+          "stderrHex": "",
+          "observedText": "13\n",
+          "expectedText": "13\n",
+          "diagnostic": ""
+        }
+      ]
+    },
+    {
+      "seq": 15,
+      "kind": "packaging",
+      "data": {}
+    },
+    {
+      "seq": 16,
+      "kind": "release_observed",
+      "data": {
+        "plan": [
+          {
+            "case": "main-output",
+            "step": 1,
+            "origin": "plan",
+            "phase": "release",
+            "ok": true,
+            "exit": 0,
+            "expectedExit": 0,
+            "stdoutHex": "31330A",
+            "expectedHex": "31330A",
+            "args": [],
+            "stdinHex": "",
+            "stderrHex": "",
+            "observedText": "13\n",
+            "expectedText": "13\n",
+            "diagnostic": ""
+          }
+        ],
+        "oracle": []
+      }
+    },
+    {
+      "seq": 17,
+      "kind": "done",
+      "data": {
+        "status": "done",
+        "run": "0cc65c2b72f72f36275a1472",
+        "project": "lab",
+        "model": "gpt-5.4-mini-2026-03-17",
+        "title": "CLI Nim plus library",
+        "profile": "nim",
+        "entry": "bin/app",
+        "archive": "/tmp/nfc27/bench/live_nimfactory2_openai_D2_nim_1/registry/runs/0cc65c2b72f72f36275a1472/published/app.tar.gz",
+        "archiveSha256": "ed6c1ae9ad5796714a27f5deebfc12ceac92895a8f135c5a645e4c9b6d37b461",
+        "content": [
+          {
+            "path": "README.md",
+            "sha256": "949a3051e6a5474c4280bc3faec853133c3dbbf4b03839fadce1b0a12c088feb",
+            "size": 442,
+            "executable": false
+          },
+          {
+            "path": "bin/app",
+            "sha256": "e7863531c14af031dc748ccf7bea854d87baf2f3c82ab8e148ba8440034ea9c8",
+            "size": 69616,
+            "executable": true
+          },
+          {
+            "path": "source/main.nim",
+            "sha256": "4cc86e7bcb3219fdc4a7abb2c43bf49198e561439d070c2a431fe0450bad82f1",
+            "size": 48,
+            "executable": false
+          },
+          {
+            "path": "source/plus.nim",
+            "sha256": "952ec04a1832c6b4c766f7e0480d4414fb3fd4010dd96c9ad3c107bf2a7bde73",
+            "size": 34,
+            "executable": false
+          },
+          {
+            "path": "source/projet.nimble",
+            "sha256": "47391e8a209503094530dc17c40802d6c6f7bcf3103338c95354de898fc1d179",
+            "size": 210,
+            "executable": false
+          },
+          {
+            "path": "source/tests/t.nim",
+            "sha256": "c5e90fbc114e4fa6ad53ebde9ef52bfc7e66e3d663d6fde4147166230ac67eb3",
+            "size": 78,
+            "executable": false
+          }
+        ],
+        "manifestSha256": "dd5da970829680b4045e58348e4c8fec2baea343d219785a1d65da036786c92a",
+        "candidate": "d45a460a53d9e1166d0c7159142535e111e28429dda18c3a1b0264a7568d4300",
+        "baseSha256": "85d2442a9b7d72ae896fc0c53e587e4d63b56c8204f661d0ea74e3b89a841f6a",
+        "elapsedMs": 9097,
+        "target": "linux-amd64",
+        "proof": {
+          "generated": [
+            {
+              "case": "main-output",
+              "step": 1,
+              "origin": "plan",
+              "phase": "release",
+              "ok": true,
+              "exit": 0,
+              "expectedExit": 0,
+              "stdoutHex": "31330A",
+              "expectedHex": "31330A",
+              "args": [],
+              "stdinHex": "",
+              "stderrHex": "",
+              "observedText": "13\n",
+              "expectedText": "13\n",
+              "diagnostic": ""
+            }
+          ],
+          "independent": []
+        }
+      }
+    }
+  ],
+  "plan": {
+    "title": "CLI Nim plus library",
+    "intent": "Créer une application CLI Nim avec une bibliothèque `plus.nim` exportant `plus`, un point d’entrée `main.nim`, un test `tests/t.nim`, et le paquet `projet.nimble`; le programme doit afficher `13` suivi de LF en appelant `plus(11)`, sans stderr, et sortir avec code 0.",
+    "question": "",
+    "profile": "nim",
+    "entry": "main.nim",
+    "obligations": [
+      "`main.nim` doit être le point d’entrée du programme.",
+      "`main.nim` doit imprimer exactement `13` suivi d’un saut de ligne via `plus(11)`.",
+      "`plus.nim` doit exporter `plus`.",
+      "`tests/t.nim` doit couvrir le comportement attendu.",
+      "`projet.nimble` doit décrire le paquet du projet.",
+      "Respecter exactement stdout, stderr vide, et code de sortie 0 sauf indication contraire."
+    ],
+    "work": [
+      {
+        "name": "core",
+        "paths": [
+          "main.nim",
+          "plus.nim",
+          "tests/t.nim",
+          "projet.nimble"
+        ],
+        "dependencies": [],
+        "objective": "Implémenter la bibliothèque `plus`, le CLI Nim, le test, et le fichier de paquetage."
+      }
+    ],
+    "probes": [
+      {
+        "name": "main-output",
+        "steps": [
+          {
+            "args": [],
+            "stdinText": "",
+            "stdinHex": "",
+            "stdoutText": "13\n",
+            "stderrText": "",
+            "exit": 0
+          }
+        ]
+      }
+    ]
+  },
+  "effects": [
+    {
+      "id": "code-core",
+      "reserve": 349500,
+      "state": "settled",
+      "input": 665,
+      "cached": 0,
+      "output": 223,
+      "microUSD": 1503
+    },
+    {
+      "id": "plan-0",
+      "reserve": 324300,
+      "state": "settled",
+      "input": 783,
+      "cached": 0,
+      "output": 505,
+      "microUSD": 2860
+    },
+    {
+      "id": "plan-review",
+      "reserve": 308100,
+      "state": "settled",
+      "input": 605,
+      "cached": 0,
+      "output": 193,
+      "microUSD": 1323
+    }
+  ]
+}

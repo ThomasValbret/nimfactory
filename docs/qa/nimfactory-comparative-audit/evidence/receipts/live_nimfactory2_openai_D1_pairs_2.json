@@ -1,0 +1,101 @@
+{
+  "status": "done",
+  "run": "0cc65c2b72f72f36275a1472",
+  "project": "lab",
+  "model": "gpt-5.4-mini-2026-03-17",
+  "title": "CLI à deux arguments inversés",
+  "profile": "python",
+  "entry": "bin/app",
+  "archive": "/tmp/nfc27/bench/live_nimfactory2_openai_D1_pairs_2/registry/runs/0cc65c2b72f72f36275a1472/published/app.tar.gz",
+  "archiveSha256": "d1349b598718ddaa82fa67707d443759e2cea4e50667d96f5ce221dc33ffd7ee",
+  "content": [
+    {
+      "path": "README.md",
+      "sha256": "18709558cb87b64549277f67cd8f20b7b9d4873a230fc367a285eb1b226988c9",
+      "size": 507,
+      "executable": false
+    },
+    {
+      "path": "bin/app",
+      "sha256": "bd7aeec825df61b0136d5800d8505bc32690074bb10691934aa73dd2ae02bf9c",
+      "size": 113,
+      "executable": true
+    },
+    {
+      "path": "source/main.py",
+      "sha256": "540b037917511310b28ab1cbb280529d907eccb9027ba72c6df83504ad535e50",
+      "size": 190,
+      "executable": false
+    }
+  ],
+  "manifestSha256": "67acd89a31102a71d778cd0a79c6523ce277003a4de1013cb843bcf1eb882fe8",
+  "candidate": "e8a13e782b3e9c3f33e1ef84229a815be8c9b05ae22898f122cbde23465632e1",
+  "baseSha256": "85d2442a9b7d72ae896fc0c53e587e4d63b56c8204f661d0ea74e3b89a841f6a",
+  "elapsedMs": 8922,
+  "target": "linux-amd64",
+  "proof": {
+    "generated": [
+      {
+        "case": "accept_exactly_two_args",
+        "step": 1,
+        "origin": "plan",
+        "phase": "release",
+        "ok": true,
+        "exit": 0,
+        "expectedExit": 0,
+        "stdoutHex": "622020610A",
+        "expectedHex": "622020610A",
+        "args": [
+          "a",
+          "b"
+        ],
+        "stdinHex": "",
+        "stderrHex": "",
+        "observedText": "b  a\n",
+        "expectedText": "b  a\n",
+        "diagnostic": ""
+      },
+      {
+        "case": "reject_wrong_arity",
+        "step": 1,
+        "origin": "plan",
+        "phase": "release",
+        "ok": true,
+        "exit": 2,
+        "expectedExit": 2,
+        "stdoutHex": "",
+        "expectedHex": "",
+        "args": [
+          "a"
+        ],
+        "stdinHex": "",
+        "stderrHex": "",
+        "observedText": "",
+        "expectedText": "",
+        "diagnostic": ""
+      },
+      {
+        "case": "reject_wrong_arity",
+        "step": 2,
+        "origin": "plan",
+        "phase": "release",
+        "ok": true,
+        "exit": 2,
+        "expectedExit": 2,
+        "stdoutHex": "",
+        "expectedHex": "",
+        "args": [
+          "a",
+          "b",
+          "c"
+        ],
+        "stdinHex": "",
+        "stderrHex": "",
+        "observedText": "",
+        "expectedText": "",
+        "diagnostic": ""
+      }
+    ],
+    "independent": []
+  }
+}

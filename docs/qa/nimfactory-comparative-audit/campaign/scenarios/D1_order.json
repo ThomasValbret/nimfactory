@@ -1,0 +1,16 @@
+{
+  "brief": "Créer une CLI Python 3 main.py standard qui renverse l’ordre de la séquence des octets lus sur stdin, sans changer la valeur d’un octet. Écrire les octets réordonnés sur stdout sans ajouter de LF, stderr vide, sortie 0. Exemple en hexadécimal : 00 41 ff devient ff 41 00.",
+  "public": [
+    {
+      "args": [],
+      "stdinHex": "3132",
+      "stdoutHex": "3231",
+      "stderrHex": "",
+      "exit": 0
+    }
+  ],
+  "id": "D1_order",
+  "maxUSD": 1.5,
+  "timeout": 420,
+  "oracle": "D1_binary renforcé par un vecteur asymétrique"
+}

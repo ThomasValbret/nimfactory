@@ -1,0 +1,117 @@
+fonction,branche,sha,niveau,portee_ou_reference,journal
+Créer projet,main,10a1b48c9404950ad531e198e226d9785a709b24,OBSERVÉ,create_workflow,studio_web.json
+Créer projet,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,OBSERVÉ,"création gamma, codage bloqué",studio_gtk.json
+Ouvrir projet existant,main,10a1b48c9404950ad531e198e226d9785a709b24,OBSERVÉ,second client alpha,studio_web.json
+Ouvrir projet existant,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,OBSERVÉ,reopen,studio_gtk.json
+Sélectionner projet,main,10a1b48c9404950ad531e198e226d9785a709b24,OBSERVÉ,second client,studio_web.json
+Sélectionner projet,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,OBSERVÉ,switch project,studio_gtk.json
+Importer un dossier,main,10a1b48c9404950ad531e198e226d9785a709b24,VÉRIFIÉ DANS LE CODE,"--cwd du serveur, pas de sélecteur Studio",
+Importer un dossier,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,OBSERVÉ,build after switch,studio_gtk.json
+Saisir demande,main,10a1b48c9404950ad531e198e226d9785a709b24,OBSERVÉ,created,studio_web.json
+Saisir demande,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,OBSERVÉ,amend,studio_gtk.json
+Choisir fournisseur,main,10a1b48c9404950ad531e198e226d9785a709b24,ABSENT,"catalogue en consultation, client:1238",
+Choisir fournisseur,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,ABSENT,courtier fixe,
+Choisir modèle,main,10a1b48c9404950ad531e198e226d9785a709b24,ABSENT,catalogue en consultation,
+Choisir modèle,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,ABSENT,modèle fixe,
+Paramétrer budget,main,10a1b48c9404950ad531e198e226d9785a709b24,VÉRIFIÉ DANS LE CODE,"limites de nœud JSON, client:862, pas de plafond global éditable",
+Paramétrer budget,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,OBSERVÉ,champ micro-USD à zéro,studio_gtk.json
+Planifier,main,10a1b48c9404950ad531e198e226d9785a709b24,OBSERVÉ,"ask sur recette, LLM absent",studio_web.json
+Planifier,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,BLOQUÉ,"plan imposé et rejeu, pas de clé pour une nouvelle planification",studio_gtk.json
+Questions et réponses,main,10a1b48c9404950ad531e198e226d9785a709b24,OBSERVÉ · DÉFAILLANT,"Nouveau plante, Workflows permet les deux réponses (studio_questions.json)",studio_questions.json
+Questions et réponses,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,OBSERVÉ,"question displayed et answer, rejeu fixe",studio_gtk.json
+Visualiser plan,main,10a1b48c9404950ad531e198e226d9785a709b24,OBSERVÉ,"ask, image web-run",studio_web.json
+Visualiser plan,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,OBSERVÉ,"graph, plan",studio_gtk.json
+Modifier plan,main,10a1b48c9404950ad531e198e226d9785a709b24,OBSERVÉ,"title, apply",studio_web.json
+Modifier plan,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,OBSERVÉ,plan,studio_gtk.json
+Créer nœuds,main,10a1b48c9404950ad531e198e226d9785a709b24,OBSERVÉ,add,studio_web.json
+Créer nœuds,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,VÉRIFIÉ DANS LE CODE,"uniquement JSON, nfstudio:325",
+Supprimer nœuds,main,10a1b48c9404950ad531e198e226d9785a709b24,OBSERVÉ,remove,studio_web.json
+Supprimer nœuds,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,VÉRIFIÉ DANS LE CODE,uniquement JSON,
+Connecter,main,10a1b48c9404950ad531e198e226d9785a709b24,OBSERVÉ · DÉFAILLANT,"connected, clavier uniquement sur les ports masqués",studio_web.json
+Connecter,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,OBSERVÉ,"connect, noms saisis",studio_gtk.json
+Déconnecter,main,10a1b48c9404950ad531e198e226d9785a709b24,OBSERVÉ,unlink,studio_web.json
+Déconnecter,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,OBSERVÉ,disconnect,studio_gtk.json
+Déplacer,main,10a1b48c9404950ad531e198e226d9785a709b24,OBSERVÉ · DÉFAILLANT,"geometry, move keyboard drag layout",studio_web.json
+Déplacer,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,ABSENT,dessin passif,
+Ranger automatiquement,main,10a1b48c9404950ad531e198e226d9785a709b24,OBSERVÉ · DÉFAILLANT,positions calculées sans effet visible,studio_web.json
+Ranger automatiquement,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,VÉRIFIÉ DANS LE CODE,"liste verticale, nfstudio:88",
+Zoom graphe,main,10a1b48c9404950ad531e198e226d9785a709b24,ABSENT,hors zoom navigateur,
+Zoom graphe,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,ABSENT,nfstudio:88,
+Navigation graphe,main,10a1b48c9404950ad531e198e226d9785a709b24,OBSERVÉ · DÉFAILLANT,ports masqués,studio_web.json
+Navigation graphe,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,VÉRIFIÉ DANS LE CODE,"défilement, nfstudio:324",
+Sauver brouillon workflow,main,10a1b48c9404950ad531e198e226d9785a709b24,OBSERVÉ,dag,studio_web.json
+Sauver brouillon workflow,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,ABSENT,aucune sauvegarde explicite séparée du lancement,
+Réouvrir workflow,main,10a1b48c9404950ad531e198e226d9785a709b24,OBSERVÉ,reload et second client,studio_web.json
+Réouvrir workflow,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,OBSERVÉ,reopened graph du run,studio_gtk.json
+Valider,main,10a1b48c9404950ad531e198e226d9785a709b24,OBSERVÉ,cycle et dag,studio_web.json
+Valider,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,OBSERVÉ,cycle et invalid plan,studio_gtk.json
+Publier workflow,main,10a1b48c9404950ad531e198e226d9785a709b24,OBSERVÉ,"published, puis ask",studio_web.json
+Publier workflow,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,ABSENT,pas de recette publiée séparément,
+Exécuter graphe,main,10a1b48c9404950ad531e198e226d9785a709b24,OBSERVÉ · DÉFAILLANT,"beta run, décision bloquée",studio_web.json
+Exécuter graphe,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,BLOQUÉ,"workflow result, passage en codage, contrôle CLI concluant",studio_gtk.json
+Activité,main,10a1b48c9404950ad531e198e226d9785a709b24,OBSERVÉ,timeline,studio_web.json
+Activité,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,OBSERVÉ,events,studio_gtk.json
+Détail agents,main,10a1b48c9404950ad531e198e226d9785a709b24,VÉRIFIÉ DANS LE CODE,client:972-1026,
+Détail agents,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,ABSENT,vue par travail uniquement,
+Coûts,main,10a1b48c9404950ad531e198e226d9785a709b24,OBSERVÉ,"timeline, zéro financier",studio_web.json
+Coûts,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,OBSERVÉ,"initial, montants nuls",studio_gtk.json
+Outils,main,10a1b48c9404950ad531e198e226d9785a709b24,VÉRIFIÉ DANS LE CODE,client:987,
+Outils,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,ABSENT,aucune vue d'outils,
+Traces,main,10a1b48c9404950ad531e198e226d9785a709b24,OBSERVÉ,journal,studio_web.json
+Traces,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,OBSERVÉ,events,studio_gtk.json
+Preuves,main,10a1b48c9404950ad531e198e226d9785a709b24,OBSERVÉ,"beta snapshot, diagnostics",studio_web.json
+Preuves,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,OBSERVÉ,receipts,studio_gtk.json
+Pause,main,10a1b48c9404950ad531e198e226d9785a709b24,OBSERVÉ,pause après étape,studio_web.json
+Pause,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,OBSERVÉ,pause reached,studio_gtk.json
+Reprise,main,10a1b48c9404950ad531e198e226d9785a709b24,OBSERVÉ,resume jusqu'au codeur,studio_web.json
+Reprise,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,OBSERVÉ,resume running,studio_gtk.json
+Annulation,main,10a1b48c9404950ad531e198e226d9785a709b24,OBSERVÉ,abort,studio_web.json
+Annulation,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,OBSERVÉ,cancelled,studio_gtk.json
+Révision pendant mission,main,10a1b48c9404950ad531e198e226d9785a709b24,VÉRIFIÉ DANS LE CODE,"client:885-902, désactivation si occupé",
+Révision pendant mission,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,ABSENT,amendement limité aux livraisons ou questions,
+Action sur agent individuel,main,10a1b48c9404950ad531e198e226d9785a709b24,VÉRIFIÉ DANS LE CODE,"réaffectation d'étape, client:1001",
+Action sur agent individuel,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,ABSENT,uniquement mission,
+Explorateur des fichiers,main,10a1b48c9404950ad531e198e226d9785a709b24,OBSERVÉ,IDE,studio_web.json
+Explorateur des fichiers,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,ABSENT,chemin manuel,
+Édition,main,10a1b48c9404950ad531e198e226d9785a709b24,OBSERVÉ,beta edit,studio_web.json
+Édition,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,OBSERVÉ,draft,studio_gtk.json
+Coloration,main,10a1b48c9404950ad531e198e226d9785a709b24,OBSERVÉ,"open, web-ide",studio_web.json
+Coloration,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,OBSERVÉ,gtk-code,studio_gtk.json
+Recherche fichiers,main,10a1b48c9404950ad531e198e226d9785a709b24,OBSERVÉ,hits,studio_web.json
+Recherche fichiers,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,ABSENT,aucun champ de recherche,
+Navigation fichiers,main,10a1b48c9404950ad531e198e226d9785a709b24,OBSERVÉ,jump,studio_web.json
+Navigation fichiers,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,OBSERVÉ,"code, ouverture par chemin",studio_gtk.json
+Onglets fichiers,main,10a1b48c9404950ad531e198e226d9785a709b24,OBSERVÉ,tabs,studio_web.json
+Onglets fichiers,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,ABSENT,éditeur unique,
+Sauvegarde fichier,main,10a1b48c9404950ad531e198e226d9785a709b24,OBSERVÉ,beta diff,studio_web.json
+Sauvegarde fichier,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,OBSERVÉ,draft,studio_gtk.json
+Comparaison de versions,main,10a1b48c9404950ad531e198e226d9785a709b24,VÉRIFIÉ DANS LE CODE,"historique client:1219, pas de sélecteur arbitraire",
+Comparaison de versions,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,ABSENT,pas de comparaison,
+Diff,main,10a1b48c9404950ad531e198e226d9785a709b24,VÉRIFIÉ DANS LE CODE,"panneau ouvert vide, client:1027",
+Diff,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,ABSENT,Périmètre du Studio,
+Diagnostics,main,10a1b48c9404950ad531e198e226d9785a709b24,OBSERVÉ,"diagnostics, beta saved",studio_web.json
+Diagnostics,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,OBSERVÉ,events,studio_gtk.json
+Terminal,main,10a1b48c9404950ad531e198e226d9785a709b24,ABSENT,Périmètre du Studio,
+Terminal,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,ABSENT,Périmètre du Studio,
+LSP,main,10a1b48c9404950ad531e198e226d9785a709b24,ABSENT,Périmètre du Studio,
+LSP,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,ABSENT,Périmètre du Studio,
+Autocomplétion,main,10a1b48c9404950ad531e198e226d9785a709b24,ABSENT,Périmètre du Studio,
+Autocomplétion,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,ABSENT,Périmètre du Studio,
+Export,main,10a1b48c9404950ad531e198e226d9785a709b24,VÉRIFIÉ DANS LE CODE,"livraison locale, client:595, pas de paquet depuis le Studio",
+Export,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,OBSERVÉ,"export, export twice",studio_gtk.json
+Projet différent pendant une tâche,main,10a1b48c9404950ad531e198e226d9785a709b24,NON TESTÉ,bascule pendant le traitement,
+Projet différent pendant une tâche,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,NON TESTÉ,"pendant traitement, anomalie déjà au repos",
+Plusieurs clients,main,10a1b48c9404950ad531e198e226d9785a709b24,OBSERVÉ,second client,studio_web.json
+Plusieurs clients,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,OBSERVÉ,"CLI et une fenêtre sur la même mission, pas deux fenêtres",studio_gtk.json
+Accès distant,main,10a1b48c9404950ad531e198e226d9785a709b24,VÉRIFIÉ DANS LE CODE,"variables de bind et hôtes, nimfactory_studio:72-92",
+Accès distant,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,ABSENT,Périmètre du Studio,
+Brouillons et isolation,main,10a1b48c9404950ad531e198e226d9785a709b24,OBSERVÉ,dirty guard sur la bascule,studio_web.json
+Brouillons et isolation,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,OBSERVÉ · DÉFAILLANT,"build after switch, unsaved draft after build",studio_gtk.json
+Clavier,main,10a1b48c9404950ad531e198e226d9785a709b24,OBSERVÉ,Enter sur ports et Ctrl+S,studio_web.json
+Clavier,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,OBSERVÉ,changement de projet par touches,studio_gtk.json
+Grands graphes,main,10a1b48c9404950ad531e198e226d9785a709b24,OBSERVÉ · DÉFAILLANT,"128 nœuds empilés, 129 refusés",studio_web.json
+Grands graphes,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,VÉRIFIÉ DANS LE CODE,"plafond de 10 travaux, contracts:164",
+Redimensionnement,main,10a1b48c9404950ad531e198e226d9785a709b24,NON TESTÉ,taille fixe du navigateur,
+Redimensionnement,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,OBSERVÉ,"resize, libellés tronqués",studio_gtk.json
+Réactivité sous charge,main,10a1b48c9404950ad531e198e226d9785a709b24,NON TESTÉ,pas de mesure de latence,
+Réactivité sous charge,nimfactory2,c61d726e381c71d4dfe236f7a147155abde94ab5,OBSERVÉ,"pause sur commande lente, délai non mesuré",studio_gtk.json

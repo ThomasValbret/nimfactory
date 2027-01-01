@@ -1,0 +1,39 @@
+{
+  "branch": "nimfactory2",
+  "sha": "c61d726e381c71d4dfe236f7a147155abde94ab5",
+  "id": "live_nimfactory2_openai_D1_binary_1",
+  "scenario": "D1_binary",
+  "model": "gpt-5.4-mini-2026-03-17",
+  "request": {
+    "workflow": null,
+    "prompt": "Inverser tous les octets de stdin sans ajouter de LF, y compris les octets nuls. Entrée du programme dans main.py. Respecter exactement stdout, stderr vide, sortie 0 sauf indication contraire. Python 3, bibliothèque standard.",
+    "profile": "python",
+    "base": [],
+    "oracle": [],
+    "script": null,
+    "limit": "1200000"
+  },
+  "settled_content": [
+    {
+      "effect": "plan-0",
+      "request_sha256": "09013fce2b7680a924fccfc0a065ab9fbd07f62437f11964567c0aa7ebfc7b64",
+      "payload": {
+        "content": "{\"title\":\"Inverser les octets de stdin\",\"intent\":\"Créer un script Python 3 en main.py qui lit stdin en binaire, inverse chaque octet (x ^ 0xFF), écrit le résultat sur stdout sans ajouter de LF, ne produit rien sur stderr et se termine avec le code 0.\",\"question\":\"\",\"profile\":\"python\",\"entry\":\"main.py\",\"obligations\":[\"Utiliser uniquement la bibliothèque standard Python 3.\",\"Lire depuis stdin en mode binaire pour préserver les octets nuls.\",\"Écrire sur stdout en mode binaire sans ajouter de caractère de nouvelle ligne.\",\"Ne rien écrire sur stderr en fonctionnement normal.\",\"Conserver un code de sortie 0 pour une entrée valide.\"],\"work\":[{\"name\":\"main_py\",\"paths\":[\"main.py\"],\"dependencies\":[],\"objective\":\"Implémenter la transformation octet par octet de l’entrée standard vers la sortie standard.\"}],\"probes\":[{\"name\":\"empty_input\",\"steps\":[{\"args\":[],\"stdinText\":\"\",\"stdinHex\":\"\",\"stdoutText\":\"\",\"stderrText\":\"\",\"exit\":0}]}]}"
+      }
+    },
+    {
+      "effect": "plan-review",
+      "request_sha256": "69f7403256944f7e8bc02de22abcc26cfaf50d7c281c7f0092825fbb79ee1dba",
+      "payload": {
+        "content": "{\"issues\":[]}"
+      }
+    },
+    {
+      "effect": "code-main_py",
+      "request_sha256": "cbce93475e91623860a0ecdb34c0bdb7c8d7e89305337f66e60d68ceee759300",
+      "payload": {
+        "content": "{\"files\":[{\"path\":\"main.py\",\"content\":\"import sys\\n\\n\\ndef main() -> int:\\n    data = sys.stdin.buffer.read()\\n    sys.stdout.buffer.write(bytes(b ^ 0xFF for b in data))\\n    return 0\\n\\n\\nif __name__ == \\\"__main__\\\":\\n    raise SystemExit(main())\\n\"}]}"
+      }
+    }
+  ]
+}

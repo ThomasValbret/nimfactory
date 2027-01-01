@@ -1,0 +1,109 @@
+{
+  "status": "done",
+  "run": "4e5c472b63094637b7b10359",
+  "project": "lab",
+  "model": "gpt-5.4-mini-2026-03-17",
+  "title": "CLI Python de conversion mètres → centimètres",
+  "profile": "python",
+  "entry": "bin/app",
+  "archive": "/tmp/nfc27/bench/special_nimfactory2_openai_E_wait_1/registry/runs/4e5c472b63094637b7b10359/published/app.tar.gz",
+  "archiveSha256": "d1d8f3bf9de3ae1d05237bcc75421c4a6a9b0bbd5ac937741558ee83e865e9e4",
+  "content": [
+    {
+      "path": "README.md",
+      "sha256": "5f918cec13bc2544a3990dd5cb836e0a5ea2071d06846e5987680803dbda9c26",
+      "size": 383,
+      "executable": false
+    },
+    {
+      "path": "bin/app",
+      "sha256": "bd7aeec825df61b0136d5800d8505bc32690074bb10691934aa73dd2ae02bf9c",
+      "size": 113,
+      "executable": true
+    },
+    {
+      "path": "source/main.py",
+      "sha256": "f879bca4430ccf95cc83263226a2b417ecca5d1e6c61be128193b6752d630e8b",
+      "size": 414,
+      "executable": false
+    }
+  ],
+  "manifestSha256": "7dbb92d31da6950f756cb0501a8c560445c3c7d30961a0481b03e341a3c2c24d",
+  "candidate": "3f3f7eb0a7d8e133ae9e8f2691aaa63b1d34024dc96dae2851e2e310123f595d",
+  "baseSha256": "85d2442a9b7d72ae896fc0c53e587e4d63b56c8204f661d0ea74e3b89a841f6a",
+  "elapsedMs": 17740,
+  "target": "linux-amd64",
+  "proof": {
+    "generated": [
+      {
+        "case": "basic-conversion",
+        "step": 1,
+        "origin": "plan",
+        "phase": "release",
+        "ok": true,
+        "exit": 0,
+        "expectedExit": 0,
+        "stdoutHex": "3330300A",
+        "expectedHex": "3330300A",
+        "args": [],
+        "stdinHex": "33",
+        "stderrHex": "",
+        "observedText": "300\n",
+        "expectedText": "300\n",
+        "diagnostic": ""
+      },
+      {
+        "case": "zero-and-negative",
+        "step": 1,
+        "origin": "plan",
+        "phase": "release",
+        "ok": true,
+        "exit": 0,
+        "expectedExit": 0,
+        "stdoutHex": "300A",
+        "expectedHex": "300A",
+        "args": [],
+        "stdinHex": "30",
+        "stderrHex": "",
+        "observedText": "0\n",
+        "expectedText": "0\n",
+        "diagnostic": ""
+      },
+      {
+        "case": "zero-and-negative",
+        "step": 2,
+        "origin": "plan",
+        "phase": "release",
+        "ok": true,
+        "exit": 0,
+        "expectedExit": 0,
+        "stdoutHex": "2D3230300A",
+        "expectedHex": "2D3230300A",
+        "args": [],
+        "stdinHex": "2D32",
+        "stderrHex": "",
+        "observedText": "-200\n",
+        "expectedText": "-200\n",
+        "diagnostic": ""
+      },
+      {
+        "case": "invalid-input",
+        "step": 1,
+        "origin": "plan",
+        "phase": "release",
+        "ok": true,
+        "exit": 1,
+        "expectedExit": 1,
+        "stdoutHex": "",
+        "expectedHex": "",
+        "args": [],
+        "stdinHex": "616263",
+        "stderrHex": "",
+        "observedText": "",
+        "expectedText": "",
+        "diagnostic": ""
+      }
+    ],
+    "independent": []
+  }
+}

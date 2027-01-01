@@ -1,0 +1,15 @@
+
+[Suite] command-case prompt contract and diagnostics
+  [OK] all embedded examples are accepted without changing expected values
+  [OK] wrong wire shapes, executables and extra fields remain rejected
+  [OK] legacy command token in catalogue retains diagnostic and rejects
+  [OK] unknown field labels are fixed, arbitrary text never leaves diagnostics
+  [OK] localized repair preserves every known field and unrelated plan member
+  [OK] localized repair may explicitly supply missing fields but never infer them
+  [OK] catalogue diagnostics scan all entries without admitting or changing them
+  [OK] missing exit code cannot conceal an invalid Python entry from repair selection
+  [OK] individually valid replacement may not duplicate a control
+  [OK] mixed catalogue requires explicit lossless static and command replacements
+  [OK] command fields, unknown objects and unsafe paths cannot become static checks
+  [OK] compact catalogue relinking preserves the exact controls and their order
+  [OK] test runner repair cannot change the mandate, expectations or unrelated checks

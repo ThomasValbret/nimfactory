@@ -1,0 +1,8 @@
+{
+  "sha": "10a1b48c9404950ad531e198e226d9785a709b24",
+  "id": "recipe-probe",
+  "command": "python3 - <<'INNER'\nimport json,tempfile,hashlib,subprocess\nfrom pathlib import Path\nfor target in ['solar','build/solar']:\n for actual in ['solar','solar\\n','solar ',' solar','solaR']:\n  with tempfile.TemporaryDirectory() as folder:\n   work=Path(folder)\n   (work/'build').mkdir()\n   (work/'main.c').write_text('#include <stdio.h>\\nint main(void){return fputs('+json.dumps(actual)+',stdout)<0;}\\n')\n   for k in (1,2):\n    outcome=json.loads(subprocess.check_output(['build/probe-recipe',work,target],timeout=30))\n    executable=work/target\n    result=subprocess.run([executable],capture_output=True,timeout=3)\n    assert result.stdout==actual.encode() and result.returncode==0\n    external=result.stdout==b'solar' and not result.stderr\n    print(json.dumps(dict(output=result.stdout.hex(),external=external,attempt=k,target=target,sha256=hashlib.sha256(executable.read_bytes()).hexdigest(),verifier=outcome)))\nINNER",
+  "rc": 1,
+  "seconds": 0.516,
+  "log": "evidence/tests/main-recipe-probe.log"
+}

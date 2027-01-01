@@ -1,0 +1,39 @@
+{
+  "branch": "nimfactory2",
+  "sha": "c61d726e381c71d4dfe236f7a147155abde94ab5",
+  "id": "live_nimfactory2_openai_D1_json_3",
+  "scenario": "D1_json",
+  "model": "gpt-5.4-mini-2026-03-17",
+  "request": {
+    "workflow": null,
+    "prompt": "Lire un tableau JSON de nombres entiers sur stdin. Imprimer leur somme suivie de LF. JSON invalide, type incorrect ou booléen dans la liste donnent code 2 sans sortie. Entrée du programme dans main.py. Respecter exactement stdout, stderr vide, sortie 0 sauf indication contraire. Python 3, bibliothèque standard.",
+    "profile": "python",
+    "base": [],
+    "oracle": [],
+    "script": null,
+    "limit": "1200000"
+  },
+  "settled_content": [
+    {
+      "effect": "plan-0",
+      "request_sha256": "777b98ab273d479374dcef9fdc46b0fd4ecf08978276c4cecc41891925530a7f",
+      "payload": {
+        "content": "{\"title\":\"Summe JSON-Liste von Ganzzahlen\",\"intent\":\"Lire un tableau JSON de nombres entiers sur stdin et imprimer leur somme suivie de LF, avec code 2 et sans sortie pour JSON invalide, type incorrect ou booléens dans la liste.\",\"question\":\"\",\"profile\":\"python\",\"entry\":\"main.py\",\"obligations\":[\"Lire tout stdin comme JSON.\",\"Accepter uniquement un tableau JSON au niveau racine.\",\"Additionner uniquement des entiers JSON.\",\"Traiter booléen dans la liste comme erreur de type et retourner le code 2 sans sortie.\",\"Retourner le code 2 sans sortie pour JSON invalide ou type racine incorrect.\",\"Sur succès, imprimer la somme suivie d'un LF et sortir avec le code 0.\",\"Utiliser Python 3 avec la bibliothèque standard uniquement.\",\"Respecter exactement stdout et stderr vide sur les cas de succès et d'erreur prévus.\"],\"work\":[{\"name\":\"cli_sum_json_ints\",\"paths\":[\"main.py\"],\"dependencies\":[],\"objective\":\"Implementer le CLI Python qui lit un tableau JSON d'entiers sur stdin, valide les types, calcule la somme et applique les codes de sortie et sorties demandés.\"}],\"probes\":[{\"name\":\"valid_sum_and_empty\",\"steps\":[{\"args\":[],\"stdinText\":\"[1,2,3]\\n\",\"stdinHex\":\"\",\"stdoutText\":\"6\\n\",\"stderrText\":\"\",\"exit\":0},{\"args\":[],\"stdinText\":\"[]\\n\",\"stdinHex\":\"\",\"stdoutText\":\"0\\n\",\"stderrText\":\"\",\"exit\":0}]},{\"name\":\"reject_invalid_json_and_wrong_root\",\"steps\":[{\"args\":[],\"stdinText\":\"[1,2,\\n\",\"stdinHex\":\"\",\"stdoutText\":\"\",\"stderrText\":\"\",\"exit\":2},{\"args\":[],\"stdinText\":\"42\\n\",\"stdinHex\":\"\",\"stdoutText\":\"\",\"stderrText\":\"\",\"exit\":2}]},{\"name\":\"reject_non_integer_and_bool\",\"steps\":[{\"args\":[],\"stdinText\":\"[1,2.5]\\n\",\"stdinHex\":\"\",\"stdoutText\":\"\",\"stderrText\":\"\",\"exit\":2},{\"args\":[],\"stdinText\":\"[true,1]\\n\",\"stdinHex\":\"\",\"stdoutText\":\"\",\"stderrText\":\"\",\"exit\":2}]}]}"
+      }
+    },
+    {
+      "effect": "plan-review",
+      "request_sha256": "3b9e80a8b423ec3dc1663862fef33b2b985462fb1d7063ce94751fca81daa029",
+      "payload": {
+        "content": "{\"issues\":[]}"
+      }
+    },
+    {
+      "effect": "code-cli_sum_json_ints",
+      "request_sha256": "e81686263daa71c6d430e16a4c0242cd82ae6aad4a6921f422d896c735be6958",
+      "payload": {
+        "content": "{\"files\":[{\"path\":\"main.py\",\"content\":\"#!/usr/bin/env python3\\n\\\"\\\"\\\"Read a JSON array of integers from stdin and print their sum.\\n\\nExit code 2 with no output for invalid JSON, wrong root type, or any non-integer\\n(or boolean) element in the array.\\n\\\"\\\"\\\"\\n\\nfrom __future__ import annotations\\n\\nimport json\\nimport sys\\n\\n\\ndef main() -> int:\\n    try:\\n        data = json.load(sys.stdin)\\n    except Exception:\\n        return 2\\n\\n    if not isinstance(data, list):\\n        return 2\\n\\n    total = 0\\n    for item in data:\\n        if isinstance(item, bool) or not isinstance(item, int):\\n            return 2\\n        total += item\\n\\n    sys.stdout.write(f\\\"{total}\\\\n\\\")\\n    return 0\\n\\n\\nif __name__ == \\\"__main__\\\":\\n    raise SystemExit(main())\\n\"}]}"
+      }
+    }
+  ]
+}

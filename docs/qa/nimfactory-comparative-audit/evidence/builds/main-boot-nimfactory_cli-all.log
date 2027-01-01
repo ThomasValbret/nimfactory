@@ -1,0 +1,68 @@
+nimfactory — local deterministic execution (M1/M2)
+
+Commands:
+  campaign version
+  campaign prepare|run --input MANIFEST --out ROOT [--authorize-candidate SHA --allow-paid]
+  campaign inspect|diagnose --out ROOT
+  providers list|models|prices|refresh|import|inspect [--provider ID] [--base-url URL] [--catalog PATH] [--input PATH]
+  validate --graph PATH
+  run --graph PATH --store PATH --run-id ID [options]
+  resume --store PATH --run-id ID --graph PATH [options]
+  inspect --store PATH --run-id ID
+  events --store PATH --run-id ID [--after-seq N] [--limit N]
+  mission-fix --repo PATH --oracle PATH --route api|local [options]
+  project create|ask|revise|step|status|resume|run|pause|abort|reassign|reassign-step|confirm|approve-step|reject-step|attach-recipe|clarify|publish-revision|inspect-candidate|preview-candidate|accept-candidate|deliver-local|rollback-local|reconcile-delivery|restore-delivery|compare-tracks|promote-recipe|invalidate-convention|snapshot --store PATH [options]
+
+Options:
+  --mode sequential|concurrent
+  --max-concurrency N
+  --pipe-capacity N
+  --pipe-policy wait|reject|spill
+  --checkpoint-after N
+  --deadline-ms N
+  --input PATH
+  --after-seq N         events pagination lower bound (exclusive)
+  --limit N             events page size (default 100)
+  --repo PATH           fixture repo root for mission-fix
+  --symptom PATH        pilot symptom file (or repo/SYMPTOM.md)
+  --oracle PATH         reception tests directory (required)
+  --worktree PATH       empty/new apply directory (refuse if occupied)
+  --route api|local
+  --replay-first PATH   historical first raw for project step (no new bill)
+  --historical-provenance TEXT  provenance note for replayed first attempt
+  --local-model NAME    ollama model for local micro-patch route
+  --target PATH         local: established file to patch
+  --diagnosis TEXT      local: established diagnosis
+  --constraint TEXT     local: constraint to preserve
+  --cwd PATH            project root (AGENTS.md + src/)
+  --project-id ID       project id (default default)
+  --objective TEXT      initial pilot request (project create/ask)
+  --refinement TEXT     pilot precision (project revise)
+  --artifact-dir PATH   write plan/mandate/verify artifacts
+  --command-id ID       idempotent project write command key
+  --expected-plan-version N  optimistic concurrency guard
+  --pause-after-step    project run stops after one successful step
+  --max-steps N, --max-workflow-steps N   project workflow ceiling
+  --max-agent-iterations N              independent coder ReAct ceiling (default 12, max 16)
+  --delivery-policy build_and_verify|deliver_local_on_success
+  --oracle-path PATH    external Python delivery oracle (exact PASS on success)
+  --preview-command CMD executable delivery check
+  --example-input TEXT  optional preview input
+  --delivery-branch NAME
+  --envelope PATH       JSON CommandEnvelope file
+  --envelope-json JSON  inline JSON CommandEnvelope
+  --step-id ID          target step_id for reassign/confirm/approve-step/reject-step
+  --assignee TEXT       assignee for reassign
+  --role TEXT           role for reassign
+  --mandate-key KEY     mandate_key for reassign
+  --reset-status        reset blocked/interrupted step to pending on reassign
+  --reason TEXT         reason for abort, confirm, approve-step or reject-step
+  --approved            approve confirmation (project confirm)
+  --deny                deny confirmation (project confirm)
+  --tool-name TEXT      tool_name for project confirm
+  --request-id ID       request_id for project confirm
+  --execute             project resume continues running steps after rehydrate
+  --typed-recipe PATH   optional typed recipe JSON (attach / ask gate)
+  --clarify-answers JSON  framing answers for clarify (array of {question,answer})
+  --json                machine mode (stdout JSON only; default)
+

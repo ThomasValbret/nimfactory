@@ -1,0 +1,362 @@
+{
+  "counts_by_status": {
+    "FAIL": 1,
+    "PASS": 5,
+    "SKIP_REAL_API_DISABLED": 2
+  },
+  "coverage": {
+    "by_feature_and_tier": {
+      "E2E-FA1": {
+        "1": 6,
+        "2": 6,
+        "3": 3,
+        "4": 3
+      },
+      "E2E-FA2": {
+        "1": 6,
+        "2": 6,
+        "3": 2,
+        "4": 1
+      },
+      "E2E-FA3": {
+        "1": 6,
+        "2": 6,
+        "3": 4,
+        "4": 1
+      },
+      "E2E-FA4": {
+        "1": 6,
+        "2": 6,
+        "3": 1,
+        "4": 2
+      },
+      "E2E-FA5": {
+        "1": 5,
+        "2": 6,
+        "3": 1,
+        "4": 0
+      },
+      "E2E-FA6": {
+        "1": 5,
+        "2": 6,
+        "3": 1,
+        "4": 0
+      },
+      "E2E-FA7": {
+        "1": 5,
+        "2": 5,
+        "3": 0,
+        "4": 1
+      }
+    },
+    "passed": true,
+    "thresholds": {
+      "N": 7,
+      "per_fa_min_counts": {
+        "1": 5,
+        "2": 5
+      },
+      "tier_min_counts": {
+        "1": 35,
+        "2": 35,
+        "3": 7,
+        "4": 5
+      }
+    },
+    "total_by_tier": {
+      "1": 39,
+      "2": 41,
+      "3": 12,
+      "4": 8
+    },
+    "violations": []
+  },
+  "mode": "offline",
+  "ok": false,
+  "outcomes": [
+    {
+      "artifacts": [],
+      "assertions_failed": 1,
+      "assertions_passed": 89,
+      "case_id": "E2E-T4-FA1-001",
+      "details": {},
+      "exit_code": null,
+      "feature_area": "E2E-FA1",
+      "message": "C built app compile failed: /usr/bin/ccache: invalid option -- 'W'\n",
+      "status": "FAIL",
+      "telemetry": {
+        "accounting_kind": "unknown",
+        "cached_tokens": 0,
+        "completion_tokens": 961,
+        "cost_micro_usd": "0",
+        "notes": "",
+        "prompt_tokens": 1720,
+        "reasoning_tokens": 0,
+        "total_tokens": 2681,
+        "wall_clock_ms": 16282
+      },
+      "tier": 4
+    },
+    {
+      "artifacts": [],
+      "assertions_failed": 0,
+      "assertions_passed": 58,
+      "case_id": "E2E-T4-FA1-002",
+      "details": {},
+      "exit_code": null,
+      "feature_area": "E2E-FA1",
+      "message": "OK (58 assertions passed)",
+      "status": "PASS",
+      "telemetry": {
+        "accounting_kind": "unknown",
+        "cached_tokens": 0,
+        "completion_tokens": 654,
+        "cost_micro_usd": "0",
+        "notes": "",
+        "prompt_tokens": 1190,
+        "reasoning_tokens": 0,
+        "total_tokens": 1844,
+        "wall_clock_ms": 30168
+      },
+      "tier": 4
+    },
+    {
+      "artifacts": [],
+      "assertions_failed": 0,
+      "assertions_passed": 0,
+      "case_id": "E2E-T4-FA1-007",
+      "details": {},
+      "exit_code": null,
+      "feature_area": "E2E-FA1",
+      "message": "Real-API test skipped (enable with NIMFACTORY_E2E_REAL_API=1 and --real-api)",
+      "status": "SKIP_REAL_API_DISABLED",
+      "telemetry": {
+        "accounting_kind": "none",
+        "cached_tokens": 0,
+        "completion_tokens": 0,
+        "cost_micro_usd": "0",
+        "notes": "",
+        "prompt_tokens": 0,
+        "reasoning_tokens": 0,
+        "total_tokens": 0,
+        "wall_clock_ms": 0
+      },
+      "tier": 4
+    },
+    {
+      "artifacts": [],
+      "assertions_failed": 0,
+      "assertions_passed": 75,
+      "case_id": "E2E-T4-FA2-005",
+      "details": {},
+      "exit_code": null,
+      "feature_area": "E2E-FA2",
+      "message": "OK (75 assertions passed)",
+      "status": "PASS",
+      "telemetry": {
+        "accounting_kind": "unknown",
+        "cached_tokens": 0,
+        "completion_tokens": 544,
+        "cost_micro_usd": "0",
+        "notes": "",
+        "prompt_tokens": 1184,
+        "reasoning_tokens": 0,
+        "total_tokens": 1728,
+        "wall_clock_ms": 37784
+      },
+      "tier": 4
+    },
+    {
+      "artifacts": [],
+      "assertions_failed": 0,
+      "assertions_passed": 101,
+      "case_id": "E2E-T4-FA3-004",
+      "details": {
+        "browser_dom_verified": "skipped_browser_driver_unwired"
+      },
+      "exit_code": null,
+      "feature_area": "E2E-FA3",
+      "message": "OK (101 assertions passed)",
+      "status": "PASS",
+      "telemetry": {
+        "accounting_kind": "none",
+        "cached_tokens": 0,
+        "completion_tokens": 0,
+        "cost_micro_usd": "0",
+        "notes": "",
+        "prompt_tokens": 0,
+        "reasoning_tokens": 0,
+        "total_tokens": 0,
+        "wall_clock_ms": 13636
+      },
+      "tier": 4
+    },
+    {
+      "artifacts": [],
+      "assertions_failed": 0,
+      "assertions_passed": 151,
+      "case_id": "E2E-T4-FA4-003",
+      "details": {},
+      "exit_code": null,
+      "feature_area": "E2E-FA4",
+      "message": "OK (151 assertions passed)",
+      "status": "PASS",
+      "telemetry": {
+        "accounting_kind": "unknown",
+        "cached_tokens": 0,
+        "completion_tokens": 2215,
+        "cost_micro_usd": "0",
+        "notes": "",
+        "prompt_tokens": 4055,
+        "reasoning_tokens": 0,
+        "total_tokens": 6270,
+        "wall_clock_ms": 16677
+      },
+      "tier": 4
+    },
+    {
+      "artifacts": [],
+      "assertions_failed": 0,
+      "assertions_passed": 0,
+      "case_id": "E2E-T4-FA4-008",
+      "details": {},
+      "exit_code": null,
+      "feature_area": "E2E-FA4",
+      "message": "Real-API test skipped (enable with NIMFACTORY_E2E_REAL_API=1 and --real-api)",
+      "status": "SKIP_REAL_API_DISABLED",
+      "telemetry": {
+        "accounting_kind": "none",
+        "cached_tokens": 0,
+        "completion_tokens": 0,
+        "cost_micro_usd": "0",
+        "notes": "",
+        "prompt_tokens": 0,
+        "reasoning_tokens": 0,
+        "total_tokens": 0,
+        "wall_clock_ms": 0
+      },
+      "tier": 4
+    },
+    {
+      "artifacts": [],
+      "assertions_failed": 0,
+      "assertions_passed": 6,
+      "case_id": "E2E-T4-FA7-006",
+      "details": {
+        "checks": [
+          {
+            "check_id": "SEC-KEYS-01",
+            "details": {
+              "gitignore_has_keys": true,
+              "history_hits_count": 0,
+              "is_git_repo": true,
+              "tracked_keys_files": []
+            },
+            "findings": [],
+            "name": "keys_gitignore_untracked_history",
+            "ok": true,
+            "status": "PASS"
+          },
+          {
+            "check_id": "SEC-SDK-02",
+            "details": {
+              "inspected": [
+                {
+                  "git_dirty": false,
+                  "head_sha": "7c8ce9233034fec7aa9743d30cd2a341a764c23a",
+                  "path": "/src/vendor/NimAgentLibrary"
+                },
+                {
+                  "git_dirty": false,
+                  "head_sha": "ea802b771f04369fd9227ddc15984e25f15f5a81",
+                  "path": "/src/vendor/nimgraph"
+                }
+              ],
+              "source_revision_pins": {
+                "NimAgentLibrary": "7c8ce9233034fec7aa9743d30cd2a341a764c23a",
+                "nimgraph": "ea802b771f04369fd9227ddc15984e25f15f5a81"
+              }
+            },
+            "findings": [],
+            "name": "sdk_readonly_unmodified",
+            "ok": true,
+            "status": "PASS"
+          },
+          {
+            "check_id": "SEC-OSS-03",
+            "details": {
+              "doc_notes": [
+                "docs/WORKING_DOCUMENT.md §10.1 discusses a pending proprietary license question; nimfactory.nimble remains Apache-2.0 and ORIGINAL_REQUEST.md R3 requires 100% OSS."
+              ],
+              "nimble_license": "Apache-2.0"
+            },
+            "findings": [],
+            "name": "oss_license_compliance",
+            "ok": true,
+            "status": "PASS"
+          },
+          {
+            "check_id": "SEC-INJECT-04",
+            "details": {
+              "fs_inject_hits": [],
+              "scan_source_refs": false,
+              "source_ref_hits": []
+            },
+            "findings": [],
+            "name": "no_inject_in_production",
+            "ok": true,
+            "status": "PASS"
+          }
+        ],
+        "scan_source_refs_offline": false
+      },
+      "exit_code": null,
+      "feature_area": "E2E-FA7",
+      "message": "OK (6 assertions passed)",
+      "status": "PASS",
+      "telemetry": {
+        "accounting_kind": "none",
+        "cached_tokens": 0,
+        "completion_tokens": 0,
+        "cost_micro_usd": "0",
+        "notes": "",
+        "prompt_tokens": 0,
+        "reasoning_tokens": 0,
+        "total_tokens": 0,
+        "wall_clock_ms": 120
+      },
+      "tier": 4
+    }
+  ],
+  "real_api_enabled": false,
+  "repo_head": "10a1b48",
+  "run_id": "e2e_dad810f413",
+  "schema": "nimfactory.e2e-summary/0.1",
+  "strict_binaries": true,
+  "telemetry_totals": {
+    "accounting_kind": "unknown",
+    "cached_tokens": 0,
+    "completion_tokens": 4374,
+    "cost_micro_usd": "0",
+    "notes": "",
+    "prompt_tokens": 8149,
+    "reasoning_tokens": 0,
+    "total_tokens": 12523,
+    "wall_clock_ms": 114667
+  },
+  "timestamp_utc": "2027-01-01T22:34:10Z"
+}
+NimFactory E2E Summary (run_id=e2e_dad810f413, mode=offline, ok=false)
+  repo_head=10a1b48  real_api_enabled=false  strict_binaries=true
+  counts_by_status={"SKIP_REAL_API_DISABLED": 2, "PASS": 5, "FAIL": 1}
+  telemetry: wall_clock_ms=114667, total_tokens=12523, cost_micro_usd=0 (unknown)
+  coverage: passed=true, total_by_tier={4: 8, 3: 12, 2: 41, 1: 39}
+  [FAIL] E2E-T4-FA1-001 (E2E-FA1, T4): C built app compile failed: /usr/bin/ccache: invalid option -- 'W'
+
+  [PASS] E2E-T4-FA1-002 (E2E-FA1, T4): OK (58 assertions passed)
+  [SKIP_REAL_API_DISABLED] E2E-T4-FA1-007 (E2E-FA1, T4): Real-API test skipped (enable with NIMFACTORY_E2E_REAL_API=1 and --real-api)
+  [PASS] E2E-T4-FA2-005 (E2E-FA2, T4): OK (75 assertions passed)
+  [PASS] E2E-T4-FA3-004 (E2E-FA3, T4): OK (101 assertions passed)
+  [PASS] E2E-T4-FA4-003 (E2E-FA4, T4): OK (151 assertions passed)
+  [SKIP_REAL_API_DISABLED] E2E-T4-FA4-008 (E2E-FA4, T4): Real-API test skipped (enable with NIMFACTORY_E2E_REAL_API=1 and --real-api)
+  [PASS] E2E-T4-FA7-006 (E2E-FA7, T4): OK (6 assertions passed)

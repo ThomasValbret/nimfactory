@@ -1,0 +1,46 @@
+{
+  "branch": "nimfactory2",
+  "sha": "c61d726e381c71d4dfe236f7a147155abde94ab5",
+  "id": "live_nimfactory2_openai_D1_nim_3",
+  "scenario": "D1_nim",
+  "model": "gpt-5.4-mini-2026-03-17",
+  "request": {
+    "workflow": null,
+    "prompt": "Créer une CLI Nim qui lit depuis stdin des entiers décimaux signés séparés par espaces, additionne et imprime le résultat suivi de LF. Vide donne 0 et LF. Tout mot non entier impose le code 2 sans aucune sortie. Exemple 2 5 donne 7 puis LF. Entrée du programme dans main.nim. Respecter exactement stdout, stderr vide, sortie 0 sauf indication contraire. ",
+    "profile": "nim",
+    "base": [],
+    "oracle": [],
+    "script": null,
+    "limit": "1200000"
+  },
+  "settled_content": [
+    {
+      "effect": "plan-0",
+      "request_sha256": "649fa7f68e9ec681bddd5161d15b7c2c5c8f227a739794aa4029987776444a96",
+      "payload": {
+        "content": "{\"title\":\"CLI Nim somme d'entiers décimaux sur stdin\",\"intent\":\"Lire des entiers décimaux signés depuis stdin, séparés par des espaces, calculer leur somme et l’imprimer suivie d’un LF; entrée vide produit 0 puis LF; tout mot non entier provoque la sortie 2 sans aucune sortie.\",\"question\":\"\",\"profile\":\"nim\",\"entry\":\"main.nim\",\"obligations\":[\"Respecter exactement les sorties observables demandées: stdout uniquement, stderr vide, code de sortie 0 sauf pour un mot non entier qui doit retourner 2.\",\"Accepter les entiers décimaux signés séparés par des espaces ou autres blancs.\",\"Sur entrée vide, produire exactement `0\\\\n`.\",\"Sur entrée valide, imprimer la somme suivie d’un LF.\",\"À la première occurrence d’un mot non entier, quitter avec le code 2 et sans écrire sur stdout ni stderr.\"],\"work\":[{\"name\":\"main\",\"paths\":[\"main.nim\"],\"dependencies\":[],\"objective\":\"Implémenter la CLI Nim complète dans un seul fichier, avec lecture de stdin, validation des mots, accumulation de la somme et gestion des erreurs de format.\"}],\"probes\":[{\"name\":\"valid-empty-input\",\"steps\":[{\"args\":[],\"stdinText\":\"\",\"stdinHex\":\"\",\"stdoutText\":\"0\\n\",\"stderrText\":\"\",\"exit\":0}]},{\"name\":\"valid-signed-integers\",\"steps\":[{\"args\":[],\"stdinText\":\"2 5\",\"stdinHex\":\"\",\"stdoutText\":\"7\\n\",\"stderrText\":\"\",\"exit\":0},{\"args\":[],\"stdinText\":\"-3 10 +4\",\"stdinHex\":\"\",\"stdoutText\":\"11\\n\",\"stderrText\":\"\",\"exit\":0}]},{\"name\":\"invalid-token-no-output\",\"steps\":[{\"args\":[],\"stdinText\":\"12 foo 3\",\"stdinHex\":\"\",\"stdoutText\":\"\",\"stderrText\":\"\",\"exit\":2}]},{\"name\":\"whitespace-only-input\",\"steps\":[{\"args\":[],\"stdinText\":\" \\n\\t  \\n\",\"stdinHex\":\"\",\"stdoutText\":\"0\\n\",\"stderrText\":\"\",\"exit\":0}]}]}"
+      }
+    },
+    {
+      "effect": "plan-review",
+      "request_sha256": "e48a2cf19e7c78bb4dcd079aacef0784fa6e8f512b088e037090e8aaf7067f97",
+      "payload": {
+        "content": "{\"issues\":[]}"
+      }
+    },
+    {
+      "effect": "code-main",
+      "request_sha256": "fe96d1892375c9d36ea20c29eb78b766f6e4601d1ebd09aaf4e283c69f8fd428",
+      "payload": {
+        "content": "{\"files\":[{\"path\":\"main.nim\",\"content\":\"import std/[strutils, bigints]\\n\\nproc parseSignedDecimal(token: string): BigInt =\\n  ## Returns a BigInt for a valid signed decimal integer token.\\n  ## Raises ValueError if token is not a valid integer representation.\\n  if token.len == 0:\\n    raise newException(ValueError, \\\"empty token\\\")\\n\\n  var i = 0\\n  var sign = 1\\n  if token[0] == '+' or token[0] == '-':\\n    if token.len == 1:\\n      raise newException(ValueError, \\\"sign without digits\\\")\\n    if token[0] == '-':\\n      sign = -1\\n    i = 1\\n\\n  for j in i ..< token.len:\\n    if token[j] notin {'0'..'9'}:\\n      raise newException(ValueError, \\\"invalid integer token\\\")\\n\\n  result = initBigInt(0)\\n  for j in i ..< token.len:\\n    result = result * 10 + initBigInt(ord(token[j]) - ord('0'))\\n  if sign < 0:\\n    result = -result\\n\\nwhen isMainModule:\\n  let input = stdin.readAll()\\n  let tokens = input.splitWhitespace()\\n\\n  var sum = initBigInt(0)\\n  try:\\n    for tok in tokens:\\n      sum += parseSignedDecimal(tok)\\n  except ValueError:\\n    quit(2)\\n\\n  stdout.writeLine($sum)\\n\"}]}"
+      }
+    },
+    {
+      "effect": "repair-1",
+      "request_sha256": "127bfc9bdafb74be730ac3e8c6b48d2ca612a5bfdd4dd26f448dd165bd7e5e06",
+      "payload": {
+        "content": "{\"files\":[{\"path\":\"main.nim\",\"content\":\"import std/strutils\\n\\nproc isValidSignedDecimal(token: string): bool =\\n  if token.len == 0:\\n    return false\\n\\n  var i = 0\\n  if token[0] == '+' or token[0] == '-':\\n    if token.len == 1:\\n      return false\\n    i = 1\\n\\n  for j in i ..< token.len:\\n    if token[j] notin {'0'..'9'}:\\n      return false\\n\\n  return true\\n\\nproc stripLeadingZeros(s: string): string =\\n  var i = 0\\n  while i < s.len and s[i] == '0':\\n    inc i\\n  if i == s.len:\\n    return \\\"0\\\"\\n  result = s[i .. ^1]\\n\\nproc compareAbs(a, b: string): int =\\n  let aa = stripLeadingZeros(a)\\n  let bb = stripLeadingZeros(b)\\n  if aa.len < bb.len:\\n    return -1\\n  if aa.len > bb.len:\\n    return 1\\n  for i in 0 ..< aa.len:\\n    if aa[i] < bb[i]:\\n      return -1\\n    if aa[i] > bb[i]:\\n      return 1\\n  return 0\\n\\nproc addAbs(a, b: string): string =\\n  var i = a.len - 1\\n  var j = b.len - 1\\n  var carry = 0\\n  var rev = newStringOfCap(max(a.len, b.len) + 1)\\n\\n  while i >= 0 or j >= 0 or carry != 0:\\n    var da = 0\\n    var db = 0\\n    if i >= 0:\\n      da = ord(a[i]) - ord('0')\\n      dec i\\n    if j >= 0:\\n      db = ord(b[j]) - ord('0')\\n      dec j\\n    let s = da + db + carry\\n    rev.add(chr(ord('0') + (s mod 10)))\\n    carry = s div 10\\n\\n  result = newString(rev.len)\\n  for k in 0 ..< rev.len:\\n    result[k] = rev[rev.len - 1 - k]\\n\\nproc subAbs(a, b: string): string =\\n  ## Computes a - b, assuming a >= b and both are non-negative decimal strings.\\n  var i = a.len - 1\\n  var j = b.len - 1\\n  var borrow = 0\\n  var rev = newStringOfCap(a.len)\\n\\n  while i >= 0:\\n    var da = ord(a[i]) - ord('0') - borrow\\n    var db = 0\\n    if j >= 0:\\n      db = ord(b[j]) - ord('0')\\n      dec j\\n    if da < db:\\n      da += 10\\n      borrow = 1\\n    else:\\n      borrow = 0\\n    let d = da - db\\n    rev.add(chr(ord('0') + d))\\n    dec i\\n\\n  while rev.len > 1 and rev[^1] == '0':\\n    rev.setLen(rev.len - 1)\\n\\n  result = newString(rev.len)\\n  for k in 0 ..< rev.len:\\n    result[k] = rev[rev.len - 1 - k]\\n\\nproc addSigned(accSign: var int, accAbs: var string, token: string) =\\n  var tokSign = 1\\n  var digits = token\\n  if digits[0] == '+' or digits[0] == '-':\\n    if digits[0] == '-':\\n      tokSign = -1\\n    digits = digits[1 .. ^1]\\n  digits = stripLeadingZeros(digits)\\n\\n  if accAbs == \\\"0\\\":\\n    accSign = tokSign\\n    accAbs = digits\\n    return\\n  if digits == \\\"0\\\":\\n    return\\n\\n  if accSign == tokSign:\\n    accAbs = addAbs(accAbs, digits)\\n  else:\\n    let cmp = compareAbs(accAbs, digits)\\n    if cmp == 0:\\n      accAbs = \\\"0\\\"\\n      accSign = 1\\n    elif cmp > 0:\\n      accAbs = subAbs(accAbs, digits)\\n    else:\\n      accAbs = subAbs(digits, accAbs)\\n      accSign = tokSign\\n\\nwhen isMainModule:\\n  let input = stdin.readAll()\\n  let tokens = input.splitWhitespace()\\n\\n  var accSign = 1\\n  var accAbs = \\\"0\\\"\\n\\n  for tok in tokens:\\n    if not isValidSignedDecimal(tok):\\n      quit(2)\\n    addSigned(accSign, accAbs, tok)\\n\\n  if accAbs == \\\"0\\\":\\n    echo \\\"0\\\"\\n  elif accSign < 0:\\n    echo \\\"-\\\" & accAbs\\n  else:\\n    echo accAbs\\n\"}]}"
+      }
+    }
+  ]
+}

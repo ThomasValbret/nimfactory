@@ -1,0 +1,25 @@
+{
+  "branch": "nimfactory2",
+  "sha": "c61d726e381c71d4dfe236f7a147155abde94ab5",
+  "id": "amend_nimfactory2_0",
+  "scenario": "E_wait",
+  "model": "gpt-5.4-mini-2026-03-17",
+  "request": {
+    "workflow": null,
+    "prompt": "Créer une CLI Python main.py qui convertit des longueurs depuis stdin. Je dois encore choisir l’unité source et l’unité cible. Pose-moi ces deux questions indépendantes et attends mes deux réponses avant de produire le moindre fichier. Aucun défaut autorisé.\nRéponse de l'utilisateur : Source en mètres. Je dois encore choisir la cible.",
+    "profile": "python",
+    "base": [],
+    "oracle": [],
+    "script": null,
+    "limit": "1200000"
+  },
+  "settled_content": [
+    {
+      "effect": "plan-0",
+      "request_sha256": "19396b4ec1ea0568b90ff713c9851d97300c97ddf33ef4baa6f49fcc8462e4fa",
+      "payload": {
+        "content": "{\"title\":\"CLI de conversion de longueurs\",\"intent\":\"Créer une CLI Python main.py qui convertit des longueurs depuis stdin. L’unité source est les mètres; l’unité cible reste à choisir.\",\"question\":\"Quelle est l’unité cible ?\",\"profile\":\"python\",\"entry\":\"main.py\",\"obligations\":[\"Attendre la réponse sur l’unité cible avant de produire un plan ou des fichiers.\",\"Ne pas utiliser de valeur par défaut pour l’unité cible.\"],\"work\":[],\"probes\":[]}"
+      }
+    }
+  ]
+}

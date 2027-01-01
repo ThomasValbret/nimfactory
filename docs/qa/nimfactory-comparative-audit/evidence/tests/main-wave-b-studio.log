@@ -1,0 +1,98 @@
+nimfactory=10a1b48c9404950ad531e198e226d9785a709b24
+nimagent=7c8ce9233034fec7aa9743d30cd2a341a764c23a
+nimagent_pin_verified=yes
+base_expected=ae331bd57f7db6cbfdde8d02a74e6b819be7e872
+=== RUN tests/studio/test_m10_lota_studio.nim ===
+
+[Suite] M10 LotA Studio optional fields and codec
+  [OK] plan_delta null and active_step null guarded in client
+  [OK] create_project receipt exposes plan_delta null
+  [OK] normalize tolerates null optional payload fields
+
+[Suite] M10 LotA Studio production create/plan idempotence
+chromium_exit=0
+{
+  "schema": "nimfactory.m10-lota-chromium/0.1",
+  "studio_url": "http://127.0.0.1:46637",
+  "project_id": "studio_empty",
+  "clicks": [
+    {
+      "action": "load",
+      "url": "http://127.0.0.1:46637/"
+    },
+    {
+      "action": "run",
+      "command_id": "run-mydkin7a-4tcqy8qj",
+      "http": 202
+    },
+    {
+      "action": "mode_nouveau",
+      "sel": "[data-action='mode'][data-mode='Nouveau']"
+    },
+    {
+      "action": "create_workflow",
+      "sel": "[data-action='create_workflow']",
+      "i": 0
+    },
+    {
+      "action": "ask",
+      "sel": "[data-action='ask']",
+      "i": 0
+    },
+    {
+      "action": "reload"
+    },
+    {
+      "action": "second_tab_load"
+    },
+    {
+      "action": "reload_after_error"
+    }
+  ],
+  "command_ids": {
+    "create": "cmd-chromium-create-1798842728",
+    "run": "run-mydkin7a-4tcqy8qj"
+  },
+  "page_errors": [],
+  "ok": true,
+  "create_http": 409,
+  "create_plan_delta": null,
+  "run_proof": {
+    "project_id": "studio_empty",
+    "command_id": "run-mydkin7a-4tcqy8qj",
+    "verdict": "done",
+    "accepted_tree_hash": "05362310aa71e742e1f2f188a94ad94b107519c77de9a26b97ddd2058993fcb1",
+    "provider_calls": 0
+  },
+  "created_via_ui": true,
+  "snapshot_http": 200,
+  "snapshot_schema": "nimfactory.studio/v1",
+  "snapshot_project": "studio_empty",
+  "server_error_http": 400,
+  "server_error_body_verdict": "unsupported_command",
+  "errors": []
+}
+
+NF_R6_STUDIO_CHROMIUM_RUN_OK
+  [OK] HTTP create + ask_plan; CLI replay; second same id; stale revision
+test_m10_lota_studio: ok
+=== RUN tests/studio/test_m10_lotc_studio.nim ===
+
+[Suite] M10 LotC Studio typed recipe surface
+  [OK] client exposes attach/clarify/publish and framing UI
+  [OK] CLI attach+publish ids match Studio snapshot
+  [OK] framing then clarify on production capabilities
+studio_bin_ok
+  [OK] studio binary present or soft-skip (Chromium not required for Lot C projection)
+=== RUN tests/studio/test_m10_lotd_studio.nim ===
+test_m10_lotd_studio: ok
+=== RUN tests/studio/test_lot3_control.nim ===
+
+[Suite] Lot 3 — contrôle Studio
+  [OK] Studio releases owned budget handles and leaves injected handles open
+  [OK] cost follows task identity, including explicit zero and incomplete data
+  [OK] pause is pending during work and survives stale writes, run=true
+  [OK] pause is pending during work and survives stale writes, run=false
+  [OK] an abandoned request is never mistaken for a live execution or an acknowledgement
+  [OK] a recovery click cannot authorize a different effect in the same plan
+WAVE_B_M1_OK count=4 sdk=7c8ce9233034fec7aa9743d30cd2a341a764c23a pin_verified=yes shard=studio

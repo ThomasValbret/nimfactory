@@ -1,0 +1,7 @@
+{
+  "replay": {},
+  "workflow": null,
+  "oracle": null,
+  "prompt": "Produce a program with profile nimble",
+  "profile": "nimble"
+}

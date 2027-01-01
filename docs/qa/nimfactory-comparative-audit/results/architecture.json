@@ -1,0 +1,233 @@
+{
+  "main": {
+    "branch_tokens": 12205,
+    "by_directory": {
+      ".": {
+        "loc": 536,
+        "nim_files": 3
+      },
+      "nimfactory": {
+        "loc": 33,
+        "nim_files": 7
+      },
+      "nimfactory/adapters": {
+        "loc": 74,
+        "nim_files": 4
+      },
+      "nimfactory/adapters/checks": {
+        "loc": 1764,
+        "nim_files": 1
+      },
+      "nimfactory/adapters/nimagent": {
+        "loc": 3086,
+        "nim_files": 13
+      },
+      "nimfactory/adapters/nimgraph": {
+        "loc": 656,
+        "nim_files": 5
+      },
+      "nimfactory/adapters/providers": {
+        "loc": 449,
+        "nim_files": 1
+      },
+      "nimfactory/agents": {
+        "loc": 1921,
+        "nim_files": 5
+      },
+      "nimfactory/application": {
+        "loc": 4645,
+        "nim_files": 10
+      },
+      "nimfactory/artifacts": {
+        "loc": 779,
+        "nim_files": 4
+      },
+      "nimfactory/budget": {
+        "loc": 1034,
+        "nim_files": 4
+      },
+      "nimfactory/cli": {
+        "loc": 771,
+        "nim_files": 1
+      },
+      "nimfactory/configuration": {
+        "loc": 234,
+        "nim_files": 1
+      },
+      "nimfactory/context": {
+        "loc": 992,
+        "nim_files": 5
+      },
+      "nimfactory/contracts": {
+        "loc": 9343,
+        "nim_files": 31
+      },
+      "nimfactory/diagnostics": {
+        "loc": 111,
+        "nim_files": 1
+      },
+      "nimfactory/graph": {
+        "loc": 1177,
+        "nim_files": 5
+      },
+      "nimfactory/mission": {
+        "loc": 2547,
+        "nim_files": 5
+      },
+      "nimfactory/project": {
+        "loc": 23239,
+        "nim_files": 33
+      },
+      "nimfactory/runtime": {
+        "loc": 3,
+        "nim_files": 1
+      },
+      "nimfactory/runtime/executor": {
+        "loc": 1564,
+        "nim_files": 5
+      },
+      "nimfactory/runtime/journal": {
+        "loc": 1717,
+        "nim_files": 4
+      },
+      "nimfactory/studio": {
+        "loc": 2704,
+        "nim_files": 4
+      }
+    },
+    "bytes": 2498124,
+    "exports": 1305,
+    "external_imports": [
+      "core/graph",
+      "core/ids",
+      "core/lease",
+      "core/runtime",
+      "core/types",
+      "core/types_ports",
+      "core/validate",
+      "nimagent",
+      "nimagent/context/builder",
+      "nimagent/context/contributors",
+      "nimagent/context/prepared_sources",
+      "nimagent/context/selection",
+      "nimagent/context/store_contract",
+      "nimagent/context/task_assembler",
+      "nimagent/core/runtime",
+      "nimagent/delegation",
+      "nimagent/messages",
+      "nimagent/normalization/normalizer",
+      "nimagent/runtime/journal",
+      "nimagent/runtime/trace",
+      "nimagent/storage/backend",
+      "nimagent/tools/work_tools",
+      "nimagent/utils/http_compat",
+      "nimagent/validation/json_schema",
+      "nimagent/validation/strict_json",
+      "std/algorithm",
+      "std/asyncdispatch",
+      "std/asynchttpserver",
+      "std/atomics",
+      "std/deques",
+      "std/dom",
+      "std/htmlparser",
+      "std/httpclient",
+      "std/httpcore",
+      "std/json",
+      "std/locks",
+      "std/math",
+      "std/monotimes",
+      "std/options",
+      "std/os",
+      "std/osproc",
+      "std/parseopt",
+      "std/posix",
+      "std/random",
+      "std/sequtils",
+      "std/sets",
+      "std/streams",
+      "std/strtabs",
+      "std/strutils",
+      "std/tables",
+      "std/tempfiles",
+      "std/times",
+      "std/unicode",
+      "std/uri",
+      "std/xmltree"
+    ],
+    "imports_local": 783,
+    "loc": 59379,
+    "nim_files": 153,
+    "no_direct_test_import": 43,
+    "nonempty_noncomment": 54394,
+    "not_reachable": [
+      "nimfactory",
+      "nimfactory/adapters/nimgraph",
+      "nimfactory/adapters/nimgraph/accounting_bridge",
+      "nimfactory/adapters/nimgraph/executor_adapter",
+      "nimfactory/adapters/nimgraph/lease_bridge",
+      "nimfactory/adapters/nimgraph/typed_recipe_graph",
+      "nimfactory/application",
+      "nimfactory/artifacts",
+      "nimfactory/artifacts/snapshot",
+      "nimfactory/context",
+      "nimfactory/context/planner_bench",
+      "nimfactory/contracts",
+      "nimfactory/contracts/envelope",
+      "nimfactory/contracts/stubs",
+      "nimfactory/graph/graph",
+      "nimfactory/mission",
+      "nimfactory/project",
+      "nimfactory/runtime/journal/journal"
+    ],
+    "procedures": 2052,
+    "reachability": {
+      "nimfactory/studio/client": 3,
+      "nimfactory_cli": 130,
+      "nimfactory_studio": 120
+    },
+    "sha": "10a1b48c9404950ad531e198e226d9785a709b24"
+  },
+  "nimfactory2": {
+    "branch_tokens": 272,
+    "by_directory": {
+      ".": {
+        "loc": 473,
+        "nim_files": 2
+      },
+      "nf2": {
+        "loc": 1242,
+        "nim_files": 7
+      }
+    },
+    "bytes": 83660,
+    "exports": 135,
+    "external_imports": [
+      "std/algorithm",
+      "std/httpclient",
+      "std/json",
+      "std/monotimes",
+      "std/os",
+      "std/osproc",
+      "std/parseopt",
+      "std/posix",
+      "std/sets",
+      "std/strutils",
+      "std/sysrand",
+      "std/tables",
+      "std/tempfiles",
+      "std/times"
+    ],
+    "imports_local": 19,
+    "loc": 1715,
+    "nim_files": 9,
+    "no_direct_test_import": 7,
+    "nonempty_noncomment": 1606,
+    "not_reachable": [],
+    "procedures": 185,
+    "reachability": {
+      "nf": 7,
+      "nfstudio": 5
+    },
+    "sha": "c61d726e381c71d4dfe236f7a147155abde94ab5"
+  }
+}

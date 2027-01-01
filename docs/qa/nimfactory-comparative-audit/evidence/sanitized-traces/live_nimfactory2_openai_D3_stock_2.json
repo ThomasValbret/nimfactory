@@ -1,0 +1,39 @@
+{
+  "branch": "nimfactory2",
+  "sha": "c61d726e381c71d4dfe236f7a147155abde94ab5",
+  "id": "live_nimfactory2_openai_D3_stock_2",
+  "scenario": "D3_stock",
+  "model": "gpt-5.4-mini-2026-03-17",
+  "request": {
+    "workflow": null,
+    "prompt": "CLI SQLite. Persister dans stock.db du répertoire courant. Arguments add ARTICLE N (entier signé) incrémentent le total de cet article et impriment le nouveau total et LF. get ARTICLE imprime le total et LF, 0 par défaut. Exemple add riz 3 imprime 3 puis LF, get riz confirme 3 au prochain lancement. Entrée du programme dans main.py. Respecter exactement stdout, stderr vide, sortie 0 sauf indication contraire. Python 3, bibliothèque standard.",
+    "profile": "python",
+    "base": [],
+    "oracle": [],
+    "script": null,
+    "limit": "1200000"
+  },
+  "settled_content": [
+    {
+      "effect": "plan-0",
+      "request_sha256": "29ff92ea7bfbda53c8ca7fe8ec44bcfb5d3611088d31919037e29fb0b7c117d5",
+      "payload": {
+        "content": "{\"title\":\"CLI SQLite persistante pour totaux d’articles\",\"intent\":\"Créer un programme CLI Python 3 avec bibliothèque standard qui stocke des totaux par article dans `stock.db` du répertoire courant, avec commandes `add ARTICLE N` et `get ARTICLE`.\",\"question\":\"\",\"profile\":\"python\",\"entry\":\"main.py\",\"obligations\":[\"Utiliser Python 3 et la bibliothèque standard uniquement.\",\"Créer/mettre à jour une base SQLite nommée `stock.db` dans le répertoire courant.\",\"`add ARTICLE N` doit interpréter `N` comme un entier signé, additionner `N` au total existant de `ARTICLE`, puis imprimer le nouveau total suivi d’un saut de ligne.\",\"`get ARTICLE` doit imprimer le total courant de `ARTICLE` suivi d’un saut de ligne, ou `0` si l’article n’existe pas encore.\",\"La sortie standard doit correspondre exactement aux exemples; stderr doit rester vide en fonctionnement normal.\",\"Le programme doit sortir avec le code 0 pour les entrées valides.\"],\"work\":[{\"name\":\"main-app\",\"paths\":[\"main.py\"],\"dependencies\":[],\"objective\":\"Implémenter l’interface CLI, la persistance SQLite dans `stock.db`, la création de schéma si nécessaire, et la gestion des commandes `add` et `get` avec la sortie exacte demandée.\"}],\"probes\":[{\"name\":\"cli-behavior-and-persistence\",\"steps\":[{\"args\":[\"add\",\"riz\",\"3\"],\"stdinText\":\"\",\"stdinHex\":\"\",\"stdoutText\":\"3\\n\",\"stderrText\":\"\",\"exit\":0},{\"args\":[\"get\",\"riz\"],\"stdinText\":\"\",\"stdinHex\":\"\",\"stdoutText\":\"3\\n\",\"stderrText\":\"\",\"exit\":0},{\"args\":[\"add\",\"riz\",\"-1\"],\"stdinText\":\"\",\"stdinHex\":\"\",\"stdoutText\":\"2\\n\",\"stderrText\":\"\",\"exit\":0},{\"args\":[\"get\",\"riz\"],\"stdinText\":\"\",\"stdinHex\":\"\",\"stdoutText\":\"2\\n\",\"stderrText\":\"\",\"exit\":0},{\"args\":[\"get\",\"inconnu\"],\"stdinText\":\"\",\"stdinHex\":\"\",\"stdoutText\":\"0\\n\",\"stderrText\":\"\",\"exit\":0}]}]}"
+      }
+    },
+    {
+      "effect": "plan-review",
+      "request_sha256": "fd13017cd4139feb3a37b024bf7c077566155c90fc2b041e218e8c1777dba7ce",
+      "payload": {
+        "content": "{\"issues\":[]}"
+      }
+    },
+    {
+      "effect": "code-main-app",
+      "request_sha256": "e4b765d192e71a563d9577121b5c902e717080d26e12062f790faf350ce7f9b2",
+      "payload": {
+        "content": "{\"files\":[{\"path\":\"main.py\",\"content\":\"#!/usr/bin/env python3\\n\\\"\\\"\\\"CLI SQLite stock totals.\\n\\nCommands:\\n  add ARTICLE N   Increment ARTICLE total by signed integer N and print new total.\\n  get ARTICLE     Print current total for ARTICLE, or 0 if absent.\\n\\nPersistence: ./stock.db\\n\\\"\\\"\\\"\\n\\nfrom __future__ import annotations\\n\\nimport os\\nimport sqlite3\\nimport sys\\n\\nDB_NAME = \\\"stock.db\\\"\\n\\n\\ndef db_path() -> str:\\n    return os.path.join(os.getcwd(), DB_NAME)\\n\\n\\ndef connect() -> sqlite3.Connection:\\n    conn = sqlite3.connect(db_path())\\n    conn.execute(\\n        \\\"\\\"\\\"\\n        CREATE TABLE IF NOT EXISTS stock (\\n            article TEXT PRIMARY KEY,\\n            total INTEGER NOT NULL\\n        )\\n        \\\"\\\"\\\"\\n    )\\n    return conn\\n\\n\\ndef add_article(conn: sqlite3.Connection, article: str, delta: int) -> int:\\n    cur = conn.execute(\\\"SELECT total FROM stock WHERE article = ?\\\", (article,))\\n    row = cur.fetchone()\\n    if row is None:\\n        total = delta\\n        conn.execute(\\n            \\\"INSERT INTO stock(article, total) VALUES(?, ?)\\\",\\n            (article, total),\\n        )\\n    else:\\n        total = int(row[0]) + delta\\n        conn.execute(\\n            \\\"UPDATE stock SET total = ? WHERE article = ?\\\",\\n            (total, article),\\n        )\\n    conn.commit()\\n    return total\\n\\n\\ndef get_article(conn: sqlite3.Connection, article: str) -> int:\\n    cur = conn.execute(\\\"SELECT total FROM stock WHERE article = ?\\\", (article,))\\n    row = cur.fetchone()\\n    return 0 if row is None else int(row[0])\\n\\n\\ndef main(argv: list[str]) -> int:\\n    if len(argv) < 2:\\n        return 0\\n\\n    cmd = argv[1]\\n    try:\\n        with connect() as conn:\\n            if cmd == \\\"add\\\" and len(argv) == 4:\\n                article = argv[2]\\n                delta = int(argv[3])\\n                total = add_article(conn, article, delta)\\n                sys.stdout.write(f\\\"{total}\\\\n\\\")\\n                return 0\\n            if cmd == \\\"get\\\" and len(argv) == 3:\\n                article = argv[2]\\n                total = get_article(conn, article)\\n                sys.stdout.write(f\\\"{total}\\\\n\\\")\\n                return 0\\n    except Exception:\\n        return 1\\n\\n    return 1\\n\\n\\nif __name__ == \\\"__main__\\\":\\n    raise SystemExit(main(sys.argv))\\n\"}]}"
+      }
+    }
+  ]
+}

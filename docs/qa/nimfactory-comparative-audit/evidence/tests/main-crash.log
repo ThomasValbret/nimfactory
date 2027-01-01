@@ -1,0 +1,16 @@
+{
+  "ok": true,
+  "mock_posts": [
+    {
+      "path": "/v1/chat/completions",
+      "request_sha256": "31de79b78d7e4b73ff3a67de9030f66f9efc4d730082a1c143c97cfbe236663f"
+    }
+  ],
+  "exit": -9,
+  "broker_intents": 1,
+  "broker_completions": 0,
+  "unresolved_reservations": 1,
+  "audit_refused": true,
+  "paid_posts": 0
+}
+NF_R6_CRASH_TRACE_OK

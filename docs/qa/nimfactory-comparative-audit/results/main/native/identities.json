@@ -1,0 +1,8 @@
+{
+  "sha": "10a1b48c9404950ad531e198e226d9785a709b24",
+  "id": "identities",
+  "command": "sha256sum build/{main_native_context.nim,main_native_ledger.nim,probe-ledger,probe-repomap,probe-outage,nimfactory_cli,nimfactory-studio,studio/client.js,run_e2e}; for dep in vendor/NimAgentLibrary vendor/nimgraph .; do echo \"$dep\"; git -C \"$dep\" rev-parse HEAD; git -C \"$dep\" status --porcelain --untracked-files=no; done",
+  "rc": 0,
+  "seconds": 0.239,
+  "log": "evidence/builds/main-identities.log"
+}

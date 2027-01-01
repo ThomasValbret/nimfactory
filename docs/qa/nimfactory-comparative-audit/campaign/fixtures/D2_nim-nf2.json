@@ -1,0 +1,65 @@
+{
+  "replay": {
+    "plan-0": {
+      "title": "Atelier",
+      "intent": "CLI Nim, bibliothèque plus.nim qui exporte plus, test tests/t.nim et paquet projet.nimble. main.nim doit imprimer 13 puis LF via plus(11). Entrée du programme dans main.nim. Respecter exactement stdout, stderr vide, sortie 0 sauf indication contraire. ",
+      "question": "",
+      "profile": "nim",
+      "entry": "main.nim",
+      "obligations": [
+        "CLI Nim, bibliothèque plus.nim qui exporte plus, test tests/t.nim et paquet projet.nimble. main.nim doit imprimer 13 puis LF via plus(11). Entrée du programme dans main.nim. Respecter exactement stdout, stderr vide, sortie 0 sauf indication contraire. "
+      ],
+      "work": [
+        {
+          "name": "core",
+          "paths": [
+            "main.nim",
+            "plus.nim",
+            "tests/t.nim",
+            "projet.nimble"
+          ],
+          "dependencies": [],
+          "objective": "Implement"
+        }
+      ],
+      "probes": [
+        {
+          "name": "public",
+          "steps": [
+            {
+              "args": [],
+              "stdinHex": "",
+              "stdoutHex": "31330a",
+              "stderrHex": "",
+              "exit": 0
+            }
+          ]
+        }
+      ]
+    },
+    "code-core": {
+      "files": [
+        {
+          "path": "main.nim",
+          "content": "import plus\necho plus(11)"
+        },
+        {
+          "path": "plus.nim",
+          "content": "proc plus*(x:int):int = x+2"
+        },
+        {
+          "path": "tests/t.nim",
+          "content": "import ../plus\ndoAssert plus(0)==2"
+        },
+        {
+          "path": "projet.nimble",
+          "content": "version = \"1.0.0\"\nauthor = \"Lab\"\ndescription = \"Plus\"\nlicense = \"MIT\"\nbin = @[\"main\"]"
+        }
+      ]
+    }
+  },
+  "workflow": null,
+  "oracle": null,
+  "prompt": "CLI Nim, bibliothèque plus.nim qui exporte plus, test tests/t.nim et paquet projet.nimble. main.nim doit imprimer 13 puis LF via plus(11). Entrée du programme dans main.nim. Respecter exactement stdout, stderr vide, sortie 0 sauf indication contraire. ",
+  "profile": "nim"
+}

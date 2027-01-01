@@ -1,0 +1,8 @@
+{
+  "sha": "10a1b48c9404950ad531e198e226d9785a709b24",
+  "id": "wave-b-core-alternatives",
+  "command": "bash scripts/test_wave_b_m1.sh core",
+  "rc": 1,
+  "seconds": 432.144,
+  "log": "evidence/tests/main-wave-b-core-alternatives.log"
+}

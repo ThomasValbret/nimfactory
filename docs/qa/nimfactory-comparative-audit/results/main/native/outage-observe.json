@@ -1,0 +1,8 @@
+{
+  "sha": "10a1b48c9404950ad531e198e226d9785a709b24",
+  "id": "outage-observe",
+  "command": "sha256sum tests/mission/test_noop_recovery.nim build/outage.nim build/probe-outage; for i in 1 2 3; do build/probe-outage; done",
+  "rc": 0,
+  "seconds": 2.069,
+  "log": "evidence/tests/main-outage-observe.log"
+}

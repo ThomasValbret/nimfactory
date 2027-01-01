@@ -1,0 +1,316 @@
+{
+  "sha": "10a1b48c9404950ad531e198e226d9785a709b24",
+  "sources": {
+    "tests/adapters/test_accounting_bridge.nim": [
+      ".github/workflows/ci.yml"
+    ],
+    "tests/adapters/test_human_bridge.nim": [],
+    "tests/adapters/test_lease_bridge.nim": [
+      ".github/workflows/ci.yml"
+    ],
+    "tests/budget/test_campaign_budget.nim": [
+      "scripts/test_campaigns.sh"
+    ],
+    "tests/context/test_frugal_context_bench.nim": [],
+    "tests/context/test_planner_v2.nim": [],
+    "tests/f0/test_a1_r5.nim": [
+      "nimfactory.nimble",
+      "scripts/test_wave_a.sh",
+      "tests/e2e/suites/tier2/E2E_T2_FA6_005.nim"
+    ],
+    "tests/f0/test_agent_capabilities.nim": [
+      "scripts/test_wave_a.sh"
+    ],
+    "tests/f0/test_agent_catalog_v1.nim": [
+      "nimfactory.nimble",
+      "scripts/test_wave_a.sh"
+    ],
+    "tests/f0/test_agent_contract_v1.nim": [
+      "nimfactory.nimble",
+      "scripts/test_wave_a.sh"
+    ],
+    "tests/f0/test_campaign.nim": [
+      ".github/workflows/ci.yml",
+      "nimfactory.nimble",
+      "scripts/test_campaigns.sh"
+    ],
+    "tests/f0/test_command_case_guidance.nim": [
+      "scripts/test_campaigns.sh"
+    ],
+    "tests/f0/test_contracts.nim": [
+      "nimfactory.nimble",
+      "scripts/test_wave_a.sh"
+    ],
+    "tests/f0/test_contracts_purity.nim": [
+      ".github/workflows/ci.yml",
+      "nimfactory.nimble",
+      "scripts/test_wave_a.sh",
+      "tests/e2e/suites/tier1/E2E_T1_FA5_003.nim"
+    ],
+    "tests/f0/test_contracts_v02.nim": [
+      ".github/workflows/ci.yml",
+      "nimfactory.nimble",
+      "scripts/test_wave_a.sh",
+      "tests/e2e/suites/tier2/E2E_T2_FA4_006.nim",
+      "tests/e2e/suites/tier2/E2E_T2_FA1_006.nim",
+      "tests/e2e/suites/tier1/E2E_T1_FA2_005.nim"
+    ],
+    "tests/f0/test_fixture_consumers.nim": [
+      "nimfactory.nimble",
+      "scripts/test_wave_a.sh",
+      "tests/e2e/suites/tier2/E2E_T2_FA1_006.nim"
+    ],
+    "tests/f0/test_message_codec_fidelity.nim": [
+      "nimfactory.nimble",
+      "scripts/test_wave_a.sh",
+      "tests/e2e/suites/tier1/E2E_T1_FA5_003.nim"
+    ],
+    "tests/f0/test_message_roundtrip.nim": [
+      "nimfactory.nimble",
+      "scripts/test_wave_a.sh",
+      "tests/e2e/suites/tier1/E2E_T1_FA5_003.nim"
+    ],
+    "tests/f0/test_provider_catalog.nim": [
+      "scripts/test_providers.sh"
+    ],
+    "tests/f0/test_provider_execution.nim": [
+      ".github/workflows/ci.yml",
+      "nimfactory.nimble",
+      "scripts/test_providers.sh"
+    ],
+    "tests/f0/test_unittest_selectors.nim": [
+      "scripts/test_campaigns.sh"
+    ],
+    "tests/f0/test_validation_strict.nim": [
+      "nimfactory.nimble",
+      "scripts/test_wave_a.sh",
+      "tests/e2e/suites/tier2/E2E_T2_FA2_005.nim",
+      "tests/e2e/suites/tier2/E2E_T2_FA1_006.nim"
+    ],
+    "tests/f1/test_artifacts.nim": [
+      "scripts/test_wave_a.sh"
+    ],
+    "tests/f14/test_budget.nim": [
+      "scripts/test_wave_a.sh",
+      "tests/e2e/suites/tier2/E2E_T2_FA6_005.nim",
+      "tests/e2e/suites/tier1/E2E_T1_FA6_004.nim"
+    ],
+    "tests/f16/test_cli.nim": [
+      "scripts/test_wave_b_m1.sh"
+    ],
+    "tests/f17/test_a1_component_probes.nim": [
+      "scripts/test_wave_a.sh",
+      "tests/e2e/suites/tier1/E2E_T1_FA5_004.nim"
+    ],
+    "tests/f17/test_m1_resume_recipe.nim": [
+      "scripts/test_wave_b_m1.sh"
+    ],
+    "tests/f17/test_qualification_smoke.nim": [
+      "scripts/test_wave_a.sh"
+    ],
+    "tests/f3/test_journal.nim": [
+      "scripts/test_wave_a.sh",
+      "tests/e2e/suites/tier2/E2E_T2_FA4_006.nim",
+      "tests/e2e/suites/tier1/E2E_T1_FA2_006.nim"
+    ],
+    "tests/f4/test_graph.nim": [
+      "scripts/test_wave_a.sh"
+    ],
+    "tests/f5/test_executor.nim": [
+      "scripts/test_wave_b_m1.sh"
+    ],
+    "tests/f5/test_human_gate_adapter.nim": [],
+    "tests/f5/test_nimgraph_executor_adapter.nim": [
+      ".github/workflows/ci.yml"
+    ],
+    "tests/f5/test_pending_resume.nim": [
+      "scripts/test_wave_b_m1.sh"
+    ],
+    "tests/f5/test_resume_saturation_start_legacy.nim": [
+      "scripts/test_wave_b_m1.sh"
+    ],
+    "tests/mission/test_changeset_proposal.nim": [],
+    "tests/mission/test_context_and_inject.nim": [],
+    "tests/mission/test_edits_apply.nim": [],
+    "tests/mission/test_intervention_bench.nim": [],
+    "tests/mission/test_noop_recovery.nim": [],
+    "tests/mission/test_oracle_phases.nim": [],
+    "tests/mission/test_role_routing.nim": [
+      ".github/workflows/ci.yml",
+      "scripts/qualify_agent_profiles.py"
+    ],
+    "tests/project/test_agent_knowledge.nim": [
+      "scripts/test_wave_a.sh"
+    ],
+    "tests/project/test_atomic_step_attribution.nim": [],
+    "tests/project/test_check_runner.nim": [
+      "scripts/test_wave_b_m1.sh",
+      "tests/e2e/suites/tier2/E2E_T2_FA1_006.nim",
+      "tests/e2e/suites/tier1/E2E_T1_FA2_006.nim"
+    ],
+    "tests/project/test_collect_controls_nil_attempt.nim": [
+      "scripts/test_wave_b_m1.sh"
+    ],
+    "tests/project/test_compact_verifier_routes.nim": [
+      "scripts/test_campaigns.sh"
+    ],
+    "tests/project/test_execution_routes.nim": [
+      "scripts/test_campaigns.sh"
+    ],
+    "tests/project/test_human_gate_commands.nim": [],
+    "tests/project/test_loan_adapter.nim": [],
+    "tests/project/test_m10_lota_delivery.nim": [
+      "scripts/test_wave_b_m1.sh"
+    ],
+    "tests/project/test_m10_lotb_tooled_coder.nim": [
+      "scripts/test_wave_b_m1.sh"
+    ],
+    "tests/project/test_m10_lotc_typed_workflow.nim": [
+      "scripts/test_wave_b_m1.sh"
+    ],
+    "tests/project/test_m10_lotd_product_catalog.nim": [
+      "scripts/test_wave_b_m1.sh"
+    ],
+    "tests/project/test_m11_etape1_checks.nim": [
+      "scripts/test_wave_b_m1.sh"
+    ],
+    "tests/project/test_m11_etape2_delivery.nim": [
+      ".github/workflows/ci.yml"
+    ],
+    "tests/project/test_m11_etape3_prompts.nim": [
+      ".github/workflows/ci.yml"
+    ],
+    "tests/project/test_m11_etape4_budget_resume.nim": [
+      ".github/workflows/ci.yml"
+    ],
+    "tests/project/test_m11_etape6_composer.nim": [
+      ".github/workflows/ci.yml"
+    ],
+    "tests/project/test_m11_etape7_catalog.nim": [
+      ".github/workflows/ci.yml"
+    ],
+    "tests/project/test_m9_lot1_closure.nim": [
+      "scripts/test_wave_b_m1.sh"
+    ],
+    "tests/project/test_m9_lot2_tooled_coder.nim": [
+      "scripts/test_wave_b_m1.sh"
+    ],
+    "tests/project/test_m9_lot3_typed_recipe.nim": [
+      "scripts/test_wave_b_m1.sh"
+    ],
+    "tests/project/test_m9_lot4_race_improve.nim": [
+      "scripts/test_wave_b_m1.sh"
+    ],
+    "tests/project/test_objective_contract.nim": [],
+    "tests/project/test_objective_pipeline.nim": [
+      "scripts/test_wave_b_m1.sh"
+    ],
+    "tests/project/test_project_run_regressions.nim": [],
+    "tests/project/test_provider_cost_receipts.nim": [
+      "scripts/test_providers.sh"
+    ],
+    "tests/project/test_recipe_v02.nim": [],
+    "tests/project/test_reflection_loop.nim": [
+      "scripts/test_wave_b_m1.sh"
+    ],
+    "tests/project/test_repomap.nim": [],
+    "tests/project/test_step_contract.nim": [],
+    "tests/project/test_step_sizing.nim": [
+      "scripts/test_wave_b_m1.sh"
+    ],
+    "tests/project/test_supervisor.nim": [
+      "scripts/test_wave_b_m1.sh"
+    ],
+    "tests/project/test_truncation_noop_recovery.nim": [
+      "scripts/test_wave_b_m1.sh"
+    ],
+    "tests/project/test_verifier_recovery_evidence.nim": [
+      "scripts/test_campaigns.sh"
+    ],
+    "tests/project/test_witnesses_t1_t2_t3.nim": [
+      "scripts/test_wave_b_m1.sh",
+      "tests/e2e/suites/tier2/E2E_T2_FA2_005.nim"
+    ],
+    "tests/qualification/test_native_profiles_v1.nim": [
+      "scripts/qualify_agent_profiles.py"
+    ],
+    "tests/qualification/test_plan_profile_results.nim": [
+      "scripts/qualify_agent_profiles.py"
+    ],
+    "tests/qualification/test_profile_lock_v1.nim": [
+      ".github/workflows/ci.yml"
+    ],
+    "tests/service/test_agent_builder_safety.nim": [
+      "scripts/test_wave_b_m1.sh"
+    ],
+    "tests/service/test_broker_gemini_pricing.nim": [
+      "scripts/test_providers.sh",
+      "scripts/qualify_agent_profiles.py"
+    ],
+    "tests/service/test_broker_provider_transports.nim": [
+      "scripts/test_providers.sh"
+    ],
+    "tests/service/test_campaign_broker.nim": [
+      "scripts/test_campaigns.sh"
+    ],
+    "tests/service/test_campaign_ledger_resume.nim": [
+      "scripts/test_campaigns.sh"
+    ],
+    "tests/service/test_campaign_paths.nim": [
+      "scripts/test_campaigns.sh"
+    ],
+    "tests/service/test_campaign_runner.nim": [
+      "scripts/test_campaigns.sh"
+    ],
+    "tests/service/test_campaign_state.nim": [
+      "scripts/test_campaigns.sh"
+    ],
+    "tests/service/test_command_envelope_events.nim": [],
+    "tests/service/test_generation_configuration.nim": [
+      "scripts/test_providers.sh"
+    ],
+    "tests/service/test_native_provider_execution.nim": [
+      "scripts/test_providers.sh"
+    ],
+    "tests/service/test_provider_catalog.nim": [
+      "scripts/test_providers.sh"
+    ],
+    "tests/service/test_provider_commands.nim": [
+      "scripts/test_providers.sh"
+    ],
+    "tests/service/test_provider_execution.nim": [
+      "scripts/test_providers.sh"
+    ],
+    "tests/service/test_provider_identity_accounting.nim": [
+      "scripts/test_providers.sh"
+    ],
+    "tests/service/test_structured_schema_admission.nim": [
+      "scripts/test_providers.sh"
+    ],
+    "tests/studio/test_human_gate.nim": [],
+    "tests/studio/test_lot3_control.nim": [
+      "scripts/test_wave_b_m1.sh"
+    ],
+    "tests/studio/test_m10_lota_studio.nim": [
+      "scripts/test_wave_b_m1.sh"
+    ],
+    "tests/studio/test_m10_lotc_studio.nim": [
+      "scripts/test_wave_b_m1.sh"
+    ],
+    "tests/studio/test_m10_lotd_studio.nim": [
+      "scripts/test_wave_b_m1.sh"
+    ],
+    "tests/studio/test_m11_etape5_studio.nim": [
+      ".github/workflows/ci.yml"
+    ],
+    "tests/studio/test_m9_lot1_studio.nim": [
+      "scripts/test_wave_b_m1.sh"
+    ],
+    "tests/studio/test_parcours.nim": [],
+    "tests/studio/test_project_command.nim": [
+      "tests/e2e/suites/tier2/E2E_T2_FA4_006.nim"
+    ],
+    "tests/studio/test_project_view.nim": [],
+    "tests/studio/test_studio_command.nim": []
+  }
+}

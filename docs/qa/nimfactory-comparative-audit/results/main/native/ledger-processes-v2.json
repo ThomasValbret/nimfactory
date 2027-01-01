@@ -1,0 +1,8 @@
+{
+  "sha": "10a1b48c9404950ad531e198e226d9785a709b24",
+  "id": "ledger-processes-v2",
+  "command": "python3 - <<'INNER'\nimport subprocess as sp,json\nbin='build/probe-ledger'\ndef start(root,who):\n p=sp.Popen([bin,root,who],text=True,stdin=sp.PIPE,stdout=sp.PIPE)\n assert p.stdout.readline().strip()=='READY'\n return p\ndef finish(p):\n data=json.loads(p.communicate('reserve\\n',timeout=5)[0])\n assert p.returncode==0\n return data\nfor concurrent in [False,True]:\n for k in range(3):\n  root=f'/tmp/accounts-{concurrent}-{k}'\n  sp.check_call([bin,root,'init'])\n  a=start(root,'first')\n  if concurrent:b=start(root,'second')\n  ra=finish(a)\n  if not concurrent:b=start(root,'second')\n  rb=finish(b)\n  report=sp.run([bin,root,'read'],text=True,capture_output=True)\n  print(json.dumps(dict(preopened=concurrent,iteration=k,first=ra,second=rb,cap=100,accepted=70*sum('reservation_id' in x for x in [ra,rb]),snapshot_rc=report.returncode,snapshot=report.stdout,error=report.stderr)))\nINNER",
+  "rc": 0,
+  "seconds": 0.272,
+  "log": "evidence/tests/main-ledger-processes-v2.log"
+}

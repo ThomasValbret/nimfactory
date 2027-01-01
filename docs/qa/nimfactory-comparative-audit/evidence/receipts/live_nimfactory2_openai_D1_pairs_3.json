@@ -1,0 +1,138 @@
+{
+  "status": "done",
+  "run": "0cc65c2b72f72f36275a1472",
+  "project": "lab",
+  "model": "gpt-5.4-mini-2026-03-17",
+  "title": "Deux arguments texte, impression inversée avec double espace",
+  "profile": "python",
+  "entry": "bin/app",
+  "archive": "/tmp/nfc27/bench/live_nimfactory2_openai_D1_pairs_3/registry/runs/0cc65c2b72f72f36275a1472/published/app.tar.gz",
+  "archiveSha256": "5db6fa7017717fe4535bdbdc3b9b16572dff8206f9c9d87d763d246ca2a3d0d4",
+  "content": [
+    {
+      "path": "README.md",
+      "sha256": "6a1d847bff21481994eba0d0dd03aa95b0bdfd1042ceeb86e1ef68df14b4e1a0",
+      "size": 414,
+      "executable": false
+    },
+    {
+      "path": "bin/app",
+      "sha256": "bd7aeec825df61b0136d5800d8505bc32690074bb10691934aa73dd2ae02bf9c",
+      "size": 113,
+      "executable": true
+    },
+    {
+      "path": "source/main.py",
+      "sha256": "e1fe391d24fd5a177a5dedc7c75e0647cde6247c5d1db128590ace8d610cc406",
+      "size": 226,
+      "executable": false
+    }
+  ],
+  "manifestSha256": "41b2d098a0e26210d0aebebe86d6086e41b401ac24ea3116eb4b7ce252e7417b",
+  "candidate": "a0d2365f717ec7b0f0aa6f78ececd6239086ac5547a4bb201b4dcdc5e810406f",
+  "baseSha256": "85d2442a9b7d72ae896fc0c53e587e4d63b56c8204f661d0ea74e3b89a841f6a",
+  "elapsedMs": 9189,
+  "target": "linux-amd64",
+  "proof": {
+    "generated": [
+      {
+        "case": "acceptance_and_rejection",
+        "step": 1,
+        "origin": "plan",
+        "phase": "release",
+        "ok": true,
+        "exit": 0,
+        "expectedExit": 0,
+        "stdoutHex": "622020610A",
+        "expectedHex": "622020610A",
+        "args": [
+          "a",
+          "b"
+        ],
+        "stdinHex": "",
+        "stderrHex": "",
+        "observedText": "b  a\n",
+        "expectedText": "b  a\n",
+        "diagnostic": ""
+      },
+      {
+        "case": "acceptance_and_rejection",
+        "step": 2,
+        "origin": "plan",
+        "phase": "release",
+        "ok": true,
+        "exit": 0,
+        "expectedExit": 0,
+        "stdoutHex": "7365636F6E64202066697273740A",
+        "expectedHex": "7365636F6E64202066697273740A",
+        "args": [
+          "first",
+          "second"
+        ],
+        "stdinHex": "",
+        "stderrHex": "",
+        "observedText": "second  first\n",
+        "expectedText": "second  first\n",
+        "diagnostic": ""
+      },
+      {
+        "case": "acceptance_and_rejection",
+        "step": 3,
+        "origin": "plan",
+        "phase": "release",
+        "ok": true,
+        "exit": 2,
+        "expectedExit": 2,
+        "stdoutHex": "",
+        "expectedHex": "",
+        "args": [
+          "onlyone"
+        ],
+        "stdinHex": "",
+        "stderrHex": "",
+        "observedText": "",
+        "expectedText": "",
+        "diagnostic": ""
+      },
+      {
+        "case": "acceptance_and_rejection",
+        "step": 4,
+        "origin": "plan",
+        "phase": "release",
+        "ok": true,
+        "exit": 2,
+        "expectedExit": 2,
+        "stdoutHex": "",
+        "expectedHex": "",
+        "args": [],
+        "stdinHex": "",
+        "stderrHex": "",
+        "observedText": "",
+        "expectedText": "",
+        "diagnostic": ""
+      },
+      {
+        "case": "acceptance_and_rejection",
+        "step": 5,
+        "origin": "plan",
+        "phase": "release",
+        "ok": true,
+        "exit": 2,
+        "expectedExit": 2,
+        "stdoutHex": "",
+        "expectedHex": "",
+        "args": [
+          "one",
+          "two",
+          "three"
+        ],
+        "stdinHex": "",
+        "stderrHex": "",
+        "observedText": "",
+        "expectedText": "",
+        "diagnostic": ""
+      }
+    ],
+    "independent": []
+  }
+}

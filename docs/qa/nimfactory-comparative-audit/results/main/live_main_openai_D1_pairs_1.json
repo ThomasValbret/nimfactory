@@ -1,0 +1,722 @@
+{
+  "id": "live_main_openai_D1_pairs_1",
+  "sha": "10a1b48c9404950ad531e198e226d9785a709b24",
+  "mode": "live",
+  "scenario": "D1_pairs",
+  "status": "apply_failed",
+  "build": {
+    "rc": 4,
+    "timeout": false,
+    "seconds": 11.1101,
+    "rssKiB": 26132,
+    "cpu": 0.0042,
+    "stderr": "",
+    "response": {
+      "schema": "nimfactory.command-envelope/0.2",
+      "command": "run",
+      "command_id": "start",
+      "project_id": "lab",
+      "ok": false,
+      "verdict": "apply_failed",
+      "message": "[Limit reached after 1 steps] ",
+      "next_action": "reconcile_candidate",
+      "current_plan_version": 1,
+      "last_verdict": "apply_failed",
+      "blocked_reason": "[Limit reached after 1 steps] ",
+      "pause_after_step": false,
+      "plan_delta": null,
+      "active_step": null,
+      "historical_provider_calls": 0,
+      "historical_api_calls": 0,
+      "new_provider_calls": 2,
+      "new_api_calls": 2,
+      "provider_calls": 2,
+      "api_calls": 2,
+      "replayed": false,
+      "provider": {
+        "ok": false,
+        "available": true,
+        "route": "api",
+        "model": "gpt-5.4-mini-2026-03-17",
+        "provider_kind": "openai",
+        "provider_protocol": "",
+        "structured_output_mode": "",
+        "status": "rsSuspended",
+        "code": "rsSuspended",
+        "message": "[Limit reached after 1 steps] ",
+        "raw_text": "",
+        "normalized_text": "",
+        "provider_execution": null,
+        "normalization": null,
+        "provider_usage": null,
+        "prompt_tokens": 1643,
+        "completion_tokens": 18,
+        "cached_tokens": 0,
+        "reasoning_tokens": 0,
+        "usage_reported": true,
+        "cost_known": false,
+        "cost_microusd": "unknown",
+        "accounting_kind": "unknown",
+        "cost_note": "tooled coder; cost settled per BrokerPort send",
+        "direct_profile_admission": null
+      },
+      "usage_by_role": {
+        "planner": {
+          "prompt_tokens": 1779,
+          "completion_tokens": 980,
+          "cached_tokens": 0,
+          "reasoning_tokens": 0,
+          "total_tokens": 2759,
+          "calls": 1,
+          "estimated_usd": 0.0,
+          "cost_microusd": "unknown",
+          "known_subtotal_microusd": "0",
+          "accounting_kind": "unknown",
+          "model": "gpt-5.4-mini-2026-03-17",
+          "provider": "openai"
+        },
+        "implementer": {
+          "prompt_tokens": 1643,
+          "completion_tokens": 18,
+          "cached_tokens": 0,
+          "reasoning_tokens": 0,
+          "total_tokens": 1661,
+          "calls": 1,
+          "estimated_usd": 0.0,
+          "cost_microusd": "unknown",
+          "known_subtotal_microusd": "0",
+          "accounting_kind": "unknown",
+          "model": "gpt-5.4-mini-2026-03-17",
+          "provider": "openai"
+        },
+        "_total": {
+          "calls": 2,
+          "prompt_tokens": 3422,
+          "completion_tokens": 998,
+          "cached_tokens": 0,
+          "reasoning_tokens": 0,
+          "total_tokens": 4420,
+          "estimated_usd": 0.0,
+          "cost_microusd": "unknown",
+          "accounting_kind": "unknown"
+        }
+      },
+      "usage_by_task": {
+        "S1": {
+          "implementer": {
+            "prompt_tokens": 1643,
+            "completion_tokens": 18,
+            "cached_tokens": 0,
+            "reasoning_tokens": 0,
+            "total_tokens": 1661,
+            "calls": 1,
+            "estimated_usd": 0.0,
+            "cost_microusd": "unknown",
+            "known_subtotal_microusd": "0",
+            "accounting_kind": "unknown",
+            "model": "gpt-5.4-mini-2026-03-17",
+            "provider": "openai"
+          },
+          "_total": {
+            "calls": 1,
+            "prompt_tokens": 1643,
+            "completion_tokens": 18,
+            "cached_tokens": 0,
+            "reasoning_tokens": 0,
+            "total_tokens": 1661,
+            "estimated_usd": 0.0,
+            "cost_microusd": "unknown",
+            "accounting_kind": "unknown"
+          }
+        },
+        "ask_plan": {
+          "planner": {
+            "prompt_tokens": 1779,
+            "completion_tokens": 980,
+            "cached_tokens": 0,
+            "reasoning_tokens": 0,
+            "total_tokens": 2759,
+            "calls": 1,
+            "estimated_usd": 0.0,
+            "cost_microusd": "unknown",
+            "known_subtotal_microusd": "0",
+            "accounting_kind": "unknown",
+            "model": "gpt-5.4-mini-2026-03-17",
+            "provider": "openai"
+          },
+          "_total": {
+            "calls": 1,
+            "prompt_tokens": 1779,
+            "completion_tokens": 980,
+            "cached_tokens": 0,
+            "reasoning_tokens": 0,
+            "total_tokens": 2759,
+            "estimated_usd": 0.0,
+            "cost_microusd": "unknown",
+            "accounting_kind": "unknown"
+          }
+        }
+      },
+      "steps": [
+        {
+          "id": "S1",
+          "title": "Créer le point d’entrée CLI autonome",
+          "depends_on": [],
+          "status": "interrupted",
+          "mandate_key": "mandate_v1",
+          "criteria": [
+            "command_case:{\"argv\":[\"python3\",\"main.py\",\"a\",\"b\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"b  a\\n\",\"timeout_ms\":5000}",
+            "command_case:{\"argv\":[\"python3\",\"main.py\",\"a\"],\"exit_code\":2,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"\",\"timeout_ms\":5000}",
+            "command_case:{\"argv\":[\"python3\",\"main.py\"],\"exit_code\":2,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"\",\"timeout_ms\":5000}",
+            "file_exists:main.py"
+          ],
+          "result": {
+            "refuse_code": "rsSuspended",
+            "apply": {
+              "ok": false,
+              "identical_to_original": true,
+              "worktree": "/work/wt/candidates/candidate_lab_S1_att-1_0a8e9f737c0eb766",
+              "target_file": "",
+              "changed_files": [],
+              "applied_tree_id": "tree-sha256-811C9DC5",
+              "decision": "",
+              "message": "[Limit reached after 1 steps] ",
+              "before_hash": "811C9DC5",
+              "after_hash": "811C9DC5",
+              "mode": "tooled_candidate",
+              "edits_applied": 0,
+              "edit_details": [],
+              "refuse_code": "rsSuspended",
+              "ambiguous_edit_index": 0,
+              "ambiguous_match_count": 0,
+              "ambiguous_old_text": "",
+              "occurrence_contexts": [],
+              "native_recovery": {
+                "schema": "nimfactory.native-recovery/0.1",
+                "action": "reconcile",
+                "reason": "unresolved_effect_or_cost",
+                "code": "rsSuspended",
+                "stop_reason": "max_steps_reached",
+                "effect_status": "indeterminate",
+                "provider_attempt_unknown": true,
+                "automatic_relaunch": false,
+                "broker_sends": 1,
+                "cost_known": false,
+                "cost_microusd": "unknown"
+              }
+            },
+            "recovery_triggered": false,
+            "recovery_attempted": false,
+            "recovery_reason": "",
+            "provider_attempt": {
+              "status": "unknown",
+              "started_at": "2027-01-01T22:31:37Z",
+              "route": "api",
+              "source_tree": "/work/repo",
+              "attempt_id": "att-1",
+              "epoch": 1,
+              "owner": "pid:2:step:S1:1798842697529:3"
+            },
+            "native_recovery": {
+              "schema": "nimfactory.native-recovery/0.1",
+              "action": "reconcile",
+              "reason": "unresolved_effect_or_cost",
+              "code": "rsSuspended",
+              "stop_reason": "max_steps_reached",
+              "effect_status": "indeterminate",
+              "provider_attempt_unknown": true,
+              "automatic_relaunch": false,
+              "broker_sends": 1,
+              "cost_known": false,
+              "cost_microusd": "unknown"
+            }
+          },
+          "target_files": [
+            "main.py"
+          ],
+          "task_goal": "Ajouter main.py avec la logique de validation d’arité et d’affichage strict demandé.",
+          "execution_mode": "tooled",
+          "agent_profile": {
+            "max_iterations": 1,
+            "max_tool_calls": 1,
+            "max_output_tokens": 1024,
+            "allow_shell": false,
+            "skills": [
+              "create-files"
+            ],
+            "required_skills": [
+              "create-files"
+            ]
+          },
+          "assigned_role": "coder"
+        },
+        {
+          "id": "S2",
+          "title": "Vérifier le comportement CLI final",
+          "depends_on": [
+            "S1"
+          ],
+          "status": "pending",
+          "mandate_key": "mandate_v1",
+          "criteria": [
+            "command_case:{\"argv\":[\"python3\",\"main.py\",\"a\",\"b\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"b  a\\n\",\"timeout_ms\":5000}",
+            "command_case:{\"argv\":[\"python3\",\"main.py\",\"a\"],\"exit_code\":2,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"\",\"timeout_ms\":5000}",
+            "command_case:{\"argv\":[\"python3\",\"main.py\"],\"exit_code\":2,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"\",\"timeout_ms\":5000}"
+          ],
+          "result": {},
+          "task_goal": "Contrôler les cas de réussite et d’échec d’arité contre le contrat exact.",
+          "execution_mode": "deterministic_verify",
+          "assigned_role": "verifier"
+        }
+      ],
+      "plan_versions": [
+        {
+          "version": 1,
+          "summary": "Plan de mise en place d’une CLI Python autonome dans main.py pour inverser l’ordre de deux arguments texte et respecter strictement le contrat de sortie.",
+          "hypothesis": "Aucun choix architectural additionnel n’est nécessaire: un seul fichier source autonome suffit et les cas d’erreur se limitent à l’arité incorrecte avec code 2 et sortie vide.",
+          "steps": [
+            {
+              "id": "S1",
+              "title": "Créer le point d’entrée CLI autonome",
+              "depends_on": [],
+              "status": "pending",
+              "mandate_key": "mandate_v1",
+              "criteria": [
+                "command_case:{\"argv\":[\"python3\",\"main.py\",\"a\",\"b\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"b  a\\n\",\"timeout_ms\":5000}",
+                "command_case:{\"argv\":[\"python3\",\"main.py\",\"a\"],\"exit_code\":2,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"\",\"timeout_ms\":5000}",
+                "command_case:{\"argv\":[\"python3\",\"main.py\"],\"exit_code\":2,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"\",\"timeout_ms\":5000}",
+                "file_exists:main.py"
+              ],
+              "result": {},
+              "target_files": [
+                "main.py"
+              ],
+              "task_goal": "Ajouter main.py avec la logique de validation d’arité et d’affichage strict demandé.",
+              "execution_mode": "tooled",
+              "agent_profile": {
+                "max_iterations": 1,
+                "max_tool_calls": 1,
+                "max_output_tokens": 1024,
+                "allow_shell": false,
+                "skills": [
+                  "create-files"
+                ],
+                "required_skills": [
+                  "create-files"
+                ]
+              },
+              "assigned_role": "coder"
+            },
+            {
+              "id": "S2",
+              "title": "Vérifier le comportement CLI final",
+              "depends_on": [
+                "S1"
+              ],
+              "status": "pending",
+              "mandate_key": "mandate_v1",
+              "criteria": [
+                "command_case:{\"argv\":[\"python3\",\"main.py\",\"a\",\"b\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"b  a\\n\",\"timeout_ms\":5000}",
+                "command_case:{\"argv\":[\"python3\",\"main.py\",\"a\"],\"exit_code\":2,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"\",\"timeout_ms\":5000}",
+                "command_case:{\"argv\":[\"python3\",\"main.py\"],\"exit_code\":2,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"\",\"timeout_ms\":5000}"
+              ],
+              "result": {},
+              "task_goal": "Contrôler les cas de réussite et d’échec d’arité contre le contrat exact.",
+              "execution_mode": "deterministic_verify",
+              "assigned_role": "verifier"
+            }
+          ],
+          "raw": {
+            "summary": "Plan de mise en place d’une CLI Python autonome dans main.py pour inverser l’ordre de deux arguments texte et respecter strictement le contrat de sortie.",
+            "hypothesis": "Aucun choix architectural additionnel n’est nécessaire: un seul fichier source autonome suffit et les cas d’erreur se limitent à l’arité incorrecte avec code 2 et sortie vide.",
+            "optional_question": "",
+            "optional_questions": [],
+            "final_criteria": [
+              "command_case:{\"argv\":[\"python3\",\"main.py\",\"a\",\"b\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"b  a\\n\",\"timeout_ms\":5000}",
+              "command_case:{\"argv\":[\"python3\",\"main.py\",\"a\"],\"exit_code\":2,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"\",\"timeout_ms\":5000}",
+              "command_case:{\"argv\":[\"python3\",\"main.py\"],\"exit_code\":2,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"\",\"timeout_ms\":5000}"
+            ],
+            "objective_contract": {
+              "schema": "nimfactory.objective/0.1",
+              "goal": "CLI avec exactement deux arguments texte. Imprimer le second, deux espaces, le premier et LF, sans modifier les espaces internes. Si arité incorrecte, sortir 2 sans aucun octet. Exemple a b donne \"b  a\" puis LF. Entrée du programme dans main.py. Respecter exactement stdout, stderr vide, sortie 0 sauf indication contraire. Python 3, bibliothèque standard.",
+              "checks": [
+                "command_case:{\"argv\":[\"python3\",\"main.py\",\"a\",\"b\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"b  a\\n\",\"timeout_ms\":5000}",
+                "command_case:{\"argv\":[\"python3\",\"main.py\",\"a\"],\"exit_code\":2,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"\",\"timeout_ms\":5000}",
+                "command_case:{\"argv\":[\"python3\",\"main.py\"],\"exit_code\":2,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"\",\"timeout_ms\":5000}"
+              ],
+              "expected_files": [
+                "main.py"
+              ],
+              "excluded_paths": [],
+              "toolchain": "Python 3 standard library"
+            },
+            "steps": [
+              {
+                "id": "S1",
+                "title": "Créer le point d’entrée CLI autonome",
+                "depends_on": [],
+                "postconditions": [
+                  "command_case:{\"argv\":[\"python3\",\"main.py\",\"a\",\"b\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"b  a\\n\",\"timeout_ms\":5000}",
+                  "command_case:{\"argv\":[\"python3\",\"main.py\",\"a\"],\"exit_code\":2,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"\",\"timeout_ms\":5000}",
+                  "command_case:{\"argv\":[\"python3\",\"main.py\"],\"exit_code\":2,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"\",\"timeout_ms\":5000}"
+                ],
+                "target_files": [
+                  "main.py"
+                ],
+                "assigned_role": "coder",
+                "execution_mode": "tooled",
+                "agent_profile": {
+                  "max_iterations": 1,
+                  "max_tool_calls": 1,
+                  "max_output_tokens": 1024,
+                  "allow_shell": false,
+                  "skills": [
+                    "create-files"
+                  ],
+                  "required_skills": [
+                    "create-files"
+                  ]
+                },
+                "task_goal": "Ajouter main.py avec la logique de validation d’arité et d’affichage strict demandé."
+              },
+              {
+                "id": "S2",
+                "title": "Vérifier le comportement CLI final",
+                "depends_on": [
+                  "S1"
+                ],
+                "postconditions": [
+                  "command_case:{\"argv\":[\"python3\",\"main.py\",\"a\",\"b\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"b  a\\n\",\"timeout_ms\":5000}",
+                  "command_case:{\"argv\":[\"python3\",\"main.py\",\"a\"],\"exit_code\":2,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"\",\"timeout_ms\":5000}",
+                  "command_case:{\"argv\":[\"python3\",\"main.py\"],\"exit_code\":2,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"\",\"timeout_ms\":5000}"
+                ],
+                "assigned_role": "verifier",
+                "execution_mode": "deterministic_verify",
+                "task_goal": "Contrôler les cas de réussite et d’échec d’arité contre le contrat exact."
+              }
+            ],
+            "mandate_sketch": {
+              "goal": "CLI avec exactement deux arguments texte. Imprimer le second, deux espaces, le premier et LF, sans modifier les espaces internes. Si arité incorrecte, sortir 2 sans aucun octet. Exemple a b donne \"b  a\" puis LF. Entrée du programme dans main.py. Respecter exactement stdout, stderr vide, sortie 0 sauf indication contraire. Python 3, bibliothèque standard.",
+              "constraints": [
+                "Python 3 uniquement",
+                "bibliothèque standard uniquement",
+                "stderr vide sur tous les cas",
+                "sortie 0 si arité correcte, 2 sinon",
+                "conserver les espaces internes des arguments"
+              ],
+              "exclusions": [
+                "aucun fichier de test requis dans ce dépôt vide",
+                "aucune dépendance externe",
+                "aucun comportement supplémentaire"
+              ],
+              "files_likely": [
+                "main.py"
+              ]
+            }
+          }
+        }
+      ],
+      "refinements": [],
+      "optional_questions": [],
+      "interventions": [
+        {
+          "kind": "ask",
+          "ok": true,
+          "verdict": "plan_ready",
+          "message": "plan v1 persisted",
+          "api_calls": 1,
+          "provider_calls": 1,
+          "compile_repair_attempted": false,
+          "plan_format_repair_attempted": false,
+          "brief_gap_repair_attempted": false,
+          "initial_plan_rejection": "",
+          "diagnostic": {},
+          "command_case_diagnostic": {
+            "initial": "",
+            "last_observed": ""
+          },
+          "local_repair_attempted": false
+        },
+        {
+          "kind": "step:S1",
+          "ok": false,
+          "verdict": "apply_failed",
+          "message": "[Limit reached after 1 steps] ",
+          "api_calls": 1,
+          "provider_calls": 1,
+          "compile_repair_attempted": false,
+          "plan_format_repair_attempted": false,
+          "brief_gap_repair_attempted": false,
+          "initial_plan_rejection": "",
+          "diagnostic": {
+            "execution_selected": "tooled",
+            "execution_entered": "tooled",
+            "stage": "apply",
+            "code": "apply_failed"
+          },
+          "command_case_diagnostic": {
+            "initial": "",
+            "last_observed": ""
+          },
+          "local_repair_attempted": false
+        }
+      ],
+      "provider_calls_this_command": 2,
+      "api_calls_this_command": 2,
+      "diff_origin": "model",
+      "attempt": {
+        "kind": "step",
+        "plan_version": 1,
+        "source_tree": "/work/repo",
+        "accepted_tree_ref": "",
+        "accepted_tree_hash": ""
+      },
+      "controls_requested": [
+        "command_case:{\"argv\":[\"python3\",\"main.py\",\"a\",\"b\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"b  a\\n\",\"timeout_ms\":5000}",
+        "command_case:{\"argv\":[\"python3\",\"main.py\",\"a\"],\"exit_code\":2,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"\",\"timeout_ms\":5000}",
+        "command_case:{\"argv\":[\"python3\",\"main.py\"],\"exit_code\":2,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"\",\"timeout_ms\":5000}",
+        "file_exists:main.py"
+      ],
+      "controls_executed": [
+        {
+          "name": "command_case:{\"argv\":[\"python3\",\"main.py\",\"a\",\"b\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"b  a\\n\",\"timeout_ms\":5000}",
+          "ok": false,
+          "status": "unexecuted",
+          "tree_ref": "",
+          "tree_hash": "",
+          "observations": "control command_case:{\"argv\":[\"python3\",\"main.py\",\"a\",\"b\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"b  a\\n\",\"timeout_ms\":5000} not yet executed on step S1",
+          "step_id": "S1"
+        },
+        {
+          "name": "command_case:{\"argv\":[\"python3\",\"main.py\",\"a\"],\"exit_code\":2,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"\",\"timeout_ms\":5000}",
+          "ok": false,
+          "status": "unexecuted",
+          "tree_ref": "",
+          "tree_hash": "",
+          "observations": "control command_case:{\"argv\":[\"python3\",\"main.py\",\"a\"],\"exit_code\":2,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"\",\"timeout_ms\":5000} not yet executed on step S1",
+          "step_id": "S1"
+        },
+        {
+          "name": "command_case:{\"argv\":[\"python3\",\"main.py\"],\"exit_code\":2,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"\",\"timeout_ms\":5000}",
+          "ok": false,
+          "status": "unexecuted",
+          "tree_ref": "",
+          "tree_hash": "",
+          "observations": "control command_case:{\"argv\":[\"python3\",\"main.py\"],\"exit_code\":2,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"\",\"timeout_ms\":5000} not yet executed on step S1",
+          "step_id": "S1"
+        },
+        {
+          "name": "file_exists:main.py",
+          "ok": false,
+          "status": "unexecuted",
+          "tree_ref": "",
+          "tree_hash": "",
+          "observations": "control file_exists:main.py not yet executed on step S1",
+          "step_id": "S1"
+        },
+        {
+          "name": "command_case:{\"argv\":[\"python3\",\"main.py\",\"a\",\"b\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"b  a\\n\",\"timeout_ms\":5000}",
+          "ok": false,
+          "status": "unexecuted",
+          "tree_ref": "",
+          "tree_hash": "",
+          "observations": "control command_case:{\"argv\":[\"python3\",\"main.py\",\"a\",\"b\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"b  a\\n\",\"timeout_ms\":5000} not yet executed on step S2",
+          "step_id": "S2"
+        },
+        {
+          "name": "command_case:{\"argv\":[\"python3\",\"main.py\",\"a\"],\"exit_code\":2,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"\",\"timeout_ms\":5000}",
+          "ok": false,
+          "status": "unexecuted",
+          "tree_ref": "",
+          "tree_hash": "",
+          "observations": "control command_case:{\"argv\":[\"python3\",\"main.py\",\"a\"],\"exit_code\":2,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"\",\"timeout_ms\":5000} not yet executed on step S2",
+          "step_id": "S2"
+        },
+        {
+          "name": "command_case:{\"argv\":[\"python3\",\"main.py\"],\"exit_code\":2,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"\",\"timeout_ms\":5000}",
+          "ok": false,
+          "status": "unexecuted",
+          "tree_ref": "",
+          "tree_hash": "",
+          "observations": "control command_case:{\"argv\":[\"python3\",\"main.py\"],\"exit_code\":2,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"\",\"timeout_ms\":5000} not yet executed on step S2",
+          "step_id": "S2"
+        }
+      ],
+      "observations": "[Limit reached after 1 steps] ",
+      "delivery_policy": "build_and_verify",
+      "delivery_status": "not_ready",
+      "candidate_only": false,
+      "materialized_local": false,
+      "destination_tree": "",
+      "destination_hash": "",
+      "destination_verified": false,
+      "destination_preview_verified": false,
+      "destination_proof_scope": "none",
+      "provider_recovery": {
+        "required": true,
+        "automatic_relaunch": false,
+        "action": "explicit_step"
+      },
+      "tool_invocations": 1,
+      "broker_sends": 1,
+      "accounting_kind": "unknown",
+      "effect_status": "indeterminate",
+      "agent_status": "rsSuspended",
+      "agent_stop_reason": "max_steps_reached",
+      "apply": {
+        "ok": false,
+        "identical_to_original": true,
+        "worktree": "/work/wt/candidates/candidate_lab_S1_att-1_0a8e9f737c0eb766",
+        "target_file": "",
+        "changed_files": [],
+        "applied_tree_id": "tree-sha256-811C9DC5",
+        "decision": "",
+        "message": "[Limit reached after 1 steps] ",
+        "before_hash": "811C9DC5",
+        "after_hash": "811C9DC5",
+        "mode": "tooled_candidate",
+        "edits_applied": 0,
+        "edit_details": [],
+        "refuse_code": "rsSuspended",
+        "ambiguous_edit_index": 0,
+        "ambiguous_match_count": 0,
+        "ambiguous_old_text": "",
+        "occurrence_contexts": [],
+        "native_recovery": {
+          "schema": "nimfactory.native-recovery/0.1",
+          "action": "reconcile",
+          "reason": "unresolved_effect_or_cost",
+          "code": "rsSuspended",
+          "stop_reason": "max_steps_reached",
+          "effect_status": "indeterminate",
+          "provider_attempt_unknown": true,
+          "automatic_relaunch": false,
+          "broker_sends": 1,
+          "cost_known": false,
+          "cost_microusd": "unknown"
+        }
+      },
+      "accepted_tree_ref": "",
+      "accepted_tree_hash": "",
+      "accepted_step_id": "",
+      "last_diff": "",
+      "recovery_triggered": false,
+      "recovery_attempted": false,
+      "recovery_reason": "",
+      "paused": false,
+      "pause_requested": false,
+      "aborted": false,
+      "abort_reason": "",
+      "confirmations": [],
+      "pending_confirmations": [],
+      "human_gates": [],
+      "pending_human_gates": [],
+      "cwd": "/work/repo",
+      "objective": "CLI avec exactement deux arguments texte. Imprimer le second, deux espaces, le premier et LF, sans modifier les espaces internes. Si arité incorrecte, sortir 2 sans aucun octet. Exemple a b donne \"b  a\" puis LF. Entrée du programme dans main.py. Respecter exactement stdout, stderr vide, sortie 0 sauf indication contraire. Python 3, bibliothèque standard.",
+      "worktree": "",
+      "sub": "run",
+      "refuse_code": "rsSuspended",
+      "reflection_attempts": 0,
+      "identical_revise_count": 0,
+      "reflection_policy": {
+        "max_identical_revises": 1,
+        "max_attempts": 3,
+        "on_exhausted": "escalate_user"
+      },
+      "requirements": {
+        "schema": "nimfactory.active-requirements/0.1",
+        "revision_id": "plan_v1",
+        "requirements_revision": "requirements-3233b17e4e84ea6810eb60769b74be962cb7cbecacd8e5f829af31d3793cf47e",
+        "objective_amendments": [],
+        "plan_version": 1,
+        "explicit_obligations": [
+          {
+            "id": "file_exists:main.py",
+            "requirement_id": "req-11ae631727beac374a0bcb21d84d44980164480cafd237e4d412e0bf2408cbba",
+            "kind": "expected_file",
+            "source": "expected_files",
+            "plan_version": 1
+          },
+          {
+            "id": "command_case:{\"argv\":[\"python3\",\"main.py\",\"a\",\"b\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"b  a\\n\",\"timeout_ms\":5000}",
+            "requirement_id": "req-322c024e56462b19f24ed0ab0cd32e55c2b5d635740656ab602474fdf6eb7fb6",
+            "kind": "final_check",
+            "source": "objective_contract",
+            "plan_version": 1
+          },
+          {
+            "id": "command_case:{\"argv\":[\"python3\",\"main.py\",\"a\"],\"exit_code\":2,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"\",\"timeout_ms\":5000}",
+            "requirement_id": "req-c8f774ea169284cb504535a76c8592a2611257422b8bc5e69b1e1a46bcf2ca7f",
+            "kind": "final_check",
+            "source": "objective_contract",
+            "plan_version": 1
+          },
+          {
+            "id": "command_case:{\"argv\":[\"python3\",\"main.py\"],\"exit_code\":2,\"schema\":\"nimfactory.command-case/0.1\",\"stderr_exact\":\"\",\"stdout_exact\":\"\",\"timeout_ms\":5000}",
+            "requirement_id": "req-b9ea255abbe6129d5861021a8afe666e0ac84577630ce20819635e2ba50f8a6e",
+            "kind": "final_check",
+            "source": "objective_contract",
+            "plan_version": 1
+          }
+        ],
+        "framing_assumptions": [
+          "Aucun choix architectural additionnel n’est nécessaire: un seul fichier source autonome suffit et les cas d’erreur se limitent à l’arité incorrecte avec code 2 et sortie vide."
+        ],
+        "files_likely": [
+          "main.py"
+        ],
+        "step_likely_files": [
+          "main.py"
+        ]
+      },
+      "run_id": "project:lab"
+    }
+  },
+  "calls": [
+    {
+      "path": "/v1/chat/completions",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "bytes": 8154,
+      "fingerprint": "d9ee680927b0c2e200c3ce7fcb6e516d5b1d843dc558e96a080c4fd8102f70ef",
+      "status": 200,
+      "usage": {
+        "prompt_tokens": 1779,
+        "completion_tokens": 980,
+        "total_tokens": 2759,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "audio_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "audio_tokens": 0,
+          "accepted_prediction_tokens": 0,
+          "rejected_prediction_tokens": 0
+        }
+      }
+    },
+    {
+      "path": "/v1/chat/completions",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "bytes": 7277,
+      "fingerprint": "dcdd3c0c1c21aaf65f60e3b8673385acccf3e0f94de14c5df3812d6fd8cf93a4",
+      "status": 200,
+      "usage": {
+        "prompt_tokens": 1643,
+        "completion_tokens": 18,
+        "total_tokens": 1661,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "audio_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "audio_tokens": 0,
+          "accepted_prediction_tokens": 0,
+          "rejected_prediction_tokens": 0
+        }
+      }
+    }
+  ],
+  "provider": "openai"
+}

@@ -1,0 +1,64 @@
+{
+  "status": "done",
+  "run": "0cc65c2b72f72f36275a1472",
+  "project": "lab",
+  "model": "gpt-5.4-mini-2026-03-17",
+  "title": "CLI Go imprimant 13 via plus()",
+  "profile": "go",
+  "entry": "bin/app",
+  "archive": "/tmp/nfc27/bench/live_nimfactory2_openai_D2_go_3/registry/runs/0cc65c2b72f72f36275a1472/published/app.tar.gz",
+  "archiveSha256": "58dec2be3d66bd992de7a701d878b02e3392fd40114ab64062e4fbd6c269db10",
+  "content": [
+    {
+      "path": "README.md",
+      "sha256": "516924e9ce2aabe89f5a87230307c1a91a51cd52e564d7c06b824e4684ad9994",
+      "size": 354,
+      "executable": false
+    },
+    {
+      "path": "bin/app",
+      "sha256": "bd7b68f3da4062df1309be33744e96652db9e8c98c2491384f978fd91d6a81c3",
+      "size": 2342089,
+      "executable": true
+    },
+    {
+      "path": "source/main.go",
+      "sha256": "63f4080a160a1787576072a668e46982a082e4bed102bb243c38ee6e22650808",
+      "size": 97,
+      "executable": false
+    },
+    {
+      "path": "source/plus.go",
+      "sha256": "df1d036cbbf3df46e2045071e082245ece204c7f53ecf0a4e022bff9bb228f47",
+      "size": 13,
+      "executable": false
+    }
+  ],
+  "manifestSha256": "f9653c48f41d4ecda140d08c389f1f9ffa163b232c9a1b75d45d61f12e81b00c",
+  "candidate": "3ad38e106bf186175efc48f807797e64c8280d7b728a4a573247135c477145ab",
+  "baseSha256": "85d2442a9b7d72ae896fc0c53e587e4d63b56c8204f661d0ea74e3b89a841f6a",
+  "elapsedMs": 34586,
+  "target": "linux-amd64",
+  "proof": {
+    "generated": [
+      {
+        "case": "stdout_exact_13",
+        "step": 1,
+        "origin": "plan",
+        "phase": "release",
+        "ok": true,
+        "exit": 0,
+        "expectedExit": 0,
+        "stdoutHex": "31330A",
+        "expectedHex": "31330A",
+        "args": [],
+        "stdinHex": "",
+        "stderrHex": "",
+        "observedText": "13\n",
+        "expectedText": "13\n",
+        "diagnostic": ""
+      }
+    ],
+    "independent": []
+  }
+}

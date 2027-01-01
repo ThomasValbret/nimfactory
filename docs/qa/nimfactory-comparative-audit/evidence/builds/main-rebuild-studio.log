@@ -1,0 +1,354 @@
+Hint: used config file '/opt/nim-2.4.2/config/nim.cfg' [Conf]
+Hint: used config file '/opt/nim-2.4.2/config/config.nims' [Conf]
+Hint: used config file '/src/config.nims' [Conf]
+Hint: used config file '/opt/nim-2.4.2/config/nim.cfg' [Conf]
+Hint: used config file '/opt/nim-2.4.2/config/config.nims' [Conf]
+Hint: used config file '/src/config.nims' [Conf]
+..............................................................................
+Hint: opt: speed; options: -d:release
+63092 lines; 0.664s; 72.375MiB peakmem; proj: /src/src/nimfactory/studio/client.nim; out: /src/build/studio/client.js [SuccessX]
+Hint: used config file '/opt/nim-2.4.2/config/nim.cfg' [Conf]
+Hint: used config file '/opt/nim-2.4.2/config/config.nims' [Conf]
+Hint: used config file '/src/config.nims' [Conf]
+...........................................................................................................................................................................
+/src/src/nimfactory/graph/registry.nim(141, 9) Hint: 'flag' is declared but not used [XDeclaredButNotUsed]
+/src/src/nimfactory/graph/validator.nim(482, 11) Hint: 'rp' is declared but not used [XDeclaredButNotUsed]
+................
+/src/src/nimfactory/runtime/executor/types.nim(3, 19) Warning: imported and not used: 'tables' [UnusedImport]
+.
+/src/src/nimfactory/runtime/executor/pipe.nim(3, 38) Warning: imported and not used: 'strutils' [UnusedImport]
+.
+/src/src/nimfactory/runtime/executor/handlers.nim(3, 19) Warning: imported and not used: 'strutils' [UnusedImport]
+.
+/src/src/nimfactory/runtime/executor/scheduler.nim(4, 8) Warning: imported and not used: 'types' [UnusedImport]
+/src/src/nimfactory/runtime/executor/scheduler.nim(3, 20) Warning: imported and not used: 'atomics' [UnusedImport]
+/src/src/nimfactory/runtime/executor/executor.nim(25, 3) Hint: 'ActivationWork' is declared but not used [XDeclaredButNotUsed]
+..............................................................................................................
+/src/src/nimfactory/agents/profile_lock.nim(7, 7) Hint: 'nimagentSrc' is declared but not used [XDeclaredButNotUsed]
+/src/src/nimfactory/agents/profile_lock.nim(8, 7) Hint: 'nimgraphSrc' is declared but not used [XDeclaredButNotUsed]
+/src/src/nimfactory/agents/profile_lock.nim(3, 19) Warning: imported and not used: 'os' [UnusedImport]
+....
+/src/src/nimfactory/adapters/nimagent/broker_adapter.nim(5, 27) Warning: imported and not used: 'options' [UnusedImport]
+...............
+/src/src/nimfactory/adapters/nimagent/capability_binding.nim(5, 71) Warning: imported and not used: 'canonical' [UnusedImport]
+.....
+/src/src/nimfactory/adapters/nimagent/agent_builder.nim(9, 54) Warning: imported and not used: 'pricing' [UnusedImport]
+/src/src/nimfactory/adapters/nimagent/agent_builder.nim(6, 19) Warning: imported and not used: 'sequtils' [UnusedImport]
+.......
+/src/src/nimfactory/adapters/nimagent/work_tool_catalog.nim(4, 27) Warning: imported and not used: 'sequtils' [UnusedImport]
+....
+/src/src/nimfactory/mission/apply.nim(1103, 6) Hint: 'editFieldFromNode' is declared but not used [XDeclaredButNotUsed]
+/src/src/nimfactory/mission/apply.nim(10, 27) Warning: imported and not used: 'errors' [UnusedImport]
+...
+/src/src/nimfactory/budget/file_ledger.nim(735, 47) Warning: SqliteBudgetLedger is a file journal backend; use FileBudgetLedger.; SqliteBudgetLedger is deprecated [Deprecated]
+/src/src/nimfactory/budget/file_ledger.nim(739, 34) Warning: SqliteBudgetLedger is a file journal backend; use FileBudgetLedger.; SqliteBudgetLedger is deprecated [Deprecated]
+....
+/src/src/nimfactory/contracts/catalog_memory.nim(5, 8) Warning: imported and not used: 'ids' [UnusedImport]
+/src/src/nimfactory/contracts/catalog_memory.nim(4, 39) Warning: imported and not used: 'tables' [UnusedImport]
+/src/src/nimfactory/contracts/catalog_memory.nim(4, 29) Warning: imported and not used: 'sequtils' [UnusedImport]
+...
+/src/src/nimfactory/context/repomap.nim(4, 27) Warning: imported and not used: 'sequtils' [UnusedImport]
+..
+/src/src/nimfactory/context/explore.nim(7, 35) Warning: imported and not used: 'sequtils' [UnusedImport]
+/src/src/nimfactory/context/explore.nim(7, 51) Warning: imported and not used: 'options' [UnusedImport]
+....
+/src/src/nimfactory/contracts/typed_recipe.nim(6, 8) Warning: imported and not used: 'ids' [UnusedImport]
+/src/src/nimfactory/contracts/recipe_improvement.nim(7, 8) Warning: imported and not used: 'ids' [UnusedImport]
+/src/src/nimfactory/contracts/recipe_improvement.nim(6, 29) Warning: imported and not used: 'tables' [UnusedImport]
+.
+/src/src/nimfactory/contracts/race_receipt.nim(6, 37) Warning: imported and not used: 'algorithm' [UnusedImport]
+/src/src/nimfactory/contracts/race_receipt.nim(7, 8) Warning: imported and not used: 'ids' [UnusedImport]
+/src/src/nimfactory/contracts/race_receipt.nim(6, 29) Warning: imported and not used: 'tables' [UnusedImport]
+.
+/src/src/nimfactory/project/race_receipt.nim(5, 44) Warning: imported and not used: 'canonical' [UnusedImport]
+/src/src/nimfactory/project/race_receipt.nim(4, 48) Warning: imported and not used: 'sequtils' [UnusedImport]
+/src/src/nimfactory/project/race_receipt.nim(5, 36) Warning: imported and not used: 'events' [UnusedImport]
+/src/src/nimfactory/project/race_receipt.nim(4, 37) Warning: imported and not used: 'algorithm' [UnusedImport]
+/src/src/nimfactory/project/catalog_memory.nim(4, 46) Warning: imported and not used: 'tables' [UnusedImport]
+/src/src/nimfactory/project/catalog_memory.nim(6, 14) Warning: imported and not used: 'ids' [UnusedImport]
+/src/src/nimfactory/project/catalog_memory.nim(4, 29) Warning: imported and not used: 'sequtils' [UnusedImport]
+.......
+/src/src/nimfactory/project/typed_recipe_compile.nim(4, 37) Warning: imported and not used: 'algorithm' [UnusedImport]
+.............
+/src/src/nimfactory/contracts/repair_input.nim(4, 8) Warning: imported and not used: 'canonical' [UnusedImport]
+...
+/src/src/nimfactory/project/step_sizing.nim(5, 39) Warning: imported and not used: 'algorithm' [UnusedImport]
+.....
+/src/src/nimfactory/project/brief_review.nim(5, 8) Warning: imported and not used: 'objective_requirements' [UnusedImport]
+....
+/src/src/nimfactory/contracts/local_delivery.nim(6, 8) Warning: imported and not used: 'ids' [UnusedImport]
+/src/src/nimfactory/contracts/local_delivery.nim(5, 29) Warning: imported and not used: 'tables' [UnusedImport]
+.
+/src/src/nimfactory/project/typed_recipe_attach.nim(3, 19) Warning: imported and not used: 'os' [UnusedImport]
+.
+/src/src/nimfactory/project/typed_recipe_workflow.nim(5, 62) Warning: imported and not used: 'times' [UnusedImport]
+/src/src/nimfactory/project/typed_recipe_workflow.nim(7, 55) Warning: imported and not used: 'planning' [UnusedImport]
+/src/src/nimfactory/project/typed_recipe_workflow.nim(7, 47) Warning: imported and not used: 'errors' [UnusedImport]
+/src/src/nimfactory/project/typed_recipe_workflow.nim(7, 36) Warning: imported and not used: 'canonical' [UnusedImport]
+.......
+/src/src/nimfactory/project/catalog_compare.nim(5, 37) Warning: imported and not used: 'sequtils' [UnusedImport]
+.
+/src/src/nimfactory/project/recipe_improvement.nim(4, 29) Warning: imported and not used: 'sequtils' [UnusedImport]
+/src/src/nimfactory/project/product_commands.nim(4, 13) Warning: imported and not used: 'os' [UnusedImport]
+/src/src/nimfactory/project/product_commands.nim(4, 43) Warning: imported and not used: 'tables' [UnusedImport]
+.
+/src/src/nimfactory/project/workflow_composer.nim(5, 33) Warning: imported and not used: 'sequtils' [UnusedImport]
+/src/src/nimfactory/project/workflow_composer.nim(5, 51) Warning: imported and not used: 'algorithm' [UnusedImport]
+.....
+/src/src/nimfactory/adapters/providers/catalog.nim(5, 11) Warning: use `nimble install htmlparser` and import `pkg/htmlparser` instead; htmlparser is deprecated [Deprecated]
+/src/src/nimfactory/application/provider_catalog.nim(4, 58) Warning: imported and not used: 'ports' [UnusedImport]
+.
+Hint: codegen mm: orc; threads: on; opt: speed; options: -d:release
+190943 lines; 12.701s; 630.164MiB peakmem; proj: /src/src/nimfactory_studio.nim; out: /src/build/nimcache_studio [SuccessX]
+CC: std/private/threadtypes.nim
+CC: system/exceptions.nim
+CC: std/private/digitsutils.nim
+CC: std/assertions.nim
+CC: std/private/dragonbox.nim
+CC: std/formatfloat.nim
+CC: system/dollars.nim
+CC: std/typedthreads.nim
+CC: posix.nim
+CC: std/syncio.nim
+CC: system.nim
+CC: parseutils.nim
+CC: math.nim
+CC: algorithm.nim
+CC: std/strbasics.nim
+CC: unicode.nim
+CC: strutils.nim
+CC: pathnorm.nim
+CC: std/oserrors.nim
+CC: std/staticos.nim
+CC: std/private/oscommon.nim
+CC: std/private/ospaths2.nim
+CC: std/private/ossymlinks.nim
+CC: options.nim
+CC: times.nim
+CC: std/private/osfiles.nim
+CC: std/private/osdirs.nim
+CC: std/envvars.nim
+CC: std/private/osappdirs.nim
+CC: std/cmdline.nim
+CC: os.nim
+CC: hashes.nim
+CC: tables.nim
+CC: heapqueue.nim
+CC: sets.nim
+CC: deques.nim
+CC: asyncfutures.nim
+CC: asyncstreams.nim
+CC: std/monotimes.nim
+CC: nativesockets.nim
+CC: dynlib.nim
+CC: openssl.nim
+CC: ssl_certs.nim
+CC: net.nim
+CC: selectors.nim
+CC: asyncmacro.nim
+CC: asyncdispatch.nim
+CC: asyncnet.nim
+CC: base64.nim
+CC: std/private/decode_helpers.nim
+CC: uri.nim
+CC: httpcore.nim
+CC: asynchttpserver.nim
+CC: streams.nim
+CC: lexbase.nim
+CC: parsejson.nim
+CC: json.nim
+CC: nimfactory/contracts/ids.nim
+CC: nimfactory/contracts/errors.nim
+CC: nimfactory/contracts/validate.nim
+CC: nimfactory/contracts/result.nim
+CC: nimfactory/contracts/checks.nim
+CC: nimfactory/contracts/canonical.nim
+CC: nimfactory/contracts/provider_catalog.nim
+CC: nimfactory/contracts/provider_execution.nim
+CC: nimfactory/contracts/context.nim
+CC: nimfactory/contracts/agent_capabilities.nim
+CC: nimfactory/contracts/ports.nim
+CC: nimfactory/graph/types.nim
+CC: sequtils.nim
+CC: nimfactory/graph/codec.nim
+CC: nimfactory/graph/registry.nim
+CC: nimfactory/graph/validator.nim
+CC: std/sysrand.nim
+CC: random.nim
+CC: std/tempfiles.nim
+CC: nimfactory/artifacts/sha256.nim
+CC: nimfactory/artifacts/types.nim
+CC: nimfactory/artifacts/store.nim
+CC: nimfactory/contracts/events.nim
+CC: nimfactory/runtime/journal/sqlite_ffi.nim
+CC: nimfactory/runtime/journal/schema.nim
+CC: nimfactory/diagnostics/private_scope.nim
+CC: nimfactory/runtime/journal/run_store.nim
+CC: nimfactory/runtime/executor/types.nim
+CC: nimfactory/runtime/executor/pipe.nim
+CC: nimfactory/runtime/executor/handlers.nim
+CC: nimfactory/runtime/executor/scheduler.nim
+CC: nimfactory/runtime/executor/executor.nim
+CC: nimagent/messages.nim
+CC: asyncfile.nim
+CC: httpclient.nim
+CC: nimagent/utils/async_compat.nim
+CC: strformat.nim
+CC: nimagent/runtime/errors.nim
+CC: nimagent/utils/provider_send_registry.nim
+CC: nimagent/utils/token_estimator.nim
+CC: nimagent/validation/strict_json.nim
+CC: nimagent/providers/base.nim
+CC: nimagent/tools/permissions.nim
+CC: nimagent/core/security.nim
+CC: nimagent/storage/posix_perms.nim
+CC: nimagent/storage/backend.nim
+CC: nimagent/validation/json_schema.nim
+CC: nimagent/tools/registry.nim
+CC: nimagent/storage/artifacts.nim
+CC: nimagent/utils/usage_json.nim
+CC: nimagent/memory/session.nim
+CC: nimagent/context/compaction.nim
+CC: nimagent/core/config.nim
+CC: nimagent/memory/basic_memory.nim
+CC: nimagent/context/evidence.nim
+CC: nimagent/utils/digest.nim
+CC: nimagent/context/store_contract.nim
+CC: nimagent/context/builder.nim
+CC: nimagent/context/passages.nim
+CC: nimagent/context/relations.nim
+CC: nimagent/context/task_assembler.nim
+CC: nimagent/memory/vector_memory.nim
+CC: nimagent/core/workspace.nim
+CC: nimagent/runtime/journal.nim
+CC: nimagent/runtime/usage_costs.nim
+CC: terminal.nim
+CC: nimagent/runtime/trace.nim
+CC: nimagent/runtime/command_output.nim
+CC: nimagent/adaptation/correction.nim
+CC: nimagent/tools/composition_contract.nim
+CC: nimagent/core/run_result.nim
+CC: nimagent/utils/http_compat.nim
+CC: nimagent/providers/openai_compatible.nim
+CC: nimagent/providers/ollama.nim
+CC: nimagent/providers/anthropic.nim
+CC: nimagent/providers/gemini.nim
+CC: nimagent/providers/lmstudio.nim
+CC: nimagent/providers/llamacpp.nim
+CC: nimagent/skills/skill_manager.nim
+CC: nimagent/core/runtime.nim
+CC: nimagent/runtime/session_lifecycle.nim
+CC: strtabs.nim
+CC: osproc.nim
+CC: nimagent/core/sudo_auth.nim
+CC: nimagent/core/execution.nim
+CC: nimagent/core/procedure.nim
+CC: nimagent/core/task_runtime.nim
+CC: nimagent/agent.nim
+CC: nimagent/context/selection.nim
+CC: nimagent/workspace/types.nim
+CC: nimagent/workspace/project_files.nim
+CC: nimagent/workspace/native_edit.nim
+CC: nimagent/tools/builtin/workspace_tools.nim
+CC: nimagent/workspace/kernel_lock.nim
+CC: nimagent/workspace/subprocess_result.nim
+CC: nimagent/utils/process_groups.nim
+CC: nimagent/workspace/fingerprint.nim
+CC: nimagent/tools/builtin/computer_control.nim
+CC: nimagent/normalization/normalizer.nim
+CC: nimfactory/contracts/pricing.nim
+CC: nimfactory/configuration/providers.nim
+CC: nimfactory/contracts/agent_contract_v1.nim
+CC: nimfactory/contracts/agent_catalog_v1.nim
+CC: nimfactory/agents/profile_catalog.nim
+CC: nimfactory/agents/profile_lock.nim
+CC: nimfactory/context/assembler.nim
+CC: nimfactory/agents/direct_profile.nim
+CC: nimfactory/adapters/nimagent/private_trace.nim
+CC: nimfactory/adapters/nimagent/structured_schema.nim
+CC: nimfactory/adapters/nimagent/generation_adapter.nim
+CC: nimfactory/adapters/nimagent/broker_adapter.nim
+CC: nimfactory/contracts/command_cases.nim
+CC: nimfactory/contracts/host_constraints.nim
+CC: nimfactory/project/tree_id.nim
+CC: nimfactory/adapters/checks/check_runner.nim
+CC: nimfactory/contracts/output_budget.nim
+CC: nimfactory/mission/context.nim
+CC: nimfactory/mission/provider.nim
+CC: nimfactory/contracts/agent_skills.nim
+CC: nimfactory/adapters/nimagent/capability_binding.nim
+CC: nimagent/context/prepared_sources.nim
+CC: nimfactory/adapters/nimagent/knowledge_binding.nim
+CC: nimfactory/adapters/nimagent/profile_bindings.nim
+CC: nimfactory/agents/profile_context.nim
+CC: nimfactory/adapters/nimagent/agent_builder.nim
+CC: nimagent/tools/edit_formats.nim
+CC: nimagent/workspace/patch_guard.nim
+CC: nimagent/workspace/runner.nim
+CC: nimagent/workspace/access.nim
+CC: nimagent/workspace/project_policy.nim
+CC: nimagent/tools/work_tools.nim
+CC: nimfactory/adapters/nimagent/work_tool_catalog.nim
+CC: nimfactory/contracts/planning.nim
+CC: nimfactory/mission/apply.nim
+CC: nimfactory/budget/types.nim
+CC: nimfactory/budget/file_ledger.nim
+CC: nimfactory/budget/project_ledger.nim
+CC: nimfactory/project/types.nim
+CC: nimfactory/contracts/catalog_memory.nim
+CC: nimfactory/contracts/plan_result.nim
+CC: nimfactory/project/recipe.nim
+CC: nimfactory/context/repomap.nim
+CC: nimfactory/context/explore.nim
+CC: nimfactory/project/verify.nim
+CC: nimfactory/contracts/typed_recipe.nim
+CC: nimfactory/contracts/recipe_improvement.nim
+CC: nimfactory/contracts/race_receipt.nim
+CC: nimfactory/project/race_receipt.nim
+CC: nimfactory/project/catalog_memory.nim
+CC: nimfactory/project/plan_context.nim
+CC: nimfactory/project/reflection.nim
+CC: nimfactory/project/agent_knowledge.nim
+CC: nimfactory/project/coder_step.nim
+CC: nimfactory/adapters/nimagent/tooled_coder_runner.nim
+CC: nimfactory/project/typed_recipe_compile.nim
+CC: nimfactory/adapters/nimagent/specialist_runner.nim
+CC: core/condition.nim
+CC: nimfactory/adapters/nimgraph/human_bridge.nim
+CC: nimfactory/contracts/repair_input.nim
+CC: nimfactory/project/store.nim
+CC: nimfactory/project/step_sizing.nim
+CC: nimfactory/project/objective_guard.nim
+CC: nimfactory/project/supervisor.nim
+CC: nimfactory/project/objective_requirements.nim
+CC: nimfactory/project/delivery.nim
+CC: nimfactory/project/objective_admission.nim
+CC: nimfactory/project/brief_review.nim
+CC: nimfactory/project/verifier_recovery.nim
+CC: nimfactory/project/deterministic_step.nim
+CC: nimfactory/contracts/local_delivery.nim
+CC: nimfactory/project/local_delivery.nim
+CC: nimfactory/project/typed_recipe_attach.nim
+CC: nimfactory/project/typed_recipe_workflow.nim
+CC: nimfactory/project/verifier_repair_scope.nim
+CC: nimfactory/project/pipeline_runtime.nim
+CC: nimfactory/project/pipeline.nim
+CC: nimfactory/application/parcours.nim
+CC: nimfactory/application/project_view.nim
+CC: nimfactory/project/catalog_compare.nim
+CC: nimfactory/project/recipe_improvement.nim
+CC: nimfactory/project/product_commands.nim
+CC: nimfactory/project/workflow_composer.nim
+CC: nimfactory/application/project_command.nim
+CC: nimfactory/application/compose.nim
+CC: parsexml.nim
+CC: xmltree.nim
+CC: htmlparser.nim
+CC: nimfactory/adapters/providers/catalog.nim
+CC: nimfactory/application/provider_catalog.nim
+CC: nimfactory/studio/sources.nim
+CC: nimfactory_studio.nim
+Hint:  [Link]
+Hint: mm: orc; threads: on; opt: speed; options: -d:release
+21733 lines; 156.187s; 24.812MiB peakmem; proj: /src/src/nimfactory_studio.nim; out: /src/build/nimfactory-studio [SuccessX]
+Hint: used config file '/src/scripts/build_studio.nims' [Conf]

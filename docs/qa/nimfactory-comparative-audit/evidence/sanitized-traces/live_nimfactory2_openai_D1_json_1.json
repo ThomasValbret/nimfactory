@@ -1,0 +1,39 @@
+{
+  "branch": "nimfactory2",
+  "sha": "c61d726e381c71d4dfe236f7a147155abde94ab5",
+  "id": "live_nimfactory2_openai_D1_json_1",
+  "scenario": "D1_json",
+  "model": "gpt-5.4-mini-2026-03-17",
+  "request": {
+    "workflow": null,
+    "prompt": "Lire un tableau JSON de nombres entiers sur stdin. Imprimer leur somme suivie de LF. JSON invalide, type incorrect ou booléen dans la liste donnent code 2 sans sortie. Entrée du programme dans main.py. Respecter exactement stdout, stderr vide, sortie 0 sauf indication contraire. Python 3, bibliothèque standard.",
+    "profile": "python",
+    "base": [],
+    "oracle": [],
+    "script": null,
+    "limit": "1200000"
+  },
+  "settled_content": [
+    {
+      "effect": "plan-0",
+      "request_sha256": "777b98ab273d479374dcef9fdc46b0fd4ecf08978276c4cecc41891925530a7f",
+      "payload": {
+        "content": "{\"title\":\"Somme d'un tableau JSON d'entiers\",\"intent\":\"Lire un tableau JSON de nombres entiers sur stdin, calculer leur somme et l'imprimer suivie de LF. En cas de JSON invalide, de type incorrect ou de booléen dans la liste, sortir avec le code 2 sans aucune sortie. Utiliser Python 3 et la bibliothèque standard, avec le point d'entrée dans main.py.\",\"question\":\"\",\"profile\":\"python\",\"entry\":\"main.py\",\"obligations\":[\"Lire uniquement stdin.\",\"Accepter un tableau JSON contenant uniquement des entiers.\",\"Refuser tout JSON invalide avec code de sortie 2 et sans sortie.\",\"Refuser tout type racine incorrect avec code de sortie 2 et sans sortie.\",\"Refuser toute valeur booléenne dans la liste avec code de sortie 2 et sans sortie.\",\"Imprimer la somme suivie d'un saut de ligne LF pour une entrée valide.\",\"Ne rien écrire sur stderr.\"],\"work\":[{\"name\":\"main_py\",\"paths\":[\"main.py\"],\"dependencies\":[],\"objective\":\"Implémenter le parsing JSON, la validation stricte du tableau d'entiers, le calcul de la somme et les codes de sortie demandés.\"}],\"probes\":[{\"name\":\"valid_sum\",\"steps\":[{\"args\":[],\"stdinText\":\"[1,2,3]\\n\",\"stdinHex\":\"\",\"stdoutText\":\"6\\n\",\"stderrText\":\"\",\"exit\":0}]},{\"name\":\"invalid_json\",\"steps\":[{\"args\":[],\"stdinText\":\"[1,2\\n\",\"stdinHex\":\"\",\"stdoutText\":\"\",\"stderrText\":\"\",\"exit\":2}]},{\"name\":\"wrong_type_and_bool_rejection\",\"steps\":[{\"args\":[],\"stdinText\":\"true\\n\",\"stdinHex\":\"\",\"stdoutText\":\"\",\"stderrText\":\"\",\"exit\":2},{\"args\":[],\"stdinText\":\"[1,true,3]\\n\",\"stdinHex\":\"\",\"stdoutText\":\"\",\"stderrText\":\"\",\"exit\":2}]}]}"
+      }
+    },
+    {
+      "effect": "plan-review",
+      "request_sha256": "d38bb2612fd1e60d48cc0430846a492084ffd7ebc20f31eea6c34d53b75df50a",
+      "payload": {
+        "content": "{\"issues\":[]}"
+      }
+    },
+    {
+      "effect": "code-main_py",
+      "request_sha256": "6b6f4971433c6e7b0e42118eca0add0b2e912a01afc2a8e025884b72cf5ac0b8",
+      "payload": {
+        "content": "{\"files\":[{\"path\":\"main.py\",\"content\":\"import json\\nimport sys\\n\\n\\ndef main() -> None:\\n    try:\\n        data = json.load(sys.stdin)\\n    except Exception:\\n        sys.exit(2)\\n\\n    if not isinstance(data, list):\\n        sys.exit(2)\\n\\n    total = 0\\n    for item in data:\\n        if isinstance(item, bool) or not isinstance(item, int):\\n            sys.exit(2)\\n        total += item\\n\\n    sys.stdout.write(f\\\"{total}\\\\n\\\")\\n\\n\\nif __name__ == \\\"__main__\\\":\\n    main()\\n\"}]}"
+      }
+    }
+  ]
+}

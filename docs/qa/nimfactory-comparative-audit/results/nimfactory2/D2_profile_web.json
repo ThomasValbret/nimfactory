@@ -1,0 +1,18 @@
+{
+  "id": "D2_profile_web",
+  "sha": "c61d726e381c71d4dfe236f7a147155abde94ab5",
+  "mode": "admission",
+  "scenario": "D1_pairs",
+  "status": "error",
+  "run": "",
+  "build": {
+    "rc": 2,
+    "timeout": false,
+    "seconds": 0.0078,
+    "rssKiB": 34260,
+    "cpu": 0.007,
+    "stderr": "Profil inconnu\n",
+    "response": {},
+    "out": ""
+  }
+}

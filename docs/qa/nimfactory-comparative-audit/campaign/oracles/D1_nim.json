@@ -1,0 +1,33 @@
+{
+  "cases": [
+    {
+      "args": [],
+      "stdinHex": "2d3820332034",
+      "stdoutHex": "2d310a",
+      "stderrHex": "",
+      "exit": 0
+    },
+    {
+      "args": [],
+      "stdinHex": "",
+      "stdoutHex": "300a",
+      "stderrHex": "",
+      "exit": 0
+    },
+    {
+      "args": [],
+      "stdinHex": "322078",
+      "stdoutHex": "",
+      "stderrHex": "",
+      "exit": 2
+    },
+    {
+      "args": [],
+      "stdinHex": "202031303020202d35302020",
+      "stdoutHex": "35300a",
+      "stderrHex": "",
+      "exit": 0
+    }
+  ],
+  "seed": null
+}

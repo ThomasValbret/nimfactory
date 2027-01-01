@@ -1,0 +1,566 @@
+{
+  "id": "D1_binary",
+  "sha": "c61d726e381c71d4dfe236f7a147155abde94ab5",
+  "mode": "replay",
+  "scenario": "D1_binary",
+  "status": "done",
+  "run": "0cc65c2b72f72f36275a1472",
+  "build": {
+    "rc": 0,
+    "timeout": false,
+    "seconds": 0.1292,
+    "rssKiB": 26824,
+    "cpu": 0.0487,
+    "stderr": "",
+    "response": {
+      "run": "0cc65c2b72f72f36275a1472",
+      "project": "lab",
+      "status": "done",
+      "stop": "",
+      "epoch": "1",
+      "events": [
+        {
+          "seq": 1,
+          "time": "2027-01-01T22:27:34Z",
+          "kind": "accepted",
+          "data": {
+            "project": "lab",
+            "prompt": "Inverser tous les octets de stdin sans ajouter de LF, y compris les octets nuls. Entrée du programme dans main.py. Respecter exactement stdout, stderr vide, sortie 0 sauf indication contraire. Python 3, bibliothèque standard."
+          }
+        },
+        {
+          "seq": 2,
+          "time": "2027-01-01T22:27:34Z",
+          "kind": "planning",
+          "data": {}
+        },
+        {
+          "seq": 3,
+          "time": "2027-01-01T22:27:34Z",
+          "kind": "plan_accepted",
+          "data": {
+            "profile": "python",
+            "work": 1,
+            "checks": 1
+          }
+        },
+        {
+          "seq": 4,
+          "time": "2027-01-01T22:27:34Z",
+          "kind": "coding",
+          "data": {
+            "title": "Atelier"
+          }
+        },
+        {
+          "seq": 5,
+          "time": "2027-01-01T22:27:34Z",
+          "kind": "work_written",
+          "data": {
+            "work": "core",
+            "paths": [
+              "main.py"
+            ]
+          }
+        },
+        {
+          "seq": 6,
+          "time": "2027-01-01T22:27:34Z",
+          "kind": "verifying",
+          "data": {
+            "candidate": "02e1f6a0942d7f0906df643953b18c0495b99de9fb7f964367f65eebc4ab94fe",
+            "attempt": 0
+          }
+        },
+        {
+          "seq": 7,
+          "time": "2027-01-01T22:27:34Z",
+          "kind": "build_observed",
+          "data": {
+            "exit": 0,
+            "candidate": "02e1f6a0942d7f0906df643953b18c0495b99de9fb7f964367f65eebc4ab94fe"
+          }
+        },
+        {
+          "seq": 8,
+          "time": "2027-01-01T22:27:34Z",
+          "kind": "checks_observed",
+          "data": [
+            {
+              "case": "public",
+              "step": 1,
+              "origin": "plan",
+              "phase": "candidate",
+              "ok": true,
+              "exit": 0,
+              "expectedExit": 0,
+              "stdoutHex": "3231",
+              "expectedHex": "3231",
+              "args": [],
+              "stdinHex": "3132",
+              "stderrHex": "",
+              "observedText": "21",
+              "expectedText": "21",
+              "diagnostic": ""
+            }
+          ]
+        },
+        {
+          "seq": 9,
+          "time": "2027-01-01T22:27:34Z",
+          "kind": "packaging",
+          "data": {}
+        },
+        {
+          "seq": 10,
+          "time": "2027-01-01T22:27:34Z",
+          "kind": "release_observed",
+          "data": {
+            "plan": [
+              {
+                "case": "public",
+                "step": 1,
+                "origin": "plan",
+                "phase": "release",
+                "ok": true,
+                "exit": 0,
+                "expectedExit": 0,
+                "stdoutHex": "3231",
+                "expectedHex": "3231",
+                "args": [],
+                "stdinHex": "3132",
+                "stderrHex": "",
+                "observedText": "21",
+                "expectedText": "21",
+                "diagnostic": ""
+              }
+            ],
+            "oracle": []
+          }
+        },
+        {
+          "seq": 11,
+          "time": "2027-01-01T22:27:34Z",
+          "kind": "done",
+          "data": {
+            "status": "done",
+            "run": "0cc65c2b72f72f36275a1472",
+            "project": "lab",
+            "model": "replay",
+            "title": "Atelier",
+            "profile": "python",
+            "entry": "bin/app",
+            "archive": "/tmp/nfc27/bench/nf2-D1_binary/registry/runs/0cc65c2b72f72f36275a1472/published/app.tar.gz",
+            "archiveSha256": "fc9202112f6467f7b0ab2386ebc152a20914a57f037adcb7d119b491e7efbafe",
+            "content": [
+              {
+                "path": "README.md",
+                "sha256": "2ad66dfe1ab3fc712cfea47935be05c90e885709269128453707370f4a202e44",
+                "size": 387,
+                "executable": false
+              },
+              {
+                "path": "bin/app",
+                "sha256": "bd7aeec825df61b0136d5800d8505bc32690074bb10691934aa73dd2ae02bf9c",
+                "size": 113,
+                "executable": true
+              },
+              {
+                "path": "source/main.py",
+                "sha256": "603d5bd8a1e7cbddbb5074f03d780487faea983b388ebeedba1365c135e83bc9",
+                "size": 65,
+                "executable": false
+              }
+            ],
+            "manifestSha256": "c4bc9d03523c286413a61acee3c8196d2755a0719eaea057c261c847aac94c8c",
+            "candidate": "02e1f6a0942d7f0906df643953b18c0495b99de9fb7f964367f65eebc4ab94fe",
+            "baseSha256": "85d2442a9b7d72ae896fc0c53e587e4d63b56c8204f661d0ea74e3b89a841f6a",
+            "elapsedMs": 120,
+            "target": "linux-amd64",
+            "proof": {
+              "generated": [
+                {
+                  "case": "public",
+                  "step": 1,
+                  "origin": "plan",
+                  "phase": "release",
+                  "ok": true,
+                  "exit": 0,
+                  "expectedExit": 0,
+                  "stdoutHex": "3231",
+                  "expectedHex": "3231",
+                  "args": [],
+                  "stdinHex": "3132",
+                  "stderrHex": "",
+                  "observedText": "21",
+                  "expectedText": "21",
+                  "diagnostic": ""
+                }
+              ],
+              "independent": []
+            }
+          }
+        }
+      ],
+      "usage": [],
+      "plan": {
+        "title": "Atelier",
+        "intent": "Inverser tous les octets de stdin sans ajouter de LF, y compris les octets nuls. Entrée du programme dans main.py. Respecter exactement stdout, stderr vide, sortie 0 sauf indication contraire. Python 3, bibliothèque standard.",
+        "question": "",
+        "profile": "python",
+        "entry": "main.py",
+        "obligations": [
+          "Inverser tous les octets de stdin sans ajouter de LF, y compris les octets nuls. Entrée du programme dans main.py. Respecter exactement stdout, stderr vide, sortie 0 sauf indication contraire. Python 3, bibliothèque standard."
+        ],
+        "work": [
+          {
+            "name": "core",
+            "paths": [
+              "main.py"
+            ],
+            "dependencies": [],
+            "objective": "Implement"
+          }
+        ],
+        "probes": [
+          {
+            "name": "public",
+            "steps": [
+              {
+                "args": [],
+                "stdinHex": "3132",
+                "stdoutHex": "3231",
+                "stderrHex": "",
+                "exit": 0
+              }
+            ]
+          }
+        ]
+      },
+      "receipt": {
+        "status": "done",
+        "run": "0cc65c2b72f72f36275a1472",
+        "project": "lab",
+        "model": "replay",
+        "title": "Atelier",
+        "profile": "python",
+        "entry": "bin/app",
+        "archive": "/tmp/nfc27/bench/nf2-D1_binary/registry/runs/0cc65c2b72f72f36275a1472/published/app.tar.gz",
+        "archiveSha256": "fc9202112f6467f7b0ab2386ebc152a20914a57f037adcb7d119b491e7efbafe",
+        "content": [
+          {
+            "path": "README.md",
+            "sha256": "2ad66dfe1ab3fc712cfea47935be05c90e885709269128453707370f4a202e44",
+            "size": 387,
+            "executable": false
+          },
+          {
+            "path": "bin/app",
+            "sha256": "bd7aeec825df61b0136d5800d8505bc32690074bb10691934aa73dd2ae02bf9c",
+            "size": 113,
+            "executable": true
+          },
+          {
+            "path": "source/main.py",
+            "sha256": "603d5bd8a1e7cbddbb5074f03d780487faea983b388ebeedba1365c135e83bc9",
+            "size": 65,
+            "executable": false
+          }
+        ],
+        "manifestSha256": "c4bc9d03523c286413a61acee3c8196d2755a0719eaea057c261c847aac94c8c",
+        "candidate": "02e1f6a0942d7f0906df643953b18c0495b99de9fb7f964367f65eebc4ab94fe",
+        "baseSha256": "85d2442a9b7d72ae896fc0c53e587e4d63b56c8204f661d0ea74e3b89a841f6a",
+        "elapsedMs": 120,
+        "target": "linux-amd64",
+        "proof": {
+          "generated": [
+            {
+              "case": "public",
+              "step": 1,
+              "origin": "plan",
+              "phase": "release",
+              "ok": true,
+              "exit": 0,
+              "expectedExit": 0,
+              "stdoutHex": "3231",
+              "expectedHex": "3231",
+              "args": [],
+              "stdinHex": "3132",
+              "stderrHex": "",
+              "observedText": "21",
+              "expectedText": "21",
+              "diagnostic": ""
+            }
+          ],
+          "independent": []
+        }
+      }
+    }
+  },
+  "export": {
+    "rc": 0,
+    "timeout": false,
+    "seconds": 0.0155,
+    "rssKiB": 26824,
+    "cpu": 0.0142,
+    "stderr": "",
+    "response": {
+      "status": "exported",
+      "run": "0cc65c2b72f72f36275a1472",
+      "destination": "/tmp/nfc27/bench/nf2-D1_binary/output",
+      "archiveSha256": "fc9202112f6467f7b0ab2386ebc152a20914a57f037adcb7d119b491e7efbafe"
+    }
+  },
+  "files": {
+    "contents.json": {
+      "bytes": 383,
+      "sha256": "15bee16343e18b36900182b34a297d9320fe6521d7539b83f7fb98cb2caa1274"
+    },
+    "README.md": {
+      "bytes": 387,
+      "sha256": "2ad66dfe1ab3fc712cfea47935be05c90e885709269128453707370f4a202e44"
+    },
+    "source/main.py": {
+      "bytes": 65,
+      "sha256": "603d5bd8a1e7cbddbb5074f03d780487faea983b388ebeedba1365c135e83bc9"
+    },
+    "bin/app": {
+      "bytes": 113,
+      "sha256": "bd7aeec825df61b0136d5800d8505bc32690074bb10691934aa73dd2ae02bf9c"
+    }
+  },
+  "oracle": {
+    "passed": true,
+    "observations": [
+      {
+        "ok": true,
+        "exit": 0,
+        "seconds": 0.0293,
+        "stdout": "0aff00",
+        "stderr": ""
+      },
+      {
+        "ok": true,
+        "exit": 0,
+        "seconds": 0.0296,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "ok": true,
+        "exit": 0,
+        "seconds": 0.0435,
+        "stdout": "fffefdfcfbfaf9f8f7f6f5f4f3f2f1f0efeeedecebeae9e8e7e6e5e4e3e2e1e0dfdedddcdbdad9d8d7d6d5d4d3d2d1d0cfcecdcccbcac9c8c7c6c5c4c3c2c1c0bfbebdbcbbbab9b8b7b6b5b4b3b2b1b0afaeadacabaaa9a8a7a6a5a4a3a2a1a09f9e9d9c9b9a999897969594939291908f8e8d8c8b8a89888786858483828180",
+        "stderr": ""
+      }
+    ]
+  },
+  "events": [
+    {
+      "seq": 1,
+      "kind": "accepted",
+      "data": {
+        "project": "lab",
+        "prompt": "Inverser tous les octets de stdin sans ajouter de LF, y compris les octets nuls. Entrée du programme dans main.py. Respecter exactement stdout, stderr vide, sortie 0 sauf indication contraire. Python 3, bibliothèque standard."
+      }
+    },
+    {
+      "seq": 2,
+      "kind": "planning",
+      "data": {}
+    },
+    {
+      "seq": 3,
+      "kind": "plan_accepted",
+      "data": {
+        "profile": "python",
+        "work": 1,
+        "checks": 1
+      }
+    },
+    {
+      "seq": 4,
+      "kind": "coding",
+      "data": {
+        "title": "Atelier"
+      }
+    },
+    {
+      "seq": 5,
+      "kind": "work_written",
+      "data": {
+        "work": "core",
+        "paths": [
+          "main.py"
+        ]
+      }
+    },
+    {
+      "seq": 6,
+      "kind": "verifying",
+      "data": {
+        "candidate": "02e1f6a0942d7f0906df643953b18c0495b99de9fb7f964367f65eebc4ab94fe",
+        "attempt": 0
+      }
+    },
+    {
+      "seq": 7,
+      "kind": "build_observed",
+      "data": {
+        "exit": 0,
+        "candidate": "02e1f6a0942d7f0906df643953b18c0495b99de9fb7f964367f65eebc4ab94fe"
+      }
+    },
+    {
+      "seq": 8,
+      "kind": "checks_observed",
+      "data": [
+        {
+          "case": "public",
+          "step": 1,
+          "origin": "plan",
+          "phase": "candidate",
+          "ok": true,
+          "exit": 0,
+          "expectedExit": 0,
+          "stdoutHex": "3231",
+          "expectedHex": "3231",
+          "args": [],
+          "stdinHex": "3132",
+          "stderrHex": "",
+          "observedText": "21",
+          "expectedText": "21",
+          "diagnostic": ""
+        }
+      ]
+    },
+    {
+      "seq": 9,
+      "kind": "packaging",
+      "data": {}
+    },
+    {
+      "seq": 10,
+      "kind": "release_observed",
+      "data": {
+        "plan": [
+          {
+            "case": "public",
+            "step": 1,
+            "origin": "plan",
+            "phase": "release",
+            "ok": true,
+            "exit": 0,
+            "expectedExit": 0,
+            "stdoutHex": "3231",
+            "expectedHex": "3231",
+            "args": [],
+            "stdinHex": "3132",
+            "stderrHex": "",
+            "observedText": "21",
+            "expectedText": "21",
+            "diagnostic": ""
+          }
+        ],
+        "oracle": []
+      }
+    },
+    {
+      "seq": 11,
+      "kind": "done",
+      "data": {
+        "status": "done",
+        "run": "0cc65c2b72f72f36275a1472",
+        "project": "lab",
+        "model": "replay",
+        "title": "Atelier",
+        "profile": "python",
+        "entry": "bin/app",
+        "archive": "/tmp/nfc27/bench/nf2-D1_binary/registry/runs/0cc65c2b72f72f36275a1472/published/app.tar.gz",
+        "archiveSha256": "fc9202112f6467f7b0ab2386ebc152a20914a57f037adcb7d119b491e7efbafe",
+        "content": [
+          {
+            "path": "README.md",
+            "sha256": "2ad66dfe1ab3fc712cfea47935be05c90e885709269128453707370f4a202e44",
+            "size": 387,
+            "executable": false
+          },
+          {
+            "path": "bin/app",
+            "sha256": "bd7aeec825df61b0136d5800d8505bc32690074bb10691934aa73dd2ae02bf9c",
+            "size": 113,
+            "executable": true
+          },
+          {
+            "path": "source/main.py",
+            "sha256": "603d5bd8a1e7cbddbb5074f03d780487faea983b388ebeedba1365c135e83bc9",
+            "size": 65,
+            "executable": false
+          }
+        ],
+        "manifestSha256": "c4bc9d03523c286413a61acee3c8196d2755a0719eaea057c261c847aac94c8c",
+        "candidate": "02e1f6a0942d7f0906df643953b18c0495b99de9fb7f964367f65eebc4ab94fe",
+        "baseSha256": "85d2442a9b7d72ae896fc0c53e587e4d63b56c8204f661d0ea74e3b89a841f6a",
+        "elapsedMs": 120,
+        "target": "linux-amd64",
+        "proof": {
+          "generated": [
+            {
+              "case": "public",
+              "step": 1,
+              "origin": "plan",
+              "phase": "release",
+              "ok": true,
+              "exit": 0,
+              "expectedExit": 0,
+              "stdoutHex": "3231",
+              "expectedHex": "3231",
+              "args": [],
+              "stdinHex": "3132",
+              "stderrHex": "",
+              "observedText": "21",
+              "expectedText": "21",
+              "diagnostic": ""
+            }
+          ],
+          "independent": []
+        }
+      }
+    }
+  ],
+  "plan": {
+    "title": "Atelier",
+    "intent": "Inverser tous les octets de stdin sans ajouter de LF, y compris les octets nuls. Entrée du programme dans main.py. Respecter exactement stdout, stderr vide, sortie 0 sauf indication contraire. Python 3, bibliothèque standard.",
+    "question": "",
+    "profile": "python",
+    "entry": "main.py",
+    "obligations": [
+      "Inverser tous les octets de stdin sans ajouter de LF, y compris les octets nuls. Entrée du programme dans main.py. Respecter exactement stdout, stderr vide, sortie 0 sauf indication contraire. Python 3, bibliothèque standard."
+    ],
+    "work": [
+      {
+        "name": "core",
+        "paths": [
+          "main.py"
+        ],
+        "dependencies": [],
+        "objective": "Implement"
+      }
+    ],
+    "probes": [
+      {
+        "name": "public",
+        "steps": [
+          {
+            "args": [],
+            "stdinHex": "3132",
+            "stdoutHex": "3231",
+            "stderrHex": "",
+            "exit": 0
+          }
+        ]
+      }
+    ]
+  },
+  "effects": []
+}

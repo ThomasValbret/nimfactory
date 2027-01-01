@@ -1,0 +1,307 @@
+{
+  "id": "live_nimfactory2_openai_D3_tasks_1",
+  "sha": "c61d726e381c71d4dfe236f7a147155abde94ab5",
+  "mode": "live",
+  "scenario": "D3_tasks",
+  "provider": "openai",
+  "status": "blocked",
+  "run": "0cc65c2b72f72f36275a1472",
+  "build": {
+    "rc": 3,
+    "timeout": false,
+    "seconds": 13.7498,
+    "rssKiB": 30040,
+    "cpu": 0.0287,
+    "stderr": "",
+    "response": {
+      "run": "0cc65c2b72f72f36275a1472",
+      "project": "lab",
+      "status": "blocked",
+      "stop": "",
+      "epoch": "1",
+      "events": [
+        {
+          "seq": 1,
+          "time": "2027-01-01T22:36:38Z",
+          "kind": "accepted",
+          "data": {
+            "project": "lab",
+            "prompt": "CLI tâches, état dans tasks.json du dossier courant. list affiche une tâche par ligne avec LF. import remplace par la liste JSON lue sur stdin. export imprime JSON compact Unicode et LF. Fichier illisible ou JSON corrompu doit donner code 3 sans écrire. Entrée du programme dans main.py. Respecter exactement stdout, stderr vide, sortie 0 sauf indication contraire. Python 3, bibliothèque standard."
+          }
+        },
+        {
+          "seq": 2,
+          "time": "2027-01-01T22:36:38Z",
+          "kind": "planning",
+          "data": {}
+        },
+        {
+          "seq": 3,
+          "time": "2027-01-01T22:36:38Z",
+          "kind": "model_dispatched",
+          "data": {
+            "effect": "plan-0",
+            "reservedMicroUsd": "324300"
+          }
+        },
+        {
+          "seq": 4,
+          "time": "2027-01-01T22:36:41Z",
+          "kind": "model_settled",
+          "data": {
+            "effect": "plan-0",
+            "input": 806,
+            "cached": 0,
+            "output": 448,
+            "microUsd": "2621"
+          }
+        },
+        {
+          "seq": 5,
+          "time": "2027-01-01T22:36:41Z",
+          "kind": "model_dispatched",
+          "data": {
+            "effect": "plan-review",
+            "reservedMicroUsd": "308100"
+          }
+        },
+        {
+          "seq": 6,
+          "time": "2027-01-01T22:36:44Z",
+          "kind": "model_settled",
+          "data": {
+            "effect": "plan-review",
+            "input": 711,
+            "cached": 0,
+            "output": 606,
+            "microUsd": "3261"
+          }
+        },
+        {
+          "seq": 7,
+          "time": "2027-01-01T22:36:44Z",
+          "kind": "model_dispatched",
+          "data": {
+            "effect": "plan-reviewed",
+            "reservedMicroUsd": "326550"
+          }
+        },
+        {
+          "seq": 8,
+          "time": "2027-01-01T22:36:47Z",
+          "kind": "model_settled",
+          "data": {
+            "effect": "plan-reviewed",
+            "input": 1296,
+            "cached": 0,
+            "output": 631,
+            "microUsd": "3812"
+          }
+        },
+        {
+          "seq": 9,
+          "time": "2027-01-01T22:36:47Z",
+          "kind": "model_dispatched",
+          "data": {
+            "effect": "plan-recheck",
+            "reservedMicroUsd": "308100"
+          }
+        },
+        {
+          "seq": 10,
+          "time": "2027-01-01T22:36:52Z",
+          "kind": "model_settled",
+          "data": {
+            "effect": "plan-recheck",
+            "input": 756,
+            "cached": 0,
+            "output": 951,
+            "microUsd": "4847"
+          }
+        },
+        {
+          "seq": 11,
+          "time": "2027-01-01T22:36:52Z",
+          "kind": "blocked",
+          "data": {
+            "message": "Contrôles du plan contestés : [\"The test plan does not include a case with an existing tasks.json that is unreadable or contains corrupted JSON before running list/export. The current code-3 checks only follow a failed import, which can collapse the required unreadable/corrupted-file behavior into a missing-file case and leaves that obligation unverified.\"]"
+          }
+        }
+      ],
+      "usage": [
+        {
+          "effect": "plan-0",
+          "status": "settled",
+          "reserveMicroUsd": "324300",
+          "spentMicroUsd": "2621",
+          "input": 806,
+          "cached": 0,
+          "output": 448
+        },
+        {
+          "effect": "plan-review",
+          "status": "settled",
+          "reserveMicroUsd": "308100",
+          "spentMicroUsd": "3261",
+          "input": 711,
+          "cached": 0,
+          "output": 606
+        },
+        {
+          "effect": "plan-reviewed",
+          "status": "settled",
+          "reserveMicroUsd": "326550",
+          "spentMicroUsd": "3812",
+          "input": 1296,
+          "cached": 0,
+          "output": 631
+        },
+        {
+          "effect": "plan-recheck",
+          "status": "settled",
+          "reserveMicroUsd": "308100",
+          "spentMicroUsd": "4847",
+          "input": 756,
+          "cached": 0,
+          "output": 951
+        }
+      ]
+    }
+  },
+  "events": [
+    {
+      "seq": 1,
+      "kind": "accepted",
+      "data": {
+        "project": "lab",
+        "prompt": "CLI tâches, état dans tasks.json du dossier courant. list affiche une tâche par ligne avec LF. import remplace par la liste JSON lue sur stdin. export imprime JSON compact Unicode et LF. Fichier illisible ou JSON corrompu doit donner code 3 sans écrire. Entrée du programme dans main.py. Respecter exactement stdout, stderr vide, sortie 0 sauf indication contraire. Python 3, bibliothèque standard."
+      }
+    },
+    {
+      "seq": 2,
+      "kind": "planning",
+      "data": {}
+    },
+    {
+      "seq": 3,
+      "kind": "model_dispatched",
+      "data": {
+        "effect": "plan-0",
+        "reservedMicroUsd": "324300"
+      }
+    },
+    {
+      "seq": 4,
+      "kind": "model_settled",
+      "data": {
+        "effect": "plan-0",
+        "input": 806,
+        "cached": 0,
+        "output": 448,
+        "microUsd": "2621"
+      }
+    },
+    {
+      "seq": 5,
+      "kind": "model_dispatched",
+      "data": {
+        "effect": "plan-review",
+        "reservedMicroUsd": "308100"
+      }
+    },
+    {
+      "seq": 6,
+      "kind": "model_settled",
+      "data": {
+        "effect": "plan-review",
+        "input": 711,
+        "cached": 0,
+        "output": 606,
+        "microUsd": "3261"
+      }
+    },
+    {
+      "seq": 7,
+      "kind": "model_dispatched",
+      "data": {
+        "effect": "plan-reviewed",
+        "reservedMicroUsd": "326550"
+      }
+    },
+    {
+      "seq": 8,
+      "kind": "model_settled",
+      "data": {
+        "effect": "plan-reviewed",
+        "input": 1296,
+        "cached": 0,
+        "output": 631,
+        "microUsd": "3812"
+      }
+    },
+    {
+      "seq": 9,
+      "kind": "model_dispatched",
+      "data": {
+        "effect": "plan-recheck",
+        "reservedMicroUsd": "308100"
+      }
+    },
+    {
+      "seq": 10,
+      "kind": "model_settled",
+      "data": {
+        "effect": "plan-recheck",
+        "input": 756,
+        "cached": 0,
+        "output": 951,
+        "microUsd": "4847"
+      }
+    },
+    {
+      "seq": 11,
+      "kind": "blocked",
+      "data": {
+        "message": "Contrôles du plan contestés : [\"The test plan does not include a case with an existing tasks.json that is unreadable or contains corrupted JSON before running list/export. The current code-3 checks only follow a failed import, which can collapse the required unreadable/corrupted-file behavior into a missing-file case and leaves that obligation unverified.\"]"
+      }
+    }
+  ],
+  "effects": [
+    {
+      "id": "plan-0",
+      "reserve": 324300,
+      "state": "settled",
+      "input": 806,
+      "cached": 0,
+      "output": 448,
+      "microUSD": 2621
+    },
+    {
+      "id": "plan-recheck",
+      "reserve": 308100,
+      "state": "settled",
+      "input": 756,
+      "cached": 0,
+      "output": 951,
+      "microUSD": 4847
+    },
+    {
+      "id": "plan-review",
+      "reserve": 308100,
+      "state": "settled",
+      "input": 711,
+      "cached": 0,
+      "output": 606,
+      "microUSD": 3261
+    },
+    {
+      "id": "plan-reviewed",
+      "reserve": 326550,
+      "state": "settled",
+      "input": 1296,
+      "cached": 0,
+      "output": 631,
+      "microUSD": 3812
+    }
+  ]
+}

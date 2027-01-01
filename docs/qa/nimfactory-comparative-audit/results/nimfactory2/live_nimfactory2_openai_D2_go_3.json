@@ -1,0 +1,878 @@
+{
+  "id": "live_nimfactory2_openai_D2_go_3",
+  "sha": "c61d726e381c71d4dfe236f7a147155abde94ab5",
+  "mode": "live",
+  "scenario": "D2_go",
+  "provider": "openai",
+  "status": "done",
+  "run": "0cc65c2b72f72f36275a1472",
+  "build": {
+    "rc": 0,
+    "timeout": false,
+    "seconds": 34.6077,
+    "rssKiB": 29020,
+    "cpu": 0.2394,
+    "stderr": "",
+    "response": {
+      "run": "0cc65c2b72f72f36275a1472",
+      "project": "lab",
+      "status": "done",
+      "stop": "",
+      "epoch": "1",
+      "events": [
+        {
+          "seq": 1,
+          "time": "2027-01-01T22:40:13Z",
+          "kind": "accepted",
+          "data": {
+            "project": "lab",
+            "prompt": "Créer une CLI Go en deux fichiers du même package, main.go imprime la valeur de plus() définie dans plus.go, 13 suivi de LF. Entrée du programme dans main.go. Respecter exactement stdout, stderr vide, sortie 0 sauf indication contraire. "
+          }
+        },
+        {
+          "seq": 2,
+          "time": "2027-01-01T22:40:13Z",
+          "kind": "planning",
+          "data": {}
+        },
+        {
+          "seq": 3,
+          "time": "2027-01-01T22:40:13Z",
+          "kind": "model_dispatched",
+          "data": {
+            "effect": "plan-0",
+            "reservedMicroUsd": "324300"
+          }
+        },
+        {
+          "seq": 4,
+          "time": "2027-01-01T22:40:16Z",
+          "kind": "model_settled",
+          "data": {
+            "effect": "plan-0",
+            "input": 774,
+            "cached": 0,
+            "output": 390,
+            "microUsd": "2336"
+          }
+        },
+        {
+          "seq": 5,
+          "time": "2027-01-01T22:40:16Z",
+          "kind": "model_dispatched",
+          "data": {
+            "effect": "plan-review",
+            "reservedMicroUsd": "308100"
+          }
+        },
+        {
+          "seq": 6,
+          "time": "2027-01-01T22:40:17Z",
+          "kind": "model_settled",
+          "data": {
+            "effect": "plan-review",
+            "input": 577,
+            "cached": 0,
+            "output": 105,
+            "microUsd": "906"
+          }
+        },
+        {
+          "seq": 7,
+          "time": "2027-01-01T22:40:17Z",
+          "kind": "plan_accepted",
+          "data": {
+            "profile": "go",
+            "work": 1,
+            "checks": 1
+          }
+        },
+        {
+          "seq": 8,
+          "time": "2027-01-01T22:40:17Z",
+          "kind": "coding",
+          "data": {
+            "title": "CLI Go imprimant 13 via plus()"
+          }
+        },
+        {
+          "seq": 9,
+          "time": "2027-01-01T22:40:17Z",
+          "kind": "model_dispatched",
+          "data": {
+            "effect": "code-cli_go_plus",
+            "reservedMicroUsd": "349500"
+          }
+        },
+        {
+          "seq": 10,
+          "time": "2027-01-01T22:40:18Z",
+          "kind": "model_settled",
+          "data": {
+            "effect": "code-cli_go_plus",
+            "input": 617,
+            "cached": 0,
+            "output": 82,
+            "microUsd": "832"
+          }
+        },
+        {
+          "seq": 11,
+          "time": "2027-01-01T22:40:18Z",
+          "kind": "work_written",
+          "data": {
+            "work": "cli_go_plus",
+            "paths": [
+              "main.go",
+              "plus.go"
+            ]
+          }
+        },
+        {
+          "seq": 12,
+          "time": "2027-01-01T22:40:18Z",
+          "kind": "verifying",
+          "data": {
+            "candidate": "83002cf1f3818b99c236a013baf6d64918ccef48677e7225551f48e7cc59a018",
+            "attempt": 0
+          }
+        },
+        {
+          "seq": 13,
+          "time": "2027-01-01T22:40:32Z",
+          "kind": "build_observed",
+          "data": {
+            "exit": 1,
+            "candidate": "83002cf1f3818b99c236a013baf6d64918ccef48677e7225551f48e7cc59a018"
+          }
+        },
+        {
+          "seq": 14,
+          "time": "2027-01-01T22:40:32Z",
+          "kind": "repairing",
+          "data": {
+            "attempt": 1,
+            "diagnostic": "Compilation (1)\n# command-line-arguments\n/src/main.go:6:14: undefined: plus\n"
+          }
+        },
+        {
+          "seq": 15,
+          "time": "2027-01-01T22:40:32Z",
+          "kind": "model_dispatched",
+          "data": {
+            "effect": "repair-1",
+            "reservedMicroUsd": "349500"
+          }
+        },
+        {
+          "seq": 16,
+          "time": "2027-01-01T22:40:36Z",
+          "kind": "model_settled",
+          "data": {
+            "effect": "repair-1",
+            "input": 787,
+            "cached": 0,
+            "output": 397,
+            "microUsd": "2377"
+          }
+        },
+        {
+          "seq": 17,
+          "time": "2027-01-01T22:40:36Z",
+          "kind": "verifying",
+          "data": {
+            "candidate": "3ad38e106bf186175efc48f807797e64c8280d7b728a4a573247135c477145ab",
+            "attempt": 1
+          }
+        },
+        {
+          "seq": 18,
+          "time": "2027-01-01T22:40:47Z",
+          "kind": "build_observed",
+          "data": {
+            "exit": 0,
+            "candidate": "3ad38e106bf186175efc48f807797e64c8280d7b728a4a573247135c477145ab"
+          }
+        },
+        {
+          "seq": 19,
+          "time": "2027-01-01T22:40:47Z",
+          "kind": "checks_observed",
+          "data": [
+            {
+              "case": "stdout_exact_13",
+              "step": 1,
+              "origin": "plan",
+              "phase": "candidate",
+              "ok": true,
+              "exit": 0,
+              "expectedExit": 0,
+              "stdoutHex": "31330A",
+              "expectedHex": "31330A",
+              "args": [],
+              "stdinHex": "",
+              "stderrHex": "",
+              "observedText": "13\n",
+              "expectedText": "13\n",
+              "diagnostic": ""
+            }
+          ]
+        },
+        {
+          "seq": 20,
+          "time": "2027-01-01T22:40:47Z",
+          "kind": "packaging",
+          "data": {}
+        },
+        {
+          "seq": 21,
+          "time": "2027-01-01T22:40:48Z",
+          "kind": "release_observed",
+          "data": {
+            "plan": [
+              {
+                "case": "stdout_exact_13",
+                "step": 1,
+                "origin": "plan",
+                "phase": "release",
+                "ok": true,
+                "exit": 0,
+                "expectedExit": 0,
+                "stdoutHex": "31330A",
+                "expectedHex": "31330A",
+                "args": [],
+                "stdinHex": "",
+                "stderrHex": "",
+                "observedText": "13\n",
+                "expectedText": "13\n",
+                "diagnostic": ""
+              }
+            ],
+            "oracle": []
+          }
+        },
+        {
+          "seq": 22,
+          "time": "2027-01-01T22:40:48Z",
+          "kind": "done",
+          "data": {
+            "status": "done",
+            "run": "0cc65c2b72f72f36275a1472",
+            "project": "lab",
+            "model": "gpt-5.4-mini-2026-03-17",
+            "title": "CLI Go imprimant 13 via plus()",
+            "profile": "go",
+            "entry": "bin/app",
+            "archive": "/tmp/nfc27/bench/live_nimfactory2_openai_D2_go_3/registry/runs/0cc65c2b72f72f36275a1472/published/app.tar.gz",
+            "archiveSha256": "58dec2be3d66bd992de7a701d878b02e3392fd40114ab64062e4fbd6c269db10",
+            "content": [
+              {
+                "path": "README.md",
+                "sha256": "516924e9ce2aabe89f5a87230307c1a91a51cd52e564d7c06b824e4684ad9994",
+                "size": 354,
+                "executable": false
+              },
+              {
+                "path": "bin/app",
+                "sha256": "bd7b68f3da4062df1309be33744e96652db9e8c98c2491384f978fd91d6a81c3",
+                "size": 2342089,
+                "executable": true
+              },
+              {
+                "path": "source/main.go",
+                "sha256": "63f4080a160a1787576072a668e46982a082e4bed102bb243c38ee6e22650808",
+                "size": 97,
+                "executable": false
+              },
+              {
+                "path": "source/plus.go",
+                "sha256": "df1d036cbbf3df46e2045071e082245ece204c7f53ecf0a4e022bff9bb228f47",
+                "size": 13,
+                "executable": false
+              }
+            ],
+            "manifestSha256": "f9653c48f41d4ecda140d08c389f1f9ffa163b232c9a1b75d45d61f12e81b00c",
+            "candidate": "3ad38e106bf186175efc48f807797e64c8280d7b728a4a573247135c477145ab",
+            "baseSha256": "85d2442a9b7d72ae896fc0c53e587e4d63b56c8204f661d0ea74e3b89a841f6a",
+            "elapsedMs": 34586,
+            "target": "linux-amd64",
+            "proof": {
+              "generated": [
+                {
+                  "case": "stdout_exact_13",
+                  "step": 1,
+                  "origin": "plan",
+                  "phase": "release",
+                  "ok": true,
+                  "exit": 0,
+                  "expectedExit": 0,
+                  "stdoutHex": "31330A",
+                  "expectedHex": "31330A",
+                  "args": [],
+                  "stdinHex": "",
+                  "stderrHex": "",
+                  "observedText": "13\n",
+                  "expectedText": "13\n",
+                  "diagnostic": ""
+                }
+              ],
+              "independent": []
+            }
+          }
+        }
+      ],
+      "usage": [
+        {
+          "effect": "plan-0",
+          "status": "settled",
+          "reserveMicroUsd": "324300",
+          "spentMicroUsd": "2336",
+          "input": 774,
+          "cached": 0,
+          "output": 390
+        },
+        {
+          "effect": "plan-review",
+          "status": "settled",
+          "reserveMicroUsd": "308100",
+          "spentMicroUsd": "906",
+          "input": 577,
+          "cached": 0,
+          "output": 105
+        },
+        {
+          "effect": "code-cli_go_plus",
+          "status": "settled",
+          "reserveMicroUsd": "349500",
+          "spentMicroUsd": "832",
+          "input": 617,
+          "cached": 0,
+          "output": 82
+        },
+        {
+          "effect": "repair-1",
+          "status": "settled",
+          "reserveMicroUsd": "349500",
+          "spentMicroUsd": "2377",
+          "input": 787,
+          "cached": 0,
+          "output": 397
+        }
+      ],
+      "plan": {
+        "title": "CLI Go imprimant 13 via plus()",
+        "intent": "Créer une petite CLI Go avec deux fichiers du même package ; `main.go` appelle `plus()` défini dans `plus.go` et affiche `13` suivi de LF, avec stderr vide et une sortie 0.",
+        "question": "",
+        "profile": "go",
+        "entry": "main.go",
+        "obligations": [
+          "Deux fichiers dans le même package : `main.go` et `plus.go`.",
+          "`main.go` doit contenir le point d’entrée du programme.",
+          "Le programme doit afficher exactement `13\\n` sur stdout.",
+          "stderr doit rester vide.",
+          "Le processus doit quitter avec le code 0.",
+          "`main.go` doit utiliser la fonction `plus()` définie dans `plus.go`.",
+          "Respecter strictement la forme observable demandée par l’exemple d’acceptation."
+        ],
+        "work": [
+          {
+            "name": "cli_go_plus",
+            "paths": [
+              "main.go",
+              "plus.go"
+            ],
+            "dependencies": [],
+            "objective": "Implémenter la CLI Go minimale dans un seul package, avec `main.go` comme entrée du programme et `plus.go` fournissant la fonction appelée par `main.go`."
+          }
+        ],
+        "probes": [
+          {
+            "name": "stdout_exact_13",
+            "steps": [
+              {
+                "args": [],
+                "stdinText": "",
+                "stdinHex": "",
+                "stdoutText": "13\n",
+                "stderrText": "",
+                "exit": 0
+              }
+            ]
+          }
+        ]
+      },
+      "receipt": {
+        "status": "done",
+        "run": "0cc65c2b72f72f36275a1472",
+        "project": "lab",
+        "model": "gpt-5.4-mini-2026-03-17",
+        "title": "CLI Go imprimant 13 via plus()",
+        "profile": "go",
+        "entry": "bin/app",
+        "archive": "/tmp/nfc27/bench/live_nimfactory2_openai_D2_go_3/registry/runs/0cc65c2b72f72f36275a1472/published/app.tar.gz",
+        "archiveSha256": "58dec2be3d66bd992de7a701d878b02e3392fd40114ab64062e4fbd6c269db10",
+        "content": [
+          {
+            "path": "README.md",
+            "sha256": "516924e9ce2aabe89f5a87230307c1a91a51cd52e564d7c06b824e4684ad9994",
+            "size": 354,
+            "executable": false
+          },
+          {
+            "path": "bin/app",
+            "sha256": "bd7b68f3da4062df1309be33744e96652db9e8c98c2491384f978fd91d6a81c3",
+            "size": 2342089,
+            "executable": true
+          },
+          {
+            "path": "source/main.go",
+            "sha256": "63f4080a160a1787576072a668e46982a082e4bed102bb243c38ee6e22650808",
+            "size": 97,
+            "executable": false
+          },
+          {
+            "path": "source/plus.go",
+            "sha256": "df1d036cbbf3df46e2045071e082245ece204c7f53ecf0a4e022bff9bb228f47",
+            "size": 13,
+            "executable": false
+          }
+        ],
+        "manifestSha256": "f9653c48f41d4ecda140d08c389f1f9ffa163b232c9a1b75d45d61f12e81b00c",
+        "candidate": "3ad38e106bf186175efc48f807797e64c8280d7b728a4a573247135c477145ab",
+        "baseSha256": "85d2442a9b7d72ae896fc0c53e587e4d63b56c8204f661d0ea74e3b89a841f6a",
+        "elapsedMs": 34586,
+        "target": "linux-amd64",
+        "proof": {
+          "generated": [
+            {
+              "case": "stdout_exact_13",
+              "step": 1,
+              "origin": "plan",
+              "phase": "release",
+              "ok": true,
+              "exit": 0,
+              "expectedExit": 0,
+              "stdoutHex": "31330A",
+              "expectedHex": "31330A",
+              "args": [],
+              "stdinHex": "",
+              "stderrHex": "",
+              "observedText": "13\n",
+              "expectedText": "13\n",
+              "diagnostic": ""
+            }
+          ],
+          "independent": []
+        }
+      }
+    }
+  },
+  "export": {
+    "rc": 0,
+    "timeout": false,
+    "seconds": 0.0727,
+    "rssKiB": 29020,
+    "cpu": 0.0377,
+    "stderr": "",
+    "response": {
+      "status": "exported",
+      "run": "0cc65c2b72f72f36275a1472",
+      "destination": "/tmp/nfc27/bench/live_nimfactory2_openai_D2_go_3/output",
+      "archiveSha256": "58dec2be3d66bd992de7a701d878b02e3392fd40114ab64062e4fbd6c269db10"
+    }
+  },
+  "files": {
+    "contents.json": {
+      "bytes": 518,
+      "sha256": "e28098beda4bacd19a918a945ebe22de5d2c76d2fe630d2c682fc8e7b9289a08"
+    },
+    "README.md": {
+      "bytes": 354,
+      "sha256": "516924e9ce2aabe89f5a87230307c1a91a51cd52e564d7c06b824e4684ad9994"
+    },
+    "source/plus.go": {
+      "bytes": 13,
+      "sha256": "df1d036cbbf3df46e2045071e082245ece204c7f53ecf0a4e022bff9bb228f47"
+    },
+    "source/main.go": {
+      "bytes": 97,
+      "sha256": "63f4080a160a1787576072a668e46982a082e4bed102bb243c38ee6e22650808"
+    },
+    "bin/app": {
+      "bytes": 2342089,
+      "sha256": "bd7b68f3da4062df1309be33744e96652db9e8c98c2491384f978fd91d6a81c3"
+    }
+  },
+  "oracle": {
+    "passed": true,
+    "observations": [
+      {
+        "ok": true,
+        "exit": 0,
+        "seconds": 0.0373,
+        "stdout": "31330a",
+        "stderr": ""
+      }
+    ]
+  },
+  "events": [
+    {
+      "seq": 1,
+      "kind": "accepted",
+      "data": {
+        "project": "lab",
+        "prompt": "Créer une CLI Go en deux fichiers du même package, main.go imprime la valeur de plus() définie dans plus.go, 13 suivi de LF. Entrée du programme dans main.go. Respecter exactement stdout, stderr vide, sortie 0 sauf indication contraire. "
+      }
+    },
+    {
+      "seq": 2,
+      "kind": "planning",
+      "data": {}
+    },
+    {
+      "seq": 3,
+      "kind": "model_dispatched",
+      "data": {
+        "effect": "plan-0",
+        "reservedMicroUsd": "324300"
+      }
+    },
+    {
+      "seq": 4,
+      "kind": "model_settled",
+      "data": {
+        "effect": "plan-0",
+        "input": 774,
+        "cached": 0,
+        "output": 390,
+        "microUsd": "2336"
+      }
+    },
+    {
+      "seq": 5,
+      "kind": "model_dispatched",
+      "data": {
+        "effect": "plan-review",
+        "reservedMicroUsd": "308100"
+      }
+    },
+    {
+      "seq": 6,
+      "kind": "model_settled",
+      "data": {
+        "effect": "plan-review",
+        "input": 577,
+        "cached": 0,
+        "output": 105,
+        "microUsd": "906"
+      }
+    },
+    {
+      "seq": 7,
+      "kind": "plan_accepted",
+      "data": {
+        "profile": "go",
+        "work": 1,
+        "checks": 1
+      }
+    },
+    {
+      "seq": 8,
+      "kind": "coding",
+      "data": {
+        "title": "CLI Go imprimant 13 via plus()"
+      }
+    },
+    {
+      "seq": 9,
+      "kind": "model_dispatched",
+      "data": {
+        "effect": "code-cli_go_plus",
+        "reservedMicroUsd": "349500"
+      }
+    },
+    {
+      "seq": 10,
+      "kind": "model_settled",
+      "data": {
+        "effect": "code-cli_go_plus",
+        "input": 617,
+        "cached": 0,
+        "output": 82,
+        "microUsd": "832"
+      }
+    },
+    {
+      "seq": 11,
+      "kind": "work_written",
+      "data": {
+        "work": "cli_go_plus",
+        "paths": [
+          "main.go",
+          "plus.go"
+        ]
+      }
+    },
+    {
+      "seq": 12,
+      "kind": "verifying",
+      "data": {
+        "candidate": "83002cf1f3818b99c236a013baf6d64918ccef48677e7225551f48e7cc59a018",
+        "attempt": 0
+      }
+    },
+    {
+      "seq": 13,
+      "kind": "build_observed",
+      "data": {
+        "exit": 1,
+        "candidate": "83002cf1f3818b99c236a013baf6d64918ccef48677e7225551f48e7cc59a018"
+      }
+    },
+    {
+      "seq": 14,
+      "kind": "repairing",
+      "data": {
+        "attempt": 1,
+        "diagnostic": "Compilation (1)\n# command-line-arguments\n/src/main.go:6:14: undefined: plus\n"
+      }
+    },
+    {
+      "seq": 15,
+      "kind": "model_dispatched",
+      "data": {
+        "effect": "repair-1",
+        "reservedMicroUsd": "349500"
+      }
+    },
+    {
+      "seq": 16,
+      "kind": "model_settled",
+      "data": {
+        "effect": "repair-1",
+        "input": 787,
+        "cached": 0,
+        "output": 397,
+        "microUsd": "2377"
+      }
+    },
+    {
+      "seq": 17,
+      "kind": "verifying",
+      "data": {
+        "candidate": "3ad38e106bf186175efc48f807797e64c8280d7b728a4a573247135c477145ab",
+        "attempt": 1
+      }
+    },
+    {
+      "seq": 18,
+      "kind": "build_observed",
+      "data": {
+        "exit": 0,
+        "candidate": "3ad38e106bf186175efc48f807797e64c8280d7b728a4a573247135c477145ab"
+      }
+    },
+    {
+      "seq": 19,
+      "kind": "checks_observed",
+      "data": [
+        {
+          "case": "stdout_exact_13",
+          "step": 1,
+          "origin": "plan",
+          "phase": "candidate",
+          "ok": true,
+          "exit": 0,
+          "expectedExit": 0,
+          "stdoutHex": "31330A",
+          "expectedHex": "31330A",
+          "args": [],
+          "stdinHex": "",
+          "stderrHex": "",
+          "observedText": "13\n",
+          "expectedText": "13\n",
+          "diagnostic": ""
+        }
+      ]
+    },
+    {
+      "seq": 20,
+      "kind": "packaging",
+      "data": {}
+    },
+    {
+      "seq": 21,
+      "kind": "release_observed",
+      "data": {
+        "plan": [
+          {
+            "case": "stdout_exact_13",
+            "step": 1,
+            "origin": "plan",
+            "phase": "release",
+            "ok": true,
+            "exit": 0,
+            "expectedExit": 0,
+            "stdoutHex": "31330A",
+            "expectedHex": "31330A",
+            "args": [],
+            "stdinHex": "",
+            "stderrHex": "",
+            "observedText": "13\n",
+            "expectedText": "13\n",
+            "diagnostic": ""
+          }
+        ],
+        "oracle": []
+      }
+    },
+    {
+      "seq": 22,
+      "kind": "done",
+      "data": {
+        "status": "done",
+        "run": "0cc65c2b72f72f36275a1472",
+        "project": "lab",
+        "model": "gpt-5.4-mini-2026-03-17",
+        "title": "CLI Go imprimant 13 via plus()",
+        "profile": "go",
+        "entry": "bin/app",
+        "archive": "/tmp/nfc27/bench/live_nimfactory2_openai_D2_go_3/registry/runs/0cc65c2b72f72f36275a1472/published/app.tar.gz",
+        "archiveSha256": "58dec2be3d66bd992de7a701d878b02e3392fd40114ab64062e4fbd6c269db10",
+        "content": [
+          {
+            "path": "README.md",
+            "sha256": "516924e9ce2aabe89f5a87230307c1a91a51cd52e564d7c06b824e4684ad9994",
+            "size": 354,
+            "executable": false
+          },
+          {
+            "path": "bin/app",
+            "sha256": "bd7b68f3da4062df1309be33744e96652db9e8c98c2491384f978fd91d6a81c3",
+            "size": 2342089,
+            "executable": true
+          },
+          {
+            "path": "source/main.go",
+            "sha256": "63f4080a160a1787576072a668e46982a082e4bed102bb243c38ee6e22650808",
+            "size": 97,
+            "executable": false
+          },
+          {
+            "path": "source/plus.go",
+            "sha256": "df1d036cbbf3df46e2045071e082245ece204c7f53ecf0a4e022bff9bb228f47",
+            "size": 13,
+            "executable": false
+          }
+        ],
+        "manifestSha256": "f9653c48f41d4ecda140d08c389f1f9ffa163b232c9a1b75d45d61f12e81b00c",
+        "candidate": "3ad38e106bf186175efc48f807797e64c8280d7b728a4a573247135c477145ab",
+        "baseSha256": "85d2442a9b7d72ae896fc0c53e587e4d63b56c8204f661d0ea74e3b89a841f6a",
+        "elapsedMs": 34586,
+        "target": "linux-amd64",
+        "proof": {
+          "generated": [
+            {
+              "case": "stdout_exact_13",
+              "step": 1,
+              "origin": "plan",
+              "phase": "release",
+              "ok": true,
+              "exit": 0,
+              "expectedExit": 0,
+              "stdoutHex": "31330A",
+              "expectedHex": "31330A",
+              "args": [],
+              "stdinHex": "",
+              "stderrHex": "",
+              "observedText": "13\n",
+              "expectedText": "13\n",
+              "diagnostic": ""
+            }
+          ],
+          "independent": []
+        }
+      }
+    }
+  ],
+  "plan": {
+    "title": "CLI Go imprimant 13 via plus()",
+    "intent": "Créer une petite CLI Go avec deux fichiers du même package ; `main.go` appelle `plus()` défini dans `plus.go` et affiche `13` suivi de LF, avec stderr vide et une sortie 0.",
+    "question": "",
+    "profile": "go",
+    "entry": "main.go",
+    "obligations": [
+      "Deux fichiers dans le même package : `main.go` et `plus.go`.",
+      "`main.go` doit contenir le point d’entrée du programme.",
+      "Le programme doit afficher exactement `13\\n` sur stdout.",
+      "stderr doit rester vide.",
+      "Le processus doit quitter avec le code 0.",
+      "`main.go` doit utiliser la fonction `plus()` définie dans `plus.go`.",
+      "Respecter strictement la forme observable demandée par l’exemple d’acceptation."
+    ],
+    "work": [
+      {
+        "name": "cli_go_plus",
+        "paths": [
+          "main.go",
+          "plus.go"
+        ],
+        "dependencies": [],
+        "objective": "Implémenter la CLI Go minimale dans un seul package, avec `main.go` comme entrée du programme et `plus.go` fournissant la fonction appelée par `main.go`."
+      }
+    ],
+    "probes": [
+      {
+        "name": "stdout_exact_13",
+        "steps": [
+          {
+            "args": [],
+            "stdinText": "",
+            "stdinHex": "",
+            "stdoutText": "13\n",
+            "stderrText": "",
+            "exit": 0
+          }
+        ]
+      }
+    ]
+  },
+  "effects": [
+    {
+      "id": "code-cli_go_plus",
+      "reserve": 349500,
+      "state": "settled",
+      "input": 617,
+      "cached": 0,
+      "output": 82,
+      "microUSD": 832
+    },
+    {
+      "id": "plan-0",
+      "reserve": 324300,
+      "state": "settled",
+      "input": 774,
+      "cached": 0,
+      "output": 390,
+      "microUSD": 2336
+    },
+    {
+      "id": "plan-review",
+      "reserve": 308100,
+      "state": "settled",
+      "input": 577,
+      "cached": 0,
+      "output": 105,
+      "microUSD": 906
+    },
+    {
+      "id": "repair-1",
+      "reserve": 349500,
+      "state": "settled",
+      "input": 787,
+      "cached": 0,
+      "output": 397,
+      "microUSD": 2377
+    }
+  ]
+}

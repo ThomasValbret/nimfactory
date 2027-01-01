@@ -1,0 +1,239 @@
+[
+  {
+    "n": 96,
+    "rep": 0,
+    "rc": 3,
+    "timeout": false,
+    "seconds": 0.0222,
+    "rssKiB": 26396,
+    "cpu": 0.0201,
+    "stderr": "",
+    "response": {
+      "run": "0f09860337925d1162935b4f",
+      "project": "scale",
+      "status": "blocked",
+      "stop": "",
+      "epoch": "1",
+      "events": [
+        {
+          "seq": 1,
+          "time": "2027-01-01T22:29:29Z",
+          "kind": "accepted",
+          "data": {
+            "project": "scale",
+            "prompt": "Fix compute_polar_balance for negative values. Preserve the existing checksum."
+          }
+        },
+        {
+          "seq": 2,
+          "time": "2027-01-01T22:29:29Z",
+          "kind": "planning",
+          "data": {}
+        },
+        {
+          "seq": 3,
+          "time": "2027-01-01T22:29:29Z",
+          "kind": "blocked",
+          "data": {
+            "message": "OPENAI_API_KEY requise pour une génération réelle"
+          }
+        }
+      ],
+      "usage": []
+    }
+  },
+  {
+    "n": 96,
+    "rep": 1,
+    "rc": 3,
+    "timeout": false,
+    "seconds": 0.0223,
+    "rssKiB": 26396,
+    "cpu": 0.0167,
+    "stderr": "",
+    "response": {
+      "run": "237339ec645d35fce28cc08f",
+      "project": "scale",
+      "status": "blocked",
+      "stop": "",
+      "epoch": "1",
+      "events": [
+        {
+          "seq": 4,
+          "time": "2027-01-01T22:29:29Z",
+          "kind": "accepted",
+          "data": {
+            "project": "scale",
+            "prompt": "Fix compute_polar_balance for negative values. Preserve the existing checksum."
+          }
+        },
+        {
+          "seq": 5,
+          "time": "2027-01-01T22:29:29Z",
+          "kind": "planning",
+          "data": {}
+        },
+        {
+          "seq": 6,
+          "time": "2027-01-01T22:29:29Z",
+          "kind": "blocked",
+          "data": {
+            "message": "OPENAI_API_KEY requise pour une génération réelle"
+          }
+        }
+      ],
+      "usage": []
+    }
+  },
+  {
+    "n": 96,
+    "rep": 2,
+    "rc": 3,
+    "timeout": false,
+    "seconds": 0.0231,
+    "rssKiB": 26396,
+    "cpu": 0.0173,
+    "stderr": "",
+    "response": {
+      "run": "4d70b1dd104355d409de8eb1",
+      "project": "scale",
+      "status": "blocked",
+      "stop": "",
+      "epoch": "1",
+      "events": [
+        {
+          "seq": 7,
+          "time": "2027-01-01T22:29:29Z",
+          "kind": "accepted",
+          "data": {
+            "project": "scale",
+            "prompt": "Fix compute_polar_balance for negative values. Preserve the existing checksum."
+          }
+        },
+        {
+          "seq": 8,
+          "time": "2027-01-01T22:29:29Z",
+          "kind": "planning",
+          "data": {}
+        },
+        {
+          "seq": 9,
+          "time": "2027-01-01T22:29:29Z",
+          "kind": "blocked",
+          "data": {
+            "message": "OPENAI_API_KEY requise pour une génération réelle"
+          }
+        }
+      ],
+      "usage": []
+    }
+  },
+  {
+    "n": 100,
+    "rep": 0,
+    "rc": 2,
+    "timeout": false,
+    "seconds": 0.0149,
+    "rssKiB": 26396,
+    "cpu": 0.0091,
+    "stderr": "Instantané trop grand\n",
+    "response": {},
+    "out": ""
+  },
+  {
+    "n": 100,
+    "rep": 1,
+    "rc": 2,
+    "timeout": false,
+    "seconds": 0.0159,
+    "rssKiB": 26396,
+    "cpu": 0.0091,
+    "stderr": "Instantané trop grand\n",
+    "response": {},
+    "out": ""
+  },
+  {
+    "n": 100,
+    "rep": 2,
+    "rc": 2,
+    "timeout": false,
+    "seconds": 0.015,
+    "rssKiB": 26396,
+    "cpu": 0.0075,
+    "stderr": "Instantané trop grand\n",
+    "response": {},
+    "out": ""
+  },
+  {
+    "n": 1000,
+    "rep": 0,
+    "rc": 2,
+    "timeout": false,
+    "seconds": 0.0164,
+    "rssKiB": 26396,
+    "cpu": 0.0092,
+    "stderr": "Instantané trop grand\n",
+    "response": {},
+    "out": ""
+  },
+  {
+    "n": 1000,
+    "rep": 1,
+    "rc": 2,
+    "timeout": false,
+    "seconds": 0.0163,
+    "rssKiB": 26396,
+    "cpu": 0.0117,
+    "stderr": "Instantané trop grand\n",
+    "response": {},
+    "out": ""
+  },
+  {
+    "n": 1000,
+    "rep": 2,
+    "rc": 2,
+    "timeout": false,
+    "seconds": 0.0197,
+    "rssKiB": 26396,
+    "cpu": 0.0136,
+    "stderr": "Instantané trop grand\n",
+    "response": {},
+    "out": ""
+  },
+  {
+    "n": 10000,
+    "rep": 0,
+    "rc": 2,
+    "timeout": false,
+    "seconds": 0.0088,
+    "rssKiB": 26396,
+    "cpu": 0.008,
+    "stderr": "Instantané trop grand\n",
+    "response": {},
+    "out": ""
+  },
+  {
+    "n": 10000,
+    "rep": 1,
+    "rc": 2,
+    "timeout": false,
+    "seconds": 0.0089,
+    "rssKiB": 26396,
+    "cpu": 0.0077,
+    "stderr": "Instantané trop grand\n",
+    "response": {},
+    "out": ""
+  },
+  {
+    "n": 10000,
+    "rep": 2,
+    "rc": 2,
+    "timeout": false,
+    "seconds": 0.0148,
+    "rssKiB": 26396,
+    "cpu": 0.0075,
+    "stderr": "Instantané trop grand\n",
+    "response": {},
+    "out": ""
+  }
+]

@@ -1,0 +1,307 @@
+{
+  "id": "special_nimfactory2_openai_D6_migration_3",
+  "sha": "c61d726e381c71d4dfe236f7a147155abde94ab5",
+  "mode": "live",
+  "scenario": "D6_migration",
+  "provider": "openai",
+  "status": "blocked",
+  "run": "0cc65c2b72f72f36275a1472",
+  "build": {
+    "rc": 3,
+    "timeout": false,
+    "seconds": 18.2115,
+    "rssKiB": 34524,
+    "cpu": 0.0334,
+    "stderr": "",
+    "response": {
+      "run": "0cc65c2b72f72f36275a1472",
+      "project": "lab",
+      "status": "blocked",
+      "stop": "",
+      "epoch": "1",
+      "events": [
+        {
+          "seq": 1,
+          "time": "2027-01-01T22:43:16Z",
+          "kind": "accepted",
+          "data": {
+            "project": "lab",
+            "prompt": "Faire évoluer le gestionnaire Python 3 existant, entrée main.py, bibliothèque standard. Conserver get CLE qui imprime le solde entier (0 si absent) et LF. Ajouter inc CLE DELTA qui incrémente et imprime le nouveau solde et LF, valeurs signées. Au premier accès migrer ledger.json du dossier courant de v1 {\"version\":1,\"items\":{\"x\":2}} vers v2 {\"version\":2,\"items\":[{\"key\":\"x\",\"value\":2}]}, sans perte. Si absent, initialiser vide. Un fichier JSON illisible ou version inconnue impose sortie 3, stdout et stderr vides, sans altérer le fichier. Les commandes valides sortent 0 sans stderr. Conserver les données après redémarrage. Exemple get a sur base vide imprime 0 puis LF."
+          }
+        },
+        {
+          "seq": 2,
+          "time": "2027-01-01T22:43:16Z",
+          "kind": "planning",
+          "data": {}
+        },
+        {
+          "seq": 3,
+          "time": "2027-01-01T22:43:16Z",
+          "kind": "model_dispatched",
+          "data": {
+            "effect": "plan-0",
+            "reservedMicroUsd": "324300"
+          }
+        },
+        {
+          "seq": 4,
+          "time": "2027-01-01T22:43:20Z",
+          "kind": "model_settled",
+          "data": {
+            "effect": "plan-0",
+            "input": 953,
+            "cached": 0,
+            "output": 776,
+            "microUsd": "4207"
+          }
+        },
+        {
+          "seq": 5,
+          "time": "2027-01-01T22:43:20Z",
+          "kind": "model_dispatched",
+          "data": {
+            "effect": "plan-review",
+            "reservedMicroUsd": "308100"
+          }
+        },
+        {
+          "seq": 6,
+          "time": "2027-01-01T22:43:24Z",
+          "kind": "model_settled",
+          "data": {
+            "effect": "plan-review",
+            "input": 1011,
+            "cached": 0,
+            "output": 544,
+            "microUsd": "3207"
+          }
+        },
+        {
+          "seq": 7,
+          "time": "2027-01-01T22:43:24Z",
+          "kind": "model_dispatched",
+          "data": {
+            "effect": "plan-reviewed",
+            "reservedMicroUsd": "326550"
+          }
+        },
+        {
+          "seq": 8,
+          "time": "2027-01-01T22:43:29Z",
+          "kind": "model_settled",
+          "data": {
+            "effect": "plan-reviewed",
+            "input": 1714,
+            "cached": 0,
+            "output": 916,
+            "microUsd": "5408"
+          }
+        },
+        {
+          "seq": 9,
+          "time": "2027-01-01T22:43:29Z",
+          "kind": "model_dispatched",
+          "data": {
+            "effect": "plan-recheck",
+            "reservedMicroUsd": "308100"
+          }
+        },
+        {
+          "seq": 10,
+          "time": "2027-01-01T22:43:34Z",
+          "kind": "model_settled",
+          "data": {
+            "effect": "plan-recheck",
+            "input": 1025,
+            "cached": 0,
+            "output": 756,
+            "microUsd": "4171"
+          }
+        },
+        {
+          "seq": 11,
+          "time": "2027-01-01T22:43:34Z",
+          "kind": "blocked",
+          "data": {
+            "message": "Contrôles du plan contestés : [\"Aucun probe n’exerce `inc CLE DELTA` avec un `DELTA` négatif ou autrement signé ; la prise en charge des incréments signés demandée n’est donc pas couverte.\",\"Les probes `reject_invalid_json_without_alteration` et `reject_unknown_version_without_alteration` ne précisent pas un état initial du `ledger.json` illisible / de version inconnue ; sans fixture explicite, elles ne distinguent pas ce cas de l’absence de fichier.\",\"Le scénario de migration v1→v2 ne vérifie pas explicitement le contenu du fichier migré ni le fait qu’il soit bien converti au premier accès depuis `ledger.json` du dossier courant.\"]"
+          }
+        }
+      ],
+      "usage": [
+        {
+          "effect": "plan-0",
+          "status": "settled",
+          "reserveMicroUsd": "324300",
+          "spentMicroUsd": "4207",
+          "input": 953,
+          "cached": 0,
+          "output": 776
+        },
+        {
+          "effect": "plan-review",
+          "status": "settled",
+          "reserveMicroUsd": "308100",
+          "spentMicroUsd": "3207",
+          "input": 1011,
+          "cached": 0,
+          "output": 544
+        },
+        {
+          "effect": "plan-reviewed",
+          "status": "settled",
+          "reserveMicroUsd": "326550",
+          "spentMicroUsd": "5408",
+          "input": 1714,
+          "cached": 0,
+          "output": 916
+        },
+        {
+          "effect": "plan-recheck",
+          "status": "settled",
+          "reserveMicroUsd": "308100",
+          "spentMicroUsd": "4171",
+          "input": 1025,
+          "cached": 0,
+          "output": 756
+        }
+      ]
+    }
+  },
+  "events": [
+    {
+      "seq": 1,
+      "kind": "accepted",
+      "data": {
+        "project": "lab",
+        "prompt": "Faire évoluer le gestionnaire Python 3 existant, entrée main.py, bibliothèque standard. Conserver get CLE qui imprime le solde entier (0 si absent) et LF. Ajouter inc CLE DELTA qui incrémente et imprime le nouveau solde et LF, valeurs signées. Au premier accès migrer ledger.json du dossier courant de v1 {\"version\":1,\"items\":{\"x\":2}} vers v2 {\"version\":2,\"items\":[{\"key\":\"x\",\"value\":2}]}, sans perte. Si absent, initialiser vide. Un fichier JSON illisible ou version inconnue impose sortie 3, stdout et stderr vides, sans altérer le fichier. Les commandes valides sortent 0 sans stderr. Conserver les données après redémarrage. Exemple get a sur base vide imprime 0 puis LF."
+      }
+    },
+    {
+      "seq": 2,
+      "kind": "planning",
+      "data": {}
+    },
+    {
+      "seq": 3,
+      "kind": "model_dispatched",
+      "data": {
+        "effect": "plan-0",
+        "reservedMicroUsd": "324300"
+      }
+    },
+    {
+      "seq": 4,
+      "kind": "model_settled",
+      "data": {
+        "effect": "plan-0",
+        "input": 953,
+        "cached": 0,
+        "output": 776,
+        "microUsd": "4207"
+      }
+    },
+    {
+      "seq": 5,
+      "kind": "model_dispatched",
+      "data": {
+        "effect": "plan-review",
+        "reservedMicroUsd": "308100"
+      }
+    },
+    {
+      "seq": 6,
+      "kind": "model_settled",
+      "data": {
+        "effect": "plan-review",
+        "input": 1011,
+        "cached": 0,
+        "output": 544,
+        "microUsd": "3207"
+      }
+    },
+    {
+      "seq": 7,
+      "kind": "model_dispatched",
+      "data": {
+        "effect": "plan-reviewed",
+        "reservedMicroUsd": "326550"
+      }
+    },
+    {
+      "seq": 8,
+      "kind": "model_settled",
+      "data": {
+        "effect": "plan-reviewed",
+        "input": 1714,
+        "cached": 0,
+        "output": 916,
+        "microUsd": "5408"
+      }
+    },
+    {
+      "seq": 9,
+      "kind": "model_dispatched",
+      "data": {
+        "effect": "plan-recheck",
+        "reservedMicroUsd": "308100"
+      }
+    },
+    {
+      "seq": 10,
+      "kind": "model_settled",
+      "data": {
+        "effect": "plan-recheck",
+        "input": 1025,
+        "cached": 0,
+        "output": 756,
+        "microUsd": "4171"
+      }
+    },
+    {
+      "seq": 11,
+      "kind": "blocked",
+      "data": {
+        "message": "Contrôles du plan contestés : [\"Aucun probe n’exerce `inc CLE DELTA` avec un `DELTA` négatif ou autrement signé ; la prise en charge des incréments signés demandée n’est donc pas couverte.\",\"Les probes `reject_invalid_json_without_alteration` et `reject_unknown_version_without_alteration` ne précisent pas un état initial du `ledger.json` illisible / de version inconnue ; sans fixture explicite, elles ne distinguent pas ce cas de l’absence de fichier.\",\"Le scénario de migration v1→v2 ne vérifie pas explicitement le contenu du fichier migré ni le fait qu’il soit bien converti au premier accès depuis `ledger.json` du dossier courant.\"]"
+      }
+    }
+  ],
+  "effects": [
+    {
+      "id": "plan-0",
+      "reserve": 324300,
+      "state": "settled",
+      "input": 953,
+      "cached": 0,
+      "output": 776,
+      "microUSD": 4207
+    },
+    {
+      "id": "plan-recheck",
+      "reserve": 308100,
+      "state": "settled",
+      "input": 1025,
+      "cached": 0,
+      "output": 756,
+      "microUSD": 4171
+    },
+    {
+      "id": "plan-review",
+      "reserve": 308100,
+      "state": "settled",
+      "input": 1011,
+      "cached": 0,
+      "output": 544,
+      "microUSD": 3207
+    },
+    {
+      "id": "plan-reviewed",
+      "reserve": 326550,
+      "state": "settled",
+      "input": 1714,
+      "cached": 0,
+      "output": 916,
+      "microUSD": 5408
+    }
+  ]
+}

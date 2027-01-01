@@ -1,0 +1,200 @@
+{
+  "status": "done",
+  "run": "0cc65c2b72f72f36275a1472",
+  "project": "lab",
+  "model": "gpt-5.4-mini-2026-03-17",
+  "title": "CLI SQLite avec persistance stock.db",
+  "profile": "python",
+  "entry": "bin/app",
+  "archive": "/tmp/nfc27/bench/live_nimfactory2_openai_D3_stock_1/registry/runs/0cc65c2b72f72f36275a1472/published/app.tar.gz",
+  "archiveSha256": "33a3b837dbde87b08fcbc7160bdba266b51d14b0d2c18b7df6ca89a3fd584d2b",
+  "content": [
+    {
+      "path": "README.md",
+      "sha256": "c2896e25d0cbafabed512748de3ddf37e1f87d22e2c0d0df1ad2a5c894feaa21",
+      "size": 650,
+      "executable": false
+    },
+    {
+      "path": "bin/app",
+      "sha256": "bd7aeec825df61b0136d5800d8505bc32690074bb10691934aa73dd2ae02bf9c",
+      "size": 113,
+      "executable": true
+    },
+    {
+      "path": "source/main.py",
+      "sha256": "f720bd32c26dd8cecc1a87f6ad5c3c8aba88fd3ac2b0033c9e379a5c2d16c49b",
+      "size": 1879,
+      "executable": false
+    }
+  ],
+  "manifestSha256": "9dcf46a4a353a90b610fa921d0201a303abc1117cff9eeeeb2956790bbf844e4",
+  "candidate": "c30ee5c1fbe7c1b7ff463589a24648253029e4fe3458f0349598ea59e6313b5d",
+  "baseSha256": "85d2442a9b7d72ae896fc0c53e587e4d63b56c8204f661d0ea74e3b89a841f6a",
+  "elapsedMs": 11790,
+  "target": "linux-amd64",
+  "proof": {
+    "generated": [
+      {
+        "case": "persistence_and_basic_commands",
+        "step": 1,
+        "origin": "plan",
+        "phase": "release",
+        "ok": true,
+        "exit": 0,
+        "expectedExit": 0,
+        "stdoutHex": "330A",
+        "expectedHex": "330A",
+        "args": [
+          "add",
+          "riz",
+          "3"
+        ],
+        "stdinHex": "",
+        "stderrHex": "",
+        "observedText": "3\n",
+        "expectedText": "3\n",
+        "diagnostic": ""
+      },
+      {
+        "case": "persistence_and_basic_commands",
+        "step": 2,
+        "origin": "plan",
+        "phase": "release",
+        "ok": true,
+        "exit": 0,
+        "expectedExit": 0,
+        "stdoutHex": "330A",
+        "expectedHex": "330A",
+        "args": [
+          "get",
+          "riz"
+        ],
+        "stdinHex": "",
+        "stderrHex": "",
+        "observedText": "3\n",
+        "expectedText": "3\n",
+        "diagnostic": ""
+      },
+      {
+        "case": "persistence_and_basic_commands",
+        "step": 3,
+        "origin": "plan",
+        "phase": "release",
+        "ok": true,
+        "exit": 0,
+        "expectedExit": 0,
+        "stdoutHex": "320A",
+        "expectedHex": "320A",
+        "args": [
+          "add",
+          "riz",
+          "-1"
+        ],
+        "stdinHex": "",
+        "stderrHex": "",
+        "observedText": "2\n",
+        "expectedText": "2\n",
+        "diagnostic": ""
+      },
+      {
+        "case": "persistence_and_basic_commands",
+        "step": 4,
+        "origin": "plan",
+        "phase": "release",
+        "ok": true,
+        "exit": 0,
+        "expectedExit": 0,
+        "stdoutHex": "320A",
+        "expectedHex": "320A",
+        "args": [
+          "get",
+          "riz"
+        ],
+        "stdinHex": "",
+        "stderrHex": "",
+        "observedText": "2\n",
+        "expectedText": "2\n",
+        "diagnostic": ""
+      },
+      {
+        "case": "persistence_and_basic_commands",
+        "step": 5,
+        "origin": "plan",
+        "phase": "release",
+        "ok": true,
+        "exit": 0,
+        "expectedExit": 0,
+        "stdoutHex": "300A",
+        "expectedHex": "300A",
+        "args": [
+          "get",
+          "inconnu"
+        ],
+        "stdinHex": "",
+        "stderrHex": "",
+        "observedText": "0\n",
+        "expectedText": "0\n",
+        "diagnostic": ""
+      },
+      {
+        "case": "reject_invalid_usage",
+        "step": 1,
+        "origin": "plan",
+        "phase": "release",
+        "ok": true,
+        "exit": 1,
+        "expectedExit": 1,
+        "stdoutHex": "",
+        "expectedHex": "",
+        "args": [],
+        "stdinHex": "",
+        "stderrHex": "",
+        "observedText": "",
+        "expectedText": "",
+        "diagnostic": ""
+      },
+      {
+        "case": "reject_invalid_usage",
+        "step": 2,
+        "origin": "plan",
+        "phase": "release",
+        "ok": true,
+        "exit": 1,
+        "expectedExit": 1,
+        "stdoutHex": "",
+        "expectedHex": "",
+        "args": [
+          "add",
+          "riz",
+          "abc"
+        ],
+        "stdinHex": "",
+        "stderrHex": "",
+        "observedText": "",
+        "expectedText": "",
+        "diagnostic": ""
+      },
+      {
+        "case": "reject_invalid_usage",
+        "step": 3,
+        "origin": "plan",
+        "phase": "release",
+        "ok": true,
+        "exit": 1,
+        "expectedExit": 1,
+        "stdoutHex": "",
+        "expectedHex": "",
+        "args": [
+          "get"
+        ],
+        "stdinHex": "",
+        "stderrHex": "",
+        "observedText": "",
+        "expectedText": "",
+        "diagnostic": ""
+      }
+    ],
+    "independent": []
+  }
+}

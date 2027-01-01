@@ -1,0 +1,9 @@
+
+[Suite] M11 étape 5 studio coherence
+  [OK] recipe_nodes merge accepted_tree from matching steps
+  [OK] two projects keep distinct cwd / worktree in projection
+  [OK] delivery capabilities gated without candidate; enabled after seal
+  [OK] client source forbids silent accepté and uses dedicated framing/oracle fields
+  [OK] studio keeps session --cwd as shared source; worktree stays per-project
+  [OK] IDE themes and client navigation hooks remain wired
+  [OK] graph editor uses shared draft commands and themes

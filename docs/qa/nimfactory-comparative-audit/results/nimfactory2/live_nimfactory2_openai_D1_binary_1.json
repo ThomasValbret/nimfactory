@@ -1,0 +1,753 @@
+{
+  "id": "live_nimfactory2_openai_D1_binary_1",
+  "sha": "c61d726e381c71d4dfe236f7a147155abde94ab5",
+  "mode": "live",
+  "scenario": "D1_binary",
+  "provider": "openai",
+  "status": "done",
+  "run": "0cc65c2b72f72f36275a1472",
+  "build": {
+    "rc": 0,
+    "timeout": false,
+    "seconds": 7.8451,
+    "rssKiB": 26692,
+    "cpu": 0.0702,
+    "stderr": "",
+    "response": {
+      "run": "0cc65c2b72f72f36275a1472",
+      "project": "lab",
+      "status": "done",
+      "stop": "",
+      "epoch": "1",
+      "events": [
+        {
+          "seq": 1,
+          "time": "2027-01-01T22:35:10Z",
+          "kind": "accepted",
+          "data": {
+            "project": "lab",
+            "prompt": "Inverser tous les octets de stdin sans ajouter de LF, y compris les octets nuls. Entrée du programme dans main.py. Respecter exactement stdout, stderr vide, sortie 0 sauf indication contraire. Python 3, bibliothèque standard."
+          }
+        },
+        {
+          "seq": 2,
+          "time": "2027-01-01T22:35:10Z",
+          "kind": "planning",
+          "data": {}
+        },
+        {
+          "seq": 3,
+          "time": "2027-01-01T22:35:10Z",
+          "kind": "model_dispatched",
+          "data": {
+            "effect": "plan-0",
+            "reservedMicroUsd": "324300"
+          }
+        },
+        {
+          "seq": 4,
+          "time": "2027-01-01T22:35:15Z",
+          "kind": "model_settled",
+          "data": {
+            "effect": "plan-0",
+            "input": 771,
+            "cached": 0,
+            "output": 1112,
+            "microUsd": "5583"
+          }
+        },
+        {
+          "seq": 5,
+          "time": "2027-01-01T22:35:15Z",
+          "kind": "model_dispatched",
+          "data": {
+            "effect": "plan-review",
+            "reservedMicroUsd": "308100"
+          }
+        },
+        {
+          "seq": 6,
+          "time": "2027-01-01T22:35:17Z",
+          "kind": "model_settled",
+          "data": {
+            "effect": "plan-review",
+            "input": 520,
+            "cached": 0,
+            "output": 153,
+            "microUsd": "1079"
+          }
+        },
+        {
+          "seq": 7,
+          "time": "2027-01-01T22:35:17Z",
+          "kind": "plan_accepted",
+          "data": {
+            "profile": "python",
+            "work": 1,
+            "checks": 1
+          }
+        },
+        {
+          "seq": 8,
+          "time": "2027-01-01T22:35:17Z",
+          "kind": "coding",
+          "data": {
+            "title": "Inverser les octets de stdin"
+          }
+        },
+        {
+          "seq": 9,
+          "time": "2027-01-01T22:35:17Z",
+          "kind": "model_dispatched",
+          "data": {
+            "effect": "code-main_py",
+            "reservedMicroUsd": "349500"
+          }
+        },
+        {
+          "seq": 10,
+          "time": "2027-01-01T22:35:18Z",
+          "kind": "model_settled",
+          "data": {
+            "effect": "code-main_py",
+            "input": 563,
+            "cached": 0,
+            "output": 101,
+            "microUsd": "877"
+          }
+        },
+        {
+          "seq": 11,
+          "time": "2027-01-01T22:35:18Z",
+          "kind": "work_written",
+          "data": {
+            "work": "main_py",
+            "paths": [
+              "main.py"
+            ]
+          }
+        },
+        {
+          "seq": 12,
+          "time": "2027-01-01T22:35:18Z",
+          "kind": "verifying",
+          "data": {
+            "candidate": "ae348bda99356d996b2124293f4080f1692e1d47c51e86bc99fbf1eb2bb1d5d1",
+            "attempt": 0
+          }
+        },
+        {
+          "seq": 13,
+          "time": "2027-01-01T22:35:18Z",
+          "kind": "build_observed",
+          "data": {
+            "exit": 0,
+            "candidate": "ae348bda99356d996b2124293f4080f1692e1d47c51e86bc99fbf1eb2bb1d5d1"
+          }
+        },
+        {
+          "seq": 14,
+          "time": "2027-01-01T22:35:18Z",
+          "kind": "checks_observed",
+          "data": [
+            {
+              "case": "empty_input",
+              "step": 1,
+              "origin": "plan",
+              "phase": "candidate",
+              "ok": true,
+              "exit": 0,
+              "expectedExit": 0,
+              "stdoutHex": "",
+              "expectedHex": "",
+              "args": [],
+              "stdinHex": "",
+              "stderrHex": "",
+              "observedText": "",
+              "expectedText": "",
+              "diagnostic": ""
+            }
+          ]
+        },
+        {
+          "seq": 15,
+          "time": "2027-01-01T22:35:18Z",
+          "kind": "packaging",
+          "data": {}
+        },
+        {
+          "seq": 16,
+          "time": "2027-01-01T22:35:18Z",
+          "kind": "release_observed",
+          "data": {
+            "plan": [
+              {
+                "case": "empty_input",
+                "step": 1,
+                "origin": "plan",
+                "phase": "release",
+                "ok": true,
+                "exit": 0,
+                "expectedExit": 0,
+                "stdoutHex": "",
+                "expectedHex": "",
+                "args": [],
+                "stdinHex": "",
+                "stderrHex": "",
+                "observedText": "",
+                "expectedText": "",
+                "diagnostic": ""
+              }
+            ],
+            "oracle": []
+          }
+        },
+        {
+          "seq": 17,
+          "time": "2027-01-01T22:35:18Z",
+          "kind": "done",
+          "data": {
+            "status": "done",
+            "run": "0cc65c2b72f72f36275a1472",
+            "project": "lab",
+            "model": "gpt-5.4-mini-2026-03-17",
+            "title": "Inverser les octets de stdin",
+            "profile": "python",
+            "entry": "bin/app",
+            "archive": "/tmp/nfc27/bench/live_nimfactory2_openai_D1_binary_1/registry/runs/0cc65c2b72f72f36275a1472/published/app.tar.gz",
+            "archiveSha256": "b0897605026fcfde36e3c22392467019fedbcba0ee8cff2328256ce172acec78",
+            "content": [
+              {
+                "path": "README.md",
+                "sha256": "91aadb2d1110059c83a662dba5911cdac394a34deb2ebfe55213d3a8c0cb242d",
+                "size": 384,
+                "executable": false
+              },
+              {
+                "path": "bin/app",
+                "sha256": "bd7aeec825df61b0136d5800d8505bc32690074bb10691934aa73dd2ae02bf9c",
+                "size": 113,
+                "executable": true
+              },
+              {
+                "path": "source/main.py",
+                "sha256": "c29b06706c3f8a382a5a5fc5a1ac67d54c6ec84a9c146f71d538c3a4325f58a6",
+                "size": 197,
+                "executable": false
+              }
+            ],
+            "manifestSha256": "b0376f3043ea4ec618db2f3c7808e811a0705fcd56039d91a4f56046f5da52f3",
+            "candidate": "ae348bda99356d996b2124293f4080f1692e1d47c51e86bc99fbf1eb2bb1d5d1",
+            "baseSha256": "85d2442a9b7d72ae896fc0c53e587e4d63b56c8204f661d0ea74e3b89a841f6a",
+            "elapsedMs": 7803,
+            "target": "linux-amd64",
+            "proof": {
+              "generated": [
+                {
+                  "case": "empty_input",
+                  "step": 1,
+                  "origin": "plan",
+                  "phase": "release",
+                  "ok": true,
+                  "exit": 0,
+                  "expectedExit": 0,
+                  "stdoutHex": "",
+                  "expectedHex": "",
+                  "args": [],
+                  "stdinHex": "",
+                  "stderrHex": "",
+                  "observedText": "",
+                  "expectedText": "",
+                  "diagnostic": ""
+                }
+              ],
+              "independent": []
+            }
+          }
+        }
+      ],
+      "usage": [
+        {
+          "effect": "plan-0",
+          "status": "settled",
+          "reserveMicroUsd": "324300",
+          "spentMicroUsd": "5583",
+          "input": 771,
+          "cached": 0,
+          "output": 1112
+        },
+        {
+          "effect": "plan-review",
+          "status": "settled",
+          "reserveMicroUsd": "308100",
+          "spentMicroUsd": "1079",
+          "input": 520,
+          "cached": 0,
+          "output": 153
+        },
+        {
+          "effect": "code-main_py",
+          "status": "settled",
+          "reserveMicroUsd": "349500",
+          "spentMicroUsd": "877",
+          "input": 563,
+          "cached": 0,
+          "output": 101
+        }
+      ],
+      "plan": {
+        "title": "Inverser les octets de stdin",
+        "intent": "Créer un script Python 3 en main.py qui lit stdin en binaire, inverse chaque octet (x ^ 0xFF), écrit le résultat sur stdout sans ajouter de LF, ne produit rien sur stderr et se termine avec le code 0.",
+        "question": "",
+        "profile": "python",
+        "entry": "main.py",
+        "obligations": [
+          "Utiliser uniquement la bibliothèque standard Python 3.",
+          "Lire depuis stdin en mode binaire pour préserver les octets nuls.",
+          "Écrire sur stdout en mode binaire sans ajouter de caractère de nouvelle ligne.",
+          "Ne rien écrire sur stderr en fonctionnement normal.",
+          "Conserver un code de sortie 0 pour une entrée valide."
+        ],
+        "work": [
+          {
+            "name": "main_py",
+            "paths": [
+              "main.py"
+            ],
+            "dependencies": [],
+            "objective": "Implémenter la transformation octet par octet de l’entrée standard vers la sortie standard."
+          }
+        ],
+        "probes": [
+          {
+            "name": "empty_input",
+            "steps": [
+              {
+                "args": [],
+                "stdinText": "",
+                "stdinHex": "",
+                "stdoutText": "",
+                "stderrText": "",
+                "exit": 0
+              }
+            ]
+          }
+        ]
+      },
+      "receipt": {
+        "status": "done",
+        "run": "0cc65c2b72f72f36275a1472",
+        "project": "lab",
+        "model": "gpt-5.4-mini-2026-03-17",
+        "title": "Inverser les octets de stdin",
+        "profile": "python",
+        "entry": "bin/app",
+        "archive": "/tmp/nfc27/bench/live_nimfactory2_openai_D1_binary_1/registry/runs/0cc65c2b72f72f36275a1472/published/app.tar.gz",
+        "archiveSha256": "b0897605026fcfde36e3c22392467019fedbcba0ee8cff2328256ce172acec78",
+        "content": [
+          {
+            "path": "README.md",
+            "sha256": "91aadb2d1110059c83a662dba5911cdac394a34deb2ebfe55213d3a8c0cb242d",
+            "size": 384,
+            "executable": false
+          },
+          {
+            "path": "bin/app",
+            "sha256": "bd7aeec825df61b0136d5800d8505bc32690074bb10691934aa73dd2ae02bf9c",
+            "size": 113,
+            "executable": true
+          },
+          {
+            "path": "source/main.py",
+            "sha256": "c29b06706c3f8a382a5a5fc5a1ac67d54c6ec84a9c146f71d538c3a4325f58a6",
+            "size": 197,
+            "executable": false
+          }
+        ],
+        "manifestSha256": "b0376f3043ea4ec618db2f3c7808e811a0705fcd56039d91a4f56046f5da52f3",
+        "candidate": "ae348bda99356d996b2124293f4080f1692e1d47c51e86bc99fbf1eb2bb1d5d1",
+        "baseSha256": "85d2442a9b7d72ae896fc0c53e587e4d63b56c8204f661d0ea74e3b89a841f6a",
+        "elapsedMs": 7803,
+        "target": "linux-amd64",
+        "proof": {
+          "generated": [
+            {
+              "case": "empty_input",
+              "step": 1,
+              "origin": "plan",
+              "phase": "release",
+              "ok": true,
+              "exit": 0,
+              "expectedExit": 0,
+              "stdoutHex": "",
+              "expectedHex": "",
+              "args": [],
+              "stdinHex": "",
+              "stderrHex": "",
+              "observedText": "",
+              "expectedText": "",
+              "diagnostic": ""
+            }
+          ],
+          "independent": []
+        }
+      }
+    }
+  },
+  "export": {
+    "rc": 0,
+    "timeout": false,
+    "seconds": 0.0925,
+    "rssKiB": 26692,
+    "cpu": 0.0153,
+    "stderr": "",
+    "response": {
+      "status": "exported",
+      "run": "0cc65c2b72f72f36275a1472",
+      "destination": "/tmp/nfc27/bench/live_nimfactory2_openai_D1_binary_1/output",
+      "archiveSha256": "b0897605026fcfde36e3c22392467019fedbcba0ee8cff2328256ce172acec78"
+    }
+  },
+  "files": {
+    "contents.json": {
+      "bytes": 384,
+      "sha256": "122d1ac88b3fa0478addefc2d72cf22f66b5cba63821ab186c974b9149a6cf81"
+    },
+    "README.md": {
+      "bytes": 384,
+      "sha256": "91aadb2d1110059c83a662dba5911cdac394a34deb2ebfe55213d3a8c0cb242d"
+    },
+    "source/main.py": {
+      "bytes": 197,
+      "sha256": "c29b06706c3f8a382a5a5fc5a1ac67d54c6ec84a9c146f71d538c3a4325f58a6"
+    },
+    "bin/app": {
+      "bytes": 113,
+      "sha256": "bd7aeec825df61b0136d5800d8505bc32690074bb10691934aa73dd2ae02bf9c"
+    }
+  },
+  "oracle": {
+    "passed": false,
+    "observations": [
+      {
+        "ok": false,
+        "exit": 0,
+        "seconds": 0.0915,
+        "stdout": "ff00f5",
+        "stderr": ""
+      },
+      {
+        "ok": true,
+        "exit": 0,
+        "seconds": 0.0599,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "ok": true,
+        "exit": 0,
+        "seconds": 0.0918,
+        "stdout": "fffefdfcfbfaf9f8f7f6f5f4f3f2f1f0efeeedecebeae9e8e7e6e5e4e3e2e1e0dfdedddcdbdad9d8d7d6d5d4d3d2d1d0cfcecdcccbcac9c8c7c6c5c4c3c2c1c0bfbebdbcbbbab9b8b7b6b5b4b3b2b1b0afaeadacabaaa9a8a7a6a5a4a3a2a1a09f9e9d9c9b9a999897969594939291908f8e8d8c8b8a89888786858483828180",
+        "stderr": ""
+      }
+    ]
+  },
+  "events": [
+    {
+      "seq": 1,
+      "kind": "accepted",
+      "data": {
+        "project": "lab",
+        "prompt": "Inverser tous les octets de stdin sans ajouter de LF, y compris les octets nuls. Entrée du programme dans main.py. Respecter exactement stdout, stderr vide, sortie 0 sauf indication contraire. Python 3, bibliothèque standard."
+      }
+    },
+    {
+      "seq": 2,
+      "kind": "planning",
+      "data": {}
+    },
+    {
+      "seq": 3,
+      "kind": "model_dispatched",
+      "data": {
+        "effect": "plan-0",
+        "reservedMicroUsd": "324300"
+      }
+    },
+    {
+      "seq": 4,
+      "kind": "model_settled",
+      "data": {
+        "effect": "plan-0",
+        "input": 771,
+        "cached": 0,
+        "output": 1112,
+        "microUsd": "5583"
+      }
+    },
+    {
+      "seq": 5,
+      "kind": "model_dispatched",
+      "data": {
+        "effect": "plan-review",
+        "reservedMicroUsd": "308100"
+      }
+    },
+    {
+      "seq": 6,
+      "kind": "model_settled",
+      "data": {
+        "effect": "plan-review",
+        "input": 520,
+        "cached": 0,
+        "output": 153,
+        "microUsd": "1079"
+      }
+    },
+    {
+      "seq": 7,
+      "kind": "plan_accepted",
+      "data": {
+        "profile": "python",
+        "work": 1,
+        "checks": 1
+      }
+    },
+    {
+      "seq": 8,
+      "kind": "coding",
+      "data": {
+        "title": "Inverser les octets de stdin"
+      }
+    },
+    {
+      "seq": 9,
+      "kind": "model_dispatched",
+      "data": {
+        "effect": "code-main_py",
+        "reservedMicroUsd": "349500"
+      }
+    },
+    {
+      "seq": 10,
+      "kind": "model_settled",
+      "data": {
+        "effect": "code-main_py",
+        "input": 563,
+        "cached": 0,
+        "output": 101,
+        "microUsd": "877"
+      }
+    },
+    {
+      "seq": 11,
+      "kind": "work_written",
+      "data": {
+        "work": "main_py",
+        "paths": [
+          "main.py"
+        ]
+      }
+    },
+    {
+      "seq": 12,
+      "kind": "verifying",
+      "data": {
+        "candidate": "ae348bda99356d996b2124293f4080f1692e1d47c51e86bc99fbf1eb2bb1d5d1",
+        "attempt": 0
+      }
+    },
+    {
+      "seq": 13,
+      "kind": "build_observed",
+      "data": {
+        "exit": 0,
+        "candidate": "ae348bda99356d996b2124293f4080f1692e1d47c51e86bc99fbf1eb2bb1d5d1"
+      }
+    },
+    {
+      "seq": 14,
+      "kind": "checks_observed",
+      "data": [
+        {
+          "case": "empty_input",
+          "step": 1,
+          "origin": "plan",
+          "phase": "candidate",
+          "ok": true,
+          "exit": 0,
+          "expectedExit": 0,
+          "stdoutHex": "",
+          "expectedHex": "",
+          "args": [],
+          "stdinHex": "",
+          "stderrHex": "",
+          "observedText": "",
+          "expectedText": "",
+          "diagnostic": ""
+        }
+      ]
+    },
+    {
+      "seq": 15,
+      "kind": "packaging",
+      "data": {}
+    },
+    {
+      "seq": 16,
+      "kind": "release_observed",
+      "data": {
+        "plan": [
+          {
+            "case": "empty_input",
+            "step": 1,
+            "origin": "plan",
+            "phase": "release",
+            "ok": true,
+            "exit": 0,
+            "expectedExit": 0,
+            "stdoutHex": "",
+            "expectedHex": "",
+            "args": [],
+            "stdinHex": "",
+            "stderrHex": "",
+            "observedText": "",
+            "expectedText": "",
+            "diagnostic": ""
+          }
+        ],
+        "oracle": []
+      }
+    },
+    {
+      "seq": 17,
+      "kind": "done",
+      "data": {
+        "status": "done",
+        "run": "0cc65c2b72f72f36275a1472",
+        "project": "lab",
+        "model": "gpt-5.4-mini-2026-03-17",
+        "title": "Inverser les octets de stdin",
+        "profile": "python",
+        "entry": "bin/app",
+        "archive": "/tmp/nfc27/bench/live_nimfactory2_openai_D1_binary_1/registry/runs/0cc65c2b72f72f36275a1472/published/app.tar.gz",
+        "archiveSha256": "b0897605026fcfde36e3c22392467019fedbcba0ee8cff2328256ce172acec78",
+        "content": [
+          {
+            "path": "README.md",
+            "sha256": "91aadb2d1110059c83a662dba5911cdac394a34deb2ebfe55213d3a8c0cb242d",
+            "size": 384,
+            "executable": false
+          },
+          {
+            "path": "bin/app",
+            "sha256": "bd7aeec825df61b0136d5800d8505bc32690074bb10691934aa73dd2ae02bf9c",
+            "size": 113,
+            "executable": true
+          },
+          {
+            "path": "source/main.py",
+            "sha256": "c29b06706c3f8a382a5a5fc5a1ac67d54c6ec84a9c146f71d538c3a4325f58a6",
+            "size": 197,
+            "executable": false
+          }
+        ],
+        "manifestSha256": "b0376f3043ea4ec618db2f3c7808e811a0705fcd56039d91a4f56046f5da52f3",
+        "candidate": "ae348bda99356d996b2124293f4080f1692e1d47c51e86bc99fbf1eb2bb1d5d1",
+        "baseSha256": "85d2442a9b7d72ae896fc0c53e587e4d63b56c8204f661d0ea74e3b89a841f6a",
+        "elapsedMs": 7803,
+        "target": "linux-amd64",
+        "proof": {
+          "generated": [
+            {
+              "case": "empty_input",
+              "step": 1,
+              "origin": "plan",
+              "phase": "release",
+              "ok": true,
+              "exit": 0,
+              "expectedExit": 0,
+              "stdoutHex": "",
+              "expectedHex": "",
+              "args": [],
+              "stdinHex": "",
+              "stderrHex": "",
+              "observedText": "",
+              "expectedText": "",
+              "diagnostic": ""
+            }
+          ],
+          "independent": []
+        }
+      }
+    }
+  ],
+  "plan": {
+    "title": "Inverser les octets de stdin",
+    "intent": "Créer un script Python 3 en main.py qui lit stdin en binaire, inverse chaque octet (x ^ 0xFF), écrit le résultat sur stdout sans ajouter de LF, ne produit rien sur stderr et se termine avec le code 0.",
+    "question": "",
+    "profile": "python",
+    "entry": "main.py",
+    "obligations": [
+      "Utiliser uniquement la bibliothèque standard Python 3.",
+      "Lire depuis stdin en mode binaire pour préserver les octets nuls.",
+      "Écrire sur stdout en mode binaire sans ajouter de caractère de nouvelle ligne.",
+      "Ne rien écrire sur stderr en fonctionnement normal.",
+      "Conserver un code de sortie 0 pour une entrée valide."
+    ],
+    "work": [
+      {
+        "name": "main_py",
+        "paths": [
+          "main.py"
+        ],
+        "dependencies": [],
+        "objective": "Implémenter la transformation octet par octet de l’entrée standard vers la sortie standard."
+      }
+    ],
+    "probes": [
+      {
+        "name": "empty_input",
+        "steps": [
+          {
+            "args": [],
+            "stdinText": "",
+            "stdinHex": "",
+            "stdoutText": "",
+            "stderrText": "",
+            "exit": 0
+          }
+        ]
+      }
+    ]
+  },
+  "effects": [
+    {
+      "id": "code-main_py",
+      "reserve": 349500,
+      "state": "settled",
+      "input": 563,
+      "cached": 0,
+      "output": 101,
+      "microUSD": 877
+    },
+    {
+      "id": "plan-0",
+      "reserve": 324300,
+      "state": "settled",
+      "input": 771,
+      "cached": 0,
+      "output": 1112,
+      "microUSD": 5583
+    },
+    {
+      "id": "plan-review",
+      "reserve": 308100,
+      "state": "settled",
+      "input": 520,
+      "cached": 0,
+      "output": 153,
+      "microUSD": 1079
+    }
+  ]
+}

@@ -1,0 +1,489 @@
+{
+  "id": "live_main_openai_D3_stock_3",
+  "sha": "10a1b48c9404950ad531e198e226d9785a709b24",
+  "mode": "live",
+  "scenario": "D3_stock",
+  "status": "plan_failed",
+  "build": {
+    "rc": 3,
+    "timeout": false,
+    "seconds": 5.9145,
+    "rssKiB": 30660,
+    "cpu": 0.0044,
+    "stderr": "",
+    "response": {
+      "schema": "nimfactory.command-envelope/0.2",
+      "command": "run",
+      "command_id": "start",
+      "project_id": "lab",
+      "ok": false,
+      "verdict": "plan_failed",
+      "message": "S3: deterministic_verify requires verifier role, no assigned agent, write scope or agent profile",
+      "next_action": "ask",
+      "current_plan_version": 0,
+      "last_verdict": "",
+      "blocked_reason": "",
+      "pause_after_step": false,
+      "plan_delta": null,
+      "active_step": null,
+      "historical_provider_calls": 0,
+      "historical_api_calls": 0,
+      "new_provider_calls": 1,
+      "new_api_calls": 1,
+      "provider_calls": 1,
+      "api_calls": 1,
+      "replayed": false,
+      "provider": {
+        "ok": true,
+        "available": true,
+        "route": "api",
+        "model": "gpt-5.4-mini-2026-03-17",
+        "provider_kind": "openai",
+        "provider_protocol": "openai",
+        "structured_output_mode": "native_json",
+        "status": "rsCompleted",
+        "code": "",
+        "message": "",
+        "raw_text": "{\"summary\":\"Plan de mission pour créer une CLI Python persistant des totaux dans SQLite, avec entrée main.py, base stock.db dans le répertoire courant, et vérification comportementale exacte.\",\"hypothesis\":\"On part de l’hypothèse réversible que le script principal sera autonome dans main.py, sans paquet ni dépendances externes, et que la persistance via SQLite standard library suffit pour les deux commandes demandées.\",\"optional_question\":[],\"final_criteria\":[{\"schema\":\"nimfactory.command-case/0.1\",\"argv\":[\"python3\",\"main.py\",\"add\",\"riz\",\"3\"],\"exit_code\":0,\"timeout_ms\":5000,\"stdout_exact\":\"3\\n\",\"stderr_exact\":\"\"},{\"schema\":\"nimfactory.command-case/0.1\",\"argv\":[\"python3\",\"main.py\",\"get\",\"riz\"],\"exit_code\":0,\"timeout_ms\":5000,\"stdout_exact\":\"3\\n\",\"stderr_exact\":\"\"},{\"schema\":\"nimfactory.command-case/0.1\",\"argv\":[\"python3\",\"main.py\",\"get\",\"inconnu\"],\"exit_code\":0,\"timeout_ms\":5000,\"stdout_exact\":\"0\\n\",\"stderr_exact\":\"\"}],\"objective_contract\":{\"schema\":\"nimfactory.objective/0.1\",\"goal\":\"Créer une CLI Python 3 autonome en main.py qui persiste des compteurs d’articles dans stock.db via SQLite, avec les commandes add ARTICLE N et get ARTICLE, sortie standard exacte et stderr vide.\",\"checks\":[{\"schema\":\"nimfactory.command-case/0.1\",\"argv\":[\"python3\",\"main.py\",\"add\",\"riz\",\"3\"],\"exit_code\":0,\"timeout_ms\":5000,\"stdout_exact\":\"3\\n\",\"stderr_exact\":\"\"},{\"schema\":\"nimfactory.command-case/0.1\",\"argv\":[\"python3\",\"main.py\",\"get\",\"riz\"],\"exit_code\":0,\"timeout_ms\":5000,\"stdout_exact\":\"3\\n\",\"stderr_exact\":\"\"},{\"schema\":\"nimfactory.command-case/0.1\",\"argv\":[\"python3\",\"main.py\",\"get\",\"inconnu\"],\"exit_code\":0,\"timeout_ms\":5000,\"stdout_exact\":\"0\\n\",\"stderr_exact\":\"\"}],\"expected_files\":[\"main.py\",\"stock.db\"],\"excluded_paths\":[],\"toolchain\":\"Python 3 standard library\"},\"steps\":[{\"id\":\"S1\",\"title\":\"Définir l’interface CLI et la stratégie de persistance\",\"depends_on\":[],\"postconditions\":[{\"schema\":\"nimfactory.command-case/0.1\",\"argv\":[\"python3\",\"main.py\",\"get\",\"inconnu\"],\"exit_code\":0,\"timeout_ms\":5000,\"stdout_exact\":\"0\\n\",\"stderr_exact\":\"\"}],\"group_path\":[\"CLI SQLite\",\"contrat\"],\"task_goal\":\"Fixer le comportement observable des commandes add/get, la valeur par défaut 0 et l’usage de stock.db dans le répertoire courant.\",\"assigned_role\":\"implementer\",\"execution_mode\":\"json_patch\",\"agent_profile\":{\"max_iterations\":1,\"max_tool_calls\":1,\"max_output_tokens\":1024,\"allow_shell\":false,\"skills\":[\"create-files\"],\"required_skills\":[\"create-files\"]}},{\"id\":\"S2\",\"title\":\"Créer main.py avec lecture des arguments et logique SQLite\",\"depends_on\":[\"S1\"],\"postconditions\":[{\"schema\":\"nimfactory.command-case/0.1\",\"argv\":[\"python3\",\"main.py\",\"add\",\"riz\",\"3\"],\"exit_code\":0,\"timeout_ms\":5000,\"stdout_exact\":\"3\\n\",\"stderr_exact\":\"\"},{\"schema\":\"nimfactory.command-case/0.1\",\"argv\":[\"python3\",\"main.py\",\"get\",\"riz\"],\"exit_code\":0,\"timeout_ms\":5000,\"stdout_exact\":\"3\\n\",\"stderr_exact\":\"\"}],\"group_path\":[\"CLI SQLite\",\"implémentation\"],\"task_goal\":\"Implémenter un programme autonome qui crée la table si nécessaire, incrémente un total par article, lit un total existant et imprime exactement la valeur suivie d’un LF.\",\"target_files\":[\"main.py\"],\"assigned_role\":\"coder\",\"execution_mode\":\"tooled\",\"agent_profile\":{\"max_iterations\":1,\"max_tool_calls\":8,\"max_output_tokens\":4096,\"allow_shell\":false,\"skills\":[\"create-files\"],\"required_skills\":[\"create-files\"]}},{\"id\":\"S3\",\"title\":\"Vérifier le comportement persistant sur deux lancements\",\"depends_on\":[\"S2\"],\"postconditions\":[{\"schema\":\"nimfactory.command-case/0.1\",\"argv\":[\"python3\",\"main.py\",\"add\",\"riz\",\"3\"],\"exit_code\":0,\"timeout_ms\":5000,\"stdout_exact\":\"3\\n\",\"stderr_exact\":\"\"},{\"schema\":\"nimfactory.command-case/0.1\",\"argv\":[\"python3\",\"main.py\",\"get\",\"riz\"],\"exit_code\":0,\"timeout_ms\":5000,\"stdout_exact\":\"3\\n\",\"stderr_exact\":\"\"},{\"schema\":\"nimfactory.command-case/0.1\",\"argv\":[\"python3\",\"main.py\",\"get\",\"inconnu\"],\"exit_code\":0,\"timeout_ms\":5000,\"stdout_exact\":\"0\\n\",\"stderr_exact\":\"\"}],\"group_path\":[\"CLI SQLite\",\"vérification\"],\"task_goal\":\"Confirmer la persistance dans stock.db et l’absence de sortie d’erreur sur les scénarios essentiels.\",\"assigned_role\":\"verifier\",\"execution_mode\":\"deterministic_verify\",\"agent_profile\":{\"max_iterations\":1,\"max_tool_calls\":0,\"max_output_tokens\":1024,\"allow_shell\":false,\"skills\":[\"verify-command\"],\"required_skills\":[\"verify-command\"]}}],\"mandate_sketch\":{\"goal\":\"Construire une petite CLI Python 3, entrée main.py, qui persiste des totaux d’articles dans SQLite local stock.db et respecte exactement la sortie demandée.\",\"constraints\":[\"Bibliothèque standard uniquement.\",\"Sortie standard exacte, stderr vide, code 0 sauf erreur de saisie éventuelle non spécifiée.\",\"Persistance dans stock.db du répertoire courant.\",\"Les commandes supportées sont add ARTICLE N et get ARTICLE.\",\"Le total par défaut est 0.\"],\"exclusions\":[\"Aucune dépendance externe.\",\"Aucun package multipiste imposé par défaut.\",\"Aucun contrôle supposé déjà exécuté.\"],\"files_likely\":[\"main.py\",\"stock.db\"]}}",
+        "normalized_text": "{\"summary\":\"Plan de mission pour créer une CLI Python persistant des totaux dans SQLite, avec entrée main.py, base stock.db dans le répertoire courant, et vérification comportementale exacte.\",\"hypothesis\":\"On part de l’hypothèse réversible que le script principal sera autonome dans main.py, sans paquet ni dépendances externes, et que la persistance via SQLite standard library suffit pour les deux commandes demandées.\",\"optional_question\":[],\"final_criteria\":[{\"schema\":\"nimfactory.command-case/0.1\",\"argv\":[\"python3\",\"main.py\",\"add\",\"riz\",\"3\"],\"exit_code\":0,\"timeout_ms\":5000,\"stdout_exact\":\"3\\n\",\"stderr_exact\":\"\"},{\"schema\":\"nimfactory.command-case/0.1\",\"argv\":[\"python3\",\"main.py\",\"get\",\"riz\"],\"exit_code\":0,\"timeout_ms\":5000,\"stdout_exact\":\"3\\n\",\"stderr_exact\":\"\"},{\"schema\":\"nimfactory.command-case/0.1\",\"argv\":[\"python3\",\"main.py\",\"get\",\"inconnu\"],\"exit_code\":0,\"timeout_ms\":5000,\"stdout_exact\":\"0\\n\",\"stderr_exact\":\"\"}],\"objective_contract\":{\"schema\":\"nimfactory.objective/0.1\",\"goal\":\"Créer une CLI Python 3 autonome en main.py qui persiste des compteurs d’articles dans stock.db via SQLite, avec les commandes add ARTICLE N et get ARTICLE, sortie standard exacte et stderr vide.\",\"checks\":[{\"schema\":\"nimfactory.command-case/0.1\",\"argv\":[\"python3\",\"main.py\",\"add\",\"riz\",\"3\"],\"exit_code\":0,\"timeout_ms\":5000,\"stdout_exact\":\"3\\n\",\"stderr_exact\":\"\"},{\"schema\":\"nimfactory.command-case/0.1\",\"argv\":[\"python3\",\"main.py\",\"get\",\"riz\"],\"exit_code\":0,\"timeout_ms\":5000,\"stdout_exact\":\"3\\n\",\"stderr_exact\":\"\"},{\"schema\":\"nimfactory.command-case/0.1\",\"argv\":[\"python3\",\"main.py\",\"get\",\"inconnu\"],\"exit_code\":0,\"timeout_ms\":5000,\"stdout_exact\":\"0\\n\",\"stderr_exact\":\"\"}],\"expected_files\":[\"main.py\",\"stock.db\"],\"excluded_paths\":[],\"toolchain\":\"Python 3 standard library\"},\"steps\":[{\"id\":\"S1\",\"title\":\"Définir l’interface CLI et la stratégie de persistance\",\"depends_on\":[],\"postconditions\":[{\"schema\":\"nimfactory.command-case/0.1\",\"argv\":[\"python3\",\"main.py\",\"get\",\"inconnu\"],\"exit_code\":0,\"timeout_ms\":5000,\"stdout_exact\":\"0\\n\",\"stderr_exact\":\"\"}],\"group_path\":[\"CLI SQLite\",\"contrat\"],\"task_goal\":\"Fixer le comportement observable des commandes add/get, la valeur par défaut 0 et l’usage de stock.db dans le répertoire courant.\",\"assigned_role\":\"implementer\",\"execution_mode\":\"json_patch\",\"agent_profile\":{\"max_iterations\":1,\"max_tool_calls\":1,\"max_output_tokens\":1024,\"allow_shell\":false,\"skills\":[\"create-files\"],\"required_skills\":[\"create-files\"]}},{\"id\":\"S2\",\"title\":\"Créer main.py avec lecture des arguments et logique SQLite\",\"depends_on\":[\"S1\"],\"postconditions\":[{\"schema\":\"nimfactory.command-case/0.1\",\"argv\":[\"python3\",\"main.py\",\"add\",\"riz\",\"3\"],\"exit_code\":0,\"timeout_ms\":5000,\"stdout_exact\":\"3\\n\",\"stderr_exact\":\"\"},{\"schema\":\"nimfactory.command-case/0.1\",\"argv\":[\"python3\",\"main.py\",\"get\",\"riz\"],\"exit_code\":0,\"timeout_ms\":5000,\"stdout_exact\":\"3\\n\",\"stderr_exact\":\"\"}],\"group_path\":[\"CLI SQLite\",\"implémentation\"],\"task_goal\":\"Implémenter un programme autonome qui crée la table si nécessaire, incrémente un total par article, lit un total existant et imprime exactement la valeur suivie d’un LF.\",\"target_files\":[\"main.py\"],\"assigned_role\":\"coder\",\"execution_mode\":\"tooled\",\"agent_profile\":{\"max_iterations\":1,\"max_tool_calls\":8,\"max_output_tokens\":4096,\"allow_shell\":false,\"skills\":[\"create-files\"],\"required_skills\":[\"create-files\"]}},{\"id\":\"S3\",\"title\":\"Vérifier le comportement persistant sur deux lancements\",\"depends_on\":[\"S2\"],\"postconditions\":[{\"schema\":\"nimfactory.command-case/0.1\",\"argv\":[\"python3\",\"main.py\",\"add\",\"riz\",\"3\"],\"exit_code\":0,\"timeout_ms\":5000,\"stdout_exact\":\"3\\n\",\"stderr_exact\":\"\"},{\"schema\":\"nimfactory.command-case/0.1\",\"argv\":[\"python3\",\"main.py\",\"get\",\"riz\"],\"exit_code\":0,\"timeout_ms\":5000,\"stdout_exact\":\"3\\n\",\"stderr_exact\":\"\"},{\"schema\":\"nimfactory.command-case/0.1\",\"argv\":[\"python3\",\"main.py\",\"get\",\"inconnu\"],\"exit_code\":0,\"timeout_ms\":5000,\"stdout_exact\":\"0\\n\",\"stderr_exact\":\"\"}],\"group_path\":[\"CLI SQLite\",\"vérification\"],\"task_goal\":\"Confirmer la persistance dans stock.db et l’absence de sortie d’erreur sur les scénarios essentiels.\",\"assigned_role\":\"verifier\",\"execution_mode\":\"deterministic_verify\",\"agent_profile\":{\"max_iterations\":1,\"max_tool_calls\":0,\"max_output_tokens\":1024,\"allow_shell\":false,\"skills\":[\"verify-command\"],\"required_skills\":[\"verify-command\"]}}],\"mandate_sketch\":{\"goal\":\"Construire une petite CLI Python 3, entrée main.py, qui persiste des totaux d’articles dans SQLite local stock.db et respecte exactement la sortie demandée.\",\"constraints\":[\"Bibliothèque standard uniquement.\",\"Sortie standard exacte, stderr vide, code 0 sauf erreur de saisie éventuelle non spécifiée.\",\"Persistance dans stock.db du répertoire courant.\",\"Les commandes supportées sont add ARTICLE N et get ARTICLE.\",\"Le total par défaut est 0.\"],\"exclusions\":[\"Aucune dépendance externe.\",\"Aucun package multipiste imposé par défaut.\",\"Aucun contrôle supposé déjà exécuté.\"],\"files_likely\":[\"main.py\",\"stock.db\"]}}",
+        "provider_execution": {
+          "schema": "nimfactory.provider-execution/0.1",
+          "requested": {
+            "selection": {
+              "provider": "openai",
+              "base_url": "http://127.0.0.1:18587/v1",
+              "model": "gpt-5.4-mini-2026-03-17"
+            },
+            "options": {
+              "max_output_tokens": 4096,
+              "timeout_ms": 120000,
+              "max_retries": 0,
+              "force_json": true
+            }
+          },
+          "effective": {
+            "selection": {
+              "provider": "openai",
+              "base_url": "http://127.0.0.1:18587/v1",
+              "model": "gpt-5.4-mini-2026-03-17"
+            },
+            "protocol": "openai",
+            "route": "api",
+            "options": {
+              "max_output_tokens": 4096,
+              "timeout_ms": 120000,
+              "max_retries": 0,
+              "force_json": true,
+              "use_max_completion_tokens": true,
+              "final_normalization_profile": "off"
+            },
+            "output_mode": "native_json",
+            "output_token_parameter": "max_completion_tokens"
+          },
+          "capabilities": [
+            {
+              "id": "transport.generation_options",
+              "required": true,
+              "support": "supported",
+              "resolution": "native",
+              "evidence_ref": "sdk:7c8ce9233034fec7aa9743d30cd2a341a764c23a:openai"
+            },
+            {
+              "id": "model.runtime_behavior",
+              "required": false,
+              "support": "unknown",
+              "resolution": "unverified",
+              "evidence_ref": "no_live_qualification_claim"
+            },
+            {
+              "id": "consumer.structured_result",
+              "required": true,
+              "support": "supported",
+              "resolution": "adapted",
+              "evidence_ref": "nimfactory.generation/0.1:strict_json_and_schema_validation"
+            }
+          ],
+          "adaptations": [
+            {
+              "id": "generation.resolve",
+              "version": "1",
+              "field": "options.use_max_completion_tokens",
+              "requested": null,
+              "effective": true,
+              "reason": "explicit host/SDK default or protocol translation; no model support inferred"
+            },
+            {
+              "id": "generation.resolve",
+              "version": "1",
+              "field": "options.final_normalization_profile",
+              "requested": null,
+              "effective": "off",
+              "reason": "explicit host/SDK default or protocol translation; no model support inferred"
+            },
+            {
+              "id": "generation.output_parameter",
+              "version": "1",
+              "field": "output_token_parameter",
+              "requested": "max_output_tokens",
+              "effective": "max_completion_tokens",
+              "reason": "exact parameter emitted by the selected SDK protocol"
+            }
+          ],
+          "admitted": true,
+          "reason": "configuration_resolved_not_live_qualified",
+          "fingerprint": "5e91e1f8defbf9757ffd5b3c801eba2e6ca08579dae2fc27f0b26bfa2bbe3e87"
+        },
+        "normalization": {
+          "schema": "nimfactory.provider-normalization/0.1",
+          "profile": "off",
+          "rules": [],
+          "changed": false,
+          "accepted": true,
+          "reason": "",
+          "input_bytes": 5025,
+          "output_bytes": 5025,
+          "raw_sha256": "dfe506f2579540e169b3b9b31674a1298b46454beca03af991edd47b549fac1e",
+          "normalized_sha256": "dfe506f2579540e169b3b9b31674a1298b46454beca03af991edd47b549fac1e"
+        },
+        "provider_usage": {
+          "schema": "nimfactory.provider-usage/0.1",
+          "reported": true,
+          "counter_presence": [
+            "input_tokens",
+            "output_tokens",
+            "total_tokens",
+            "cached_tokens",
+            "reasoning_tokens"
+          ],
+          "counters": {
+            "input_tokens": 1799,
+            "output_tokens": 1290,
+            "total_tokens": 3089,
+            "cached_tokens": 1664,
+            "reasoning_tokens": 0
+          },
+          "complete_for_token_quote": true
+        },
+        "prompt_tokens": 1799,
+        "completion_tokens": 1290,
+        "cached_tokens": 1664,
+        "reasoning_tokens": 0,
+        "usage_reported": true,
+        "cost_known": false,
+        "cost_microusd": "unknown",
+        "accounting_kind": "unknown",
+        "cost_note": "no_fresh_endpoint_price",
+        "direct_profile_admission": {
+          "schema": "nimfactory.direct-profile-admission/1.0",
+          "admitted": true,
+          "homologated": false,
+          "broker_invoked": true,
+          "input_estimate": 2007,
+          "input_accounting": "estimated",
+          "profile_id": "planner",
+          "profile_version": "1.1.0",
+          "composition": {
+            "schema": "nimfactory.agent-composition/1.0",
+            "profile_id": "planner",
+            "profile_version": "1.1.0",
+            "instance_id": "start:planner:1:1798842765419123",
+            "mandate_ref": "project/lab/planner",
+            "budget_scope": "default/lab",
+            "execution_mode": "direct",
+            "lifecycle": "fresh",
+            "result_schema": "nimfactory.plan/target-v1",
+            "capabilities": [
+              {
+                "id": "model.structured",
+                "version": "1",
+                "required": true
+              }
+            ],
+            "allowed_effects": [],
+            "limits": {
+              "max_inferences": 1,
+              "max_tool_calls": 0,
+              "max_input_tokens": 128000,
+              "max_output_tokens": 4096,
+              "max_child_depth": 0,
+              "max_children": 0,
+              "max_messages": 0,
+              "max_reflection_rounds": 0,
+              "max_transitions": 0,
+              "timeout_ms": 120000
+            }
+          },
+          "catalog_fingerprint": "49c7aadfe0f2ef649bf34ecd1d7cc754d066d8e30ca769e7142938f5abe29b57",
+          "profile_fingerprint": "047b73db9700d49f91c64dc874ae7e1e4833bc6e8d9815f1af44b7d015a44934",
+          "compatibility_lock": {
+            "schema": "nimfactory.profile-lock-admission/1.0",
+            "mode": "candidate",
+            "matched": false,
+            "homologated": false,
+            "reason": "candidate_unlocked"
+          },
+          "reason": "direct_envelope_admitted_pending_qualification",
+          "result_validation": "downstream_domain_parser",
+          "attempt_id": "start:planner:1:1798842765419123",
+          "provider_protocol": "openai",
+          "structured_output_mode": "native_json",
+          "provider_execution": {
+            "schema": "nimfactory.provider-execution/0.1",
+            "requested": {
+              "selection": {
+                "provider": "openai",
+                "base_url": "http://127.0.0.1:18587/v1",
+                "model": "gpt-5.4-mini-2026-03-17"
+              },
+              "options": {
+                "max_output_tokens": 4096,
+                "timeout_ms": 120000,
+                "max_retries": 0,
+                "force_json": true
+              }
+            },
+            "effective": {
+              "selection": {
+                "provider": "openai",
+                "base_url": "http://127.0.0.1:18587/v1",
+                "model": "gpt-5.4-mini-2026-03-17"
+              },
+              "protocol": "openai",
+              "route": "api",
+              "options": {
+                "max_output_tokens": 4096,
+                "timeout_ms": 120000,
+                "max_retries": 0,
+                "force_json": true,
+                "use_max_completion_tokens": true,
+                "final_normalization_profile": "off"
+              },
+              "output_mode": "native_json",
+              "output_token_parameter": "max_completion_tokens"
+            },
+            "capabilities": [
+              {
+                "id": "transport.generation_options",
+                "required": true,
+                "support": "supported",
+                "resolution": "native",
+                "evidence_ref": "sdk:7c8ce9233034fec7aa9743d30cd2a341a764c23a:openai"
+              },
+              {
+                "id": "model.runtime_behavior",
+                "required": false,
+                "support": "unknown",
+                "resolution": "unverified",
+                "evidence_ref": "no_live_qualification_claim"
+              },
+              {
+                "id": "consumer.structured_result",
+                "required": true,
+                "support": "supported",
+                "resolution": "adapted",
+                "evidence_ref": "nimfactory.generation/0.1:strict_json_and_schema_validation"
+              }
+            ],
+            "adaptations": [
+              {
+                "id": "generation.resolve",
+                "version": "1",
+                "field": "options.use_max_completion_tokens",
+                "requested": null,
+                "effective": true,
+                "reason": "explicit host/SDK default or protocol translation; no model support inferred"
+              },
+              {
+                "id": "generation.resolve",
+                "version": "1",
+                "field": "options.final_normalization_profile",
+                "requested": null,
+                "effective": "off",
+                "reason": "explicit host/SDK default or protocol translation; no model support inferred"
+              },
+              {
+                "id": "generation.output_parameter",
+                "version": "1",
+                "field": "output_token_parameter",
+                "requested": "max_output_tokens",
+                "effective": "max_completion_tokens",
+                "reason": "exact parameter emitted by the selected SDK protocol"
+              }
+            ],
+            "admitted": true,
+            "reason": "configuration_resolved_not_live_qualified",
+            "fingerprint": "5e91e1f8defbf9757ffd5b3c801eba2e6ca08579dae2fc27f0b26bfa2bbe3e87"
+          }
+        }
+      },
+      "usage_by_role": {
+        "planner": {
+          "prompt_tokens": 1799,
+          "completion_tokens": 1290,
+          "cached_tokens": 1664,
+          "reasoning_tokens": 0,
+          "total_tokens": 3089,
+          "calls": 1,
+          "estimated_usd": 0.0,
+          "cost_microusd": "unknown",
+          "known_subtotal_microusd": "0",
+          "accounting_kind": "unknown",
+          "model": "gpt-5.4-mini-2026-03-17",
+          "provider": "openai"
+        },
+        "_total": {
+          "calls": 1,
+          "prompt_tokens": 1799,
+          "completion_tokens": 1290,
+          "cached_tokens": 1664,
+          "reasoning_tokens": 0,
+          "total_tokens": 3089,
+          "estimated_usd": 0.0,
+          "cost_microusd": "unknown",
+          "accounting_kind": "unknown"
+        }
+      },
+      "usage_by_task": {
+        "ask_plan": {
+          "planner": {
+            "prompt_tokens": 1799,
+            "completion_tokens": 1290,
+            "cached_tokens": 1664,
+            "reasoning_tokens": 0,
+            "total_tokens": 3089,
+            "calls": 1,
+            "estimated_usd": 0.0,
+            "cost_microusd": "unknown",
+            "known_subtotal_microusd": "0",
+            "accounting_kind": "unknown",
+            "model": "gpt-5.4-mini-2026-03-17",
+            "provider": "openai"
+          },
+          "_total": {
+            "calls": 1,
+            "prompt_tokens": 1799,
+            "completion_tokens": 1290,
+            "cached_tokens": 1664,
+            "reasoning_tokens": 0,
+            "total_tokens": 3089,
+            "estimated_usd": 0.0,
+            "cost_microusd": "unknown",
+            "accounting_kind": "unknown"
+          }
+        }
+      },
+      "steps": [],
+      "plan_versions": [],
+      "refinements": [],
+      "optional_questions": [],
+      "interventions": [
+        {
+          "kind": "ask",
+          "ok": false,
+          "verdict": "plan_failed",
+          "message": "S3: deterministic_verify requires verifier role, no assigned agent, write scope or agent profile",
+          "api_calls": 1,
+          "provider_calls": 1,
+          "compile_repair_attempted": false,
+          "plan_format_repair_attempted": false,
+          "brief_gap_repair_attempted": false,
+          "initial_plan_rejection": "domain_validation",
+          "diagnostic": {
+            "initial_plan_rejection": "domain_validation",
+            "initial_plan_detail": "invalid_verifier",
+            "plan_format_repair_attempted": false,
+            "stage": "plan_validation",
+            "code": "invalid_verifier"
+          },
+          "command_case_diagnostic": {
+            "initial": "",
+            "last_observed": ""
+          },
+          "local_repair_attempted": false
+        }
+      ],
+      "provider_calls_this_command": 1,
+      "api_calls_this_command": 1,
+      "diff_origin": "model",
+      "attempt": {
+        "kind": "ask",
+        "plan_version": 0,
+        "source_tree": "/work/repo",
+        "accepted_tree_ref": "",
+        "accepted_tree_hash": ""
+      },
+      "controls_requested": [],
+      "controls_executed": [],
+      "observations": "",
+      "delivery_policy": "build_and_verify",
+      "delivery_status": "not_ready",
+      "candidate_only": false,
+      "materialized_local": false,
+      "destination_tree": "",
+      "destination_hash": "",
+      "destination_verified": false,
+      "destination_preview_verified": false,
+      "destination_proof_scope": "none",
+      "accepted_tree_ref": "",
+      "accepted_tree_hash": "",
+      "accepted_step_id": "",
+      "last_diff": "",
+      "paused": false,
+      "pause_requested": false,
+      "aborted": false,
+      "abort_reason": "",
+      "confirmations": [],
+      "pending_confirmations": [],
+      "human_gates": [],
+      "pending_human_gates": [],
+      "cwd": "/work/repo",
+      "objective": "CLI SQLite. Persister dans stock.db du répertoire courant. Arguments add ARTICLE N (entier signé) incrémentent le total de cet article et impriment le nouveau total et LF. get ARTICLE imprime le total et LF, 0 par défaut. Exemple add riz 3 imprime 3 puis LF, get riz confirme 3 au prochain lancement. Entrée du programme dans main.py. Respecter exactement stdout, stderr vide, sortie 0 sauf indication contraire. Python 3, bibliothèque standard.",
+      "worktree": "",
+      "sub": "run",
+      "reflection_attempts": 0,
+      "identical_revise_count": 0,
+      "reflection_policy": {
+        "max_identical_revises": 1,
+        "max_attempts": 3,
+        "on_exhausted": "escalate_user"
+      },
+      "requirements": {
+        "schema": "nimfactory.active-requirements/0.1",
+        "revision_id": "plan_v0",
+        "requirements_revision": "",
+        "objective_amendments": [],
+        "plan_version": 0,
+        "explicit_obligations": [],
+        "framing_assumptions": [],
+        "files_likely": [],
+        "step_likely_files": []
+      },
+      "run_id": "project:lab"
+    }
+  },
+  "calls": [
+    {
+      "path": "/v1/chat/completions",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "bytes": 8244,
+      "fingerprint": "c910ca8acd2af65ccec6c539a4f5283fb3916de151d51624cc4ac397a19c648c",
+      "status": 200,
+      "usage": {
+        "prompt_tokens": 1799,
+        "completion_tokens": 1290,
+        "total_tokens": 3089,
+        "prompt_tokens_details": {
+          "cached_tokens": 1664,
+          "audio_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "audio_tokens": 0,
+          "accepted_prediction_tokens": 0,
+          "rejected_prediction_tokens": 0
+        }
+      }
+    }
+  ],
+  "provider": "openai"
+}

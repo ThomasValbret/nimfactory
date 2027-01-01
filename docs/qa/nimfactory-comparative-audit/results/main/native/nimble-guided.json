@@ -1,0 +1,8 @@
+{
+  "sha": "10a1b48c9404950ad531e198e226d9785a709b24",
+  "id": "nimble-guided",
+  "command": "nimble --offline --useSystemNim -n build && stat -c \"%n %s\" build/nimfactory_cli build/nimfactory-studio && sha256sum build/nimfactory_cli build/nimfactory-studio",
+  "rc": 0,
+  "seconds": 383.057,
+  "log": "evidence/builds/main-nimble-guided.log"
+}

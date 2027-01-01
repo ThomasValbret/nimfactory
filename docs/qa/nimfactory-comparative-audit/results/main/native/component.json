@@ -1,0 +1,8 @@
+{
+  "sha": "10a1b48c9404950ad531e198e226d9785a709b24",
+  "id": "component",
+  "command": "nim c --hints:off --warnings:off --path:src --path:vendor/NimAgentLibrary/src --path:vendor/nimgraph/src  -d:release -o:build/probe-repomap build/main_native_context.nim",
+  "rc": 0,
+  "seconds": 64.887,
+  "log": "evidence/builds/main-component.log"
+}

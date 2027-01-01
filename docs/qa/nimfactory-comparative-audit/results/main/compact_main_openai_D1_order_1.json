@@ -1,0 +1,1426 @@
+{
+  "id": "compact_main_openai_D1_order_1",
+  "sha": "10a1b48c9404950ad531e198e226d9785a709b24",
+  "mode": "live",
+  "scenario": "D1_order",
+  "status": "parse_failed",
+  "build": {
+    "rc": 3,
+    "timeout": false,
+    "seconds": 16.8308,
+    "rssKiB": 28172,
+    "cpu": 0.0035,
+    "stderr": "",
+    "response": {
+      "schema": "nimfactory.command-envelope/0.2",
+      "command": "run",
+      "command_id": "start",
+      "project_id": "lab",
+      "ok": false,
+      "verdict": "parse_failed",
+      "message": "invalid strategy revision: unexpected field strategy revision.invalidates",
+      "next_action": "revise",
+      "current_plan_version": 1,
+      "last_verdict": "verify_failed",
+      "blocked_reason": "command_case:{\"argv\":[\"python3\",\"main.py\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stdin_text\":\"\\\\u0000A\\\\u00ff\",\"stdout_exact\":\"\\\\u00ffA\\\\u0000\",\"timeout_ms\":5000}:behavior:stdout_exact byte mismatch | command_case:{\"argv\":[\"python3\",\"main.py\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stdin_text\":\"\\\\u0000A\\\\u00ff\",\"stdout_exact\":\"\\\\u00ffA\\\\u0000\",\"timeout_ms\":5000}:behavior:stdout_exact byte mismatch",
+      "pause_after_step": false,
+      "plan_delta": null,
+      "active_step": null,
+      "historical_provider_calls": 0,
+      "historical_api_calls": 0,
+      "new_provider_calls": 9,
+      "new_api_calls": 9,
+      "provider_calls": 9,
+      "api_calls": 9,
+      "replayed": false,
+      "usage_by_role": {
+        "planner": {
+          "prompt_tokens": 1667,
+          "completion_tokens": 386,
+          "cached_tokens": 0,
+          "reasoning_tokens": 0,
+          "total_tokens": 2053,
+          "calls": 1,
+          "estimated_usd": 0.0,
+          "cost_microusd": "unknown",
+          "known_subtotal_microusd": "0",
+          "accounting_kind": "unknown",
+          "model": "gpt-5.4-mini-2026-03-17",
+          "provider": "openai"
+        },
+        "implementer": {
+          "prompt_tokens": 13178,
+          "completion_tokens": 926,
+          "cached_tokens": 0,
+          "reasoning_tokens": 0,
+          "total_tokens": 14104,
+          "calls": 7,
+          "estimated_usd": 0.0,
+          "cost_microusd": "unknown",
+          "known_subtotal_microusd": "0",
+          "accounting_kind": "unknown",
+          "model": "gpt-5.4-mini-2026-03-17",
+          "provider": "openai"
+        },
+        "reviser": {
+          "prompt_tokens": 3202,
+          "completion_tokens": 284,
+          "cached_tokens": 0,
+          "reasoning_tokens": 0,
+          "total_tokens": 3486,
+          "calls": 1,
+          "estimated_usd": 0.0,
+          "cost_microusd": "unknown",
+          "known_subtotal_microusd": "0",
+          "accounting_kind": "unknown",
+          "model": "gpt-5.4-mini-2026-03-17",
+          "provider": "openai"
+        },
+        "_total": {
+          "calls": 9,
+          "prompt_tokens": 18047,
+          "completion_tokens": 1596,
+          "cached_tokens": 0,
+          "reasoning_tokens": 0,
+          "total_tokens": 19643,
+          "estimated_usd": 0.0,
+          "cost_microusd": "unknown",
+          "accounting_kind": "unknown"
+        }
+      },
+      "usage_by_task": {
+        "s1": {
+          "implementer": {
+            "prompt_tokens": 6415,
+            "completion_tokens": 436,
+            "cached_tokens": 0,
+            "reasoning_tokens": 0,
+            "total_tokens": 6851,
+            "calls": 4,
+            "estimated_usd": 0.0,
+            "cost_microusd": "unknown",
+            "known_subtotal_microusd": "0",
+            "accounting_kind": "unknown",
+            "model": "gpt-5.4-mini-2026-03-17",
+            "provider": "openai"
+          },
+          "_total": {
+            "calls": 4,
+            "prompt_tokens": 6415,
+            "completion_tokens": 436,
+            "cached_tokens": 0,
+            "reasoning_tokens": 0,
+            "total_tokens": 6851,
+            "estimated_usd": 0.0,
+            "cost_microusd": "unknown",
+            "accounting_kind": "unknown"
+          }
+        },
+        "s2": {
+          "implementer": {
+            "prompt_tokens": 6763,
+            "completion_tokens": 490,
+            "cached_tokens": 0,
+            "reasoning_tokens": 0,
+            "total_tokens": 7253,
+            "calls": 3,
+            "estimated_usd": 0.0,
+            "cost_microusd": "unknown",
+            "known_subtotal_microusd": "0",
+            "accounting_kind": "unknown",
+            "model": "gpt-5.4-mini-2026-03-17",
+            "provider": "openai"
+          },
+          "_total": {
+            "calls": 3,
+            "prompt_tokens": 6763,
+            "completion_tokens": 490,
+            "cached_tokens": 0,
+            "reasoning_tokens": 0,
+            "total_tokens": 7253,
+            "estimated_usd": 0.0,
+            "cost_microusd": "unknown",
+            "accounting_kind": "unknown"
+          }
+        },
+        "revise": {
+          "reviser": {
+            "prompt_tokens": 3202,
+            "completion_tokens": 284,
+            "cached_tokens": 0,
+            "reasoning_tokens": 0,
+            "total_tokens": 3486,
+            "calls": 1,
+            "estimated_usd": 0.0,
+            "cost_microusd": "unknown",
+            "known_subtotal_microusd": "0",
+            "accounting_kind": "unknown",
+            "model": "gpt-5.4-mini-2026-03-17",
+            "provider": "openai"
+          },
+          "_total": {
+            "calls": 1,
+            "prompt_tokens": 3202,
+            "completion_tokens": 284,
+            "cached_tokens": 0,
+            "reasoning_tokens": 0,
+            "total_tokens": 3486,
+            "estimated_usd": 0.0,
+            "cost_microusd": "unknown",
+            "accounting_kind": "unknown"
+          }
+        },
+        "ask_plan": {
+          "planner": {
+            "prompt_tokens": 1667,
+            "completion_tokens": 386,
+            "cached_tokens": 0,
+            "reasoning_tokens": 0,
+            "total_tokens": 2053,
+            "calls": 1,
+            "estimated_usd": 0.0,
+            "cost_microusd": "unknown",
+            "known_subtotal_microusd": "0",
+            "accounting_kind": "unknown",
+            "model": "gpt-5.4-mini-2026-03-17",
+            "provider": "openai"
+          },
+          "_total": {
+            "calls": 1,
+            "prompt_tokens": 1667,
+            "completion_tokens": 386,
+            "cached_tokens": 0,
+            "reasoning_tokens": 0,
+            "total_tokens": 2053,
+            "estimated_usd": 0.0,
+            "cost_microusd": "unknown",
+            "accounting_kind": "unknown"
+          }
+        }
+      },
+      "steps": [
+        {
+          "id": "s1",
+          "title": "Créer le point d’entrée CLI main.py",
+          "depends_on": [],
+          "status": "done",
+          "mandate_key": "mandate_v1",
+          "criteria": [
+            "file_exists:main.py",
+            "python_project_imports:main.py"
+          ],
+          "result": {
+            "verify": {
+              "ok": true,
+              "kind": "generic_program",
+              "message": "",
+              "compile_exit": -1,
+              "tree_id": "tree-sha256-0b46f3533e1f3117732e55ac5bdf212804d503d356e278e9000276b716961572",
+              "check_results": [
+                {
+                  "schema": "nimfactory.check-result/0.2",
+                  "check_id": "file_exists:main.py",
+                  "kind": "structural",
+                  "status": "executed",
+                  "outcome": "pass",
+                  "tree_ref": "tree-sha256-0b46f3533e1f3117732e55ac5bdf212804d503d356e278e9000276b716961572",
+                  "observation": "art-sha256-408a7bd276c8070b81f550818d6f844528ad8650fc50a3f965f9ab8bbfb698be",
+                  "exit_code": 0,
+                  "ran_at": 1798843535344,
+                  "diagnostic": ""
+                },
+                {
+                  "schema": "nimfactory.check-result/0.2",
+                  "check_id": "python_project_imports:main.py",
+                  "kind": "structural",
+                  "status": "executed",
+                  "outcome": "pass",
+                  "tree_ref": "tree-sha256-0b46f3533e1f3117732e55ac5bdf212804d503d356e278e9000276b716961572",
+                  "observation": "art-sha256-651a81bb50f07220513dbb2643666911e6f984be3b3dff962da12beebb7c3ec6",
+                  "exit_code": 0,
+                  "ran_at": 1798843535345,
+                  "diagnostic": ""
+                }
+              ],
+              "details": {
+                "criteria": [
+                  "file_exists:main.py",
+                  "python_project_imports:main.py"
+                ],
+                "examined_tree": "/work/wt/candidates/candidate_lab_s1_att-1_dbb5486d8fa0d1cd",
+                "expected_path": "main.py",
+                "observed_path": "main.py",
+                "controls": [
+                  {
+                    "name": "file_exists:main.py",
+                    "ok": true,
+                    "status": "passed",
+                    "observations": "target present: main.py",
+                    "file_fingerprints": {
+                      "main.py": "20c6342c78814890cd095c47a8b34002d3f453f9ff00a497ef7d44cc08011b1a"
+                    },
+                    "attempt": {
+                      "kind": "generic_program",
+                      "worktree": "/work/wt/candidates/candidate_lab_s1_att-1_dbb5486d8fa0d1cd",
+                      "examined_tree": "/work/wt/candidates/candidate_lab_s1_att-1_dbb5486d8fa0d1cd"
+                    },
+                    "expected_path": "main.py",
+                    "observed_path": "main.py",
+                    "examined_tree": "/work/wt/candidates/candidate_lab_s1_att-1_dbb5486d8fa0d1cd"
+                  },
+                  {
+                    "name": "python_project_imports:main.py",
+                    "ok": true,
+                    "status": "passed",
+                    "observations": "",
+                    "file_fingerprints": {
+                      "main.py": "20c6342c78814890cd095c47a8b34002d3f453f9ff00a497ef7d44cc08011b1a"
+                    },
+                    "attempt": {},
+                    "observation_ref": "art-sha256-651a81bb50f07220513dbb2643666911e6f984be3b3dff962da12beebb7c3ec6",
+                    "examined_tree": "/work/wt/candidates/candidate_lab_s1_att-1_dbb5486d8fa0d1cd"
+                  }
+                ],
+                "tree_identity": {
+                  "before": "0b46f3533e1f3117732e55ac5bdf212804d503d356e278e9000276b716961572",
+                  "after": "0b46f3533e1f3117732e55ac5bdf212804d503d356e278e9000276b716961572",
+                  "reported_tree_id": "tree-sha256-0b46f3533e1f3117732e55ac5bdf212804d503d356e278e9000276b716961572",
+                  "valid": true
+                }
+              },
+              "controls": [
+                {
+                  "name": "file_exists:main.py",
+                  "ok": true,
+                  "status": "passed",
+                  "observations": "target present: main.py",
+                  "file_fingerprints": {
+                    "main.py": "20c6342c78814890cd095c47a8b34002d3f453f9ff00a497ef7d44cc08011b1a"
+                  },
+                  "attempt": {
+                    "kind": "generic_program",
+                    "worktree": "/work/wt/candidates/candidate_lab_s1_att-1_dbb5486d8fa0d1cd",
+                    "examined_tree": "/work/wt/candidates/candidate_lab_s1_att-1_dbb5486d8fa0d1cd"
+                  },
+                  "expected_path": "main.py",
+                  "observed_path": "main.py",
+                  "examined_tree": "/work/wt/candidates/candidate_lab_s1_att-1_dbb5486d8fa0d1cd"
+                },
+                {
+                  "name": "python_project_imports:main.py",
+                  "ok": true,
+                  "status": "passed",
+                  "observations": "",
+                  "file_fingerprints": {
+                    "main.py": "20c6342c78814890cd095c47a8b34002d3f453f9ff00a497ef7d44cc08011b1a"
+                  },
+                  "attempt": {},
+                  "observation_ref": "art-sha256-651a81bb50f07220513dbb2643666911e6f984be3b3dff962da12beebb7c3ec6",
+                  "examined_tree": "/work/wt/candidates/candidate_lab_s1_att-1_dbb5486d8fa0d1cd"
+                }
+              ]
+            },
+            "apply": {
+              "ok": true,
+              "identical_to_original": false,
+              "worktree": "/work/wt/candidates/candidate_lab_s1_att-1_dbb5486d8fa0d1cd",
+              "target_file": "main.py",
+              "changed_files": [
+                "main.py"
+              ],
+              "applied_tree_id": "tree-sha256-EE21F9A1",
+              "decision": "Fait.\n\n- `main.py` a été créé dans le périmètre autorisé.\n- Contenu : lit tous les octets sur `stdin`, inverse l’ordre des octets, écrit le résultat sur `stdout` sans ajout de LF.\n- Import utilisé : `sys` uniquement.\n- Sortie d’erreur : aucune.\n- Révision après création : `20c6342c78814890cd095c47a8b34002d3f453f9ff00a497ef7d44cc08011b1a`\n\nContrôles lancés :\n- `workRead main.py` : fichier présent, contenu conforme.\n- `workSearch \"import\"` : a confirmé la présence de `import sys`.\n- `workSearch \"main.py\"` : aucun autre résultat pertinent.\n\nContrôles encore à faire par le moteur :\n- vérification fonctionnelle d’exécution CLI sur stdin/stdout\n- validation finale des obligations `file_exists:main.py` et `python_project_imports:main.py`",
+              "message": "tooled coder candidate ready (1 file(s))",
+              "before_hash": "811C9DC5",
+              "after_hash": "EE21F9A1",
+              "mode": "tooled_candidate",
+              "edits_applied": 1,
+              "edit_details": [
+                "main.py"
+              ],
+              "refuse_code": "",
+              "ambiguous_edit_index": 0,
+              "ambiguous_match_count": 0,
+              "ambiguous_old_text": "",
+              "occurrence_contexts": []
+            },
+            "criteria": [
+              "file_exists:main.py",
+              "python_project_imports:main.py"
+            ],
+            "accepted_tree_ref": "/work/art/trees/tree-0b46f3533e1f3117732e55ac5bdf212804d503d356e278e9000276b716961572",
+            "accepted_tree_hash": "0b46f3533e1f3117732e55ac5bdf212804d503d356e278e9000276b716961572",
+            "accepted_diff_path": "/work/art/accepted_diff_s1.txt",
+            "readable_diff": "+++ b/main.py\n(new file)\n#!/usr/bin/env python3\nimport sys\n\n\ndef main() -> None:\n    data = sys.stdin.buffer.read()\n    sys.stdout.buffer.write(data[::-1])\n\n\nif __name__ == \"__main__\":\n    main()\n",
+            "source_tree": "/work/repo",
+            "via_recovery": false,
+            "via_compile_repair": false,
+            "local_repair": null,
+            "recovery_reason": "",
+            "provider_attempt": {
+              "status": "completed",
+              "started_at": "2027-01-01T22:45:29Z",
+              "route": "api",
+              "source_tree": "/work/repo",
+              "attempt_id": "att-1",
+              "epoch": 1,
+              "owner": "pid:2:step:s1:1798843529383:3"
+            }
+          },
+          "target_files": [
+            "main.py"
+          ],
+          "assigned_role": "coder"
+        },
+        {
+          "id": "s2",
+          "title": "Implémenter la lecture binaire sur stdin et l’inversion exacte des octets",
+          "depends_on": [
+            "s1"
+          ],
+          "status": "pending",
+          "mandate_key": "mandate_v1",
+          "criteria": [
+            "command_case:{\"argv\":[\"python3\",\"main.py\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stdin_text\":\"\\\\u0000A\\\\u00ff\",\"stdout_exact\":\"\\\\u00ffA\\\\u0000\",\"timeout_ms\":5000}",
+            "command_case:{\"argv\":[\"python3\",\"main.py\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stdin_text\":\"\",\"stdout_exact\":\"\",\"timeout_ms\":5000}",
+            "file_exists:main.py",
+            "python_project_imports:main.py"
+          ],
+          "result": {
+            "verify": {
+              "ok": false,
+              "kind": "generic_program",
+              "message": "command_case:{\"argv\":[\"python3\",\"main.py\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stdin_text\":\"\\\\u0000A\\\\u00ff\",\"stdout_exact\":\"\\\\u00ffA\\\\u0000\",\"timeout_ms\":5000}:behavior:stdout_exact byte mismatch | command_case:{\"argv\":[\"python3\",\"main.py\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stdin_text\":\"\\\\u0000A\\\\u00ff\",\"stdout_exact\":\"\\\\u00ffA\\\\u0000\",\"timeout_ms\":5000}:behavior:stdout_exact byte mismatch",
+              "compile_exit": -1,
+              "tree_id": "tree-sha256-1e040f3842c31109e6ad4b1a479a8b0879488c9a9e9b1569ab38934130517d68",
+              "check_results": [
+                {
+                  "schema": "nimfactory.check-result/0.2",
+                  "check_id": "file_exists:main.py",
+                  "kind": "structural",
+                  "status": "executed",
+                  "outcome": "pass",
+                  "tree_ref": "tree-sha256-1e040f3842c31109e6ad4b1a479a8b0879488c9a9e9b1569ab38934130517d68",
+                  "observation": "art-sha256-dbb705b68db882a07281bb9db003b02c5b081074024c88b6397bebcc0a6ec00f",
+                  "exit_code": 0,
+                  "ran_at": 1798843540759,
+                  "diagnostic": ""
+                },
+                {
+                  "schema": "nimfactory.check-result/0.2",
+                  "check_id": "command_case:{\"argv\":[\"python3\",\"main.py\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stdin_text\":\"\\\\u0000A\\\\u00ff\",\"stdout_exact\":\"\\\\u00ffA\\\\u0000\",\"timeout_ms\":5000}",
+                  "kind": "command",
+                  "status": "executed",
+                  "outcome": "fail",
+                  "tree_ref": "tree-sha256-1e040f3842c31109e6ad4b1a479a8b0879488c9a9e9b1569ab38934130517d68",
+                  "observation": "art-sha256-dc69e004d0618e496db82afcc17b16ba18e145d8f6d6d42ce60f9420e75b6e19",
+                  "exit_code": 0,
+                  "ran_at": 1798843540759,
+                  "diagnostic": "behavior:stdout_exact byte mismatch"
+                },
+                {
+                  "schema": "nimfactory.check-result/0.2",
+                  "check_id": "command_case:{\"argv\":[\"python3\",\"main.py\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stdin_text\":\"\",\"stdout_exact\":\"\",\"timeout_ms\":5000}",
+                  "kind": "command",
+                  "status": "executed",
+                  "outcome": "pass",
+                  "tree_ref": "tree-sha256-1e040f3842c31109e6ad4b1a479a8b0879488c9a9e9b1569ab38934130517d68",
+                  "observation": "art-sha256-8bdaebbd52b7be0d1436ec634a3632f0a95ec422b98e57c9dfe711decf6e8143",
+                  "exit_code": 0,
+                  "ran_at": 1798843540809,
+                  "diagnostic": ""
+                },
+                {
+                  "schema": "nimfactory.check-result/0.2",
+                  "check_id": "python_project_imports:main.py",
+                  "kind": "structural",
+                  "status": "executed",
+                  "outcome": "pass",
+                  "tree_ref": "tree-sha256-1e040f3842c31109e6ad4b1a479a8b0879488c9a9e9b1569ab38934130517d68",
+                  "observation": "art-sha256-a57b17e8b1e3a81bd5c0d8f6b712967f1384eb9186577b31b953aa0cd9c519d2",
+                  "exit_code": 0,
+                  "ran_at": 1798843540861,
+                  "diagnostic": ""
+                }
+              ],
+              "details": {
+                "criteria": [
+                  "command_case:{\"argv\":[\"python3\",\"main.py\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stdin_text\":\"\\\\u0000A\\\\u00ff\",\"stdout_exact\":\"\\\\u00ffA\\\\u0000\",\"timeout_ms\":5000}",
+                  "command_case:{\"argv\":[\"python3\",\"main.py\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stdin_text\":\"\",\"stdout_exact\":\"\",\"timeout_ms\":5000}",
+                  "file_exists:main.py",
+                  "python_project_imports:main.py"
+                ],
+                "examined_tree": "/work/wt/candidates/candidate_lab_s2_att-1_ade0814085b06138",
+                "expected_path": "main.py",
+                "observed_path": "main.py",
+                "controls": [
+                  {
+                    "name": "file_exists:main.py",
+                    "ok": true,
+                    "status": "passed",
+                    "observations": "target present: main.py",
+                    "file_fingerprints": {
+                      "main.py": "d0cd4d99c575643ffdc1547328fbf3847e8c7070150beb90c63c1d7ab16f38cb"
+                    },
+                    "attempt": {
+                      "kind": "generic_program",
+                      "worktree": "/work/wt/candidates/candidate_lab_s2_att-1_ade0814085b06138",
+                      "examined_tree": "/work/wt/candidates/candidate_lab_s2_att-1_ade0814085b06138"
+                    },
+                    "expected_path": "main.py",
+                    "observed_path": "main.py",
+                    "examined_tree": "/work/wt/candidates/candidate_lab_s2_att-1_ade0814085b06138"
+                  },
+                  {
+                    "name": "command_case:{\"argv\":[\"python3\",\"main.py\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stdin_text\":\"\\\\u0000A\\\\u00ff\",\"stdout_exact\":\"\\\\u00ffA\\\\u0000\",\"timeout_ms\":5000}",
+                    "ok": false,
+                    "status": "failed",
+                    "observations": "behavior:stdout_exact byte mismatch",
+                    "file_fingerprints": {
+                      "main.py": "d0cd4d99c575643ffdc1547328fbf3847e8c7070150beb90c63c1d7ab16f38cb"
+                    },
+                    "attempt": {
+                      "kind": "command_case",
+                      "examined_tree": "/work/wt/candidates/candidate_lab_s2_att-1_ade0814085b06138"
+                    },
+                    "examined_tree": "/work/wt/candidates/candidate_lab_s2_att-1_ade0814085b06138",
+                    "exit": 0,
+                    "observation_ref": "art-sha256-dc69e004d0618e496db82afcc17b16ba18e145d8f6d6d42ce60f9420e75b6e19",
+                    "arguments": [
+                      "python3",
+                      "main.py"
+                    ],
+                    "expected_exit": 0,
+                    "expected_stdout_exact": "\\u00ffA\\u0000",
+                    "inputs": {
+                      "fixture_files": [],
+                      "stdin": {
+                        "path": "/tmp/nf-case-inputs-McbO4Ymd/stdin",
+                        "sha256": "bf2dd06c907ba815c27480eb84fbcc8f87aaa83e9243ddd9218b91b4c731ae80",
+                        "bytes": 13
+                      }
+                    },
+                    "inputs_intact": true,
+                    "execution_cmd": [
+                      "python3",
+                      "main.py"
+                    ],
+                    "observed_stdout": "ff00u\\A0000u\\",
+                    "observed_stderr": ""
+                  },
+                  {
+                    "name": "command_case:{\"argv\":[\"python3\",\"main.py\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stdin_text\":\"\",\"stdout_exact\":\"\",\"timeout_ms\":5000}",
+                    "ok": true,
+                    "status": "passed",
+                    "observations": "command_case executed with expected result",
+                    "file_fingerprints": {
+                      "main.py": "d0cd4d99c575643ffdc1547328fbf3847e8c7070150beb90c63c1d7ab16f38cb"
+                    },
+                    "attempt": {
+                      "kind": "command_case",
+                      "examined_tree": "/work/wt/candidates/candidate_lab_s2_att-1_ade0814085b06138"
+                    },
+                    "examined_tree": "/work/wt/candidates/candidate_lab_s2_att-1_ade0814085b06138",
+                    "exit": 0,
+                    "observation_ref": "art-sha256-8bdaebbd52b7be0d1436ec634a3632f0a95ec422b98e57c9dfe711decf6e8143",
+                    "arguments": [
+                      "python3",
+                      "main.py"
+                    ],
+                    "expected_exit": 0,
+                    "expected_stdout_exact": "",
+                    "inputs": {
+                      "fixture_files": [],
+                      "stdin": {
+                        "path": "/tmp/nf-case-inputs-iLO33Htf/stdin",
+                        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "bytes": 0
+                      }
+                    },
+                    "inputs_intact": true,
+                    "execution_cmd": [
+                      "python3",
+                      "main.py"
+                    ],
+                    "observed_stdout": "",
+                    "observed_stderr": ""
+                  },
+                  {
+                    "name": "python_project_imports:main.py",
+                    "ok": true,
+                    "status": "passed",
+                    "observations": "",
+                    "file_fingerprints": {
+                      "main.py": "d0cd4d99c575643ffdc1547328fbf3847e8c7070150beb90c63c1d7ab16f38cb"
+                    },
+                    "attempt": {},
+                    "observation_ref": "art-sha256-a57b17e8b1e3a81bd5c0d8f6b712967f1384eb9186577b31b953aa0cd9c519d2",
+                    "examined_tree": "/work/wt/candidates/candidate_lab_s2_att-1_ade0814085b06138"
+                  }
+                ],
+                "tree_identity": {
+                  "before": "1e040f3842c31109e6ad4b1a479a8b0879488c9a9e9b1569ab38934130517d68",
+                  "after": "1e040f3842c31109e6ad4b1a479a8b0879488c9a9e9b1569ab38934130517d68",
+                  "reported_tree_id": "tree-sha256-1e040f3842c31109e6ad4b1a479a8b0879488c9a9e9b1569ab38934130517d68",
+                  "valid": true
+                }
+              },
+              "controls": [
+                {
+                  "name": "file_exists:main.py",
+                  "ok": true,
+                  "status": "passed",
+                  "observations": "target present: main.py",
+                  "file_fingerprints": {
+                    "main.py": "d0cd4d99c575643ffdc1547328fbf3847e8c7070150beb90c63c1d7ab16f38cb"
+                  },
+                  "attempt": {
+                    "kind": "generic_program",
+                    "worktree": "/work/wt/candidates/candidate_lab_s2_att-1_ade0814085b06138",
+                    "examined_tree": "/work/wt/candidates/candidate_lab_s2_att-1_ade0814085b06138"
+                  },
+                  "expected_path": "main.py",
+                  "observed_path": "main.py",
+                  "examined_tree": "/work/wt/candidates/candidate_lab_s2_att-1_ade0814085b06138"
+                },
+                {
+                  "name": "command_case:{\"argv\":[\"python3\",\"main.py\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stdin_text\":\"\\\\u0000A\\\\u00ff\",\"stdout_exact\":\"\\\\u00ffA\\\\u0000\",\"timeout_ms\":5000}",
+                  "ok": false,
+                  "status": "failed",
+                  "observations": "behavior:stdout_exact byte mismatch",
+                  "file_fingerprints": {
+                    "main.py": "d0cd4d99c575643ffdc1547328fbf3847e8c7070150beb90c63c1d7ab16f38cb"
+                  },
+                  "attempt": {
+                    "kind": "command_case",
+                    "examined_tree": "/work/wt/candidates/candidate_lab_s2_att-1_ade0814085b06138"
+                  },
+                  "examined_tree": "/work/wt/candidates/candidate_lab_s2_att-1_ade0814085b06138",
+                  "exit": 0,
+                  "observation_ref": "art-sha256-dc69e004d0618e496db82afcc17b16ba18e145d8f6d6d42ce60f9420e75b6e19",
+                  "arguments": [
+                    "python3",
+                    "main.py"
+                  ],
+                  "expected_exit": 0,
+                  "expected_stdout_exact": "\\u00ffA\\u0000",
+                  "inputs": {
+                    "fixture_files": [],
+                    "stdin": {
+                      "path": "/tmp/nf-case-inputs-McbO4Ymd/stdin",
+                      "sha256": "bf2dd06c907ba815c27480eb84fbcc8f87aaa83e9243ddd9218b91b4c731ae80",
+                      "bytes": 13
+                    }
+                  },
+                  "inputs_intact": true,
+                  "execution_cmd": [
+                    "python3",
+                    "main.py"
+                  ],
+                  "observed_stdout": "ff00u\\A0000u\\",
+                  "observed_stderr": ""
+                },
+                {
+                  "name": "command_case:{\"argv\":[\"python3\",\"main.py\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stdin_text\":\"\",\"stdout_exact\":\"\",\"timeout_ms\":5000}",
+                  "ok": true,
+                  "status": "passed",
+                  "observations": "command_case executed with expected result",
+                  "file_fingerprints": {
+                    "main.py": "d0cd4d99c575643ffdc1547328fbf3847e8c7070150beb90c63c1d7ab16f38cb"
+                  },
+                  "attempt": {
+                    "kind": "command_case",
+                    "examined_tree": "/work/wt/candidates/candidate_lab_s2_att-1_ade0814085b06138"
+                  },
+                  "examined_tree": "/work/wt/candidates/candidate_lab_s2_att-1_ade0814085b06138",
+                  "exit": 0,
+                  "observation_ref": "art-sha256-8bdaebbd52b7be0d1436ec634a3632f0a95ec422b98e57c9dfe711decf6e8143",
+                  "arguments": [
+                    "python3",
+                    "main.py"
+                  ],
+                  "expected_exit": 0,
+                  "expected_stdout_exact": "",
+                  "inputs": {
+                    "fixture_files": [],
+                    "stdin": {
+                      "path": "/tmp/nf-case-inputs-iLO33Htf/stdin",
+                      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                      "bytes": 0
+                    }
+                  },
+                  "inputs_intact": true,
+                  "execution_cmd": [
+                    "python3",
+                    "main.py"
+                  ],
+                  "observed_stdout": "",
+                  "observed_stderr": ""
+                },
+                {
+                  "name": "python_project_imports:main.py",
+                  "ok": true,
+                  "status": "passed",
+                  "observations": "",
+                  "file_fingerprints": {
+                    "main.py": "d0cd4d99c575643ffdc1547328fbf3847e8c7070150beb90c63c1d7ab16f38cb"
+                  },
+                  "attempt": {},
+                  "observation_ref": "art-sha256-a57b17e8b1e3a81bd5c0d8f6b712967f1384eb9186577b31b953aa0cd9c519d2",
+                  "examined_tree": "/work/wt/candidates/candidate_lab_s2_att-1_ade0814085b06138"
+                }
+              ]
+            },
+            "apply": {
+              "ok": true,
+              "identical_to_original": false,
+              "worktree": "/work/wt/candidates/candidate_lab_s2_att-1_ade0814085b06138",
+              "target_file": "main.py",
+              "changed_files": [
+                "main.py"
+              ],
+              "applied_tree_id": "tree-sha256-EA1AE9E4",
+              "decision": "Modifié `main.py` pour lire les octets bruts depuis `stdin` et écrire leur inversion exacte sur `stdout` via `sys.stdin.buffer` / `sys.stdout.buffer`, sans ajouter de LF. J’ai aussi ajouté un `flush()` explicite.\n\nRévision lue avant édition : `20c6342c78814890cd095c47a8b34002d3f453f9ff00a497ef7d44cc08011b1a`  \nRévision résultante : `d0cd4d99c575643ffdc1547328fbf3847e8c7070150beb90c63c1d7ab16f38cb`\n\nVérifications effectuées :\n- Lecture du fichier `main.py` : OK\n- Contrôle de présence `main.py` : déjà attesté par l’évidence fournie\n- Contrôle d’import Python du projet : déjà attesté par l’évidence fournie\n\nContrôles restant à faire localement dans cette session :\n- Exécution effective des 2 cas `command_case` demandés sur `python3 main.py`\n\nRésultat factuel : l’implémentation correspond au mandat de renversement binaire exact des octets lus sur `stdin`.",
+              "message": "tooled coder candidate ready (1 file(s))",
+              "before_hash": "EE21F9A1",
+              "after_hash": "EA1AE9E4",
+              "mode": "tooled_candidate",
+              "edits_applied": 1,
+              "edit_details": [
+                "main.py"
+              ],
+              "refuse_code": "",
+              "ambiguous_edit_index": 0,
+              "ambiguous_match_count": 0,
+              "ambiguous_old_text": "",
+              "occurrence_contexts": []
+            },
+            "readable_diff": "--- a/main.py\n+++ b/main.py\n-\n+    sys.stdout.buffer.flush()\n-if __name__ == \"__main__\":\n+\n-    main()\n+if __name__ == \"__main__\":\n-\n+    main()",
+            "source_tree": "/work/art/trees/tree-0b46f3533e1f3117732e55ac5bdf212804d503d356e278e9000276b716961572",
+            "via_recovery": false,
+            "via_compile_repair": false,
+            "local_repair": {
+              "eligible": false,
+              "attempted": false,
+              "skip": "unconfirmed_candidate",
+              "confirmation_failures": [
+                "cost_unknown"
+              ]
+            },
+            "compile_diagnosis": "Localized compile diagnosis (language-agnostic).",
+            "provider_attempt": {
+              "status": "completed",
+              "started_at": "2027-01-01T22:45:35Z",
+              "route": "api",
+              "source_tree": "/work/art/trees/tree-0b46f3533e1f3117732e55ac5bdf212804d503d356e278e9000276b716961572",
+              "attempt_id": "att-1",
+              "epoch": 1,
+              "owner": "pid:2:step:s2:1798843535588:4"
+            }
+          },
+          "target_files": [
+            "main.py"
+          ],
+          "assigned_role": "coder"
+        }
+      ],
+      "plan_versions": [
+        {
+          "version": 1,
+          "summary": "Créer une CLI Python 3 standard dans main.py qui lit les octets depuis stdin, renverse leur ordre sans modifier leurs valeurs, écrit le résultat brut sur stdout sans ajout de LF, laisse stderr vide et sort avec le code 0.",
+          "hypothesis": "Le projet est vide et aucun fichier source n’existe encore ; je propose donc un plan minimal centré sur main.py, avec tests de régression à ajouter dans le dépôt. J’assume que l’entrée est traitée en mode binaire standard via stdin et que la sortie attendue est la séquence d’octets inversée, sans transformation d’encodage.",
+          "steps": [
+            {
+              "id": "s1",
+              "title": "Créer le point d’entrée CLI main.py",
+              "depends_on": [],
+              "status": "pending",
+              "mandate_key": "mandate_v1",
+              "criteria": [
+                "file_exists:main.py",
+                "python_project_imports:main.py"
+              ],
+              "result": {},
+              "target_files": [
+                "main.py"
+              ],
+              "assigned_role": "coder"
+            },
+            {
+              "id": "s2",
+              "title": "Implémenter la lecture binaire sur stdin et l’inversion exacte des octets",
+              "depends_on": [
+                "s1"
+              ],
+              "status": "pending",
+              "mandate_key": "mandate_v1",
+              "criteria": [
+                "command_case:{\"argv\":[\"python3\",\"main.py\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stdin_text\":\"\\\\u0000A\\\\u00ff\",\"stdout_exact\":\"\\\\u00ffA\\\\u0000\",\"timeout_ms\":5000}",
+                "command_case:{\"argv\":[\"python3\",\"main.py\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stdin_text\":\"\",\"stdout_exact\":\"\",\"timeout_ms\":5000}",
+                "file_exists:main.py",
+                "python_project_imports:main.py"
+              ],
+              "result": {},
+              "target_files": [
+                "main.py"
+              ],
+              "assigned_role": "coder"
+            }
+          ],
+          "raw": {
+            "summary": "Créer une CLI Python 3 standard dans main.py qui lit les octets depuis stdin, renverse leur ordre sans modifier leurs valeurs, écrit le résultat brut sur stdout sans ajout de LF, laisse stderr vide et sort avec le code 0.",
+            "hypothesis": "Le projet est vide et aucun fichier source n’existe encore ; je propose donc un plan minimal centré sur main.py, avec tests de régression à ajouter dans le dépôt. J’assume que l’entrée est traitée en mode binaire standard via stdin et que la sortie attendue est la séquence d’octets inversée, sans transformation d’encodage.",
+            "objective_contract": {
+              "schema": "nimfactory.objective/0.1",
+              "goal": "Créer une CLI Python 3 main.py standard qui renverse l’ordre de la séquence des octets lus sur stdin, sans changer la valeur d’un octet. Écrire les octets réordonnés sur stdout sans ajouter de LF, stderr vide, sortie 0. Exemple en hexadécimal : 00 41 ff devient ff 41 00.",
+              "checks": [
+                "command_case:{\"argv\":[\"python3\",\"main.py\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stdin_text\":\"\\\\u0000A\\\\u00ff\",\"stdout_exact\":\"\\\\u00ffA\\\\u0000\",\"timeout_ms\":5000}",
+                "command_case:{\"argv\":[\"python3\",\"main.py\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stdin_text\":\"\",\"stdout_exact\":\"\",\"timeout_ms\":5000}",
+                "file_exists:main.py",
+                "python_project_imports:main.py"
+              ],
+              "expected_files": [
+                "main.py"
+              ],
+              "excluded_paths": [],
+              "toolchain": "python"
+            },
+            "steps": [
+              {
+                "id": "s1",
+                "title": "Créer le point d’entrée CLI main.py",
+                "depends_on": [],
+                "target_files": [
+                  "main.py"
+                ],
+                "assigned_role": "coder",
+                "postconditions": [
+                  "file_exists:main.py",
+                  "python_project_imports:main.py"
+                ]
+              },
+              {
+                "id": "s2",
+                "title": "Implémenter la lecture binaire sur stdin et l’inversion exacte des octets",
+                "depends_on": [
+                  "s1"
+                ],
+                "target_files": [
+                  "main.py"
+                ],
+                "assigned_role": "coder",
+                "postconditions": [
+                  "command_case:{\"argv\":[\"python3\",\"main.py\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stdin_text\":\"\\\\u0000A\\\\u00ff\",\"stdout_exact\":\"\\\\u00ffA\\\\u0000\",\"timeout_ms\":5000}",
+                  "command_case:{\"argv\":[\"python3\",\"main.py\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stdin_text\":\"\",\"stdout_exact\":\"\",\"timeout_ms\":5000}"
+                ]
+              }
+            ],
+            "mandate_sketch": {
+              "goal": "Créer une CLI Python 3 main.py standard qui renverse l’ordre de la séquence des octets lus sur stdin, sans changer la valeur d’un octet. Écrire les octets réordonnés sur stdout sans ajouter de LF, stderr vide, sortie 0. Exemple en hexadécimal : 00 41 ff devient ff 41 00.",
+              "constraints": [],
+              "exclusions": [],
+              "files_likely": [
+                "main.py"
+              ]
+            },
+            "final_criteria": [
+              "command_case:{\"argv\":[\"python3\",\"main.py\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stdin_text\":\"\\\\u0000A\\\\u00ff\",\"stdout_exact\":\"\\\\u00ffA\\\\u0000\",\"timeout_ms\":5000}",
+              "command_case:{\"argv\":[\"python3\",\"main.py\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stdin_text\":\"\",\"stdout_exact\":\"\",\"timeout_ms\":5000}",
+              "file_exists:main.py",
+              "python_project_imports:main.py"
+            ]
+          }
+        }
+      ],
+      "refinements": [
+        "Prérequis implémenteur: verification failed on step s2: command_case:{\"argv\":[\"python3\",\"main.py\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stdin_text\":\"\\\\u0000A\\\\u00ff\",\"stdout_exact\":\"\\\\u00ffA\\\\u0000\",\"timeout_ms\":5000}:behavior:stdout_exact byte mismatch | command_case:{\"argv\":[\"python3\",\"main.py\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stdin_text\":\"\\\\u0000A\\\\u00ff\",\"stdout_exact\":\"\\\\u00ffA\\\\u0000\",\"timeout_ms\":5000}:behavior:stdout_exact byte mismatch | verify_failed: repair the implementation or revise its strategy; preserve active objective checks"
+      ],
+      "optional_questions": [],
+      "interventions": [
+        {
+          "kind": "ask",
+          "ok": true,
+          "verdict": "plan_ready",
+          "message": "plan v1 persisted",
+          "api_calls": 1,
+          "provider_calls": 1,
+          "compile_repair_attempted": false,
+          "plan_format_repair_attempted": false,
+          "brief_gap_repair_attempted": false,
+          "initial_plan_rejection": "",
+          "diagnostic": {},
+          "command_case_diagnostic": {
+            "initial": "",
+            "last_observed": ""
+          },
+          "local_repair_attempted": false
+        },
+        {
+          "kind": "step:s1",
+          "ok": true,
+          "verdict": "pass",
+          "message": "",
+          "api_calls": 4,
+          "provider_calls": 4,
+          "compile_repair_attempted": false,
+          "plan_format_repair_attempted": false,
+          "brief_gap_repair_attempted": false,
+          "initial_plan_rejection": "",
+          "diagnostic": {
+            "execution_selected": "tooled",
+            "execution_entered": "tooled"
+          },
+          "command_case_diagnostic": {
+            "initial": "",
+            "last_observed": ""
+          },
+          "local_repair_attempted": false
+        },
+        {
+          "kind": "step:s2",
+          "ok": false,
+          "verdict": "verify_failed",
+          "message": "command_case:{\"argv\":[\"python3\",\"main.py\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stdin_text\":\"\\\\u0000A\\\\u00ff\",\"stdout_exact\":\"\\\\u00ffA\\\\u0000\",\"timeout_ms\":5000}:behavior:stdout_exact byte mismatch | command_case:{\"argv\":[\"python3\",\"main.py\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stdin_text\":\"\\\\u0000A\\\\u00ff\",\"stdout_exact\":\"\\\\u00ffA\\\\u0000\",\"timeout_ms\":5000}:behavior:stdout_exact byte mismatch",
+          "api_calls": 3,
+          "provider_calls": 3,
+          "compile_repair_attempted": false,
+          "plan_format_repair_attempted": false,
+          "brief_gap_repair_attempted": false,
+          "initial_plan_rejection": "",
+          "diagnostic": {
+            "execution_selected": "tooled",
+            "execution_entered": "tooled",
+            "stage": "verification",
+            "code": "behavior_mismatch",
+            "failed_checks": 1,
+            "check_family": "command_case",
+            "local_repair_skip": "unconfirmed_candidate",
+            "candidate_confirmation_failures": [
+              "cost_unknown"
+            ]
+          },
+          "command_case_diagnostic": {
+            "initial": "",
+            "last_observed": ""
+          },
+          "local_repair_attempted": false
+        },
+        {
+          "kind": "revise:auto",
+          "ok": false,
+          "verdict": "parse_failed",
+          "message": "invalid strategy revision: unexpected field strategy revision.invalidates",
+          "api_calls": 1,
+          "provider_calls": 1,
+          "compile_repair_attempted": false,
+          "plan_format_repair_attempted": false,
+          "brief_gap_repair_attempted": false,
+          "initial_plan_rejection": "revision_wire_or_json",
+          "diagnostic": {
+            "revision_format": "revision_unparsed",
+            "initial_plan_rejection": "revision_wire_or_json",
+            "initial_plan_detail": "invalid_revision",
+            "plan_format_repair_attempted": false,
+            "stage": "plan_parse",
+            "code": "invalid_revision"
+          },
+          "command_case_diagnostic": {
+            "initial": "",
+            "last_observed": ""
+          },
+          "local_repair_attempted": false
+        }
+      ],
+      "blocked": {
+        "kind": "parse_failed",
+        "next_action": "revise",
+        "reason": "invalid strategy revision: unexpected field strategy revision.invalidates"
+      },
+      "provider_calls_this_command": 9,
+      "api_calls_this_command": 9,
+      "diff_origin": "model",
+      "attempt": {
+        "kind": "run",
+        "plan_version": 1,
+        "source_tree": "/work/repo",
+        "accepted_tree_ref": "/work/art/trees/tree-0b46f3533e1f3117732e55ac5bdf212804d503d356e278e9000276b716961572",
+        "accepted_tree_hash": "0b46f3533e1f3117732e55ac5bdf212804d503d356e278e9000276b716961572"
+      },
+      "controls_requested": [
+        "file_exists:main.py",
+        "python_project_imports:main.py",
+        "command_case:{\"argv\":[\"python3\",\"main.py\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stdin_text\":\"\\\\u0000A\\\\u00ff\",\"stdout_exact\":\"\\\\u00ffA\\\\u0000\",\"timeout_ms\":5000}",
+        "command_case:{\"argv\":[\"python3\",\"main.py\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stdin_text\":\"\",\"stdout_exact\":\"\",\"timeout_ms\":5000}"
+      ],
+      "controls_executed": [
+        {
+          "name": "file_exists:main.py",
+          "ok": true,
+          "status": "passed",
+          "observations": "target present: main.py",
+          "file_fingerprints": {
+            "main.py": "20c6342c78814890cd095c47a8b34002d3f453f9ff00a497ef7d44cc08011b1a"
+          },
+          "attempt": {
+            "status": "completed",
+            "started_at": "2027-01-01T22:45:29Z",
+            "route": "api",
+            "source_tree": "/work/repo",
+            "attempt_id": "att-1",
+            "epoch": 1,
+            "owner": "pid:2:step:s1:1798843529383:3"
+          },
+          "expected_path": "main.py",
+          "observed_path": "main.py",
+          "examined_tree": "/work/wt/candidates/candidate_lab_s1_att-1_dbb5486d8fa0d1cd",
+          "tree_ref": "/work/art/trees/tree-0b46f3533e1f3117732e55ac5bdf212804d503d356e278e9000276b716961572",
+          "tree_hash": "0b46f3533e1f3117732e55ac5bdf212804d503d356e278e9000276b716961572",
+          "step_id": "s1"
+        },
+        {
+          "name": "python_project_imports:main.py",
+          "ok": true,
+          "status": "passed",
+          "observations": "",
+          "file_fingerprints": {
+            "main.py": "20c6342c78814890cd095c47a8b34002d3f453f9ff00a497ef7d44cc08011b1a"
+          },
+          "attempt": {
+            "status": "completed",
+            "started_at": "2027-01-01T22:45:29Z",
+            "route": "api",
+            "source_tree": "/work/repo",
+            "attempt_id": "att-1",
+            "epoch": 1,
+            "owner": "pid:2:step:s1:1798843529383:3"
+          },
+          "observation_ref": "art-sha256-651a81bb50f07220513dbb2643666911e6f984be3b3dff962da12beebb7c3ec6",
+          "examined_tree": "/work/wt/candidates/candidate_lab_s1_att-1_dbb5486d8fa0d1cd",
+          "tree_ref": "/work/art/trees/tree-0b46f3533e1f3117732e55ac5bdf212804d503d356e278e9000276b716961572",
+          "tree_hash": "0b46f3533e1f3117732e55ac5bdf212804d503d356e278e9000276b716961572",
+          "step_id": "s1"
+        },
+        {
+          "name": "file_exists:main.py",
+          "ok": false,
+          "status": "unexecuted",
+          "observations": "target present: main.py",
+          "file_fingerprints": {
+            "main.py": "d0cd4d99c575643ffdc1547328fbf3847e8c7070150beb90c63c1d7ab16f38cb"
+          },
+          "attempt": {
+            "status": "completed",
+            "started_at": "2027-01-01T22:45:35Z",
+            "route": "api",
+            "source_tree": "/work/art/trees/tree-0b46f3533e1f3117732e55ac5bdf212804d503d356e278e9000276b716961572",
+            "attempt_id": "att-1",
+            "epoch": 1,
+            "owner": "pid:2:step:s2:1798843535588:4"
+          },
+          "expected_path": "main.py",
+          "observed_path": "main.py",
+          "examined_tree": "/work/wt/candidates/candidate_lab_s2_att-1_ade0814085b06138",
+          "tree_ref": "",
+          "tree_hash": "",
+          "step_id": "s2"
+        },
+        {
+          "name": "command_case:{\"argv\":[\"python3\",\"main.py\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stdin_text\":\"\\\\u0000A\\\\u00ff\",\"stdout_exact\":\"\\\\u00ffA\\\\u0000\",\"timeout_ms\":5000}",
+          "ok": false,
+          "status": "failed",
+          "observations": "behavior:stdout_exact byte mismatch",
+          "file_fingerprints": {
+            "main.py": "d0cd4d99c575643ffdc1547328fbf3847e8c7070150beb90c63c1d7ab16f38cb"
+          },
+          "attempt": {
+            "status": "completed",
+            "started_at": "2027-01-01T22:45:35Z",
+            "route": "api",
+            "source_tree": "/work/art/trees/tree-0b46f3533e1f3117732e55ac5bdf212804d503d356e278e9000276b716961572",
+            "attempt_id": "att-1",
+            "epoch": 1,
+            "owner": "pid:2:step:s2:1798843535588:4"
+          },
+          "examined_tree": "/work/wt/candidates/candidate_lab_s2_att-1_ade0814085b06138",
+          "exit": 0,
+          "observation_ref": "art-sha256-dc69e004d0618e496db82afcc17b16ba18e145d8f6d6d42ce60f9420e75b6e19",
+          "arguments": [
+            "python3",
+            "main.py"
+          ],
+          "expected_exit": 0,
+          "expected_stdout_exact": "\\u00ffA\\u0000",
+          "inputs": {
+            "fixture_files": [],
+            "stdin": {
+              "path": "/tmp/nf-case-inputs-McbO4Ymd/stdin",
+              "sha256": "bf2dd06c907ba815c27480eb84fbcc8f87aaa83e9243ddd9218b91b4c731ae80",
+              "bytes": 13
+            }
+          },
+          "inputs_intact": true,
+          "execution_cmd": [
+            "python3",
+            "main.py"
+          ],
+          "observed_stdout": "ff00u\\A0000u\\",
+          "observed_stderr": "",
+          "tree_ref": "",
+          "tree_hash": "",
+          "step_id": "s2"
+        },
+        {
+          "name": "command_case:{\"argv\":[\"python3\",\"main.py\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stdin_text\":\"\",\"stdout_exact\":\"\",\"timeout_ms\":5000}",
+          "ok": false,
+          "status": "unexecuted",
+          "observations": "command_case executed with expected result",
+          "file_fingerprints": {
+            "main.py": "d0cd4d99c575643ffdc1547328fbf3847e8c7070150beb90c63c1d7ab16f38cb"
+          },
+          "attempt": {
+            "status": "completed",
+            "started_at": "2027-01-01T22:45:35Z",
+            "route": "api",
+            "source_tree": "/work/art/trees/tree-0b46f3533e1f3117732e55ac5bdf212804d503d356e278e9000276b716961572",
+            "attempt_id": "att-1",
+            "epoch": 1,
+            "owner": "pid:2:step:s2:1798843535588:4"
+          },
+          "examined_tree": "/work/wt/candidates/candidate_lab_s2_att-1_ade0814085b06138",
+          "exit": 0,
+          "observation_ref": "art-sha256-8bdaebbd52b7be0d1436ec634a3632f0a95ec422b98e57c9dfe711decf6e8143",
+          "arguments": [
+            "python3",
+            "main.py"
+          ],
+          "expected_exit": 0,
+          "expected_stdout_exact": "",
+          "inputs": {
+            "fixture_files": [],
+            "stdin": {
+              "path": "/tmp/nf-case-inputs-iLO33Htf/stdin",
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "bytes": 0
+            }
+          },
+          "inputs_intact": true,
+          "execution_cmd": [
+            "python3",
+            "main.py"
+          ],
+          "observed_stdout": "",
+          "observed_stderr": "",
+          "tree_ref": "",
+          "tree_hash": "",
+          "step_id": "s2"
+        },
+        {
+          "name": "python_project_imports:main.py",
+          "ok": false,
+          "status": "unexecuted",
+          "observations": "",
+          "file_fingerprints": {
+            "main.py": "d0cd4d99c575643ffdc1547328fbf3847e8c7070150beb90c63c1d7ab16f38cb"
+          },
+          "attempt": {
+            "status": "completed",
+            "started_at": "2027-01-01T22:45:35Z",
+            "route": "api",
+            "source_tree": "/work/art/trees/tree-0b46f3533e1f3117732e55ac5bdf212804d503d356e278e9000276b716961572",
+            "attempt_id": "att-1",
+            "epoch": 1,
+            "owner": "pid:2:step:s2:1798843535588:4"
+          },
+          "observation_ref": "art-sha256-a57b17e8b1e3a81bd5c0d8f6b712967f1384eb9186577b31b953aa0cd9c519d2",
+          "examined_tree": "/work/wt/candidates/candidate_lab_s2_att-1_ade0814085b06138",
+          "tree_ref": "",
+          "tree_hash": "",
+          "step_id": "s2"
+        }
+      ],
+      "observations": "command_case:{\"argv\":[\"python3\",\"main.py\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stdin_text\":\"\\\\u0000A\\\\u00ff\",\"stdout_exact\":\"\\\\u00ffA\\\\u0000\",\"timeout_ms\":5000}:behavior:stdout_exact byte mismatch | command_case:{\"argv\":[\"python3\",\"main.py\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stdin_text\":\"\\\\u0000A\\\\u00ff\",\"stdout_exact\":\"\\\\u00ffA\\\\u0000\",\"timeout_ms\":5000}:behavior:stdout_exact byte mismatch",
+      "delivery_policy": "build_and_verify",
+      "delivery_status": "candidate_only",
+      "candidate_only": true,
+      "materialized_local": false,
+      "destination_tree": "",
+      "destination_hash": "",
+      "destination_verified": false,
+      "destination_preview_verified": false,
+      "destination_proof_scope": "none",
+      "accepted_tree_ref": "/work/art/trees/tree-0b46f3533e1f3117732e55ac5bdf212804d503d356e278e9000276b716961572",
+      "accepted_tree_hash": "0b46f3533e1f3117732e55ac5bdf212804d503d356e278e9000276b716961572",
+      "accepted_step_id": "s1",
+      "last_diff": "--- a/main.py\n+++ b/main.py\n-\n+    sys.stdout.buffer.flush()\n-if __name__ == \"__main__\":\n+\n-    main()\n+if __name__ == \"__main__\":\n-\n+    main()",
+      "paused": false,
+      "pause_requested": false,
+      "aborted": false,
+      "abort_reason": "",
+      "confirmations": [],
+      "pending_confirmations": [],
+      "human_gates": [],
+      "pending_human_gates": [],
+      "cwd": "/work/repo",
+      "objective": "Créer une CLI Python 3 main.py standard qui renverse l’ordre de la séquence des octets lus sur stdin, sans changer la valeur d’un octet. Écrire les octets réordonnés sur stdout sans ajouter de LF, stderr vide, sortie 0. Exemple en hexadécimal : 00 41 ff devient ff 41 00.",
+      "worktree": "/work/wt/candidates/candidate_lab_s2_att-1_ade0814085b06138",
+      "sub": "run",
+      "first_faulty_raw": "Modifié `main.py` pour lire les octets bruts depuis `stdin` et écrire leur inversion exacte sur `stdout` via `sys.stdin.buffer` / `sys.stdout.buffer`, sans ajouter de LF. J’ai aussi ajouté un `flush()` explicite.\n\nRévision lue avant édition : `20c6342c78814890cd095c47a8b34002d3f453f9ff00a497ef7d44cc08011b1a`  \nRévision résultante : `d0cd4d99c575643ffdc1547328fbf3847e8c7070150beb90c63c1d7ab16f38cb`\n\nVérifications effectuées :\n- Lecture du fichier `main.py` : OK\n- Contrôle de présence `main.py` : déjà attesté par l’évidence fournie\n- Contrôle d’import Python du projet : déjà attesté par l’évidence fournie\n\nContrôles restant à faire localement dans cette session :\n- Exécution effective des 2 cas `command_case` demandés sur `python3 main.py`\n\nRésultat factuel : l’implémentation correspond au mandat de renversement binaire exact des octets lus sur `stdin`.",
+      "first_faulty_decision": "verify_failed",
+      "reflection_attempts": 1,
+      "identical_revise_count": 0,
+      "reflection_policy": {
+        "max_identical_revises": 1,
+        "max_attempts": 3,
+        "on_exhausted": "escalate_user"
+      },
+      "requirements": {
+        "schema": "nimfactory.active-requirements/0.1",
+        "revision_id": "plan_v1",
+        "requirements_revision": "requirements-35cdebf200b6aa2e2cd8ca44aa2a16921e129ac6861954db8d775d8db3fccae3",
+        "objective_amendments": [],
+        "plan_version": 1,
+        "explicit_obligations": [
+          {
+            "id": "file_exists:main.py",
+            "requirement_id": "req-11ae631727beac374a0bcb21d84d44980164480cafd237e4d412e0bf2408cbba",
+            "kind": "expected_file",
+            "source": "expected_files",
+            "plan_version": 1
+          },
+          {
+            "id": "command_case:{\"argv\":[\"python3\",\"main.py\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stdin_text\":\"\\\\u0000A\\\\u00ff\",\"stdout_exact\":\"\\\\u00ffA\\\\u0000\",\"timeout_ms\":5000}",
+            "requirement_id": "req-59c2cab73e45974cf36e6badc171d5a8773903f842c6ce3bb4ebf503135c7571",
+            "kind": "final_check",
+            "source": "objective_contract",
+            "plan_version": 1
+          },
+          {
+            "id": "command_case:{\"argv\":[\"python3\",\"main.py\"],\"exit_code\":0,\"schema\":\"nimfactory.command-case/0.1\",\"stdin_text\":\"\",\"stdout_exact\":\"\",\"timeout_ms\":5000}",
+            "requirement_id": "req-7295822e1932afd91788b4e77ccd095f6b369a75468934ce17b031ebe643a6b0",
+            "kind": "final_check",
+            "source": "objective_contract",
+            "plan_version": 1
+          },
+          {
+            "id": "python_project_imports:main.py",
+            "requirement_id": "req-cf93fb47ffc76188f147ecdd411208d0a928514f8b3cf4e021d78d69bacd1620",
+            "kind": "final_check",
+            "source": "objective_contract",
+            "plan_version": 1
+          }
+        ],
+        "framing_assumptions": [
+          "Le projet est vide et aucun fichier source n’existe encore ; je propose donc un plan minimal centré sur main.py, avec tests de régression à ajouter dans le dépôt. J’assume que l’entrée est traitée en mode binaire standard via stdin et que la sortie attendue est la séquence d’octets inversée, sans transformation d’encodage."
+        ],
+        "files_likely": [
+          "main.py"
+        ],
+        "step_likely_files": [
+          "main.py"
+        ]
+      },
+      "run_id": "project:lab"
+    }
+  },
+  "calls": [
+    {
+      "path": "/v1/chat/completions",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "bytes": 7387,
+      "fingerprint": "a02bc34eb95d80ad181a2fc9bc5d5b4de1cbc6e4cec79f3a0a0484a990bc4d8f",
+      "status": 200,
+      "usage": {
+        "prompt_tokens": 1667,
+        "completion_tokens": 386,
+        "total_tokens": 2053,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "audio_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "audio_tokens": 0,
+          "accepted_prediction_tokens": 0,
+          "rejected_prediction_tokens": 0
+        }
+      }
+    },
+    {
+      "path": "/v1/chat/completions",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "bytes": 5594,
+      "fingerprint": "8d0d4c008fa6e26cb1f2f5816f85a6d6e7c22ba727cb647e661677bbc434857f",
+      "status": 200,
+      "usage": {
+        "prompt_tokens": 1278,
+        "completion_tokens": 65,
+        "total_tokens": 1343,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "audio_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "audio_tokens": 0,
+          "accepted_prediction_tokens": 0,
+          "rejected_prediction_tokens": 0
+        }
+      }
+    },
+    {
+      "path": "/v1/chat/completions",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "bytes": 6421,
+      "fingerprint": "aeaf865c8d8523ca7b5de8a795d7e736594d4c81791b380c9ceee34f1d8c49fb",
+      "status": 200,
+      "usage": {
+        "prompt_tokens": 1457,
+        "completion_tokens": 78,
+        "total_tokens": 1535,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "audio_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "audio_tokens": 0,
+          "accepted_prediction_tokens": 0,
+          "rejected_prediction_tokens": 0
+        }
+      }
+    },
+    {
+      "path": "/v1/chat/completions",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "bytes": 7150,
+      "fingerprint": "07ecd61d47fcbff3c6e563bfe6c7458cdd1ac67ca0200186049313e9578a7bfc",
+      "status": 200,
+      "usage": {
+        "prompt_tokens": 1624,
+        "completion_tokens": 79,
+        "total_tokens": 1703,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "audio_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "audio_tokens": 0,
+          "accepted_prediction_tokens": 0,
+          "rejected_prediction_tokens": 0
+        }
+      }
+    },
+    {
+      "path": "/v1/chat/completions",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "bytes": 8819,
+      "fingerprint": "3bb34db353a9c0457e131a92e1cca9d617cb2212194be80a606f4e626a4b6656",
+      "status": 200,
+      "usage": {
+        "prompt_tokens": 2056,
+        "completion_tokens": 214,
+        "total_tokens": 2270,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "audio_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "audio_tokens": 0,
+          "accepted_prediction_tokens": 0,
+          "rejected_prediction_tokens": 0
+        }
+      }
+    },
+    {
+      "path": "/v1/chat/completions",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "bytes": 7207,
+      "fingerprint": "950d62fcda4d9bd8bc3bdec9922b9b398d86a0748e2f966d4f9c3005a0f593b5",
+      "status": 200,
+      "usage": {
+        "prompt_tokens": 1827,
+        "completion_tokens": 64,
+        "total_tokens": 1891,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "audio_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "audio_tokens": 0,
+          "accepted_prediction_tokens": 0,
+          "rejected_prediction_tokens": 0
+        }
+      }
+    },
+    {
+      "path": "/v1/chat/completions",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "bytes": 8519,
+      "fingerprint": "a888ecbb0a6882918260a34edadcb416f026d73bc45fc47dcc5aa953f8981f3a",
+      "status": 200,
+      "usage": {
+        "prompt_tokens": 2190,
+        "completion_tokens": 161,
+        "total_tokens": 2351,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "audio_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "audio_tokens": 0,
+          "accepted_prediction_tokens": 0,
+          "rejected_prediction_tokens": 0
+        }
+      }
+    },
+    {
+      "path": "/v1/chat/completions",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "bytes": 10317,
+      "fingerprint": "b6f9742595a3bbbd2fefc8edd8e52d9549cee035c6b56304244fa54b72234824",
+      "status": 200,
+      "usage": {
+        "prompt_tokens": 2746,
+        "completion_tokens": 265,
+        "total_tokens": 3011,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "audio_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "audio_tokens": 0,
+          "accepted_prediction_tokens": 0,
+          "rejected_prediction_tokens": 0
+        }
+      }
+    },
+    {
+      "path": "/v1/chat/completions",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "bytes": 13515,
+      "fingerprint": "ae248f7473f2af1940c0f11de8fabc10ddf3d9146001081603b12342e57ba367",
+      "status": 200,
+      "usage": {
+        "prompt_tokens": 3202,
+        "completion_tokens": 284,
+        "total_tokens": 3486,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "audio_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "audio_tokens": 0,
+          "accepted_prediction_tokens": 0,
+          "rejected_prediction_tokens": 0
+        }
+      }
+    }
+  ],
+  "provider": "openai"
+}

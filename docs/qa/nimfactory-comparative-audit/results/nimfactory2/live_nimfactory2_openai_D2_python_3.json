@@ -1,0 +1,1078 @@
+{
+  "id": "live_nimfactory2_openai_D2_python_3",
+  "sha": "c61d726e381c71d4dfe236f7a147155abde94ab5",
+  "mode": "live",
+  "scenario": "D2_python",
+  "provider": "openai",
+  "status": "done",
+  "run": "0cc65c2b72f72f36275a1472",
+  "build": {
+    "rc": 0,
+    "timeout": false,
+    "seconds": 8.7244,
+    "rssKiB": 30996,
+    "cpu": 0.0957,
+    "stderr": "",
+    "response": {
+      "run": "0cc65c2b72f72f36275a1472",
+      "project": "lab",
+      "status": "done",
+      "stop": "",
+      "epoch": "1",
+      "events": [
+        {
+          "seq": 1,
+          "time": "2027-01-01T22:35:01Z",
+          "kind": "accepted",
+          "data": {
+            "project": "lab",
+            "prompt": "Créer package calc avec fonction plus(x) dans calc/ops.py ajoutant 2. CLI main.py imprime plus de l’unique argument entier puis LF. Entrée du programme dans main.py. Respecter exactement stdout, stderr vide, sortie 0 sauf indication contraire. Python 3, bibliothèque standard."
+          }
+        },
+        {
+          "seq": 2,
+          "time": "2027-01-01T22:35:01Z",
+          "kind": "planning",
+          "data": {}
+        },
+        {
+          "seq": 3,
+          "time": "2027-01-01T22:35:01Z",
+          "kind": "model_dispatched",
+          "data": {
+            "effect": "plan-0",
+            "reservedMicroUsd": "324300"
+          }
+        },
+        {
+          "seq": 4,
+          "time": "2027-01-01T22:35:04Z",
+          "kind": "model_settled",
+          "data": {
+            "effect": "plan-0",
+            "input": 781,
+            "cached": 0,
+            "output": 633,
+            "microUsd": "3435"
+          }
+        },
+        {
+          "seq": 5,
+          "time": "2027-01-01T22:35:04Z",
+          "kind": "model_dispatched",
+          "data": {
+            "effect": "plan-review",
+            "reservedMicroUsd": "308100"
+          }
+        },
+        {
+          "seq": 6,
+          "time": "2027-01-01T22:35:05Z",
+          "kind": "model_settled",
+          "data": {
+            "effect": "plan-review",
+            "input": 649,
+            "cached": 0,
+            "output": 76,
+            "microUsd": "829"
+          }
+        },
+        {
+          "seq": 7,
+          "time": "2027-01-01T22:35:05Z",
+          "kind": "plan_accepted",
+          "data": {
+            "profile": "python",
+            "work": 2,
+            "checks": 2
+          }
+        },
+        {
+          "seq": 8,
+          "time": "2027-01-01T22:35:05Z",
+          "kind": "coding",
+          "data": {
+            "title": "Package calc avec addition de 2"
+          }
+        },
+        {
+          "seq": 9,
+          "time": "2027-01-01T22:35:05Z",
+          "kind": "model_dispatched",
+          "data": {
+            "effect": "code-calc_package",
+            "reservedMicroUsd": "349500"
+          }
+        },
+        {
+          "seq": 10,
+          "time": "2027-01-01T22:35:07Z",
+          "kind": "model_settled",
+          "data": {
+            "effect": "code-calc_package",
+            "input": 613,
+            "cached": 0,
+            "output": 196,
+            "microUsd": "1342"
+          }
+        },
+        {
+          "seq": 11,
+          "time": "2027-01-01T22:35:07Z",
+          "kind": "work_written",
+          "data": {
+            "work": "calc_package",
+            "paths": [
+              "calc/__init__.py",
+              "calc/ops.py"
+            ]
+          }
+        },
+        {
+          "seq": 12,
+          "time": "2027-01-01T22:35:07Z",
+          "kind": "model_dispatched",
+          "data": {
+            "effect": "code-cli_entrypoint",
+            "reservedMicroUsd": "349500"
+          }
+        },
+        {
+          "seq": 13,
+          "time": "2027-01-01T22:35:09Z",
+          "kind": "model_settled",
+          "data": {
+            "effect": "code-cli_entrypoint",
+            "input": 691,
+            "cached": 0,
+            "output": 369,
+            "microUsd": "2179"
+          }
+        },
+        {
+          "seq": 14,
+          "time": "2027-01-01T22:35:09Z",
+          "kind": "work_written",
+          "data": {
+            "work": "cli_entrypoint",
+            "paths": [
+              "main.py"
+            ]
+          }
+        },
+        {
+          "seq": 15,
+          "time": "2027-01-01T22:35:09Z",
+          "kind": "verifying",
+          "data": {
+            "candidate": "6b0b4e468988468372e4ff96d7dce90ba36999f276ce3600d66406b20f244d44",
+            "attempt": 0
+          }
+        },
+        {
+          "seq": 16,
+          "time": "2027-01-01T22:35:09Z",
+          "kind": "build_observed",
+          "data": {
+            "exit": 0,
+            "candidate": "6b0b4e468988468372e4ff96d7dce90ba36999f276ce3600d66406b20f244d44"
+          }
+        },
+        {
+          "seq": 17,
+          "time": "2027-01-01T22:35:09Z",
+          "kind": "checks_observed",
+          "data": [
+            {
+              "case": "cli_add_two_basic",
+              "step": 1,
+              "origin": "plan",
+              "phase": "candidate",
+              "ok": true,
+              "exit": 0,
+              "expectedExit": 0,
+              "stdoutHex": "390A",
+              "expectedHex": "390A",
+              "args": [
+                "7"
+              ],
+              "stdinHex": "",
+              "stderrHex": "",
+              "observedText": "9\n",
+              "expectedText": "9\n",
+              "diagnostic": ""
+            },
+            {
+              "case": "cli_add_two_zero",
+              "step": 1,
+              "origin": "plan",
+              "phase": "candidate",
+              "ok": true,
+              "exit": 0,
+              "expectedExit": 0,
+              "stdoutHex": "320A",
+              "expectedHex": "320A",
+              "args": [
+                "0"
+              ],
+              "stdinHex": "",
+              "stderrHex": "",
+              "observedText": "2\n",
+              "expectedText": "2\n",
+              "diagnostic": ""
+            }
+          ]
+        },
+        {
+          "seq": 18,
+          "time": "2027-01-01T22:35:09Z",
+          "kind": "packaging",
+          "data": {}
+        },
+        {
+          "seq": 19,
+          "time": "2027-01-01T22:35:10Z",
+          "kind": "release_observed",
+          "data": {
+            "plan": [
+              {
+                "case": "cli_add_two_basic",
+                "step": 1,
+                "origin": "plan",
+                "phase": "release",
+                "ok": true,
+                "exit": 0,
+                "expectedExit": 0,
+                "stdoutHex": "390A",
+                "expectedHex": "390A",
+                "args": [
+                  "7"
+                ],
+                "stdinHex": "",
+                "stderrHex": "",
+                "observedText": "9\n",
+                "expectedText": "9\n",
+                "diagnostic": ""
+              },
+              {
+                "case": "cli_add_two_zero",
+                "step": 1,
+                "origin": "plan",
+                "phase": "release",
+                "ok": true,
+                "exit": 0,
+                "expectedExit": 0,
+                "stdoutHex": "320A",
+                "expectedHex": "320A",
+                "args": [
+                  "0"
+                ],
+                "stdinHex": "",
+                "stderrHex": "",
+                "observedText": "2\n",
+                "expectedText": "2\n",
+                "diagnostic": ""
+              }
+            ],
+            "oracle": []
+          }
+        },
+        {
+          "seq": 20,
+          "time": "2027-01-01T22:35:10Z",
+          "kind": "done",
+          "data": {
+            "status": "done",
+            "run": "0cc65c2b72f72f36275a1472",
+            "project": "lab",
+            "model": "gpt-5.4-mini-2026-03-17",
+            "title": "Package calc avec addition de 2",
+            "profile": "python",
+            "entry": "bin/app",
+            "archive": "/tmp/nfc27/bench/live_nimfactory2_openai_D2_python_3/registry/runs/0cc65c2b72f72f36275a1472/published/app.tar.gz",
+            "archiveSha256": "dfaa6816d660d80e241ac081b456f8d57ea3e3d79540fb229383346b68ce1e62",
+            "content": [
+              {
+                "path": "README.md",
+                "sha256": "37e65a7489bd6f1454055d0c620715a0820bfe058e29ff9dd765e0aece3961fb",
+                "size": 437,
+                "executable": false
+              },
+              {
+                "path": "bin/app",
+                "sha256": "bd7aeec825df61b0136d5800d8505bc32690074bb10691934aa73dd2ae02bf9c",
+                "size": 113,
+                "executable": true
+              },
+              {
+                "path": "source/calc/__init__.py",
+                "sha256": "a188aaaed58a92f6dc22dbf7fbd4fff5b49f71dd183590b3ced01d56c82e6f2a",
+                "size": 63,
+                "executable": false
+              },
+              {
+                "path": "source/calc/ops.py",
+                "sha256": "071875b020d6a319672755bc3d6b90262210cad360f152a494ce8a8ac455272f",
+                "size": 86,
+                "executable": false
+              },
+              {
+                "path": "source/main.py",
+                "sha256": "95c1804dbaa5609ca9f106f43d11b867b5a6174958c8fffd1ee45009c003f88e",
+                "size": 405,
+                "executable": false
+              }
+            ],
+            "manifestSha256": "d185f9ec0449e294466773784cc48296d801b510d2de3dac1d264e1f981e4095",
+            "candidate": "6b0b4e468988468372e4ff96d7dce90ba36999f276ce3600d66406b20f244d44",
+            "baseSha256": "85d2442a9b7d72ae896fc0c53e587e4d63b56c8204f661d0ea74e3b89a841f6a",
+            "elapsedMs": 8691,
+            "target": "linux-amd64",
+            "proof": {
+              "generated": [
+                {
+                  "case": "cli_add_two_basic",
+                  "step": 1,
+                  "origin": "plan",
+                  "phase": "release",
+                  "ok": true,
+                  "exit": 0,
+                  "expectedExit": 0,
+                  "stdoutHex": "390A",
+                  "expectedHex": "390A",
+                  "args": [
+                    "7"
+                  ],
+                  "stdinHex": "",
+                  "stderrHex": "",
+                  "observedText": "9\n",
+                  "expectedText": "9\n",
+                  "diagnostic": ""
+                },
+                {
+                  "case": "cli_add_two_zero",
+                  "step": 1,
+                  "origin": "plan",
+                  "phase": "release",
+                  "ok": true,
+                  "exit": 0,
+                  "expectedExit": 0,
+                  "stdoutHex": "320A",
+                  "expectedHex": "320A",
+                  "args": [
+                    "0"
+                  ],
+                  "stdinHex": "",
+                  "stderrHex": "",
+                  "observedText": "2\n",
+                  "expectedText": "2\n",
+                  "diagnostic": ""
+                }
+              ],
+              "independent": []
+            }
+          }
+        }
+      ],
+      "usage": [
+        {
+          "effect": "plan-0",
+          "status": "settled",
+          "reserveMicroUsd": "324300",
+          "spentMicroUsd": "3435",
+          "input": 781,
+          "cached": 0,
+          "output": 633
+        },
+        {
+          "effect": "plan-review",
+          "status": "settled",
+          "reserveMicroUsd": "308100",
+          "spentMicroUsd": "829",
+          "input": 649,
+          "cached": 0,
+          "output": 76
+        },
+        {
+          "effect": "code-calc_package",
+          "status": "settled",
+          "reserveMicroUsd": "349500",
+          "spentMicroUsd": "1342",
+          "input": 613,
+          "cached": 0,
+          "output": 196
+        },
+        {
+          "effect": "code-cli_entrypoint",
+          "status": "settled",
+          "reserveMicroUsd": "349500",
+          "spentMicroUsd": "2179",
+          "input": 691,
+          "cached": 0,
+          "output": 369
+        }
+      ],
+      "plan": {
+        "title": "Package calc avec addition de 2",
+        "intent": "Créer un package Python standard library nommé calc, avec calc/ops.py exposant plus(x) qui ajoute 2 à un entier, et un point d’entrée main.py qui lit l’unique argument entier et affiche le résultat suivi d’un LF, avec stderr vide et sortie 0.",
+        "question": "",
+        "profile": "python",
+        "entry": "main.py",
+        "obligations": [
+          "Créer le package calc.",
+          "Ajouter calc/ops.py avec une fonction plus(x) qui retourne x + 2.",
+          "Ajouter main.py comme point d’entrée du programme.",
+          "Le programme doit imprimer le résultat suivi d’un saut de ligne.",
+          "Conserver stderr vide pour les cas valides.",
+          "Retourner 0 pour les entrées valides.",
+          "Utiliser uniquement la bibliothèque standard Python 3."
+        ],
+        "work": [
+          {
+            "name": "calc_package",
+            "paths": [
+              "calc/__init__.py",
+              "calc/ops.py"
+            ],
+            "dependencies": [],
+            "objective": "Définir le package calc et l’implémentation de plus(x) dans calc/ops.py."
+          },
+          {
+            "name": "cli_entrypoint",
+            "paths": [
+              "main.py"
+            ],
+            "dependencies": [
+              "calc_package"
+            ],
+            "objective": "Implémenter la CLI qui lit l’unique argument entier, applique plus(x), et écrit le résultat avec un LF."
+          }
+        ],
+        "probes": [
+          {
+            "name": "cli_add_two_basic",
+            "steps": [
+              {
+                "args": [
+                  "7"
+                ],
+                "stdinText": "",
+                "stdinHex": "",
+                "stdoutText": "9\n",
+                "stderrText": "",
+                "exit": 0
+              }
+            ]
+          },
+          {
+            "name": "cli_add_two_zero",
+            "steps": [
+              {
+                "args": [
+                  "0"
+                ],
+                "stdinText": "",
+                "stdinHex": "",
+                "stdoutText": "2\n",
+                "stderrText": "",
+                "exit": 0
+              }
+            ]
+          }
+        ]
+      },
+      "receipt": {
+        "status": "done",
+        "run": "0cc65c2b72f72f36275a1472",
+        "project": "lab",
+        "model": "gpt-5.4-mini-2026-03-17",
+        "title": "Package calc avec addition de 2",
+        "profile": "python",
+        "entry": "bin/app",
+        "archive": "/tmp/nfc27/bench/live_nimfactory2_openai_D2_python_3/registry/runs/0cc65c2b72f72f36275a1472/published/app.tar.gz",
+        "archiveSha256": "dfaa6816d660d80e241ac081b456f8d57ea3e3d79540fb229383346b68ce1e62",
+        "content": [
+          {
+            "path": "README.md",
+            "sha256": "37e65a7489bd6f1454055d0c620715a0820bfe058e29ff9dd765e0aece3961fb",
+            "size": 437,
+            "executable": false
+          },
+          {
+            "path": "bin/app",
+            "sha256": "bd7aeec825df61b0136d5800d8505bc32690074bb10691934aa73dd2ae02bf9c",
+            "size": 113,
+            "executable": true
+          },
+          {
+            "path": "source/calc/__init__.py",
+            "sha256": "a188aaaed58a92f6dc22dbf7fbd4fff5b49f71dd183590b3ced01d56c82e6f2a",
+            "size": 63,
+            "executable": false
+          },
+          {
+            "path": "source/calc/ops.py",
+            "sha256": "071875b020d6a319672755bc3d6b90262210cad360f152a494ce8a8ac455272f",
+            "size": 86,
+            "executable": false
+          },
+          {
+            "path": "source/main.py",
+            "sha256": "95c1804dbaa5609ca9f106f43d11b867b5a6174958c8fffd1ee45009c003f88e",
+            "size": 405,
+            "executable": false
+          }
+        ],
+        "manifestSha256": "d185f9ec0449e294466773784cc48296d801b510d2de3dac1d264e1f981e4095",
+        "candidate": "6b0b4e468988468372e4ff96d7dce90ba36999f276ce3600d66406b20f244d44",
+        "baseSha256": "85d2442a9b7d72ae896fc0c53e587e4d63b56c8204f661d0ea74e3b89a841f6a",
+        "elapsedMs": 8691,
+        "target": "linux-amd64",
+        "proof": {
+          "generated": [
+            {
+              "case": "cli_add_two_basic",
+              "step": 1,
+              "origin": "plan",
+              "phase": "release",
+              "ok": true,
+              "exit": 0,
+              "expectedExit": 0,
+              "stdoutHex": "390A",
+              "expectedHex": "390A",
+              "args": [
+                "7"
+              ],
+              "stdinHex": "",
+              "stderrHex": "",
+              "observedText": "9\n",
+              "expectedText": "9\n",
+              "diagnostic": ""
+            },
+            {
+              "case": "cli_add_two_zero",
+              "step": 1,
+              "origin": "plan",
+              "phase": "release",
+              "ok": true,
+              "exit": 0,
+              "expectedExit": 0,
+              "stdoutHex": "320A",
+              "expectedHex": "320A",
+              "args": [
+                "0"
+              ],
+              "stdinHex": "",
+              "stderrHex": "",
+              "observedText": "2\n",
+              "expectedText": "2\n",
+              "diagnostic": ""
+            }
+          ],
+          "independent": []
+        }
+      }
+    }
+  },
+  "export": {
+    "rc": 0,
+    "timeout": false,
+    "seconds": 0.0513,
+    "rssKiB": 30996,
+    "cpu": 0.014,
+    "stderr": "",
+    "response": {
+      "status": "exported",
+      "run": "0cc65c2b72f72f36275a1472",
+      "destination": "/tmp/nfc27/bench/live_nimfactory2_openai_D2_python_3/output",
+      "archiveSha256": "dfaa6816d660d80e241ac081b456f8d57ea3e3d79540fb229383346b68ce1e62"
+    }
+  },
+  "files": {
+    "contents.json": {
+      "bytes": 659,
+      "sha256": "5da0cf7a33ab815c419fa4fe770b393adae89cdb3668917a6609ab4155974233"
+    },
+    "README.md": {
+      "bytes": 437,
+      "sha256": "37e65a7489bd6f1454055d0c620715a0820bfe058e29ff9dd765e0aece3961fb"
+    },
+    "source/main.py": {
+      "bytes": 405,
+      "sha256": "95c1804dbaa5609ca9f106f43d11b867b5a6174958c8fffd1ee45009c003f88e"
+    },
+    "bin/app": {
+      "bytes": 113,
+      "sha256": "bd7aeec825df61b0136d5800d8505bc32690074bb10691934aa73dd2ae02bf9c"
+    },
+    "source/calc/ops.py": {
+      "bytes": 86,
+      "sha256": "071875b020d6a319672755bc3d6b90262210cad360f152a494ce8a8ac455272f"
+    },
+    "source/calc/__init__.py": {
+      "bytes": 63,
+      "sha256": "a188aaaed58a92f6dc22dbf7fbd4fff5b49f71dd183590b3ced01d56c82e6f2a"
+    }
+  },
+  "oracle": {
+    "passed": true,
+    "observations": [
+      {
+        "ok": true,
+        "exit": 0,
+        "seconds": 0.1453,
+        "stdout": "2d31300a",
+        "stderr": ""
+      },
+      {
+        "ok": true,
+        "exit": 0,
+        "seconds": 0.2218,
+        "stdout": "320a",
+        "stderr": ""
+      }
+    ]
+  },
+  "events": [
+    {
+      "seq": 1,
+      "kind": "accepted",
+      "data": {
+        "project": "lab",
+        "prompt": "Créer package calc avec fonction plus(x) dans calc/ops.py ajoutant 2. CLI main.py imprime plus de l’unique argument entier puis LF. Entrée du programme dans main.py. Respecter exactement stdout, stderr vide, sortie 0 sauf indication contraire. Python 3, bibliothèque standard."
+      }
+    },
+    {
+      "seq": 2,
+      "kind": "planning",
+      "data": {}
+    },
+    {
+      "seq": 3,
+      "kind": "model_dispatched",
+      "data": {
+        "effect": "plan-0",
+        "reservedMicroUsd": "324300"
+      }
+    },
+    {
+      "seq": 4,
+      "kind": "model_settled",
+      "data": {
+        "effect": "plan-0",
+        "input": 781,
+        "cached": 0,
+        "output": 633,
+        "microUsd": "3435"
+      }
+    },
+    {
+      "seq": 5,
+      "kind": "model_dispatched",
+      "data": {
+        "effect": "plan-review",
+        "reservedMicroUsd": "308100"
+      }
+    },
+    {
+      "seq": 6,
+      "kind": "model_settled",
+      "data": {
+        "effect": "plan-review",
+        "input": 649,
+        "cached": 0,
+        "output": 76,
+        "microUsd": "829"
+      }
+    },
+    {
+      "seq": 7,
+      "kind": "plan_accepted",
+      "data": {
+        "profile": "python",
+        "work": 2,
+        "checks": 2
+      }
+    },
+    {
+      "seq": 8,
+      "kind": "coding",
+      "data": {
+        "title": "Package calc avec addition de 2"
+      }
+    },
+    {
+      "seq": 9,
+      "kind": "model_dispatched",
+      "data": {
+        "effect": "code-calc_package",
+        "reservedMicroUsd": "349500"
+      }
+    },
+    {
+      "seq": 10,
+      "kind": "model_settled",
+      "data": {
+        "effect": "code-calc_package",
+        "input": 613,
+        "cached": 0,
+        "output": 196,
+        "microUsd": "1342"
+      }
+    },
+    {
+      "seq": 11,
+      "kind": "work_written",
+      "data": {
+        "work": "calc_package",
+        "paths": [
+          "calc/__init__.py",
+          "calc/ops.py"
+        ]
+      }
+    },
+    {
+      "seq": 12,
+      "kind": "model_dispatched",
+      "data": {
+        "effect": "code-cli_entrypoint",
+        "reservedMicroUsd": "349500"
+      }
+    },
+    {
+      "seq": 13,
+      "kind": "model_settled",
+      "data": {
+        "effect": "code-cli_entrypoint",
+        "input": 691,
+        "cached": 0,
+        "output": 369,
+        "microUsd": "2179"
+      }
+    },
+    {
+      "seq": 14,
+      "kind": "work_written",
+      "data": {
+        "work": "cli_entrypoint",
+        "paths": [
+          "main.py"
+        ]
+      }
+    },
+    {
+      "seq": 15,
+      "kind": "verifying",
+      "data": {
+        "candidate": "6b0b4e468988468372e4ff96d7dce90ba36999f276ce3600d66406b20f244d44",
+        "attempt": 0
+      }
+    },
+    {
+      "seq": 16,
+      "kind": "build_observed",
+      "data": {
+        "exit": 0,
+        "candidate": "6b0b4e468988468372e4ff96d7dce90ba36999f276ce3600d66406b20f244d44"
+      }
+    },
+    {
+      "seq": 17,
+      "kind": "checks_observed",
+      "data": [
+        {
+          "case": "cli_add_two_basic",
+          "step": 1,
+          "origin": "plan",
+          "phase": "candidate",
+          "ok": true,
+          "exit": 0,
+          "expectedExit": 0,
+          "stdoutHex": "390A",
+          "expectedHex": "390A",
+          "args": [
+            "7"
+          ],
+          "stdinHex": "",
+          "stderrHex": "",
+          "observedText": "9\n",
+          "expectedText": "9\n",
+          "diagnostic": ""
+        },
+        {
+          "case": "cli_add_two_zero",
+          "step": 1,
+          "origin": "plan",
+          "phase": "candidate",
+          "ok": true,
+          "exit": 0,
+          "expectedExit": 0,
+          "stdoutHex": "320A",
+          "expectedHex": "320A",
+          "args": [
+            "0"
+          ],
+          "stdinHex": "",
+          "stderrHex": "",
+          "observedText": "2\n",
+          "expectedText": "2\n",
+          "diagnostic": ""
+        }
+      ]
+    },
+    {
+      "seq": 18,
+      "kind": "packaging",
+      "data": {}
+    },
+    {
+      "seq": 19,
+      "kind": "release_observed",
+      "data": {
+        "plan": [
+          {
+            "case": "cli_add_two_basic",
+            "step": 1,
+            "origin": "plan",
+            "phase": "release",
+            "ok": true,
+            "exit": 0,
+            "expectedExit": 0,
+            "stdoutHex": "390A",
+            "expectedHex": "390A",
+            "args": [
+              "7"
+            ],
+            "stdinHex": "",
+            "stderrHex": "",
+            "observedText": "9\n",
+            "expectedText": "9\n",
+            "diagnostic": ""
+          },
+          {
+            "case": "cli_add_two_zero",
+            "step": 1,
+            "origin": "plan",
+            "phase": "release",
+            "ok": true,
+            "exit": 0,
+            "expectedExit": 0,
+            "stdoutHex": "320A",
+            "expectedHex": "320A",
+            "args": [
+              "0"
+            ],
+            "stdinHex": "",
+            "stderrHex": "",
+            "observedText": "2\n",
+            "expectedText": "2\n",
+            "diagnostic": ""
+          }
+        ],
+        "oracle": []
+      }
+    },
+    {
+      "seq": 20,
+      "kind": "done",
+      "data": {
+        "status": "done",
+        "run": "0cc65c2b72f72f36275a1472",
+        "project": "lab",
+        "model": "gpt-5.4-mini-2026-03-17",
+        "title": "Package calc avec addition de 2",
+        "profile": "python",
+        "entry": "bin/app",
+        "archive": "/tmp/nfc27/bench/live_nimfactory2_openai_D2_python_3/registry/runs/0cc65c2b72f72f36275a1472/published/app.tar.gz",
+        "archiveSha256": "dfaa6816d660d80e241ac081b456f8d57ea3e3d79540fb229383346b68ce1e62",
+        "content": [
+          {
+            "path": "README.md",
+            "sha256": "37e65a7489bd6f1454055d0c620715a0820bfe058e29ff9dd765e0aece3961fb",
+            "size": 437,
+            "executable": false
+          },
+          {
+            "path": "bin/app",
+            "sha256": "bd7aeec825df61b0136d5800d8505bc32690074bb10691934aa73dd2ae02bf9c",
+            "size": 113,
+            "executable": true
+          },
+          {
+            "path": "source/calc/__init__.py",
+            "sha256": "a188aaaed58a92f6dc22dbf7fbd4fff5b49f71dd183590b3ced01d56c82e6f2a",
+            "size": 63,
+            "executable": false
+          },
+          {
+            "path": "source/calc/ops.py",
+            "sha256": "071875b020d6a319672755bc3d6b90262210cad360f152a494ce8a8ac455272f",
+            "size": 86,
+            "executable": false
+          },
+          {
+            "path": "source/main.py",
+            "sha256": "95c1804dbaa5609ca9f106f43d11b867b5a6174958c8fffd1ee45009c003f88e",
+            "size": 405,
+            "executable": false
+          }
+        ],
+        "manifestSha256": "d185f9ec0449e294466773784cc48296d801b510d2de3dac1d264e1f981e4095",
+        "candidate": "6b0b4e468988468372e4ff96d7dce90ba36999f276ce3600d66406b20f244d44",
+        "baseSha256": "85d2442a9b7d72ae896fc0c53e587e4d63b56c8204f661d0ea74e3b89a841f6a",
+        "elapsedMs": 8691,
+        "target": "linux-amd64",
+        "proof": {
+          "generated": [
+            {
+              "case": "cli_add_two_basic",
+              "step": 1,
+              "origin": "plan",
+              "phase": "release",
+              "ok": true,
+              "exit": 0,
+              "expectedExit": 0,
+              "stdoutHex": "390A",
+              "expectedHex": "390A",
+              "args": [
+                "7"
+              ],
+              "stdinHex": "",
+              "stderrHex": "",
+              "observedText": "9\n",
+              "expectedText": "9\n",
+              "diagnostic": ""
+            },
+            {
+              "case": "cli_add_two_zero",
+              "step": 1,
+              "origin": "plan",
+              "phase": "release",
+              "ok": true,
+              "exit": 0,
+              "expectedExit": 0,
+              "stdoutHex": "320A",
+              "expectedHex": "320A",
+              "args": [
+                "0"
+              ],
+              "stdinHex": "",
+              "stderrHex": "",
+              "observedText": "2\n",
+              "expectedText": "2\n",
+              "diagnostic": ""
+            }
+          ],
+          "independent": []
+        }
+      }
+    }
+  ],
+  "plan": {
+    "title": "Package calc avec addition de 2",
+    "intent": "Créer un package Python standard library nommé calc, avec calc/ops.py exposant plus(x) qui ajoute 2 à un entier, et un point d’entrée main.py qui lit l’unique argument entier et affiche le résultat suivi d’un LF, avec stderr vide et sortie 0.",
+    "question": "",
+    "profile": "python",
+    "entry": "main.py",
+    "obligations": [
+      "Créer le package calc.",
+      "Ajouter calc/ops.py avec une fonction plus(x) qui retourne x + 2.",
+      "Ajouter main.py comme point d’entrée du programme.",
+      "Le programme doit imprimer le résultat suivi d’un saut de ligne.",
+      "Conserver stderr vide pour les cas valides.",
+      "Retourner 0 pour les entrées valides.",
+      "Utiliser uniquement la bibliothèque standard Python 3."
+    ],
+    "work": [
+      {
+        "name": "calc_package",
+        "paths": [
+          "calc/__init__.py",
+          "calc/ops.py"
+        ],
+        "dependencies": [],
+        "objective": "Définir le package calc et l’implémentation de plus(x) dans calc/ops.py."
+      },
+      {
+        "name": "cli_entrypoint",
+        "paths": [
+          "main.py"
+        ],
+        "dependencies": [
+          "calc_package"
+        ],
+        "objective": "Implémenter la CLI qui lit l’unique argument entier, applique plus(x), et écrit le résultat avec un LF."
+      }
+    ],
+    "probes": [
+      {
+        "name": "cli_add_two_basic",
+        "steps": [
+          {
+            "args": [
+              "7"
+            ],
+            "stdinText": "",
+            "stdinHex": "",
+            "stdoutText": "9\n",
+            "stderrText": "",
+            "exit": 0
+          }
+        ]
+      },
+      {
+        "name": "cli_add_two_zero",
+        "steps": [
+          {
+            "args": [
+              "0"
+            ],
+            "stdinText": "",
+            "stdinHex": "",
+            "stdoutText": "2\n",
+            "stderrText": "",
+            "exit": 0
+          }
+        ]
+      }
+    ]
+  },
+  "effects": [
+    {
+      "id": "code-calc_package",
+      "reserve": 349500,
+      "state": "settled",
+      "input": 613,
+      "cached": 0,
+      "output": 196,
+      "microUSD": 1342
+    },
+    {
+      "id": "code-cli_entrypoint",
+      "reserve": 349500,
+      "state": "settled",
+      "input": 691,
+      "cached": 0,
+      "output": 369,
+      "microUSD": 2179
+    },
+    {
+      "id": "plan-0",
+      "reserve": 324300,
+      "state": "settled",
+      "input": 781,
+      "cached": 0,
+      "output": 633,
+      "microUSD": 3435
+    },
+    {
+      "id": "plan-review",
+      "reserve": 308100,
+      "state": "settled",
+      "input": 649,
+      "cached": 0,
+      "output": 76,
+      "microUSD": 829
+    }
+  ]
+}

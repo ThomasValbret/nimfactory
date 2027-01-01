@@ -1,0 +1,249 @@
+{
+  "id": "special_nimfactory2_openai_D1_order_1",
+  "sha": "c61d726e381c71d4dfe236f7a147155abde94ab5",
+  "mode": "live",
+  "scenario": "D1_order",
+  "provider": "openai",
+  "status": "blocked",
+  "run": "0cc65c2b72f72f36275a1472",
+  "build": {
+    "rc": 3,
+    "timeout": false,
+    "seconds": 7.3574,
+    "rssKiB": 27460,
+    "cpu": 0.0298,
+    "stderr": "",
+    "response": {
+      "run": "0cc65c2b72f72f36275a1472",
+      "project": "lab",
+      "status": "blocked",
+      "stop": "",
+      "epoch": "1",
+      "events": [
+        {
+          "seq": 1,
+          "time": "2027-01-01T22:45:19Z",
+          "kind": "accepted",
+          "data": {
+            "project": "lab",
+            "prompt": "Créer une CLI Python 3 main.py standard qui renverse l’ordre de la séquence des octets lus sur stdin, sans changer la valeur d’un octet. Écrire les octets réordonnés sur stdout sans ajouter de LF, stderr vide, sortie 0. Exemple en hexadécimal : 00 41 ff devient ff 41 00."
+          }
+        },
+        {
+          "seq": 2,
+          "time": "2027-01-01T22:45:19Z",
+          "kind": "planning",
+          "data": {}
+        },
+        {
+          "seq": 3,
+          "time": "2027-01-01T22:45:19Z",
+          "kind": "model_dispatched",
+          "data": {
+            "effect": "plan-0",
+            "reservedMicroUsd": "324300"
+          }
+        },
+        {
+          "seq": 4,
+          "time": "2027-01-01T22:45:21Z",
+          "kind": "model_settled",
+          "data": {
+            "effect": "plan-0",
+            "input": 795,
+            "cached": 0,
+            "output": 319,
+            "microUsd": "2032"
+          }
+        },
+        {
+          "seq": 5,
+          "time": "2027-01-01T22:45:21Z",
+          "kind": "model_dispatched",
+          "data": {
+            "effect": "plan-review",
+            "reservedMicroUsd": "308100"
+          }
+        },
+        {
+          "seq": 6,
+          "time": "2027-01-01T22:45:23Z",
+          "kind": "model_settled",
+          "data": {
+            "effect": "plan-review",
+            "input": 562,
+            "cached": 0,
+            "output": 199,
+            "microUsd": "1317"
+          }
+        },
+        {
+          "seq": 7,
+          "time": "2027-01-01T22:45:23Z",
+          "kind": "model_dispatched",
+          "data": {
+            "effect": "plan-reviewed",
+            "reservedMicroUsd": "326550"
+          }
+        },
+        {
+          "seq": 8,
+          "time": "2027-01-01T22:45:26Z",
+          "kind": "model_settled",
+          "data": {
+            "effect": "plan-reviewed",
+            "input": 1106,
+            "cached": 0,
+            "output": 492,
+            "microUsd": "3044"
+          }
+        },
+        {
+          "seq": 9,
+          "time": "2027-01-01T22:45:26Z",
+          "kind": "blocked",
+          "data": {
+            "message": "Champ hors limites : stdoutText"
+          }
+        }
+      ],
+      "usage": [
+        {
+          "effect": "plan-0",
+          "status": "settled",
+          "reserveMicroUsd": "324300",
+          "spentMicroUsd": "2032",
+          "input": 795,
+          "cached": 0,
+          "output": 319
+        },
+        {
+          "effect": "plan-review",
+          "status": "settled",
+          "reserveMicroUsd": "308100",
+          "spentMicroUsd": "1317",
+          "input": 562,
+          "cached": 0,
+          "output": 199
+        },
+        {
+          "effect": "plan-reviewed",
+          "status": "settled",
+          "reserveMicroUsd": "326550",
+          "spentMicroUsd": "3044",
+          "input": 1106,
+          "cached": 0,
+          "output": 492
+        }
+      ]
+    }
+  },
+  "events": [
+    {
+      "seq": 1,
+      "kind": "accepted",
+      "data": {
+        "project": "lab",
+        "prompt": "Créer une CLI Python 3 main.py standard qui renverse l’ordre de la séquence des octets lus sur stdin, sans changer la valeur d’un octet. Écrire les octets réordonnés sur stdout sans ajouter de LF, stderr vide, sortie 0. Exemple en hexadécimal : 00 41 ff devient ff 41 00."
+      }
+    },
+    {
+      "seq": 2,
+      "kind": "planning",
+      "data": {}
+    },
+    {
+      "seq": 3,
+      "kind": "model_dispatched",
+      "data": {
+        "effect": "plan-0",
+        "reservedMicroUsd": "324300"
+      }
+    },
+    {
+      "seq": 4,
+      "kind": "model_settled",
+      "data": {
+        "effect": "plan-0",
+        "input": 795,
+        "cached": 0,
+        "output": 319,
+        "microUsd": "2032"
+      }
+    },
+    {
+      "seq": 5,
+      "kind": "model_dispatched",
+      "data": {
+        "effect": "plan-review",
+        "reservedMicroUsd": "308100"
+      }
+    },
+    {
+      "seq": 6,
+      "kind": "model_settled",
+      "data": {
+        "effect": "plan-review",
+        "input": 562,
+        "cached": 0,
+        "output": 199,
+        "microUsd": "1317"
+      }
+    },
+    {
+      "seq": 7,
+      "kind": "model_dispatched",
+      "data": {
+        "effect": "plan-reviewed",
+        "reservedMicroUsd": "326550"
+      }
+    },
+    {
+      "seq": 8,
+      "kind": "model_settled",
+      "data": {
+        "effect": "plan-reviewed",
+        "input": 1106,
+        "cached": 0,
+        "output": 492,
+        "microUsd": "3044"
+      }
+    },
+    {
+      "seq": 9,
+      "kind": "blocked",
+      "data": {
+        "message": "Champ hors limites : stdoutText"
+      }
+    }
+  ],
+  "effects": [
+    {
+      "id": "plan-0",
+      "reserve": 324300,
+      "state": "settled",
+      "input": 795,
+      "cached": 0,
+      "output": 319,
+      "microUSD": 2032
+    },
+    {
+      "id": "plan-review",
+      "reserve": 308100,
+      "state": "settled",
+      "input": 562,
+      "cached": 0,
+      "output": 199,
+      "microUSD": 1317
+    },
+    {
+      "id": "plan-reviewed",
+      "reserve": 326550,
+      "state": "settled",
+      "input": 1106,
+      "cached": 0,
+      "output": 492,
+      "microUSD": 3044
+    }
+  ]
+}

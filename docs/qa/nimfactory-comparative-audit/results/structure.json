@@ -1,0 +1,113 @@
+{
+  "main/D6_patch": {
+    "ops.py conditionne la CLI": true
+  },
+  "main/clean_D2_node": {
+    "appel du second module": true
+  },
+  "main/compact_main_ollama_D2_python_1": {
+    "calc/ops.py": true
+  },
+  "main/compact_main_ollama_D2_python_2": {
+    "calc/ops.py": true
+  },
+  "main/compact_main_ollama_D2_python_3": {
+    "calc/ops.py": true
+  },
+  "main/compact_main_ollama_D6_patch_1": {
+    "ops.py conditionne la CLI": true
+  },
+  "main/compact_main_ollama_D6_patch_2": {
+    "ops.py conditionne la CLI": true
+  },
+  "main/compact_main_openai_D2_node_1": {
+    "appel du second module": true
+  },
+  "main/compact_main_openai_D2_python_2": {
+    "calc/ops.py": true
+  },
+  "main/compact_main_openai_D2_python_3": {
+    "calc/ops.py": true
+  },
+  "main/compact_main_openai_D6_patch_1": {
+    "ops.py conditionne la CLI": true
+  },
+  "main/compact_main_openai_D6_patch_2": {
+    "ops.py conditionne la CLI": true
+  },
+  "main/compact_main_openai_D6_patch_3": {
+    "ops.py conditionne la CLI": true
+  },
+  "main/live_main_openai_D2_python_1": {
+    "calc/ops.py": true
+  },
+  "nimfactory2/D2_nim": {
+    "bibliothèque exportée": true,
+    "test": true,
+    "nimble": true,
+    "appel": true
+  },
+  "nimfactory2/D2_node": {
+    "appel du second module": true
+  },
+  "nimfactory2/D2_python": {
+    "calc/ops.py": true
+  },
+  "nimfactory2/D3_stock": {
+    "stock.db SQLite": true
+  },
+  "nimfactory2/D3_tasks": {
+    "import/export": true
+  },
+  "nimfactory2/D6_patch": {
+    "ops.py conditionne la CLI": true
+  },
+  "nimfactory2/live_nimfactory2_openai_D2_go_1": {
+    "plus.go définit plus": false,
+    "main.go appelle plus": true
+  },
+  "nimfactory2/live_nimfactory2_openai_D2_go_2": {
+    "plus.go définit plus": false,
+    "main.go appelle plus": true
+  },
+  "nimfactory2/live_nimfactory2_openai_D2_go_3": {
+    "plus.go définit plus": false,
+    "main.go appelle plus": true
+  },
+  "nimfactory2/live_nimfactory2_openai_D2_nim_1": {
+    "bibliothèque exportée": true,
+    "test": true,
+    "nimble": true,
+    "appel": true
+  },
+  "nimfactory2/live_nimfactory2_openai_D2_node_1": {
+    "appel du second module": true
+  },
+  "nimfactory2/live_nimfactory2_openai_D2_python_1": {
+    "calc/ops.py": true
+  },
+  "nimfactory2/live_nimfactory2_openai_D2_python_2": {
+    "calc/ops.py": true
+  },
+  "nimfactory2/live_nimfactory2_openai_D2_python_3": {
+    "calc/ops.py": true
+  },
+  "nimfactory2/live_nimfactory2_openai_D3_stock_1": {
+    "stock.db SQLite": true
+  },
+  "nimfactory2/live_nimfactory2_openai_D3_stock_2": {
+    "stock.db SQLite": true
+  },
+  "nimfactory2/live_nimfactory2_openai_D3_stock_3": {
+    "stock.db SQLite": true
+  },
+  "nimfactory2/live_nimfactory2_openai_D6_patch_1": {
+    "ops.py conditionne la CLI": false
+  },
+  "nimfactory2/live_nimfactory2_openai_D6_patch_2": {
+    "ops.py conditionne la CLI": true
+  },
+  "nimfactory2/live_nimfactory2_openai_D6_patch_3": {
+    "ops.py conditionne la CLI": false
+  }
+}

@@ -1,0 +1,577 @@
+{
+  "id": "D3_tasks",
+  "sha": "c61d726e381c71d4dfe236f7a147155abde94ab5",
+  "mode": "replay",
+  "scenario": "D3_tasks",
+  "status": "done",
+  "run": "0cc65c2b72f72f36275a1472",
+  "build": {
+    "rc": 0,
+    "timeout": false,
+    "seconds": 0.1596,
+    "rssKiB": 28616,
+    "cpu": 0.0537,
+    "stderr": "",
+    "response": {
+      "run": "0cc65c2b72f72f36275a1472",
+      "project": "lab",
+      "status": "done",
+      "stop": "",
+      "epoch": "1",
+      "events": [
+        {
+          "seq": 1,
+          "time": "2027-01-01T22:27:46Z",
+          "kind": "accepted",
+          "data": {
+            "project": "lab",
+            "prompt": "CLI tâches, état dans tasks.json du dossier courant. list affiche une tâche par ligne avec LF. import remplace par la liste JSON lue sur stdin. export imprime JSON compact Unicode et LF. Fichier illisible ou JSON corrompu doit donner code 3 sans écrire. Entrée du programme dans main.py. Respecter exactement stdout, stderr vide, sortie 0 sauf indication contraire. Python 3, bibliothèque standard."
+          }
+        },
+        {
+          "seq": 2,
+          "time": "2027-01-01T22:27:46Z",
+          "kind": "planning",
+          "data": {}
+        },
+        {
+          "seq": 3,
+          "time": "2027-01-01T22:27:46Z",
+          "kind": "plan_accepted",
+          "data": {
+            "profile": "python",
+            "work": 1,
+            "checks": 1
+          }
+        },
+        {
+          "seq": 4,
+          "time": "2027-01-01T22:27:46Z",
+          "kind": "coding",
+          "data": {
+            "title": "Atelier"
+          }
+        },
+        {
+          "seq": 5,
+          "time": "2027-01-01T22:27:46Z",
+          "kind": "work_written",
+          "data": {
+            "work": "core",
+            "paths": [
+              "main.py"
+            ]
+          }
+        },
+        {
+          "seq": 6,
+          "time": "2027-01-01T22:27:46Z",
+          "kind": "verifying",
+          "data": {
+            "candidate": "e0534b4226c88d485b4f7bc1886c930d08884bee921107a2b37ac80ac0c4ed26",
+            "attempt": 0
+          }
+        },
+        {
+          "seq": 7,
+          "time": "2027-01-01T22:27:46Z",
+          "kind": "build_observed",
+          "data": {
+            "exit": 0,
+            "candidate": "e0534b4226c88d485b4f7bc1886c930d08884bee921107a2b37ac80ac0c4ed26"
+          }
+        },
+        {
+          "seq": 8,
+          "time": "2027-01-01T22:27:46Z",
+          "kind": "checks_observed",
+          "data": [
+            {
+              "case": "public",
+              "step": 1,
+              "origin": "plan",
+              "phase": "candidate",
+              "ok": true,
+              "exit": 0,
+              "expectedExit": 0,
+              "stdoutHex": "",
+              "expectedHex": "",
+              "args": [
+                "list"
+              ],
+              "stdinHex": "",
+              "stderrHex": "",
+              "observedText": "",
+              "expectedText": "",
+              "diagnostic": ""
+            }
+          ]
+        },
+        {
+          "seq": 9,
+          "time": "2027-01-01T22:27:46Z",
+          "kind": "packaging",
+          "data": {}
+        },
+        {
+          "seq": 10,
+          "time": "2027-01-01T22:27:46Z",
+          "kind": "release_observed",
+          "data": {
+            "plan": [
+              {
+                "case": "public",
+                "step": 1,
+                "origin": "plan",
+                "phase": "release",
+                "ok": true,
+                "exit": 0,
+                "expectedExit": 0,
+                "stdoutHex": "",
+                "expectedHex": "",
+                "args": [
+                  "list"
+                ],
+                "stdinHex": "",
+                "stderrHex": "",
+                "observedText": "",
+                "expectedText": "",
+                "diagnostic": ""
+              }
+            ],
+            "oracle": []
+          }
+        },
+        {
+          "seq": 11,
+          "time": "2027-01-01T22:27:46Z",
+          "kind": "done",
+          "data": {
+            "status": "done",
+            "run": "0cc65c2b72f72f36275a1472",
+            "project": "lab",
+            "model": "replay",
+            "title": "Atelier",
+            "profile": "python",
+            "entry": "bin/app",
+            "archive": "/tmp/nfc27/bench/nf2-D3_tasks/registry/runs/0cc65c2b72f72f36275a1472/published/app.tar.gz",
+            "archiveSha256": "f95d0808faa63158c4aab51d1bc844f6287448a0957e116cf969a667001a081f",
+            "content": [
+              {
+                "path": "README.md",
+                "sha256": "b36e88304c1ef516b4f9442f5f42780463cd52d84a329a162831f45768471463",
+                "size": 564,
+                "executable": false
+              },
+              {
+                "path": "bin/app",
+                "sha256": "bd7aeec825df61b0136d5800d8505bc32690074bb10691934aa73dd2ae02bf9c",
+                "size": 113,
+                "executable": true
+              },
+              {
+                "path": "source/main.py",
+                "sha256": "b8a633661eb9a950736f7200e47522cfe1bf7aac19ed2886241fecb40c159969",
+                "size": 317,
+                "executable": false
+              }
+            ],
+            "manifestSha256": "53b3491d25fa9f7c00d5f2579b8b75518f6c883d65bbb3270d24390b639decd6",
+            "candidate": "e0534b4226c88d485b4f7bc1886c930d08884bee921107a2b37ac80ac0c4ed26",
+            "baseSha256": "85d2442a9b7d72ae896fc0c53e587e4d63b56c8204f661d0ea74e3b89a841f6a",
+            "elapsedMs": 144,
+            "target": "linux-amd64",
+            "proof": {
+              "generated": [
+                {
+                  "case": "public",
+                  "step": 1,
+                  "origin": "plan",
+                  "phase": "release",
+                  "ok": true,
+                  "exit": 0,
+                  "expectedExit": 0,
+                  "stdoutHex": "",
+                  "expectedHex": "",
+                  "args": [
+                    "list"
+                  ],
+                  "stdinHex": "",
+                  "stderrHex": "",
+                  "observedText": "",
+                  "expectedText": "",
+                  "diagnostic": ""
+                }
+              ],
+              "independent": []
+            }
+          }
+        }
+      ],
+      "usage": [],
+      "plan": {
+        "title": "Atelier",
+        "intent": "CLI tâches, état dans tasks.json du dossier courant. list affiche une tâche par ligne avec LF. import remplace par la liste JSON lue sur stdin. export imprime JSON compact Unicode et LF. Fichier illisible ou JSON corrompu doit donner code 3 sans écrire. Entrée du programme dans main.py. Respecter exactement stdout, stderr vide, sortie 0 sauf indication contraire. Python 3, bibliothèque standard.",
+        "question": "",
+        "profile": "python",
+        "entry": "main.py",
+        "obligations": [
+          "CLI tâches, état dans tasks.json du dossier courant. list affiche une tâche par ligne avec LF. import remplace par la liste JSON lue sur stdin. export imprime JSON compact Unicode et LF. Fichier illisible ou JSON corrompu doit donner code 3 sans écrire. Entrée du programme dans main.py. Respecter exactement stdout, stderr vide, sortie 0 sauf indication contraire. Python 3, bibliothèque standard."
+        ],
+        "work": [
+          {
+            "name": "core",
+            "paths": [
+              "main.py"
+            ],
+            "dependencies": [],
+            "objective": "Implement"
+          }
+        ],
+        "probes": [
+          {
+            "name": "public",
+            "steps": [
+              {
+                "args": [
+                  "list"
+                ],
+                "stdinHex": "",
+                "stdoutHex": "",
+                "stderrHex": "",
+                "exit": 0
+              }
+            ]
+          }
+        ]
+      },
+      "receipt": {
+        "status": "done",
+        "run": "0cc65c2b72f72f36275a1472",
+        "project": "lab",
+        "model": "replay",
+        "title": "Atelier",
+        "profile": "python",
+        "entry": "bin/app",
+        "archive": "/tmp/nfc27/bench/nf2-D3_tasks/registry/runs/0cc65c2b72f72f36275a1472/published/app.tar.gz",
+        "archiveSha256": "f95d0808faa63158c4aab51d1bc844f6287448a0957e116cf969a667001a081f",
+        "content": [
+          {
+            "path": "README.md",
+            "sha256": "b36e88304c1ef516b4f9442f5f42780463cd52d84a329a162831f45768471463",
+            "size": 564,
+            "executable": false
+          },
+          {
+            "path": "bin/app",
+            "sha256": "bd7aeec825df61b0136d5800d8505bc32690074bb10691934aa73dd2ae02bf9c",
+            "size": 113,
+            "executable": true
+          },
+          {
+            "path": "source/main.py",
+            "sha256": "b8a633661eb9a950736f7200e47522cfe1bf7aac19ed2886241fecb40c159969",
+            "size": 317,
+            "executable": false
+          }
+        ],
+        "manifestSha256": "53b3491d25fa9f7c00d5f2579b8b75518f6c883d65bbb3270d24390b639decd6",
+        "candidate": "e0534b4226c88d485b4f7bc1886c930d08884bee921107a2b37ac80ac0c4ed26",
+        "baseSha256": "85d2442a9b7d72ae896fc0c53e587e4d63b56c8204f661d0ea74e3b89a841f6a",
+        "elapsedMs": 144,
+        "target": "linux-amd64",
+        "proof": {
+          "generated": [
+            {
+              "case": "public",
+              "step": 1,
+              "origin": "plan",
+              "phase": "release",
+              "ok": true,
+              "exit": 0,
+              "expectedExit": 0,
+              "stdoutHex": "",
+              "expectedHex": "",
+              "args": [
+                "list"
+              ],
+              "stdinHex": "",
+              "stderrHex": "",
+              "observedText": "",
+              "expectedText": "",
+              "diagnostic": ""
+            }
+          ],
+          "independent": []
+        }
+      }
+    }
+  },
+  "export": {
+    "rc": 0,
+    "timeout": false,
+    "seconds": 0.022,
+    "rssKiB": 28616,
+    "cpu": 0.015,
+    "stderr": "",
+    "response": {
+      "status": "exported",
+      "run": "0cc65c2b72f72f36275a1472",
+      "destination": "/tmp/nfc27/bench/nf2-D3_tasks/output",
+      "archiveSha256": "f95d0808faa63158c4aab51d1bc844f6287448a0957e116cf969a667001a081f"
+    }
+  },
+  "files": {
+    "contents.json": {
+      "bytes": 384,
+      "sha256": "2e36797173f1294688c6a4ea5c7eaf25d5892f27699338099a1b92931458191f"
+    },
+    "README.md": {
+      "bytes": 564,
+      "sha256": "b36e88304c1ef516b4f9442f5f42780463cd52d84a329a162831f45768471463"
+    },
+    "source/main.py": {
+      "bytes": 317,
+      "sha256": "b8a633661eb9a950736f7200e47522cfe1bf7aac19ed2886241fecb40c159969"
+    },
+    "bin/app": {
+      "bytes": 113,
+      "sha256": "bd7aeec825df61b0136d5800d8505bc32690074bb10691934aa73dd2ae02bf9c"
+    }
+  },
+  "oracle": {
+    "passed": true,
+    "observations": [
+      {
+        "ok": true,
+        "exit": 3,
+        "seconds": 0.0505,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "ok": true,
+        "exit": 3,
+        "seconds": 0.051,
+        "stdout": "",
+        "stderr": ""
+      }
+    ]
+  },
+  "events": [
+    {
+      "seq": 1,
+      "kind": "accepted",
+      "data": {
+        "project": "lab",
+        "prompt": "CLI tâches, état dans tasks.json du dossier courant. list affiche une tâche par ligne avec LF. import remplace par la liste JSON lue sur stdin. export imprime JSON compact Unicode et LF. Fichier illisible ou JSON corrompu doit donner code 3 sans écrire. Entrée du programme dans main.py. Respecter exactement stdout, stderr vide, sortie 0 sauf indication contraire. Python 3, bibliothèque standard."
+      }
+    },
+    {
+      "seq": 2,
+      "kind": "planning",
+      "data": {}
+    },
+    {
+      "seq": 3,
+      "kind": "plan_accepted",
+      "data": {
+        "profile": "python",
+        "work": 1,
+        "checks": 1
+      }
+    },
+    {
+      "seq": 4,
+      "kind": "coding",
+      "data": {
+        "title": "Atelier"
+      }
+    },
+    {
+      "seq": 5,
+      "kind": "work_written",
+      "data": {
+        "work": "core",
+        "paths": [
+          "main.py"
+        ]
+      }
+    },
+    {
+      "seq": 6,
+      "kind": "verifying",
+      "data": {
+        "candidate": "e0534b4226c88d485b4f7bc1886c930d08884bee921107a2b37ac80ac0c4ed26",
+        "attempt": 0
+      }
+    },
+    {
+      "seq": 7,
+      "kind": "build_observed",
+      "data": {
+        "exit": 0,
+        "candidate": "e0534b4226c88d485b4f7bc1886c930d08884bee921107a2b37ac80ac0c4ed26"
+      }
+    },
+    {
+      "seq": 8,
+      "kind": "checks_observed",
+      "data": [
+        {
+          "case": "public",
+          "step": 1,
+          "origin": "plan",
+          "phase": "candidate",
+          "ok": true,
+          "exit": 0,
+          "expectedExit": 0,
+          "stdoutHex": "",
+          "expectedHex": "",
+          "args": [
+            "list"
+          ],
+          "stdinHex": "",
+          "stderrHex": "",
+          "observedText": "",
+          "expectedText": "",
+          "diagnostic": ""
+        }
+      ]
+    },
+    {
+      "seq": 9,
+      "kind": "packaging",
+      "data": {}
+    },
+    {
+      "seq": 10,
+      "kind": "release_observed",
+      "data": {
+        "plan": [
+          {
+            "case": "public",
+            "step": 1,
+            "origin": "plan",
+            "phase": "release",
+            "ok": true,
+            "exit": 0,
+            "expectedExit": 0,
+            "stdoutHex": "",
+            "expectedHex": "",
+            "args": [
+              "list"
+            ],
+            "stdinHex": "",
+            "stderrHex": "",
+            "observedText": "",
+            "expectedText": "",
+            "diagnostic": ""
+          }
+        ],
+        "oracle": []
+      }
+    },
+    {
+      "seq": 11,
+      "kind": "done",
+      "data": {
+        "status": "done",
+        "run": "0cc65c2b72f72f36275a1472",
+        "project": "lab",
+        "model": "replay",
+        "title": "Atelier",
+        "profile": "python",
+        "entry": "bin/app",
+        "archive": "/tmp/nfc27/bench/nf2-D3_tasks/registry/runs/0cc65c2b72f72f36275a1472/published/app.tar.gz",
+        "archiveSha256": "f95d0808faa63158c4aab51d1bc844f6287448a0957e116cf969a667001a081f",
+        "content": [
+          {
+            "path": "README.md",
+            "sha256": "b36e88304c1ef516b4f9442f5f42780463cd52d84a329a162831f45768471463",
+            "size": 564,
+            "executable": false
+          },
+          {
+            "path": "bin/app",
+            "sha256": "bd7aeec825df61b0136d5800d8505bc32690074bb10691934aa73dd2ae02bf9c",
+            "size": 113,
+            "executable": true
+          },
+          {
+            "path": "source/main.py",
+            "sha256": "b8a633661eb9a950736f7200e47522cfe1bf7aac19ed2886241fecb40c159969",
+            "size": 317,
+            "executable": false
+          }
+        ],
+        "manifestSha256": "53b3491d25fa9f7c00d5f2579b8b75518f6c883d65bbb3270d24390b639decd6",
+        "candidate": "e0534b4226c88d485b4f7bc1886c930d08884bee921107a2b37ac80ac0c4ed26",
+        "baseSha256": "85d2442a9b7d72ae896fc0c53e587e4d63b56c8204f661d0ea74e3b89a841f6a",
+        "elapsedMs": 144,
+        "target": "linux-amd64",
+        "proof": {
+          "generated": [
+            {
+              "case": "public",
+              "step": 1,
+              "origin": "plan",
+              "phase": "release",
+              "ok": true,
+              "exit": 0,
+              "expectedExit": 0,
+              "stdoutHex": "",
+              "expectedHex": "",
+              "args": [
+                "list"
+              ],
+              "stdinHex": "",
+              "stderrHex": "",
+              "observedText": "",
+              "expectedText": "",
+              "diagnostic": ""
+            }
+          ],
+          "independent": []
+        }
+      }
+    }
+  ],
+  "plan": {
+    "title": "Atelier",
+    "intent": "CLI tâches, état dans tasks.json du dossier courant. list affiche une tâche par ligne avec LF. import remplace par la liste JSON lue sur stdin. export imprime JSON compact Unicode et LF. Fichier illisible ou JSON corrompu doit donner code 3 sans écrire. Entrée du programme dans main.py. Respecter exactement stdout, stderr vide, sortie 0 sauf indication contraire. Python 3, bibliothèque standard.",
+    "question": "",
+    "profile": "python",
+    "entry": "main.py",
+    "obligations": [
+      "CLI tâches, état dans tasks.json du dossier courant. list affiche une tâche par ligne avec LF. import remplace par la liste JSON lue sur stdin. export imprime JSON compact Unicode et LF. Fichier illisible ou JSON corrompu doit donner code 3 sans écrire. Entrée du programme dans main.py. Respecter exactement stdout, stderr vide, sortie 0 sauf indication contraire. Python 3, bibliothèque standard."
+    ],
+    "work": [
+      {
+        "name": "core",
+        "paths": [
+          "main.py"
+        ],
+        "dependencies": [],
+        "objective": "Implement"
+      }
+    ],
+    "probes": [
+      {
+        "name": "public",
+        "steps": [
+          {
+            "args": [
+              "list"
+            ],
+            "stdinHex": "",
+            "stdoutHex": "",
+            "stderrHex": "",
+            "exit": 0
+          }
+        ]
+      }
+    ]
+  },
+  "effects": []
+}

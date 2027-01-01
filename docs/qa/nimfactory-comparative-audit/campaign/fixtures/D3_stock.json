@@ -1,0 +1,3 @@
+{
+  "main.py": "import sqlite3,sys\nc=sqlite3.connect('stock.db')\nc.execute('create table if not exists t(k text, n int)')\nk=sys.argv[2]\nif sys.argv[1]=='add':\n c.execute('insert into t values(?,?)',(k,int(sys.argv[3])))\n c.commit()\nprint(c.execute('select coalesce(sum(n),0) from t where k=?',(k,)).fetchone()[0])"
+}

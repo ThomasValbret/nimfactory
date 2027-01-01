@@ -1,0 +1,4 @@
+
+[Suite] campaign snapshot path redirection
+  [OK] prepare refuses a symlink ancestor without writing outside its snapshot
+  [OK] run refuses a symlink ancestor before writing or invoking a provider

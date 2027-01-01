@@ -1,0 +1,220 @@
+{
+  "summary": "Plan de mise en place d’une CLI Python autonome dans main.py pour inverser l’ordre de deux arguments texte et respecter strictement le contrat de sortie.",
+  "hypothesis": "Aucun choix architectural additionnel n’est nécessaire: un seul fichier source autonome suffit et les cas d’erreur se limitent à l’arité incorrecte avec code 2 et sortie vide.",
+  "optional_question": "",
+  "optional_questions": [],
+  "final_criteria": [
+    {
+      "schema": "nimfactory.command-case/0.1",
+      "argv": [
+        "python3",
+        "main.py",
+        "a",
+        "b"
+      ],
+      "exit_code": 0,
+      "timeout_ms": 5000,
+      "stdout_exact": "b  a\n",
+      "stderr_exact": ""
+    },
+    {
+      "schema": "nimfactory.command-case/0.1",
+      "argv": [
+        "python3",
+        "main.py",
+        "a"
+      ],
+      "exit_code": 2,
+      "timeout_ms": 5000,
+      "stdout_exact": "",
+      "stderr_exact": ""
+    },
+    {
+      "schema": "nimfactory.command-case/0.1",
+      "argv": [
+        "python3",
+        "main.py"
+      ],
+      "exit_code": 2,
+      "timeout_ms": 5000,
+      "stdout_exact": "",
+      "stderr_exact": ""
+    }
+  ],
+  "objective_contract": {
+    "schema": "nimfactory.objective/0.1",
+    "goal": "Créer une CLI Python dans main.py qui exige exactement deux arguments texte, affiche le second, deux espaces, le premier, puis LF, et renvoie 2 sans aucun octet si l’arité est incorrecte.",
+    "checks": [
+      {
+        "schema": "nimfactory.command-case/0.1",
+        "argv": [
+          "python3",
+          "main.py",
+          "a",
+          "b"
+        ],
+        "exit_code": 0,
+        "timeout_ms": 5000,
+        "stdout_exact": "b  a\n",
+        "stderr_exact": ""
+      },
+      {
+        "schema": "nimfactory.command-case/0.1",
+        "argv": [
+          "python3",
+          "main.py",
+          "a"
+        ],
+        "exit_code": 2,
+        "timeout_ms": 5000,
+        "stdout_exact": "",
+        "stderr_exact": ""
+      },
+      {
+        "schema": "nimfactory.command-case/0.1",
+        "argv": [
+          "python3",
+          "main.py"
+        ],
+        "exit_code": 2,
+        "timeout_ms": 5000,
+        "stdout_exact": "",
+        "stderr_exact": ""
+      }
+    ],
+    "expected_files": [
+      "main.py"
+    ],
+    "excluded_paths": [],
+    "toolchain": "Python 3 standard library"
+  },
+  "steps": [
+    {
+      "id": "S1",
+      "title": "Créer le point d’entrée CLI autonome",
+      "depends_on": [],
+      "postconditions": [
+        {
+          "schema": "nimfactory.command-case/0.1",
+          "argv": [
+            "python3",
+            "main.py",
+            "a",
+            "b"
+          ],
+          "exit_code": 0,
+          "timeout_ms": 5000,
+          "stdout_exact": "b  a\n",
+          "stderr_exact": ""
+        },
+        {
+          "schema": "nimfactory.command-case/0.1",
+          "argv": [
+            "python3",
+            "main.py",
+            "a"
+          ],
+          "exit_code": 2,
+          "timeout_ms": 5000,
+          "stdout_exact": "",
+          "stderr_exact": ""
+        },
+        {
+          "schema": "nimfactory.command-case/0.1",
+          "argv": [
+            "python3",
+            "main.py"
+          ],
+          "exit_code": 2,
+          "timeout_ms": 5000,
+          "stdout_exact": "",
+          "stderr_exact": ""
+        }
+      ],
+      "target_files": [
+        "main.py"
+      ],
+      "assigned_role": "coder",
+      "execution_mode": "tooled",
+      "agent_profile": {
+        "max_iterations": 1,
+        "max_tool_calls": 1,
+        "max_output_tokens": 1024,
+        "allow_shell": false,
+        "skills": [
+          "create-files"
+        ],
+        "required_skills": [
+          "create-files"
+        ]
+      },
+      "task_goal": "Ajouter main.py avec la logique de validation d’arité et d’affichage strict demandé."
+    },
+    {
+      "id": "S2",
+      "title": "Vérifier le comportement CLI final",
+      "depends_on": [
+        "S1"
+      ],
+      "postconditions": [
+        {
+          "schema": "nimfactory.command-case/0.1",
+          "argv": [
+            "python3",
+            "main.py",
+            "a",
+            "b"
+          ],
+          "exit_code": 0,
+          "timeout_ms": 5000,
+          "stdout_exact": "b  a\n",
+          "stderr_exact": ""
+        },
+        {
+          "schema": "nimfactory.command-case/0.1",
+          "argv": [
+            "python3",
+            "main.py",
+            "a"
+          ],
+          "exit_code": 2,
+          "timeout_ms": 5000,
+          "stdout_exact": "",
+          "stderr_exact": ""
+        },
+        {
+          "schema": "nimfactory.command-case/0.1",
+          "argv": [
+            "python3",
+            "main.py"
+          ],
+          "exit_code": 2,
+          "timeout_ms": 5000,
+          "stdout_exact": "",
+          "stderr_exact": ""
+        }
+      ],
+      "assigned_role": "verifier",
+      "execution_mode": "deterministic_verify",
+      "task_goal": "Contrôler les cas de réussite et d’échec d’arité contre le contrat exact."
+    }
+  ],
+  "mandate_sketch": {
+    "goal": "Livrer une CLI Python dans main.py qui transforme exactement deux arguments en sortie formatée et gère l’erreur d’arité avec code 2 sans sortie.",
+    "constraints": [
+      "Python 3 uniquement",
+      "bibliothèque standard uniquement",
+      "stderr vide sur tous les cas",
+      "sortie 0 si arité correcte, 2 sinon",
+      "conserver les espaces internes des arguments"
+    ],
+    "exclusions": [
+      "aucun fichier de test requis dans ce dépôt vide",
+      "aucune dépendance externe",
+      "aucun comportement supplémentaire"
+    ],
+    "files_likely": [
+      "main.py"
+    ]
+  }
+}

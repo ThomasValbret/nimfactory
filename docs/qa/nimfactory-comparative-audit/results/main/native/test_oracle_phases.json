@@ -1,0 +1,8 @@
+{
+  "sha": "10a1b48c9404950ad531e198e226d9785a709b24",
+  "id": "test_oracle_phases",
+  "command": "nim c --hints:off --warnings:off --path:src --path:vendor/NimAgentLibrary/src --path:vendor/nimgraph/src -r --parallelBuild:2 --nimcache:build/nimcache-extra -o:build/direct-test_oracle_phases tests/mission/test_oracle_phases.nim",
+  "rc": 0,
+  "seconds": 56.014,
+  "log": "evidence/tests/main-test_oracle_phases.log"
+}

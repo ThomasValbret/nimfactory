@@ -1,0 +1,25 @@
+{
+  "cases": [
+    {
+      "args": [
+        "list"
+      ],
+      "stdinHex": "",
+      "stdoutHex": "",
+      "stderrHex": "",
+      "exit": 3
+    },
+    {
+      "args": [
+        "export"
+      ],
+      "stdinHex": "",
+      "stdoutHex": "",
+      "stderrHex": "",
+      "exit": 3
+    }
+  ],
+  "seed": {
+    "tasks.json": "[oops"
+  }
+}

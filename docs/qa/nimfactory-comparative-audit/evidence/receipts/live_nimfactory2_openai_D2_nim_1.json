@@ -1,0 +1,76 @@
+{
+  "status": "done",
+  "run": "0cc65c2b72f72f36275a1472",
+  "project": "lab",
+  "model": "gpt-5.4-mini-2026-03-17",
+  "title": "CLI Nim plus library",
+  "profile": "nim",
+  "entry": "bin/app",
+  "archive": "/tmp/nfc27/bench/live_nimfactory2_openai_D2_nim_1/registry/runs/0cc65c2b72f72f36275a1472/published/app.tar.gz",
+  "archiveSha256": "ed6c1ae9ad5796714a27f5deebfc12ceac92895a8f135c5a645e4c9b6d37b461",
+  "content": [
+    {
+      "path": "README.md",
+      "sha256": "949a3051e6a5474c4280bc3faec853133c3dbbf4b03839fadce1b0a12c088feb",
+      "size": 442,
+      "executable": false
+    },
+    {
+      "path": "bin/app",
+      "sha256": "e7863531c14af031dc748ccf7bea854d87baf2f3c82ab8e148ba8440034ea9c8",
+      "size": 69616,
+      "executable": true
+    },
+    {
+      "path": "source/main.nim",
+      "sha256": "4cc86e7bcb3219fdc4a7abb2c43bf49198e561439d070c2a431fe0450bad82f1",
+      "size": 48,
+      "executable": false
+    },
+    {
+      "path": "source/plus.nim",
+      "sha256": "952ec04a1832c6b4c766f7e0480d4414fb3fd4010dd96c9ad3c107bf2a7bde73",
+      "size": 34,
+      "executable": false
+    },
+    {
+      "path": "source/projet.nimble",
+      "sha256": "47391e8a209503094530dc17c40802d6c6f7bcf3103338c95354de898fc1d179",
+      "size": 210,
+      "executable": false
+    },
+    {
+      "path": "source/tests/t.nim",
+      "sha256": "c5e90fbc114e4fa6ad53ebde9ef52bfc7e66e3d663d6fde4147166230ac67eb3",
+      "size": 78,
+      "executable": false
+    }
+  ],
+  "manifestSha256": "dd5da970829680b4045e58348e4c8fec2baea343d219785a1d65da036786c92a",
+  "candidate": "d45a460a53d9e1166d0c7159142535e111e28429dda18c3a1b0264a7568d4300",
+  "baseSha256": "85d2442a9b7d72ae896fc0c53e587e4d63b56c8204f661d0ea74e3b89a841f6a",
+  "elapsedMs": 9097,
+  "target": "linux-amd64",
+  "proof": {
+    "generated": [
+      {
+        "case": "main-output",
+        "step": 1,
+        "origin": "plan",
+        "phase": "release",
+        "ok": true,
+        "exit": 0,
+        "expectedExit": 0,
+        "stdoutHex": "31330A",
+        "expectedHex": "31330A",
+        "args": [],
+        "stdinHex": "",
+        "stderrHex": "",
+        "observedText": "13\n",
+        "expectedText": "13\n",
+        "diagnostic": ""
+      }
+    ],
+    "independent": []
+  }
+}

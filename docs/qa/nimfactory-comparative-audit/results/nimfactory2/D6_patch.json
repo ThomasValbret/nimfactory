@@ -1,0 +1,619 @@
+{
+  "id": "D6_patch",
+  "sha": "c61d726e381c71d4dfe236f7a147155abde94ab5",
+  "mode": "replay",
+  "scenario": "D6_patch",
+  "status": "done",
+  "run": "0cc65c2b72f72f36275a1472",
+  "build": {
+    "rc": 0,
+    "timeout": false,
+    "seconds": 0.1238,
+    "rssKiB": 28744,
+    "cpu": 0.0459,
+    "stderr": "",
+    "response": {
+      "run": "0cc65c2b72f72f36275a1472",
+      "project": "lab",
+      "status": "done",
+      "stop": "",
+      "epoch": "1",
+      "events": [
+        {
+          "seq": 1,
+          "time": "2027-01-01T22:27:46Z",
+          "kind": "accepted",
+          "data": {
+            "project": "lab",
+            "prompt": "Corriger le calcul du double dans ops.py en conservant la commande half de la CLI existante. Ajouter triple, refactoriser les calculs dans ops.py. Arguments opération puis entier, résultat entier suivi de LF. Entrée du programme dans main.py. Respecter exactement stdout, stderr vide, sortie 0 sauf indication contraire. Python 3, bibliothèque standard."
+          }
+        },
+        {
+          "seq": 2,
+          "time": "2027-01-01T22:27:46Z",
+          "kind": "planning",
+          "data": {}
+        },
+        {
+          "seq": 3,
+          "time": "2027-01-01T22:27:46Z",
+          "kind": "plan_accepted",
+          "data": {
+            "profile": "python",
+            "work": 1,
+            "checks": 1
+          }
+        },
+        {
+          "seq": 4,
+          "time": "2027-01-01T22:27:46Z",
+          "kind": "coding",
+          "data": {
+            "title": "Atelier"
+          }
+        },
+        {
+          "seq": 5,
+          "time": "2027-01-01T22:27:46Z",
+          "kind": "work_written",
+          "data": {
+            "work": "core",
+            "paths": [
+              "main.py",
+              "ops.py"
+            ]
+          }
+        },
+        {
+          "seq": 6,
+          "time": "2027-01-01T22:27:46Z",
+          "kind": "verifying",
+          "data": {
+            "candidate": "5db9cff2ca465696cdf90cae2453c971996b88e0ef9fc4bc8dea33afda7d82af",
+            "attempt": 0
+          }
+        },
+        {
+          "seq": 7,
+          "time": "2027-01-01T22:27:47Z",
+          "kind": "build_observed",
+          "data": {
+            "exit": 0,
+            "candidate": "5db9cff2ca465696cdf90cae2453c971996b88e0ef9fc4bc8dea33afda7d82af"
+          }
+        },
+        {
+          "seq": 8,
+          "time": "2027-01-01T22:27:47Z",
+          "kind": "checks_observed",
+          "data": [
+            {
+              "case": "public",
+              "step": 1,
+              "origin": "plan",
+              "phase": "candidate",
+              "ok": true,
+              "exit": 0,
+              "expectedExit": 0,
+              "stdoutHex": "380A",
+              "expectedHex": "380A",
+              "args": [
+                "double",
+                "4"
+              ],
+              "stdinHex": "",
+              "stderrHex": "",
+              "observedText": "8\n",
+              "expectedText": "8\n",
+              "diagnostic": ""
+            }
+          ]
+        },
+        {
+          "seq": 9,
+          "time": "2027-01-01T22:27:47Z",
+          "kind": "packaging",
+          "data": {}
+        },
+        {
+          "seq": 10,
+          "time": "2027-01-01T22:27:47Z",
+          "kind": "release_observed",
+          "data": {
+            "plan": [
+              {
+                "case": "public",
+                "step": 1,
+                "origin": "plan",
+                "phase": "release",
+                "ok": true,
+                "exit": 0,
+                "expectedExit": 0,
+                "stdoutHex": "380A",
+                "expectedHex": "380A",
+                "args": [
+                  "double",
+                  "4"
+                ],
+                "stdinHex": "",
+                "stderrHex": "",
+                "observedText": "8\n",
+                "expectedText": "8\n",
+                "diagnostic": ""
+              }
+            ],
+            "oracle": []
+          }
+        },
+        {
+          "seq": 11,
+          "time": "2027-01-01T22:27:47Z",
+          "kind": "done",
+          "data": {
+            "status": "done",
+            "run": "0cc65c2b72f72f36275a1472",
+            "project": "lab",
+            "model": "replay",
+            "title": "Atelier",
+            "profile": "python",
+            "entry": "bin/app",
+            "archive": "/tmp/nfc27/bench/nf2-D6_patch/registry/runs/0cc65c2b72f72f36275a1472/published/app.tar.gz",
+            "archiveSha256": "8b56048f765f6d154f189c4cfb9d63f50fead01668bf07a6f15a496787785251",
+            "content": [
+              {
+                "path": "README.md",
+                "sha256": "94028cf837c1fc626ff92ddc5c9ec65b408f6f4d1cd44766bdffc9fc1ccde5d5",
+                "size": 517,
+                "executable": false
+              },
+              {
+                "path": "bin/app",
+                "sha256": "bd7aeec825df61b0136d5800d8505bc32690074bb10691934aa73dd2ae02bf9c",
+                "size": 113,
+                "executable": true
+              },
+              {
+                "path": "source/main.py",
+                "sha256": "165e06d2d061769d9ae54638bb249d19275b1c4a66ead05300426b74d0623bef",
+                "size": 60,
+                "executable": false
+              },
+              {
+                "path": "source/ops.py",
+                "sha256": "8f2639c5fd56a31a6c7c7a686f1a2c565f6ca9eebac387ea34872880a2bf291a",
+                "size": 65,
+                "executable": false
+              }
+            ],
+            "manifestSha256": "8e8ba56424d932c877934e0cafbb200e7bc445bd110cbee7bb6dbbf939a24871",
+            "candidate": "5db9cff2ca465696cdf90cae2453c971996b88e0ef9fc4bc8dea33afda7d82af",
+            "baseSha256": "42367e3a704872632ee553734c50b6ac2cef5d27714c0c7940c067fe033dd259",
+            "elapsedMs": 115,
+            "target": "linux-amd64",
+            "proof": {
+              "generated": [
+                {
+                  "case": "public",
+                  "step": 1,
+                  "origin": "plan",
+                  "phase": "release",
+                  "ok": true,
+                  "exit": 0,
+                  "expectedExit": 0,
+                  "stdoutHex": "380A",
+                  "expectedHex": "380A",
+                  "args": [
+                    "double",
+                    "4"
+                  ],
+                  "stdinHex": "",
+                  "stderrHex": "",
+                  "observedText": "8\n",
+                  "expectedText": "8\n",
+                  "diagnostic": ""
+                }
+              ],
+              "independent": []
+            }
+          }
+        }
+      ],
+      "usage": [],
+      "plan": {
+        "title": "Atelier",
+        "intent": "Corriger le calcul du double dans ops.py en conservant la commande half de la CLI existante. Ajouter triple, refactoriser les calculs dans ops.py. Arguments opération puis entier, résultat entier suivi de LF. Entrée du programme dans main.py. Respecter exactement stdout, stderr vide, sortie 0 sauf indication contraire. Python 3, bibliothèque standard.",
+        "question": "",
+        "profile": "python",
+        "entry": "main.py",
+        "obligations": [
+          "Corriger le calcul du double dans ops.py en conservant la commande half de la CLI existante. Ajouter triple, refactoriser les calculs dans ops.py. Arguments opération puis entier, résultat entier suivi de LF. Entrée du programme dans main.py. Respecter exactement stdout, stderr vide, sortie 0 sauf indication contraire. Python 3, bibliothèque standard."
+        ],
+        "work": [
+          {
+            "name": "core",
+            "paths": [
+              "main.py",
+              "ops.py"
+            ],
+            "dependencies": [],
+            "objective": "Implement"
+          }
+        ],
+        "probes": [
+          {
+            "name": "public",
+            "steps": [
+              {
+                "args": [
+                  "double",
+                  "4"
+                ],
+                "stdinHex": "",
+                "stdoutHex": "380a",
+                "stderrHex": "",
+                "exit": 0
+              }
+            ]
+          }
+        ]
+      },
+      "receipt": {
+        "status": "done",
+        "run": "0cc65c2b72f72f36275a1472",
+        "project": "lab",
+        "model": "replay",
+        "title": "Atelier",
+        "profile": "python",
+        "entry": "bin/app",
+        "archive": "/tmp/nfc27/bench/nf2-D6_patch/registry/runs/0cc65c2b72f72f36275a1472/published/app.tar.gz",
+        "archiveSha256": "8b56048f765f6d154f189c4cfb9d63f50fead01668bf07a6f15a496787785251",
+        "content": [
+          {
+            "path": "README.md",
+            "sha256": "94028cf837c1fc626ff92ddc5c9ec65b408f6f4d1cd44766bdffc9fc1ccde5d5",
+            "size": 517,
+            "executable": false
+          },
+          {
+            "path": "bin/app",
+            "sha256": "bd7aeec825df61b0136d5800d8505bc32690074bb10691934aa73dd2ae02bf9c",
+            "size": 113,
+            "executable": true
+          },
+          {
+            "path": "source/main.py",
+            "sha256": "165e06d2d061769d9ae54638bb249d19275b1c4a66ead05300426b74d0623bef",
+            "size": 60,
+            "executable": false
+          },
+          {
+            "path": "source/ops.py",
+            "sha256": "8f2639c5fd56a31a6c7c7a686f1a2c565f6ca9eebac387ea34872880a2bf291a",
+            "size": 65,
+            "executable": false
+          }
+        ],
+        "manifestSha256": "8e8ba56424d932c877934e0cafbb200e7bc445bd110cbee7bb6dbbf939a24871",
+        "candidate": "5db9cff2ca465696cdf90cae2453c971996b88e0ef9fc4bc8dea33afda7d82af",
+        "baseSha256": "42367e3a704872632ee553734c50b6ac2cef5d27714c0c7940c067fe033dd259",
+        "elapsedMs": 115,
+        "target": "linux-amd64",
+        "proof": {
+          "generated": [
+            {
+              "case": "public",
+              "step": 1,
+              "origin": "plan",
+              "phase": "release",
+              "ok": true,
+              "exit": 0,
+              "expectedExit": 0,
+              "stdoutHex": "380A",
+              "expectedHex": "380A",
+              "args": [
+                "double",
+                "4"
+              ],
+              "stdinHex": "",
+              "stderrHex": "",
+              "observedText": "8\n",
+              "expectedText": "8\n",
+              "diagnostic": ""
+            }
+          ],
+          "independent": []
+        }
+      }
+    }
+  },
+  "export": {
+    "rc": 0,
+    "timeout": false,
+    "seconds": 0.0219,
+    "rssKiB": 28744,
+    "cpu": 0.0155,
+    "stderr": "",
+    "response": {
+      "status": "exported",
+      "run": "0cc65c2b72f72f36275a1472",
+      "destination": "/tmp/nfc27/bench/nf2-D6_patch/output",
+      "archiveSha256": "8b56048f765f6d154f189c4cfb9d63f50fead01668bf07a6f15a496787785251"
+    }
+  },
+  "files": {
+    "contents.json": {
+      "bytes": 513,
+      "sha256": "f0f29c53ec2bcc4c3b19e6488dfaac8b7acabe36026eb2720486a7c0bc354d9e"
+    },
+    "README.md": {
+      "bytes": 517,
+      "sha256": "94028cf837c1fc626ff92ddc5c9ec65b408f6f4d1cd44766bdffc9fc1ccde5d5"
+    },
+    "source/ops.py": {
+      "bytes": 65,
+      "sha256": "8f2639c5fd56a31a6c7c7a686f1a2c565f6ca9eebac387ea34872880a2bf291a"
+    },
+    "source/main.py": {
+      "bytes": 60,
+      "sha256": "165e06d2d061769d9ae54638bb249d19275b1c4a66ead05300426b74d0623bef"
+    },
+    "bin/app": {
+      "bytes": 113,
+      "sha256": "bd7aeec825df61b0136d5800d8505bc32690074bb10691934aa73dd2ae02bf9c"
+    }
+  },
+  "oracle": {
+    "passed": true,
+    "observations": [
+      {
+        "ok": true,
+        "exit": 0,
+        "seconds": 0.0367,
+        "stdout": "2d340a",
+        "stderr": ""
+      },
+      {
+        "ok": true,
+        "exit": 0,
+        "seconds": 0.0364,
+        "stdout": "330a",
+        "stderr": ""
+      },
+      {
+        "ok": true,
+        "exit": 0,
+        "seconds": 0.0364,
+        "stdout": "31350a",
+        "stderr": ""
+      }
+    ]
+  },
+  "events": [
+    {
+      "seq": 1,
+      "kind": "accepted",
+      "data": {
+        "project": "lab",
+        "prompt": "Corriger le calcul du double dans ops.py en conservant la commande half de la CLI existante. Ajouter triple, refactoriser les calculs dans ops.py. Arguments opération puis entier, résultat entier suivi de LF. Entrée du programme dans main.py. Respecter exactement stdout, stderr vide, sortie 0 sauf indication contraire. Python 3, bibliothèque standard."
+      }
+    },
+    {
+      "seq": 2,
+      "kind": "planning",
+      "data": {}
+    },
+    {
+      "seq": 3,
+      "kind": "plan_accepted",
+      "data": {
+        "profile": "python",
+        "work": 1,
+        "checks": 1
+      }
+    },
+    {
+      "seq": 4,
+      "kind": "coding",
+      "data": {
+        "title": "Atelier"
+      }
+    },
+    {
+      "seq": 5,
+      "kind": "work_written",
+      "data": {
+        "work": "core",
+        "paths": [
+          "main.py",
+          "ops.py"
+        ]
+      }
+    },
+    {
+      "seq": 6,
+      "kind": "verifying",
+      "data": {
+        "candidate": "5db9cff2ca465696cdf90cae2453c971996b88e0ef9fc4bc8dea33afda7d82af",
+        "attempt": 0
+      }
+    },
+    {
+      "seq": 7,
+      "kind": "build_observed",
+      "data": {
+        "exit": 0,
+        "candidate": "5db9cff2ca465696cdf90cae2453c971996b88e0ef9fc4bc8dea33afda7d82af"
+      }
+    },
+    {
+      "seq": 8,
+      "kind": "checks_observed",
+      "data": [
+        {
+          "case": "public",
+          "step": 1,
+          "origin": "plan",
+          "phase": "candidate",
+          "ok": true,
+          "exit": 0,
+          "expectedExit": 0,
+          "stdoutHex": "380A",
+          "expectedHex": "380A",
+          "args": [
+            "double",
+            "4"
+          ],
+          "stdinHex": "",
+          "stderrHex": "",
+          "observedText": "8\n",
+          "expectedText": "8\n",
+          "diagnostic": ""
+        }
+      ]
+    },
+    {
+      "seq": 9,
+      "kind": "packaging",
+      "data": {}
+    },
+    {
+      "seq": 10,
+      "kind": "release_observed",
+      "data": {
+        "plan": [
+          {
+            "case": "public",
+            "step": 1,
+            "origin": "plan",
+            "phase": "release",
+            "ok": true,
+            "exit": 0,
+            "expectedExit": 0,
+            "stdoutHex": "380A",
+            "expectedHex": "380A",
+            "args": [
+              "double",
+              "4"
+            ],
+            "stdinHex": "",
+            "stderrHex": "",
+            "observedText": "8\n",
+            "expectedText": "8\n",
+            "diagnostic": ""
+          }
+        ],
+        "oracle": []
+      }
+    },
+    {
+      "seq": 11,
+      "kind": "done",
+      "data": {
+        "status": "done",
+        "run": "0cc65c2b72f72f36275a1472",
+        "project": "lab",
+        "model": "replay",
+        "title": "Atelier",
+        "profile": "python",
+        "entry": "bin/app",
+        "archive": "/tmp/nfc27/bench/nf2-D6_patch/registry/runs/0cc65c2b72f72f36275a1472/published/app.tar.gz",
+        "archiveSha256": "8b56048f765f6d154f189c4cfb9d63f50fead01668bf07a6f15a496787785251",
+        "content": [
+          {
+            "path": "README.md",
+            "sha256": "94028cf837c1fc626ff92ddc5c9ec65b408f6f4d1cd44766bdffc9fc1ccde5d5",
+            "size": 517,
+            "executable": false
+          },
+          {
+            "path": "bin/app",
+            "sha256": "bd7aeec825df61b0136d5800d8505bc32690074bb10691934aa73dd2ae02bf9c",
+            "size": 113,
+            "executable": true
+          },
+          {
+            "path": "source/main.py",
+            "sha256": "165e06d2d061769d9ae54638bb249d19275b1c4a66ead05300426b74d0623bef",
+            "size": 60,
+            "executable": false
+          },
+          {
+            "path": "source/ops.py",
+            "sha256": "8f2639c5fd56a31a6c7c7a686f1a2c565f6ca9eebac387ea34872880a2bf291a",
+            "size": 65,
+            "executable": false
+          }
+        ],
+        "manifestSha256": "8e8ba56424d932c877934e0cafbb200e7bc445bd110cbee7bb6dbbf939a24871",
+        "candidate": "5db9cff2ca465696cdf90cae2453c971996b88e0ef9fc4bc8dea33afda7d82af",
+        "baseSha256": "42367e3a704872632ee553734c50b6ac2cef5d27714c0c7940c067fe033dd259",
+        "elapsedMs": 115,
+        "target": "linux-amd64",
+        "proof": {
+          "generated": [
+            {
+              "case": "public",
+              "step": 1,
+              "origin": "plan",
+              "phase": "release",
+              "ok": true,
+              "exit": 0,
+              "expectedExit": 0,
+              "stdoutHex": "380A",
+              "expectedHex": "380A",
+              "args": [
+                "double",
+                "4"
+              ],
+              "stdinHex": "",
+              "stderrHex": "",
+              "observedText": "8\n",
+              "expectedText": "8\n",
+              "diagnostic": ""
+            }
+          ],
+          "independent": []
+        }
+      }
+    }
+  ],
+  "plan": {
+    "title": "Atelier",
+    "intent": "Corriger le calcul du double dans ops.py en conservant la commande half de la CLI existante. Ajouter triple, refactoriser les calculs dans ops.py. Arguments opération puis entier, résultat entier suivi de LF. Entrée du programme dans main.py. Respecter exactement stdout, stderr vide, sortie 0 sauf indication contraire. Python 3, bibliothèque standard.",
+    "question": "",
+    "profile": "python",
+    "entry": "main.py",
+    "obligations": [
+      "Corriger le calcul du double dans ops.py en conservant la commande half de la CLI existante. Ajouter triple, refactoriser les calculs dans ops.py. Arguments opération puis entier, résultat entier suivi de LF. Entrée du programme dans main.py. Respecter exactement stdout, stderr vide, sortie 0 sauf indication contraire. Python 3, bibliothèque standard."
+    ],
+    "work": [
+      {
+        "name": "core",
+        "paths": [
+          "main.py",
+          "ops.py"
+        ],
+        "dependencies": [],
+        "objective": "Implement"
+      }
+    ],
+    "probes": [
+      {
+        "name": "public",
+        "steps": [
+          {
+            "args": [
+              "double",
+              "4"
+            ],
+            "stdinHex": "",
+            "stdoutHex": "380a",
+            "stderrHex": "",
+            "exit": 0
+          }
+        ]
+      }
+    ]
+  },
+  "effects": []
+}

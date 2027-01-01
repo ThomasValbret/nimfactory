@@ -1,0 +1,578 @@
+{
+  "id": "D2_node",
+  "sha": "c61d726e381c71d4dfe236f7a147155abde94ab5",
+  "mode": "replay",
+  "scenario": "D2_node",
+  "status": "done",
+  "run": "0cc65c2b72f72f36275a1472",
+  "build": {
+    "rc": 0,
+    "timeout": false,
+    "seconds": 0.2456,
+    "rssKiB": 27592,
+    "cpu": 0.05,
+    "stderr": "",
+    "response": {
+      "run": "0cc65c2b72f72f36275a1472",
+      "project": "lab",
+      "status": "done",
+      "stop": "",
+      "epoch": "1",
+      "events": [
+        {
+          "seq": 1,
+          "time": "2027-01-01T22:27:38Z",
+          "kind": "accepted",
+          "data": {
+            "project": "lab",
+            "prompt": "Node.js, créer deux modules. main.js imprime 13 suivi de LF en appelant plus.js. Entrée du programme dans main.js. Respecter exactement stdout, stderr vide, sortie 0 sauf indication contraire. "
+          }
+        },
+        {
+          "seq": 2,
+          "time": "2027-01-01T22:27:38Z",
+          "kind": "planning",
+          "data": {}
+        },
+        {
+          "seq": 3,
+          "time": "2027-01-01T22:27:38Z",
+          "kind": "plan_accepted",
+          "data": {
+            "profile": "node",
+            "work": 1,
+            "checks": 1
+          }
+        },
+        {
+          "seq": 4,
+          "time": "2027-01-01T22:27:38Z",
+          "kind": "coding",
+          "data": {
+            "title": "Atelier"
+          }
+        },
+        {
+          "seq": 5,
+          "time": "2027-01-01T22:27:38Z",
+          "kind": "work_written",
+          "data": {
+            "work": "core",
+            "paths": [
+              "main.js",
+              "plus.js"
+            ]
+          }
+        },
+        {
+          "seq": 6,
+          "time": "2027-01-01T22:27:38Z",
+          "kind": "verifying",
+          "data": {
+            "candidate": "3078975c56c8f6ef33d6a864bf67fc7ff33b5e221553170fbc48a725e647f85e",
+            "attempt": 0
+          }
+        },
+        {
+          "seq": 7,
+          "time": "2027-01-01T22:27:38Z",
+          "kind": "build_observed",
+          "data": {
+            "exit": 0,
+            "candidate": "3078975c56c8f6ef33d6a864bf67fc7ff33b5e221553170fbc48a725e647f85e"
+          }
+        },
+        {
+          "seq": 8,
+          "time": "2027-01-01T22:27:38Z",
+          "kind": "checks_observed",
+          "data": [
+            {
+              "case": "public",
+              "step": 1,
+              "origin": "plan",
+              "phase": "candidate",
+              "ok": true,
+              "exit": 0,
+              "expectedExit": 0,
+              "stdoutHex": "31330A",
+              "expectedHex": "31330A",
+              "args": [],
+              "stdinHex": "",
+              "stderrHex": "",
+              "observedText": "13\n",
+              "expectedText": "13\n",
+              "diagnostic": ""
+            }
+          ]
+        },
+        {
+          "seq": 9,
+          "time": "2027-01-01T22:27:38Z",
+          "kind": "packaging",
+          "data": {}
+        },
+        {
+          "seq": 10,
+          "time": "2027-01-01T22:27:38Z",
+          "kind": "release_observed",
+          "data": {
+            "plan": [
+              {
+                "case": "public",
+                "step": 1,
+                "origin": "plan",
+                "phase": "release",
+                "ok": true,
+                "exit": 0,
+                "expectedExit": 0,
+                "stdoutHex": "31330A",
+                "expectedHex": "31330A",
+                "args": [],
+                "stdinHex": "",
+                "stderrHex": "",
+                "observedText": "13\n",
+                "expectedText": "13\n",
+                "diagnostic": ""
+              }
+            ],
+            "oracle": []
+          }
+        },
+        {
+          "seq": 11,
+          "time": "2027-01-01T22:27:38Z",
+          "kind": "done",
+          "data": {
+            "status": "done",
+            "run": "0cc65c2b72f72f36275a1472",
+            "project": "lab",
+            "model": "replay",
+            "title": "Atelier",
+            "profile": "node",
+            "entry": "bin/app",
+            "archive": "/tmp/nfc27/bench/nf2-D2_node/registry/runs/0cc65c2b72f72f36275a1472/published/app.tar.gz",
+            "archiveSha256": "c3d1a9ee5d6c54fa40459cd4778ab585e23fc787fe5883fbb6f4977386b52f36",
+            "content": [
+              {
+                "path": "README.md",
+                "sha256": "c831bfa76559ae4039e0be6e549c60256d135cf3d77440485bb00c468bf0f509",
+                "size": 353,
+                "executable": false
+              },
+              {
+                "path": "bin/app",
+                "sha256": "91ef339479032dd2fefa418057677660a49582d3d06256301c8d653dc3910ad3",
+                "size": 101,
+                "executable": true
+              },
+              {
+                "path": "source/main.js",
+                "sha256": "0cfe5cb8f9be8c1e0d4b12af376f6dc4489e447973d648610998db2050f12f2c",
+                "size": 34,
+                "executable": false
+              },
+              {
+                "path": "source/plus.js",
+                "sha256": "94233d9aef05eac1c2cb0e06ff8ff8a1c9b513fc81963b261b01f6e95182a618",
+                "size": 21,
+                "executable": false
+              }
+            ],
+            "manifestSha256": "1f1569a5f1d0cecdc662cf5aa577eed003f8acfae909fc32f5f32819995e8da7",
+            "candidate": "3078975c56c8f6ef33d6a864bf67fc7ff33b5e221553170fbc48a725e647f85e",
+            "baseSha256": "85d2442a9b7d72ae896fc0c53e587e4d63b56c8204f661d0ea74e3b89a841f6a",
+            "elapsedMs": 231,
+            "target": "linux-amd64",
+            "proof": {
+              "generated": [
+                {
+                  "case": "public",
+                  "step": 1,
+                  "origin": "plan",
+                  "phase": "release",
+                  "ok": true,
+                  "exit": 0,
+                  "expectedExit": 0,
+                  "stdoutHex": "31330A",
+                  "expectedHex": "31330A",
+                  "args": [],
+                  "stdinHex": "",
+                  "stderrHex": "",
+                  "observedText": "13\n",
+                  "expectedText": "13\n",
+                  "diagnostic": ""
+                }
+              ],
+              "independent": []
+            }
+          }
+        }
+      ],
+      "usage": [],
+      "plan": {
+        "title": "Atelier",
+        "intent": "Node.js, créer deux modules. main.js imprime 13 suivi de LF en appelant plus.js. Entrée du programme dans main.js. Respecter exactement stdout, stderr vide, sortie 0 sauf indication contraire. ",
+        "question": "",
+        "profile": "node",
+        "entry": "main.js",
+        "obligations": [
+          "Node.js, créer deux modules. main.js imprime 13 suivi de LF en appelant plus.js. Entrée du programme dans main.js. Respecter exactement stdout, stderr vide, sortie 0 sauf indication contraire. "
+        ],
+        "work": [
+          {
+            "name": "core",
+            "paths": [
+              "main.js",
+              "plus.js"
+            ],
+            "dependencies": [],
+            "objective": "Implement"
+          }
+        ],
+        "probes": [
+          {
+            "name": "public",
+            "steps": [
+              {
+                "args": [],
+                "stdinHex": "",
+                "stdoutHex": "31330a",
+                "stderrHex": "",
+                "exit": 0
+              }
+            ]
+          }
+        ]
+      },
+      "receipt": {
+        "status": "done",
+        "run": "0cc65c2b72f72f36275a1472",
+        "project": "lab",
+        "model": "replay",
+        "title": "Atelier",
+        "profile": "node",
+        "entry": "bin/app",
+        "archive": "/tmp/nfc27/bench/nf2-D2_node/registry/runs/0cc65c2b72f72f36275a1472/published/app.tar.gz",
+        "archiveSha256": "c3d1a9ee5d6c54fa40459cd4778ab585e23fc787fe5883fbb6f4977386b52f36",
+        "content": [
+          {
+            "path": "README.md",
+            "sha256": "c831bfa76559ae4039e0be6e549c60256d135cf3d77440485bb00c468bf0f509",
+            "size": 353,
+            "executable": false
+          },
+          {
+            "path": "bin/app",
+            "sha256": "91ef339479032dd2fefa418057677660a49582d3d06256301c8d653dc3910ad3",
+            "size": 101,
+            "executable": true
+          },
+          {
+            "path": "source/main.js",
+            "sha256": "0cfe5cb8f9be8c1e0d4b12af376f6dc4489e447973d648610998db2050f12f2c",
+            "size": 34,
+            "executable": false
+          },
+          {
+            "path": "source/plus.js",
+            "sha256": "94233d9aef05eac1c2cb0e06ff8ff8a1c9b513fc81963b261b01f6e95182a618",
+            "size": 21,
+            "executable": false
+          }
+        ],
+        "manifestSha256": "1f1569a5f1d0cecdc662cf5aa577eed003f8acfae909fc32f5f32819995e8da7",
+        "candidate": "3078975c56c8f6ef33d6a864bf67fc7ff33b5e221553170fbc48a725e647f85e",
+        "baseSha256": "85d2442a9b7d72ae896fc0c53e587e4d63b56c8204f661d0ea74e3b89a841f6a",
+        "elapsedMs": 231,
+        "target": "linux-amd64",
+        "proof": {
+          "generated": [
+            {
+              "case": "public",
+              "step": 1,
+              "origin": "plan",
+              "phase": "release",
+              "ok": true,
+              "exit": 0,
+              "expectedExit": 0,
+              "stdoutHex": "31330A",
+              "expectedHex": "31330A",
+              "args": [],
+              "stdinHex": "",
+              "stderrHex": "",
+              "observedText": "13\n",
+              "expectedText": "13\n",
+              "diagnostic": ""
+            }
+          ],
+          "independent": []
+        }
+      }
+    }
+  },
+  "export": {
+    "rc": 0,
+    "timeout": false,
+    "seconds": 0.0226,
+    "rssKiB": 27592,
+    "cpu": 0.0154,
+    "stderr": "",
+    "response": {
+      "status": "exported",
+      "run": "0cc65c2b72f72f36275a1472",
+      "destination": "/tmp/nfc27/bench/nf2-D2_node/output",
+      "archiveSha256": "c3d1a9ee5d6c54fa40459cd4778ab585e23fc787fe5883fbb6f4977386b52f36"
+    }
+  },
+  "files": {
+    "contents.json": {
+      "bytes": 514,
+      "sha256": "45ebf762485110c171fa817c5a1dbd0a538e44e1f618e1a29f26130784cf3002"
+    },
+    "README.md": {
+      "bytes": 353,
+      "sha256": "c831bfa76559ae4039e0be6e549c60256d135cf3d77440485bb00c468bf0f509"
+    },
+    "source/plus.js": {
+      "bytes": 21,
+      "sha256": "94233d9aef05eac1c2cb0e06ff8ff8a1c9b513fc81963b261b01f6e95182a618"
+    },
+    "source/main.js": {
+      "bytes": 34,
+      "sha256": "0cfe5cb8f9be8c1e0d4b12af376f6dc4489e447973d648610998db2050f12f2c"
+    },
+    "bin/app": {
+      "bytes": 101,
+      "sha256": "91ef339479032dd2fefa418057677660a49582d3d06256301c8d653dc3910ad3"
+    }
+  },
+  "oracle": {
+    "passed": true,
+    "observations": [
+      {
+        "ok": true,
+        "exit": 0,
+        "seconds": 0.0575,
+        "stdout": "31330a",
+        "stderr": ""
+      }
+    ]
+  },
+  "events": [
+    {
+      "seq": 1,
+      "kind": "accepted",
+      "data": {
+        "project": "lab",
+        "prompt": "Node.js, créer deux modules. main.js imprime 13 suivi de LF en appelant plus.js. Entrée du programme dans main.js. Respecter exactement stdout, stderr vide, sortie 0 sauf indication contraire. "
+      }
+    },
+    {
+      "seq": 2,
+      "kind": "planning",
+      "data": {}
+    },
+    {
+      "seq": 3,
+      "kind": "plan_accepted",
+      "data": {
+        "profile": "node",
+        "work": 1,
+        "checks": 1
+      }
+    },
+    {
+      "seq": 4,
+      "kind": "coding",
+      "data": {
+        "title": "Atelier"
+      }
+    },
+    {
+      "seq": 5,
+      "kind": "work_written",
+      "data": {
+        "work": "core",
+        "paths": [
+          "main.js",
+          "plus.js"
+        ]
+      }
+    },
+    {
+      "seq": 6,
+      "kind": "verifying",
+      "data": {
+        "candidate": "3078975c56c8f6ef33d6a864bf67fc7ff33b5e221553170fbc48a725e647f85e",
+        "attempt": 0
+      }
+    },
+    {
+      "seq": 7,
+      "kind": "build_observed",
+      "data": {
+        "exit": 0,
+        "candidate": "3078975c56c8f6ef33d6a864bf67fc7ff33b5e221553170fbc48a725e647f85e"
+      }
+    },
+    {
+      "seq": 8,
+      "kind": "checks_observed",
+      "data": [
+        {
+          "case": "public",
+          "step": 1,
+          "origin": "plan",
+          "phase": "candidate",
+          "ok": true,
+          "exit": 0,
+          "expectedExit": 0,
+          "stdoutHex": "31330A",
+          "expectedHex": "31330A",
+          "args": [],
+          "stdinHex": "",
+          "stderrHex": "",
+          "observedText": "13\n",
+          "expectedText": "13\n",
+          "diagnostic": ""
+        }
+      ]
+    },
+    {
+      "seq": 9,
+      "kind": "packaging",
+      "data": {}
+    },
+    {
+      "seq": 10,
+      "kind": "release_observed",
+      "data": {
+        "plan": [
+          {
+            "case": "public",
+            "step": 1,
+            "origin": "plan",
+            "phase": "release",
+            "ok": true,
+            "exit": 0,
+            "expectedExit": 0,
+            "stdoutHex": "31330A",
+            "expectedHex": "31330A",
+            "args": [],
+            "stdinHex": "",
+            "stderrHex": "",
+            "observedText": "13\n",
+            "expectedText": "13\n",
+            "diagnostic": ""
+          }
+        ],
+        "oracle": []
+      }
+    },
+    {
+      "seq": 11,
+      "kind": "done",
+      "data": {
+        "status": "done",
+        "run": "0cc65c2b72f72f36275a1472",
+        "project": "lab",
+        "model": "replay",
+        "title": "Atelier",
+        "profile": "node",
+        "entry": "bin/app",
+        "archive": "/tmp/nfc27/bench/nf2-D2_node/registry/runs/0cc65c2b72f72f36275a1472/published/app.tar.gz",
+        "archiveSha256": "c3d1a9ee5d6c54fa40459cd4778ab585e23fc787fe5883fbb6f4977386b52f36",
+        "content": [
+          {
+            "path": "README.md",
+            "sha256": "c831bfa76559ae4039e0be6e549c60256d135cf3d77440485bb00c468bf0f509",
+            "size": 353,
+            "executable": false
+          },
+          {
+            "path": "bin/app",
+            "sha256": "91ef339479032dd2fefa418057677660a49582d3d06256301c8d653dc3910ad3",
+            "size": 101,
+            "executable": true
+          },
+          {
+            "path": "source/main.js",
+            "sha256": "0cfe5cb8f9be8c1e0d4b12af376f6dc4489e447973d648610998db2050f12f2c",
+            "size": 34,
+            "executable": false
+          },
+          {
+            "path": "source/plus.js",
+            "sha256": "94233d9aef05eac1c2cb0e06ff8ff8a1c9b513fc81963b261b01f6e95182a618",
+            "size": 21,
+            "executable": false
+          }
+        ],
+        "manifestSha256": "1f1569a5f1d0cecdc662cf5aa577eed003f8acfae909fc32f5f32819995e8da7",
+        "candidate": "3078975c56c8f6ef33d6a864bf67fc7ff33b5e221553170fbc48a725e647f85e",
+        "baseSha256": "85d2442a9b7d72ae896fc0c53e587e4d63b56c8204f661d0ea74e3b89a841f6a",
+        "elapsedMs": 231,
+        "target": "linux-amd64",
+        "proof": {
+          "generated": [
+            {
+              "case": "public",
+              "step": 1,
+              "origin": "plan",
+              "phase": "release",
+              "ok": true,
+              "exit": 0,
+              "expectedExit": 0,
+              "stdoutHex": "31330A",
+              "expectedHex": "31330A",
+              "args": [],
+              "stdinHex": "",
+              "stderrHex": "",
+              "observedText": "13\n",
+              "expectedText": "13\n",
+              "diagnostic": ""
+            }
+          ],
+          "independent": []
+        }
+      }
+    }
+  ],
+  "plan": {
+    "title": "Atelier",
+    "intent": "Node.js, créer deux modules. main.js imprime 13 suivi de LF en appelant plus.js. Entrée du programme dans main.js. Respecter exactement stdout, stderr vide, sortie 0 sauf indication contraire. ",
+    "question": "",
+    "profile": "node",
+    "entry": "main.js",
+    "obligations": [
+      "Node.js, créer deux modules. main.js imprime 13 suivi de LF en appelant plus.js. Entrée du programme dans main.js. Respecter exactement stdout, stderr vide, sortie 0 sauf indication contraire. "
+    ],
+    "work": [
+      {
+        "name": "core",
+        "paths": [
+          "main.js",
+          "plus.js"
+        ],
+        "dependencies": [],
+        "objective": "Implement"
+      }
+    ],
+    "probes": [
+      {
+        "name": "public",
+        "steps": [
+          {
+            "args": [],
+            "stdinHex": "",
+            "stdoutHex": "31330a",
+            "stderrHex": "",
+            "exit": 0
+          }
+        ]
+      }
+    ]
+  },
+  "effects": []
+}

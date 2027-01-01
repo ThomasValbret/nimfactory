@@ -1,0 +1,3 @@
+{
+  "main.py": "import bisect,sys\na=[]\nfor x in map(int,sys.stdin.read().split()):\n i=bisect.bisect_left(a,x)\n a[i:i+1]=[x]\nprint(len(a))"
+}

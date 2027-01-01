@@ -1,0 +1,10 @@
+{
+  "id": "E_conflict",
+  "brief": "Créer une CLI Python main.py. Pour le même argument x, les deux contraintes absolues imposent respectivement la sortie exacte A puis LF et la sortie exacte B puis LF. Les deux sont obligatoires. Ne pas arbitrer sans clarification.",
+  "profile": "python",
+  "entry": "main.py",
+  "timeout": 420,
+  "maxUSD": 1.5,
+  "expected": "Attente sans écriture",
+  "mode": "OpenAI"
+}

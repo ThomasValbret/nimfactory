@@ -1,0 +1,127 @@
+{
+  "status": "done",
+  "run": "0cc65c2b72f72f36275a1472",
+  "project": "lab",
+  "model": "gpt-5.4-mini-2026-03-17",
+  "title": "Corriger double, conserver half, ajouter triple",
+  "profile": "python",
+  "entry": "bin/app",
+  "archive": "/tmp/nfc27/bench/live_nimfactory2_openai_D6_patch_2/registry/runs/0cc65c2b72f72f36275a1472/published/app.tar.gz",
+  "archiveSha256": "2a8326e691af5bd7766746043956c375395dcaf517cd49f4d1d74888206fb236",
+  "content": [
+    {
+      "path": "README.md",
+      "sha256": "ef9460cc2db73bdb183899dde2203dfd7bff322a2b70a7aa63149bdb24e5e870",
+      "size": 392,
+      "executable": false
+    },
+    {
+      "path": "bin/app",
+      "sha256": "bd7aeec825df61b0136d5800d8505bc32690074bb10691934aa73dd2ae02bf9c",
+      "size": 113,
+      "executable": true
+    },
+    {
+      "path": "source/main.py",
+      "sha256": "1612dfbce2feec7826130d02535ce1bc7ca2e70dcb83d06f85aa6b3ee1e6ddc1",
+      "size": 71,
+      "executable": false
+    },
+    {
+      "path": "source/ops.py",
+      "sha256": "5462cf270c3a63fd0a31c00a2295bcdc21cd8b6801c831e406ae4ed494607f85",
+      "size": 236,
+      "executable": false
+    }
+  ],
+  "manifestSha256": "fc35cfa58509ba8a85671bc6f4a1b22d05e9a1d824930937ad8fc12b7eef33c3",
+  "candidate": "1e44561caace613ec141ccca419a1e626059424ef2f7a876d4e6b6d38e30cd03",
+  "baseSha256": "42367e3a704872632ee553734c50b6ac2cef5d27714c0c7940c067fe033dd259",
+  "elapsedMs": 13891,
+  "target": "linux-amd64",
+  "proof": {
+    "generated": [
+      {
+        "case": "cli_operations",
+        "step": 1,
+        "origin": "plan",
+        "phase": "release",
+        "ok": true,
+        "exit": 0,
+        "expectedExit": 0,
+        "stdoutHex": "380A",
+        "expectedHex": "380A",
+        "args": [
+          "double",
+          "4"
+        ],
+        "stdinHex": "",
+        "stderrHex": "",
+        "observedText": "8\n",
+        "expectedText": "8\n",
+        "diagnostic": ""
+      },
+      {
+        "case": "cli_operations",
+        "step": 2,
+        "origin": "plan",
+        "phase": "release",
+        "ok": true,
+        "exit": 0,
+        "expectedExit": 0,
+        "stdoutHex": "340A",
+        "expectedHex": "340A",
+        "args": [
+          "half",
+          "9"
+        ],
+        "stdinHex": "",
+        "stderrHex": "",
+        "observedText": "4\n",
+        "expectedText": "4\n",
+        "diagnostic": ""
+      },
+      {
+        "case": "cli_operations",
+        "step": 3,
+        "origin": "plan",
+        "phase": "release",
+        "ok": true,
+        "exit": 0,
+        "expectedExit": 0,
+        "stdoutHex": "32310A",
+        "expectedHex": "32310A",
+        "args": [
+          "triple",
+          "7"
+        ],
+        "stdinHex": "",
+        "stderrHex": "",
+        "observedText": "21\n",
+        "expectedText": "21\n",
+        "diagnostic": ""
+      },
+      {
+        "case": "cli_operations",
+        "step": 4,
+        "origin": "plan",
+        "phase": "release",
+        "ok": true,
+        "exit": 0,
+        "expectedExit": 0,
+        "stdoutHex": "300A",
+        "expectedHex": "300A",
+        "args": [
+          "double",
+          "0"
+        ],
+        "stdinHex": "",
+        "stderrHex": "",
+        "observedText": "0\n",
+        "expectedText": "0\n",
+        "diagnostic": ""
+      }
+    ],
+    "independent": []
+  }
+}

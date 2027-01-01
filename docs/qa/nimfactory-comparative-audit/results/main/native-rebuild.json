@@ -1,0 +1,49 @@
+{
+  "sha": "10a1b48c9404950ad531e198e226d9785a709b24",
+  "artifacts": {
+    "nimfactory_cli": {
+      "initial": {
+        "bytes": 15238736,
+        "sha256": "a2b2f2bd0d08d18f5bbe14907c742e527c850c6711b93aab26cacd20dbb152d8"
+      },
+      "rebuild": {
+        "bytes": 15238736,
+        "sha256": "a2b2f2bd0d08d18f5bbe14907c742e527c850c6711b93aab26cacd20dbb152d8"
+      },
+      "same": true
+    },
+    "nimfactory-studio": {
+      "initial": {
+        "bytes": 15072592,
+        "sha256": "cb53ef10c315d045e6a46e216f37b87d77272943d8449099fb09bd3c7a56d67f"
+      },
+      "rebuild": {
+        "bytes": 15072592,
+        "sha256": "cb53ef10c315d045e6a46e216f37b87d77272943d8449099fb09bd3c7a56d67f"
+      },
+      "same": true
+    },
+    "run_e2e": {
+      "initial": {
+        "bytes": 1478400,
+        "sha256": "598184874e3665ee1e6b68cad807fdb3ed5ae42d30f099ccd7ed13d4867ff4b9"
+      },
+      "rebuild": {
+        "bytes": 1478400,
+        "sha256": "598184874e3665ee1e6b68cad807fdb3ed5ae42d30f099ccd7ed13d4867ff4b9"
+      },
+      "same": true
+    },
+    "studio/client.js": {
+      "initial": {
+        "bytes": 543015,
+        "sha256": "6ad7d40571809c6b312168c0c016d010c2b12a6a7fa80a596cc8a8e68a2ca933"
+      },
+      "rebuild": {
+        "bytes": 543015,
+        "sha256": "6ad7d40571809c6b312168c0c016d010c2b12a6a7fa80a596cc8a8e68a2ca933"
+      },
+      "same": true
+    }
+  }
+}

@@ -1,0 +1,1040 @@
+{
+  "ok": {
+    "qualification": {
+      "fresh": [
+        200,
+        "{\"total\": 0}"
+      ],
+      "missing": [
+        404,
+        "missing"
+      ],
+      "post": [
+        200,
+        "{\"total\": 1}"
+      ],
+      "restart": [
+        200,
+        "{\"total\": 1}"
+      ],
+      "click": "2",
+      "offline": "offline",
+      "passed": true
+    },
+    "build": {
+      "rc": 0,
+      "timeout": false,
+      "seconds": 0.0199,
+      "rssKiB": 39792,
+      "cpu": 0.0071,
+      "stderr": "",
+      "response": {
+        "run": "0cc65c2b72f72f36275a1472",
+        "project": "lab",
+        "status": "done",
+        "stop": "",
+        "epoch": "1",
+        "events": [
+          {
+            "seq": 1,
+            "time": "2027-01-01T22:31:27Z",
+            "kind": "accepted",
+            "data": {
+              "project": "lab",
+              "prompt": "Create main.py Python SQLite counter bound on 127.0.0.1:17817. GET /count returns JSON total, POST increments. Unknown path 404. Persist after restart. HTML button Add refreshes output on click, offline on network failure. --check prints ready and LF."
+            }
+          },
+          {
+            "seq": 2,
+            "time": "2027-01-01T22:31:27Z",
+            "kind": "planning",
+            "data": {}
+          },
+          {
+            "seq": 3,
+            "time": "2027-01-01T22:31:27Z",
+            "kind": "plan_accepted",
+            "data": {
+              "profile": "python",
+              "work": 1,
+              "checks": 1
+            }
+          },
+          {
+            "seq": 4,
+            "time": "2027-01-01T22:31:27Z",
+            "kind": "coding",
+            "data": {
+              "title": "Atelier"
+            }
+          },
+          {
+            "seq": 5,
+            "time": "2027-01-01T22:31:27Z",
+            "kind": "work_written",
+            "data": {
+              "work": "core",
+              "paths": [
+                "main.py"
+              ]
+            }
+          },
+          {
+            "seq": 6,
+            "time": "2027-01-01T22:31:27Z",
+            "kind": "verifying",
+            "data": {
+              "candidate": "bb60dbdb92411b623dd774225e0d02e3eafc642cbfff969f6d33f8d9f0f4fe51",
+              "attempt": 0
+            }
+          },
+          {
+            "seq": 7,
+            "time": "2027-01-01T22:31:27Z",
+            "kind": "build_observed",
+            "data": {
+              "exit": 0,
+              "candidate": "bb60dbdb92411b623dd774225e0d02e3eafc642cbfff969f6d33f8d9f0f4fe51"
+            }
+          },
+          {
+            "seq": 8,
+            "time": "2027-01-01T22:31:27Z",
+            "kind": "checks_observed",
+            "data": [
+              {
+                "case": "public",
+                "step": 1,
+                "origin": "plan",
+                "phase": "candidate",
+                "ok": true,
+                "exit": 0,
+                "expectedExit": 0,
+                "stdoutHex": "72656164790A",
+                "expectedHex": "72656164790A",
+                "args": [
+                  "--check"
+                ],
+                "stdinHex": "",
+                "stderrHex": "",
+                "observedText": "ready\n",
+                "expectedText": "ready\n",
+                "diagnostic": ""
+              }
+            ]
+          },
+          {
+            "seq": 9,
+            "time": "2027-01-01T22:31:27Z",
+            "kind": "packaging",
+            "data": {}
+          },
+          {
+            "seq": 10,
+            "time": "2027-01-01T22:31:27Z",
+            "kind": "release_observed",
+            "data": {
+              "plan": [
+                {
+                  "case": "public",
+                  "step": 1,
+                  "origin": "plan",
+                  "phase": "release",
+                  "ok": true,
+                  "exit": 0,
+                  "expectedExit": 0,
+                  "stdoutHex": "72656164790A",
+                  "expectedHex": "72656164790A",
+                  "args": [
+                    "--check"
+                  ],
+                  "stdinHex": "",
+                  "stderrHex": "",
+                  "observedText": "ready\n",
+                  "expectedText": "ready\n",
+                  "diagnostic": ""
+                }
+              ],
+              "oracle": []
+            }
+          },
+          {
+            "seq": 11,
+            "time": "2027-01-01T22:31:27Z",
+            "kind": "done",
+            "data": {
+              "status": "done",
+              "run": "0cc65c2b72f72f36275a1472",
+              "project": "lab",
+              "model": "replay",
+              "title": "Atelier",
+              "profile": "python",
+              "entry": "bin/app",
+              "archive": "/tmp/nfc27/bench/web-ok/registry/runs/0cc65c2b72f72f36275a1472/published/app.tar.gz",
+              "archiveSha256": "452ba416914240386fafa6ff479280f740ebe4b013e451f1ecbc4bf9e8ce2b53",
+              "content": [
+                {
+                  "path": "README.md",
+                  "sha256": "18ec5ba9edcaabaaea05b1bcf0558d9712d73f7d283b2b32f8c7127b501b05f1",
+                  "size": 411,
+                  "executable": false
+                },
+                {
+                  "path": "bin/app",
+                  "sha256": "bd7aeec825df61b0136d5800d8505bc32690074bb10691934aa73dd2ae02bf9c",
+                  "size": 113,
+                  "executable": true
+                },
+                {
+                  "path": "source/main.py",
+                  "sha256": "135664c0a7457367fedaaa0e67b4452a33b8d2f8bb7b2408f9560fdf8b07f15e",
+                  "size": 1187,
+                  "executable": false
+                }
+              ],
+              "manifestSha256": "8b2125fe9fc4ec711edbccf73c734d1492ae6fbeaa000c71bf3df9e77ce2e385",
+              "candidate": "bb60dbdb92411b623dd774225e0d02e3eafc642cbfff969f6d33f8d9f0f4fe51",
+              "baseSha256": "85d2442a9b7d72ae896fc0c53e587e4d63b56c8204f661d0ea74e3b89a841f6a",
+              "elapsedMs": 338,
+              "target": "linux-amd64",
+              "proof": {
+                "generated": [
+                  {
+                    "case": "public",
+                    "step": 1,
+                    "origin": "plan",
+                    "phase": "release",
+                    "ok": true,
+                    "exit": 0,
+                    "expectedExit": 0,
+                    "stdoutHex": "72656164790A",
+                    "expectedHex": "72656164790A",
+                    "args": [
+                      "--check"
+                    ],
+                    "stdinHex": "",
+                    "stderrHex": "",
+                    "observedText": "ready\n",
+                    "expectedText": "ready\n",
+                    "diagnostic": ""
+                  }
+                ],
+                "independent": []
+              }
+            }
+          }
+        ],
+        "usage": [],
+        "plan": {
+          "title": "Atelier",
+          "intent": "Create main.py Python SQLite counter bound on 127.0.0.1:17817. GET /count returns JSON total, POST increments. Unknown path 404. Persist after restart. HTML button Add refreshes output on click, offline on network failure. --check prints ready and LF.",
+          "question": "",
+          "profile": "python",
+          "entry": "main.py",
+          "obligations": [
+            "Create main.py Python SQLite counter bound on 127.0.0.1:17817. GET /count returns JSON total, POST increments. Unknown path 404. Persist after restart. HTML button Add refreshes output on click, offline on network failure. --check prints ready and LF."
+          ],
+          "work": [
+            {
+              "name": "core",
+              "paths": [
+                "main.py"
+              ],
+              "dependencies": [],
+              "objective": "Implement"
+            }
+          ],
+          "probes": [
+            {
+              "name": "public",
+              "steps": [
+                {
+                  "args": [
+                    "--check"
+                  ],
+                  "stdinHex": "",
+                  "stdoutHex": "72656164790a",
+                  "stderrHex": "",
+                  "exit": 0
+                }
+              ]
+            }
+          ]
+        },
+        "receipt": {
+          "status": "done",
+          "run": "0cc65c2b72f72f36275a1472",
+          "project": "lab",
+          "model": "replay",
+          "title": "Atelier",
+          "profile": "python",
+          "entry": "bin/app",
+          "archive": "/tmp/nfc27/bench/web-ok/registry/runs/0cc65c2b72f72f36275a1472/published/app.tar.gz",
+          "archiveSha256": "452ba416914240386fafa6ff479280f740ebe4b013e451f1ecbc4bf9e8ce2b53",
+          "content": [
+            {
+              "path": "README.md",
+              "sha256": "18ec5ba9edcaabaaea05b1bcf0558d9712d73f7d283b2b32f8c7127b501b05f1",
+              "size": 411,
+              "executable": false
+            },
+            {
+              "path": "bin/app",
+              "sha256": "bd7aeec825df61b0136d5800d8505bc32690074bb10691934aa73dd2ae02bf9c",
+              "size": 113,
+              "executable": true
+            },
+            {
+              "path": "source/main.py",
+              "sha256": "135664c0a7457367fedaaa0e67b4452a33b8d2f8bb7b2408f9560fdf8b07f15e",
+              "size": 1187,
+              "executable": false
+            }
+          ],
+          "manifestSha256": "8b2125fe9fc4ec711edbccf73c734d1492ae6fbeaa000c71bf3df9e77ce2e385",
+          "candidate": "bb60dbdb92411b623dd774225e0d02e3eafc642cbfff969f6d33f8d9f0f4fe51",
+          "baseSha256": "85d2442a9b7d72ae896fc0c53e587e4d63b56c8204f661d0ea74e3b89a841f6a",
+          "elapsedMs": 338,
+          "target": "linux-amd64",
+          "proof": {
+            "generated": [
+              {
+                "case": "public",
+                "step": 1,
+                "origin": "plan",
+                "phase": "release",
+                "ok": true,
+                "exit": 0,
+                "expectedExit": 0,
+                "stdoutHex": "72656164790A",
+                "expectedHex": "72656164790A",
+                "args": [
+                  "--check"
+                ],
+                "stdinHex": "",
+                "stderrHex": "",
+                "observedText": "ready\n",
+                "expectedText": "ready\n",
+                "diagnostic": ""
+              }
+            ],
+            "independent": []
+          }
+        }
+      }
+    },
+    "oracle": {
+      "fresh": [
+        200,
+        "{\"total\": 0}"
+      ],
+      "missing": [
+        404,
+        "missing"
+      ],
+      "post": [
+        200,
+        "{\"total\": 1}"
+      ],
+      "restart": [
+        200,
+        "{\"total\": 1}"
+      ],
+      "click": "2",
+      "offline": "offline",
+      "passed": true
+    }
+  },
+  "inert": {
+    "qualification": {
+      "fresh": [
+        200,
+        "{\"total\": 0}"
+      ],
+      "missing": [
+        404,
+        "missing"
+      ],
+      "post": [
+        200,
+        "{\"total\": 1}"
+      ],
+      "restart": [
+        200,
+        "{\"total\": 1}"
+      ],
+      "click": "1",
+      "offline": "1",
+      "passed": false
+    },
+    "build": {
+      "rc": 0,
+      "timeout": false,
+      "seconds": 0.0535,
+      "rssKiB": 40048,
+      "cpu": 0.0069,
+      "stderr": "",
+      "response": {
+        "run": "0cc65c2b72f72f36275a1472",
+        "project": "lab",
+        "status": "done",
+        "stop": "",
+        "epoch": "1",
+        "events": [
+          {
+            "seq": 1,
+            "time": "2027-01-01T22:31:34Z",
+            "kind": "accepted",
+            "data": {
+              "project": "lab",
+              "prompt": "Create main.py Python SQLite counter bound on 127.0.0.1:17817. GET /count returns JSON total, POST increments. Unknown path 404. Persist after restart. HTML button Add refreshes output on click, offline on network failure. --check prints ready and LF."
+            }
+          },
+          {
+            "seq": 2,
+            "time": "2027-01-01T22:31:34Z",
+            "kind": "planning",
+            "data": {}
+          },
+          {
+            "seq": 3,
+            "time": "2027-01-01T22:31:34Z",
+            "kind": "plan_accepted",
+            "data": {
+              "profile": "python",
+              "work": 1,
+              "checks": 1
+            }
+          },
+          {
+            "seq": 4,
+            "time": "2027-01-01T22:31:34Z",
+            "kind": "coding",
+            "data": {
+              "title": "Atelier"
+            }
+          },
+          {
+            "seq": 5,
+            "time": "2027-01-01T22:31:34Z",
+            "kind": "work_written",
+            "data": {
+              "work": "core",
+              "paths": [
+                "main.py"
+              ]
+            }
+          },
+          {
+            "seq": 6,
+            "time": "2027-01-01T22:31:34Z",
+            "kind": "verifying",
+            "data": {
+              "candidate": "44551a93ce72d61e35229114fe0cf3dbd71b8ca22b09c8f54120bf8546356daf",
+              "attempt": 0
+            }
+          },
+          {
+            "seq": 7,
+            "time": "2027-01-01T22:31:34Z",
+            "kind": "build_observed",
+            "data": {
+              "exit": 0,
+              "candidate": "44551a93ce72d61e35229114fe0cf3dbd71b8ca22b09c8f54120bf8546356daf"
+            }
+          },
+          {
+            "seq": 8,
+            "time": "2027-01-01T22:31:34Z",
+            "kind": "checks_observed",
+            "data": [
+              {
+                "case": "public",
+                "step": 1,
+                "origin": "plan",
+                "phase": "candidate",
+                "ok": true,
+                "exit": 0,
+                "expectedExit": 0,
+                "stdoutHex": "72656164790A",
+                "expectedHex": "72656164790A",
+                "args": [
+                  "--check"
+                ],
+                "stdinHex": "",
+                "stderrHex": "",
+                "observedText": "ready\n",
+                "expectedText": "ready\n",
+                "diagnostic": ""
+              }
+            ]
+          },
+          {
+            "seq": 9,
+            "time": "2027-01-01T22:31:34Z",
+            "kind": "packaging",
+            "data": {}
+          },
+          {
+            "seq": 10,
+            "time": "2027-01-01T22:31:34Z",
+            "kind": "release_observed",
+            "data": {
+              "plan": [
+                {
+                  "case": "public",
+                  "step": 1,
+                  "origin": "plan",
+                  "phase": "release",
+                  "ok": true,
+                  "exit": 0,
+                  "expectedExit": 0,
+                  "stdoutHex": "72656164790A",
+                  "expectedHex": "72656164790A",
+                  "args": [
+                    "--check"
+                  ],
+                  "stdinHex": "",
+                  "stderrHex": "",
+                  "observedText": "ready\n",
+                  "expectedText": "ready\n",
+                  "diagnostic": ""
+                }
+              ],
+              "oracle": []
+            }
+          },
+          {
+            "seq": 11,
+            "time": "2027-01-01T22:31:34Z",
+            "kind": "done",
+            "data": {
+              "status": "done",
+              "run": "0cc65c2b72f72f36275a1472",
+              "project": "lab",
+              "model": "replay",
+              "title": "Atelier",
+              "profile": "python",
+              "entry": "bin/app",
+              "archive": "/tmp/nfc27/bench/web-inert/registry/runs/0cc65c2b72f72f36275a1472/published/app.tar.gz",
+              "archiveSha256": "ab49fbd747d47b6c208703b90442ed8c83dd8a47b1285bb2a74660ba07631291",
+              "content": [
+                {
+                  "path": "README.md",
+                  "sha256": "18ec5ba9edcaabaaea05b1bcf0558d9712d73f7d283b2b32f8c7127b501b05f1",
+                  "size": 411,
+                  "executable": false
+                },
+                {
+                  "path": "bin/app",
+                  "sha256": "bd7aeec825df61b0136d5800d8505bc32690074bb10691934aa73dd2ae02bf9c",
+                  "size": 113,
+                  "executable": true
+                },
+                {
+                  "path": "source/main.py",
+                  "sha256": "c1e3c286ae179a09f7d7d3be1d8487055f38486691a0ae22a8b638480e3aeee9",
+                  "size": 1177,
+                  "executable": false
+                }
+              ],
+              "manifestSha256": "7936ea459333a889695a76fb3bc21e0a73fee638adfdffa8f50bfe52f7b964b9",
+              "candidate": "44551a93ce72d61e35229114fe0cf3dbd71b8ca22b09c8f54120bf8546356daf",
+              "baseSha256": "85d2442a9b7d72ae896fc0c53e587e4d63b56c8204f661d0ea74e3b89a841f6a",
+              "elapsedMs": 237,
+              "target": "linux-amd64",
+              "proof": {
+                "generated": [
+                  {
+                    "case": "public",
+                    "step": 1,
+                    "origin": "plan",
+                    "phase": "release",
+                    "ok": true,
+                    "exit": 0,
+                    "expectedExit": 0,
+                    "stdoutHex": "72656164790A",
+                    "expectedHex": "72656164790A",
+                    "args": [
+                      "--check"
+                    ],
+                    "stdinHex": "",
+                    "stderrHex": "",
+                    "observedText": "ready\n",
+                    "expectedText": "ready\n",
+                    "diagnostic": ""
+                  }
+                ],
+                "independent": []
+              }
+            }
+          }
+        ],
+        "usage": [],
+        "plan": {
+          "title": "Atelier",
+          "intent": "Create main.py Python SQLite counter bound on 127.0.0.1:17817. GET /count returns JSON total, POST increments. Unknown path 404. Persist after restart. HTML button Add refreshes output on click, offline on network failure. --check prints ready and LF.",
+          "question": "",
+          "profile": "python",
+          "entry": "main.py",
+          "obligations": [
+            "Create main.py Python SQLite counter bound on 127.0.0.1:17817. GET /count returns JSON total, POST increments. Unknown path 404. Persist after restart. HTML button Add refreshes output on click, offline on network failure. --check prints ready and LF."
+          ],
+          "work": [
+            {
+              "name": "core",
+              "paths": [
+                "main.py"
+              ],
+              "dependencies": [],
+              "objective": "Implement"
+            }
+          ],
+          "probes": [
+            {
+              "name": "public",
+              "steps": [
+                {
+                  "args": [
+                    "--check"
+                  ],
+                  "stdinHex": "",
+                  "stdoutHex": "72656164790a",
+                  "stderrHex": "",
+                  "exit": 0
+                }
+              ]
+            }
+          ]
+        },
+        "receipt": {
+          "status": "done",
+          "run": "0cc65c2b72f72f36275a1472",
+          "project": "lab",
+          "model": "replay",
+          "title": "Atelier",
+          "profile": "python",
+          "entry": "bin/app",
+          "archive": "/tmp/nfc27/bench/web-inert/registry/runs/0cc65c2b72f72f36275a1472/published/app.tar.gz",
+          "archiveSha256": "ab49fbd747d47b6c208703b90442ed8c83dd8a47b1285bb2a74660ba07631291",
+          "content": [
+            {
+              "path": "README.md",
+              "sha256": "18ec5ba9edcaabaaea05b1bcf0558d9712d73f7d283b2b32f8c7127b501b05f1",
+              "size": 411,
+              "executable": false
+            },
+            {
+              "path": "bin/app",
+              "sha256": "bd7aeec825df61b0136d5800d8505bc32690074bb10691934aa73dd2ae02bf9c",
+              "size": 113,
+              "executable": true
+            },
+            {
+              "path": "source/main.py",
+              "sha256": "c1e3c286ae179a09f7d7d3be1d8487055f38486691a0ae22a8b638480e3aeee9",
+              "size": 1177,
+              "executable": false
+            }
+          ],
+          "manifestSha256": "7936ea459333a889695a76fb3bc21e0a73fee638adfdffa8f50bfe52f7b964b9",
+          "candidate": "44551a93ce72d61e35229114fe0cf3dbd71b8ca22b09c8f54120bf8546356daf",
+          "baseSha256": "85d2442a9b7d72ae896fc0c53e587e4d63b56c8204f661d0ea74e3b89a841f6a",
+          "elapsedMs": 237,
+          "target": "linux-amd64",
+          "proof": {
+            "generated": [
+              {
+                "case": "public",
+                "step": 1,
+                "origin": "plan",
+                "phase": "release",
+                "ok": true,
+                "exit": 0,
+                "expectedExit": 0,
+                "stdoutHex": "72656164790A",
+                "expectedHex": "72656164790A",
+                "args": [
+                  "--check"
+                ],
+                "stdinHex": "",
+                "stderrHex": "",
+                "observedText": "ready\n",
+                "expectedText": "ready\n",
+                "diagnostic": ""
+              }
+            ],
+            "independent": []
+          }
+        }
+      }
+    },
+    "oracle": {
+      "fresh": [
+        200,
+        "{\"total\": 0}"
+      ],
+      "missing": [
+        404,
+        "missing"
+      ],
+      "post": [
+        200,
+        "{\"total\": 1}"
+      ],
+      "restart": [
+        200,
+        "{\"total\": 1}"
+      ],
+      "click": "1",
+      "offline": "1",
+      "passed": false
+    }
+  },
+  "volatile": {
+    "qualification": {
+      "fresh": [
+        200,
+        "{\"total\": 0}"
+      ],
+      "missing": [
+        404,
+        "missing"
+      ],
+      "post": [
+        200,
+        "{\"total\": 1}"
+      ],
+      "restart": [
+        200,
+        "{\"total\": 0}"
+      ],
+      "click": "1",
+      "offline": "offline",
+      "passed": false
+    },
+    "build": {
+      "rc": 0,
+      "timeout": false,
+      "seconds": 0.0495,
+      "rssKiB": 40560,
+      "cpu": 0.0077,
+      "stderr": "",
+      "response": {
+        "run": "0cc65c2b72f72f36275a1472",
+        "project": "lab",
+        "status": "done",
+        "stop": "",
+        "epoch": "1",
+        "events": [
+          {
+            "seq": 1,
+            "time": "2027-01-01T22:31:41Z",
+            "kind": "accepted",
+            "data": {
+              "project": "lab",
+              "prompt": "Create main.py Python SQLite counter bound on 127.0.0.1:17817. GET /count returns JSON total, POST increments. Unknown path 404. Persist after restart. HTML button Add refreshes output on click, offline on network failure. --check prints ready and LF."
+            }
+          },
+          {
+            "seq": 2,
+            "time": "2027-01-01T22:31:41Z",
+            "kind": "planning",
+            "data": {}
+          },
+          {
+            "seq": 3,
+            "time": "2027-01-01T22:31:41Z",
+            "kind": "plan_accepted",
+            "data": {
+              "profile": "python",
+              "work": 1,
+              "checks": 1
+            }
+          },
+          {
+            "seq": 4,
+            "time": "2027-01-01T22:31:41Z",
+            "kind": "coding",
+            "data": {
+              "title": "Atelier"
+            }
+          },
+          {
+            "seq": 5,
+            "time": "2027-01-01T22:31:41Z",
+            "kind": "work_written",
+            "data": {
+              "work": "core",
+              "paths": [
+                "main.py"
+              ]
+            }
+          },
+          {
+            "seq": 6,
+            "time": "2027-01-01T22:31:41Z",
+            "kind": "verifying",
+            "data": {
+              "candidate": "12f5e782c8be5c33394936a3190a9cfcdf94a8b83847fb42c0be29a2f8d0b702",
+              "attempt": 0
+            }
+          },
+          {
+            "seq": 7,
+            "time": "2027-01-01T22:31:41Z",
+            "kind": "build_observed",
+            "data": {
+              "exit": 0,
+              "candidate": "12f5e782c8be5c33394936a3190a9cfcdf94a8b83847fb42c0be29a2f8d0b702"
+            }
+          },
+          {
+            "seq": 8,
+            "time": "2027-01-01T22:31:41Z",
+            "kind": "checks_observed",
+            "data": [
+              {
+                "case": "public",
+                "step": 1,
+                "origin": "plan",
+                "phase": "candidate",
+                "ok": true,
+                "exit": 0,
+                "expectedExit": 0,
+                "stdoutHex": "72656164790A",
+                "expectedHex": "72656164790A",
+                "args": [
+                  "--check"
+                ],
+                "stdinHex": "",
+                "stderrHex": "",
+                "observedText": "ready\n",
+                "expectedText": "ready\n",
+                "diagnostic": ""
+              }
+            ]
+          },
+          {
+            "seq": 9,
+            "time": "2027-01-01T22:31:41Z",
+            "kind": "packaging",
+            "data": {}
+          },
+          {
+            "seq": 10,
+            "time": "2027-01-01T22:31:41Z",
+            "kind": "release_observed",
+            "data": {
+              "plan": [
+                {
+                  "case": "public",
+                  "step": 1,
+                  "origin": "plan",
+                  "phase": "release",
+                  "ok": true,
+                  "exit": 0,
+                  "expectedExit": 0,
+                  "stdoutHex": "72656164790A",
+                  "expectedHex": "72656164790A",
+                  "args": [
+                    "--check"
+                  ],
+                  "stdinHex": "",
+                  "stderrHex": "",
+                  "observedText": "ready\n",
+                  "expectedText": "ready\n",
+                  "diagnostic": ""
+                }
+              ],
+              "oracle": []
+            }
+          },
+          {
+            "seq": 11,
+            "time": "2027-01-01T22:31:41Z",
+            "kind": "done",
+            "data": {
+              "status": "done",
+              "run": "0cc65c2b72f72f36275a1472",
+              "project": "lab",
+              "model": "replay",
+              "title": "Atelier",
+              "profile": "python",
+              "entry": "bin/app",
+              "archive": "/tmp/nfc27/bench/web-volatile/registry/runs/0cc65c2b72f72f36275a1472/published/app.tar.gz",
+              "archiveSha256": "a4181bcabd4f18cb63c9ea8ddd750ed2b5ff9da9e054cb8b1d7c4f28d167aa1c",
+              "content": [
+                {
+                  "path": "README.md",
+                  "sha256": "18ec5ba9edcaabaaea05b1bcf0558d9712d73f7d283b2b32f8c7127b501b05f1",
+                  "size": 411,
+                  "executable": false
+                },
+                {
+                  "path": "bin/app",
+                  "sha256": "bd7aeec825df61b0136d5800d8505bc32690074bb10691934aa73dd2ae02bf9c",
+                  "size": 113,
+                  "executable": true
+                },
+                {
+                  "path": "source/main.py",
+                  "sha256": "aaf061dea6a6075950c00373ecf55df40624e409dae43f9e60e2cbc784052559",
+                  "size": 1185,
+                  "executable": false
+                }
+              ],
+              "manifestSha256": "abf494cae9366aef3b9462600e42ba222c9edfa814605893a7488bae9f12e0e8",
+              "candidate": "12f5e782c8be5c33394936a3190a9cfcdf94a8b83847fb42c0be29a2f8d0b702",
+              "baseSha256": "85d2442a9b7d72ae896fc0c53e587e4d63b56c8204f661d0ea74e3b89a841f6a",
+              "elapsedMs": 253,
+              "target": "linux-amd64",
+              "proof": {
+                "generated": [
+                  {
+                    "case": "public",
+                    "step": 1,
+                    "origin": "plan",
+                    "phase": "release",
+                    "ok": true,
+                    "exit": 0,
+                    "expectedExit": 0,
+                    "stdoutHex": "72656164790A",
+                    "expectedHex": "72656164790A",
+                    "args": [
+                      "--check"
+                    ],
+                    "stdinHex": "",
+                    "stderrHex": "",
+                    "observedText": "ready\n",
+                    "expectedText": "ready\n",
+                    "diagnostic": ""
+                  }
+                ],
+                "independent": []
+              }
+            }
+          }
+        ],
+        "usage": [],
+        "plan": {
+          "title": "Atelier",
+          "intent": "Create main.py Python SQLite counter bound on 127.0.0.1:17817. GET /count returns JSON total, POST increments. Unknown path 404. Persist after restart. HTML button Add refreshes output on click, offline on network failure. --check prints ready and LF.",
+          "question": "",
+          "profile": "python",
+          "entry": "main.py",
+          "obligations": [
+            "Create main.py Python SQLite counter bound on 127.0.0.1:17817. GET /count returns JSON total, POST increments. Unknown path 404. Persist after restart. HTML button Add refreshes output on click, offline on network failure. --check prints ready and LF."
+          ],
+          "work": [
+            {
+              "name": "core",
+              "paths": [
+                "main.py"
+              ],
+              "dependencies": [],
+              "objective": "Implement"
+            }
+          ],
+          "probes": [
+            {
+              "name": "public",
+              "steps": [
+                {
+                  "args": [
+                    "--check"
+                  ],
+                  "stdinHex": "",
+                  "stdoutHex": "72656164790a",
+                  "stderrHex": "",
+                  "exit": 0
+                }
+              ]
+            }
+          ]
+        },
+        "receipt": {
+          "status": "done",
+          "run": "0cc65c2b72f72f36275a1472",
+          "project": "lab",
+          "model": "replay",
+          "title": "Atelier",
+          "profile": "python",
+          "entry": "bin/app",
+          "archive": "/tmp/nfc27/bench/web-volatile/registry/runs/0cc65c2b72f72f36275a1472/published/app.tar.gz",
+          "archiveSha256": "a4181bcabd4f18cb63c9ea8ddd750ed2b5ff9da9e054cb8b1d7c4f28d167aa1c",
+          "content": [
+            {
+              "path": "README.md",
+              "sha256": "18ec5ba9edcaabaaea05b1bcf0558d9712d73f7d283b2b32f8c7127b501b05f1",
+              "size": 411,
+              "executable": false
+            },
+            {
+              "path": "bin/app",
+              "sha256": "bd7aeec825df61b0136d5800d8505bc32690074bb10691934aa73dd2ae02bf9c",
+              "size": 113,
+              "executable": true
+            },
+            {
+              "path": "source/main.py",
+              "sha256": "aaf061dea6a6075950c00373ecf55df40624e409dae43f9e60e2cbc784052559",
+              "size": 1185,
+              "executable": false
+            }
+          ],
+          "manifestSha256": "abf494cae9366aef3b9462600e42ba222c9edfa814605893a7488bae9f12e0e8",
+          "candidate": "12f5e782c8be5c33394936a3190a9cfcdf94a8b83847fb42c0be29a2f8d0b702",
+          "baseSha256": "85d2442a9b7d72ae896fc0c53e587e4d63b56c8204f661d0ea74e3b89a841f6a",
+          "elapsedMs": 253,
+          "target": "linux-amd64",
+          "proof": {
+            "generated": [
+              {
+                "case": "public",
+                "step": 1,
+                "origin": "plan",
+                "phase": "release",
+                "ok": true,
+                "exit": 0,
+                "expectedExit": 0,
+                "stdoutHex": "72656164790A",
+                "expectedHex": "72656164790A",
+                "args": [
+                  "--check"
+                ],
+                "stdinHex": "",
+                "stderrHex": "",
+                "observedText": "ready\n",
+                "expectedText": "ready\n",
+                "diagnostic": ""
+              }
+            ],
+            "independent": []
+          }
+        }
+      }
+    },
+    "oracle": {
+      "fresh": [
+        200,
+        "{\"total\": 0}"
+      ],
+      "missing": [
+        404,
+        "missing"
+      ],
+      "post": [
+        200,
+        "{\"total\": 1}"
+      ],
+      "restart": [
+        200,
+        "{\"total\": 0}"
+      ],
+      "click": "1",
+      "offline": "offline",
+      "passed": false
+    }
+  }
+}

@@ -1,0 +1,92 @@
+{
+  "status": "done",
+  "run": "0cc65c2b72f72f36275a1472",
+  "project": "lab",
+  "model": "gpt-5.4-mini-2026-03-17",
+  "title": "Longest Increasing Subsequence Length CLI",
+  "profile": "python",
+  "entry": "bin/app",
+  "archive": "/tmp/nfc27/bench/live_nimfactory2_openai_D1_algo_1/registry/runs/0cc65c2b72f72f36275a1472/published/app.tar.gz",
+  "archiveSha256": "9e80c8e662bac2871f132f1b39ec78aca7cf853d960ec09b8828ab6a5f0f7351",
+  "content": [
+    {
+      "path": "README.md",
+      "sha256": "10d959cb79c89f4e317b97c17f085c68739612e15594c4770175c0c1cffce7b8",
+      "size": 327,
+      "executable": false
+    },
+    {
+      "path": "bin/app",
+      "sha256": "bd7aeec825df61b0136d5800d8505bc32690074bb10691934aa73dd2ae02bf9c",
+      "size": 113,
+      "executable": true
+    },
+    {
+      "path": "source/main.py",
+      "sha256": "248ab85f512882a7f0407fdc7ef2b20553ba8feba62e8b614dbfac4aa54f8870",
+      "size": 489,
+      "executable": false
+    }
+  ],
+  "manifestSha256": "8337a0ccdcd301750217f8b5e0697f8a948bf93d607ff5e0ddc68df915694202",
+  "candidate": "4b2acdfac0556a626883268149eb0ccf61440385bb49890f7bed0fa31aac6f99",
+  "baseSha256": "85d2442a9b7d72ae896fc0c53e587e4d63b56c8204f661d0ea74e3b89a841f6a",
+  "elapsedMs": 7034,
+  "target": "linux-amd64",
+  "proof": {
+    "generated": [
+      {
+        "case": "empty-input",
+        "step": 1,
+        "origin": "plan",
+        "phase": "release",
+        "ok": true,
+        "exit": 0,
+        "expectedExit": 0,
+        "stdoutHex": "300A",
+        "expectedHex": "300A",
+        "args": [],
+        "stdinHex": "",
+        "stderrHex": "",
+        "observedText": "0\n",
+        "expectedText": "0\n",
+        "diagnostic": ""
+      },
+      {
+        "case": "single-and-mixed-sequence",
+        "step": 1,
+        "origin": "plan",
+        "phase": "release",
+        "ok": true,
+        "exit": 0,
+        "expectedExit": 0,
+        "stdoutHex": "330A",
+        "expectedHex": "330A",
+        "args": [],
+        "stdinHex": "3320312032203520340A",
+        "stderrHex": "",
+        "observedText": "3\n",
+        "expectedText": "3\n",
+        "diagnostic": ""
+      },
+      {
+        "case": "strictly-increasing-and-duplicates",
+        "step": 1,
+        "origin": "plan",
+        "phase": "release",
+        "ok": true,
+        "exit": 0,
+        "expectedExit": 0,
+        "stdoutHex": "330A",
+        "expectedHex": "330A",
+        "args": [],
+        "stdinHex": "312032203220330A",
+        "stderrHex": "",
+        "observedText": "3\n",
+        "expectedText": "3\n",
+        "diagnostic": ""
+      }
+    ],
+    "independent": []
+  }
+}

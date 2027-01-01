@@ -1,0 +1,8 @@
+{
+  "sha": "10a1b48c9404950ad531e198e226d9785a709b24",
+  "id": "test_studio_command",
+  "command": "nim c --hints:off --warnings:off --path:src --path:vendor/NimAgentLibrary/src --path:vendor/nimgraph/src -r --parallelBuild:2 --nimcache:build/nimcache-tail -o:build/direct-test_studio_command tests/studio/test_studio_command.nim",
+  "rc": 0,
+  "seconds": 139.99,
+  "log": "evidence/tests/main-test_studio_command.log"
+}
