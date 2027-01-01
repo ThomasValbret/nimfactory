@@ -1,0 +1,65 @@
+{
+  "plan-0": {
+    "title": "Flux hexadécimal",
+    "intent": "Écrire les octets en hexadécimal minuscule sans LF",
+    "question": "",
+    "profile": "nim",
+    "entry": "src/main.nim",
+    "obligations": [
+      "Conserver tous les octets",
+      "Aucun LF final"
+    ],
+    "work": [
+      {
+        "name": "core",
+        "paths": [
+          "src/main.nim"
+        ],
+        "dependencies": [],
+        "objective": "Convertir les octets lus sur stdin"
+      }
+    ],
+    "probes": [
+      {
+        "name": "empty",
+        "steps": [
+          {
+            "args": [],
+            "stdinHex": "",
+            "stdoutHex": "",
+            "stderrHex": "",
+            "exit": 0
+          }
+        ]
+      },
+      {
+        "name": "octets",
+        "steps": [
+          {
+            "args": [],
+            "stdinHex": "616263",
+            "stdoutHex": "363136323633",
+            "stderrHex": "",
+            "exit": 0
+          }
+        ]
+      }
+    ]
+  },
+  "code-core": {
+    "files": [
+      {
+        "path": "src/main.nim",
+        "content": "import std/strutils\nwhile not stdin.endOfFile:\n  stdout.write toHex(ord(stdin.readChar()),2).toLowerAscii()\nstdout.write \"\\n\"\n"
+      }
+    ]
+  },
+  "repair-1": {
+    "files": [
+      {
+        "path": "src/main.nim",
+        "content": "import std/strutils\nwhile not stdin.endOfFile:\n  stdout.write toHex(ord(stdin.readChar()),2).toLowerAscii()\n"
+      }
+    ]
+  }
+}

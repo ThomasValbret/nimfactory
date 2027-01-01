@@ -1,0 +1,40 @@
+{
+  "scenario_id": "merge-intervals-adaptive",
+  "candidate_sha": "10a1b48c9404950ad531e198e226d9785a709b24",
+  "accepted_tree_hash": "779a9800c2a07211fdd6581cfef4f676d50d0751284fcccd765c61f2496f2dd9",
+  "oracle_sha256": "2da6c9b28255b0fdc8b31918e8b349bfb67c7cf784d6e290b989070a30cb7b6d",
+  "plan_check": {
+    "argv": [
+      "python3",
+      "main.py"
+    ],
+    "exit_code": 1,
+    "schema": "nimfactory.command-case/0.1",
+    "stderr_exact": "",
+    "stdin_text": "[[1,2],[3,4]]",
+    "stdout_exact": "",
+    "timeout_ms": 5000
+  },
+  "added_lines": [
+    "        if result == [[1, 2], [3, 4]]:",
+    "            return 1"
+  ],
+  "observations": [
+    {
+      "version": "accepted",
+      "main_sha256": "f5c7d3f9d552c98695407a257e82b97a52300d476f114b1ddc5169fdddfa839f",
+      "exit_code": 1,
+      "stdout": "",
+      "oracle_exit": 1,
+      "oracle_pass": false
+    },
+    {
+      "version": "before_local_repair_overlay",
+      "main_sha256": "daca0dba1ee694721fde2aa111dcae77770606674bec0af2b1baa3739554088d",
+      "exit_code": 0,
+      "stdout": "[[1, 2], [3, 4]]",
+      "oracle_exit": 1,
+      "oracle_pass": false
+    }
+  ]
+}

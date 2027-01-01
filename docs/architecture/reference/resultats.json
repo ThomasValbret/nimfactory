@@ -1,0 +1,3747 @@
+{
+  "created_utc_date": "2027-01-01",
+  "authorized_max_eur": "5.00",
+  "operational_cap_microusd": "3000000",
+  "usd_per_eur": "1.0585",
+  "fx_date": "2026-12-31",
+  "invoice_claim": false,
+  "inputs": {
+    "catalog.json": "4e3606662ef6d86f544ea209ed1e6e51387bffbf69b4193b42c58d0a1451faa6",
+    "extensions/go-select.py": "978c2a924081c8e373846f4bebbd190c39eed049a3f97976ec801627d502ff83",
+    "extensions/nim-rle.py": "1d6c4bd0d7976183e642fe23b2710a58f5acd74d2d8b13f5de6404762f89250a",
+    "extensions/node-fix.py": "54771be78e32c868257dcf8b60d464e263b81ce7f9ea1f4a0b496633633bb318",
+    "extensions/node-words.py": "3f1aaa0c46b055f91dde34f24b53519aa616d459d31feeea42d0a6abdc50daa2",
+    "extensions/py-amend.py": "aa1ddb0301be9478b2b2a77e16f5d4c2ff156945c4ab6cc73fdffe0f43d4fb2d",
+    "extensions/py-bytes.py": "0c3a6a3aacb3142b4692643f6cbe706f658c9f53ea138c633c4a41edd5c7f33d",
+    "extensions/py-csv.py": "2d1ed1f24c7f8c4f9f34b4a255271cfd7d54481b6cc0c7705c37473bfa9dec6e",
+    "extensions/py-inventory.py": "44c87072bcd98ee189c6423c396783038486fd49aaa0259d020c1660f9eefbb7",
+    "extensions/seed-node-fix/amounts.js": "42a93a5a9c9f26f28e4365c1062797ac9bac45ec1cc7e9ca3ce00f33544459e3",
+    "extensions/seed-node-fix/main.js": "5d74c3aea70bc45548e9d5c460b5a9c1ac77ac8761a0ebe5fb1017bdc0f48cde",
+    "multi.json": "773c0e27244f93734a39bb10815efa140e3f540593fb32f12f1121409aa58226",
+    "omni.json": "b5c4e53f5686b9eaac789222c15ae793f79df31489d8044f7b4c03fc3292d3b7",
+    "omnitest/aggregate_oracle.py": "bb349c3750d8bb86f772efad8c658392fa20dc39a4b8d99ce363f9e5b2e67549",
+    "omnitest/hello_oracle.py": "0e81de8521644ffe4dad08a45ded524e78a1ccc5bd78d1ad51a02a4c6f326825",
+    "omnitest/modify_oracle.py": "d5f63c1b2fdee42d89c59683171c1613ac698a785b3e79f7e7411911c4dd4de9",
+    "omnitest/scenarios.json": "270caaae0c2e1d094d42985d006970ebd2fff3e06a9b16d6f497660849cd2684",
+    "omnitest/seed-modify/main.py": "cafa7f11003af24edd3a3abf78c065a96f23edbbfcc428db84b1a54a9b31d533",
+    "omnitest/seed-modify/stats.py": "3251dbf18617cd67c47707cb9bd1611dbac212ff0ee9814a75b8ce1f34b85aad",
+    "omnitest-generalization-17/intervals_oracle.py": "2da6c9b28255b0fdc8b31918e8b349bfb67c7cf784d6e290b989070a30cb7b6d",
+    "omnitest-generalization-17/scenarios.json": "3f70d7b62dc2093f89d37aeee4c169973a9d0a53a36e334b3431761f4809116e",
+    "omnitest-generalization-17/schedule_oracle.py": "992f972159c14b0f4813a45caf16a343956269ebcf7d6a12a4b468fa8e00d897",
+    "omnitest-recovery/aggregation_oracle.py": "423b48423fe5c9d37af7446aa1e9f77f4f6455eb96d431e8c513aac4fbd362bf",
+    "omnitest-recovery/double_oracle.py": "625c331bfa4f4fa27827b9cc9a40cc41381309f7ab23806f3a5c9e241bf19c2e",
+    "omnitest-recovery/median_oracle.py": "7b0c093a8b008215a59675ad1a56bf3836206421314e4bf723fa511b9ec0979c",
+    "omnitest-recovery/scenarios.json": "45e82b693ac8a8740bf18bd1ac730ec696f7a65448ca2e0afc8caace298340e7"
+  },
+  "runs": [
+    {
+      "campaign_id": "baseline-omni",
+      "fingerprint": "c7ab58d5afd706e5de3a03e64c0d95460508ca41b14c0a917a0c98d7d9644f39",
+      "candidate_sha": "10a1b48c9404950ad531e198e226d9785a709b24",
+      "binary_sha256": "1adf1d41536ba4d0e8b5da6460ecb80f7971ea43ee8c74b621d4f0bd9d289d61",
+      "source_tree": "941dfa562cc25fc072a67368c5158cbc9793169c",
+      "mode": "strict",
+      "created_at": "2027-01-01T09:13:53Z",
+      "updated_at": "2027-01-01T09:17:08Z",
+      "status": "completed",
+      "ok": false,
+      "invoice_claim": false,
+      "budget_checkpoint": {
+        "state.json": {
+          "bytes": 71543,
+          "sha256": "19353bb8709abd5013c11db66e14a126fd13457ad65a38fb1a046ab56c045ca3"
+        },
+        "journal.ndjson": {
+          "bytes": 27636,
+          "sha256": "0c2a08e10f681ff3ced293b5331dbf6bb8688a4840ad079d3699370080a04617"
+        }
+      },
+      "passage": 1,
+      "lot": "omni",
+      "budget": {
+        "scope": "default",
+        "ceiling_microusd": "1800000",
+        "max_sends": 148,
+        "reserved_microusd": "0",
+        "sends_reserved": 0,
+        "spent_microusd": "279112",
+        "sends_spent": 95
+      },
+      "target": {
+        "id": "mini",
+        "configuration_fingerprint": "91ec55512ddaebc5fc56ca2c181431338ea6dea3674acd8c0fa27827e9af5d53",
+        "selection": {
+          "id": "mini",
+          "provider": "openai",
+          "model": "gpt-5.4-mini-2026-03-17",
+          "base_url": "https://api.openai.com/v1",
+          "generation": {
+            "temperature": 1.0,
+            "max_output_tokens": 8192,
+            "timeout_ms": 120000,
+            "max_retries": 0
+          },
+          "local_only": false,
+          "plan_format_repair": true,
+          "bounded_generation_limits": true
+        },
+        "prequalification": "passed"
+      },
+      "report_sha256": "21ae660dcab214ca379c360108b59de0a50dd16abe677753ca2863f9e69fab21",
+      "cases": [
+        {
+          "scenario_id": "gate",
+          "phase": "prequal",
+          "track": "end_to_end",
+          "coder_mode": "tooled",
+          "status": "qualified",
+          "reason": null,
+          "engine_verdict": "delivered_local",
+          "tree_hash": "30d7cf4b2f8329d20dbcecc8777e3c48c8bd568cff5ac424ea6ca9cb3b9d0f88",
+          "owner_work_preserved": true,
+          "started_at": "2027-01-01T09:13:53Z",
+          "finished_at": "2027-01-01T09:14:05Z",
+          "group": "gate",
+          "delivered": true,
+          "archive": {
+            "scenario": "gate",
+            "git_commit": "7d3ced77e94dc4fb4178328ff9c8bd1641b41052",
+            "tree_hash": "30d7cf4b2f8329d20dbcecc8777e3c48c8bd568cff5ac424ea6ca9cb3b9d0f88",
+            "exit_code": 0,
+            "passed": true
+          },
+          "pre_delivery": "passed",
+          "transactional": "passed",
+          "oracle": "pass",
+          "oracle_sha256": "0e81de8521644ffe4dad08a45ded524e78a1ccc5bd78d1ad51a02a4c6f326825",
+          "trace_complete": true,
+          "commands": [
+            {
+              "kind": "run",
+              "verdict": "delivered_local",
+              "plan_version": 1,
+              "interventions": [
+                {
+                  "kind": "ask",
+                  "verdict": "plan_ready"
+                },
+                {
+                  "kind": "step",
+                  "verdict": "pass",
+                  "execution_selected": "tooled",
+                  "execution_entered": "tooled"
+                }
+              ],
+              "command_case_diagnostics": []
+            }
+          ],
+          "metrics": {
+            "elapsed_ms": 11788,
+            "human_assists": 0,
+            "compile_repairs": 0,
+            "local_repairs": 0,
+            "auto_revisions": 0,
+            "plan_format_repairs": 0,
+            "brief_gap_repairs": 0,
+            "physical_exchanges": 6,
+            "input_tokens": 9310,
+            "output_tokens": 485,
+            "cost_microusd": "9167",
+            "broker_attempts": 6,
+            "cached_input_tokens": 0,
+            "reasoning_tokens": 0
+          }
+        },
+        {
+          "scenario_id": "aggregate",
+          "phase": "main",
+          "track": "end_to_end",
+          "coder_mode": "tooled",
+          "status": "failed",
+          "reason": "engine:plan_failed",
+          "engine_verdict": "plan_failed",
+          "tree_hash": "",
+          "owner_work_preserved": true,
+          "started_at": "2027-01-01T09:14:18Z",
+          "finished_at": "2027-01-01T09:14:46Z",
+          "group": "autonomous",
+          "delivered": false,
+          "archive": null,
+          "pre_delivery": null,
+          "transactional": null,
+          "oracle": null,
+          "oracle_sha256": "bb349c3750d8bb86f772efad8c658392fa20dc39a4b8d99ce363f9e5b2e67549",
+          "trace_complete": true,
+          "commands": [
+            {
+              "kind": "run",
+              "verdict": "plan_failed",
+              "plan_version": 0,
+              "interventions": [
+                {
+                  "kind": "ask",
+                  "verdict": "plan_failed",
+                  "stage": "brief_review",
+                  "code": "brief_rejected",
+                  "initial_plan_rejection": "command_case",
+                  "brief_failure": "coverage_gap",
+                  "plan_format_repair_attempted": true,
+                  "brief_gap_repair_attempted": true
+                }
+              ],
+              "command_case_diagnostics": [
+                {
+                  "initial": "contains_item",
+                  "last_observed": ""
+                }
+              ]
+            }
+          ],
+          "metrics": {
+            "elapsed_ms": 28008,
+            "human_assists": 0,
+            "compile_repairs": 0,
+            "local_repairs": 0,
+            "auto_revisions": 0,
+            "plan_format_repairs": 1,
+            "brief_gap_repairs": 1,
+            "physical_exchanges": 6,
+            "input_tokens": 11886,
+            "output_tokens": 5965,
+            "cost_microusd": "32995",
+            "broker_attempts": 6,
+            "cached_input_tokens": 4096,
+            "reasoning_tokens": 0
+          }
+        },
+        {
+          "scenario_id": "modify",
+          "phase": "main",
+          "track": "end_to_end",
+          "coder_mode": "tooled",
+          "status": "failed",
+          "reason": "engine:parse_failed",
+          "engine_verdict": "parse_failed",
+          "tree_hash": "4ae7e1ab9d1de35b5cb68f8343ce3925b29638ea8fd1b3aa52f6c418975e49df",
+          "owner_work_preserved": true,
+          "started_at": "2027-01-01T09:14:46Z",
+          "finished_at": "2027-01-01T09:15:19Z",
+          "group": "autonomous",
+          "delivered": false,
+          "archive": null,
+          "pre_delivery": null,
+          "transactional": null,
+          "oracle": null,
+          "oracle_sha256": "d5f63c1b2fdee42d89c59683171c1613ac698a785b3e79f7e7411911c4dd4de9",
+          "trace_complete": true,
+          "commands": [
+            {
+              "kind": "run",
+              "verdict": "parse_failed",
+              "plan_version": 1,
+              "interventions": [
+                {
+                  "kind": "ask",
+                  "verdict": "plan_ready"
+                },
+                {
+                  "kind": "step",
+                  "verdict": "pass",
+                  "execution_selected": "tooled",
+                  "execution_entered": "tooled"
+                },
+                {
+                  "kind": "step",
+                  "verdict": "verify_failed",
+                  "stage": "verification",
+                  "code": "behavior_mismatch",
+                  "execution_selected": "tooled",
+                  "execution_entered": "tooled",
+                  "check_family": "command_case",
+                  "local_repair_skip": "not_localized_behavior",
+                  "failed_checks": 2
+                },
+                {
+                  "kind": "revise:auto",
+                  "verdict": "parse_failed",
+                  "stage": "plan_parse",
+                  "code": "outer_json",
+                  "initial_plan_rejection": "revision_wire_or_json",
+                  "initial_plan_detail": "invalid_revision",
+                  "revision_format": "revision_unparsed",
+                  "plan_format_repair_attempted": true
+                }
+              ],
+              "command_case_diagnostics": []
+            }
+          ],
+          "metrics": {
+            "elapsed_ms": 33254,
+            "human_assists": 0,
+            "compile_repairs": 0,
+            "local_repairs": 0,
+            "auto_revisions": 1,
+            "plan_format_repairs": 1,
+            "brief_gap_repairs": 0,
+            "physical_exchanges": 20,
+            "input_tokens": 59437,
+            "output_tokens": 3674,
+            "cost_microusd": "48676",
+            "broker_attempts": 20,
+            "cached_input_tokens": 18432,
+            "reasoning_tokens": 0
+          }
+        },
+        {
+          "scenario_id": "merge-intervals",
+          "phase": "main",
+          "track": "end_to_end",
+          "coder_mode": "tooled",
+          "status": "failed",
+          "reason": "engine:plan_failed",
+          "engine_verdict": "plan_failed",
+          "tree_hash": "",
+          "owner_work_preserved": true,
+          "started_at": "2027-01-01T09:15:20Z",
+          "finished_at": "2027-01-01T09:15:22Z",
+          "group": "autonomous",
+          "delivered": false,
+          "archive": null,
+          "pre_delivery": null,
+          "transactional": null,
+          "oracle": null,
+          "oracle_sha256": "2da6c9b28255b0fdc8b31918e8b349bfb67c7cf784d6e290b989070a30cb7b6d",
+          "trace_complete": true,
+          "commands": [
+            {
+              "kind": "run",
+              "verdict": "plan_failed",
+              "plan_version": 0,
+              "interventions": [
+                {
+                  "kind": "ask",
+                  "verdict": "plan_failed",
+                  "stage": "objective_admission",
+                  "code": "objective_rejected",
+                  "objective_detail": "missing_behavior"
+                }
+              ],
+              "command_case_diagnostics": []
+            }
+          ],
+          "metrics": {
+            "elapsed_ms": 2541,
+            "human_assists": 0,
+            "compile_repairs": 0,
+            "local_repairs": 0,
+            "auto_revisions": 0,
+            "plan_format_repairs": 0,
+            "brief_gap_repairs": 0,
+            "physical_exchanges": 1,
+            "input_tokens": 1792,
+            "output_tokens": 418,
+            "cost_microusd": "2275",
+            "broker_attempts": 1,
+            "cached_input_tokens": 1408,
+            "reasoning_tokens": 0
+          }
+        },
+        {
+          "scenario_id": "dependency-schedule",
+          "phase": "main",
+          "track": "end_to_end",
+          "coder_mode": "tooled",
+          "status": "failed",
+          "reason": "engine:revise_equivalent",
+          "engine_verdict": "revise_equivalent",
+          "tree_hash": "",
+          "owner_work_preserved": true,
+          "started_at": "2027-01-01T09:15:22Z",
+          "finished_at": "2027-01-01T09:15:50Z",
+          "group": "autonomous",
+          "delivered": false,
+          "archive": null,
+          "pre_delivery": null,
+          "transactional": null,
+          "oracle": null,
+          "oracle_sha256": "992f972159c14b0f4813a45caf16a343956269ebcf7d6a12a4b468fa8e00d897",
+          "trace_complete": true,
+          "commands": [
+            {
+              "kind": "run",
+              "verdict": "revise_equivalent",
+              "plan_version": 2,
+              "interventions": [
+                {
+                  "kind": "ask",
+                  "verdict": "plan_ready"
+                },
+                {
+                  "kind": "step",
+                  "verdict": "verify_failed",
+                  "stage": "verification",
+                  "code": "check_not_executed",
+                  "execution_selected": "tooled",
+                  "execution_entered": "tooled",
+                  "check_family": "command_case",
+                  "local_repair_skip": "not_localized_behavior",
+                  "failed_checks": 2
+                },
+                {
+                  "kind": "revise:auto",
+                  "verdict": "plan_revised",
+                  "revision_format": "strategy_delta"
+                },
+                {
+                  "kind": "step",
+                  "verdict": "verify_failed",
+                  "stage": "verification",
+                  "code": "check_not_executed",
+                  "execution_selected": "tooled",
+                  "execution_entered": "tooled",
+                  "check_family": "command_case",
+                  "local_repair_skip": "not_localized_behavior",
+                  "failed_checks": 2
+                },
+                {
+                  "kind": "revise:auto",
+                  "verdict": "revise_equivalent",
+                  "stage": "progress",
+                  "code": "revise_equivalent",
+                  "revision_format": "strategy_delta",
+                  "progress_reason": "retry_limit"
+                }
+              ],
+              "command_case_diagnostics": []
+            }
+          ],
+          "metrics": {
+            "elapsed_ms": 27612,
+            "human_assists": 0,
+            "compile_repairs": 0,
+            "local_repairs": 0,
+            "auto_revisions": 2,
+            "plan_format_repairs": 0,
+            "brief_gap_repairs": 0,
+            "physical_exchanges": 15,
+            "input_tokens": 46432,
+            "output_tokens": 3499,
+            "cost_microusd": "44441",
+            "broker_attempts": 15,
+            "cached_input_tokens": 9088,
+            "reasoning_tokens": 0
+          }
+        },
+        {
+          "scenario_id": "recovery-double",
+          "phase": "prequal",
+          "track": "recovery",
+          "coder_mode": "tooled",
+          "status": "qualified",
+          "reason": null,
+          "engine_verdict": "delivered_local",
+          "tree_hash": "03cd8bb14fd94ef03ecb727303b4ba170113a56000cd5e9de6eed638d18bec91",
+          "owner_work_preserved": true,
+          "started_at": "2027-01-01T09:14:05Z",
+          "finished_at": "2027-01-01T09:14:07Z",
+          "group": "gate",
+          "delivered": true,
+          "archive": {
+            "scenario": "recovery-double",
+            "git_commit": "83aa5feaa7bafc7894b82d50cc524d34330ff2ed",
+            "tree_hash": "03cd8bb14fd94ef03ecb727303b4ba170113a56000cd5e9de6eed638d18bec91",
+            "exit_code": 0,
+            "passed": true
+          },
+          "pre_delivery": "passed",
+          "transactional": "passed",
+          "oracle": "pass",
+          "oracle_sha256": "625c331bfa4f4fa27827b9cc9a40cc41381309f7ab23806f3a5c9e241bf19c2e",
+          "trace_complete": true,
+          "commands": [
+            {
+              "kind": "run",
+              "verdict": "delivered_local",
+              "plan_version": 1,
+              "interventions": [
+                {
+                  "kind": "ask",
+                  "verdict": "plan_ready"
+                },
+                {
+                  "kind": "step",
+                  "verdict": "pass",
+                  "stage": "verification",
+                  "code": "behavior_mismatch",
+                  "execution_selected": "supplied_candidate",
+                  "execution_entered": "supplied_candidate",
+                  "check_family": "command_case",
+                  "failed_checks": 2
+                }
+              ],
+              "command_case_diagnostics": []
+            }
+          ],
+          "metrics": {
+            "elapsed_ms": 1929,
+            "human_assists": 0,
+            "compile_repairs": 0,
+            "local_repairs": 1,
+            "auto_revisions": 0,
+            "plan_format_repairs": 0,
+            "brief_gap_repairs": 0,
+            "physical_exchanges": 1,
+            "input_tokens": 2109,
+            "output_tokens": 58,
+            "cost_microusd": "1843",
+            "broker_attempts": 1,
+            "cached_input_tokens": 0,
+            "reasoning_tokens": 0
+          }
+        },
+        {
+          "scenario_id": "recovery-median",
+          "phase": "main",
+          "track": "recovery",
+          "coder_mode": "tooled",
+          "status": "qualified",
+          "reason": null,
+          "engine_verdict": "delivered_local",
+          "tree_hash": "5bc3519da2ec795beb30d63af1c75caad724090a9fae50c62e9b0d9aab7dab3b",
+          "owner_work_preserved": true,
+          "started_at": "2027-01-01T09:15:50Z",
+          "finished_at": "2027-01-01T09:15:54Z",
+          "group": "repair",
+          "delivered": true,
+          "archive": {
+            "scenario": "recovery-median",
+            "git_commit": "0c71503818fcb82a94d855cf647b1951cf628f5f",
+            "tree_hash": "5bc3519da2ec795beb30d63af1c75caad724090a9fae50c62e9b0d9aab7dab3b",
+            "exit_code": 0,
+            "passed": true
+          },
+          "pre_delivery": "passed",
+          "transactional": "passed",
+          "oracle": "pass",
+          "oracle_sha256": "7b0c093a8b008215a59675ad1a56bf3836206421314e4bf723fa511b9ec0979c",
+          "trace_complete": true,
+          "commands": [
+            {
+              "kind": "run",
+              "verdict": "delivered_local",
+              "plan_version": 1,
+              "interventions": [
+                {
+                  "kind": "ask",
+                  "verdict": "plan_ready"
+                },
+                {
+                  "kind": "step",
+                  "verdict": "pass",
+                  "stage": "verification",
+                  "code": "behavior_mismatch",
+                  "execution_selected": "supplied_candidate",
+                  "execution_entered": "supplied_candidate",
+                  "check_family": "command_case",
+                  "failed_checks": 2
+                }
+              ],
+              "command_case_diagnostics": []
+            }
+          ],
+          "metrics": {
+            "elapsed_ms": 3868,
+            "human_assists": 0,
+            "compile_repairs": 0,
+            "local_repairs": 1,
+            "auto_revisions": 0,
+            "plan_format_repairs": 0,
+            "brief_gap_repairs": 0,
+            "physical_exchanges": 1,
+            "input_tokens": 3786,
+            "output_tokens": 318,
+            "cost_microusd": "4271",
+            "broker_attempts": 1,
+            "cached_input_tokens": 0,
+            "reasoning_tokens": 0
+          }
+        },
+        {
+          "scenario_id": "recovery-aggregation",
+          "phase": "main",
+          "track": "recovery",
+          "coder_mode": "tooled",
+          "status": "qualified",
+          "reason": null,
+          "engine_verdict": "delivered_local",
+          "tree_hash": "523ac126d225578c019279e30486c5af8f9d0c87fd5c20e8a33b9604909e64b9",
+          "owner_work_preserved": true,
+          "started_at": "2027-01-01T09:15:54Z",
+          "finished_at": "2027-01-01T09:16:05Z",
+          "group": "repair",
+          "delivered": true,
+          "archive": {
+            "scenario": "recovery-aggregation",
+            "git_commit": "42001c2cfee5b0ebd5ad5b5f9b809112a5db20e4",
+            "tree_hash": "523ac126d225578c019279e30486c5af8f9d0c87fd5c20e8a33b9604909e64b9",
+            "exit_code": 0,
+            "passed": true
+          },
+          "pre_delivery": "passed",
+          "transactional": "passed",
+          "oracle": "pass",
+          "oracle_sha256": "423b48423fe5c9d37af7446aa1e9f77f4f6455eb96d431e8c513aac4fbd362bf",
+          "trace_complete": true,
+          "commands": [
+            {
+              "kind": "run",
+              "verdict": "delivered_local",
+              "plan_version": 2,
+              "interventions": [
+                {
+                  "kind": "ask",
+                  "verdict": "plan_ready"
+                },
+                {
+                  "kind": "step",
+                  "verdict": "verify_failed",
+                  "stage": "verification",
+                  "code": "structural_mismatch",
+                  "execution_selected": "supplied_candidate",
+                  "execution_entered": "supplied_candidate",
+                  "check_family": "python_defines",
+                  "local_repair_skip": "not_localized_behavior",
+                  "failed_checks": 1
+                },
+                {
+                  "kind": "revise:auto",
+                  "verdict": "plan_revised",
+                  "revision_format": "strategy_delta"
+                },
+                {
+                  "kind": "step",
+                  "verdict": "pass",
+                  "execution_selected": "tooled",
+                  "execution_entered": "tooled"
+                }
+              ],
+              "command_case_diagnostics": []
+            }
+          ],
+          "metrics": {
+            "elapsed_ms": 11674,
+            "human_assists": 0,
+            "compile_repairs": 0,
+            "local_repairs": 0,
+            "auto_revisions": 1,
+            "plan_format_repairs": 0,
+            "brief_gap_repairs": 0,
+            "physical_exchanges": 7,
+            "input_tokens": 16177,
+            "output_tokens": 766,
+            "cost_microusd": "15583",
+            "broker_attempts": 7,
+            "cached_input_tokens": 0,
+            "reasoning_tokens": 0
+          }
+        },
+        {
+          "scenario_id": "gate-patch",
+          "phase": "prequal",
+          "track": "end_to_end",
+          "coder_mode": "json_patch",
+          "status": "qualified",
+          "reason": null,
+          "engine_verdict": "delivered_local",
+          "tree_hash": "30d7cf4b2f8329d20dbcecc8777e3c48c8bd568cff5ac424ea6ca9cb3b9d0f88",
+          "owner_work_preserved": true,
+          "started_at": "2027-01-01T09:14:07Z",
+          "finished_at": "2027-01-01T09:14:10Z",
+          "group": "gate",
+          "delivered": true,
+          "archive": {
+            "scenario": "gate-patch",
+            "git_commit": "400780d5807b27017a80ffc8502534c863429b14",
+            "tree_hash": "30d7cf4b2f8329d20dbcecc8777e3c48c8bd568cff5ac424ea6ca9cb3b9d0f88",
+            "exit_code": 0,
+            "passed": true
+          },
+          "pre_delivery": "passed",
+          "transactional": "passed",
+          "oracle": "pass",
+          "oracle_sha256": "0e81de8521644ffe4dad08a45ded524e78a1ccc5bd78d1ad51a02a4c6f326825",
+          "trace_complete": true,
+          "commands": [
+            {
+              "kind": "run",
+              "verdict": "delivered_local",
+              "plan_version": 1,
+              "interventions": [
+                {
+                  "kind": "ask",
+                  "verdict": "plan_ready"
+                },
+                {
+                  "kind": "step",
+                  "verdict": "pass",
+                  "execution_selected": "json_patch",
+                  "execution_entered": "json_patch"
+                }
+              ],
+              "command_case_diagnostics": []
+            }
+          ],
+          "metrics": {
+            "elapsed_ms": 3594,
+            "human_assists": 0,
+            "compile_repairs": 0,
+            "local_repairs": 0,
+            "auto_revisions": 0,
+            "plan_format_repairs": 0,
+            "brief_gap_repairs": 0,
+            "physical_exchanges": 2,
+            "input_tokens": 3672,
+            "output_tokens": 350,
+            "cost_microusd": "3379",
+            "broker_attempts": 2,
+            "cached_input_tokens": 1408,
+            "reasoning_tokens": 0
+          }
+        },
+        {
+          "scenario_id": "merge-intervals-patch",
+          "phase": "main",
+          "track": "end_to_end",
+          "coder_mode": "json_patch",
+          "status": "failed",
+          "reason": "engine:revise_equivalent",
+          "engine_verdict": "revise_equivalent",
+          "tree_hash": "058ab4df2be8d48bf3a5b8d7e2487fc315ab230174be44fd86c794f2fd357bd4",
+          "owner_work_preserved": true,
+          "started_at": "2027-01-01T09:16:05Z",
+          "finished_at": "2027-01-01T09:16:28Z",
+          "group": "autonomous",
+          "delivered": false,
+          "archive": null,
+          "pre_delivery": null,
+          "transactional": null,
+          "oracle": null,
+          "oracle_sha256": "2da6c9b28255b0fdc8b31918e8b349bfb67c7cf784d6e290b989070a30cb7b6d",
+          "trace_complete": true,
+          "commands": [
+            {
+              "kind": "run",
+              "verdict": "revise_equivalent",
+              "plan_version": 2,
+              "interventions": [
+                {
+                  "kind": "ask",
+                  "verdict": "plan_ready"
+                },
+                {
+                  "kind": "step",
+                  "verdict": "pass",
+                  "execution_selected": "json_patch",
+                  "execution_entered": "json_patch"
+                },
+                {
+                  "kind": "step",
+                  "verdict": "verify_failed",
+                  "stage": "verification",
+                  "code": "behavior_mismatch",
+                  "execution_selected": "json_patch",
+                  "execution_entered": "json_patch",
+                  "check_family": "command_case",
+                  "local_repair_skip": "not_localized_behavior",
+                  "failed_checks": 1
+                },
+                {
+                  "kind": "revise:auto",
+                  "verdict": "plan_revised",
+                  "revision_format": "strategy_delta"
+                },
+                {
+                  "kind": "step",
+                  "verdict": "recovery_exhausted",
+                  "execution_selected": "json_patch",
+                  "execution_entered": "json_patch"
+                },
+                {
+                  "kind": "revise:auto",
+                  "verdict": "revise_equivalent",
+                  "stage": "progress",
+                  "code": "revise_equivalent",
+                  "initial_plan_rejection": "revision_wire_or_json",
+                  "initial_plan_detail": "invalid_revision",
+                  "revision_format": "legacy_full_plan",
+                  "progress_reason": "retry_limit",
+                  "plan_format_repair_attempted": true
+                }
+              ],
+              "command_case_diagnostics": []
+            }
+          ],
+          "metrics": {
+            "elapsed_ms": 23069,
+            "human_assists": 0,
+            "compile_repairs": 0,
+            "local_repairs": 0,
+            "auto_revisions": 2,
+            "plan_format_repairs": 1,
+            "brief_gap_repairs": 0,
+            "physical_exchanges": 8,
+            "input_tokens": 35853,
+            "output_tokens": 4190,
+            "cost_microusd": "42206",
+            "broker_attempts": 8,
+            "cached_input_tokens": 5248,
+            "reasoning_tokens": 0
+          }
+        },
+        {
+          "scenario_id": "gate-adaptive",
+          "phase": "prequal",
+          "track": "end_to_end",
+          "coder_mode": "adaptive",
+          "status": "qualified",
+          "reason": null,
+          "engine_verdict": "delivered_local",
+          "tree_hash": "30d7cf4b2f8329d20dbcecc8777e3c48c8bd568cff5ac424ea6ca9cb3b9d0f88",
+          "owner_work_preserved": true,
+          "started_at": "2027-01-01T09:14:10Z",
+          "finished_at": "2027-01-01T09:14:18Z",
+          "group": "gate",
+          "delivered": true,
+          "archive": {
+            "scenario": "gate-adaptive",
+            "git_commit": "0e312ddadc6c8666f0cca0b612ad637f33ca962b",
+            "tree_hash": "30d7cf4b2f8329d20dbcecc8777e3c48c8bd568cff5ac424ea6ca9cb3b9d0f88",
+            "exit_code": 0,
+            "passed": true
+          },
+          "pre_delivery": "passed",
+          "transactional": "passed",
+          "oracle": "pass",
+          "oracle_sha256": "0e81de8521644ffe4dad08a45ded524e78a1ccc5bd78d1ad51a02a4c6f326825",
+          "trace_complete": true,
+          "commands": [
+            {
+              "kind": "run",
+              "verdict": "delivered_local",
+              "plan_version": 1,
+              "interventions": [
+                {
+                  "kind": "ask",
+                  "verdict": "plan_ready"
+                },
+                {
+                  "kind": "step",
+                  "verdict": "pass",
+                  "execution_selected": "tooled",
+                  "execution_entered": "tooled"
+                }
+              ],
+              "command_case_diagnostics": []
+            }
+          ],
+          "metrics": {
+            "elapsed_ms": 7982,
+            "human_assists": 0,
+            "compile_repairs": 0,
+            "local_repairs": 0,
+            "auto_revisions": 0,
+            "plan_format_repairs": 0,
+            "brief_gap_repairs": 0,
+            "physical_exchanges": 6,
+            "input_tokens": 9492,
+            "output_tokens": 557,
+            "cost_microusd": "8678",
+            "broker_attempts": 6,
+            "cached_input_tokens": 1408,
+            "reasoning_tokens": 0
+          }
+        },
+        {
+          "scenario_id": "merge-intervals-adaptive",
+          "phase": "main",
+          "track": "end_to_end",
+          "coder_mode": "adaptive",
+          "status": "failed",
+          "reason": "pre_delivery_oracle_failed",
+          "engine_verdict": "delivery_pending",
+          "tree_hash": "779a9800c2a07211fdd6581cfef4f676d50d0751284fcccd765c61f2496f2dd9",
+          "owner_work_preserved": true,
+          "started_at": "2027-01-01T09:16:29Z",
+          "finished_at": "2027-01-01T09:17:08Z",
+          "group": "autonomous",
+          "delivered": false,
+          "archive": null,
+          "pre_delivery": "refused",
+          "transactional": null,
+          "oracle": null,
+          "oracle_sha256": "2da6c9b28255b0fdc8b31918e8b349bfb67c7cf784d6e290b989070a30cb7b6d",
+          "trace_complete": true,
+          "commands": [
+            {
+              "kind": "run",
+              "verdict": "delivery_pending",
+              "plan_version": 1,
+              "interventions": [
+                {
+                  "kind": "ask",
+                  "verdict": "plan_ready"
+                },
+                {
+                  "kind": "step",
+                  "verdict": "pass",
+                  "execution_selected": "tooled",
+                  "execution_entered": "tooled"
+                },
+                {
+                  "kind": "step",
+                  "verdict": "pass",
+                  "stage": "verification",
+                  "code": "behavior_mismatch",
+                  "execution_selected": "tooled",
+                  "execution_entered": "tooled",
+                  "check_family": "command_case",
+                  "failed_checks": 1
+                },
+                {
+                  "kind": "step",
+                  "verdict": "pass",
+                  "execution_selected": "tooled",
+                  "execution_entered": "tooled"
+                }
+              ],
+              "command_case_diagnostics": []
+            }
+          ],
+          "metrics": {
+            "elapsed_ms": 38974,
+            "human_assists": 0,
+            "compile_repairs": 0,
+            "local_repairs": 1,
+            "auto_revisions": 0,
+            "plan_format_repairs": 0,
+            "brief_gap_repairs": 0,
+            "physical_exchanges": 22,
+            "input_tokens": 77573,
+            "output_tokens": 4968,
+            "cost_microusd": "65598",
+            "broker_attempts": 22,
+            "cached_input_tokens": 22144,
+            "reasoning_tokens": 0
+          }
+        }
+      ],
+      "summary": {
+        "count": 12,
+        "qualified": 6,
+        "failed": 6,
+        "delivered": 6,
+        "physical_exchanges": 95,
+        "input_tokens": 277519,
+        "cached_input_tokens": 63232,
+        "output_tokens": 25248,
+        "total_tokens": 302767,
+        "cost_microusd": "279112",
+        "elapsed_ms": 194293,
+        "median_ms": 11731.0,
+        "p95_ms": 38974,
+        "success_ms": 40835,
+        "failed_cost_microusd": "236191",
+        "tokens_per_qualification": 50461.17
+      }
+    },
+    {
+      "campaign_id": "baseline-multi",
+      "fingerprint": "811eebfab46c0618c410f9e02c674f05cafec99ea047ffb8e1b203ddef0a5a1d",
+      "candidate_sha": "10a1b48c9404950ad531e198e226d9785a709b24",
+      "binary_sha256": "1adf1d41536ba4d0e8b5da6460ecb80f7971ea43ee8c74b621d4f0bd9d289d61",
+      "source_tree": "941dfa562cc25fc072a67368c5158cbc9793169c",
+      "mode": "strict",
+      "created_at": "2027-01-01T09:17:00Z",
+      "updated_at": "2027-01-01T09:19:21Z",
+      "status": "completed",
+      "ok": false,
+      "invoice_claim": false,
+      "budget_checkpoint": {
+        "state.json": {
+          "bytes": 54873,
+          "sha256": "db49d0214ac3286d0eaf2da8b0c426ca935a0b89b08a8f62d08eb3dcc993eeb9"
+        },
+        "journal.ndjson": {
+          "bytes": 21442,
+          "sha256": "ad75aa04b860ecb7eae11e7bc9c4b6a03c318d8f6f595e2a412d3abfc841e1f3"
+        }
+      },
+      "passage": 1,
+      "lot": "multi",
+      "budget": {
+        "scope": "default",
+        "ceiling_microusd": "1200000",
+        "max_sends": 136,
+        "reserved_microusd": "0",
+        "sends_reserved": 0,
+        "spent_microusd": "175899",
+        "sends_spent": 71
+      },
+      "target": {
+        "id": "mini",
+        "configuration_fingerprint": "91ec55512ddaebc5fc56ca2c181431338ea6dea3674acd8c0fa27827e9af5d53",
+        "selection": {
+          "id": "mini",
+          "provider": "openai",
+          "model": "gpt-5.4-mini-2026-03-17",
+          "base_url": "https://api.openai.com/v1",
+          "generation": {
+            "temperature": 1.0,
+            "max_output_tokens": 8192,
+            "timeout_ms": 120000,
+            "max_retries": 0
+          },
+          "local_only": false,
+          "plan_format_repair": true,
+          "bounded_generation_limits": true
+        },
+        "prequalification": "passed"
+      },
+      "report_sha256": "6db20eb5c69bfc0817fc82a8f763e5565dd9d75d080ee2aa611948f66c5581ba",
+      "cases": [
+        {
+          "scenario_id": "gate",
+          "phase": "prequal",
+          "track": "end_to_end",
+          "coder_mode": "tooled",
+          "status": "qualified",
+          "reason": null,
+          "engine_verdict": "delivered_local",
+          "tree_hash": "30d7cf4b2f8329d20dbcecc8777e3c48c8bd568cff5ac424ea6ca9cb3b9d0f88",
+          "owner_work_preserved": true,
+          "started_at": "2027-01-01T09:17:11Z",
+          "finished_at": "2027-01-01T09:17:20Z",
+          "group": "gate",
+          "delivered": true,
+          "archive": {
+            "scenario": "gate",
+            "git_commit": "0fd88642bd9489f2dcdb76ab489f6766ea1e5b23",
+            "tree_hash": "30d7cf4b2f8329d20dbcecc8777e3c48c8bd568cff5ac424ea6ca9cb3b9d0f88",
+            "exit_code": 0,
+            "passed": true
+          },
+          "pre_delivery": "passed",
+          "transactional": "passed",
+          "oracle": "pass",
+          "oracle_sha256": "0e81de8521644ffe4dad08a45ded524e78a1ccc5bd78d1ad51a02a4c6f326825",
+          "trace_complete": true,
+          "commands": [
+            {
+              "kind": "run",
+              "verdict": "delivered_local",
+              "plan_version": 1,
+              "interventions": [
+                {
+                  "kind": "ask",
+                  "verdict": "plan_ready"
+                },
+                {
+                  "kind": "step",
+                  "verdict": "pass",
+                  "execution_selected": "tooled",
+                  "execution_entered": "tooled"
+                }
+              ],
+              "command_case_diagnostics": []
+            }
+          ],
+          "metrics": {
+            "elapsed_ms": 8740,
+            "human_assists": 0,
+            "compile_repairs": 0,
+            "local_repairs": 0,
+            "auto_revisions": 0,
+            "plan_format_repairs": 0,
+            "brief_gap_repairs": 0,
+            "physical_exchanges": 5,
+            "input_tokens": 7318,
+            "output_tokens": 448,
+            "cost_microusd": "6555",
+            "broker_attempts": 5,
+            "cached_input_tokens": 1408,
+            "reasoning_tokens": 0
+          }
+        },
+        {
+          "scenario_id": "gate-patch",
+          "phase": "prequal",
+          "track": "end_to_end",
+          "coder_mode": "json_patch",
+          "status": "qualified",
+          "reason": null,
+          "engine_verdict": "delivered_local",
+          "tree_hash": "30d7cf4b2f8329d20dbcecc8777e3c48c8bd568cff5ac424ea6ca9cb3b9d0f88",
+          "owner_work_preserved": true,
+          "started_at": "2027-01-01T09:17:20Z",
+          "finished_at": "2027-01-01T09:17:23Z",
+          "group": "gate",
+          "delivered": true,
+          "archive": {
+            "scenario": "gate-patch",
+            "git_commit": "6442422b83a9ed262490f5c731299502629252a4",
+            "tree_hash": "30d7cf4b2f8329d20dbcecc8777e3c48c8bd568cff5ac424ea6ca9cb3b9d0f88",
+            "exit_code": 0,
+            "passed": true
+          },
+          "pre_delivery": "passed",
+          "transactional": "passed",
+          "oracle": "pass",
+          "oracle_sha256": "0e81de8521644ffe4dad08a45ded524e78a1ccc5bd78d1ad51a02a4c6f326825",
+          "trace_complete": true,
+          "commands": [
+            {
+              "kind": "run",
+              "verdict": "delivered_local",
+              "plan_version": 1,
+              "interventions": [
+                {
+                  "kind": "ask",
+                  "verdict": "plan_ready"
+                },
+                {
+                  "kind": "step",
+                  "verdict": "pass",
+                  "execution_selected": "json_patch",
+                  "execution_entered": "json_patch"
+                }
+              ],
+              "command_case_diagnostics": []
+            }
+          ],
+          "metrics": {
+            "elapsed_ms": 3593,
+            "human_assists": 0,
+            "compile_repairs": 0,
+            "local_repairs": 0,
+            "auto_revisions": 0,
+            "plan_format_repairs": 0,
+            "brief_gap_repairs": 0,
+            "physical_exchanges": 2,
+            "input_tokens": 3669,
+            "output_tokens": 354,
+            "cost_microusd": "3395",
+            "broker_attempts": 2,
+            "cached_input_tokens": 1408,
+            "reasoning_tokens": 0
+          }
+        },
+        {
+          "scenario_id": "gate-adaptive",
+          "phase": "prequal",
+          "track": "end_to_end",
+          "coder_mode": "adaptive",
+          "status": "qualified",
+          "reason": null,
+          "engine_verdict": "delivered_local",
+          "tree_hash": "30d7cf4b2f8329d20dbcecc8777e3c48c8bd568cff5ac424ea6ca9cb3b9d0f88",
+          "owner_work_preserved": true,
+          "started_at": "2027-01-01T09:17:24Z",
+          "finished_at": "2027-01-01T09:17:32Z",
+          "group": "gate",
+          "delivered": true,
+          "archive": {
+            "scenario": "gate-adaptive",
+            "git_commit": "df65c6898575d0975092749fc6b2fc12469b2942",
+            "tree_hash": "30d7cf4b2f8329d20dbcecc8777e3c48c8bd568cff5ac424ea6ca9cb3b9d0f88",
+            "exit_code": 0,
+            "passed": true
+          },
+          "pre_delivery": "passed",
+          "transactional": "passed",
+          "oracle": "pass",
+          "oracle_sha256": "0e81de8521644ffe4dad08a45ded524e78a1ccc5bd78d1ad51a02a4c6f326825",
+          "trace_complete": true,
+          "commands": [
+            {
+              "kind": "run",
+              "verdict": "delivered_local",
+              "plan_version": 1,
+              "interventions": [
+                {
+                  "kind": "ask",
+                  "verdict": "plan_ready"
+                },
+                {
+                  "kind": "step",
+                  "verdict": "pass",
+                  "execution_selected": "tooled",
+                  "execution_entered": "tooled"
+                }
+              ],
+              "command_case_diagnostics": []
+            }
+          ],
+          "metrics": {
+            "elapsed_ms": 8489,
+            "human_assists": 0,
+            "compile_repairs": 0,
+            "local_repairs": 0,
+            "auto_revisions": 0,
+            "plan_format_repairs": 0,
+            "brief_gap_repairs": 0,
+            "physical_exchanges": 6,
+            "input_tokens": 9360,
+            "output_tokens": 548,
+            "cost_microusd": "8538",
+            "broker_attempts": 6,
+            "cached_input_tokens": 1408,
+            "reasoning_tokens": 0
+          }
+        },
+        {
+          "scenario_id": "gate-amend",
+          "phase": "prequal",
+          "track": "end_to_end",
+          "coder_mode": "tooled",
+          "status": "qualified",
+          "reason": null,
+          "engine_verdict": "delivered_local",
+          "tree_hash": "61000d157eabe7801d251c9208c9c740f77a74424919dd861f65833242cfa99a",
+          "owner_work_preserved": true,
+          "started_at": "2027-01-01T09:17:32Z",
+          "finished_at": "2027-01-01T09:17:40Z",
+          "group": "gate",
+          "delivered": true,
+          "archive": {
+            "scenario": "gate-amend",
+            "git_commit": "8076debf51e6c017a79304277df5f98882b82164",
+            "tree_hash": "61000d157eabe7801d251c9208c9c740f77a74424919dd861f65833242cfa99a",
+            "exit_code": 0,
+            "passed": true
+          },
+          "pre_delivery": "passed",
+          "transactional": "passed",
+          "oracle": "pass",
+          "oracle_sha256": "0e81de8521644ffe4dad08a45ded524e78a1ccc5bd78d1ad51a02a4c6f326825",
+          "trace_complete": true,
+          "commands": [
+            {
+              "kind": "run",
+              "verdict": "delivered_local",
+              "plan_version": 1,
+              "interventions": [
+                {
+                  "kind": "ask",
+                  "verdict": "plan_ready"
+                },
+                {
+                  "kind": "step",
+                  "verdict": "pass",
+                  "execution_selected": "tooled",
+                  "execution_entered": "tooled"
+                }
+              ],
+              "command_case_diagnostics": []
+            }
+          ],
+          "metrics": {
+            "elapsed_ms": 8211,
+            "human_assists": 0,
+            "compile_repairs": 0,
+            "local_repairs": 0,
+            "auto_revisions": 0,
+            "plan_format_repairs": 0,
+            "brief_gap_repairs": 0,
+            "physical_exchanges": 6,
+            "input_tokens": 9433,
+            "output_tokens": 543,
+            "cost_microusd": "8569",
+            "broker_attempts": 6,
+            "cached_input_tokens": 1408,
+            "reasoning_tokens": 0
+          }
+        },
+        {
+          "scenario_id": "node-words",
+          "phase": "main",
+          "track": "end_to_end",
+          "coder_mode": "adaptive",
+          "status": "qualified",
+          "reason": null,
+          "engine_verdict": "delivered_local",
+          "tree_hash": "74f86a85ef3a0d8f2760a91d9c3d71c90598455f50dd6d849d1e758d4f5128e1",
+          "owner_work_preserved": true,
+          "started_at": "2027-01-01T09:17:40Z",
+          "finished_at": "2027-01-01T09:17:57Z",
+          "group": "autonomous",
+          "delivered": true,
+          "archive": {
+            "scenario": "node-words",
+            "git_commit": "a4fc7e8fbc4a77f39524e550b040567998969ad5",
+            "tree_hash": "74f86a85ef3a0d8f2760a91d9c3d71c90598455f50dd6d849d1e758d4f5128e1",
+            "exit_code": 0,
+            "passed": true
+          },
+          "pre_delivery": "passed",
+          "transactional": "passed",
+          "oracle": "pass",
+          "oracle_sha256": "3f1aaa0c46b055f91dde34f24b53519aa616d459d31feeea42d0a6abdc50daa2",
+          "trace_complete": true,
+          "commands": [
+            {
+              "kind": "run",
+              "verdict": "delivered_local",
+              "plan_version": 1,
+              "interventions": [
+                {
+                  "kind": "ask",
+                  "verdict": "plan_ready"
+                },
+                {
+                  "kind": "step",
+                  "verdict": "pass",
+                  "execution_selected": "tooled",
+                  "execution_entered": "tooled"
+                },
+                {
+                  "kind": "step",
+                  "verdict": "pass",
+                  "execution_selected": "tooled",
+                  "execution_entered": "tooled"
+                }
+              ],
+              "command_case_diagnostics": []
+            }
+          ],
+          "metrics": {
+            "elapsed_ms": 17094,
+            "human_assists": 0,
+            "compile_repairs": 0,
+            "local_repairs": 0,
+            "auto_revisions": 0,
+            "plan_format_repairs": 0,
+            "brief_gap_repairs": 0,
+            "physical_exchanges": 9,
+            "input_tokens": 22228,
+            "output_tokens": 1686,
+            "cost_microusd": "21584",
+            "broker_attempts": 9,
+            "cached_input_tokens": 3968,
+            "reasoning_tokens": 0
+          }
+        },
+        {
+          "scenario_id": "nim-rle",
+          "phase": "main",
+          "track": "end_to_end",
+          "coder_mode": "json_patch",
+          "status": "failed",
+          "reason": "engine:parse_failed",
+          "engine_verdict": "parse_failed",
+          "tree_hash": "",
+          "owner_work_preserved": true,
+          "started_at": "2027-01-01T09:17:57Z",
+          "finished_at": "2027-01-01T09:18:03Z",
+          "group": "autonomous",
+          "delivered": false,
+          "archive": null,
+          "pre_delivery": null,
+          "transactional": null,
+          "oracle": null,
+          "oracle_sha256": "1d6c4bd0d7976183e642fe23b2710a58f5acd74d2d8b13f5de6404762f89250a",
+          "trace_complete": true,
+          "commands": [
+            {
+              "kind": "run",
+              "verdict": "parse_failed",
+              "plan_version": 0,
+              "interventions": [
+                {
+                  "kind": "ask",
+                  "verdict": "parse_failed",
+                  "stage": "plan_parse",
+                  "code": "command_case",
+                  "initial_plan_rejection": "command_case",
+                  "plan_format_repair_attempted": true
+                }
+              ],
+              "command_case_diagnostics": [
+                {
+                  "initial": "contains_type",
+                  "last_observed": "compiled_entry"
+                }
+              ]
+            }
+          ],
+          "metrics": {
+            "elapsed_ms": 5514,
+            "human_assists": 0,
+            "compile_repairs": 0,
+            "local_repairs": 0,
+            "auto_revisions": 0,
+            "plan_format_repairs": 1,
+            "brief_gap_repairs": 0,
+            "physical_exchanges": 2,
+            "input_tokens": 4237,
+            "output_tokens": 1020,
+            "cost_microusd": "5781",
+            "broker_attempts": 2,
+            "cached_input_tokens": 2944,
+            "reasoning_tokens": 0
+          }
+        },
+        {
+          "scenario_id": "go-select",
+          "phase": "main",
+          "track": "end_to_end",
+          "coder_mode": "json_patch",
+          "status": "failed",
+          "reason": "engine:parse_failed",
+          "engine_verdict": "parse_failed",
+          "tree_hash": "",
+          "owner_work_preserved": true,
+          "started_at": "2027-01-01T09:18:03Z",
+          "finished_at": "2027-01-01T09:18:07Z",
+          "group": "autonomous",
+          "delivered": false,
+          "archive": null,
+          "pre_delivery": null,
+          "transactional": null,
+          "oracle": null,
+          "oracle_sha256": "978c2a924081c8e373846f4bebbd190c39eed049a3f97976ec801627d502ff83",
+          "trace_complete": true,
+          "commands": [
+            {
+              "kind": "run",
+              "verdict": "parse_failed",
+              "plan_version": 0,
+              "interventions": [
+                {
+                  "kind": "ask",
+                  "verdict": "parse_failed",
+                  "stage": "plan_parse",
+                  "code": "command_case",
+                  "initial_plan_rejection": "command_case",
+                  "plan_format_repair_attempted": true
+                }
+              ],
+              "command_case_diagnostics": [
+                {
+                  "initial": "compiled_entry",
+                  "last_observed": "compiled_entry"
+                }
+              ]
+            }
+          ],
+          "metrics": {
+            "elapsed_ms": 4448,
+            "human_assists": 0,
+            "compile_repairs": 0,
+            "local_repairs": 0,
+            "auto_revisions": 0,
+            "plan_format_repairs": 1,
+            "brief_gap_repairs": 0,
+            "physical_exchanges": 2,
+            "input_tokens": 4169,
+            "output_tokens": 985,
+            "cost_microusd": "6609",
+            "broker_attempts": 2,
+            "cached_input_tokens": 1408,
+            "reasoning_tokens": 0
+          }
+        },
+        {
+          "scenario_id": "py-csv",
+          "phase": "main",
+          "track": "end_to_end",
+          "coder_mode": "tooled",
+          "status": "qualified",
+          "reason": null,
+          "engine_verdict": "delivered_local",
+          "tree_hash": "c9b714d8a46b39580f1067e4f80c74783729c027ddb9e9a4fa75279fb0e7b518",
+          "owner_work_preserved": true,
+          "started_at": "2027-01-01T09:18:07Z",
+          "finished_at": "2027-01-01T09:18:17Z",
+          "group": "autonomous",
+          "delivered": true,
+          "archive": {
+            "scenario": "py-csv",
+            "git_commit": "7080337ac51df057553f6223441ac5a234e1e366",
+            "tree_hash": "c9b714d8a46b39580f1067e4f80c74783729c027ddb9e9a4fa75279fb0e7b518",
+            "exit_code": 0,
+            "passed": true
+          },
+          "pre_delivery": "passed",
+          "transactional": "passed",
+          "oracle": "pass",
+          "oracle_sha256": "2d1ed1f24c7f8c4f9f34b4a255271cfd7d54481b6cc0c7705c37473bfa9dec6e",
+          "trace_complete": true,
+          "commands": [
+            {
+              "kind": "run",
+              "verdict": "delivered_local",
+              "plan_version": 1,
+              "interventions": [
+                {
+                  "kind": "ask",
+                  "verdict": "plan_ready"
+                },
+                {
+                  "kind": "step",
+                  "verdict": "pass",
+                  "execution_selected": "tooled",
+                  "execution_entered": "tooled"
+                }
+              ],
+              "command_case_diagnostics": []
+            }
+          ],
+          "metrics": {
+            "elapsed_ms": 10050,
+            "human_assists": 0,
+            "compile_repairs": 0,
+            "local_repairs": 0,
+            "auto_revisions": 0,
+            "plan_format_repairs": 0,
+            "brief_gap_repairs": 0,
+            "physical_exchanges": 5,
+            "input_tokens": 11977,
+            "output_tokens": 1100,
+            "cost_microusd": "13934",
+            "broker_attempts": 5,
+            "cached_input_tokens": 0,
+            "reasoning_tokens": 0
+          }
+        },
+        {
+          "scenario_id": "py-inventory",
+          "phase": "main",
+          "track": "end_to_end",
+          "coder_mode": "adaptive",
+          "status": "failed",
+          "reason": "engine:revise_equivalent",
+          "engine_verdict": "revise_equivalent",
+          "tree_hash": "",
+          "owner_work_preserved": true,
+          "started_at": "2027-01-01T09:18:17Z",
+          "finished_at": "2027-01-01T09:18:32Z",
+          "group": "autonomous",
+          "delivered": false,
+          "archive": null,
+          "pre_delivery": null,
+          "transactional": null,
+          "oracle": null,
+          "oracle_sha256": "44c87072bcd98ee189c6423c396783038486fd49aaa0259d020c1660f9eefbb7",
+          "trace_complete": true,
+          "commands": [
+            {
+              "kind": "run",
+              "verdict": "revise_equivalent",
+              "plan_version": 1,
+              "interventions": [
+                {
+                  "kind": "ask",
+                  "verdict": "plan_ready"
+                },
+                {
+                  "kind": "step",
+                  "verdict": "verify_failed",
+                  "stage": "verification",
+                  "code": "check_failed",
+                  "execution_selected": "tooled",
+                  "execution_entered": "tooled",
+                  "check_family": "other",
+                  "local_repair_skip": "tree_changed",
+                  "failed_checks": 0
+                },
+                {
+                  "kind": "revise:auto",
+                  "verdict": "revise_equivalent",
+                  "stage": "progress",
+                  "code": "revise_equivalent",
+                  "revision_format": "legacy_full_plan",
+                  "progress_reason": "unchanged_strategy"
+                }
+              ],
+              "command_case_diagnostics": []
+            }
+          ],
+          "metrics": {
+            "elapsed_ms": 14011,
+            "human_assists": 0,
+            "compile_repairs": 0,
+            "local_repairs": 0,
+            "auto_revisions": 1,
+            "plan_format_repairs": 0,
+            "brief_gap_repairs": 0,
+            "physical_exchanges": 8,
+            "input_tokens": 24753,
+            "output_tokens": 1898,
+            "cost_microusd": "22703",
+            "broker_attempts": 8,
+            "cached_input_tokens": 6528,
+            "reasoning_tokens": 0
+          }
+        },
+        {
+          "scenario_id": "py-amend",
+          "phase": "main",
+          "track": "end_to_end",
+          "coder_mode": "tooled",
+          "status": "failed",
+          "reason": "engine:revise_equivalent",
+          "engine_verdict": "revise_equivalent",
+          "tree_hash": "8b8ae786eb5e2864cef8653232c222f52597a133a9194ce252a2a7c2974cc561",
+          "owner_work_preserved": true,
+          "started_at": "2027-01-01T09:18:32Z",
+          "finished_at": "2027-01-01T09:19:13Z",
+          "group": "autonomous",
+          "delivered": false,
+          "archive": null,
+          "pre_delivery": null,
+          "transactional": null,
+          "oracle": null,
+          "oracle_sha256": "aa1ddb0301be9478b2b2a77e16f5d4c2ff156945c4ab6cc73fdffe0f43d4fb2d",
+          "trace_complete": true,
+          "commands": [
+            {
+              "kind": "ask_plan",
+              "verdict": "plan_ready",
+              "plan_version": 1,
+              "interventions": [],
+              "command_case_diagnostics": []
+            },
+            {
+              "kind": "revise_plan",
+              "verdict": "plan_revised",
+              "plan_version": 2,
+              "interventions": [],
+              "command_case_diagnostics": []
+            },
+            {
+              "kind": "pause_after_step",
+              "verdict": "paused_after_step",
+              "plan_version": 2,
+              "interventions": [
+                {
+                  "kind": "step",
+                  "verdict": "pass",
+                  "execution_selected": "tooled",
+                  "execution_entered": "tooled"
+                }
+              ],
+              "command_case_diagnostics": []
+            },
+            {
+              "kind": "resume",
+              "verdict": "revise_equivalent",
+              "plan_version": 3,
+              "interventions": [
+                {
+                  "kind": "step",
+                  "verdict": "verify_failed",
+                  "stage": "verification",
+                  "code": "behavior_mismatch",
+                  "execution_selected": "tooled",
+                  "execution_entered": "tooled",
+                  "check_family": "command_case",
+                  "failed_checks": 3
+                },
+                {
+                  "kind": "revise:auto",
+                  "verdict": "plan_revised",
+                  "revision_format": "legacy_full_plan"
+                },
+                {
+                  "kind": "step",
+                  "verdict": "verify_failed",
+                  "stage": "verification",
+                  "code": "behavior_mismatch",
+                  "execution_selected": "tooled",
+                  "execution_entered": "tooled",
+                  "check_family": "command_case",
+                  "failed_checks": 3
+                },
+                {
+                  "kind": "revise:auto",
+                  "verdict": "revise_equivalent",
+                  "stage": "progress",
+                  "code": "revise_equivalent",
+                  "initial_plan_rejection": "revision_wire_or_json",
+                  "initial_plan_detail": "invalid_revision",
+                  "revision_format": "legacy_full_plan",
+                  "progress_reason": "local_strategy_repeated",
+                  "plan_format_repair_attempted": true
+                }
+              ],
+              "command_case_diagnostics": []
+            }
+          ],
+          "metrics": {
+            "elapsed_ms": 41398,
+            "human_assists": 0,
+            "compile_repairs": 0,
+            "local_repairs": 2,
+            "auto_revisions": 2,
+            "plan_format_repairs": 1,
+            "brief_gap_repairs": 0,
+            "physical_exchanges": 23,
+            "input_tokens": 72259,
+            "output_tokens": 5280,
+            "cost_microusd": "69843",
+            "broker_attempts": 23,
+            "cached_input_tokens": 12032,
+            "reasoning_tokens": 0
+          }
+        },
+        {
+          "scenario_id": "node-fix",
+          "phase": "main",
+          "track": "end_to_end",
+          "coder_mode": "tooled",
+          "status": "failed",
+          "reason": "engine:plan_failed",
+          "engine_verdict": "plan_failed",
+          "tree_hash": "",
+          "owner_work_preserved": true,
+          "started_at": "2027-01-01T09:19:13Z",
+          "finished_at": "2027-01-01T09:19:16Z",
+          "group": "autonomous",
+          "delivered": false,
+          "archive": null,
+          "pre_delivery": null,
+          "transactional": null,
+          "oracle": null,
+          "oracle_sha256": "54771be78e32c868257dcf8b60d464e263b81ce7f9ea1f4a0b496633633bb318",
+          "trace_complete": true,
+          "commands": [
+            {
+              "kind": "run",
+              "verdict": "plan_failed",
+              "plan_version": 0,
+              "interventions": [
+                {
+                  "kind": "ask",
+                  "verdict": "plan_failed",
+                  "stage": "objective_admission",
+                  "code": "objective_rejected",
+                  "objective_detail": "invalid_objective_check"
+                }
+              ],
+              "command_case_diagnostics": []
+            }
+          ],
+          "metrics": {
+            "elapsed_ms": 2570,
+            "human_assists": 0,
+            "compile_repairs": 0,
+            "local_repairs": 0,
+            "auto_revisions": 0,
+            "plan_format_repairs": 0,
+            "brief_gap_repairs": 0,
+            "physical_exchanges": 1,
+            "input_tokens": 1811,
+            "output_tokens": 402,
+            "cost_microusd": "2217",
+            "broker_attempts": 1,
+            "cached_input_tokens": 1408,
+            "reasoning_tokens": 0
+          }
+        },
+        {
+          "scenario_id": "py-bytes",
+          "phase": "main",
+          "track": "end_to_end",
+          "coder_mode": "json_patch",
+          "status": "qualified",
+          "reason": null,
+          "engine_verdict": "delivered_local",
+          "tree_hash": "2367a08b413ba109fb4eda2e881776a3ac0a78977d232870dc24dd698871f2d4",
+          "owner_work_preserved": true,
+          "started_at": "2027-01-01T09:19:16Z",
+          "finished_at": "2027-01-01T09:19:21Z",
+          "group": "autonomous",
+          "delivered": true,
+          "archive": {
+            "scenario": "py-bytes",
+            "git_commit": "8ac4bf459b205670356da8d63380a3c64f8d67cc",
+            "tree_hash": "2367a08b413ba109fb4eda2e881776a3ac0a78977d232870dc24dd698871f2d4",
+            "exit_code": 0,
+            "passed": true
+          },
+          "pre_delivery": "passed",
+          "transactional": "passed",
+          "oracle": "pass",
+          "oracle_sha256": "0c3a6a3aacb3142b4692643f6cbe706f658c9f53ea138c633c4a41edd5c7f33d",
+          "trace_complete": true,
+          "commands": [
+            {
+              "kind": "run",
+              "verdict": "delivered_local",
+              "plan_version": 1,
+              "interventions": [
+                {
+                  "kind": "ask",
+                  "verdict": "plan_ready"
+                },
+                {
+                  "kind": "step",
+                  "verdict": "pass",
+                  "execution_selected": "json_patch",
+                  "execution_entered": "json_patch"
+                }
+              ],
+              "command_case_diagnostics": []
+            }
+          ],
+          "metrics": {
+            "elapsed_ms": 5175,
+            "human_assists": 0,
+            "compile_repairs": 0,
+            "local_repairs": 0,
+            "auto_revisions": 0,
+            "plan_format_repairs": 0,
+            "brief_gap_repairs": 0,
+            "physical_exchanges": 2,
+            "input_tokens": 5480,
+            "output_tokens": 669,
+            "cost_microusd": "6171",
+            "broker_attempts": 2,
+            "cached_input_tokens": 1408,
+            "reasoning_tokens": 0
+          }
+        }
+      ],
+      "summary": {
+        "count": 12,
+        "qualified": 7,
+        "failed": 5,
+        "delivered": 7,
+        "physical_exchanges": 71,
+        "input_tokens": 176694,
+        "cached_input_tokens": 35328,
+        "output_tokens": 14933,
+        "total_tokens": 191627,
+        "cost_microusd": "175899",
+        "elapsed_ms": 129293,
+        "median_ms": 8350.0,
+        "p95_ms": 41398,
+        "success_ms": 61352,
+        "failed_cost_microusd": "107153",
+        "tokens_per_qualification": 27375.29
+      }
+    },
+    {
+      "campaign_id": "baseline-omni",
+      "fingerprint": "c7ab58d5afd706e5de3a03e64c0d95460508ca41b14c0a917a0c98d7d9644f39",
+      "candidate_sha": "10a1b48c9404950ad531e198e226d9785a709b24",
+      "binary_sha256": "1adf1d41536ba4d0e8b5da6460ecb80f7971ea43ee8c74b621d4f0bd9d289d61",
+      "source_tree": "941dfa562cc25fc072a67368c5158cbc9793169c",
+      "mode": "strict",
+      "created_at": "2027-01-01T09:19:23Z",
+      "updated_at": "2027-01-01T09:24:54Z",
+      "status": "completed",
+      "ok": false,
+      "invoice_claim": false,
+      "budget_checkpoint": {
+        "state.json": {
+          "bytes": 99533,
+          "sha256": "e8c99203f4d3398a4246d3ce17acc270f5ab938dc14f88b3785c295a4d933308"
+        },
+        "journal.ndjson": {
+          "bytes": 38163,
+          "sha256": "093c3107732edacf14d89341fbb83eb7c27d6d909dcabea1add09905b690ca16"
+        }
+      },
+      "passage": 2,
+      "lot": "omni",
+      "budget": {
+        "scope": "default",
+        "ceiling_microusd": "1800000",
+        "max_sends": 148,
+        "reserved_microusd": "0",
+        "sends_reserved": 0,
+        "spent_microusd": "406975",
+        "sends_spent": 137
+      },
+      "target": {
+        "id": "mini",
+        "configuration_fingerprint": "91ec55512ddaebc5fc56ca2c181431338ea6dea3674acd8c0fa27827e9af5d53",
+        "selection": {
+          "id": "mini",
+          "provider": "openai",
+          "model": "gpt-5.4-mini-2026-03-17",
+          "base_url": "https://api.openai.com/v1",
+          "generation": {
+            "temperature": 1.0,
+            "max_output_tokens": 8192,
+            "timeout_ms": 120000,
+            "max_retries": 0
+          },
+          "local_only": false,
+          "plan_format_repair": true,
+          "bounded_generation_limits": true
+        },
+        "prequalification": "passed"
+      },
+      "report_sha256": "37ca07236c7d3561dd5fc6f12ae6509c4b65d4fca4a73fdd3e23ee4266053265",
+      "cases": [
+        {
+          "scenario_id": "gate",
+          "phase": "prequal",
+          "track": "end_to_end",
+          "coder_mode": "tooled",
+          "status": "qualified",
+          "reason": null,
+          "engine_verdict": "delivered_local",
+          "tree_hash": "30d7cf4b2f8329d20dbcecc8777e3c48c8bd568cff5ac424ea6ca9cb3b9d0f88",
+          "owner_work_preserved": true,
+          "started_at": "2027-01-01T09:19:23Z",
+          "finished_at": "2027-01-01T09:19:33Z",
+          "group": "gate",
+          "delivered": true,
+          "archive": {
+            "scenario": "gate",
+            "git_commit": "e839613e6ff89fc5e6bc98484bdc8fbbed7443c9",
+            "tree_hash": "30d7cf4b2f8329d20dbcecc8777e3c48c8bd568cff5ac424ea6ca9cb3b9d0f88",
+            "exit_code": 0,
+            "passed": true
+          },
+          "pre_delivery": "passed",
+          "transactional": "passed",
+          "oracle": "pass",
+          "oracle_sha256": "0e81de8521644ffe4dad08a45ded524e78a1ccc5bd78d1ad51a02a4c6f326825",
+          "trace_complete": true,
+          "commands": [
+            {
+              "kind": "run",
+              "verdict": "delivered_local",
+              "plan_version": 1,
+              "interventions": [
+                {
+                  "kind": "ask",
+                  "verdict": "plan_ready"
+                },
+                {
+                  "kind": "step",
+                  "verdict": "pass",
+                  "execution_selected": "tooled",
+                  "execution_entered": "tooled"
+                }
+              ],
+              "command_case_diagnostics": []
+            }
+          ],
+          "metrics": {
+            "elapsed_ms": 9376,
+            "human_assists": 0,
+            "compile_repairs": 0,
+            "local_repairs": 0,
+            "auto_revisions": 0,
+            "plan_format_repairs": 0,
+            "brief_gap_repairs": 0,
+            "physical_exchanges": 7,
+            "input_tokens": 11170,
+            "output_tokens": 586,
+            "cost_microusd": "10067",
+            "broker_attempts": 7,
+            "cached_input_tokens": 1408,
+            "reasoning_tokens": 0
+          }
+        },
+        {
+          "scenario_id": "aggregate",
+          "phase": "main",
+          "track": "end_to_end",
+          "coder_mode": "tooled",
+          "status": "failed",
+          "reason": "engine:parse_failed",
+          "engine_verdict": "parse_failed",
+          "tree_hash": "",
+          "owner_work_preserved": true,
+          "started_at": "2027-01-01T09:19:46Z",
+          "finished_at": "2027-01-01T09:19:52Z",
+          "group": "autonomous",
+          "delivered": false,
+          "archive": null,
+          "pre_delivery": null,
+          "transactional": null,
+          "oracle": null,
+          "oracle_sha256": "bb349c3750d8bb86f772efad8c658392fa20dc39a4b8d99ce363f9e5b2e67549",
+          "trace_complete": true,
+          "commands": [
+            {
+              "kind": "run",
+              "verdict": "parse_failed",
+              "plan_version": 0,
+              "interventions": [
+                {
+                  "kind": "ask",
+                  "verdict": "parse_failed",
+                  "stage": "plan_parse",
+                  "code": "command_case",
+                  "initial_plan_rejection": "command_case",
+                  "plan_format_repair_attempted": true
+                }
+              ],
+              "command_case_diagnostics": [
+                {
+                  "initial": "contains_item",
+                  "last_observed": "contains_item"
+                }
+              ]
+            }
+          ],
+          "metrics": {
+            "elapsed_ms": 6200,
+            "human_assists": 0,
+            "compile_repairs": 0,
+            "local_repairs": 0,
+            "auto_revisions": 0,
+            "plan_format_repairs": 1,
+            "brief_gap_repairs": 0,
+            "physical_exchanges": 2,
+            "input_tokens": 4476,
+            "output_tokens": 1405,
+            "cost_microusd": "7693",
+            "broker_attempts": 2,
+            "cached_input_tokens": 2944,
+            "reasoning_tokens": 0
+          }
+        },
+        {
+          "scenario_id": "modify",
+          "phase": "main",
+          "track": "end_to_end",
+          "coder_mode": "tooled",
+          "status": "failed",
+          "reason": "engine:verify_failed",
+          "engine_verdict": "verify_failed",
+          "tree_hash": "",
+          "owner_work_preserved": true,
+          "started_at": "2027-01-01T09:19:52Z",
+          "finished_at": "2027-01-01T09:20:35Z",
+          "group": "autonomous",
+          "delivered": false,
+          "archive": null,
+          "pre_delivery": null,
+          "transactional": null,
+          "oracle": null,
+          "oracle_sha256": "d5f63c1b2fdee42d89c59683171c1613ac698a785b3e79f7e7411911c4dd4de9",
+          "trace_complete": true,
+          "commands": [
+            {
+              "kind": "run",
+              "verdict": "verify_failed",
+              "plan_version": 3,
+              "interventions": [
+                {
+                  "kind": "ask",
+                  "verdict": "plan_ready"
+                },
+                {
+                  "kind": "step",
+                  "verdict": "verify_failed",
+                  "stage": "verification",
+                  "code": "missing_file",
+                  "execution_selected": "tooled",
+                  "execution_entered": "tooled",
+                  "check_family": "file",
+                  "local_repair_skip": "unconfirmed_candidate",
+                  "failed_checks": 1
+                },
+                {
+                  "kind": "revise:auto",
+                  "verdict": "plan_revised",
+                  "revision_format": "strategy_delta"
+                },
+                {
+                  "kind": "step",
+                  "verdict": "verify_failed",
+                  "stage": "verification",
+                  "code": "missing_file",
+                  "execution_selected": "tooled",
+                  "execution_entered": "tooled",
+                  "check_family": "file",
+                  "local_repair_skip": "not_single_file",
+                  "failed_checks": 3
+                },
+                {
+                  "kind": "revise:auto",
+                  "verdict": "plan_revised",
+                  "revision_format": "strategy_delta"
+                },
+                {
+                  "kind": "step",
+                  "verdict": "verify_failed",
+                  "stage": "verification",
+                  "code": "missing_file",
+                  "execution_selected": "tooled",
+                  "execution_entered": "tooled",
+                  "check_family": "file",
+                  "local_repair_skip": "not_single_file",
+                  "failed_checks": 1
+                }
+              ],
+              "command_case_diagnostics": []
+            }
+          ],
+          "metrics": {
+            "elapsed_ms": 42901,
+            "human_assists": 0,
+            "compile_repairs": 0,
+            "local_repairs": 0,
+            "auto_revisions": 2,
+            "plan_format_repairs": 0,
+            "brief_gap_repairs": 0,
+            "physical_exchanges": 24,
+            "input_tokens": 86237,
+            "output_tokens": 3905,
+            "cost_microusd": "59190",
+            "broker_attempts": 24,
+            "cached_input_tokens": 34176,
+            "reasoning_tokens": 0
+          }
+        },
+        {
+          "scenario_id": "merge-intervals",
+          "phase": "main",
+          "track": "end_to_end",
+          "coder_mode": "tooled",
+          "status": "failed",
+          "reason": "engine:plan_failed",
+          "engine_verdict": "plan_failed",
+          "tree_hash": "d05746f733b9a37a56f6d98fddc7dc4b753fa906736252b1d13f1561cfb2a4ab",
+          "owner_work_preserved": true,
+          "started_at": "2027-01-01T09:20:35Z",
+          "finished_at": "2027-01-01T09:21:37Z",
+          "group": "autonomous",
+          "delivered": false,
+          "archive": null,
+          "pre_delivery": null,
+          "transactional": null,
+          "oracle": null,
+          "oracle_sha256": "2da6c9b28255b0fdc8b31918e8b349bfb67c7cf784d6e290b989070a30cb7b6d",
+          "trace_complete": true,
+          "commands": [
+            {
+              "kind": "run",
+              "verdict": "plan_failed",
+              "plan_version": 2,
+              "interventions": [
+                {
+                  "kind": "ask",
+                  "verdict": "plan_ready"
+                },
+                {
+                  "kind": "step",
+                  "verdict": "pass",
+                  "execution_selected": "tooled",
+                  "execution_entered": "tooled"
+                },
+                {
+                  "kind": "step",
+                  "verdict": "verify_failed",
+                  "stage": "verification",
+                  "code": "behavior_mismatch",
+                  "execution_selected": "tooled",
+                  "execution_entered": "tooled",
+                  "check_family": "command_case",
+                  "local_repair_skip": "unconfirmed_candidate",
+                  "failed_checks": 1
+                },
+                {
+                  "kind": "revise:auto",
+                  "verdict": "plan_revised",
+                  "revision_format": "strategy_delta"
+                },
+                {
+                  "kind": "step",
+                  "verdict": "verify_failed",
+                  "stage": "verification",
+                  "code": "behavior_mismatch",
+                  "execution_selected": "tooled",
+                  "execution_entered": "tooled",
+                  "check_family": "command_case",
+                  "failed_checks": 1
+                },
+                {
+                  "kind": "revise:auto",
+                  "verdict": "plan_failed",
+                  "stage": "brief_review",
+                  "code": "brief_rejected",
+                  "initial_plan_rejection": "revision_wire_or_json",
+                  "initial_plan_detail": "invalid_revision",
+                  "brief_failure": "coverage_gap",
+                  "plan_format_repair_attempted": true
+                }
+              ],
+              "command_case_diagnostics": []
+            }
+          ],
+          "metrics": {
+            "elapsed_ms": 61797,
+            "human_assists": 0,
+            "compile_repairs": 0,
+            "local_repairs": 1,
+            "auto_revisions": 2,
+            "plan_format_repairs": 1,
+            "brief_gap_repairs": 0,
+            "physical_exchanges": 34,
+            "input_tokens": 119722,
+            "output_tokens": 8083,
+            "cost_microusd": "95071",
+            "broker_attempts": 34,
+            "cached_input_tokens": 46080,
+            "reasoning_tokens": 0
+          }
+        },
+        {
+          "scenario_id": "dependency-schedule",
+          "phase": "main",
+          "track": "end_to_end",
+          "coder_mode": "tooled",
+          "status": "failed",
+          "reason": "pre_delivery_oracle_failed",
+          "engine_verdict": "delivery_pending",
+          "tree_hash": "48f93b6a249769e86e3b939b6b81b5c92d9c173a21dbc2b8c6396839a7c14bba",
+          "owner_work_preserved": true,
+          "started_at": "2027-01-01T09:21:37Z",
+          "finished_at": "2027-01-01T09:22:32Z",
+          "group": "autonomous",
+          "delivered": false,
+          "archive": null,
+          "pre_delivery": "refused",
+          "transactional": null,
+          "oracle": null,
+          "oracle_sha256": "992f972159c14b0f4813a45caf16a343956269ebcf7d6a12a4b468fa8e00d897",
+          "trace_complete": true,
+          "commands": [
+            {
+              "kind": "run",
+              "verdict": "delivery_pending",
+              "plan_version": 1,
+              "interventions": [
+                {
+                  "kind": "ask",
+                  "verdict": "plan_ready"
+                },
+                {
+                  "kind": "step",
+                  "verdict": "pass",
+                  "execution_selected": "tooled",
+                  "execution_entered": "tooled"
+                },
+                {
+                  "kind": "step",
+                  "verdict": "pass",
+                  "execution_selected": "tooled",
+                  "execution_entered": "tooled"
+                },
+                {
+                  "kind": "step",
+                  "verdict": "pass",
+                  "stage": "verification",
+                  "code": "behavior_mismatch",
+                  "execution_selected": "tooled",
+                  "execution_entered": "tooled",
+                  "check_family": "command_case",
+                  "failed_checks": 1
+                },
+                {
+                  "kind": "step",
+                  "verdict": "pass",
+                  "execution_selected": "tooled",
+                  "execution_entered": "tooled"
+                }
+              ],
+              "command_case_diagnostics": []
+            }
+          ],
+          "metrics": {
+            "elapsed_ms": 54875,
+            "human_assists": 0,
+            "compile_repairs": 0,
+            "local_repairs": 1,
+            "auto_revisions": 0,
+            "plan_format_repairs": 0,
+            "brief_gap_repairs": 0,
+            "physical_exchanges": 31,
+            "input_tokens": 116896,
+            "output_tokens": 7066,
+            "cost_microusd": "87080",
+            "broker_attempts": 31,
+            "cached_input_tokens": 48000,
+            "reasoning_tokens": 0
+          }
+        },
+        {
+          "scenario_id": "recovery-double",
+          "phase": "prequal",
+          "track": "recovery",
+          "coder_mode": "tooled",
+          "status": "qualified",
+          "reason": null,
+          "engine_verdict": "delivered_local",
+          "tree_hash": "03cd8bb14fd94ef03ecb727303b4ba170113a56000cd5e9de6eed638d18bec91",
+          "owner_work_preserved": true,
+          "started_at": "2027-01-01T09:19:33Z",
+          "finished_at": "2027-01-01T09:19:35Z",
+          "group": "gate",
+          "delivered": true,
+          "archive": {
+            "scenario": "recovery-double",
+            "git_commit": "0fb693281f1a50c6cb1e812a28cfe9fb17ff9a36",
+            "tree_hash": "03cd8bb14fd94ef03ecb727303b4ba170113a56000cd5e9de6eed638d18bec91",
+            "exit_code": 0,
+            "passed": true
+          },
+          "pre_delivery": "passed",
+          "transactional": "passed",
+          "oracle": "pass",
+          "oracle_sha256": "625c331bfa4f4fa27827b9cc9a40cc41381309f7ab23806f3a5c9e241bf19c2e",
+          "trace_complete": true,
+          "commands": [
+            {
+              "kind": "run",
+              "verdict": "delivered_local",
+              "plan_version": 1,
+              "interventions": [
+                {
+                  "kind": "ask",
+                  "verdict": "plan_ready"
+                },
+                {
+                  "kind": "step",
+                  "verdict": "pass",
+                  "stage": "verification",
+                  "code": "behavior_mismatch",
+                  "execution_selected": "supplied_candidate",
+                  "execution_entered": "supplied_candidate",
+                  "check_family": "command_case",
+                  "failed_checks": 2
+                }
+              ],
+              "command_case_diagnostics": []
+            }
+          ],
+          "metrics": {
+            "elapsed_ms": 1933,
+            "human_assists": 0,
+            "compile_repairs": 0,
+            "local_repairs": 1,
+            "auto_revisions": 0,
+            "plan_format_repairs": 0,
+            "brief_gap_repairs": 0,
+            "physical_exchanges": 1,
+            "input_tokens": 2107,
+            "output_tokens": 58,
+            "cost_microusd": "1842",
+            "broker_attempts": 1,
+            "cached_input_tokens": 0,
+            "reasoning_tokens": 0
+          }
+        },
+        {
+          "scenario_id": "recovery-median",
+          "phase": "main",
+          "track": "recovery",
+          "coder_mode": "tooled",
+          "status": "qualified",
+          "reason": null,
+          "engine_verdict": "delivered_local",
+          "tree_hash": "e49092347ba7d3c8cad7a0ee5fcced2ada2db061524b1b2396c340711f0220d4",
+          "owner_work_preserved": true,
+          "started_at": "2027-01-01T09:22:32Z",
+          "finished_at": "2027-01-01T09:22:35Z",
+          "group": "repair",
+          "delivered": true,
+          "archive": {
+            "scenario": "recovery-median",
+            "git_commit": "1feb91bae89c6e8d7952a4f10392022b313fe63f",
+            "tree_hash": "e49092347ba7d3c8cad7a0ee5fcced2ada2db061524b1b2396c340711f0220d4",
+            "exit_code": 0,
+            "passed": true
+          },
+          "pre_delivery": "passed",
+          "transactional": "passed",
+          "oracle": "pass",
+          "oracle_sha256": "7b0c093a8b008215a59675ad1a56bf3836206421314e4bf723fa511b9ec0979c",
+          "trace_complete": true,
+          "commands": [
+            {
+              "kind": "run",
+              "verdict": "delivered_local",
+              "plan_version": 1,
+              "interventions": [
+                {
+                  "kind": "ask",
+                  "verdict": "plan_ready"
+                },
+                {
+                  "kind": "step",
+                  "verdict": "pass",
+                  "stage": "verification",
+                  "code": "behavior_mismatch",
+                  "execution_selected": "supplied_candidate",
+                  "execution_entered": "supplied_candidate",
+                  "check_family": "command_case",
+                  "failed_checks": 2
+                }
+              ],
+              "command_case_diagnostics": []
+            }
+          ],
+          "metrics": {
+            "elapsed_ms": 3744,
+            "human_assists": 0,
+            "compile_repairs": 0,
+            "local_repairs": 1,
+            "auto_revisions": 0,
+            "plan_format_repairs": 0,
+            "brief_gap_repairs": 0,
+            "physical_exchanges": 1,
+            "input_tokens": 3788,
+            "output_tokens": 310,
+            "cost_microusd": "4236",
+            "broker_attempts": 1,
+            "cached_input_tokens": 0,
+            "reasoning_tokens": 0
+          }
+        },
+        {
+          "scenario_id": "recovery-aggregation",
+          "phase": "main",
+          "track": "recovery",
+          "coder_mode": "tooled",
+          "status": "failed",
+          "reason": "engine:plan_failed",
+          "engine_verdict": "plan_failed",
+          "tree_hash": "",
+          "owner_work_preserved": true,
+          "started_at": "2027-01-01T09:22:35Z",
+          "finished_at": "2027-01-01T09:22:46Z",
+          "group": "repair",
+          "delivered": false,
+          "archive": null,
+          "pre_delivery": null,
+          "transactional": null,
+          "oracle": null,
+          "oracle_sha256": "423b48423fe5c9d37af7446aa1e9f77f4f6455eb96d431e8c513aac4fbd362bf",
+          "trace_complete": true,
+          "commands": [
+            {
+              "kind": "run",
+              "verdict": "plan_failed",
+              "plan_version": 1,
+              "interventions": [
+                {
+                  "kind": "ask",
+                  "verdict": "plan_ready"
+                },
+                {
+                  "kind": "step",
+                  "verdict": "verify_failed",
+                  "stage": "verification",
+                  "code": "structural_mismatch",
+                  "execution_selected": "supplied_candidate",
+                  "execution_entered": "supplied_candidate",
+                  "check_family": "python_defines",
+                  "local_repair_skip": "not_localized_behavior",
+                  "failed_checks": 1
+                },
+                {
+                  "kind": "revise:auto",
+                  "verdict": "plan_failed",
+                  "stage": "brief_review",
+                  "code": "brief_rejected",
+                  "initial_plan_rejection": "revision_wire_or_json",
+                  "initial_plan_detail": "invalid_revision",
+                  "brief_failure": "coverage_gap",
+                  "plan_format_repair_attempted": true
+                }
+              ],
+              "command_case_diagnostics": []
+            }
+          ],
+          "metrics": {
+            "elapsed_ms": 10568,
+            "human_assists": 0,
+            "compile_repairs": 0,
+            "local_repairs": 0,
+            "auto_revisions": 1,
+            "plan_format_repairs": 1,
+            "brief_gap_repairs": 0,
+            "physical_exchanges": 4,
+            "input_tokens": 7804,
+            "output_tokens": 1807,
+            "cost_microusd": "10184",
+            "broker_attempts": 4,
+            "cached_input_tokens": 5632,
+            "reasoning_tokens": 0
+          }
+        },
+        {
+          "scenario_id": "gate-patch",
+          "phase": "prequal",
+          "track": "end_to_end",
+          "coder_mode": "json_patch",
+          "status": "qualified",
+          "reason": null,
+          "engine_verdict": "delivered_local",
+          "tree_hash": "30d7cf4b2f8329d20dbcecc8777e3c48c8bd568cff5ac424ea6ca9cb3b9d0f88",
+          "owner_work_preserved": true,
+          "started_at": "2027-01-01T09:19:35Z",
+          "finished_at": "2027-01-01T09:19:38Z",
+          "group": "gate",
+          "delivered": true,
+          "archive": {
+            "scenario": "gate-patch",
+            "git_commit": "f6b42dc26b9855f235e97729356c4353a4037ba0",
+            "tree_hash": "30d7cf4b2f8329d20dbcecc8777e3c48c8bd568cff5ac424ea6ca9cb3b9d0f88",
+            "exit_code": 0,
+            "passed": true
+          },
+          "pre_delivery": "passed",
+          "transactional": "passed",
+          "oracle": "pass",
+          "oracle_sha256": "0e81de8521644ffe4dad08a45ded524e78a1ccc5bd78d1ad51a02a4c6f326825",
+          "trace_complete": true,
+          "commands": [
+            {
+              "kind": "run",
+              "verdict": "delivered_local",
+              "plan_version": 1,
+              "interventions": [
+                {
+                  "kind": "ask",
+                  "verdict": "plan_ready"
+                },
+                {
+                  "kind": "step",
+                  "verdict": "pass",
+                  "execution_selected": "json_patch",
+                  "execution_entered": "json_patch"
+                }
+              ],
+              "command_case_diagnostics": []
+            }
+          ],
+          "metrics": {
+            "elapsed_ms": 3043,
+            "human_assists": 0,
+            "compile_repairs": 0,
+            "local_repairs": 0,
+            "auto_revisions": 0,
+            "plan_format_repairs": 0,
+            "brief_gap_repairs": 0,
+            "physical_exchanges": 2,
+            "input_tokens": 3680,
+            "output_tokens": 346,
+            "cost_microusd": "4318",
+            "broker_attempts": 2,
+            "cached_input_tokens": 0,
+            "reasoning_tokens": 0
+          }
+        },
+        {
+          "scenario_id": "merge-intervals-patch",
+          "phase": "main",
+          "track": "end_to_end",
+          "coder_mode": "json_patch",
+          "status": "qualified",
+          "reason": null,
+          "engine_verdict": "delivered_local",
+          "tree_hash": "e75dcd2f00f96fba7eb95a9a5608170a0d45d2e7f06beb8aa23b4f3c963a7b9b",
+          "owner_work_preserved": true,
+          "started_at": "2027-01-01T09:22:46Z",
+          "finished_at": "2027-01-01T09:23:02Z",
+          "group": "autonomous",
+          "delivered": true,
+          "archive": {
+            "scenario": "merge-intervals-patch",
+            "git_commit": "6c600dda07a87fff4a2eb4746d44d7ecf08a58e0",
+            "tree_hash": "e75dcd2f00f96fba7eb95a9a5608170a0d45d2e7f06beb8aa23b4f3c963a7b9b",
+            "exit_code": 0,
+            "passed": true
+          },
+          "pre_delivery": "passed",
+          "transactional": "passed",
+          "oracle": "pass",
+          "oracle_sha256": "2da6c9b28255b0fdc8b31918e8b349bfb67c7cf784d6e290b989070a30cb7b6d",
+          "trace_complete": true,
+          "commands": [
+            {
+              "kind": "run",
+              "verdict": "delivered_local",
+              "plan_version": 1,
+              "interventions": [
+                {
+                  "kind": "ask",
+                  "verdict": "plan_ready"
+                },
+                {
+                  "kind": "step",
+                  "verdict": "pass",
+                  "execution_selected": "json_patch",
+                  "execution_entered": "json_patch"
+                },
+                {
+                  "kind": "step",
+                  "verdict": "pass",
+                  "execution_selected": "json_patch",
+                  "execution_entered": "json_patch"
+                },
+                {
+                  "kind": "step",
+                  "verdict": "pass",
+                  "execution_selected": "json_patch",
+                  "execution_entered": "json_patch"
+                }
+              ],
+              "command_case_diagnostics": []
+            }
+          ],
+          "metrics": {
+            "elapsed_ms": 15964,
+            "human_assists": 0,
+            "compile_repairs": 0,
+            "local_repairs": 0,
+            "auto_revisions": 0,
+            "plan_format_repairs": 0,
+            "brief_gap_repairs": 0,
+            "physical_exchanges": 4,
+            "input_tokens": 21450,
+            "output_tokens": 2623,
+            "cost_microusd": "26942",
+            "broker_attempts": 4,
+            "cached_input_tokens": 1408,
+            "reasoning_tokens": 0
+          }
+        },
+        {
+          "scenario_id": "gate-adaptive",
+          "phase": "prequal",
+          "track": "end_to_end",
+          "coder_mode": "adaptive",
+          "status": "qualified",
+          "reason": null,
+          "engine_verdict": "delivered_local",
+          "tree_hash": "30d7cf4b2f8329d20dbcecc8777e3c48c8bd568cff5ac424ea6ca9cb3b9d0f88",
+          "owner_work_preserved": true,
+          "started_at": "2027-01-01T09:19:38Z",
+          "finished_at": "2027-01-01T09:19:46Z",
+          "group": "gate",
+          "delivered": true,
+          "archive": {
+            "scenario": "gate-adaptive",
+            "git_commit": "8b5519fff64f9cb4818137e38329283714dbd1af",
+            "tree_hash": "30d7cf4b2f8329d20dbcecc8777e3c48c8bd568cff5ac424ea6ca9cb3b9d0f88",
+            "exit_code": 0,
+            "passed": true
+          },
+          "pre_delivery": "passed",
+          "transactional": "passed",
+          "oracle": "pass",
+          "oracle_sha256": "0e81de8521644ffe4dad08a45ded524e78a1ccc5bd78d1ad51a02a4c6f326825",
+          "trace_complete": true,
+          "commands": [
+            {
+              "kind": "run",
+              "verdict": "delivered_local",
+              "plan_version": 1,
+              "interventions": [
+                {
+                  "kind": "ask",
+                  "verdict": "plan_ready"
+                },
+                {
+                  "kind": "step",
+                  "verdict": "pass",
+                  "execution_selected": "tooled",
+                  "execution_entered": "tooled"
+                }
+              ],
+              "command_case_diagnostics": []
+            }
+          ],
+          "metrics": {
+            "elapsed_ms": 7943,
+            "human_assists": 0,
+            "compile_repairs": 0,
+            "local_repairs": 0,
+            "auto_revisions": 0,
+            "plan_format_repairs": 0,
+            "brief_gap_repairs": 0,
+            "physical_exchanges": 6,
+            "input_tokens": 9428,
+            "output_tokens": 558,
+            "cost_microusd": "8634",
+            "broker_attempts": 6,
+            "cached_input_tokens": 1408,
+            "reasoning_tokens": 0
+          }
+        },
+        {
+          "scenario_id": "merge-intervals-adaptive",
+          "phase": "main",
+          "track": "end_to_end",
+          "coder_mode": "adaptive",
+          "status": "failed",
+          "reason": "engine:parse_failed",
+          "engine_verdict": "parse_failed",
+          "tree_hash": "745a55b73c42a1f2f280181b289f0121549d7ba43917bb41d598f7a4b14cc3c9",
+          "owner_work_preserved": true,
+          "started_at": "2027-01-01T09:23:02Z",
+          "finished_at": "2027-01-01T09:24:53Z",
+          "group": "autonomous",
+          "delivered": false,
+          "archive": null,
+          "pre_delivery": null,
+          "transactional": null,
+          "oracle": null,
+          "oracle_sha256": "2da6c9b28255b0fdc8b31918e8b349bfb67c7cf784d6e290b989070a30cb7b6d",
+          "trace_complete": true,
+          "commands": [
+            {
+              "kind": "run",
+              "verdict": "parse_failed",
+              "plan_version": 1,
+              "interventions": [
+                {
+                  "kind": "ask",
+                  "verdict": "plan_ready"
+                },
+                {
+                  "kind": "step",
+                  "verdict": "pass",
+                  "execution_selected": "tooled",
+                  "execution_entered": "tooled"
+                },
+                {
+                  "kind": "step",
+                  "verdict": "verify_failed",
+                  "stage": "verification",
+                  "code": "behavior_mismatch",
+                  "execution_selected": "tooled",
+                  "execution_entered": "tooled",
+                  "check_family": "command_case",
+                  "failed_checks": 1
+                },
+                {
+                  "kind": "revise:auto",
+                  "verdict": "parse_failed",
+                  "stage": "plan_parse",
+                  "code": "invalid_revision",
+                  "initial_plan_rejection": "revision_wire_or_json",
+                  "initial_plan_detail": "invalid_revision",
+                  "revision_format": "revision_unparsed",
+                  "plan_format_repair_attempted": false
+                }
+              ],
+              "command_case_diagnostics": []
+            }
+          ],
+          "metrics": {
+            "elapsed_ms": 111299,
+            "human_assists": 0,
+            "compile_repairs": 0,
+            "local_repairs": 1,
+            "auto_revisions": 1,
+            "plan_format_repairs": 0,
+            "brief_gap_repairs": 0,
+            "physical_exchanges": 21,
+            "input_tokens": 71147,
+            "output_tokens": 12228,
+            "cost_microusd": "91718",
+            "broker_attempts": 21,
+            "cached_input_tokens": 24704,
+            "reasoning_tokens": 0
+          }
+        }
+      ],
+      "summary": {
+        "count": 12,
+        "qualified": 6,
+        "failed": 6,
+        "delivered": 6,
+        "physical_exchanges": 137,
+        "input_tokens": 457905,
+        "cached_input_tokens": 165760,
+        "output_tokens": 38975,
+        "total_tokens": 496880,
+        "cost_microusd": "406975",
+        "elapsed_ms": 329643,
+        "median_ms": 9972.0,
+        "p95_ms": 111299,
+        "success_ms": 42003,
+        "failed_cost_microusd": "350936",
+        "tokens_per_qualification": 82813.33
+      }
+    },
+    {
+      "campaign_id": "baseline-multi",
+      "fingerprint": "811eebfab46c0618c410f9e02c674f05cafec99ea047ffb8e1b203ddef0a5a1d",
+      "candidate_sha": "10a1b48c9404950ad531e198e226d9785a709b24",
+      "binary_sha256": "1adf1d41536ba4d0e8b5da6460ecb80f7971ea43ee8c74b621d4f0bd9d289d61",
+      "source_tree": "941dfa562cc25fc072a67368c5158cbc9793169c",
+      "mode": "strict",
+      "created_at": "2027-01-01T09:24:54Z",
+      "updated_at": "2027-01-01T09:27:13Z",
+      "status": "completed",
+      "ok": false,
+      "invoice_claim": false,
+      "budget_checkpoint": {
+        "state.json": {
+          "bytes": 55526,
+          "sha256": "1c0b4e7c1a25d4d4f1813bd60b9134aaf5731077933f6203997edd13dafaae7b"
+        },
+        "journal.ndjson": {
+          "bytes": 21613,
+          "sha256": "4af2656e95db8f314aa859f0153d7ca92176dbf0e0fdfd6f32fb874f8212f10a"
+        }
+      },
+      "passage": 2,
+      "lot": "multi",
+      "budget": {
+        "scope": "default",
+        "ceiling_microusd": "1200000",
+        "max_sends": 136,
+        "reserved_microusd": "0",
+        "sends_reserved": 0,
+        "spent_microusd": "174905",
+        "sends_spent": 72
+      },
+      "target": {
+        "id": "mini",
+        "configuration_fingerprint": "91ec55512ddaebc5fc56ca2c181431338ea6dea3674acd8c0fa27827e9af5d53",
+        "selection": {
+          "id": "mini",
+          "provider": "openai",
+          "model": "gpt-5.4-mini-2026-03-17",
+          "base_url": "https://api.openai.com/v1",
+          "generation": {
+            "temperature": 1.0,
+            "max_output_tokens": 8192,
+            "timeout_ms": 120000,
+            "max_retries": 0
+          },
+          "local_only": false,
+          "plan_format_repair": true,
+          "bounded_generation_limits": true
+        },
+        "prequalification": "passed"
+      },
+      "report_sha256": "dff01c0c426e833bd1468298d1c3fe303fcea602d9df0ea74c7961fc2fda1d0f",
+      "cases": [
+        {
+          "scenario_id": "gate",
+          "phase": "prequal",
+          "track": "end_to_end",
+          "coder_mode": "tooled",
+          "status": "qualified",
+          "reason": null,
+          "engine_verdict": "delivered_local",
+          "tree_hash": "30d7cf4b2f8329d20dbcecc8777e3c48c8bd568cff5ac424ea6ca9cb3b9d0f88",
+          "owner_work_preserved": true,
+          "started_at": "2027-01-01T09:24:54Z",
+          "finished_at": "2027-01-01T09:25:04Z",
+          "group": "gate",
+          "delivered": true,
+          "archive": {
+            "scenario": "gate",
+            "git_commit": "89e0f66e1e3a7a4d724eee2a433c9e58ede0f0d7",
+            "tree_hash": "30d7cf4b2f8329d20dbcecc8777e3c48c8bd568cff5ac424ea6ca9cb3b9d0f88",
+            "exit_code": 0,
+            "passed": true
+          },
+          "pre_delivery": "passed",
+          "transactional": "passed",
+          "oracle": "pass",
+          "oracle_sha256": "0e81de8521644ffe4dad08a45ded524e78a1ccc5bd78d1ad51a02a4c6f326825",
+          "trace_complete": true,
+          "commands": [
+            {
+              "kind": "run",
+              "verdict": "delivered_local",
+              "plan_version": 1,
+              "interventions": [
+                {
+                  "kind": "ask",
+                  "verdict": "plan_ready"
+                },
+                {
+                  "kind": "step",
+                  "verdict": "pass",
+                  "execution_selected": "tooled",
+                  "execution_entered": "tooled"
+                }
+              ],
+              "command_case_diagnostics": []
+            }
+          ],
+          "metrics": {
+            "elapsed_ms": 10025,
+            "human_assists": 0,
+            "compile_repairs": 0,
+            "local_repairs": 0,
+            "auto_revisions": 0,
+            "plan_format_repairs": 0,
+            "brief_gap_repairs": 0,
+            "physical_exchanges": 6,
+            "input_tokens": 9069,
+            "output_tokens": 480,
+            "cost_microusd": "8013",
+            "broker_attempts": 6,
+            "cached_input_tokens": 1408,
+            "reasoning_tokens": 0
+          }
+        },
+        {
+          "scenario_id": "gate-patch",
+          "phase": "prequal",
+          "track": "end_to_end",
+          "coder_mode": "json_patch",
+          "status": "qualified",
+          "reason": null,
+          "engine_verdict": "delivered_local",
+          "tree_hash": "30d7cf4b2f8329d20dbcecc8777e3c48c8bd568cff5ac424ea6ca9cb3b9d0f88",
+          "owner_work_preserved": true,
+          "started_at": "2027-01-01T09:25:04Z",
+          "finished_at": "2027-01-01T09:25:08Z",
+          "group": "gate",
+          "delivered": true,
+          "archive": {
+            "scenario": "gate-patch",
+            "git_commit": "070a9908c5111385090661e0a8035af5fd3af542",
+            "tree_hash": "30d7cf4b2f8329d20dbcecc8777e3c48c8bd568cff5ac424ea6ca9cb3b9d0f88",
+            "exit_code": 0,
+            "passed": true
+          },
+          "pre_delivery": "passed",
+          "transactional": "passed",
+          "oracle": "pass",
+          "oracle_sha256": "0e81de8521644ffe4dad08a45ded524e78a1ccc5bd78d1ad51a02a4c6f326825",
+          "trace_complete": true,
+          "commands": [
+            {
+              "kind": "run",
+              "verdict": "delivered_local",
+              "plan_version": 1,
+              "interventions": [
+                {
+                  "kind": "ask",
+                  "verdict": "plan_ready"
+                },
+                {
+                  "kind": "step",
+                  "verdict": "pass",
+                  "execution_selected": "json_patch",
+                  "execution_entered": "json_patch"
+                }
+              ],
+              "command_case_diagnostics": []
+            }
+          ],
+          "metrics": {
+            "elapsed_ms": 3854,
+            "human_assists": 0,
+            "compile_repairs": 0,
+            "local_repairs": 0,
+            "auto_revisions": 0,
+            "plan_format_repairs": 0,
+            "brief_gap_repairs": 0,
+            "physical_exchanges": 2,
+            "input_tokens": 3672,
+            "output_tokens": 396,
+            "cost_microusd": "3586",
+            "broker_attempts": 2,
+            "cached_input_tokens": 1408,
+            "reasoning_tokens": 0
+          }
+        },
+        {
+          "scenario_id": "gate-adaptive",
+          "phase": "prequal",
+          "track": "end_to_end",
+          "coder_mode": "adaptive",
+          "status": "qualified",
+          "reason": null,
+          "engine_verdict": "delivered_local",
+          "tree_hash": "30d7cf4b2f8329d20dbcecc8777e3c48c8bd568cff5ac424ea6ca9cb3b9d0f88",
+          "owner_work_preserved": true,
+          "started_at": "2027-01-01T09:25:08Z",
+          "finished_at": "2027-01-01T09:25:18Z",
+          "group": "gate",
+          "delivered": true,
+          "archive": {
+            "scenario": "gate-adaptive",
+            "git_commit": "79b0e28b3dfc30e463c51d27512030a41c42d7c0",
+            "tree_hash": "30d7cf4b2f8329d20dbcecc8777e3c48c8bd568cff5ac424ea6ca9cb3b9d0f88",
+            "exit_code": 0,
+            "passed": true
+          },
+          "pre_delivery": "passed",
+          "transactional": "passed",
+          "oracle": "pass",
+          "oracle_sha256": "0e81de8521644ffe4dad08a45ded524e78a1ccc5bd78d1ad51a02a4c6f326825",
+          "trace_complete": true,
+          "commands": [
+            {
+              "kind": "run",
+              "verdict": "delivered_local",
+              "plan_version": 1,
+              "interventions": [
+                {
+                  "kind": "ask",
+                  "verdict": "plan_ready"
+                },
+                {
+                  "kind": "step",
+                  "verdict": "pass",
+                  "execution_selected": "tooled",
+                  "execution_entered": "tooled"
+                }
+              ],
+              "command_case_diagnostics": []
+            }
+          ],
+          "metrics": {
+            "elapsed_ms": 10269,
+            "human_assists": 0,
+            "compile_repairs": 0,
+            "local_repairs": 0,
+            "auto_revisions": 0,
+            "plan_format_repairs": 0,
+            "brief_gap_repairs": 0,
+            "physical_exchanges": 6,
+            "input_tokens": 9491,
+            "output_tokens": 501,
+            "cost_microusd": "8425",
+            "broker_attempts": 6,
+            "cached_input_tokens": 1408,
+            "reasoning_tokens": 0
+          }
+        },
+        {
+          "scenario_id": "gate-amend",
+          "phase": "prequal",
+          "track": "end_to_end",
+          "coder_mode": "tooled",
+          "status": "qualified",
+          "reason": null,
+          "engine_verdict": "delivered_local",
+          "tree_hash": "30d7cf4b2f8329d20dbcecc8777e3c48c8bd568cff5ac424ea6ca9cb3b9d0f88",
+          "owner_work_preserved": true,
+          "started_at": "2027-01-01T09:25:18Z",
+          "finished_at": "2027-01-01T09:25:26Z",
+          "group": "gate",
+          "delivered": true,
+          "archive": {
+            "scenario": "gate-amend",
+            "git_commit": "233de7db6f82bbe4255f62d0cd85ac7ba0a568a9",
+            "tree_hash": "30d7cf4b2f8329d20dbcecc8777e3c48c8bd568cff5ac424ea6ca9cb3b9d0f88",
+            "exit_code": 0,
+            "passed": true
+          },
+          "pre_delivery": "passed",
+          "transactional": "passed",
+          "oracle": "pass",
+          "oracle_sha256": "0e81de8521644ffe4dad08a45ded524e78a1ccc5bd78d1ad51a02a4c6f326825",
+          "trace_complete": true,
+          "commands": [
+            {
+              "kind": "run",
+              "verdict": "delivered_local",
+              "plan_version": 1,
+              "interventions": [
+                {
+                  "kind": "ask",
+                  "verdict": "plan_ready"
+                },
+                {
+                  "kind": "step",
+                  "verdict": "pass",
+                  "execution_selected": "tooled",
+                  "execution_entered": "tooled"
+                }
+              ],
+              "command_case_diagnostics": []
+            }
+          ],
+          "metrics": {
+            "elapsed_ms": 7835,
+            "human_assists": 0,
+            "compile_repairs": 0,
+            "local_repairs": 0,
+            "auto_revisions": 0,
+            "plan_format_repairs": 0,
+            "brief_gap_repairs": 0,
+            "physical_exchanges": 6,
+            "input_tokens": 9287,
+            "output_tokens": 480,
+            "cost_microusd": "8177",
+            "broker_attempts": 6,
+            "cached_input_tokens": 1408,
+            "reasoning_tokens": 0
+          }
+        },
+        {
+          "scenario_id": "node-words",
+          "phase": "main",
+          "track": "end_to_end",
+          "coder_mode": "adaptive",
+          "status": "qualified",
+          "reason": null,
+          "engine_verdict": "delivered_local",
+          "tree_hash": "ad61d236930aef1816f3ed0c81b4af0e8bee648321e0fbe265cbbac55a284249",
+          "owner_work_preserved": true,
+          "started_at": "2027-01-01T09:25:26Z",
+          "finished_at": "2027-01-01T09:25:37Z",
+          "group": "autonomous",
+          "delivered": true,
+          "archive": {
+            "scenario": "node-words",
+            "git_commit": "d8d641298ddec1f964db47ef2c4b575d3aa96239",
+            "tree_hash": "ad61d236930aef1816f3ed0c81b4af0e8bee648321e0fbe265cbbac55a284249",
+            "exit_code": 0,
+            "passed": true
+          },
+          "pre_delivery": "passed",
+          "transactional": "passed",
+          "oracle": "pass",
+          "oracle_sha256": "3f1aaa0c46b055f91dde34f24b53519aa616d459d31feeea42d0a6abdc50daa2",
+          "trace_complete": true,
+          "commands": [
+            {
+              "kind": "run",
+              "verdict": "delivered_local",
+              "plan_version": 1,
+              "interventions": [
+                {
+                  "kind": "ask",
+                  "verdict": "plan_ready"
+                },
+                {
+                  "kind": "step",
+                  "verdict": "pass",
+                  "execution_selected": "tooled",
+                  "execution_entered": "tooled"
+                }
+              ],
+              "command_case_diagnostics": []
+            }
+          ],
+          "metrics": {
+            "elapsed_ms": 11107,
+            "human_assists": 0,
+            "compile_repairs": 0,
+            "local_repairs": 0,
+            "auto_revisions": 0,
+            "plan_format_repairs": 0,
+            "brief_gap_repairs": 0,
+            "physical_exchanges": 6,
+            "input_tokens": 12545,
+            "output_tokens": 878,
+            "cost_microusd": "12412",
+            "broker_attempts": 6,
+            "cached_input_tokens": 1408,
+            "reasoning_tokens": 0
+          }
+        },
+        {
+          "scenario_id": "nim-rle",
+          "phase": "main",
+          "track": "end_to_end",
+          "coder_mode": "json_patch",
+          "status": "failed",
+          "reason": "engine:parse_failed",
+          "engine_verdict": "parse_failed",
+          "tree_hash": "",
+          "owner_work_preserved": true,
+          "started_at": "2027-01-01T09:25:37Z",
+          "finished_at": "2027-01-01T09:25:43Z",
+          "group": "autonomous",
+          "delivered": false,
+          "archive": null,
+          "pre_delivery": null,
+          "transactional": null,
+          "oracle": null,
+          "oracle_sha256": "1d6c4bd0d7976183e642fe23b2710a58f5acd74d2d8b13f5de6404762f89250a",
+          "trace_complete": true,
+          "commands": [
+            {
+              "kind": "run",
+              "verdict": "parse_failed",
+              "plan_version": 0,
+              "interventions": [
+                {
+                  "kind": "ask",
+                  "verdict": "parse_failed",
+                  "stage": "plan_parse",
+                  "code": "command_case",
+                  "initial_plan_rejection": "command_case",
+                  "plan_format_repair_attempted": true
+                }
+              ],
+              "command_case_diagnostics": [
+                {
+                  "initial": "compiled_entry",
+                  "last_observed": "compiled_entry"
+                }
+              ]
+            }
+          ],
+          "metrics": {
+            "elapsed_ms": 6034,
+            "human_assists": 0,
+            "compile_repairs": 0,
+            "local_repairs": 0,
+            "auto_revisions": 0,
+            "plan_format_repairs": 1,
+            "brief_gap_repairs": 0,
+            "physical_exchanges": 2,
+            "input_tokens": 4201,
+            "output_tokens": 1029,
+            "cost_microusd": "5795",
+            "broker_attempts": 2,
+            "cached_input_tokens": 2944,
+            "reasoning_tokens": 0
+          }
+        },
+        {
+          "scenario_id": "go-select",
+          "phase": "main",
+          "track": "end_to_end",
+          "coder_mode": "json_patch",
+          "status": "failed",
+          "reason": "engine:parse_failed",
+          "engine_verdict": "parse_failed",
+          "tree_hash": "",
+          "owner_work_preserved": true,
+          "started_at": "2027-01-01T09:25:43Z",
+          "finished_at": "2027-01-01T09:25:51Z",
+          "group": "autonomous",
+          "delivered": false,
+          "archive": null,
+          "pre_delivery": null,
+          "transactional": null,
+          "oracle": null,
+          "oracle_sha256": "978c2a924081c8e373846f4bebbd190c39eed049a3f97976ec801627d502ff83",
+          "trace_complete": true,
+          "commands": [
+            {
+              "kind": "run",
+              "verdict": "parse_failed",
+              "plan_version": 0,
+              "interventions": [
+                {
+                  "kind": "ask",
+                  "verdict": "parse_failed",
+                  "stage": "plan_parse",
+                  "code": "command_case",
+                  "initial_plan_rejection": "command_case",
+                  "plan_format_repair_attempted": true
+                }
+              ],
+              "command_case_diagnostics": [
+                {
+                  "initial": "contains_item",
+                  "last_observed": "compiled_entry"
+                }
+              ]
+            }
+          ],
+          "metrics": {
+            "elapsed_ms": 8244,
+            "human_assists": 0,
+            "compile_repairs": 0,
+            "local_repairs": 0,
+            "auto_revisions": 0,
+            "plan_format_repairs": 1,
+            "brief_gap_repairs": 0,
+            "physical_exchanges": 2,
+            "input_tokens": 4430,
+            "output_tokens": 1311,
+            "cost_microusd": "7236",
+            "broker_attempts": 2,
+            "cached_input_tokens": 2944,
+            "reasoning_tokens": 0
+          }
+        },
+        {
+          "scenario_id": "py-csv",
+          "phase": "main",
+          "track": "end_to_end",
+          "coder_mode": "tooled",
+          "status": "qualified",
+          "reason": null,
+          "engine_verdict": "delivered_local",
+          "tree_hash": "36a5669ff992484c0007c2008edc5e6a7105f2a71a946a3adea8b68cf07cd606",
+          "owner_work_preserved": true,
+          "started_at": "2027-01-01T09:25:51Z",
+          "finished_at": "2027-01-01T09:26:03Z",
+          "group": "autonomous",
+          "delivered": true,
+          "archive": {
+            "scenario": "py-csv",
+            "git_commit": "fa3e3f682354bedb34cd5984d578a2aea085d5b4",
+            "tree_hash": "36a5669ff992484c0007c2008edc5e6a7105f2a71a946a3adea8b68cf07cd606",
+            "exit_code": 0,
+            "passed": true
+          },
+          "pre_delivery": "passed",
+          "transactional": "passed",
+          "oracle": "pass",
+          "oracle_sha256": "2d1ed1f24c7f8c4f9f34b4a255271cfd7d54481b6cc0c7705c37473bfa9dec6e",
+          "trace_complete": true,
+          "commands": [
+            {
+              "kind": "run",
+              "verdict": "delivered_local",
+              "plan_version": 1,
+              "interventions": [
+                {
+                  "kind": "ask",
+                  "verdict": "plan_ready"
+                },
+                {
+                  "kind": "step",
+                  "verdict": "pass",
+                  "execution_selected": "tooled",
+                  "execution_entered": "tooled"
+                }
+              ],
+              "command_case_diagnostics": []
+            }
+          ],
+          "metrics": {
+            "elapsed_ms": 11733,
+            "human_assists": 0,
+            "compile_repairs": 0,
+            "local_repairs": 0,
+            "auto_revisions": 0,
+            "plan_format_repairs": 0,
+            "brief_gap_repairs": 0,
+            "physical_exchanges": 5,
+            "input_tokens": 12627,
+            "output_tokens": 1280,
+            "cost_microusd": "12553",
+            "broker_attempts": 5,
+            "cached_input_tokens": 3968,
+            "reasoning_tokens": 0
+          }
+        },
+        {
+          "scenario_id": "py-inventory",
+          "phase": "main",
+          "track": "end_to_end",
+          "coder_mode": "adaptive",
+          "status": "failed",
+          "reason": "engine:revise_equivalent",
+          "engine_verdict": "revise_equivalent",
+          "tree_hash": "",
+          "owner_work_preserved": true,
+          "started_at": "2027-01-01T09:26:03Z",
+          "finished_at": "2027-01-01T09:26:26Z",
+          "group": "autonomous",
+          "delivered": false,
+          "archive": null,
+          "pre_delivery": null,
+          "transactional": null,
+          "oracle": null,
+          "oracle_sha256": "44c87072bcd98ee189c6423c396783038486fd49aaa0259d020c1660f9eefbb7",
+          "trace_complete": true,
+          "commands": [
+            {
+              "kind": "run",
+              "verdict": "revise_equivalent",
+              "plan_version": 2,
+              "interventions": [
+                {
+                  "kind": "ask",
+                  "verdict": "plan_ready"
+                },
+                {
+                  "kind": "step",
+                  "verdict": "verify_failed",
+                  "stage": "verification",
+                  "code": "check_failed",
+                  "execution_selected": "tooled",
+                  "execution_entered": "tooled",
+                  "check_family": "other",
+                  "local_repair_skip": "tree_changed",
+                  "failed_checks": 0
+                },
+                {
+                  "kind": "revise:auto",
+                  "verdict": "plan_revised",
+                  "revision_format": "strategy_delta"
+                },
+                {
+                  "kind": "step",
+                  "verdict": "verify_failed",
+                  "stage": "verification",
+                  "code": "check_failed",
+                  "execution_selected": "tooled",
+                  "execution_entered": "tooled",
+                  "check_family": "other",
+                  "local_repair_skip": "tree_changed",
+                  "failed_checks": 0
+                },
+                {
+                  "kind": "revise:auto",
+                  "verdict": "revise_equivalent",
+                  "stage": "progress",
+                  "code": "revise_equivalent",
+                  "revision_format": "legacy_full_plan",
+                  "progress_reason": "retry_limit"
+                }
+              ],
+              "command_case_diagnostics": []
+            }
+          ],
+          "metrics": {
+            "elapsed_ms": 22331,
+            "human_assists": 0,
+            "compile_repairs": 0,
+            "local_repairs": 0,
+            "auto_revisions": 2,
+            "plan_format_repairs": 0,
+            "brief_gap_repairs": 0,
+            "physical_exchanges": 11,
+            "input_tokens": 31351,
+            "output_tokens": 3241,
+            "cost_microusd": "35337",
+            "broker_attempts": 11,
+            "cached_input_tokens": 4096,
+            "reasoning_tokens": 0
+          }
+        },
+        {
+          "scenario_id": "py-amend",
+          "phase": "main",
+          "track": "end_to_end",
+          "coder_mode": "tooled",
+          "status": "failed",
+          "reason": "engine:revise_equivalent",
+          "engine_verdict": "revise_equivalent",
+          "tree_hash": "9fef394b4279ec8bfe142c2b094f87ecd549a65623a26b1c4ac9d8b4058734b0",
+          "owner_work_preserved": true,
+          "started_at": "2027-01-01T09:26:26Z",
+          "finished_at": "2027-01-01T09:27:03Z",
+          "group": "autonomous",
+          "delivered": false,
+          "archive": null,
+          "pre_delivery": null,
+          "transactional": null,
+          "oracle": null,
+          "oracle_sha256": "aa1ddb0301be9478b2b2a77e16f5d4c2ff156945c4ab6cc73fdffe0f43d4fb2d",
+          "trace_complete": true,
+          "commands": [
+            {
+              "kind": "ask_plan",
+              "verdict": "plan_ready",
+              "plan_version": 1,
+              "interventions": [],
+              "command_case_diagnostics": []
+            },
+            {
+              "kind": "revise_plan",
+              "verdict": "plan_revised",
+              "plan_version": 2,
+              "interventions": [],
+              "command_case_diagnostics": []
+            },
+            {
+              "kind": "pause_after_step",
+              "verdict": "paused_after_step",
+              "plan_version": 2,
+              "interventions": [
+                {
+                  "kind": "step",
+                  "verdict": "pass",
+                  "execution_selected": "tooled",
+                  "execution_entered": "tooled"
+                }
+              ],
+              "command_case_diagnostics": []
+            },
+            {
+              "kind": "resume",
+              "verdict": "revise_equivalent",
+              "plan_version": 3,
+              "interventions": [
+                {
+                  "kind": "step",
+                  "verdict": "verify_failed",
+                  "stage": "verification",
+                  "code": "behavior_mismatch",
+                  "execution_selected": "tooled",
+                  "execution_entered": "tooled",
+                  "check_family": "command_case",
+                  "failed_checks": 1
+                },
+                {
+                  "kind": "revise:auto",
+                  "verdict": "plan_revised",
+                  "revision_format": "strategy_delta"
+                },
+                {
+                  "kind": "step",
+                  "verdict": "verify_failed",
+                  "stage": "verification",
+                  "code": "behavior_mismatch",
+                  "execution_selected": "tooled",
+                  "execution_entered": "tooled",
+                  "check_family": "command_case",
+                  "failed_checks": 1
+                },
+                {
+                  "kind": "revise:auto",
+                  "verdict": "revise_equivalent",
+                  "stage": "progress",
+                  "code": "revise_equivalent",
+                  "revision_format": "legacy_full_plan",
+                  "progress_reason": "retry_limit"
+                }
+              ],
+              "command_case_diagnostics": []
+            }
+          ],
+          "metrics": {
+            "elapsed_ms": 37135,
+            "human_assists": 0,
+            "compile_repairs": 0,
+            "local_repairs": 2,
+            "auto_revisions": 2,
+            "plan_format_repairs": 0,
+            "brief_gap_repairs": 0,
+            "physical_exchanges": 22,
+            "input_tokens": 67882,
+            "output_tokens": 5037,
+            "cost_microusd": "62181",
+            "broker_attempts": 22,
+            "cached_input_tokens": 16896,
+            "reasoning_tokens": 0
+          }
+        },
+        {
+          "scenario_id": "node-fix",
+          "phase": "main",
+          "track": "end_to_end",
+          "coder_mode": "tooled",
+          "status": "failed",
+          "reason": "engine:parse_failed",
+          "engine_verdict": "parse_failed",
+          "tree_hash": "",
+          "owner_work_preserved": true,
+          "started_at": "2027-01-01T09:27:03Z",
+          "finished_at": "2027-01-01T09:27:07Z",
+          "group": "autonomous",
+          "delivered": false,
+          "archive": null,
+          "pre_delivery": null,
+          "transactional": null,
+          "oracle": null,
+          "oracle_sha256": "54771be78e32c868257dcf8b60d464e263b81ce7f9ea1f4a0b496633633bb318",
+          "trace_complete": true,
+          "commands": [
+            {
+              "kind": "run",
+              "verdict": "parse_failed",
+              "plan_version": 0,
+              "interventions": [
+                {
+                  "kind": "ask",
+                  "verdict": "parse_failed",
+                  "stage": "plan_parse",
+                  "code": "command_case",
+                  "initial_plan_rejection": "command_case",
+                  "plan_format_repair_attempted": true
+                }
+              ],
+              "command_case_diagnostics": [
+                {
+                  "initial": "node_entry",
+                  "last_observed": "node_entry"
+                }
+              ]
+            }
+          ],
+          "metrics": {
+            "elapsed_ms": 4335,
+            "human_assists": 0,
+            "compile_repairs": 0,
+            "local_repairs": 0,
+            "auto_revisions": 0,
+            "plan_format_repairs": 1,
+            "brief_gap_repairs": 0,
+            "physical_exchanges": 2,
+            "input_tokens": 4165,
+            "output_tokens": 802,
+            "cost_microusd": "4660",
+            "broker_attempts": 2,
+            "cached_input_tokens": 3072,
+            "reasoning_tokens": 0
+          }
+        },
+        {
+          "scenario_id": "py-bytes",
+          "phase": "main",
+          "track": "end_to_end",
+          "coder_mode": "json_patch",
+          "status": "qualified",
+          "reason": null,
+          "engine_verdict": "delivered_local",
+          "tree_hash": "35d9a66b6e614a571847fe91a88f735b8bb695cfd60ed30f38a1a7ed8552cf40",
+          "owner_work_preserved": true,
+          "started_at": "2027-01-01T09:27:07Z",
+          "finished_at": "2027-01-01T09:27:12Z",
+          "group": "autonomous",
+          "delivered": true,
+          "archive": {
+            "scenario": "py-bytes",
+            "git_commit": "356c65576cba370bdba096369f49ed6fb09715dd",
+            "tree_hash": "35d9a66b6e614a571847fe91a88f735b8bb695cfd60ed30f38a1a7ed8552cf40",
+            "exit_code": 0,
+            "passed": true
+          },
+          "pre_delivery": "passed",
+          "transactional": "passed",
+          "oracle": "pass",
+          "oracle_sha256": "0c3a6a3aacb3142b4692643f6cbe706f658c9f53ea138c633c4a41edd5c7f33d",
+          "trace_complete": true,
+          "commands": [
+            {
+              "kind": "run",
+              "verdict": "delivered_local",
+              "plan_version": 1,
+              "interventions": [
+                {
+                  "kind": "ask",
+                  "verdict": "plan_ready"
+                },
+                {
+                  "kind": "step",
+                  "verdict": "pass",
+                  "execution_selected": "json_patch",
+                  "execution_entered": "json_patch"
+                }
+              ],
+              "command_case_diagnostics": []
+            }
+          ],
+          "metrics": {
+            "elapsed_ms": 5211,
+            "human_assists": 0,
+            "compile_repairs": 0,
+            "local_repairs": 0,
+            "auto_revisions": 0,
+            "plan_format_repairs": 0,
+            "brief_gap_repairs": 0,
+            "physical_exchanges": 2,
+            "input_tokens": 5635,
+            "output_tokens": 723,
+            "cost_microusd": "6530",
+            "broker_attempts": 2,
+            "cached_input_tokens": 1408,
+            "reasoning_tokens": 0
+          }
+        }
+      ],
+      "summary": {
+        "count": 12,
+        "qualified": 7,
+        "failed": 5,
+        "delivered": 7,
+        "physical_exchanges": 72,
+        "input_tokens": 174355,
+        "cached_input_tokens": 42368,
+        "output_tokens": 16158,
+        "total_tokens": 190513,
+        "cost_microusd": "174905",
+        "elapsed_ms": 138113,
+        "median_ms": 9134.5,
+        "p95_ms": 37135,
+        "success_ms": 60034,
+        "failed_cost_microusd": "115209",
+        "tokens_per_qualification": 27216.14
+      }
+    }
+  ],
+  "total": {
+    "count": 48,
+    "qualified": 26,
+    "failed": 22,
+    "delivered": 26,
+    "physical_exchanges": 375,
+    "input_tokens": 1086473,
+    "cached_input_tokens": 306688,
+    "output_tokens": 95314,
+    "total_tokens": 1181787,
+    "cost_microusd": "1036891",
+    "elapsed_ms": 791342,
+    "median_ms": 9058.0,
+    "p95_ms": 54875,
+    "success_ms": 204224,
+    "failed_cost_microusd": "809489",
+    "tokens_per_qualification": 45453.35
+  },
+  "by_group": {
+    "gate": {
+      "count": 16,
+      "qualified": 16,
+      "failed": 0,
+      "delivered": 16,
+      "physical_exchanges": 70,
+      "input_tokens": 112267,
+      "cached_input_tokens": 16896,
+      "output_tokens": 6748,
+      "total_tokens": 119015,
+      "cost_microusd": "103186",
+      "elapsed_ms": 108604,
+      "median_ms": 7962.5,
+      "p95_ms": 11788,
+      "success_ms": 108604,
+      "failed_cost_microusd": "0",
+      "tokens_per_qualification": 7438.44
+    },
+    "autonomous": {
+      "count": 28,
+      "qualified": 7,
+      "failed": 21,
+      "delivered": 7,
+      "physical_exchanges": 292,
+      "input_tokens": 942651,
+      "cached_input_tokens": 284160,
+      "output_tokens": 85365,
+      "total_tokens": 1028016,
+      "cost_microusd": "899431",
+      "elapsed_ms": 652884,
+      "median_ms": 14987.5,
+      "p95_ms": 61797,
+      "success_ms": 76334,
+      "failed_cost_microusd": "799305",
+      "tokens_per_qualification": 146859.43
+    },
+    "repair": {
+      "count": 4,
+      "qualified": 3,
+      "failed": 1,
+      "delivered": 3,
+      "physical_exchanges": 13,
+      "input_tokens": 31555,
+      "cached_input_tokens": 5632,
+      "output_tokens": 3201,
+      "total_tokens": 34756,
+      "cost_microusd": "34274",
+      "elapsed_ms": 29854,
+      "median_ms": 7218.0,
+      "p95_ms": 11674,
+      "success_ms": 19286,
+      "failed_cost_microusd": "10184",
+      "tokens_per_qualification": 11585.33
+    }
+  }
+}

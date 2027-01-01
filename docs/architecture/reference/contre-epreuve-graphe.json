@@ -1,0 +1,46 @@
+{
+  "scenario_id": "dependency-schedule",
+  "candidate_sha": "10a1b48c9404950ad531e198e226d9785a709b24",
+  "accepted_tree_hash": "48f93b6a249769e86e3b939b6b81b5c92d9c173a21dbc2b8c6396839a7c14bba",
+  "oracle_sha256": "992f972159c14b0f4813a45caf16a343956269ebcf7d6a12a4b468fa8e00d897",
+  "plan_check": {
+    "argv": [
+      "python3",
+      "main.py"
+    ],
+    "exit_code": 1,
+    "schema": "nimfactory.command-case/0.1",
+    "stdin_text": "{\"A\":[]}",
+    "stdout_json": [
+      "A"
+    ],
+    "timeout_ms": 5000
+  },
+  "new_fragment": [
+    "    json.dump(result, sys.stdout)",
+    "    return 1"
+  ],
+  "prior_fragment": [
+    "    json.dump(result, sys.stdout)",
+    "    sys.stdout.write(\"\\n\")",
+    "    return 0"
+  ],
+  "observations": [
+    {
+      "version": "accepted",
+      "main_sha256": "eb690af199a22ef2eef50730809fa4bbba59be3b9df4f38e4b42cc4298d6cc62",
+      "exit_code": 1,
+      "stdout": "[\"A\"]",
+      "oracle_exit": 1,
+      "oracle_pass": false
+    },
+    {
+      "version": "before_local_repair_overlay",
+      "main_sha256": "3189892f7fe2d63adec6d33b0236f2b4f125d0a0181afa064f6bed6bec7336ec",
+      "exit_code": 0,
+      "stdout": "[\"A\"]\n",
+      "oracle_exit": 0,
+      "oracle_pass": true
+    }
+  ]
+}

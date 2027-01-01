@@ -1,0 +1,32 @@
+[
+  {
+    "stdinHex": "",
+    "exit": 0,
+    "stdoutHex": "",
+    "stderrHex": ""
+  },
+  {
+    "stdinHex": "00",
+    "exit": 0,
+    "stdoutHex": "3030",
+    "stderrHex": ""
+  },
+  {
+    "stdinHex": "ff41",
+    "exit": 0,
+    "stdoutHex": "66663431",
+    "stderrHex": ""
+  },
+  {
+    "stdinHex": "410a",
+    "exit": 0,
+    "stdoutHex": "34313061",
+    "stderrHex": ""
+  },
+  {
+    "stdinHex": "000102807fff",
+    "exit": 0,
+    "stdoutHex": "303030313032383037666666",
+    "stderrHex": ""
+  }
+]

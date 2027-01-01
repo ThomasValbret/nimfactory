@@ -1,0 +1,14 @@
+[
+  {
+    "name": "non_utf8",
+    "steps": [
+      {
+        "args": [],
+        "stdinHex": "0080ff",
+        "stdoutHex": "303038306666",
+        "stderrHex": "",
+        "exit": 0
+      }
+    ]
+  }
+]

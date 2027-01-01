@@ -1,0 +1,4 @@
+/build/
+/nimcache/
+/.nf2/
+__pycache__/

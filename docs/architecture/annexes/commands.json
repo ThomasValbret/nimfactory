@@ -1,0 +1,59 @@
+[
+  {
+    "valid": true,
+    "message": {
+      "schema": "nf.command/1",
+      "commandId": "c01",
+      "projectId": "p01",
+      "expectedVersion": 4,
+      "kind": "run.start",
+      "payload": {
+        "prompt": "Convertis stdin en hexadécimal sans LF.",
+        "target": "linux-amd64",
+        "budgetMicroUsd": "0"
+      }
+    }
+  },
+  {
+    "valid": true,
+    "message": {
+      "schema": "nf.command/1",
+      "commandId": "c02",
+      "projectId": "p01",
+      "expectedVersion": 5,
+      "kind": "run.pause",
+      "payload": {
+        "runId": "r01"
+      }
+    }
+  },
+  {
+    "valid": false,
+    "message": {
+      "schema": "nf.command/1",
+      "commandId": "c02",
+      "projectId": "p01",
+      "expectedVersion": 5,
+      "kind": "run.pause",
+      "payload": {
+        "runId": "r01",
+        "force": true
+      }
+    }
+  },
+  {
+    "valid": false,
+    "message": {
+      "schema": "nf.command/1",
+      "commandId": "c01",
+      "projectId": "p01",
+      "expectedVersion": 4,
+      "kind": "run.start",
+      "payload": {
+        "prompt": "Convertis stdin en hexadécimal sans LF.",
+        "target": "linux-amd64",
+        "budgetMicroUsd": 0
+      }
+    }
+  }
+]
