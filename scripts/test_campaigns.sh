@@ -49,4 +49,6 @@ python3 -B tests/service/test_verifier_recovery_cli.py "$ROOT/build/campaign-tes
   2>&1 | tee build/campaign-tests/logs/test_verifier_recovery_cli.log
 python3 -B tests/service/test_campaign_case_bundle_cli.py "$ROOT/build/campaign-tests/nimfactory" \
   2>&1 | tee build/campaign-tests/logs/test_campaign_case_bundle_cli.log
+python3 -B tests/service/test_campaign_21_cli.py "$ROOT/build/campaign-tests/nimfactory" \
+  2>&1 | tee build/campaign-tests/logs/test_campaign_21_cli.log
 echo "NF_CAMPAIGN_TESTS_OK nim_suites=${#tests[@]} protocol_witnesses=5 delivery_witnesses=5 case_bundle_trajectories=4 inference_spend=0"
