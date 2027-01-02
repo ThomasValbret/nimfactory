@@ -2,7 +2,7 @@
   "date": "2027-01-02",
   "base": "c61d726e381c71d4dfe236f7a147155abde94ab5",
   "fix": "c848d1ef6139f8e7c4806cf731c14d0951f3ad0b",
-  "tests": "ed45ec45f9e49d769b7842e33fb115a5c85427d3",
+  "tests": "29041b318414cca19d4a0aee8d24d33e78a5399f",
   "audit": "311450097200006a0f190475d385c8b6fae37551",
   "provider_usd": 0,
   "mode": "offline-replay",
@@ -22,6 +22,10 @@
     "netless": {
       "nf": "1111506a030083e82bd09d5cf3405a0fbd85b933f7e6029677416087c89b7776",
       "nfstudio": "9571cc0711fca4d1e0a0ea3ba3bd7b8682abadfc4754433549c725d7ff763379"
+    },
+    "final": {
+      "nf": "f5e43b9c578bb159456299603e624eccee75236e33fcfdb23533444f35117415",
+      "nfstudio": "ba6080bb1cd256f5a4882dea49f50f4d0879f7648fac0bb4d88d2cd25be09e6d"
     }
   },
   "commands": [
@@ -60,6 +64,34 @@
       "command": "PATH=<dirname-only> /bin/bash tests/c01_gtk.sh",
       "exit": 1,
       "log": "missing.log"
+    },
+    {
+      "directory": "final",
+      "command": "unshare --net -- bash tests/c01_gtk.sh ../ref/build witness",
+      "gtk": "4.24.1",
+      "exit": 1,
+      "log": "final-red-current.log"
+    },
+    {
+      "directory": "final",
+      "command": "unshare --net -- bash tests/c01_gtk.sh ../ref/build witness",
+      "gtk": "4.6.9",
+      "exit": 1,
+      "log": "final-red-old.log"
+    },
+    {
+      "directory": "final",
+      "command": "unshare --net -- bash tests/test.sh",
+      "gtk": "4.24.1",
+      "exit": 0,
+      "log": "final-suite.log"
+    },
+    {
+      "directory": "final",
+      "command": "unshare --net -- bash tests/c01_gtk.sh",
+      "gtk": "4.6.9",
+      "exit": 0,
+      "log": "final-jammy.log"
     }
   ],
   "checks": [
@@ -70,7 +102,9 @@
       "verdict": "FAIL",
       "evidence": [
         "red.log",
-        "reference-offline.log"
+        "reference-offline.log",
+        "final-red-current.log",
+        "final-red-old.log"
       ]
     },
     {
@@ -78,147 +112,187 @@
       "expected": "Construction, réparation et export en rejeu",
       "observed": "Contrôles natifs de construction, réparation, export et multiprojet réussis.",
       "verdict": "PASS",
-      "evidence": "offline.log#L1"
+      "evidence": "final-suite.log#L1"
     },
     {
       "id": "STORE_OK",
       "expected": "Réservations et baux inchangés",
       "observed": "Le test du registre isolé accepte les cas valides et refuse les conflits simulés.",
       "verdict": "PASS",
-      "evidence": "offline.log#L2"
+      "evidence": "final-suite.log#L2"
     },
     {
       "id": "STUDIO_NATIVE_OK",
       "expected": "Fenêtre native ouverte",
       "observed": "Le signal de démarrage GTK est présent.",
       "verdict": "PASS",
-      "evidence": "offline.log#L3"
+      "evidence": "final-suite.log#L3"
     },
     {
       "id": "C01-M01",
       "expected": "Refuser autre espace et autre sélection",
       "observed": "Propriétaire erroné et retour tardif après aller-retour refusés.",
       "verdict": "PASS",
-      "evidence": "offline.log#L4"
+      "evidence": "final-suite.log#L4"
     },
     {
       "id": "C01-M02",
       "expected": "Conserver le texte en cas de conflit et rejeter une référence ancienne",
       "observed": "Révision périmée refusée, et seconde garde SQL avant INSERT exercée sans mission créée.",
       "verdict": "PASS",
-      "evidence": "offline.log#L5"
+      "evidence": "final-suite.log#L5"
+    },
+    {
+      "id": "C01-M03",
+      "expected": "Retrouver un brouillon antérieur à la fenêtre des 200 dernières missions",
+      "observed": "Après 201 missions supplémentaires, la sélection conserve 200 missions récentes et la version alpha avec son texte intact.",
+      "verdict": "PASS",
+      "evidence": "final-suite.log#L6"
     },
     {
       "id": "C01-A01",
       "expected": "Rejeu CLI idempotent sans émission",
       "observed": "Même mission et même reçu pour les deux appels.",
       "verdict": "PASS",
-      "evidence": "offline.log#L6"
+      "evidence": "final-suite.log#L7"
     },
     {
       "id": "C01-A02",
       "expected": "Refuser projet, révision ou cible incohérents avant lecture",
       "observed": "Code 2 de provenance y compris pour un corps invalide. Aucun nouvel événement, effet ou run.",
       "verdict": "PASS",
-      "evidence": "offline.log#L7"
+      "evidence": "final-suite.log#L8"
     },
     {
       "id": "C01-A03",
       "expected": "Refuser les chemins internes avant ouverture des fichiers",
       "observed": "Alias, ancien plan, source étrangère, registre imbriqué et dossiers internes refusés. Aucun IN_OPEN. La lecture témoin est détectée.",
       "verdict": "PASS",
-      "evidence": "offline.log#L8"
+      "evidence": "final-suite.log#L9"
     },
     {
       "id": "C01-A04",
       "expected": "Admettre le plan et le dossier externes",
       "observed": "Plan et base exacts dans la demande, source initiale inchangée.",
       "verdict": "PASS",
-      "evidence": "offline.log#L9"
+      "evidence": "final-suite.log#L10"
     },
     {
       "id": "C01-A05",
       "expected": "Contrôler la base, préserver la version et autoriser les amendements",
       "observed": "Deux bases inadaptées refusées. Ancienne archive et sources à SHA-256 constant. Amendement et réponse après question terminés.",
       "verdict": "PASS",
-      "evidence": "offline.log#L10"
+      "evidence": "final-suite.log#L11"
     },
     {
       "id": "C01-GTK-01",
       "expected": "Aucune donnée beta dans la demande alpha",
       "observed": "Alpha terminé, base exacte, texte alpha, workflow nul, marqueur absent, zéro effet.",
       "verdict": "PASS",
-      "evidence": "offline.log#L11"
+      "evidence": [
+        "final-suite.log#L12",
+        "final-jammy.log#L1"
+      ]
     },
     {
       "id": "C01-GTK-02",
       "expected": "Une saisie manuelle ne change pas la cible des actions",
       "observed": "Huit actions refusées, missions et demandes identiques, aucune destination créée.",
       "verdict": "PASS",
-      "evidence": "offline.log#L12"
+      "evidence": [
+        "final-suite.log#L13",
+        "final-jammy.log#L2"
+      ]
     },
     {
       "id": "C01-GTK-03",
       "expected": "Annuler le choix sans perdre les frappes",
       "observed": "Échap conserve beta et son édition sans sauvegarde explicite.",
       "verdict": "PASS",
-      "evidence": "offline.log#L13"
+      "evidence": [
+        "final-suite.log#L14",
+        "final-jammy.log#L3"
+      ]
     },
     {
       "id": "C01-GTK-04",
       "expected": "Conserver deux versions et 20 alternances",
       "observed": "Les deux tampons alpha sont distincts. Code, fichier, prompt, import et destination correspondent à chaque sélection.",
       "verdict": "PASS",
-      "evidence": "offline.log#L14"
+      "evidence": [
+        "final-suite.log#L15",
+        "final-jammy.log#L4"
+      ]
     },
     {
       "id": "C01-GTK-05",
       "expected": "Récupérer le texte non enregistré même dans un onglet masqué",
       "observed": "Après fermeture par WM_DELETE_WINDOW, code et plan de beta sont retrouvés.",
       "verdict": "PASS",
-      "evidence": "offline.log#L15"
+      "evidence": [
+        "final-suite.log#L16",
+        "final-jammy.log#L5"
+      ]
     },
     {
       "id": "C01-GTK-06",
       "expected": "Ne jamais appliquer une fin beta à alpha",
       "observed": "Plan édité beta exécuté, seule la modification enregistrée sert de base. Les sept champs et le statut alpha restent identiques.",
       "verdict": "PASS",
-      "evidence": "offline.log#L16"
+      "evidence": [
+        "final-suite.log#L17",
+        "final-jammy.log#L6"
+      ]
     },
     {
       "id": "C01-GTK-07",
       "expected": "Exporter la livraison sélectionnée sans écrasement",
       "observed": "Fichiers alpha et beta distincts et exacts, deuxième export refusé avec préservation des octets.",
       "verdict": "PASS",
-      "evidence": "offline.log#L18"
+      "evidence": [
+        "final-suite.log#L19",
+        "final-jammy.log#L8"
+      ]
     },
     {
       "id": "C01-GTK-08",
       "expected": "Refuser la référence interne beta collée dans alpha",
       "observed": "Diagnostic de chemin interne, aucune création de mission.",
       "verdict": "PASS",
-      "evidence": "offline.log#L19"
+      "evidence": [
+        "final-suite.log#L20",
+        "final-jammy.log#L9"
+      ]
     },
     {
       "id": "C01-GTK-09",
       "expected": "Accepter un nouveau projet vide et un import volontaire",
       "observed": "Gamma part de champs vides. Seul outside.txt est importé, octets d’origine inchangés.",
       "verdict": "PASS",
-      "evidence": "offline.log#L20"
+      "evidence": [
+        "final-suite.log#L21",
+        "final-jammy.log#L10"
+      ]
     },
     {
       "id": "C01-GTK-10",
       "expected": "Commander uniquement la mission ciblée",
       "observed": "slow suspendue, reprise puis annulée. Aucune autre mission arrêtée, gamma reste sélectionnée.",
       "verdict": "PASS",
-      "evidence": "offline.log#L21"
+      "evidence": [
+        "final-suite.log#L22",
+        "final-jammy.log#L11"
+      ]
     },
     {
       "id": "C01-GTK-11",
       "expected": "Ne rien relancer à la réouverture",
       "observed": "Nombre de missions inchangé, aucun effet ni événement model_dispatched.",
       "verdict": "PASS",
-      "evidence": "offline.log#L22"
+      "evidence": [
+        "final-suite.log#L23",
+        "final-jammy.log#L12"
+      ]
     },
     {
       "id": "C01-CI-prerequisite",
@@ -227,5 +301,7 @@
       "verdict": "PASS",
       "evidence": "missing.log"
     }
-  ]
+  ],
+  "initial_tests": "ed45ec45f9e49d769b7842e33fb115a5c85427d3",
+  "selector_fix": "65cb6d7800ebfc93b7d20111436c2c0b63a2a2e7"
 }

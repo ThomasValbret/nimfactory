@@ -11,7 +11,9 @@ Reçu du 2 janvier 2027 · Linux x86-64 · [Matrice avant/après](c01/results.js
 | Audit en lecture seule | `311450097200006a0f190475d385c8b6fae37551` |
 | Premier test rouge, sources produit intactes | `32fb42d0f8252579f658f801607a5269131b4b84` |
 | Correctif C01 | `c848d1ef6139f8e7c4806cf731c14d0951f3ad0b` |
-| Correctif et suite intégrée | `ed45ec45f9e49d769b7842e33fb115a5c85427d3` |
+| Première suite intégrée | `ed45ec45f9e49d769b7842e33fb115a5c85427d3` |
+| Complément de récupération au-delà de 200 missions | `65cb6d7800ebfc93b7d20111436c2c0b63a2a2e7` |
+| Code et tests de qualification finale | `29041b318414cca19d4a0aee8d24d33e78a5399f` |
 
 La branche `feat/convergence-c01-project-isolation` descend uniquement de NF2. Les deux branches de convergence étaient absentes au départ. Le [scénario L-gtk](https://github.com/ThomasValbret/nimfactory/blob/311450097200006a0f190475d385c8b6fae37551/docs/qa/nimfactory-comparative-audit/campaign/studio_gtk.py), son lanceur `campaign/studio.sh`, le journal `results/studio_gtk.json`, le chapitre 07, les contrats du chapitre 11 et le lot 1 du chapitre 12 ont guidé le témoin. Seules les primitives de conduite AT-SPI/X11 et de démarrage du bureau sont adaptées. Leurs fixtures et leurs verdicts ne sont pas importés.
 
@@ -29,7 +31,7 @@ La branche `feat/convergence-c01-project-isolation` descend uniquement de NF2. L
 | Conserver un état par propriétaire et vérifier l'admission | Sauvegarde puis restaure l'ensemble des champs sur changement ou fermeture normale | La référence porte la révision. Si le propriétaire ou la révision diffère, refus avant lecture du contenu. Coût supplémentaire d'une ligne SQLite par contexte enregistré |
 
 - **Identité** · Le fichier de contrôle de l'espace, le projet, la mission sélectionnée (ou création sans mission), l'identifiant aléatoire du brouillon et sa révision forment l'identité. Le sélecteur et le registre font foi. Le champ projet sert à demander explicitement un nouveau contexte via **Nouveau**. Le modifier seul bloque les huit actions testées.
-- **Édition** · La table additive `studio_drafts_v1` conserve le fichier saisi, le fichier réellement ouvert, le tampon de code, les modifications enregistrées, le plan, les extrémités d'un lien, la demande, le budget, l'import et l'export. Le changement de contexte réinitialise aussi l'historique d'annulation GTK. Une écriture concurrente refusée conserve l'éditeur et la sélection. Seuls le registre, le binaire, la fenêtre, l'onglet visible et le suivi de l'unique processus enfant sont communs. Les traces et la progression viennent de la mission consultée.
+- **Édition** · La table additive `studio_drafts_v1` conserve le fichier saisi, le fichier réellement ouvert, le tampon de code, les modifications enregistrées, le plan, les extrémités d'un lien, la demande, le budget, l'import et l'export. Le sélecteur conserve les versions avec brouillon même au-delà des 200 dernières missions. Le changement de contexte réinitialise aussi l'historique d'annulation GTK. Une écriture concurrente refusée conserve l'éditeur et la sélection. Seuls le registre, le binaire, la fenêtre, l'onglet visible et le suivi de l'unique processus enfant sont communs. Les traces et la progression viennent de la mission consultée.
 - **Construction** · Studio passe au même nf un identifiant de brouillon, une révision et la mission sélectionnée. L'édition manuelle d'un chemin ne donne aucun droit sur un autre brouillon. La lecture SQL du corps exige la concordance du projet, de la mission, de l'identifiant et de la révision. Le moteur vérifie la pointe avant lecture et recontrôle la révision et la pointe dans la transaction d'admission. La demande figée contient la provenance additive `studioDraft` et les données de travail nécessaires. Le moteur de reprise consomme toujours la demande figée. Le code non enregistré n'est jamais substitué à la dernière sauvegarde.
 - **Sources** · Un identifiant `draft:…` désigne des modifications de fichiers existants de cette livraison. Le contenu publié reste en lecture seule. La construction applique les modifications dans l'instantané en mémoire. L'amendement conserve sa sémantique historique de reprise de la mission et de sa base publiée. Le plan modifiable ne sert que pour **Exécuter le plan**.
 - **Imports** · Le répertoire externe explicitement choisi reste visible. Les chemins internes réservés, y compris les anciens brouillons et plans sans provenance, les alias résolus et les fichiers internes rencontrés dans un import plus large, sont refusés. La CLI diffère aussi la lecture de `--prompt-file` jusqu'au contrôle. Le répertoire publié exact du parent courant est admis. Pour récupérer les anciens fichiers, les inspecter et copier les seuls fichiers voulus dans un dossier externe, ou relire et saisir explicitement le plan. Aucun renommage ou effacement des anciens dossiers.
@@ -63,7 +65,7 @@ sha256sum "$lab/base"/build/{nf,nfstudio} build/{nf,nfstudio}
 
 Le pilote configure seulement le chemin `NF2_BINARY` d'un lanceur privé. Il ajoute `--replay` à build et, pour le cas tardif seulement, attend un signal du test avant d'exécuter le binaire. Les commandes, le registre, la vérification sous Bubblewrap et les exports sont ceux de NF2. Les tests de rejet attendent le code 2 et un diagnostic de provenance ou de chemin interne, un nombre inchangé de missions et d'événements et zéro effet. Les corps JSON volontairement illisibles et le témoin inotify avec lecture positive de contrôle permettent de distinguer rejet précoce et échec tardif. Le test ne mesure pas un trafic TLS.
 
-Le job `c01-gtk` s'exécute sur PR vers `nimfactory-convergence`. Il conserve Bubblewrap et échoue en l'absence des prérequis graphiques. La version et l'empreinte de l'archive Nim reprennent `scripts/ci_setup_nim.sh` de main au SHA ci-dessus. La CI distante est **non vérifiée au moment de ce reçu local**.
+Le job `c01-gtk` s'exécute sur PR vers `nimfactory-convergence`. Il conserve Bubblewrap et échoue en l'absence des prérequis graphiques. La version et l'empreinte de l'archive Nim reprennent `scripts/ci_setup_nim.sh` de main au SHA ci-dessus. Les essais de CI et le suivi de la dernière révision figurent en fin de reçu.
 
 ## Portée et limites
 
@@ -77,8 +79,8 @@ Les autres P0 restent ouverts, notamment l'autorité budgétaire concurrente, le
 
 | Contrôle | Observation | Verdict |
 |---|---|---|
-| Référence intacte, puis nouveau passage sans réseau | [Le marqueur passe dans alpha](c01/reference-offline.log), rc 1, zéro effet | Défaut reproduit deux fois |
-| Correctif, `bash tests/test.sh` | [Trois contrôles natifs et 18 contrôles C01](c01/suite2.log), rc 0 | Réussi |
+| Référence intacte, puis nouveau passage sans réseau | [Le marqueur passe dans alpha](c01/reference-offline.log), rc 1, zéro effet | Défaut reproduit |
+| Première suite intégrée, `bash tests/test.sh` | [Trois contrôles natifs et 18 contrôles C01](c01/suite2.log), rc 0 | Réussi |
 | Extraction vierge, `nimble --offline --useSystemNim test` | [Même série](c01/nimble.log), rc 0 | Réussi, Nimble a téléchargé son index public malgré l'option |
 | Autre extraction vierge, répertoire personnel vide, `unshare --net -- bash tests/test.sh` | [Mêmes contrôles sans réseau externe](c01/offline.log), rc 0 | Réussi |
 | PATH réduit à dirname pour le pilote graphique | [xvfb-run absent](c01/missing.log), rc 1 | Blocage correctement signalé |
@@ -90,3 +92,16 @@ Une première version du pilote CLI lisait stderr pour tous les retours non nuls
 ### Retour de CI
 
 Le [premier essai GitHub sur Ubuntu 24.04](https://github.com/ThomasValbret/nimfactory/actions/runs/53233412409) a échoué à la première compilation isolée de la suite native. Le diagnostic initial est `bwrap: loopback: Failed RTM_NEWADDR: Operation not permitted`. L'erreur de rejeu en fin de parcours est secondaire. Les interactions graphiques n'ont pas été atteintes sur cet essai. La CI teste désormais la création des espaces de noms avec Bubblewrap avant la compilation sur l'image Ubuntu 22.04. Aucune modification du noyau, du profil de sécurité ou des protections de NF2. Cette image est transitoire et devra être remplacée par une image compatible avant son [retrait annoncé](https://github.com/actions/runner-images/blob/main/images/ubuntu/Ubuntu2204-Readme.md). L'état de la dernière exécution figure dans les vérifications de la PR.
+
+Le [deuxième essai sur Ubuntu 22.04](https://github.com/ThomasValbret/nimfactory/actions/runs/53233588647) a passé Bubblewrap, les trois contrôles natifs, le modèle et la CLI. Le pilote de bureau a expiré à la relecture du chemin app.py. Cette panne précède l'oracle de contamination. GTK 4.6 borne à zéro la fin négative d'une lecture AT-SPI de GtkEditable et expose les pages masquées. Le pilote demande désormais la longueur exacte et vérifie que le plan a le focus et le titre attendu avant saisie. Les assertions sur la demande SQLite sont inchangées.
+
+### Dernière qualification locale
+
+Les binaires du dernier contrôle local et les codes de sortie sont référencés sous `final` dans results.json. Les trois contrôles natifs et les **19 contrôles C01** incluent désormais C01-M03. Ce test reproduit la limite de visibilité de la liste de 200 missions avec deux projets et vérifie le maintien de la version éditée après 201 nouvelles missions. Les deux tests d'interface ci-dessous utilisent les mêmes exécutables et le même pilote. Les contrôles fonctionnels utilisent des données synthétiques sans accès au réseau externe.
+
+| Bibliothèques | Témoin NF2 intact | Révision corrigée |
+|---|---|---|
+| GTK 4.24.1, GtkSourceView 5.22.0 | [Contamination, rc 1](c01/final-red-current.log) | [Suite intégrale, rc 0](c01/final-suite.log) |
+| GTK 4.6.9, GtkSourceView 5.4.0 | [Contamination, rc 1](c01/final-red-old.log) | [11 contrôles GTK, rc 0](c01/final-jammy.log) |
+
+Pour le deuxième essai local, les bibliothèques Ubuntu 22.04 et leurs dépendances de compatibilité ont été extraites dans un répertoire temporaire après contrôle des SHA-256 des paquets. Seule la copie temporaire du lanceur ajoute les chemins de bibliothèques à LD_LIBRARY_PATH dans l'environnement filtré. Cette combinaison locale avec la GLib du serveur émet des diagnostics de finalisation de GtkImage à la fermeture. Le Studio quitte avec 0 et les tests de réouverture passent. La CI utilise directement les paquets de la machine virtuelle Ubuntu 22.04. Aucune bibliothèque système du serveur n'a été remplacée. Voir la [PR en brouillon](https://github.com/ThomasValbret/nimfactory/pull/129) pour le résultat distant du dernier commit.

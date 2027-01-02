@@ -1,0 +1,3 @@
+{"test": "C01-GTK-01", "alpha_done": true, "beta_in_alpha_base": true, "fields_clean": false, "effects": 0}
+AssertionError: Le brouillon beta est dans runs.request.base de alpha
+exit=1
