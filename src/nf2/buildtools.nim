@@ -1,8 +1,8 @@
 import std/[os, strutils, json, tempfiles]
-import ./[contracts,runner]
+import ./[contracts,runner,store]
 
-proc short(s: string; size = 2400): string =
-  s[0..<min(size,s.len)]
+proc hexPreview(s: string): string =
+  s[0..<min(250,s.len)].toHex()
 
 proc compile*(plan: Plan; tree, output, data: string): Observation =
   let p = "/src/" & plan.entry
@@ -12,7 +12,7 @@ proc compile*(plan: Plan; tree, output, data: string): Observation =
   of "nim","desktop":
     require(ext == ".nim","Le profil Nim attend un fichier Nim")
     let nim = findExe("nim")
-    require(nim.len > 0,"Nim indisponible")
+    if nim.len == 0: return Observation(cause:infrastructure,detail:"Nim indisponible")
     result = sandbox(tree,output,data,@[expandFilename(nim),"c","--hints:off","--warnings:off",
       "--skipUserCfg:on","--skipParentCfg:on","--skipProjCfg:on","--path:/src","--nimcache:/out/cache",
       "--mm:orc","-d:release","-o:/out/app",p],seconds=70)
@@ -35,7 +35,9 @@ proc appCommand*(plan: Plan; packaged = false): seq[string] =
   of "python": @["/usr/bin/python3","-B","-E","-s",p]
   else: @["/usr/bin/node",p]
 
-const Headless = @["/usr/bin/xvfb-run","-a","-s","-screen 0 1280x800x24 -extension GLX -nolisten tcp"]
+# xwininfo can be the first and last client before GTK connects. Keep this
+# private display alive across those probes until xvfb-run tears it down.
+const Headless = @["/usr/bin/xvfb-run","-a","-s","-screen 0 1280x800x24 -extension GLX -nolisten tcp -noreset"]
 
 const WindowWitness = """
 "$@" &
@@ -75,9 +77,19 @@ proc normalizeNimOperator*(tree, diagnostic: string; mandate: seq[string]): stri
     writeFile(tree/path,lines.join("\n"))
     return path
 
+type CheckSet* = tuple[passed: bool, result: JsonNode, blocked: string]
+
+proc graphicalResult(o: var Observation) =
+  # xvfb-run is the observed process. Its own startup errors can collide
+  # with non-zero app statuses. Only its successful path proves startup.
+  if o.cause == regular and o.code != some(0):
+    o.cause = indeterminate
+    o.detail = "Statut non nul du lanceur graphique"
+    o.code = none(int)
+
 proc checks*(plan: Plan; probes: seq[Probe]; tree, output, scratch, source, phase: string;
-    packaged = false): tuple[passed: bool, result: JsonNode] =
-  result = (true,newJArray())
+    packaged = false): CheckSet =
+  result = (true,newJArray(),"")
   let base = appCommand(plan,packaged)
   for probe in probes:
     let data = createTempDir("case-","",scratch)
@@ -86,33 +98,40 @@ proc checks*(plan: Plan; probes: seq[Probe]; tree, output, scratch, source, phas
       # The planned smoke probe uses the same isolated display as the host probe.
       let graphicalSmoke = plan.profile == "desktop" and step.args == @["--nf-smoke"]
       let startup = if graphicalSmoke: Headless & base else: base
-      let observed = sandbox(tree,output,data,startup & step.args,step.input,10)
+      var observed = sandbox(tree,output,data,startup & step.args,step.input,10)
+      if graphicalSmoke: graphicalResult(observed)
       # A planned startup probe may delegate display startup to the host witness.
       # Warnings from GTK are recorded, separately from CLI stderr contracts.
       let smokeAlias = graphicalSmoke and source == "plan" and step.stderr.len == 0 and
         step.expected.strip == "NF_UI_READY" and step.exitCode == 0
-      let ok = observed.code == step.exitCode and observed.output == step.expected and
+      let ok = observed.accepts(step.exitCode) and observed.output == step.expected and
         (observed.errors == step.stderr or smokeAlias)
       result.result.add %*{"case":probe.name,"step":index+1,"origin":source,"phase":phase,"ok":ok,
-        "exit":observed.code,"expectedExit":step.exitCode,
-        "stdoutHex":short(observed.output,250).toHex(),"expectedHex":short(step.expected,250).toHex(),
-        "args":step.args,"stdinHex":short(step.input,250).toHex(),
-        "stderrHex":short(observed.errors,250).toHex(),"observedText":short(observed.output,250),
-        "expectedText":short(step.expected,250),"diagnostic":short(observed.errors,300)}
+        "observation":observed.evidence,"exit":observed.code,
+        "stdoutSha256":digest(observed.output),"stderrSha256":digest(observed.errors),"expectedExit":step.exitCode,
+        "stdoutHex":hexPreview(observed.output),"expectedHex":hexPreview(step.expected),
+        "args":step.args,"stdinHex":hexPreview(step.input),
+        "stderrHex":hexPreview(observed.errors),"observedText":excerpt(observed.output,250),
+        "expectedText":excerpt(step.expected,250),"diagnostic":observed.describe & " " & excerpt(observed.errors,300)}
       if not ok:
         result.passed = false
+        if observed.uncertain:
+          result.blocked = observed.describe
+          return
         break
   if plan.profile == "desktop" and source == "plan":
     let data = createTempDir("ui-","",scratch)
     defer: removeDir(data)
-    let obs = sandbox(tree,output,data,
+    var obs = sandbox(tree,output,data,
       Headless & @["/bin/sh","-c",WindowWitness,"nf-window"] & base & @["--nf-smoke"],seconds=12)
-    let ok = obs.code == 0 and obs.output.strip == "NF_UI_READY"
+    graphicalResult(obs)
+    if obs.uncertain: result.blocked = obs.describe
+    let ok = obs.accepts(0) and obs.output.strip == "NF_UI_READY"
     result.passed = result.passed and ok
     result.result.add %*{"case":"native-window","phase":phase,"origin":"host","ok":ok,
-      "exit":obs.code,"stdout":short(obs.output),"stderr":short(obs.errors)}
+      "observation":obs.evidence,"exit":obs.code,"expectedExit":0,"stdout":excerpt(obs.output,2400),"stderr":excerpt(obs.errors,2400)}
 
-proc pack*(plan: Plan; tree, built, release, archive, scratch: string): JsonNode =
+proc pack*(plan: Plan; tree, built, release, archive, scratch: string; make: var Observation): JsonNode =
   createDir(release)
   putFiles(release/"source",snapshot(tree))
   createDir(release/"bin")
@@ -130,11 +149,9 @@ proc pack*(plan: Plan; tree, built, release, archive, scratch: string): JsonNode
       ". Le profil desktop requiert GTK4. Python et Node requièrent leur interpréteur local.\n")
   result = manifest(release)
   writeFile(release/"contents.json",$result)
-  let make = invoke(@["/usr/bin/tar","--sort=name","--mtime=@0","--owner=0","--group=0","--numeric-owner",
+  make = invoke(@["/usr/bin/tar","--sort=name","--mtime=@0","--owner=0","--group=0","--numeric-owner",
     "-czf",archive,"-C",release,"."],scratch,"",CleanEnv,30)
-  require(make.code == 0 and fileExists(archive),"Conditionnement impossible : " & short(make.errors))
 
-proc extract*(archive, dest: string) =
+proc extract*(archive, dest: string): Observation =
   createDir(dest)
-  let unpack = invoke(@["/usr/bin/tar","-xzf",archive,"--no-same-owner","-C",dest],dest,"",CleanEnv)
-  require(unpack.code == 0,"Extraction impossible")
+  invoke(@["/usr/bin/tar","-xzf",archive,"--no-same-owner","-C",dest],dest,"",CleanEnv)

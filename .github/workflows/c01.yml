@@ -1,4 +1,4 @@
-name: C01 isolation des projets
+name: Convergence C01 et C02
 on:
   pull_request:
     branches: [nimfactory-convergence]
@@ -9,13 +9,24 @@ permissions:
 
 jobs:
   c01-gtk:
-    name: Suite native et interaction GTK obligatoire
+    name: Suite native, processus et interaction GTK obligatoires
     runs-on: ubuntu-22.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - name: Identifier la tête de PR et le commit testé
+        env:
+          HEAD_REV: ${{ github.event.pull_request.head.sha }}
+          BASE_REV: ${{ github.event.pull_request.base.sha }}
+        run: |
+          git log -1 --format='checkout=%H tree=%T'
+          echo "base=$BASE_REV head=$HEAD_REV"
+          git cat-file -p HEAD | sed -n '/^parent /p'
+          if [[ -n "$HEAD_REV" ]]; then
+            test "$(git cat-file -p HEAD | grep '^parent ' | cut -d' ' -f2 | paste -sd,)" = "$BASE_REV,$HEAD_REV"
+          fi
       - name: Préparer les bibliothèques et le bureau virtuel
         run: |
           sudo apt-get update
@@ -38,4 +49,6 @@ jobs:
       - name: Vérifier le moteur, les refus et les interactions GTK hors ligne
         run: |
           nim --version
-          bash tests/test.sh
+          bwrap --version
+          test_home=$(mktemp -d)
+          env -i HOME="$test_home" PATH="/opt/nim-2.4.2/bin:/usr/bin:/bin" LANG=C.UTF-8 TZ=UTC bash tests/test.sh

@@ -172,18 +172,65 @@ proc settle*(s: Store; run, id, response: string; input, cached, output, cost: i
     require(sqlite3_changes(s.db) == 1, "Effet déjà réglé")
     s.event(run,"model_settled", %*{"effect":id,"input": input,"cached":cached,"output":output,"microUsd": $cost})
 
+proc verifyChecks(checks: JsonNode; plan: Plan; oracle: seq[Probe]; phase: string;
+                  generated, independent: bool) =
+  require(checks != nil and checks.kind == JArray,"Liste de contrôles absente")
+  var index = 0
+  proc take(origin, name: string; expected: int): JsonNode =
+    require(index < checks.len,"Contrôle manquant")
+    result = checks[index]
+    inc index
+    require(result.kind == JObject and result.getOrDefault("origin") == %origin and
+      result.getOrDefault("phase") == %phase and result.getOrDefault("case") == %name and
+      result.getOrDefault("ok") == %true and result.getOrDefault("exit") == %expected and
+      result.getOrDefault("expectedExit") == %expected and
+      provesExit(result.getOrDefault("observation"),bubblewrap,expected),
+      "Terminaison non prouvée : " & phase & "/" & name)
+
+  proc verify(probes: seq[Probe]; origin: string) =
+    for probe in probes:
+      for i,step in probe.steps:
+        let c = take(origin,probe.name,step.exitCode)
+        let graphical = plan.profile == "desktop" and step.args == @["--nf-smoke"]
+        require(not graphical or step.exitCode == 0,"Statut du lanceur graphique ambigu")
+        let warningsAllowed = origin == "plan" and graphical and step.stderr.len == 0 and
+          step.expected.strip == "NF_UI_READY" and step.exitCode == 0
+        require(c["observation"]["deadlineMs"] == %10000 and
+          c.getOrDefault("step") == %(i+1) and c.getOrDefault("args") == %step.args and
+          c.getOrDefault("stdoutSha256") == %digest(step.expected) and
+          c["observation"]["stdout"]["bytes"] == %step.expected.len and
+          (warningsAllowed or (c.getOrDefault("stderrSha256") == %digest(step.stderr) and
+          c["observation"]["stderr"]["bytes"] == %step.stderr.len)), "Sorties non prouvées")
+
+  if generated:
+    verify(plan.probes,"plan")
+    if plan.profile == "desktop":
+      let smoke = take("host","native-window",0)
+      require(smoke["observation"]["deadlineMs"] == %12000 and
+        smoke.getOrDefault("stdout").getStr.strip == "NF_UI_READY","Lancement graphique absent")
+  if independent: verify(oracle,"oracle")
+  require(index == checks.len,"Contrôle surnuméraire")
+
+proc verifyProof(receipt: JsonNode; row: seq[string]) =
+  let proof = receipt.getOrDefault("proof")
+  require(receipt.getOrDefault("proofVersion") == %1 and proof != nil and proof.kind == JObject,
+          "Preuve d'exécution v1 requise")
+  require(provesExit(proof.getOrDefault("compiled"),bubblewrap,0) and
+          provesExit(proof.getOrDefault("pack"),direct,0) and
+          provesExit(proof.getOrDefault("extract"),direct,0),"Préparation non prouvée")
+  let plan = decodePlan(parseJson(row[5]),"auto")
+  let external = parseJson(row[1]).getOrDefault("oracle")
+  require(plan.question.len == 0 and external != nil and external.kind == JArray, "Contrat absent")
+  let oracle = if external.len == 0: @[] else: decodeProbes(external)
+  verifyChecks(proof.getOrDefault("candidate"),plan,oracle,"candidate",true,true)
+  verifyChecks(proof.getOrDefault("generated"),plan,oracle,"release",true,false)
+  verifyChecks(proof.getOrDefault("independent"),plan,oracle,"release",false,true)
+
 proc seal*(s: Store; run, epoch, parent: string; receipt: JsonNode) =
   require(receipt["run"].getStr() == run and receipt["archiveSha256"].getStr().len == 64 and
     receipt["manifestSha256"].getStr().len == 64 and receipt["content"].len > 0,
     "Identité de livraison incomplète")
-  let proof = receipt["proof"]
-  require(proof["generated"].kind == JArray and proof["generated"].len > 0 and
-    proof["independent"].kind == JArray,"Contrôles de livraison manquants")
-  for category in ["generated","independent"]:
-    for check in proof[category]:
-      require(check["phase"].getStr() == "release" and check["ok"].getBool(),
-        "Contrôle de livraison absent ou refusé")
-
+  verifyProof(receipt,s.runRow(run))
   s.transaction:
     let row = s.runRow(run)
     require(row[3].len == 0 and row[4] == epoch and row[2] == "packaging", "Clôture périmée")
