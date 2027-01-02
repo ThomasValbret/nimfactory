@@ -13,7 +13,9 @@ from gi.repository import Atspi as A
 from Xlib import X, XK, display, protocol
 from Xlib.ext import xtest
 
-BIN = Path(sys.argv[1])
+BIN = Path(sys.argv[1]).resolve()
+if not (os.environ.get("TMPDIR") == os.environ.get("XDG_RUNTIME_DIR") == os.environ["HOME"]):
+    raise SystemExit("Bureau temporaire requis. Utilisez bash tests/c01_gtk.sh.")
 os.chdir(os.environ["HOME"])
 ROOT = Path.cwd() / "state"
 os.environ.update(NF2_ROOT=str(ROOT), C01_BIN=str(BIN))
@@ -105,12 +107,26 @@ def click(name):
     mouse(nodes(name=name)[0])
 
 
+def control(index):
+    # GTK 4.6 exposes all four notebook pages, including hidden editors.
+    # Later GTK exposes only the current page. Both layouts end with export.
+    fields = nodes('text')
+    assert len(fields) in (7, 11), len(fields)
+    if index == 'plan':
+        editor = fields[8 if len(fields) == 11 else 5]
+        assert editor.get_state_set().contains(A.StateType.FOCUSED)
+        return editor
+    return fields[-1 if index == 6 else index]
+
+
 def text(index):
-    return A.Text.get_text(nodes('text')[index], 0, -1)
+    # GTK 4.6 clamps a negative end offset to zero on GtkEditable.
+    field = control(index)
+    return A.Text.get_text(field, 0, A.Text.get_character_count(field))
 
 
 def fill(index, value):
-    assert nodes('text')[index].set_text_contents(value)
+    assert control(index).set_text_contents(value)
     wait(lambda: text(index) == value)
 
 
@@ -138,7 +154,8 @@ def witness():
     click('Enregistrer le brouillon')
     fill(1, marker + '_PROMPT')
     click('Plan éditable')
-    fill(5, json.dumps(dict(plan, title=marker + '_PLAN')))
+    assert json.loads(text('plan'))['title'] == 'Addition'
+    fill('plan', json.dumps(dict(plan, title=marker + '_PLAN')))
     click('Code')
     select(1)
     assert text(0) == 'alpha'
@@ -197,8 +214,8 @@ def exercise():
     print("C01-GTK-02 manual owner change refused across eight actions", flush=True)
     fill(5, text(5) + "# UNSAVED_ONLY\n")
     click('Plan éditable')
-    assert json.loads(text(5))["title"] == marker + "_PLAN"
-    fill(5, json.dumps(dict(plan, title=marker + '_PLAN_EDIT')))
+    assert json.loads(text("plan"))["title"] == marker + "_PLAN"
+    fill('plan', json.dumps(dict(plan, title=marker + '_PLAN_EDIT')))
     click('Code')
     mouse(nodes('combo box')[0])
     press('Down', 'Escape')
@@ -237,7 +254,7 @@ def exercise():
     select(1)
     assert 'CLOSE_EDIT' in text(5) and text(2) == ref
     click('Plan éditable')
-    assert json.loads(text(5))['title'] == marker + '_PLAN_EDIT'
+    assert json.loads(text("plan"))['title'] == marker + '_PLAN_EDIT'
     click('Code')
     print("C01-GTK-05 restored unsaved code and hidden plan after WM_DELETE_WINDOW", flush=True)
 
