@@ -92,6 +92,46 @@
       "gtk": "4.6.9",
       "exit": 0,
       "log": "final-jammy.log"
+    },
+    {
+      "directory": "final",
+      "command": "unshare --net -- bash tests/test.sh",
+      "gtk": "4.24.1",
+      "exit": 0,
+      "log": "q-suite.log"
+    },
+    {
+      "directory": "final",
+      "command": "unshare --net -- bash tests/c01_gtk.sh build full",
+      "gtk": "4.6.9",
+      "exit": 0,
+      "log": "q-jammy.log"
+    },
+    {
+      "directory": "final",
+      "command": "unshare --net -- bash tests/c01_gtk.sh build q01",
+      "gtk": "4.6.9",
+      "exit": 0,
+      "log": "q-jammy.log"
+    },
+    {
+      "directory": "final",
+      "command": "unshare --net -- bash tests/c01_gtk.sh build q02",
+      "gtk": "4.6.9",
+      "exit": 0,
+      "log": "q-jammy.log"
+    },
+    {
+      "directory": "final",
+      "command": "PATH=<dirname-only> /bin/bash tests/c01_gtk.sh build q01",
+      "exit": 1,
+      "log": "q-prerequisites.log"
+    },
+    {
+      "directory": "final",
+      "command": "PATH=<dirname-only> /bin/bash tests/c01_gtk.sh build q02",
+      "exit": 1,
+      "log": "q-prerequisites.log"
     }
   ],
   "checks": [
@@ -300,8 +340,101 @@
       "observed": "BLOQUÉ et code 1 avec PATH limité à dirname.",
       "verdict": "PASS",
       "evidence": "missing.log"
+    },
+    {
+      "id": "C01-Q01",
+      "expected": "Refuser la sauvegarde concurrente et la construction obsolète en conservant le texte et la sélection de B.",
+      "observed": "A écrit les révisions 2 puis 3. B en conflit reste ouverte et copiable. B inchangée en révision 2 ne peut construire sur la révision 3.",
+      "verdict": "PASS",
+      "evidence": [
+        "q-suite.log#L24-L27",
+        "q-jammy.log#L16-L19"
+      ],
+      "assertions": {
+        "a": "Deux PID, deux fenêtres, même alpha/app.py. Corps, propriétaire et révision SQL exacts.",
+        "b": "Trois refus distincts, sélection et tampon intacts. Copie X11 intégrale, aucune ligne beta pendant le conflit.",
+        "c": "Sauvegarde sans changement, puis diagnostic de provenance de nf. Aucun nouvel événement, effet ou run.",
+        "d": "Réouverture sur le texte de A. La vraie sélection beta modifie la zone du sélecteur."
+      },
+      "counts": {
+        "order": [
+          "runs",
+          "events",
+          "effects"
+        ],
+        "before": [
+          2,
+          22,
+          0
+        ],
+        "after": [
+          2,
+          22,
+          0
+        ]
+      },
+      "limits": "Enregistrer sans édition affiche une confirmation sans écriture ni rechargement. Reprise manuelle uniquement."
+    },
+    {
+      "id": "C01-Q02",
+      "expected": "Annuler et rétablir sans transfert entre projets ou versions, puis construire uniquement le plan et le code autorisés.",
+      "observed": "Cinq zones exercées, trois contextes récupérés. Requête alpha intégralement conforme, mission terminée, SHA-256 des fichiers des trois livraisons inchangés.",
+      "verdict": "PASS",
+      "evidence": [
+        "q-suite.log#L28-L32",
+        "q-jammy.log#L22-L26"
+      ],
+      "assertions": {
+        "a": "Insertion au clavier, annulation et rétablissement vérifiés dans beta sur code, demande, import, export et plan.",
+        "b": "Comparaison après chaque raccourci dans alpha, y compris avec une saisie beta en attente de rétablissement.",
+        "c": "Même épreuve entre deux versions alpha. Vérification des états persistés.",
+        "d": "Fermeture normale et réouverture, trois tampons retrouvés, aucune mission spontanée.",
+        "e": "Objet runs.request complet, parent, état, empreintes et absence de dispatch vérifiés."
+      },
+      "counts": {
+        "order": [
+          "runs",
+          "events",
+          "effects"
+        ],
+        "before": [
+          3,
+          33,
+          0
+        ],
+        "after": [
+          4,
+          43,
+          0
+        ]
+      },
+      "limits": "La conservation de la pile d’annulation après changement ne fait pas partie du contrat."
     }
   ],
   "initial_tests": "ed45ec45f9e49d769b7842e33fb115a5c85427d3",
-  "selector_fix": "65cb6d7800ebfc93b7d20111436c2c0b63a2a2e7"
+  "selector_fix": "65cb6d7800ebfc93b7d20111436c2c0b63a2a2e7",
+  "c01_q": {
+    "reviewed": "9f50869d369b4e55e6406273421fdb6d76bf5b28",
+    "tests": "4b92767f2c8bfb99978cebe88fe84d70e629ec15",
+    "product_changes": false,
+    "src_tree": "ec5ad41e62acfe555fcc66541e57ea763bcf25d2",
+    "binaries": "binaries_sha256.final",
+    "provider_usd": 0,
+    "modes": [
+      "replay",
+      "Xvfb",
+      "AT-SPI",
+      "XTest",
+      "Bubblewrap"
+    ],
+    "native": 3,
+    "c01": 19,
+    "c01_q": 2,
+    "limits": [
+      "Linux x86-64 et X11 privé",
+      "Ordre contrôlé de deux écrivains, sans exploration exhaustive des courses",
+      "Fermeture normale",
+      "Aucune inférence réelle"
+    ]
+  }
 }

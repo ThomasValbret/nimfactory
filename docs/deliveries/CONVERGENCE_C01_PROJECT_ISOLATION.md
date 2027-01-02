@@ -105,3 +105,57 @@ Les binaires du dernier contrôle local et les codes de sortie sont référencé
 | GTK 4.6.9, GtkSourceView 5.4.0 | [Contamination, rc 1](c01/final-red-old.log) | [11 contrôles GTK, rc 0](c01/final-jammy.log) |
 
 Pour le deuxième essai local, les bibliothèques Ubuntu 22.04 et leurs dépendances de compatibilité ont été extraites dans un répertoire temporaire après contrôle des SHA-256 des paquets. Seule la copie temporaire du lanceur ajoute les chemins de bibliothèques à LD_LIBRARY_PATH dans l'environnement filtré. Cette combinaison locale avec la GLib du serveur émet des diagnostics de finalisation de GtkImage à la fermeture. Le Studio quitte avec 0 et les tests de réouverture passent. La CI utilise directement les paquets de la machine virtuelle Ubuntu 22.04. Aucune bibliothèque système du serveur n'a été remplacée. Voir la [PR en brouillon](https://github.com/ThomasValbret/nimfactory/pull/129) pour le résultat distant du dernier commit.
+
+## Complément C01-Q · Conflit de révision et historique clavier
+
+La revue porte sur [`9f50869d369b4e55e6406273421fdb6d76bf5b28`](https://github.com/ThomasValbret/nimfactory/commit/9f50869d369b4e55e6406273421fdb6d76bf5b28), dont la [CI initiale](https://github.com/ThomasValbret/nimfactory/actions/runs/53234430952) a réussi. Le [pilote C01-Q](../../tests/c01_q.py) et son raccordement sont figés au commit `4b92767f2c8bfb99978cebe88fe84d70e629ec15`. **Aucun changement produit.** L'arbre Git `src` reste `ec5ad41e62acfe555fcc66541e57ea763bcf25d2`. Les empreintes des deux exécutables locaux coïncident avec la rubrique `binaries_sha256.final` de la [matrice](c01/results.json). Les preuves précédentes restent attachées à leurs propres révisions.
+
+### Q01 · Deux fenêtres et un seul brouillon
+
+Le pilote construit beta puis alpha en rejeu. Une première fermeture normale conserve le contexte initial d'alpha à la révision 1 sans modification enregistrée. Deux processus Studio ouvrent ensuite la même mission et le même fichier avant la première sauvegarde manuelle. Le pilote associe à chaque PID son cadre AT-SPI et sa fenêtre X11 par `_NET_WM_PID`, puis vérifie la fenêtre qui reçoit le clavier. Le libellé de GtkCellView est inaccessible à AT-SPI sur les bureaux étudiés. Le pilote compare donc la zone rendue du sélecteur dans chaque fenêtre à la référence alpha, puis exige une différence lors d'une vraie sélection beta après la résolution du conflit. Aucune capture n'est conservée.
+
+| Contrôle | Attente | Observation sur les deux versions de GTK |
+|---|---|---|
+| Q01.a | Seule la sauvegarde de A fait avancer la révision | Les deux fenêtres ont des PID et des identifiants X11 distincts. A fait passer le brouillon de 1 à 2. Un lecteur SQLite indépendant retrouve exactement son contenu, sa modification enregistrée, le projet, la mission, le fichier et l'identifiant attendus. |
+| Q01.b | Les trois tentatives de B doivent préserver A et laisser B récupérable | Enregistrer, sélectionner beta puis demander la fermeture normale renvoient chacun le message de conflit. Une action Ouvrir entre les essais impose un diagnostic différent et confirme que le fichier ouvert est encore modifié. La sélection, le chemin, la demande, le champ d'import et le code de B restent intacts. Ctrl+A puis Ctrl+C fournissent les octets exacts de B dans le presse-papiers X11. Aucun brouillon beta pendant ce conflit. |
+| Q01.c | B inchangée et obsolète ne peut construire | Après réouverture de B en révision 2, A enregistre la révision 3. **Enregistrer** dans B indique « Brouillon enregistré » malgré l'absence d'écriture. Le texte de B reste en révision 2. **Construire** lance nf, qui répond « Provenance incompatible ». Les compteurs restent à 2 missions, 22 événements et 0 effet. |
+| Q01.d | Une réouverture donne accès à la dernière version | L'éditeur retrouve la révision 3 de A. La sélection volontaire de beta sert alors de contrôle positif pour la comparaison du sélecteur. |
+
+Le message de sauvegarde sans modification ne garantit aucune synchronisation. `persist` dans [drafts.nim](../../src/nf2/drafts.nim) retourne immédiatement lorsque le tampon est identique à sa copie chargée. `saveFile` affiche alors sa confirmation habituelle. Lors de la construction, `submitted` exige toujours la révision exacte. L'essai vérifie le diagnostic de nf sur sa sortie d'erreur, le statut de la fenêtre, le contenu SQL et l'absence de nouvelle mission. Il ne dépend pas de l'échec d'un fournisseur.
+
+**Récupération opérateur pour le cas éprouvé.** Dans B, sélectionner tout le code et le copier dans un fichier privé distinct. Vérifier la copie avant toute autre action. Conserver séparément les autres champs modifiés, le cas échéant. Si la seule modification est celle du code, rétablir dans B le contenu initialement chargé par cette fenêtre, puis redemander la fermeture normale. Dans le test, le texte initial est connu et la fermeture est acceptée. Rouvrir la mission dans une nouvelle fenêtre, comparer la copie de B à la version courante de A et reporter volontairement les seules modifications voulues. Si le texte initial est inconnu, garder la fenêtre et la copie indépendante jusqu'à vérification. Il n'y a pas de fusion automatique.
+
+### Q02 · Annuler et rétablir dans cinq zones
+
+Les cinq zones sont le code, la demande, les chemins d'import et d'export et le plan éditable. Le pilote prépare les textes initiaux via AT-SPI. Après vérification du focus, il tape chaque marqueur par événements XTest. Le marqueur du plan est inséré dans son titre. Il compare le texte intégral après chaque combinaison.
+
+| Contrôle | Attente | Observation sur les deux versions de GTK |
+|---|---|---|
+| Q02.a | Qualifier les raccourcis avant la commutation | Dans beta, Ctrl+Z restitue le texte initial et Ctrl+Maj+Z rétablit exactement la saisie dans les cinq zones. |
+| Q02.b | Isoler également une édition en attente de rétablissement | Les valeurs alpha restent identiques après Rétablir, Annuler et Rétablir. Au retour dans beta, le pilote tape une nouvelle séquence puis l'annule dans les cinq zones. Le retour dans alpha et le rétablissement immédiat ne font réapparaître aucun texte de beta. |
+| Q02.c | Isoler deux missions du même projet | Le pilote répète la saisie, l'annulation et le rétablissement sur l'ancienne version alpha. La version courante garde ses valeurs. Les trois contextes retrouvent leur contenu. |
+| Q02.d | Préserver les données après fermeture normale | Après réouverture, les trois contextes sont relus. Les raccourcis dans alpha restent sans effet étranger et aucune construction ne démarre spontanément. |
+| Q02.e | Autoriser la construction du bon plan et préserver les livraisons | **Exécuter le plan** lance une construction réelle d'alpha en rejeu. Le parent est la version actuelle. La mission finit à `done`. L'objet JSON intégral lu dans `runs.request` égale celui attendu, y compris base, prompt, workflow, révision, profil, rejeu, oracle et plafond. Les SHA-256 de tous les fichiers publiés des trois missions précédentes, dont les sources et archives, restent identiques. Les compteurs passent de 3/33/0 à 4/43/0. |
+
+### Reproduction et portée
+
+Utiliser le même environnement filtré que pour C01, avec Nim 2.4.2. Chaque invocation graphique dispose d'un registre temporaire privé, d'un bus D-Bus et d'un bureau Xvfb distincts. Le lanceur existant ajoute `--replay` à la commande build du vrai exécutable. Le délai contrôlé par `hold` reste réservé au scénario antérieur C01-GTK-06. Q01 et Q02 ne l'activent jamais. La limite du lanceur est de 180 secondes **par invocation**. Les essais locaux utilisent en plus `unshare --net` autour du lanceur et conservent Bubblewrap.
+
+```bash
+bash tests/test.sh
+# Pour rejouer séparément les deux épreuves après compilation
+bash tests/c01_gtk.sh build q01
+bash tests/c01_gtk.sh build q02
+```
+
+Le job obligatoire `c01-gtk` appelle déjà `tests/test.sh`. Le script enchaîne les trois contrôles natifs, les dix-neuf contrôles C01 puis les deux scénarios supplémentaires. Les lettres a à e désignent des groupes d'assertions internes. Le retrait de xvfb-run du PATH de test renvoie un blocage explicite avec le code 1 pour chaque nouveau scénario. Voir la [description de la PR 129](https://github.com/ThomasValbret/nimfactory/pull/129) pour le SHA de publication et le lien de CI observé.
+
+La qualification est limitée à Linux x86-64, au bureau X11 virtuel et à cet ordre déterministe d'écritures. Elle ne couvre ni toutes les courses, ni un arrêt brutal, ni la conservation de la pile d'annulation entre contextes, ni une inférence réelle. **0 USD**, aucun accès au coffre, aucune réservation ou émission fournisseur.
+
+| Exécution locale C01-Q | Résultat et extrait expurgé |
+|---|---|
+| GTK 4.24.1, GtkSourceView 5.22.0 | [Suite intégrée](c01/q-suite.log) · 3 contrôles natifs, 19 C01 et 2 C01-Q réussis, code 0 |
+| GTK 4.6.9, GtkSourceView 5.4.0, bibliothèques temporaires décrites plus haut | [Trois invocations graphiques](c01/q-jammy.log) · 11 C01 GTK et 2 C01-Q réussis, trois codes 0 |
+| Contre-épreuve du prérequis commun | [PATH limité à dirname](c01/q-prerequisites.log) · blocages explicites de Q01 et Q02, deux codes 1 |
+
+Les extraits conservent les repères des assertions réussies et les codes de sortie. Les messages techniques du bureau, les identifiants de processus et de fenêtres, les bases, le presse-papiers et les fichiers temporaires restent hors dépôt.

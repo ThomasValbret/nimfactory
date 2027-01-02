@@ -1,0 +1,6 @@
+$ PATH=<dirname-only> /bin/bash tests/c01_gtk.sh build q01
+BLOQUÉ C01 GTK — xvfb-run absent
+exit=1
+$ PATH=<dirname-only> /bin/bash tests/c01_gtk.sh build q02
+BLOQUÉ C01 GTK — xvfb-run absent
+exit=1

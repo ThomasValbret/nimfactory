@@ -1,0 +1,27 @@
+$ bash tests/c01_gtk.sh build full
+{"test": "C01-GTK-01", "alpha_done": true, "beta_in_alpha_base": false, "fields_clean": true, "effects": 0}
+C01-GTK-02 manual owner change refused across eight actions
+C01-GTK-03 cancelled selection retained pending edits
+C01-GTK-04 20 alternations, two alpha versions, distinct editor and export values
+C01-GTK-05 restored unsaved code and hidden plan after WM_DELETE_WINDOW
+C01-GTK-06 late beta command and valid edited plan, alpha unchanged
+Destination déjà occupée
+C01-GTK-07 exact export per version and no overwrite
+C01-GTK-08 injected draft URI refused
+C01-GTK-09 explicit new context and external source
+C01-GTK-10 pause, resume, cancel addressed to slow, late completion ignored
+C01-GTK-11 no automatic relaunch, zero reservations, zero dispatch
+exit=0
+$ bash tests/c01_gtk.sh build q01
+C01-Q01.a two PIDs and XIDs, shared alpha/app.py, revision 1 -> 2, exact A overlay
+C01-Q01.b save, switch and normal close refused, B clipboard exact, no beta draft
+C01-Q01.c unchanged B at r2, save reports saved without write, build refused by nf at r3, runs/events/effects=(2, 22, 0)
+C01-Q01.d current A recovered on reopen, selector distinguishes beta, no production command admitted
+exit=0
+$ bash tests/c01_gtk.sh build q02
+C01-Q02.a beta keyboard insert, undo, redo exact in code, prompt, import, export and plan
+C01-Q02.b beta -> alpha, same five fields checked after each shortcut, including pending redo
+C01-Q02.c two alpha versions, old history exercised and both buffers restored
+C01-Q02.d normal reopen and return to current alpha, three complete buffers intact
+C01-Q02.e complete alpha request exact, three prior releases unchanged, runs/events/effects=(3, 33, 0)->(4, 43, 0)
+exit=0
