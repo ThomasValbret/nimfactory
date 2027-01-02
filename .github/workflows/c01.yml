@@ -10,7 +10,7 @@ permissions:
 jobs:
   c01-gtk:
     name: Suite native et interaction GTK obligatoire
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-22.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
@@ -22,6 +22,11 @@ jobs:
           sudo apt-get install -y --no-install-recommends bubblewrap libsqlite3-0 libssl-dev \
             libgtk-4-1 libgtksourceview-5-0 xvfb xauth x11-utils dbus-daemon at-spi2-core \
             python3-gi gir1.2-atspi-2.0 python3-xlib libegl-mesa0
+      - name: Vérifier les espaces de noms Bubblewrap avant le rejeu
+        run: |
+          bwrap --unshare-all --die-with-parent --new-session --cap-drop ALL \
+            --ro-bind /usr /usr --ro-bind /lib /lib --ro-bind /lib64 /lib64 \
+            --proc /proc --dev /dev --tmpfs /tmp -- /usr/bin/true
       - name: Installer Nim 2.4.2 sous /opt pour le compilateur confiné
         run: |
           cd "$RUNNER_TEMP"
