@@ -2,7 +2,7 @@
 # Xvfb et AT-SPI sont obligatoires pour ce point d'entrée.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-for tool in xvfb-run xauth dbus-run-session python3; do
+for tool in xvfb-run Xvfb xauth dbus-run-session /usr/bin/python3; do
   command -v "$tool" >/dev/null || { echo "BLOQUÉ C01 GTK — $tool absent" >&2; exit 1; }
 done
 bin=$(realpath "${1:-build}")
@@ -12,5 +12,5 @@ trap 'python3 -c "import shutil,sys;shutil.rmtree(sys.argv[1])" "$tmp"' EXIT
 env -i HOME="$tmp" TMPDIR="$tmp" XDG_RUNTIME_DIR="$tmp" LANG=C.UTF-8 PATH=/usr/bin:/bin \
   GTK_A11Y=atspi GSK_RENDERER=cairo GDK_BACKEND=x11 \
   __EGL_VENDOR_LIBRARY_FILENAMES=/usr/share/glvnd/egl_vendor.d/50_mesa.json \
-  xvfb-run -a -s '-screen 0 1440x1000x24 -nolisten tcp -extension GLX' \
+  timeout 180s xvfb-run -a -s '-screen 0 1440x1000x24 -nolisten tcp -extension GLX' \
   dbus-run-session -- python3 tests/test_c01_gtk.py "$bin" "${2:-full}"

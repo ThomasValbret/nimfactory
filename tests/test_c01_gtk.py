@@ -10,7 +10,7 @@ import time
 import gi
 gi.require_version("Atspi", "2.0")
 from gi.repository import Atspi as A
-from Xlib import X, XK, display
+from Xlib import X, XK, display, protocol
 from Xlib.ext import xtest
 
 BIN = Path(sys.argv[1])
@@ -21,7 +21,13 @@ os.environ.update(NF2_ROOT=str(ROOT), C01_BIN=str(BIN))
 shim = Path.cwd() / "replay-only"
 shim.write_text('''#!/bin/sh
 set -eu
-if [ "$1" = build ]; then set -- "$@" "--replay:$HOME/replay.json"; fi
+if [ "$1" = build ]; then
+  set -- "$@" "--replay:$HOME/replay.json"
+  if [ -f "$HOME/hold" ]; then
+    touch "$HOME/waiting"
+    for i in $(seq 1 200); do [ -f "$HOME/hold" ] || break; sleep .05; done
+  fi
+fi
 exec "$C01_BIN/nf" "$@"
 ''')
 shim.chmod(0o700)
@@ -153,8 +159,190 @@ def witness():
     assert payload['prompt'] == 'Alpha plus seven' and payload['workflow'] is None
 
 
+def close_window():
+    win = next(w for w in screen.screen().root.query_tree().children
+               if w.get_geometry().width == 1160)
+    win.send_event(protocol.event.ClientMessage(window=win, client_type=screen.intern_atom("WM_PROTOCOLS"),
+                   data=(32, [screen.intern_atom("WM_DELETE_WINDOW"), X.CurrentTime, 0, 0, 0])))
+    screen.sync()
+    assert studio.wait(timeout=5) == 0
+    wait(lambda: not nodes(name="Construire"))
+
+
+def status():
+    return nodes('label')[-1].get_name()
+
+
+def ready():
+    wait(lambda: nodes(name="Construire")[0].get_state_set().contains(A.StateType.SENSITIVE))
+
+
+def exercise():
+    ready()
+    assert text(0) == "alpha"
+    select(1)  # newest first: alpha-2, beta, alpha-1
+    assert text(0) == "beta" and marker in text(5) and text(2).startswith("draft:")
+    ref = text(2)
+    beta_dest = str(Path.cwd() / 'beta-export')
+    fill(-1, beta_dest)
+    fill(3, '0')
+    before = rows("SELECT id, request FROM runs")
+    fill(0, 'alpha')
+    for button in ['Construire', 'Amender la mission', 'Enregistrer le brouillon', 'Exporter',
+                   'Exécuter le plan', 'Pause', 'Annuler', 'Reprendre']:
+        click(button)
+        assert 'Sélection incohérente' in status(), (button, status())
+    assert before == rows("SELECT id, request FROM runs") and not Path(beta_dest).exists()
+    fill(0, 'beta')
+    print("C01-GTK-02 manual owner change refused across eight actions", flush=True)
+    fill(5, text(5) + "# UNSAVED_ONLY\n")
+    click('Plan éditable')
+    assert json.loads(text(5))["title"] == marker + "_PLAN"
+    fill(5, json.dumps(dict(plan, title=marker + '_PLAN_EDIT')))
+    click('Code')
+    mouse(nodes('combo box')[0])
+    press('Down', 'Escape')
+    assert text(0) == 'beta' and 'UNSAVED_ONLY' in text(5)
+    print("C01-GTK-03 cancelled selection retained pending edits", flush=True)
+
+    for index, tag in [(2, "ALPHA_ONE"), (0, "ALPHA_TWO")]:
+        select(index)
+        assert text(0) == 'alpha' and text(2) == '' and text(5) == '' and text(-1) == ''
+        click('Enregistrer le brouillon')
+        assert 'Ouvrez un fichier' in status()
+        fill(4, 'app.py')
+        click('Ouvrir')
+        assert text(5) == source
+        fill(5, source + '# ' + tag + '\n')
+        click('Enregistrer le brouillon')
+        assert text(2).startswith("draft:") and text(2) != ref
+        fill(1, tag)
+        fill(-1, str(Path.cwd() / tag))
+    for i in range(20):
+        is_beta = i % 2 == 0
+        select(1 if is_beta else 0)
+        tag = marker if is_beta else 'ALPHA_TWO'
+        assert text(0) == ('beta' if is_beta else 'alpha')
+        assert tag in text(1) and tag in text(5) and text(4) == 'app.py'
+        assert (text(2) == ref) == is_beta
+        assert text(-1) == (beta_dest if is_beta else str(Path.cwd() / 'ALPHA_TWO'))
+    select(2)
+    assert 'ALPHA_ONE' in text(5) and text(1) == 'ALPHA_ONE'
+    select(1)
+    assert 'UNSAVED_ONLY' in text(5)
+    print("C01-GTK-04 20 alternations, two alpha versions, distinct editor and export values", flush=True)
+    fill(5, text(5) + '# CLOSE_EDIT\n')
+    close_window()
+    open_studio()
+    select(1)
+    assert 'CLOSE_EDIT' in text(5) and text(2) == ref
+    click('Plan éditable')
+    assert json.loads(text(5))['title'] == marker + '_PLAN_EDIT'
+    click('Code')
+    print("C01-GTK-05 restored unsaved code and hidden plan after WM_DELETE_WINDOW", flush=True)
+
+    Path('hold').touch()
+    beta_source = source + '# VERSION_B2\n'
+    later = json.loads(json.dumps(replay))
+    later['code-app']['files'][0]['content'] = beta_source
+    Path('replay.json').write_text(json.dumps(later))
+    click('Exécuter le plan')
+    wait(lambda: Path('waiting').exists())
+    select(0)
+    assert text(0) == 'alpha'
+    alpha_view = [text(i) for i in range(7)]
+    old_status = status()
+    Path('hold').unlink()
+    ready()
+    time.sleep(.65)
+    assert alpha_view == [text(i) for i in range(7)] and old_status == status(), status()
+    [(req, state)] = rows("SELECT request,state FROM runs WHERE project='beta' AND id<>?", beta)
+    body = json.loads(req)
+    assert body['studioDraft']['run'] == beta and body['studioDraft']['project'] == 'beta'
+    assert 'draft:' + body['studioDraft']['id'] == ref
+    assert body['workflow']['title'] == marker + '_PLAN_EDIT' and state == 'done'
+    assert marker in body['base'][0]['content'] and 'UNSAVED_ONLY' not in req
+    assert body['prompt'] == marker + '_PROMPT'
+    print("C01-GTK-06 late beta command and valid edited plan, alpha unchanged", flush=True)
+    click('Exporter')
+    ready()
+    exported = Path('ALPHA_TWO/source/app.py')
+    assert exported.read_text() == source
+    click('Exporter')
+    ready()
+    assert 'arrêtée' in status() and exported.read_text() == source
+    assert not Path(beta_dest).exists()
+    select(0)
+    assert text(0) == 'beta' and not text(-1)
+    fill(-1, beta_dest)
+    click('Exporter')
+    ready()
+    assert Path(beta_dest, 'source/app.py').read_text() == beta_source
+    print("C01-GTK-07 exact export per version and no overwrite", flush=True)
+    select(1)
+    assert text(0) == 'alpha'
+    fill(2, ref)
+    click('Construire')
+    assert 'interne refusé' in status() and len(rows('SELECT id FROM runs')) == 4
+    fill(2, '')
+    print("C01-GTK-08 injected draft URI refused", flush=True)
+    folder = Path.cwd() / "external"
+    folder.mkdir()
+    (folder / "outside.txt").write_text("EXTERNAL")
+    fill(0, 'gamma')
+    click('Nouveau')
+    assert text(0) == 'gamma' and not any(text(k) for k in (1, 2, 4, 5, 6))
+    fill(1, 'External input')
+    fill(2, str(folder))
+    fill(3, '0')
+    Path('replay.json').write_text(json.dumps(replay))
+    click('Construire')
+    ready()
+    [(req, state)] = rows("SELECT request,state FROM runs WHERE project='gamma'")
+    assert json.loads(req)['base'] == [dict(path="outside.txt",content="EXTERNAL")]
+    assert state == 'done' and (folder / 'outside.txt').read_text() == 'EXTERNAL'
+    print("C01-GTK-09 explicit new context and external source", flush=True)
+
+    slow = json.loads(json.dumps(replay))
+    slow["code-app"]["files"][0]["content"] = "import time\ntime.sleep(2)\n" + source
+    Path('slow.json').write_text(json.dumps(slow))
+    task = sub.Popen([BIN / 'nf', 'build', '--project:slow', '--prompt:slow',
+                      '--replay:slow.json', '--budget:0'], stdout=sub.DEVNULL)
+    try:
+        wait(lambda: rows("SELECT 1 FROM runs WHERE project='slow' AND state='verifying'"))
+        time.sleep(.45)
+        select(0)
+        assert text(0) == 'slow'
+        click('Pause')
+        assert task.wait(timeout=10) == 3
+        assert rows("SELECT state FROM runs WHERE project='slow'") == [('paused',)]
+        click('Reprendre')
+        wait(lambda: rows("SELECT 1 FROM runs WHERE project='slow' AND state='verifying'"))
+        click('Annuler')
+        select(1)
+        assert text(0) == 'gamma'
+        ready()
+        assert rows("SELECT state FROM runs WHERE project='slow'") == [('cancelled',)]
+        assert text(0) == 'gamma' and 'gamma' in status() and 'slow' not in status()
+        assert not rows("SELECT 1 FROM runs WHERE project!='slow' AND stop!=''")
+        print("C01-GTK-10 pause, resume, cancel addressed to slow, late completion ignored", flush=True)
+    finally:
+        if task.poll() is None:
+            task.terminate()
+            task.wait(timeout=5)
+    count = rows("SELECT count(*) FROM runs")
+    close_window()
+    open_studio()
+    assert count == rows("SELECT count(*) FROM runs") and not rows('SELECT * FROM effects')
+    assert not rows("SELECT 1 FROM events WHERE kind='model_dispatched'")
+    print('C01-GTK-11 no automatic relaunch, zero reservations, zero dispatch', flush=True)
+    close_window()
+
+
 try:
     witness()
+    if sys.argv[2] == "full":
+        exercise()
 finally:
     if 'studio' in globals() and studio.poll() is None:
         studio.terminate()
