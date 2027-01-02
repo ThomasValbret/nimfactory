@@ -26,3 +26,5 @@ fi
 nim c -r -d:release --hints:off -o:build/test_drafts tests/test_drafts.nim
 python3 tests/test_c01_cli.py "$PWD/build/nf"
 bash tests/c01_gtk.sh
+bash tests/c01_gtk.sh build q01
+bash tests/c01_gtk.sh build q02

@@ -62,8 +62,12 @@ def elements(node):
             yield from elements(node.get_child_at_index(i))
 
 
+# C01-Q binds this to the AT-SPI frame of the X11 window it has focused.
+scope = None
+
+
 def nodes(role=None, name=None):
-    return [w for w in elements(A.get_desktop(0))
+    return [w for w in elements(scope if scope is not None else A.get_desktop(0))
             if (role is None or w.get_role_name() == role)
             and (name is None or w.get_name() == name)]
 
@@ -176,12 +180,16 @@ def witness():
     assert payload['prompt'] == 'Alpha plus seven' and payload['workflow'] is None
 
 
-def close_window():
-    win = next(w for w in screen.screen().root.query_tree().children
-               if w.get_geometry().width == 1160)
+def request_close(win):
     win.send_event(protocol.event.ClientMessage(window=win, client_type=screen.intern_atom("WM_PROTOCOLS"),
                    data=(32, [screen.intern_atom("WM_DELETE_WINDOW"), X.CurrentTime, 0, 0, 0])))
     screen.sync()
+
+
+def close_window():
+    win = next(w for w in screen.screen().root.query_tree().children
+               if w.get_geometry().width == 1160)
+    request_close(win)
     assert studio.wait(timeout=5) == 0
     wait(lambda: not nodes(name="Construire"))
 
@@ -356,11 +364,12 @@ def exercise():
     close_window()
 
 
-try:
-    witness()
-    if sys.argv[2] == "full":
-        exercise()
-finally:
-    if 'studio' in globals() and studio.poll() is None:
-        studio.terminate()
-        studio.wait(timeout=5)
+if __name__ == "__main__":
+    try:
+        witness()
+        if sys.argv[2] == "full":
+            exercise()
+    finally:
+        if 'studio' in globals() and studio.poll() is None:
+            studio.terminate()
+            studio.wait(timeout=5)
