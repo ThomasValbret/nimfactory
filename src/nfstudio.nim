@@ -150,7 +150,7 @@ proc choose(id: string) =
   discard gtk_combo_box_set_active_id(ui.chooser,id.cstring)
 
 proc refresh() =
-  let rows = ui.store.rows("""SELECT id,project FROM runs ORDER BY rowid DESC LIMIT 200""")
+  let rows = ui.store.studioRuns()
   var ids, labels: seq[string]
   for row in rows:
     ids.add row[0]

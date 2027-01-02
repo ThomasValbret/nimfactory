@@ -33,6 +33,13 @@ proc checkSelection*(selected: Owner; root, project, run: string) =
 
 proc draftPath*(d: Draft): string = "draft:" & d.id
 
+proc studioRuns*(s: Store): seq[seq[string]] =
+  # Keep older versions with recoverable edits accessible after restart.
+  s.rows("""SELECT id,project FROM runs WHERE rowid IN
+    (SELECT rowid FROM runs ORDER BY rowid DESC LIMIT 200)
+    OR id IN (SELECT run FROM studio_drafts_v1 WHERE run!='')
+    ORDER BY rowid DESC""")
+
 proc loadDraft*(s: Store; who: Owner): Draft =
   require(s.owner(who.project, who.run) == who, Provenance)
   let found = s.rows("SELECT id,revision,body FROM studio_drafts_v1 WHERE project=? AND run=?",

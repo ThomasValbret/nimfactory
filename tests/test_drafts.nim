@@ -43,6 +43,15 @@ try:
   refused: discard db.admit(command,"fingerprint","{}","")
   doAssert db.rows("SELECT id FROM runs").len == 0
   echo "C01-M02 durable buffers, concurrent save and cross-project reference OK"
+  let first = db.admit(Request(project:"alpha",command:"first"),"a","{}","")
+  var old = db.loadDraft(db.owner("alpha",first))
+  db.persist(old, Editor(code:"recover me"))
+  for i in 1..201:
+    discard db.admit(Request(project:"beta",command:"more-" & $i),"b","{}","")
+  let choices = db.studioRuns()
+  doAssert choices.len == 201 and choices[^1] == @[first,"alpha"]
+  doAssert db.loadDraft(db.owner("alpha",choices[^1][0])).body.code == "recover me"
+  echo "C01-M03 a draft older than 200 recent runs stays selectable OK"
 finally:
   db.close()
   other.close()
