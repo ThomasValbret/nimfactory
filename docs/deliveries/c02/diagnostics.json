@@ -1,0 +1,226 @@
+{
+  "intermediate_binary_sha256": "03f4466ed4290bb59252734e1eb7d3b3d25aa9f4d73dad302b2968947d534e15",
+  "historical_export": {
+    "action": "export C01 terminal, champ proofVersion absent",
+    "returncode": -11,
+    "stderr": "SIGSEGV: Illegal storage access. (Attempt to read from nil?)",
+    "fix": "JNull explicite, voir historical.log et C02-E05"
+  },
+  "intermediate_suite": {
+    "exit": 1,
+    "wall_s": 57,
+    "event": {
+      "case": "window",
+      "exit": 3,
+      "status": "blocked",
+      "wall_s": 3.493,
+      "replay_sha256": "96877a5bd5f1d1b2fbbe3e6ababb053c1d233cf83d78aeafbc2cdacecc13b895",
+      "source_sha256": "c90472010d0aa99c5ab68e871f68d77612ac69f8fee567273ffa534c6ce5faef",
+      "stages": [
+        "accepted",
+        "planning",
+        "plan_accepted",
+        "coding",
+        "work_written",
+        "verifying",
+        "build_observed",
+        "checks_observed",
+        "blocked"
+      ],
+      "checks": [
+        {
+          "case": "smoke",
+          "origin": "plan",
+          "phase": "candidate",
+          "ok": true,
+          "exit": 0,
+          "expectedExit": 0,
+          "observation": {
+            "version": 1,
+            "layer": "bubblewrap",
+            "cause": "regular",
+            "exit": 0,
+            "rawStatus": 0,
+            "signal": null,
+            "sandboxStatus": 0,
+            "deadlineMs": 10000,
+            "durationMs": 1160,
+            "expired": false,
+            "forced": false,
+            "cleaned": true,
+            "stdout": {
+              "bytes": 12,
+              "captured": 12,
+              "truncated": false
+            },
+            "stderr": {
+              "bytes": 140,
+              "captured": 140,
+              "truncated": false
+            },
+            "detail": ""
+          }
+        },
+        {
+          "case": "native-window",
+          "origin": "host",
+          "phase": "candidate",
+          "ok": false,
+          "exit": null,
+          "expectedExit": 0,
+          "observation": {
+            "version": 1,
+            "layer": "bubblewrap",
+            "cause": "indeterminate",
+            "exit": null,
+            "rawStatus": 256,
+            "signal": null,
+            "sandboxStatus": 1,
+            "deadlineMs": 12000,
+            "durationMs": 120,
+            "expired": false,
+            "forced": false,
+            "cleaned": true,
+            "stdout": {
+              "bytes": 0,
+              "captured": 0,
+              "truncated": false
+            },
+            "stderr": {
+              "bytes": 68,
+              "captured": 68,
+              "truncated": false
+            },
+            "detail": "Statut non nul du lanceur graphique"
+          }
+        }
+      ],
+      "publication": false,
+      "processes": [
+        {
+          "stage": "build_observed",
+          "observation": {
+            "version": 1,
+            "layer": "bubblewrap",
+            "cause": "regular",
+            "exit": 0,
+            "rawStatus": 0,
+            "signal": null,
+            "sandboxStatus": 0,
+            "deadlineMs": 70000,
+            "durationMs": 2155,
+            "expired": false,
+            "forced": false,
+            "cleaned": true,
+            "stdout": {
+              "bytes": 0,
+              "captured": 0,
+              "truncated": false
+            },
+            "stderr": {
+              "bytes": 0,
+              "captured": 0,
+              "truncated": false
+            },
+            "detail": ""
+          }
+        }
+      ],
+      "effects": 0
+    }
+  },
+  "separate_desktop_runs_before_noreset": {
+    "binary_sha256": "91661fa7fa624c0398d81ace6864bac29e58e006a45472e7ab249c3c886d6a07",
+    "cases": [
+      {
+        "status": "done",
+        "wall_s": 6.993,
+        "exit": 0,
+        "publication": true,
+        "source_sha256": "c90472010d0aa99c5ab68e871f68d77612ac69f8fee567273ffa534c6ce5faef"
+      },
+      {
+        "status": "done",
+        "wall_s": 7.016,
+        "exit": 0,
+        "publication": true,
+        "source_sha256": "c90472010d0aa99c5ab68e871f68d77612ac69f8fee567273ffa534c6ce5faef"
+      },
+      {
+        "status": "done",
+        "wall_s": 6.965,
+        "exit": 0,
+        "publication": true,
+        "source_sha256": "c90472010d0aa99c5ab68e871f68d77612ac69f8fee567273ffa534c6ce5faef"
+      },
+      {
+        "status": "done",
+        "wall_s": 6.93,
+        "exit": 0,
+        "publication": true,
+        "source_sha256": "c90472010d0aa99c5ab68e871f68d77612ac69f8fee567273ffa534c6ce5faef"
+      },
+      {
+        "status": "done",
+        "wall_s": 6.817,
+        "exit": 0,
+        "publication": true,
+        "source_sha256": "c90472010d0aa99c5ab68e871f68d77612ac69f8fee567273ffa534c6ce5faef"
+      },
+      {
+        "status": "done",
+        "wall_s": 6.853,
+        "exit": 0,
+        "publication": true,
+        "source_sha256": "c90472010d0aa99c5ab68e871f68d77612ac69f8fee567273ffa534c6ce5faef"
+      }
+    ]
+  },
+  "separate_desktop_runs_final": {
+    "binary_sha256": "a7e7a7bd6f4cb382261ee44ffe06aff5ad90d6473ff278b7b2cd673724e06ab0",
+    "cases": [
+      {
+        "status": "done",
+        "wall_s": 6.859,
+        "exit": 0,
+        "publication": true,
+        "source_sha256": "c90472010d0aa99c5ab68e871f68d77612ac69f8fee567273ffa534c6ce5faef"
+      },
+      {
+        "status": "done",
+        "wall_s": 6.981,
+        "exit": 0,
+        "publication": true,
+        "source_sha256": "c90472010d0aa99c5ab68e871f68d77612ac69f8fee567273ffa534c6ce5faef"
+      },
+      {
+        "status": "done",
+        "wall_s": 7.202,
+        "exit": 0,
+        "publication": true,
+        "source_sha256": "c90472010d0aa99c5ab68e871f68d77612ac69f8fee567273ffa534c6ce5faef"
+      },
+      {
+        "status": "done",
+        "wall_s": 6.911,
+        "exit": 0,
+        "publication": true,
+        "source_sha256": "c90472010d0aa99c5ab68e871f68d77612ac69f8fee567273ffa534c6ce5faef"
+      },
+      {
+        "status": "done",
+        "wall_s": 7.053,
+        "exit": 0,
+        "publication": true,
+        "source_sha256": "c90472010d0aa99c5ab68e871f68d77612ac69f8fee567273ffa534c6ce5faef"
+      },
+      {
+        "status": "done",
+        "wall_s": 7.024,
+        "exit": 0,
+        "publication": true,
+        "source_sha256": "c90472010d0aa99c5ab68e871f68d77612ac69f8fee567273ffa534c6ce5faef"
+      }
+    ]
+  }
+}
