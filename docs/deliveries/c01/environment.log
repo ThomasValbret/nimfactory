@@ -1,0 +1,22 @@
+Nim Compiler Version 2.4.2 [Linux: amd64]
+Compiled at 2026-11-13
+Copyright (c) 2006-2026 by Andreas Rumpf
+
+git hash: b27dcb4f70883978e984e427cc24b64eeb7c875f
+active boot switches: -d:release
+nimble v0.26.2 compiled at 2026-11-13 06:38:39
+git hash: couldn't determine git hash
+Python 3.14.10
+Linux x86_64
+at-spi2-core	2.62.2-1
+bubblewrap	0.13.1-1
+dbus-daemon	1.16.4-1
+gir1.2-atspi-2.0:amd64	2.62.2-1
+libgtk-4-1:amd64	4.24.1+ds-1
+libgtksourceview-5-0:amd64	5.22.0-2
+libsqlite3-0:amd64	3.54.1-2
+libssl3t64:amd64	3.6.5-2
+python3-gi	3.58.1-1+b1
+python3-xlib	1.0-1
+xauth	1:1.1.2-1.1
+xvfb	2:21.1.26-1

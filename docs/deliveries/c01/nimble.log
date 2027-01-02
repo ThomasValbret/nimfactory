@@ -1,0 +1,25 @@
+Downloading Official package list
+    Success Package list downloaded.
+BUILDER_OK repair, exact bytes, independent oracle, export, replay, rejection, multiproject
+STORE_OK unknown remains reserved, terminal replay, stale lease, immutable command
+STUDIO_NATIVE_OK
+C01-M01 owner, workspace, late result and return to origin OK
+C01-M02 durable buffers, concurrent save and cross-project reference OK
+C01-A01 replay, same command and same receipt OK
+C01-A02 owner, command target and stale revision refused before decoding OK
+C01-A03 legacy folders, aliases and manifests refused, no opens or effects OK
+C01-A04 explicit external source and plan, unchanged input OK
+C01-A05 other version and stale base refused, valid amend and previous release intact OK
+{"test": "C01-GTK-01", "alpha_done": true, "beta_in_alpha_base": false, "fields_clean": true, "effects": 0}
+C01-GTK-02 manual owner change refused across eight actions
+C01-GTK-03 cancelled selection retained pending edits
+C01-GTK-04 20 alternations, two alpha versions, distinct editor and export values
+C01-GTK-05 restored unsaved code and hidden plan after WM_DELETE_WINDOW
+C01-GTK-06 late beta command and valid edited plan, alpha unchanged
+Destination déjà occupée
+C01-GTK-07 exact export per version and no overwrite
+C01-GTK-08 injected draft URI refused
+C01-GTK-09 explicit new context and external source
+C01-GTK-10 pause, resume, cancel addressed to slow, late completion ignored
+C01-GTK-11 no automatic relaunch, zero reservations, zero dispatch
+exit=0

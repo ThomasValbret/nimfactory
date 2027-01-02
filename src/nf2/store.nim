@@ -63,6 +63,9 @@ proc openStore*(root: string): Store =
     epoch INTEGER NOT NULL DEFAULT 0, ceiling INTEGER NOT NULL,
     plan TEXT NOT NULL DEFAULT '', receipt TEXT NOT NULL DEFAULT '',
     parent_release TEXT NOT NULL DEFAULT '', UNIQUE(project,command))""")
+  discard result.rows("""CREATE TABLE IF NOT EXISTS studio_drafts_v1 (
+    id TEXT PRIMARY KEY, project TEXT NOT NULL, run TEXT NOT NULL,
+    revision INTEGER NOT NULL, body TEXT NOT NULL, UNIQUE(project,run))""")
   discard result.rows("""CREATE TABLE IF NOT EXISTS effects (
     run TEXT NOT NULL REFERENCES runs(id), id TEXT NOT NULL,
     epoch INTEGER NOT NULL, fingerprint TEXT NOT NULL, reserve INTEGER NOT NULL,
@@ -93,6 +96,10 @@ proc configureLimit*(s: Store; amount: int64) =
 proc event*(s: Store; run, kind: string; data: JsonNode) =
   discard s.rows("INSERT INTO events(run,time,kind,data) VALUES(?,?,?,?)", run, $now().utc, kind, $data)
 
+proc latest*(s: Store; project: string): string =
+  let found = s.rows("SELECT id FROM runs WHERE project=? AND state='done' ORDER BY rowid DESC LIMIT 1",project)
+  if found.len > 0: found[0][0] else: ""
+
 proc admit*(s: Store; r: Request; fingerprint, payload, parent: string): string =
   require(identifier(r.project) and identifier(r.command), "Identifiant de projet ou de commande invalide")
   require(r.limit in 0..1_000_000_000'i64, "Budget de mission invalide")
@@ -102,6 +109,11 @@ proc admit*(s: Store; r: Request; fingerprint, payload, parent: string): string 
     if old.len > 0:
       require(old[0][0] == fingerprint, "Conflit d'idempotence")
     else:
+      if r.draftId.len > 0:
+        # A concurrent editor or publication may have advanced during snapshot().
+        require(s.latest(r.project) == parent and s.rows("""SELECT 1 FROM studio_drafts_v1
+          WHERE id=? AND project=? AND run=? AND revision=?""",
+          r.draftId, r.project, r.targetRun, r.revision).len == 1, "Provenance périmée avant admission")
       discard s.rows("""INSERT INTO runs(id,project,command,fingerprint,request,state,ceiling,parent_release)
         VALUES(?,?,?,?,?,'saved',?,?)""", id, r.project, r.command, fingerprint, payload, $r.limit, parent)
       s.event(id,"accepted", %*{"project":r.project,"prompt":r.prompt})
@@ -180,10 +192,6 @@ proc seal*(s: Store; run, epoch, parent: string; receipt: JsonNode) =
     require((if prior.len == 0: "" else: prior[0][0]) == parent, "La pointe du projet a changé")
     discard s.rows("UPDATE runs SET state='done',receipt=? WHERE id=?",$receipt,run)
     s.event(run,"done",receipt)
-
-proc latest*(s: Store; project: string): string =
-  let found = s.rows("SELECT id FROM runs WHERE project=? AND state='done' ORDER BY rowid DESC LIMIT 1",project)
-  if found.len > 0: found[0][0] else: ""
 
 proc inspect*(s: Store; run: string): JsonNode =
   let r = s.runRow(run)

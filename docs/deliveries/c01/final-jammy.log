@@ -1,0 +1,13 @@
+{"test": "C01-GTK-01", "alpha_done": true, "beta_in_alpha_base": false, "fields_clean": true, "effects": 0}
+C01-GTK-02 manual owner change refused across eight actions
+C01-GTK-03 cancelled selection retained pending edits
+C01-GTK-04 20 alternations, two alpha versions, distinct editor and export values
+C01-GTK-05 restored unsaved code and hidden plan after WM_DELETE_WINDOW
+C01-GTK-06 late beta command and valid edited plan, alpha unchanged
+Destination déjà occupée
+C01-GTK-07 exact export per version and no overwrite
+C01-GTK-08 injected draft URI refused
+C01-GTK-09 explicit new context and external source
+C01-GTK-10 pause, resume, cancel addressed to slow, late completion ignored
+C01-GTK-11 no automatic relaunch, zero reservations, zero dispatch
+exit=0

@@ -14,9 +14,17 @@ import subprocess
 from tempfile import TemporaryDirectory
 with TemporaryDirectory() as root:
     subprocess.run(["xvfb-run","-a","-s","-screen 0 1280x800x24 -extension GLX",
-                    "build/nfstudio","--smoke"],env=dict(os.environ,NF2_ROOT=root,GSK_RENDERER="cairo"),
+                    "build/nfstudio","--smoke"],env=dict(os.environ,NF2_ROOT=root,GSK_RENDERER="cairo",
+                    __EGL_VENDOR_LIBRARY_FILENAMES="/usr/share/glvnd/egl_vendor.d/50_mesa.json"),
                    check=True,timeout=30)
 PYCODE
 else
-  printf '%s\n' 'Studio SKIP : Xvfb et xauth requis'
+  echo "BLOQUÉ C01 GTK — Xvfb et xauth requis" >&2
+  exit 1
 fi
+
+nim c -r -d:release --hints:off -o:build/test_drafts tests/test_drafts.nim
+python3 tests/test_c01_cli.py "$PWD/build/nf"
+bash tests/c01_gtk.sh
+bash tests/c01_gtk.sh build q01
+bash tests/c01_gtk.sh build q02

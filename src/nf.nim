@@ -1,5 +1,5 @@
 import std/[json, os, parseopt, strutils, sysrand]
-import nf2/[contracts,store,engine]
+import nf2/[contracts,store,engine,drafts]
 
 const Help = """NimFactory 2
   nf init --root:DIR --limit:MICRO_USD
@@ -30,10 +30,17 @@ proc main(): int =
     of "root": root = value
     of "project": r.project = value
     of "command": r.command = value
-    of "prompt": r.prompt = value
+    of "prompt":
+      r.promptFile = ""
+      r.prompt = value
     of "prompt-file":
-      require(getFileSize(value) <= 16_000,"Prompt trop grand")
-      r.prompt = readFile(value)
+      r.prompt = ""
+      r.promptFile = value
+    of "draft": r.draftId = value
+    of "revision": r.revision = value
+    of "draft-plan":
+      require(value == "yes", "Option draft-plan invalide")
+      r.useDraftPlan = true
     of "profile": r.profile = value
     of "oracle": r.oracle = value
     of "workflow": r.workflow = value
@@ -46,6 +53,12 @@ proc main(): int =
     else: raise newException(Invalid,"Option inconnue : " & key)
   let s = openStore(root)
   defer: s.close()
+  r.targetRun = run
+  if r.draftId.len > 0 or r.revision.len > 0 or r.useDraftPlan:
+    require(action in ["build","amend"] and r.draftId.len > 0 and r.revision.len > 0 and
+            r.project.len > 0 and (action == "build" or not r.useDraftPlan), Provenance)
+  if run.len > 0 and r.project.len > 0:
+    discard s.owner(r.project, run)
   var response = newJObject()
   case action
   of "init":
@@ -61,14 +74,10 @@ proc main(): int =
       parent = if original[2] == "done": run else: original[7]
       let prior = parseJson(original[1])
       inherited = prior
-      if original[2] == "needs_input":
-        r.prompt = prior["prompt"].getStr() & "\nRéponse de l'utilisateur : " & r.prompt
       if r.profile == "auto": r.profile = prior["profile"].getStr()
-      if parent.len > 0: r.base = s.root/"runs"/parent/"published/source"
     elif r.base.len == 0:
       let prior = s.rows("SELECT parent_release FROM runs WHERE project=? AND command=?",r.project,r.command)
       parent = if prior.len > 0: prior[0][0] else: s.latest(r.project)
-      if parent.len > 0: r.base = s.root/"runs"/parent/"published/source"
     else:
       parent = s.latest(r.project)
     let id = s.saveRequest(r,parent,inherited)

@@ -22,6 +22,8 @@ type
     probes*: seq[Probe]
   Request* = object
     prompt*, profile*, command*, project*, base*, oracle*, script*, workflow*: string
+    targetRun*, draftId*, revision*, promptFile*: string
+    useDraftPlan*: bool
     limit*: int64
   Observation* = object
     code*: int

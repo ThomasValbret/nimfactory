@@ -57,7 +57,12 @@ L'export contient les sources, les ressources, `bin/app`, `contents.json` et un 
 NF2_ROOT="$PWD/.nf2" build/nfstudio
 ```
 
-Depuis la session graphique Linux qui a accès au répertoire serveur, ouvrir le projet, saisir la demande et lancer une construction. Les onglets affichent le code, le graphe avec ajout et retrait de liens, un plan éditable et les reçus. Ouvrir un fichier livré crée un brouillon. Une nouvelle construction peut reprendre ce brouillon. La commande d’export vérifie l'archive et crée un nouveau dossier.
+Choisir une mission dans la liste. Pour créer un projet, saisir son identifiant et cliquer sur **Nouveau** avant de saisir la demande. Modifier le seul identifiant ne change pas la sélection. Les onglets affichent le code, le graphe avec ajout et retrait de liens, le plan éditable et les reçus.
+
+- **Ouvrir** lit la version choisie. **Enregistrer le brouillon** prépare le fichier pour la prochaine construction. Le champ d'import montre alors une référence `draft:…`. **Construire** reprend les fichiers enregistrés. **Exécuter le plan** utilise aussi le plan édité. **Amender la mission** part de la mission indiquée et de sa base publiée.
+- Le changement de mission et la fermeture normale conservent le texte en cours, y compris les onglets masqués. Revenir à la mission pour le retrouver. Enregistrer explicitement le code avant de l'inclure dans une construction. Si la pointe du projet change, conserver le brouillon et sélectionner la version courante pour construire.
+- Pour importer un dossier externe, saisir son chemin dans le contexte destinataire. Vider le champ pour reprendre la base du projet. Les anciens dossiers internes `drafts/` et `workflows/` restent intacts. Pour récupérer un ancien travail, inspecter ses fichiers hors de Studio, copier uniquement les sources choisies dans un dossier externe et l'importer explicitement. Pour un ancien plan, relire le JSON avant de le saisir dans le bon onglet.
+- **Exporter** vérifie l'archive de la mission choisie et crée un nouveau dossier. Un brouillon en cours ne modifie aucune livraison.
 
 Le Studio pilote le même moteur que la CLI. Les opérations payantes utilisent l’enveloppe initialisée et le budget de la demande. Pour un essai du client graphique sur une machine sans affichage actif, lancer `xvfb-run -a build/nfstudio --smoke`.
 
@@ -70,3 +75,10 @@ build/nf build --root:"$PWD/.nf2" --project:demo --command:demo-1 \
 ```
 
 Ce rejeu reproduit un premier candidat qui ajoute un LF, son rejet, puis une correction qualifiée. Le même identifiant de commande redonne la mission existante.
+
+
+## Qualification hors ligne C01
+
+Sous Linux, ajouter aux prérequis de construction Xvfb, xauth, D-Bus, AT-SPI, GI pour Python 3 avec les types Atspi 2.0 et python-xlib. `bash tests/test.sh` ou `nimble test` exécute la suite native et les contrôles C01, y compris le bureau virtuel obligatoire. Pour le seul parcours GTK après compilation, lancer `bash tests/c01_gtk.sh`. Le pilote utilise le rejeu de la CLI à budget nul.
+
+[Reproduction avant et après correction](docs/deliveries/CONVERGENCE_C01_PROJECT_ISOLATION.md) · [Résultats structurés](docs/deliveries/c01/results.json)
