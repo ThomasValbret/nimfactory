@@ -1,5 +1,8 @@
 import std/[json, strutils, sets, algorithm, os]
 
+import ./outcomes
+export outcomes
+
 type
   Invalid* = object of CatchableError
   FileData* = object
@@ -25,9 +28,6 @@ type
     targetRun*, draftId*, revision*, promptFile*: string
     useDraftPlan*: bool
     limit*: int64
-  Observation* = object
-    code*: int
-    output*, errors*: string
 
 const Profiles* = ["nim", "desktop", "python", "node", "go"]
 const MaxSource* = 384 * 1024

@@ -318,6 +318,13 @@ Never propose weakening the user intent. Be concise."""
     var bestErrors = high(int)
     var preferred = newJArray()
     var checksAll = newJArray()
+    var compiled: Observation
+    template recordBuild(compilation: Observation) =
+      s.event(run,"build_observed",%*{"exit":compilation.code,"candidate":prior,
+        "observation":compilation.evidence,"diagnostic":excerpt(compilation.errors,300)})
+      if compilation.uncertain:
+        return failure(s,run,"blocked","Compilation " & compilation.describe)
+
     for attempt in 0..3:
       checkpoint()
       if attempt > 0:
@@ -335,25 +342,29 @@ Never propose weakening the user intent. Be concise."""
       createDir(built)
       s.stage(run,"verifying",%*{"candidate":current,"attempt":attempt})
       var compilation = compile(plan,tree,built,data)
-      s.event(run,"build_observed",%*{"exit":compilation.code,"candidate":current})
-      if compilation.code != 0 and plan.profile in ["nim","desktop"]:
+      recordBuild(compilation)
+      if compilation.cause == regular and compilation.complete and not compilation.accepts(0) and plan.profile in ["nim","desktop"]:
         let changed = normalizeNimOperator(tree,compilation.errors,allPaths)
         if changed.len > 0:
           checkpoint()
           prior = digest($(snapshot(tree)))
           s.event(run,"syntax_normalized",%*{"path":changed,"candidate":prior,"rule":"nim-json-sequence-prefix"})
           compilation = compile(plan,tree,built,data)
-          s.event(run,"build_observed",%*{"exit":compilation.code,"candidate":prior})
-      if compilation.code != 0:
-        diagnostic = "Compilation (" & $compilation.code & ")\n" &
-          (compilation.errors & compilation.output)[0..<min(6000,(compilation.errors & compilation.output).len)]
+          recordBuild(compilation)
+      if not compilation.accepts(0):
+        diagnostic = "Compilation " & compilation.describe & "\n" & excerpt(compilation.errors & compilation.output,6000)
         continue
+      compiled = compilation
       checksAll = newJArray()
       let a = checks(plan,plan.probes,tree,built,tmp,"plan","candidate")
       for check in a.result: checksAll.add check
+      if a.blocked.len > 0:
+        s.event(run,"checks_observed",checksAll)
+        return failure(s,run,"blocked",a.blocked)
       let e = checks(plan,extChecks,tree,built,tmp,"oracle","candidate")
       for check in e.result: checksAll.add check
       s.event(run,"checks_observed",checksAll)
+      if e.blocked.len > 0: return failure(s,run,"blocked",e.blocked)
       if a.passed and e.passed:
         if plan.profile == "desktop" and b.replay == nil:
           checkpoint()
@@ -395,14 +406,23 @@ Return an empty issues array when you find no material defect.""",
     s.stage(run,"packaging")
     let release = tmp/"release"
     let archive = tmp/"app.tar.gz"
-    let expected = pack(plan,tree,built,release,archive,tmp)
+    var packed: Observation
+    let expected = pack(plan,tree,built,release,archive,tmp,packed)
+    s.event(run,"pack_observed",packed.evidence)
+    require(packed.accepts(0) and fileExists(archive),"Conditionnement " & packed.describe)
     let extracted = tmp/"extracted"
-    extract(archive,extracted)
+    let unpacked = extract(archive,extracted)
+    s.event(run,"extract_observed",unpacked.evidence)
+    require(unpacked.accepts(0),"Extraction " & unpacked.describe)
     let expectedFull = manifest(release)
     require(manifest(extracted) == expectedFull,"Le paquet extrait diverge du manifeste")
     let onRelease = checks(plan,plan.probes,extracted,built,tmp,"plan","release",true)
+    if onRelease.blocked.len > 0:
+      s.event(run,"release_observed",%*{"plan":onRelease.result,"oracle":[]})
+      return failure(s,run,"blocked",onRelease.blocked)
     let releaseOracle = checks(plan,extChecks,extracted,built,tmp,"oracle","release",true)
     s.event(run,"release_observed",%*{"plan":onRelease.result,"oracle":releaseOracle.result})
+    if releaseOracle.blocked.len > 0: return failure(s,run,"blocked",releaseOracle.blocked)
     require(onRelease.passed and releaseOracle.passed and manifest(extracted) == expectedFull,
       "Paquet refusé après extraction")
     checkpoint()
@@ -420,7 +440,9 @@ Return an empty issues array when you find no material defect.""",
       "title":plan.title,"profile":plan.profile,"entry":"bin/app","archive":finalArchive,
       "archiveSha256":checksum,"content":expected,"manifestSha256":digest($expectedFull),
       "candidate":prior,"baseSha256":digest($acceptedFiles),"elapsedMs":(getMonoTime()-started).inMilliseconds,
-      "target":"linux-amd64","proof":{"generated":onRelease.result,"independent":releaseOracle.result}}
+      "target":"linux-amd64","proofVersion":1,"proof":{"compiled":compiled.evidence,
+      "pack":packed.evidence,"extract":unpacked.evidence,"candidate":checksAll,
+      "generated":onRelease.result,"independent":releaseOracle.result}}
     s.seal(run,epoch,parent,receipt)
     result = s.inspect(run)
   except CatchableError as err:
@@ -441,11 +463,14 @@ proc exported*(s: Store; run, dest: string): JsonNode =
   let tmp = createTempDir(".nf2-export-","",abs.parentDir())
   defer:
     if dirExists(tmp): removeDir(tmp)
-  extract(archive,tmp)
+  let extraction = extract(archive,tmp)
+  require(extraction.accepts(0),"Extraction " & extraction.describe)
   require(digest($manifest(tmp)) == receipt["manifestSha256"].getStr(),"Export en désaccord avec le reçu")
   require(not fileExists(abs) and not dirExists(abs) and not symlinkExists(abs),"Destination devenue occupée")
   # POSIX renameat2 with RENAME_NOREPLACE prevents an empty directory being replaced.
   proc renameat2(oldfd: cint; old: cstring; newfd: cint; target: cstring; flags: cuint): cint {.cdecl,
     importc, header:"<stdio.h>".}
   require(renameat2(-100,tmp.cstring,-100,abs.cstring,1) == 0,"Destination devenue inaccessible")
-  %*{"status":"exported","run":run,"destination":abs,"archiveSha256":receipt["archiveSha256"]}
+  let version = if receipt.hasKey("proofVersion"): receipt["proofVersion"] else: newJNull()
+  %*{"status":"exported","extraction":extraction.evidence,"proofVersion":version,
+     "run":run,"destination":abs,"archiveSha256":receipt["archiveSha256"]}

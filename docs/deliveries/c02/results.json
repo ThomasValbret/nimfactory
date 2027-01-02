@@ -1,0 +1,387 @@
+{
+  "reference": "19ba34d56666a66c74f5ecafc0404aa7ff9a4182",
+  "integration": "4496008cc1fc1c580cc5cdb10551abc1bc26a997",
+  "red_test": "2f0c85c412e8afc799ebc193c902950060e9128e",
+  "product_and_tests": "a9346880dc67f9e3d17bd96ad64c3aa7a4961f35",
+  "branch": "feat/convergence-c02-process-outcomes",
+  "environment": {
+    "os": "Kali 2026.4 Linux x86_64 7.2.15+kali-cloud-amd64",
+    "nim": "2.4.2 b27dcb4f70883978e984e427cc24b64eeb7c875f",
+    "glibc": "2.43",
+    "bwrap": "0.13.1",
+    "timeout": "9.12",
+    "prlimit": "2.42.4",
+    "tar": "1.35",
+    "gtk": "4.24.1",
+    "gtksourceview": "5.22.0",
+    "xvfb": "21.1.26",
+    "sqlite": "3.54.1"
+  },
+  "suite": {
+    "command": "bash tests/test.sh",
+    "exit": 0,
+    "wall_s": 203,
+    "network": "unshare --net",
+    "watchdog_fired": false
+  },
+  "provider": {
+    "sends": 0,
+    "reservedMicroUsd": 0,
+    "spentMicroUsd": 0,
+    "input": 0,
+    "output": 0,
+    "cached": 0
+  },
+  "binaries_sha256": {
+    "build/nf": "a7e7a7bd6f4cb382261ee44ffe06aff5ad90d6473ff278b7b2cd673724e06ab0",
+    "build/nf-no-bwrap": "791526705dc33cf0e4e89576db40b36756aca29ae84a154ea465859392ebc83b",
+    "build/nfstudio": "adb278b1687e72d86f712ae401f22177e5786a17cb681b5bcd5d6a1158320560",
+    "build/test_drafts": "67b737072b9aa285287a7466c1701c28b8097c07a8ded92d984fe6e18548951a",
+    "build/test_outcomes": "4da09861834a93eaefd5d63fb8bec2e8c9e59680fae08c9dc2be560bc50d10ca",
+    "build/test_seal": "354fe45d86419de7eae037c0204eeaabb04a97ed925ac4cacf9ae8996aa34a03",
+    "build/test_store": "f762c972195a29a2524f9ceba5315e9abee80e15fa50415527e8fb6a47ab48e2",
+    "reference/build/nf": "50e867eaa8ff94279510bd67aeeaa080aa9bd212746795f904ff2365f4905568"
+  },
+  "files_sha256": {
+    "docs/deliveries/c02/historical.log": "33a96349467b8df4196eeda247b93e72a35cc041195f0108c2c726adb4274a8f",
+    "docs/deliveries/c02/reference.log": "d35d94b9639bcdb837ec735e1f1a88681a9f547546152aa9eddea6ad915d8988",
+    "docs/deliveries/c02/suite.log": "8e8b47fcc88a9e15305193bddbb5f9789c8dd436b5cdda2ecc0bb987eaf7dd53",
+    "docs/deliveries/c02/diagnostics.json": "c28fde91952ac5438e54593b2a25cd11dbae23930f40e7f930e544f154f5ab49",
+    "tests/fixtures/c02_window.nim": "c90472010d0aa99c5ab68e871f68d77612ac69f8fee567273ffa534c6ce5faef",
+    "tests/c02_v21.py": "62a79cf6b636f84385d1c4155835c83ec92293122bdc4e27b96e310c7eb573bc",
+    "tests/test_outcomes.nim": "3de1c39d36c17ebccad66c52f91990c36f3106875327e56af783321800e38042",
+    "tests/test_seal.nim": "a6ed4a0ec6ab4f0bb84b9489f68c83dba0e1ddc61519004eef68a21ffc806acf",
+    "tests/c02.sh": "138cff3f9d5566dc25baf0bdc6183064f79290d18a4a4bd29eb7d5a7e893b5f0"
+  },
+  "tests": [
+    {
+      "id": "C02-R01",
+      "expected": "Quatre sorties régulières complètes",
+      "observed": "0, 2, 124 et 125 avec ok LF, statuts concordants",
+      "verdict": "PASS",
+      "evidence": {
+        "suite.log": [
+          7,
+          8,
+          9,
+          10
+        ]
+      }
+    },
+    {
+      "id": "C02-R02",
+      "expected": "Refuser le sommeil malgré 124 attendu",
+      "observed": "Marque de démarrage, décision expired, aucun code cible",
+      "verdict": "PASS",
+      "evidence": {
+        "suite.log": [
+          11
+        ]
+      }
+    },
+    {
+      "id": "C02-R03",
+      "expected": "Conserver l’expiration malgré le traitement de TERM",
+      "observed": "En direct, sorties 0 et 124 observées après décision, toutes deux refusées",
+      "verdict": "PASS",
+      "evidence": {
+        "suite.log": [
+          12,
+          13
+        ]
+      }
+    },
+    {
+      "id": "C02-R04",
+      "expected": "Borner le refus de TERM",
+      "observed": "En direct, KILL confirmé, forced et cleaned vrais, 3011 ms pour 1 s et 2 s de grâce",
+      "verdict": "PASS",
+      "evidence": {
+        "suite.log": [
+          14
+        ]
+      }
+    },
+    {
+      "id": "C02-R05",
+      "expected": "Distinguer code et signal sans extrapoler",
+      "observed": "137 et 143 volontaires distincts des signaux 9 et 15 en direct, quatre refus indéterminés sous Bubblewrap",
+      "verdict": "PASS",
+      "evidence": {
+        "suite.log": [
+          15,
+          16,
+          17,
+          18,
+          19,
+          20,
+          21,
+          22
+        ]
+      }
+    },
+    {
+      "id": "C02-R06",
+      "expected": "Refuser les échecs de lancement",
+      "observed": "Absent, non exécutable et répertoire invalide donnent infrastructure, code nul au sens JSON",
+      "verdict": "PASS",
+      "evidence": {
+        "suite.log": [
+          23,
+          24,
+          25,
+          26,
+          27
+        ]
+      }
+    },
+    {
+      "id": "C02-R07",
+      "expected": "Distinguer lanceur et application",
+      "observed": "Montage absent en confinement réel, variante nf-no-bwrap bloquée avant réparation",
+      "verdict": "PASS",
+      "evidence": {
+        "suite.log": [
+          28,
+          108
+        ]
+      }
+    },
+    {
+      "id": "C02-R08",
+      "expected": "Détecter chaque débordement sans changer le code",
+      "observed": "262143, 262144 et 262145 octets sur chaque flux, 125 conservé. Expiration et 270000 octets stderr coexistent",
+      "verdict": "PASS",
+      "evidence": {
+        "suite.log": [
+          29,
+          30,
+          31,
+          32,
+          33,
+          34,
+          35
+        ]
+      }
+    },
+    {
+      "id": "C02-R09",
+      "expected": "Refuser un préfixe égal mais incomplet",
+      "observed": "3 octets admis, préfixe de 262144 refusé, mission falsecode non publiée",
+      "verdict": "PASS",
+      "evidence": {
+        "suite.log": [
+          36,
+          37,
+          111
+        ]
+      }
+    },
+    {
+      "id": "C02-R10",
+      "expected": "Respecter les octets hors UTF-8",
+      "observed": "NUL, FF, 80, espace et LF en bas niveau, FF00200A exact en CLI sur candidat et paquet",
+      "verdict": "PASS",
+      "evidence": {
+        "suite.log": [
+          38,
+          106
+        ]
+      }
+    },
+    {
+      "id": "C02-R11",
+      "expected": "Séparer diagnostic et autorité",
+      "observed": "Faux statut sur stderr sans effet, aucun descripteur supplémentaire ouvert de 3 à 255",
+      "verdict": "PASS",
+      "evidence": {
+        "suite.log": [
+          39
+        ]
+      }
+    },
+    {
+      "id": "C02-R12",
+      "expected": "Collecter le descendant détaché",
+      "observed": "Marque initiale présente, aucune écriture à +2200 ms après retour régulier ou délai. Durées de 60 et 1010 ms",
+      "verdict": "PASS",
+      "evidence": {
+        "suite.log": [
+          41,
+          42,
+          43,
+          44
+        ]
+      }
+    },
+    {
+      "id": "C02-R13",
+      "expected": "Isoler deux commandes en parallèle",
+      "observed": "Barrière franchie, short expire et long réussit, sorties propres",
+      "verdict": "PASS",
+      "evidence": {
+        "suite.log": [
+          55,
+          56
+        ]
+      }
+    },
+    {
+      "id": "C02-E01",
+      "expected": "Reproduire puis refuser V21 à plan égal",
+      "observed": "124 livré et exporté, 3 refusé, sommeil livré avant correction puis refusé sans publication",
+      "verdict": "PASS",
+      "evidence": {
+        "suite.log": [
+          46,
+          48,
+          50
+        ],
+        "reference.log": "all"
+      }
+    },
+    {
+      "id": "C02-E02",
+      "expected": "Bloquer la promotion en cas de délai après extraction",
+      "observed": "Oracle package vert sur candidat puis expired dans le paquet, aucun reçu",
+      "verdict": "PASS",
+      "evidence": {
+        "suite.log": [
+          58
+        ]
+      }
+    },
+    {
+      "id": "C02-E03",
+      "expected": "Admettre 125 en Python et Nim",
+      "observed": "Plan et oracle verts aux deux stades pour chaque profil, réexécution des deux exports",
+      "verdict": "PASS",
+      "evidence": {
+        "suite.log": [
+          102,
+          104
+        ]
+      }
+    },
+    {
+      "id": "C02-E04",
+      "expected": "Contrôler lancement, compilation, tar et extraction",
+      "observed": "Fenêtres mappées aux deux stades, retour graphique 2 ambigu bloqué, archive invalide refusée",
+      "verdict": "PASS",
+      "evidence": {
+        "suite.log": [
+          40,
+          52,
+          54
+        ],
+        "diagnostics.json": "all"
+      }
+    },
+    {
+      "id": "C02-E05",
+      "expected": "Exiger des observations v1 complètes",
+      "observed": "40 mutations rejetées, reçu authentique accepté, anciens reçus consultables et exportables sans nouvelle preuve",
+      "verdict": "PASS",
+      "evidence": {
+        "suite.log": [
+          60,
+          61,
+          62,
+          63,
+          64,
+          65,
+          66,
+          67,
+          68,
+          69,
+          70,
+          71,
+          72,
+          73,
+          74,
+          75,
+          76,
+          77,
+          78,
+          79,
+          80,
+          81,
+          82,
+          83,
+          84,
+          85,
+          86,
+          87,
+          88,
+          89,
+          90,
+          91,
+          92,
+          93,
+          94,
+          95,
+          96,
+          97,
+          98,
+          99,
+          100,
+          101
+        ],
+        "historical.log": "all",
+        "diagnostics.json": "all"
+      }
+    },
+    {
+      "id": "C02-E06",
+      "expected": "Conserver le premier échec en reprise",
+      "observed": "Infrastructure puis compilation régulière, événements initiaux inchangés, nouvelles preuves",
+      "verdict": "PASS",
+      "evidence": {
+        "suite.log": [
+          109
+        ]
+      }
+    },
+    {
+      "id": "C02-NR",
+      "expected": "Préserver les parcours existants",
+      "observed": "3 témoins natifs, 19 contrôles C01 et 2 parcours C01-Q avec 9 sous-contrôles",
+      "verdict": "PASS",
+      "evidence": {
+        "suite.log": [
+          1,
+          113,
+          114,
+          115,
+          116,
+          117,
+          118,
+          119,
+          120,
+          121,
+          122,
+          123,
+          124,
+          125,
+          126,
+          127,
+          128,
+          129,
+          130,
+          131,
+          132,
+          133,
+          134,
+          135,
+          136,
+          137,
+          138,
+          139,
+          140,
+          141,
+          142
+        ]
+      }
+    }
+  ]
+}

@@ -4,6 +4,7 @@ cd "$(dirname "$0")/.."
 mkdir -p build
 nim c -d:ssl -d:release --hints:off -o:build/nf src/nf.nim
 python3 tests/test_builder.py "$PWD/build/nf"
+bash tests/c02.sh
 
 nim c -r -d:release --hints:off -o:build/test_store tests/test_store.nim
 nim c -d:release --hints:off -o:build/nfstudio src/nfstudio.nim

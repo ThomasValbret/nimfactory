@@ -8,7 +8,7 @@ Builder logiciel en Nim et Studio natif pour Linux x86-64. Une mission reçoit u
 
 ## Construire
 
-Nim 2.4+, un compilateur C, libsqlite3, libcrypto, les certificats TLS système, Bubblewrap, GNU coreutils, prlimit et GNU tar. Studio utilise les bibliothèques d'exécution GTK4, GtkSourceView 5 et Cairo. Les contrôles d’applications natives utilisent Xvfb, xauth et xwininfo. Chaque profil déclare son interpréteur ou compilateur.
+Nim 2.4+, un compilateur C, libsqlite3, libcrypto, les certificats TLS système, Bubblewrap avec `--json-status-fd`, GNU coreutils et GNU tar. Le superviseur Linux requiert `close_range` avec `CLOSE_RANGE_CLOEXEC`, `prctl` et procfs. Studio utilise les bibliothèques d'exécution GTK4, GtkSourceView 5 et Cairo. Les contrôles d’applications natives utilisent Xvfb, xauth et xwininfo. Chaque profil déclare son interpréteur ou compilateur.
 
 ```bash
 mkdir -p build
@@ -79,6 +79,8 @@ Ce rejeu reproduit un premier candidat qui ajoute un LF, son rejet, puis une cor
 
 ## Qualification hors ligne C01
 
-Sous Linux, ajouter aux prérequis de construction Xvfb, xauth, D-Bus, AT-SPI, GI pour Python 3 avec les types Atspi 2.0 et python-xlib. `bash tests/test.sh` ou `nimble test` exécute la suite native et les contrôles C01, y compris le bureau virtuel obligatoire. Pour le seul parcours GTK après compilation, lancer `bash tests/c01_gtk.sh`. Le pilote utilise le rejeu de la CLI à budget nul.
+Sous Linux, ajouter aux prérequis de construction Xvfb, xauth, D-Bus, AT-SPI, GI pour Python 3 avec les types Atspi 2.0 et python-xlib. `bash tests/test.sh` ou `nimble test` exécute la suite native et les contrôles C01, C01-Q et C02, y compris le bureau virtuel obligatoire. Pour le seul parcours GTK après compilation, lancer `bash tests/c01_gtk.sh`. Le pilote utilise le rejeu de la CLI à budget nul.
 
 [Reproduction avant et après correction](docs/deliveries/CONVERGENCE_C01_PROJECT_ISOLATION.md) · [Résultats structurés](docs/deliveries/c01/results.json)
+
+Pour le seul parcours de terminaison des processus, compiler `build/nf` puis lancer `bash tests/c02.sh`. Le banc exige aussi Python 3, GTK4, Xvfb et le confinement réel. Voir le [contrat des observations, les prérequis et la contre-épreuve V21](docs/deliveries/CONVERGENCE_C02_PROCESS_OUTCOMES.md).
