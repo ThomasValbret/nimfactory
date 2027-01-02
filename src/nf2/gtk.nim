@@ -28,6 +28,8 @@ proc gtk_label_new*(label: cstring): Widget
 proc gtk_label_set_text*(w: Widget; label: cstring)
 proc gtk_label_set_xalign*(w: Widget; x: cfloat)
 proc gtk_label_set_wrap*(w: Widget; wrap: cint)
+proc gtk_editable_set_enable_undo*(w: Widget; enabled: cint)
+proc gtk_text_buffer_set_enable_undo*(buffer: Widget; enabled: cint)
 proc gtk_entry_new*(): Widget
 proc gtk_entry_set_placeholder_text*(w: Widget; text: cstring)
 proc gtk_editable_get_text*(w: Widget): cstring

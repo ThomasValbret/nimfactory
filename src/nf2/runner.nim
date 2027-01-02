@@ -1,5 +1,5 @@
 import std/[os, strutils, tempfiles, posix, algorithm, json]
-import ./[contracts,store]
+import ./[contracts,store,drafts]
 
 proc invoke*(argv: seq[string]; work, input: string; env: seq[string]; seconds = 30): Observation =
   let temp = createTempDir("nf2-io-", "")
@@ -59,7 +59,7 @@ proc sandbox*(tree, output, data: string; args: seq[string]; stdin = ""; seconds
     "--setenv","GOPROXY","off","--setenv","CGO_ENABLED","0","--setenv","GOTOOLCHAIN","local","--"] & args
   invoke(cmd,tree,stdin,CleanEnv,seconds)
 
-proc snapshot*(root: string; prefix = ""; maxBytes = MaxSource): seq[FileData] =
+proc snapshot*(root: string; prefix = ""; maxBytes = MaxSource; external = false): seq[FileData] =
   require(root.dirExists and not symlinkExists(root),"Répertoire source inaccessible")
   var count = 0
   var bytes = 0
@@ -67,6 +67,7 @@ proc snapshot*(root: string; prefix = ""; maxBytes = MaxSource): seq[FileData] =
     let rel = p.relativePath(root)
     if rel.split('/')[0] in [".git","bin","build","nimcache",".nf2","node_modules"]: continue
     require(not symlinkExists(p) and pathValid(rel),"Chemin non portable : " & rel)
+    if external: externalPath(p)
     var info: Stat
     require(lstat(p.cstring,info) == 0 and S_ISREG(info.st_mode),"Type de fichier non admis : " & rel)
     bytes += getFileSize(p).int
